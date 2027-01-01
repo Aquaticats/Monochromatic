@@ -1,14 +1,11 @@
-//! Compares the MP3 decoder package as it stood at commit 8595c36979b (`old_decoder`)
-//! with the copy at main (`new_decoder`).
-//! Every round takes turns old,
-//! candidate,
-//! old,
-//! candidate.
-//! With `--self` the candidate arm also runs the old decoder,
-//! measuring the spread of unchanged code.
+//! Compares three MP3-family decoders in one run on one device:
+//! Symphonia as the previous player used it,
+//! the MP3 package at commit 8595c36979b,
+//! and the MP3 package at main.
 //! Prints numbers as text,
 //! plays nothing,
 //! and ends by itself.
+//! Built for plain arm64 (ARMv8.0-A NEON) on Android 8.0 and later as well as x86-64.
 #![allow(clippy::all, missing_docs)]
 
 use std::hint::black_box;
@@ -101,7 +98,6 @@ struct PartSeed {
 
 const HEADER_LONG_MONO: [u8; 4] = [0xff, 0xfb, 0x90, 0xc4];
 const HEADER_JOINT_MS: [u8; 4] = [0xff, 0xfb, 0x90, 0x4c];
-const HEADER_JOINT_INTENSITY_AND_MS: [u8; 4] = [0xff, 0xfb, 0x90, 0x4d];
 
 #[derive(Clone, Copy)]
 enum Op {
@@ -110,13 +106,254 @@ enum Op {
     Seek,
 }
 
+/// Symphonia as the previous player used it:
+/// probe,
+/// reader and decoder,
+/// plus the seek helper.
+mod symphonia_arm {
+    use super::{
+        Digest,
+        Op,
+    };
+    use std::hint::black_box;
+    use std::io::Cursor;
+    use std::time::{
+        Duration,
+        Instant,
+    };
+    use symphonia::core::codecs::audio::{
+        AudioDecoder,
+        AudioDecoderOptions,
+    };
+    use symphonia::core::errors::Error;
+    use symphonia::core::formats::{
+        FormatReader,
+        SeekMode,
+        SeekTo,
+        TrackType,
+        probe::Hint,
+    };
+    use symphonia::core::io::MediaSourceStream;
+    use symphonia::core::units::Timestamp;
+
+    const PRE_ROLL_MILLISECONDS: u64 = 80;
+
+    pub struct Previous<'a> {
+        reader: Box<dyn FormatReader + 'a>,
+        decoder: Box<dyn AudioDecoder>,
+        track: u32,
+        rate: u32,
+        start: i64,
+        end: Option<i64>,
+    }
+
+    impl<'a> Previous<'a> {
+        pub fn open(bytes: &'a [u8]) -> Self {
+            let stream =
+                MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
+            let reader = symphonia::default::get_probe()
+                .probe(&Hint::new(), stream, Default::default(), Default::default())
+                .expect("audio probe");
+            let track = reader
+                .first_track_known_codec(TrackType::Audio)
+                .expect("audio track");
+            let params = track
+                .codec_params
+                .as_ref()
+                .and_then(|value| return value.audio())
+                .expect("codec parameters");
+            let rate = params.sample_rate.expect("audio clock");
+            let base = track.time_base.expect("audio timebase");
+            assert_eq!((base.numer.get(), base.denom.get()), (1, rate));
+            let decoder = symphonia::default::get_codecs()
+                .make_audio_decoder(params, &AudioDecoderOptions::default())
+                .expect("previous audio decoder");
+            let start = track.start_ts.get();
+            let end = track
+                .duration
+                .map(|duration| return start + duration.get() as i64);
+            let mut source = Self {
+                track: track.id,
+                reader,
+                decoder,
+                rate,
+                start,
+                end,
+            };
+            assert!(!source.next(None).is_empty());
+            return source;
+        }
+
+        fn seek_to_frame(
+            &mut self,
+            frame: i64,
+        ) -> Result<i64, Error> {
+            let landed = self.reader.seek(
+                SeekMode::Accurate,
+                SeekTo::Timestamp {
+                    ts: Timestamp::new(frame),
+                    track_id: self.track,
+                },
+            )?;
+            return Ok(landed.actual_ts.get());
+        }
+
+        fn next(
+            &mut self,
+            mut place: Option<i64>,
+        ) -> Vec<f32> {
+            while let Some(packet) = self.reader.next_packet().expect("previous audio packet") {
+                if packet.track_id != self.track {
+                    continue;
+                }
+                let start = packet.pts.get() + packet.trim_start.get() as i64;
+                let decoded = match self.decoder.decode(&packet) {
+                    Ok(decoded) => decoded,
+                    Err(Error::DecodeError(_) | Error::IoError(_)) => continue,
+                    Err(error) => panic!("previous audio decode: {error}"),
+                };
+                let channels = decoded.spec().channels().count();
+                let mut samples = Vec::new();
+                decoded.copy_to_vec_interleaved(&mut samples);
+                if let Some(target) = place {
+                    let frames = samples.len().checked_div(channels).unwrap_or(0);
+                    let before = usize::try_from(target.saturating_sub(start)).unwrap_or(0);
+                    if before >= frames {
+                        samples.clear();
+                        continue;
+                    }
+                    place = None;
+                    samples.drain(..before * channels);
+                }
+                if !samples.is_empty() {
+                    return samples;
+                }
+            }
+            return Vec::new();
+        }
+
+        pub fn seek(
+            &mut self,
+            seconds: f64,
+        ) -> Vec<f32> {
+            let target = (seconds * f64::from(self.rate)).round() as i64;
+            let mut step = i64::try_from(
+                u64::from(self.rate) * PRE_ROLL_MILLISECONDS / 1000,
+            )
+            .unwrap_or(i64::MAX)
+            .max(1);
+            let reachable = match self.end {
+                Some(end) => target.min(end),
+                None => target,
+            };
+            let mut asked = reachable.saturating_sub(step).max(self.start);
+            loop {
+                match self.seek_to_frame(asked) {
+                    Ok(landed) => {
+                        if landed <= target || asked <= self.start {
+                            break;
+                        }
+                    }
+                    Err(failure) => {
+                        if asked <= self.start {
+                            panic!("previous seek: {failure}");
+                        }
+                    }
+                }
+                step = step.saturating_mul(2);
+                asked = asked.saturating_sub(step).max(self.start);
+            }
+            self.decoder.reset();
+            return self.next(Some(target));
+        }
+    }
+
+    pub fn decode(
+        bytes: &[u8],
+        first: bool,
+    ) -> Vec<f32> {
+        let media = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
+        let mut reader = symphonia::default::get_probe()
+            .probe(&Hint::new(), media, Default::default(), Default::default())
+            .expect("reference container");
+        let track = reader
+            .first_track_known_codec(TrackType::Audio)
+            .expect("reference audio");
+        let id = track.id;
+        let params = track
+            .codec_params
+            .as_ref()
+            .and_then(|params| return params.audio())
+            .expect("reference codec");
+        let mut decoder = symphonia::default::get_codecs()
+            .make_audio_decoder(params, &AudioDecoderOptions::default())
+            .expect("reference decoder");
+        let mut output = Vec::new();
+        while let Some(packet) = reader.next_packet().expect("reference packet") {
+            if packet.track_id != id {
+                continue;
+            }
+            let mut chunk: Vec<f32> = Vec::new();
+            decoder
+                .decode(&packet)
+                .expect("reference PCM")
+                .copy_to_vec_interleaved(&mut chunk);
+            if first && !chunk.is_empty() {
+                return chunk;
+            }
+            output.extend(chunk);
+        }
+        return output;
+    }
+
+    pub fn run_file(
+        op: Op,
+        bytes: &[u8],
+        target_seconds: f64,
+        passes: usize,
+        digest_wanted: bool,
+    ) -> (Duration, Digest) {
+        let mut total = Duration::ZERO;
+        let mut digest = Digest::empty();
+        let mut last_samples = Vec::new();
+        for _pass in 0..passes {
+            let samples = match op {
+                Op::Whole => {
+                    let start = Instant::now();
+                    let samples = decode(black_box(bytes), false);
+                    total += start.elapsed();
+                    samples
+                }
+                Op::First => {
+                    let start = Instant::now();
+                    let samples = decode(black_box(bytes), true);
+                    total += start.elapsed();
+                    samples
+                }
+                Op::Seek => {
+                    let mut previous = Previous::open(black_box(bytes));
+                    let start = Instant::now();
+                    let samples = previous.seek(target_seconds);
+                    total += start.elapsed();
+                    samples
+                }
+            };
+            black_box(&samples);
+            last_samples = samples;
+        }
+        if digest_wanted {
+            digest.samples(&last_samples);
+        }
+        return (total, digest);
+    }
+}
+
 macro_rules! decoder_arm {
     ($name:ident, $krate:ident) => {
         mod $name {
             use super::{
                 Digest,
                 GiSeed,
-                HEADER_JOINT_INTENSITY_AND_MS,
                 HEADER_JOINT_MS,
                 HEADER_LONG_MONO,
                 Op,
@@ -147,7 +384,6 @@ macro_rules! decoder_arm {
                 Instant,
             };
 
-            /// Which header grammar a sound file uses.
             #[derive(Clone, Copy, PartialEq, Eq)]
             pub enum Kind {
                 Mp3,
@@ -209,6 +445,40 @@ macro_rules! decoder_arm {
                 return out;
             }
 
+            /// Seconds of the file's middle and its frame count,
+            /// used to ask every arm for the same place.
+            pub fn midpoint_seconds(
+                bytes: &[u8],
+                kind: Kind,
+            ) -> f64 {
+                let list = frames(bytes, kind);
+                if list.is_empty() {
+                    return 0.0;
+                }
+                let (at, _) = list[0];
+                let Ok(fourth) = bytes[at..at + 4].try_into() else {
+                    return 0.0;
+                };
+                let (rate, samples_per_frame) = match kind {
+                    Kind::Mp3 => match FrameHeader::parse(fourth) {
+                        Ok(header) => (
+                            header.sample_rate,
+                            header.version.samples_per_frame() as u64,
+                        ),
+                        Err(_) => (44100, 1152),
+                    },
+                    Kind::Layer12 => match Layer12Header::parse(fourth) {
+                        Ok(header) => (
+                            header.sample_rate,
+                            header.samples_per_frame() as u64,
+                        ),
+                        Err(_) => (44100, 1152),
+                    },
+                };
+                let total = list.len() as u64 * samples_per_frame;
+                return (total / 2) as f64 / f64::from(rate);
+            }
+
             fn decode_mp3_frame(
                 decoder: &mut Mp3Decode,
                 bytes: &[u8],
@@ -252,88 +522,171 @@ macro_rules! decoder_arm {
                 bytes: &[u8],
                 kind: Kind,
                 passes: usize,
+                digest_wanted: bool,
             ) -> (Duration, Digest) {
-                let list = frames(bytes, kind);
-                let index = list.len() / 2;
+                let mut total = Duration::ZERO;
                 let mut digest = Digest::empty();
-                let start = Instant::now();
-                for pass in 0..passes {
-                    let last = pass + 1 == passes;
+                let list = match op {
+                    Op::Seek => frames(bytes, kind),
+                    _ => Vec::new(),
+                };
+                let index = list.len() / 2;
+                for _pass in 0..passes {
                     match op {
-                        Op::Whole => match kind {
-                            Kind::Mp3 => {
-                                let mut decoder = Mp3Decode::new();
-                                for &(at, size) in &list {
-                                    let pcm = decode_mp3_frame(&mut decoder, bytes, at, size);
-                                    black_box(&pcm);
-                                    if last {
-                                        digest.samples(&pcm);
+                        Op::Whole => {
+                            let start = Instant::now();
+                            let list = frames(black_box(bytes), kind);
+                            match kind {
+                                Kind::Mp3 => {
+                                    let mut decoder = Mp3Decode::new();
+                                    for &(at, size) in &list {
+                                        let pcm =
+                                            decode_mp3_frame(&mut decoder, bytes, at, size);
+                                        black_box(&pcm);
+                                    }
+                                }
+                                Kind::Layer12 => {
+                                    let mut decoder = Layer12Decode::new();
+                                    for &(at, size) in &list {
+                                        let pcm =
+                                            decode_layer12_frame(&mut decoder, bytes, at, size);
+                                        black_box(&pcm);
                                     }
                                 }
                             }
-                            Kind::Layer12 => {
-                                let mut decoder = Layer12Decode::new();
-                                for &(at, size) in &list {
-                                    let pcm = decode_layer12_frame(&mut decoder, bytes, at, size);
-                                    black_box(&pcm);
-                                    if last {
-                                        digest.samples(&pcm);
-                                    }
-                                }
-                            }
-                        },
+                            total += start.elapsed();
+                        }
                         Op::First => {
-                            if let Some(&(at, size)) = list.first() {
+                            let start = Instant::now();
+                            let list = frames(black_box(bytes), kind);
+                            let pcm = if let Some(&(at, size)) = list.first() {
                                 match kind {
                                     Kind::Mp3 => {
                                         let mut decoder = Mp3Decode::new();
-                                        let pcm = decode_mp3_frame(&mut decoder, bytes, at, size);
-                                        black_box(&pcm);
-                                        if last {
-                                            digest.samples(&pcm);
-                                        }
+                                        decode_mp3_frame(&mut decoder, bytes, at, size)
                                     }
                                     Kind::Layer12 => {
                                         let mut decoder = Layer12Decode::new();
-                                        let pcm = decode_layer12_frame(&mut decoder, bytes, at, size);
-                                        black_box(&pcm);
-                                        if last {
-                                            digest.samples(&pcm);
-                                        }
+                                        decode_layer12_frame(&mut decoder, bytes, at, size)
                                     }
                                 }
-                            }
+                            } else {
+                                Vec::new()
+                            };
+                            black_box(&pcm);
+                            total += start.elapsed();
                         }
                         Op::Seek => {
-                            if !list.is_empty() {
-                                match kind {
-                                    Kind::Mp3 => {
-                                        let mut decoder = Mp3Decode::new();
-                                        let from = index.saturating_sub(2);
-                                        let mut tail = Vec::new();
-                                        for &(at, size) in &list[from..=index] {
-                                            tail = decode_mp3_frame(&mut decoder, bytes, at, size);
-                                        }
-                                        black_box(&tail);
-                                        if last {
-                                            digest.samples(&tail);
-                                        }
+                            let from = index.saturating_sub(2);
+                            let mut tail = Vec::new();
+                            match kind {
+                                Kind::Mp3 => {
+                                    let mut decoder = Mp3Decode::new();
+                                    let start = Instant::now();
+                                    for &(at, size) in &list[from..=index.min(list.len() - 1)] {
+                                        tail = decode_mp3_frame(&mut decoder, bytes, at, size);
                                     }
-                                    Kind::Layer12 => {
-                                        let mut decoder = Layer12Decode::new();
+                                    total += start.elapsed();
+                                }
+                                Kind::Layer12 => {
+                                    let mut decoder = Layer12Decode::new();
+                                    let start = Instant::now();
+                                    if !list.is_empty() {
                                         let (at, size) = list[index];
-                                        let pcm = decode_layer12_frame(&mut decoder, bytes, at, size);
-                                        black_box(&pcm);
-                                        if last {
-                                            digest.samples(&pcm);
-                                        }
+                                        tail = decode_layer12_frame(&mut decoder, bytes, at, size);
                                     }
+                                    total += start.elapsed();
                                 }
                             }
+                            black_box(&tail);
                         }
                     }
                 }
-                return (start.elapsed(), digest);
+                if digest_wanted {
+                    digest = match op {
+                        Op::Whole => hash_whole(bytes, kind),
+                        Op::First => hash_first(bytes, kind),
+                        Op::Seek => hash_seek(bytes, kind, &list, index),
+                    };
+                }
+                return (total, digest);
+            }
+
+            fn hash_first(
+                bytes: &[u8],
+                kind: Kind,
+            ) -> Digest {
+                let mut digest = Digest::empty();
+                let list = frames(bytes, kind);
+                if let Some(&(at, size)) = list.first() {
+                    let pcm = match kind {
+                        Kind::Mp3 => {
+                            let mut decoder = Mp3Decode::new();
+                            decode_mp3_frame(&mut decoder, bytes, at, size)
+                        }
+                        Kind::Layer12 => {
+                            let mut decoder = Layer12Decode::new();
+                            decode_layer12_frame(&mut decoder, bytes, at, size)
+                        }
+                    };
+                    digest.samples(&pcm);
+                }
+                return digest;
+            }
+
+            fn hash_seek(
+                bytes: &[u8],
+                kind: Kind,
+                list: &[(usize, usize)],
+                index: usize,
+            ) -> Digest {
+                let mut digest = Digest::empty();
+                if list.is_empty() {
+                    return digest;
+                }
+                let from = index.saturating_sub(2);
+                match kind {
+                    Kind::Mp3 => {
+                        let mut decoder = Mp3Decode::new();
+                        let mut tail = Vec::new();
+                        for &(at, size) in &list[from..=index] {
+                            tail = decode_mp3_frame(&mut decoder, bytes, at, size);
+                        }
+                        digest.samples(&tail);
+                    }
+                    Kind::Layer12 => {
+                        let mut decoder = Layer12Decode::new();
+                        let (at, size) = list[index];
+                        let pcm = decode_layer12_frame(&mut decoder, bytes, at, size);
+                        digest.samples(&pcm);
+                    }
+                }
+                return digest;
+            }
+
+            fn hash_whole(
+                bytes: &[u8],
+                kind: Kind,
+            ) -> Digest {
+                let mut digest = Digest::empty();
+                let list = frames(bytes, kind);
+                match kind {
+                    Kind::Mp3 => {
+                        let mut decoder = Mp3Decode::new();
+                        for &(at, size) in &list {
+                            let pcm = decode_mp3_frame(&mut decoder, bytes, at, size);
+                            digest.samples(&pcm);
+                        }
+                    }
+                    Kind::Layer12 => {
+                        let mut decoder = Layer12Decode::new();
+                        for &(at, size) in &list {
+                            let pcm = decode_layer12_frame(&mut decoder, bytes, at, size);
+                            digest.samples(&pcm);
+                        }
+                    }
+                }
+                return digest;
             }
 
             fn side_info(seed: &GiSeed) -> GranuleSideInfo {
@@ -374,7 +727,6 @@ macro_rules! decoder_arm {
                 return spectrum;
             }
 
-            /// Run one part case `passes` times and hash the last pass's output.
             /// Cases 0..20:
             /// 0 huffman long,
             /// 1 huffman short,
@@ -400,6 +752,7 @@ macro_rules! decoder_arm {
                 which: usize,
                 seed: &PartSeed,
                 passes: usize,
+                digest_wanted: bool,
             ) -> (Duration, Digest) {
                 let mut digest = Digest::empty();
                 let mut acc = 0u64;
@@ -441,7 +794,7 @@ macro_rules! decoder_arm {
                                 acc = acc.wrapping_add(top as u64);
                             }
                             acc ^= u64::from(black_box(out[0]).to_bits());
-                            if pass + 1 == passes {
+                            if digest_wanted && pass + 1 == passes {
                                 digest.samples(&out);
                             }
                         }
@@ -480,17 +833,13 @@ macro_rules! decoder_arm {
                                 acc = acc.wrapping_add(top as u64);
                             }
                             acc ^= u64::from(black_box(out[0]).to_bits());
-                            if pass + 1 == passes {
+                            if digest_wanted && pass + 1 == passes {
                                 digest.samples(&out);
                             }
                         }
                     }
                     7..=9 => {
-                        let header = FrameHeader::parse(match which {
-                            7 | 8 => HEADER_JOINT_MS,
-                            _ => HEADER_JOINT_INTENSITY_AND_MS,
-                        })
-                        .expect("header");
+                        let header = FrameHeader::parse(HEADER_JOINT_MS).expect("header");
                         let seed_gi = if which == 8 {
                             &seed.short_gi
                         } else {
@@ -502,8 +851,10 @@ macro_rules! decoder_arm {
                             let mut spectrum = spectrum_of(seed);
                             stereo::process(&header, &gi, &sf_right, &mut spectrum);
                             acc ^= u64::from(black_box(spectrum.lines[0][0]).to_bits())
-                                ^ u64::from(black_box(spectrum.lines[1][GRANULE_LINES - 1]).to_bits());
-                            if pass + 1 == passes {
+                                ^ u64::from(
+                                    black_box(spectrum.lines[1][GRANULE_LINES - 1]).to_bits(),
+                                );
+                            if digest_wanted && pass + 1 == passes {
                                 digest.samples(&spectrum.lines[0]);
                                 digest.samples(&spectrum.lines[1]);
                             }
@@ -516,7 +867,7 @@ macro_rules! decoder_arm {
                             lines.copy_from_slice(&seed.lines[..GRANULE_LINES]);
                             antialias::reduce(&gi, &mut lines);
                             acc ^= u64::from(black_box(lines[0]).to_bits());
-                            if pass + 1 == passes {
+                            if digest_wanted && pass + 1 == passes {
                                 digest.samples(&lines);
                             }
                         }
@@ -535,7 +886,7 @@ macro_rules! decoder_arm {
                             lines.copy_from_slice(&seed.lines[..GRANULE_LINES]);
                             let out = imdct::hybrid(&gi, &lines, &mut overlap);
                             acc ^= u64::from(black_box(out[0]).to_bits());
-                            if pass + 1 == passes {
+                            if digest_wanted && pass + 1 == passes {
                                 digest.samples(&out);
                             }
                         }
@@ -559,7 +910,7 @@ macro_rules! decoder_arm {
                             pcm.clear();
                             state.granule_to_pcm::<true>(&gi, &mut spectrum, channels, &mut pcm);
                             acc = acc.wrapping_add(black_box(pcm[0]).to_bits() as u64);
-                            if pass + 1 == passes {
+                            if digest_wanted && pass + 1 == passes {
                                 digest.samples(&pcm);
                             }
                         }
@@ -582,7 +933,7 @@ macro_rules! decoder_arm {
                                     time, &mut fifo, head, &mut pcm_mono,
                                 );
                                 acc ^= u64::from(black_box(pcm_mono[0]).to_bits());
-                                if pass + 1 == passes {
+                                if digest_wanted && pass + 1 == passes {
                                     digest.samples(&pcm_mono);
                                 }
                             } else {
@@ -593,7 +944,7 @@ macro_rules! decoder_arm {
                                     &mut pcm_stereo,
                                 );
                                 acc ^= u64::from(black_box(pcm_stereo[0]).to_bits());
-                                if pass + 1 == passes {
+                                if digest_wanted && pass + 1 == passes {
                                     digest.samples(&pcm_stereo);
                                 }
                             }
@@ -614,14 +965,16 @@ macro_rules! decoder_arm {
                                 &blocks, &mut fifo, &mut head, &mut pcm, 2,
                             );
                             acc ^= u64::from(black_box(pcm[0]).to_bits());
-                            if pass + 1 == passes {
+                            if digest_wanted && pass + 1 == passes {
                                 digest.samples(&pcm);
                             }
                         }
                     }
                     _ => unreachable!("part case"),
                 }
-                digest.word(acc);
+                if digest_wanted {
+                    digest.word(acc);
+                }
                 return (start.elapsed(), digest);
             }
         }
@@ -715,6 +1068,7 @@ struct Fixture {
     name: String,
     bytes: Vec<u8>,
     mp3: bool,
+    target_seconds: f64,
 }
 
 fn median(values: &mut [f64]) -> f64 {
@@ -726,123 +1080,205 @@ fn median(values: &mut [f64]) -> f64 {
     return (values[n / 2 - 1] + values[n / 2]) / 2.0;
 }
 
-fn arm_run(
+/// Arm 0 is Symphonia,
+/// arm 1 is the old package,
+/// arm 2 is main.
+fn arm_run_file(
     arm: usize,
-    candidate_old: bool,
+    self_mode: bool,
     op: Op,
     fixture: &Fixture,
     passes: usize,
-    which: usize,
-    seed: &PartSeed,
+    digest_wanted: bool,
 ) -> (f64, Digest) {
-    let run_candidate = arm % 2 == 1;
-    let use_old = if run_candidate { candidate_old } else { true };
-    return if !fixture.name.is_empty() {
-        let kind_old = if fixture.mp3 {
-            old_decoder::Kind::Mp3
-        } else {
-            old_decoder::Kind::Layer12
-        };
-        let kind_new = if fixture.mp3 {
-            new_decoder::Kind::Mp3
-        } else {
-            new_decoder::Kind::Layer12
-        };
-        let result = if use_old {
-            old_decoder::run_file(op, &fixture.bytes, kind_old, passes)
-        } else {
-            new_decoder::run_file(op, &fixture.bytes, kind_new, passes)
-        };
-        (result.0.as_secs_f64(), result.1)
-    } else if use_old {
-        let r = old_decoder::run_part(which, seed, passes);
-        (r.0.as_secs_f64(), r.1)
+    if arm == 0 {
+        let r = symphonia_arm::run_file(
+            op,
+            &fixture.bytes,
+            fixture.target_seconds,
+            passes,
+            digest_wanted,
+        );
+        return (r.0.as_secs_f64(), r.1);
+    }
+    let kind_old = if fixture.mp3 {
+        old_decoder::Kind::Mp3
     } else {
-        let r = new_decoder::run_part(which, seed, passes);
-        (r.0.as_secs_f64(), r.1)
+        old_decoder::Kind::Layer12
     };
+    let kind_new = if fixture.mp3 {
+        new_decoder::Kind::Mp3
+    } else {
+        new_decoder::Kind::Layer12
+    };
+    let use_old = arm == 1 || self_mode;
+    let r = if use_old {
+        old_decoder::run_file(op, &fixture.bytes, kind_old, passes, digest_wanted)
+    } else {
+        new_decoder::run_file(op, &fixture.bytes, kind_new, passes, digest_wanted)
+    };
+    return (r.0.as_secs_f64(), r.1);
 }
 
-fn calibrate(
-    op: Op,
-    fixture: &Fixture,
+fn arm_run_part(
+    arm: usize,
+    self_mode: bool,
     which: usize,
     seed: &PartSeed,
+    passes: usize,
+    digest_wanted: bool,
+) -> (f64, Digest) {
+    let use_old = arm == 1 || self_mode;
+    let r = if use_old {
+        old_decoder::run_part(which, seed, passes, digest_wanted)
+    } else {
+        new_decoder::run_part(which, seed, passes, digest_wanted)
+    };
+    return (r.0.as_secs_f64(), r.1);
+}
+
+fn calibrate_file(
+    op: Op,
+    fixture: &Fixture,
 ) -> usize {
     let mut passes = 1usize;
-    let mut elapsed = 0.0f64;
     for _ in 0..4 {
-        let (secs, _) = arm_run(0, false, op, fixture, passes, which, seed);
-        elapsed = secs;
+        let (secs, _) = arm_run_file(1, false, op, fixture, passes, false);
         if secs >= TARGET_TURN.as_secs_f64() || passes >= 100_000 {
             break;
         }
         let ratio = (TARGET_TURN.as_secs_f64() / secs.max(1e-9)).min(16.0);
         passes = ((passes as f64) * ratio).ceil() as usize;
     }
-    let _ = elapsed;
     return passes.max(1);
 }
 
-fn report_case(
+fn calibrate_part(
+    which: usize,
+    seed: &PartSeed,
+) -> usize {
+    let mut passes = 1usize;
+    for _ in 0..4 {
+        let (secs, _) = arm_run_part(1, false, which, seed, passes, false);
+        if secs >= TARGET_TURN.as_secs_f64() || passes >= 100_000 {
+            break;
+        }
+        let ratio = (TARGET_TURN.as_secs_f64() / secs.max(1e-9)).min(16.0);
+        passes = ((passes as f64) * ratio).ceil() as usize;
+    }
+    return passes.max(1);
+}
+
+fn report_file_case(
     name: &str,
     op: Op,
     fixture: &Fixture,
-    which: usize,
-    seed: &PartSeed,
-    candidate_old: bool,
+    self_mode: bool,
 ) {
-    let passes = calibrate(op, fixture, which, seed);
-    let digest_old = arm_run(0, candidate_old, op, fixture, 1, which, seed).1;
-    let digest_new = arm_run(1, candidate_old, op, fixture, 1, which, seed).1;
-    let same = digest_old == digest_new;
-    let mut old_a: Vec<f64> = Vec::new();
-    let mut old_b: Vec<f64> = Vec::new();
-    let mut new_a: Vec<f64> = Vec::new();
-    let mut new_b: Vec<f64> = Vec::new();
+    let passes = calibrate_file(op, fixture);
+    let old_digest = arm_run_file(1, self_mode, op, fixture, 1, true).1;
+    let new_digest = arm_run_file(2, self_mode, op, fixture, 1, true).1;
+    let symphonia_digest = arm_run_file(0, self_mode, op, fixture, 1, true).1;
+    let same = old_digest == new_digest;
+    let mut symphonia: Vec<f64> = Vec::new();
+    let mut old: Vec<f64> = Vec::new();
+    let mut main: Vec<f64> = Vec::new();
+    let mut symphonia_first: Vec<f64> = Vec::new();
+    let mut symphonia_second: Vec<f64> = Vec::new();
+    let mut old_first: Vec<f64> = Vec::new();
+    let mut old_second: Vec<f64> = Vec::new();
+    let order = [0usize, 1, 2, 2, 1, 0];
     for _ in 0..ROUNDS {
-        let a = arm_run(0, candidate_old, op, fixture, passes, which, seed);
-        let n1 = arm_run(1, candidate_old, op, fixture, passes, which, seed);
-        let b = arm_run(2, candidate_old, op, fixture, passes, which, seed);
-        let n2 = arm_run(3, candidate_old, op, fixture, passes, which, seed);
-        old_a.push(a.0);
-        new_a.push(n1.0);
-        old_b.push(b.0);
-        new_b.push(n2.0);
+        for (slot, arm) in order.iter().enumerate() {
+            let (secs, _) = arm_run_file(*arm, self_mode, op, fixture, passes, false);
+            match *arm {
+                0 => {
+                    symphonia.push(secs);
+                    if slot < 3 {
+                        symphonia_first.push(secs);
+                    } else {
+                        symphonia_second.push(secs);
+                    }
+                }
+                1 => {
+                    old.push(secs);
+                    if slot < 3 {
+                        old_first.push(secs);
+                    } else {
+                        old_second.push(secs);
+                    }
+                }
+                _ => main.push(secs),
+            }
+        }
     }
-    let mut all_old = Vec::new();
-    all_old.extend_from_slice(&old_a);
-    all_old.extend_from_slice(&old_b);
-    let mut all_new = Vec::new();
-    all_new.extend_from_slice(&new_a);
-    all_new.extend_from_slice(&new_b);
-    let old_median = median(&mut all_old);
-    let new_median = median(&mut all_new);
-    let mut a_median = old_a.clone();
-    let mut b_median = old_b.clone();
-    let mut na_median = new_a.clone();
-    let mut nb_median = new_b.clone();
-    let old1 = median(&mut a_median);
-    let old2 = median(&mut b_median);
-    let new1 = median(&mut na_median);
-    let new2 = median(&mut nb_median);
-    let spread = old1.max(old2) / old1.min(old2).max(1e-12);
-    let ratio = new_median / old_median;
-    let mut paired_min = f64::INFINITY;
-    let mut paired_max = 0.0f64;
-    for i in 0..ROUNDS {
-        let old_t = (old_a[i] + old_b[i]) / 2.0;
-        let new_t = (new_a[i] + new_b[i]) / 2.0;
-        let p = new_t / old_t.max(1e-12);
-        paired_min = paired_min.min(p);
-        paired_max = paired_max.max(p);
-    }
-    let new_spread = new1.max(new2) / new1.min(new2).max(1e-12);
+    let mut symphonia_all = symphonia.clone();
+    let mut old_all = old.clone();
+    let mut main_all = main.clone();
+    let symphonia_median = median(&mut symphonia_all);
+    let old_median = median(&mut old_all);
+    let main_median = median(&mut main_all);
+    let mut sf = symphonia_first.clone();
+    let mut ss = symphonia_second.clone();
+    let mut of = old_first.clone();
+    let mut os = old_second.clone();
+    let symphonia_spread = median(&mut sf).max(median(&mut ss)) / median(&mut sf).min(median(&mut ss)).max(1e-12);
+    let old_spread = median(&mut of).max(median(&mut os)) / median(&mut of).min(median(&mut os)).max(1e-12);
+    let main_vs_symphonia = main_median / symphonia_median.max(1e-12);
+    let old_vs_symphonia = old_median / symphonia_median.max(1e-12);
+    let main_vs_old = main_median / old_median.max(1e-12);
+    let verdict = if main_vs_symphonia <= 1.0 {
+        "main<=symphonia"
+    } else {
+        "main>symphonia"
+    };
     let outcome = if same { "same-bits" } else { "DIFFERENT-BITS" };
     println!(
-        "CASE\t{name}\t{outcome}\tpasses={passes}\told_ns={:.0}\tnew_ns={:.0}\tratio={ratio:.4}\told_spread={spread:.4}\tnew_arm_spread={new_spread:.4}\tpaired_min={paired_min:.4}\tpaired_max={paired_max:.4}\trounds={ROUNDS}",
+        "CASE\t{name}\t{outcome}\t{verdict}\tpasses={passes}\tmain_vs_symphonia={main_vs_symphonia:.4}\told_vs_symphonia={old_vs_symphonia:.4}\tmain_vs_old={main_vs_old:.4}\tsymphonia_spread={symphonia_spread:.4}\told_spread={old_spread:.4}\tsymphonia_ns={:.0}\told_ns={:.0}\tmain_ns={:.0}\told_hash={:016x}\tmain_hash={:016x}\tsymphonia_len={}\trounds={ROUNDS}",
+        symphonia_median * 1e9,
         old_median * 1e9,
-        new_median * 1e9
+        main_median * 1e9,
+        old_digest.hash,
+        new_digest.hash,
+        symphonia_digest.len
+    );
+}
+
+fn report_part_case(
+    name: &str,
+    which: usize,
+    seed: &PartSeed,
+    self_mode: bool,
+) {
+    let passes = calibrate_part(which, seed);
+    let old_digest = arm_run_part(1, self_mode, which, seed, 1, true).1;
+    let new_digest = arm_run_part(2, self_mode, which, seed, 1, true).1;
+    let same = old_digest == new_digest;
+    let mut old: Vec<f64> = Vec::new();
+    let mut main: Vec<f64> = Vec::new();
+    let order = [1usize, 2, 2, 1];
+    for _ in 0..ROUNDS {
+        for arm in order {
+            let (secs, _) = arm_run_part(arm, self_mode, which, seed, passes, false);
+            if arm == 1 {
+                old.push(secs);
+            } else {
+                main.push(secs);
+            }
+        }
+    }
+    let mut old_all = old.clone();
+    let mut main_all = main.clone();
+    let old_median = median(&mut old_all);
+    let main_median = median(&mut main_all);
+    let ratio = main_median / old_median.max(1e-12);
+    let outcome = if same { "same-bits" } else { "DIFFERENT-BITS" };
+    println!(
+        "PART\t{name}\t{outcome}\tpasses={passes}\tmain_vs_old={ratio:.4}\told_ns={:.0}\tmain_ns={:.0}\told_hash={:016x}\tmain_hash={:016x}\trounds={ROUNDS}",
+        old_median * 1e9,
+        main_median * 1e9,
+        old_digest.hash,
+        new_digest.hash
     );
 }
 
@@ -859,7 +1295,7 @@ fn main() {
     }
     println!(
         "MODE\t{}\trounds={ROUNDS}\ttarget_turn_ms={}",
-        if self_mode { "self" } else { "old-vs-new" },
+        if self_mode { "self" } else { "three-arm" },
         TARGET_TURN.as_millis()
     );
     let seed = make_seed();
@@ -878,21 +1314,27 @@ fn main() {
             .unwrap_or(&path)
             .to_string();
         let mp3 = name.ends_with(".mp3");
+        let kind_old = if mp3 {
+            old_decoder::Kind::Mp3
+        } else {
+            old_decoder::Kind::Layer12
+        };
+        let target_seconds = old_decoder::midpoint_seconds(&bytes, kind_old);
         fixtures.push(Fixture {
             name,
             bytes,
             mp3,
+            target_seconds,
         });
     }
-    let empty = Fixture {
-        name: String::new(),
-        bytes: Vec::new(),
-        mp3: false,
-    };
     for fixture in &fixtures {
-        for (op, label) in [(Op::Whole, "whole"), (Op::First, "first"), (Op::Seek, "seek")] {
+        for (op, label) in [
+            (Op::Whole, "whole"),
+            (Op::First, "first"),
+            (Op::Seek, "seek"),
+        ] {
             let name = format!("{} {label}", fixture.name);
-            report_case(&name, op, fixture, 0, &seed, self_mode);
+            report_file_case(&name, op, fixture, self_mode);
         }
     }
     let part_names = [
@@ -918,6 +1360,6 @@ fn main() {
         "layer1-synthesis",
     ];
     for (which, name) in part_names.iter().enumerate() {
-        report_case(name, Op::Whole, &empty, which, &seed, self_mode);
+        report_part_case(name, which, &seed, self_mode);
     }
 }
