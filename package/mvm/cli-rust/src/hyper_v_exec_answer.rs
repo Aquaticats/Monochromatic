@@ -27,6 +27,8 @@ mod windows_guest_scripts;
 mod windows_machine_exec;
 /// Declare the Windows marker reader and guest stop helper.
 mod windows_machine_stop;
+/// Declare the ending-signal handler a Hyper-V exec installs.
+mod signals_asking_a_hyper_v_exec_to_end;
 
 /// Import clap's parsed option values of the `exec` command.
 /// What:
@@ -303,6 +305,9 @@ pub(crate) fn answer(
     let Some(name) = matches.get_one::<String>("name") else {
         return SizesAnswer::HandOver;
     };
+    if let Err(message) = signals_asking_a_hyper_v_exec_to_end::watch_ending_signals() {
+        return refusal("", message.as_str());
+    }
     if names_verbose(raw_words) {
         return SizesAnswer::HandOver;
     }

@@ -38,6 +38,8 @@ tokio = { workspace = true, features = ["process", "rt", "time"] }
 [target.'cfg(unix)'.dependencies]
 # Sends signals to process groups and reads the account's user id without unsafe, on Unix only.
 rustix = { workspace = true, features = ["process"] }
+# Installs the signal handlers that end a Hyper-V command in the machine, on Unix only.
+libc = { workspace = true }
 # Reads the operating system random source for request ids and launch markers.
 getrandom = { workspace = true }
 # Reads process birth identities and namespace facts for provider-record owners, on Unix only.
@@ -60,8 +62,6 @@ sha1 = { workspace = true }
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Takes turns of the handed-over call and the same call without the hand-over and judges their ratio.
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
-# Sends one signal to the child started by a test.
-libc = { workspace = true }
 # Disposable folders for fake checkouts, stand-in programs and working folders.
 tempfile = { workspace = true }
 

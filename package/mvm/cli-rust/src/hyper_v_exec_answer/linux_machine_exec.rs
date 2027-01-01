@@ -57,6 +57,8 @@ use std::sync::{
 };
 /// Import the thread spawner for the guest streams.
 use std::thread;
+/// Import the short wait between checks for the guest ssh exit or an ending signal.
+use std::time::Duration;
 
 /// Import the relay start,
 /// liveness and stop helpers.
@@ -237,6 +239,12 @@ fn run_guest_ssh(
     relay: &Relay,
     guest_tool: &(String, Vec<String>),
 ) -> Result<GuestSshAnswer, String> {
+    if super::signals_asking_a_hyper_v_exec_to_end::asked_to_end() {
+        return Ok(GuestSshAnswer {
+            exit_code: SIGINT_EXIT_STATUS,
+            stderr: String::new(),
+        });
+    }
     let timeout_ms: u64 = host.settings.command_timeout_ms;
     let reach = host_reach(host, alias, timeout_ms);
     let reach_options: Vec<String> = match reach {
@@ -325,10 +333,29 @@ fn run_guest_ssh(
         }
         None => Option::None,
     };
-    let status = child.wait();
-    let exit_code: i32 = match status {
-        Ok(finished) => finished.code().unwrap_or(255),
-        Err(_error) => SIGINT_EXIT_STATUS,
+    let mut finished_status: Option<std::process::ExitStatus> = Option::None;
+    loop {
+        if super::signals_asking_a_hyper_v_exec_to_end::asked_to_end() {
+            let _ = child.kill();
+            let _ = child.wait();
+            break;
+        }
+        match child.try_wait() {
+            Ok(Some(finished)) => {
+                finished_status = Some(finished);
+                break;
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
+            Err(_error) => break,
+        }
+    }
+    let exit_code: i32 = if super::signals_asking_a_hyper_v_exec_to_end::asked_to_end() {
+        SIGINT_EXIT_STATUS
+    } else {
+        match finished_status {
+            Some(finished) => finished.code().unwrap_or(255),
+            None => SIGINT_EXIT_STATUS,
+        }
     };
     if let Some(handle) = stdout_handle {
         let _ = handle.join();
@@ -394,7 +421,9 @@ pub(crate) fn run_linux_command(
         guest_tool,
     ) {
         Ok(answer) => {
-            if !relay_alive(&mut relay)
+            if super::signals_asking_a_hyper_v_exec_to_end::asked_to_end() {
+                Ok(answer.exit_code)
+            } else if !relay_alive(&mut relay)
                 || (answer.exit_code == 255 && ssh_connection_failed_text(answer.stderr.as_str()))
             {
                 Err(format!(
