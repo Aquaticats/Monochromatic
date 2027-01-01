@@ -370,6 +370,16 @@ internal fun feedbackOverlay(
                 }
             }
         }
+        // What:     `drawnItems` reads the generated item list during composition.
+        // Why:      a new row is created after the side effect writes the list, and reading it here recomposes the
+        //           wrapper so every row, including the new one, gets its test and screen-reader names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const drawnItems = state.items.value;
+        // ```
+        /** Items the generated overlay last drew, read so adding a row recomposes this wrapper. */
+        val drawnItems: List<S_FeedbackItem> = state.items.value
         // What:     `SideEffect` copies every property that changed after composition.
         // Why:      Writing generated state while composing is forbidden, and the overlay follows window width, fold
         //           and message changes after each committed frame.
@@ -383,7 +393,7 @@ internal fun feedbackOverlay(
             if (state.bandTop.value != bandTop) state.bandTop.value = bandTop
             if (state.bandBottom.value != bandBottom) state.bandBottom.value = bandBottom
             /** Whether the visible messages changed this frame. */
-            val messagesChanged: Boolean = state.items.value != items
+            val messagesChanged: Boolean = drawnItems != items
             if (messagesChanged) state.items.value = items
             if (state.readerMessageId.value != readerMessageId) {
                 state.readerMessageId.value = readerMessageId
