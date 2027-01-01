@@ -20,7 +20,8 @@
 /// ```ts
 /// const USAGE = `mvm scan-a-branch: scan what a branch adds for traces a branch may not publish ...`;
 /// ```
-const USAGE: &str = "mvm scan-a-branch: scan what a branch adds for traces a branch may not publish
+pub(crate) const USAGE: &str =
+    "mvm scan-a-branch: scan what a branch adds for traces a branch may not publish
 
 Usage: mvm scan-a-branch [--base <ref>] [--head <ref>] [--live-listing <file>] [--backend <kind>]
 
