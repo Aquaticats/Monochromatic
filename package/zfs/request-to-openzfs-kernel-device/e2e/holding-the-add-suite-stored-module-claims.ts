@@ -112,7 +112,7 @@ export async function holdTheAddSuiteStoredModuleClaims({
       },)
       && everyGuestScriptHolds({
         answer: matchedRun,
-        text: `test "$(cat /sys/module/zfs/version)" = '${PINNED_OPENZFS_RELEASE}'`,
+        text: `test "$(cat /sys/module/zfs/version)" = "${PINNED_OPENZFS_RELEASE}"`,
       },)
       && everyGuestScriptHolds({
         answer: matchedRun,
