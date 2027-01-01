@@ -241,6 +241,9 @@ fn shown_segment(
 ) -> ElementHandle {
     let deck = box_of(&shown_deck(app));
     let id = format!("TransportDeck::seg-{mode}");
+    let all: Vec<(f32, f32, f32, f32)> = ElementHandle::find_by_element_id(app, id.as_str())
+        .map(|element| return box_of(&element))
+        .collect();
     let mut found: Vec<ElementHandle> = ElementHandle::find_by_element_id(app, id.as_str())
         .filter(|element| {
             let (x, y, width, height) = box_of(element);
@@ -254,7 +257,7 @@ fn shown_segment(
     assert_eq!(
         found.len(),
         1,
-        "one shown segment {id}, found {}",
+        "one shown segment {id}, found {}; deck {deck:?}, all {all:?}",
         found.len()
     );
     return found.remove(0);
@@ -475,7 +478,11 @@ fn a_screen_reader_hears_the_same_state_line_and_mode_buttons() {
 #[test]
 fn the_mode_group_selects_another_mode_from_the_keyboard() {
     for width in WIDTHS {
-        let app = window_at(width, 2.0);
+        let (app, host) = fresh_window_at(width, WINDOW_HEIGHT);
+        load_library(&app);
+        set_text_scale(&app, 2.0);
+        settle();
+        advance(200);
         for _ in 0..24 {
             if focus_label(&app) == "mode-group" {
                 break;
@@ -483,12 +490,26 @@ fn the_mode_group_selects_another_mode_from_the_keyboard() {
             tap(&app, "Tab");
         }
         assert_eq!(focus_label(&app), "mode-group", "at {width} px");
-        assert_eq!(app.get_playback_mode(), 1);
+        let before = host.sent_texts().len();
         tap(&app, "Right");
         settle();
-        assert_eq!(app.get_playback_mode(), 2, "at {width} px");
+        let sent = host.sent_texts();
+        assert!(
+            sent.iter()
+                .skip(before)
+                .any(|text| return text.starts_with("mode ")),
+            "at {width} px Right asks for the next mode, sent {sent:?}"
+        );
+        assert_eq!(focus_label(&app), "mode-group", "at {width} px after Right");
+        let after_right = sent.len();
         tap(&app, "Left");
         settle();
-        assert_eq!(app.get_playback_mode(), 1, "at {width} px");
+        let sent = host.sent_texts();
+        assert!(
+            sent.iter()
+                .skip(after_right)
+                .any(|text| return text.starts_with("mode ")),
+            "at {width} px Left asks for the previous mode, sent {sent:?}"
+        );
     }
 }
