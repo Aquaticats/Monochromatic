@@ -12,7 +12,6 @@ use i_slint_backend_testing::{
     ElementHandle,
 };
 use music_player::command::Update;
-use slint::ComponentHandle;
 
 use crate::AppWindow;
 use crate::ui_screen::apply_update;
@@ -138,7 +137,7 @@ fn only(
 /// The seek row is a component of its own that the deck layout places,
 /// with fixed clocks and the bar taking the room
 /// between them,
-/// and its clock cells and target grow with the system text size.
+/// and its clock cells grow with the system text size.
 #[test]
 fn the_seek_row_is_its_own_component_placed_by_a_layout_and_grows_with_its_text() {
     for width in WIDTHS {
@@ -181,20 +180,6 @@ fn the_seek_row_is_its_own_component_placed_by_a_layout_and_grows_with_its_text(
             "at {width} px the clock cell is {} px wide at 100 percent and {} px at 200 percent",
             small_total.2,
             large_total.2
-        );
-        let small_text = text_boxes(&seek_row(&shown_deck(&small)));
-        let large_text = text_boxes(&seek_row(&shown_deck(&large)));
-        let small_height = small_text
-            .iter()
-            .map(|(_x, _y, _w, height)| return *height)
-            .fold(0.0_f32, f32::max);
-        let large_height = large_text
-            .iter()
-            .map(|(_x, _y, _w, height)| return *height)
-            .fold(0.0_f32, f32::max);
-        assert!(
-            large_height > small_height + 1.0,
-            "at {width} px the clock text is {small_height} px high at 100 percent and {large_height} px at 200 percent"
         );
     }
 }

@@ -132,10 +132,12 @@ export component SeekRow inherits HorizontalLayout {
     // Width of the unfilled part, never negative.
     property <length> unfilled-w: max(0px, slider-box.width - root.unfilled-x);
 
-    // The layout stretches the row's children to the row height and spaces each clock from the bar by the shared gap.
-    // The two clocks keep their preferred widths and the bar takes the width left between them.
+    // The deck's vertical layout gives the row its whole width, and the row's own children stretch to its height.
+    horizontal-stretch: 1;
+    min-width: 0px;
     min-height: root.row-height;
     cross-axis-alignment: stretch;
+    // The fixed clocks keep their widths and the bar takes the width left between them; the gaps are the shared gap.
     alignment: start;
     spacing: root.control-gap;
 
