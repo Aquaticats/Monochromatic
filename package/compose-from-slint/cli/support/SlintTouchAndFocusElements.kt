@@ -163,10 +163,13 @@ open class SlintTouchAreaElementState : ItemState() {
         if (pressedX.value != runtime.pressedX) pressedX.set(runtime.pressedX)
         // The pointer's vertical place at the last primary press.
         if (pressedY.value != runtime.pressedY) pressedY.set(runtime.pressedY)
-        // The area's left edge in the window.
-        if (absoluteX.value != runtime.absoluteX) absoluteX.set(runtime.absoluteX)
-        // The area's top edge in the window.
-        if (absoluteY.value != runtime.absoluteY) absoluteY.set(runtime.absoluteY)
+        // Only an element whose written code reads its window place needs the copied place updated.
+        if (tracksAbsolutePosition) {
+            // The area's left edge in the window.
+            if (absoluteX.value != runtime.absoluteX) absoluteX.set(runtime.absoluteX)
+            // The area's top edge in the window.
+            if (absoluteY.value != runtime.absoluteY) absoluteY.set(runtime.absoluteY)
+        }
     }
 }
 
