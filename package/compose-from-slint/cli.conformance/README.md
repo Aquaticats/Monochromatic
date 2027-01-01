@@ -256,5 +256,7 @@ and their difference is written as `diff.png`.
   the other hand-written examples stay hand-written.
 - `ListView` examples wait for the generator to accept `ListView`.
 - RTL in Slint has no built-in mirroring,
-  so an example mirrors with `bench-rtl` itself while Compose mirrors its
-  relative offsets under `LocalLayoutDirection.Rtl`.
+  so a hand-written example mirrors with `bench-rtl` itself in Slint while its Compose screen mirrors its
+  relative offsets under `LocalLayoutDirection.Rtl`;
+  a generated example whose `.slint` source mirrors itself with `bench-rtl` wraps its Compose side in
+  `LocalLayoutDirection.Ltr` so the generated layout is not mirrored twice.

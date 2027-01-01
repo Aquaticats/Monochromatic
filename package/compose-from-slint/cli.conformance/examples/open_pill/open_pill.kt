@@ -11,6 +11,7 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Density
 
 // What: `@Composable fun OpenPillLabeled(dark, rtl, textScale)` draws generated OpenPill with its label.
@@ -33,7 +34,12 @@ fun OpenPillLabeled(dark: Boolean, rtl: Boolean, textScale: Float) {
     }
     // The example's font sizes already follow the bench scale, so sp stays unscaled.
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, 1f,),) {
+    // The Slint source mirrors the row itself through bench-rtl and layout-order, so generated Compose must not
+    // mirror it a second time under the reading direction.
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, 1f,),
+        LocalLayoutDirection provides LayoutDirection.Ltr,
+    ) {
         Box(Modifier.fillMaxSize().background(Color(0xFF1C1C1C),), contentAlignment = AbsoluteAlignment.TopLeft,) {
             OpenPill(state,)
         }
