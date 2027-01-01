@@ -569,3 +569,98 @@ fn the_keyboard_presses_the_row() {
     }
     watch.shutdown();
 }
+
+/// A made-up lying fold across the whole window width at `centre_y`,
+/// `height` logical pixels tall.
+fn lying_fold(
+    centre_y: f32,
+    height: f32,
+    width: f32,
+) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: 0.0,
+            top: centre_y - height / 2.0,
+            right: width,
+            bottom: centre_y + height / 2.0,
+        },
+        orientation: music_player::fold::FoldOrientation::Lying,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// Gives every visible text of the page as `(x, y, width, height)` in window pixels.
+fn page_text_boxes(
+    app: &AppWindow,
+) -> Vec<(f32, f32, f32, f32)> {
+    let page = only_page(app);
+    return page
+        .query_descendants()
+        .match_inherits("Text")
+        .find_all()
+        .into_iter()
+        .filter_map(|element| {
+            let position = element.absolute_position();
+            let size = element.size();
+            if size.width <= 0.0
+                || size.height <= 0.0
+                || element.computed_opacity() <= 0.05
+            {
+                None
+            } else {
+                Some((position.x, position.y, size.width, size.height))
+            }
+        })
+        .collect();
+}
+
+/// A lying fold across the page moves the notification row's text below its band at every width and text size,
+/// leaving no text of the page on the band.
+#[test]
+fn a_lying_fold_moves_the_notification_row_off_its_band_at_every_width_and_text_size() {
+    const WINDOW_HEIGHT: f32 = 1200.0;
+    for width in [NARROW_WIDTH, WIDE_WIDTH, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let (app, _host) = fresh_window_at(width, WINDOW_HEIGHT);
+            load_library(&app);
+            open_settings(&app);
+            settle();
+            app.set_notifications_row(true);
+            app.set_notifications_status("Allowed".into());
+            click(&app, &only(&app, "SettingsPage::permissions-touch"));
+            crate::ui_text_scale::set_text_scale(&app, scale);
+            settle();
+            advance(200);
+            let before = page_text_boxes(&app);
+            let row_text = before
+                .iter()
+                .find(|(_x, y, _width, _height)| return *y > HEADER_HEIGHT)
+                .copied()
+                .expect("the notification row's text is drawn");
+            let centre = row_text.1 + row_text.3 / 2.0;
+            let fold = lying_fold(centre, 40.0, width);
+            let band = music_player::fold::lying_band(&fold, width, WINDOW_HEIGHT)
+                .expect("the lying fold crosses the window");
+            crate::ui_fold::apply_answer(&app, &fold);
+            settle();
+            advance(200);
+            let after = page_text_boxes(&app);
+            for (x, y, text_width, text_height) in &after {
+                let top = *y;
+                let bottom = *y + *text_height;
+                let touches = bottom > band.0 + 0.5 && top < band.1 - 0.5;
+                assert!(
+                    !touches,
+                    "at {width} px and {scale} scale a text box at x {x}, y {top}..{bottom} (width {text_width}) sits on the lying fold band {band:?}"
+                );
+            }
+            assert!(
+                after
+                    .iter()
+                    .any(|(_x, y, _width, _height)| return *y >= band.1 - 0.5),
+                "at {width} px and {scale} scale the crossed row moved below the band {band:?}"
+            );
+        }
+    }
+}
