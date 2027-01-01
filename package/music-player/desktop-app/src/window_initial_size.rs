@@ -13,8 +13,8 @@
 //! Once the native window exists,
 //! its compositor-clamped physical size is copied into Slint before Slint's timers run,
 //! because the screen's scale arrives with that window and Slint would otherwise keep the preferred size at the new scale.
-//! On X11,
-//! Windows and macOS the work area and decoration needed for the inner size are read in `platform_free_area`.
+//! On Linux the new window gets its free area from Wayland's first configure alone.
+//! On Windows and macOS the work area and decoration needed for the inner size are read in `platform_free_area`.
 
 /// What:
 /// `mod platform_free_area;` loads the sibling module that asks each desktop system for the
