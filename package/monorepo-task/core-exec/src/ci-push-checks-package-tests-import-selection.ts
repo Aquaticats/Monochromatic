@@ -13,11 +13,11 @@ import {
   importersClosureOf,
   type ImportGraph,
 } from './ci-push-checks-package-tests-import-graph.ts';
+import { workspaceFolderOf, } from './ci-push-checks-package-tests-import-paths.ts';
 import {
-  isDocumentationPagePath,
-  workspaceFolderOf,
-} from './ci-push-checks-package-tests-import-paths.ts';
-import { testFileReachOf, } from './ci-push-checks-package-tests-file-selection.ts';
+  documentationPageReachedPackagesOf,
+  foldersOfFiles,
+} from './ci-push-checks-package-tests-reached-packages.ts';
 import { parsedJsonOf, } from './ci-push-checks-parsed-json.ts';
 import { programsStartedBy, } from './ci-push-checks-package-tests-job-files.ts';
 import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.ts';
@@ -308,33 +308,6 @@ export function declaredReadersOf(
 }
 
 /**
- The package folders of some files, each once.
-
- @param files - repository-relative file paths
-
- @returns each package folder holding one of them
-
- @example
- ```ts
- foldersOfFiles(['package/a/core/src/index.ts']); // ['package/a/core']
- ```
- */
-function foldersOfFiles(files: Iterable<string>,): ReadonlySet<string> {
-  /**
-   The folders found so far.
-   */
-  const folders = new Set<string>();
-  for (const file of files) {
-    /**
-     The folder the file sits in, when it sits in a package.
-     */
-    const folder = workspaceFolderOf(file,);
-    if (folder.present) folders.add(folder.value,);
-  }
-  return folders;
-}
-
-/**
  Some folders and every folder that reads one through a package edge, directly or through other folders.
 
  @param folders - the folders already chosen
@@ -484,22 +457,12 @@ export function narrowedFoldersOf({
     ...importingFiles,
   ],);
   /**
-   The files that reach a changed documentation page through an import or a mention, so their packages run too.
+   The packages that reach a changed documentation page or read pages in a form the scan cannot place.
    */
-  const pageChangedFiles = changedPaths.filter(isDocumentationPagePath,);
-  /**
-   The packages that reach a changed page, and the packages whose files read pages in a form the scan cannot place.
-   */
-  const pageReachedPackages = pageChangedFiles.length === 0
-    ? []
-    : [
-      ...foldersOfFiles(testFileReachOf({
-        changedFiles: pageChangedFiles,
-        graph: importGraph,
-      },).reached
-        .keys()),
-      ...importGraph.documentationPageReaderFallbackFolders.keys(),
-    ];
+  const pageReachedPackages = documentationPageReachedPackagesOf({
+    importGraph,
+    changedPaths,
+  },);
   /**
    The changed package folders and the folders of files importing them, the packages that reach a changed page and the
    packages whose tasks start a reached program by its path.

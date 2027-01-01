@@ -19,7 +19,7 @@ import {
   type PackageTestFileSelection,
   type PackageTestFileSelections,
 } from './ci-push-checks-package-tests-file-selection.ts';
-import { isDocumentationPagePath, } from './ci-push-checks-package-tests-import-paths.ts';
+import { isDocumentationPagePath, } from './ci-push-checks-package-tests-documentation-page-readers.ts';
 import {
   importersClosureOf,
   type ImportGraph,
@@ -190,7 +190,9 @@ export function testFileSelectionsOfRange({
   /**
    Whether any changed path is a documentation page of a package.
    */
-  const pageChanged = relevantPaths.some(isDocumentationPagePath,);
+  const pageChanged = relevantPaths.some(function isPage(path: string,): boolean {
+    return isDocumentationPagePath(path,);
+  },);
   for (const path of relevantPaths) {
     /**
      The package folder holding the changed path, empty outside every package.

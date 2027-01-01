@@ -10,12 +10,23 @@
  @module
  */
 
+import { workspaceFolderOf, } from './ci-push-checks-package-tests-import-paths.ts';
 import {
   type SourceToken,
   tokenizeSource,
 } from './import-specifier-tokenizer.ts';
 
 //region Constants
+
+/**
+ The glob that selects Markdown files.
+ */
+const MARKDOWN_GLOB = '*.md';
+
+/**
+ The characters that continue a file extension.
+ */
+const EXTENSION_CONTINUATION = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.';
 
 /**
  The identifiers that list files in a folder or repository.
@@ -84,9 +95,9 @@ const CODE_ENDINGS: readonly string[] = [
  */
 export type DocumentationPageReading = {
   /**
-   Whether the file reads the pages of its own package, of every package, or in a way the scan cannot place.
+   Whether the file reads the pages of its own package, of every package, in a way the scan cannot place, or none.
    */
-  readonly scope: 'package' | 'repository' | 'unrecognized';
+  readonly scope: 'package' | 'repository' | 'unrecognized' | 'none';
   /**
    What the scan saw, in words a reader of the code understands.
    */
@@ -110,8 +121,50 @@ export type DocumentationPageReading = {
  ```
  */
 function isMarkdownSelector(text: string,): boolean {
-  return (text === '.md')
-    || /\*\.md(?![a-z0-9.])/iu.test(text,);
+  if (text === '.md') return true;
+  for (let from = 0;;) {
+    /**
+     Where the glob starts in the text.
+     */
+    const at = text.indexOf(
+      MARKDOWN_GLOB,
+      from,
+    );
+    if (at === (-1)) return false;
+    /**
+     The position right after the glob.
+     */
+    const end = at + MARKDOWN_GLOB.length;
+    /**
+     The text after the glob.
+     */
+    const after = text.slice(end,);
+    if (after === '') return true;
+    /**
+     The first character after the glob.
+     */
+    const next = after.charAt(0,);
+    if (!EXTENSION_CONTINUATION.includes(next,)) return true;
+    from = end;
+  }
+}
+
+/**
+ Whether a path names a documentation page of a workspace package.
+
+ @param path - one repository-relative path
+
+ @returns whether a `.md` file sits anywhere below a package folder
+
+ @example
+ ```ts
+ isDocumentationPagePath('package/logger/core/README.md'); // true
+ ```
+ */
+export function isDocumentationPagePath(path: string,): boolean {
+  if (!path.endsWith('.md',)) return false;
+  return workspaceFolderOf(path,)
+    .present;
 }
 
 /**
@@ -127,7 +180,7 @@ function isMarkdownSelector(text: string,): boolean {
  ```
  */
 function isMarkdownPattern(text: string,): boolean {
-  return text.includes('\\.md',) || text.includes('*.md',);
+  return text.includes(String.raw`\.md`,) || text.includes('*.md',);
 }
 
 /**
@@ -144,10 +197,18 @@ function isMarkdownPattern(text: string,): boolean {
  */
 function hasNonPageFilter({ strings }: { readonly strings: readonly string[]; }): boolean {
   for (const text of strings) {
-    if (text.startsWith('./',) || text.startsWith('../',) || text.startsWith('@',)) continue;
-    if (CODE_ENDINGS.some(function isCodeSuffix(ending: string,): boolean {
-      return (text === ending) || text.endsWith(ending,) || text.includes(`*${ending}`);
-    },)) return true;
+    if (text.startsWith('./',)) continue;
+    if (text.startsWith('../',)) continue;
+    if (text.startsWith('@',)) continue;
+    /**
+     Whether a code ending narrows this text.
+     */
+    const narrows = CODE_ENDINGS.some(function isCodeSuffix(ending: string,): boolean {
+      if (text === ending) return true;
+      if (text.endsWith(ending,)) return true;
+      return text.includes(`*${ending}`);
+    },);
+    if (narrows) return true;
   }
   return false;
 }
@@ -210,15 +271,29 @@ function lsFilesReadsBroadly({ tokens }: { readonly tokens: readonly SourceToken
       const later = tokens[after];
       if ((later === undefined) || (later.text === ']')) break;
       if (later.text !== '--') continue;
-      let pathspecAt = after + 1;
-      while (tokens[pathspecAt]?.kind === 'punctuation' && (tokens[pathspecAt]?.text === ',')) pathspecAt += 1;
       /**
-       The token right after the pathspec separator.
+       Where the pathspec after the separator starts.
        */
-      const pathspec = tokens[pathspecAt];
+      let pathspecAt = after + 1;
+      /**
+       The token at the pathspec position.
+       */
+      let pathspec = tokens[pathspecAt];
+      while ((pathspec !== undefined)
+        && (pathspec.kind === 'punctuation')
+        && (pathspec.text === ',')) {
+        pathspecAt += 1;
+        pathspec = tokens[pathspecAt];
+      }
       if ((pathspec === undefined) || (pathspec.text === ']')) return true;
-      if (pathspec.kind === 'identifier') return pathspec.text.includes('EXCLUDE',);
-      if (pathspec.kind === 'string') return pathspec.text.includes('exclude',);
+      if (pathspec.kind === 'identifier') {
+        return pathspec.text
+          .includes('EXCLUDE',);
+      }
+      if (pathspec.kind === 'string') {
+        return pathspec.text
+          .includes('exclude',);
+      }
       return false;
     }
   }
@@ -249,7 +324,7 @@ export function documentationPageReadingOf({
 }: {
   readonly path: string;
   readonly text: string;
-}): DocumentationPageReading | undefined {
+}): DocumentationPageReading {
   /**
    The file's tokens.
    */
@@ -292,7 +367,11 @@ export function documentationPageReadingOf({
   /**
    Whether the file selects Markdown pages without naming one.
    */
-  const selectsMarkdown = strings.some(isMarkdownSelector,) || patterns.some(isMarkdownPattern,);
+  const selectsMarkdown = strings.some(function selectsPageName(value: string,): boolean {
+    return isMarkdownSelector(value,);
+  },) || patterns.some(function selectsPagePattern(pattern: string,): boolean {
+    return isMarkdownPattern(pattern,);
+  },);
   /**
    Whether a filter narrows the scan to code or manifests, leaving pages out.
    */
@@ -314,34 +393,50 @@ export function documentationPageReadingOf({
     };
   }
   // A scan of every tracked package file reads every documentation page of every package.
-  if ((identifiers.has('trackedPackageFileSets',) || identifiers.has('trackedRepositoryFiles',))
-    && readsFiles) {
-    if (narrowedAway) return undefined;
+  if (identifiers.has('trackedPackageFileSets',) || identifiers.has('trackedRepositoryFiles',)) {
+    if (!readsFiles) {
+      return {
+        scope: 'none',
+        reason: '',
+      };
+    }
+    if (narrowedAway) {
+      return {
+        scope: 'none',
+        reason: '',
+      };
+    }
     return {
       scope: 'repository',
       reason: 'reads every tracked file of every package',
     };
   }
   // A listing of tracked files whose contents are read without a code filter reads every documentation page too.
-  if (strings.includes('ls-files',) && readsFiles && (!narrowedAway)
-    && path.endsWith('.test.ts',) && hasRepositoryMarker({
+  if (strings.includes('ls-files',)
+    && readsFiles
+    && (!narrowedAway)
+    && path.endsWith('.test.ts',)
+    && hasRepositoryMarker({
       identifiers,
       strings,
-    },) && lsFilesReadsBroadly({ tokens, })) {
+    },)
+    && lsFilesReadsBroadly({ tokens, },)) {
     return {
       scope: 'repository',
       reason: 'lists tracked files with Git and reads each one',
     };
   }
   // A Markdown selection with a file read but no recognised listing keeps every test file of its package on a page change.
-  if ((selectsMarkdown || patterns.some(isMarkdownPattern,))
-    && (readsFiles || listsFiles)) {
+  if (selectsMarkdown && (readsFiles || listsFiles)) {
     return {
       scope: 'unrecognized',
       reason: `reads pages in a form the scan cannot place in ${path}`,
     };
   }
-  return undefined;
+  return {
+    scope: 'none',
+    reason: '',
+  };
 }
 
 //endregion Classifying one file

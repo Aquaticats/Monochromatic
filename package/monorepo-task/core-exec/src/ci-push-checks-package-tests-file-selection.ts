@@ -36,10 +36,8 @@
  */
 
 import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
-import {
-  isDocumentationPagePath,
-  workspaceFolderOf,
-} from './ci-push-checks-package-tests-import-paths.ts';
+import { isDocumentationPagePath, } from './ci-push-checks-package-tests-documentation-page-readers.ts';
+import { workspaceFolderOf, } from './ci-push-checks-package-tests-import-paths.ts';
 
 //region Constants
 
@@ -493,10 +491,16 @@ export function testFilesReachingChanged({
     const note = reach.reached
       .get(path,);
     if (note !== undefined) reason = reasonTextOf({ note, },);
-    else if (reach.reachesEverything.has(path,)
-      && changedFiles.some(function isNotPage(file: string,): boolean {
-        return !isDocumentationPagePath(file,);
-      },)) reason = 'imports a built file whose source cannot be told, so it reaches everything';
+    else if (reach.reachesEverything
+      .has(path,)) {
+      /**
+       Whether some changed path is not a documentation page.
+       */
+      const hasNonPageChange = changedFiles.some(function isNotPage(changedPath: string,): boolean {
+        return !isDocumentationPagePath(changedPath,);
+      },);
+      if (hasNonPageChange) reason = 'imports a built file whose source cannot be told, so it reaches everything';
+    }
     if (reason === '') continue;
     files.push({
       file,

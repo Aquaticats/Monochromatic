@@ -545,7 +545,11 @@ await describe({
             if (!own.all) expect(own.total,).toBeGreaterThan(0,);
             // The dependent package names that page, so it runs only the test that names it.
             expect(selection.packages,).toContain(B,);
-            expect(filesOf(narrowedOf(selection, B,),),).toStrictEqual(['src/pages.unit.test.ts',],);
+            /**
+             The files selected for package B.
+             */
+            const files = filesOf(narrowedOf(selection, B,),);
+            expect(files,).toStrictEqual(['src/pages.unit.test.ts',],);
           },
         },),
         it({

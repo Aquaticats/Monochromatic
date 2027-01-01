@@ -20,8 +20,8 @@ import {
   ROLLDOWN_NODE_CONFIG_NAME,
   type BuiltEntrySources,
 } from './ci-push-checks-package-tests-built-entries.ts';
+import { isDocumentationPagePath, } from './ci-push-checks-package-tests-documentation-page-readers.ts';
 import {
-  isDocumentationPagePath,
   type WorkspacePackage,
   withoutQueryOrHash,
   workspaceFolderOf,

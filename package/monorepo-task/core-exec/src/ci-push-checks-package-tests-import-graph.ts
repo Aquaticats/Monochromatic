@@ -20,13 +20,15 @@ import {
 import type { ManifestFile, } from './ci-push-checks-manifests.ts';
 import {
   isCodeFilePath,
-  isDocumentationPagePath,
   isParsedTypeScriptPath,
   workspaceFolderOf,
   workspacePackagesOf,
   type WorkspacePackageIndex,
 } from './ci-push-checks-package-tests-import-paths.ts';
-import { documentationPageReadingOf, } from './ci-push-checks-package-tests-documentation-page-readers.ts';
+import {
+  documentationPageReadingOf,
+  isDocumentationPagePath,
+} from './ci-push-checks-package-tests-documentation-page-readers.ts';
 import { importResolutionOf, } from './ci-push-checks-package-tests-import-resolution.ts';
 import {
   NOTHING_FOUND,
@@ -194,7 +196,9 @@ export function importGraphOf({
   /**
    Every documentation page in the commit, in path order.
    */
-  const documentationPages = [...pathSet,].filter(isDocumentationPagePath,)
+  const documentationPages = [...pathSet,].filter(function isPage(path: string,): boolean {
+    return isDocumentationPagePath(path,);
+  },)
     .toSorted();
   /**
    Every documentation page by its base name, for bare page names.
@@ -309,14 +313,14 @@ export function importGraphOf({
     /**
      The repository files this file mentions in its strings and templates.
      */
-    const mentioned = mentionedFilesOf({
+    const mentioned = new Set(mentionedFilesOf({
       path,
       text,
       paths: pathSet,
       basenameIndex,
       documentationBasenameIndex,
       builtEntriesByFolder,
-    },);
+    },),);
     /**
      How this file reads pages without naming one, when it does.
      */
@@ -324,7 +328,7 @@ export function importGraphOf({
       path,
       text,
     },);
-    if (pageReading?.scope === 'unrecognized') {
+    if (pageReading.scope === 'unrecognized') {
       if (!documentationPageReaderFallbackFolders.has(folder.value,)) {
         documentationPageReaderFallbackFolders.set(
           folder.value,
@@ -332,7 +336,7 @@ export function importGraphOf({
         );
       }
     }
-    else if (pageReading !== undefined) {
+    else if (pageReading.scope !== 'none') {
       /**
        The package folder prefix when the reader is limited to its own package.
        */
