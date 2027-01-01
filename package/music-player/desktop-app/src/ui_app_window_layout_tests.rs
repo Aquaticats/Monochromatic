@@ -304,10 +304,7 @@ fn the_wide_forms_headers_panes_and_deck_meet_at_every_text_size() {
                 (tracks.1 + tracks.3 - WINDOW_HEIGHT).abs() < 0.5,
                 "the track pane reaches the window foot: {tracks:?}"
             );
-            assert!(
-                (player.0 - 0.0).abs() < 0.5,
-                "the deck starts at the edge"
-            );
+            assert!((player.0 - 0.0).abs() < 0.5, "the deck starts at the edge");
             assert!(
                 (player.2 - split).abs() < 0.5,
                 "the deck spans the left pane: {player:?}"
@@ -444,8 +441,7 @@ fn the_keyboard_reaches_each_control_in_the_same_order_at_every_text_size() {
             let app = player_at(width, scale);
             let labels: Vec<String> = tab_labels(&app, expected.len());
             assert_eq!(
-                labels,
-                expected,
+                labels, expected,
                 "at {width} px and {scale} scale the Tab order changed"
             );
         }
