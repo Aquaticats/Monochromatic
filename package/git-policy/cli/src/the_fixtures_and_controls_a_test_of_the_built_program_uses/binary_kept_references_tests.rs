@@ -964,6 +964,7 @@ fn the_listing_says_what_the_next_pass_does() {
         text.contains("refs/cli-git/kept/1794071191963952\n"),
         "the young reference is listed: {text}"
     );
+    std::thread::sleep(A_MOMENT);
     let report: String = pruning(
         &world,
         &[(MAX_AGE_VARIABLE, "1"), (MAX_BYTES_VARIABLE, "1000000")],
