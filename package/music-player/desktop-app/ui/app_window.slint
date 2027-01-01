@@ -715,9 +715,9 @@ export component AppWindow inherits Window {
         }
     }
 
-    // Unfolded layout: the left half has the folder header, the folder picker and the transport deck; the right half has the
-    // track header and the track list.
-    // Every element is placed at exactly half the window, from the half width and the heights below, and declared in the
+    // Unfolded layout: the left pane, up to the pane split, has the folder header, the folder picker and the transport deck;
+    // the right pane has the track header and the track list.
+    // Every element is placed from root.pane-split-x and the heights below, and declared in the
     // order Tab follows (D106): the Open pill, the folder picker, the track list, the deck, then the search and settings
     // buttons after this block. A horizontal layout would hand out the space beyond each pane's preferred width, and the
     // left pane's preferred width follows its folder names, so the split (and the Open pill with it) moved whenever the

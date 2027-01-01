@@ -16,6 +16,9 @@
 //! the window already uses the answer,
 //! and each adapter file is the one place to give that system's answer when one exists.
 
+/// The fold answer each system adapter returns for this window.
+use crate::fold::FoldAnswer;
+
 /// What:
 /// `of_this_system` is the adapter for the system this binary runs on.
 /// Why:
