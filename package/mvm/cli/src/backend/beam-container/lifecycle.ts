@@ -308,7 +308,12 @@ export async function beamContainerDestroy(target: DestroyTarget,): Promise<void
       return await beamContainerStillStanding(containerId,);
     },
     intervalMs: DESTROY_POLL_MS,
+    machine: name,
+    remedy:
+      `It may still stand and bill; check with \`mvm --backend beam-container list\` and end it with \`mvm --backend beam-container destroy ${name}\`.`,
     settledReads: SETTLED_GONE_READS,
+    // The listing gets as long to follow as the stop itself may take.
+    timeoutMs: STOP_TIMEOUT_MS,
   },);
   await removeContainerRouteRecord({
     name,

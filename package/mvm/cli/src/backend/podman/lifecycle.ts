@@ -53,6 +53,21 @@ const RM_TIMEOUT_MS: number = 60_000;
 const DESTROY_POLL_MS: number = 1_000;
 
 /**
+ How long a destroy keeps reading the listing for a container its delete was
+ accepted for.
+
+ On 2027-01-01 six destroys took 12.1 to 12.5 s from start to end; ten times that,
+ rounded to two minutes, calls no slow removal a container still standing.
+ */
+const DESTROY_TIMEOUT_MS: number = 120_000;
+
+/**
+ Environment variable overriding {@link DESTROY_TIMEOUT_MS}, in milliseconds, for
+ a caller that needs the wait to end sooner.
+ */
+const DESTROY_TIMEOUT_ENV: string = 'MVM_PODMAN_DESTROY_TIMEOUT_MS';
+
+/**
  How many reads in a row must find a container gone.
  */
 const SETTLED_GONE_READS: number = 2;
@@ -210,11 +225,31 @@ async function podmanStillStanding(fullName: string,): Promise<boolean> {
 //region Destroy
 
 /**
+ Reads the bound on the wait for a container to leave the listing.
+
+ @returns milliseconds {@link DESTROY_TIMEOUT_ENV} names, or {@link DESTROY_TIMEOUT_MS} when it names no positive number
+
+ @example
+ ```ts
+ podmanDestroyTimeoutMs(); // 120_000 without the variable
+ ```
+ */
+function podmanDestroyTimeoutMs(): number {
+  /**
+   Whole number of milliseconds the variable holds, or NaN when it holds anything else.
+   */
+  const configured = Math.trunc(Number(process.env[DESTROY_TIMEOUT_ENV] ?? '',),);
+  return (Number.isFinite(configured,) && (configured > 0))
+    ? configured
+    : DESTROY_TIMEOUT_MS;
+}
+
+/**
  Destroys one Podman container by its name.
 
  @param target - destroy target; only the name reading is supported
 
- @throws Error when the identifier reading was asked for or Podman refuses
+ @throws Error when the identifier reading was asked for, Podman refuses, or the listing keeps naming the container
 
  @example
  ```ts
@@ -261,7 +296,11 @@ export async function podmanDestroy(target: DestroyTarget,): Promise<void> {
       return await podmanStillStanding(fullName,);
     },
     intervalMs: DESTROY_POLL_MS,
+    machine: fullName,
+    remedy:
+      `The container may still stand; check with \`mvm --backend podman list\` and end it with \`mvm --backend podman destroy ${name}\`.`,
     settledReads: SETTLED_GONE_READS,
+    timeoutMs: podmanDestroyTimeoutMs(),
   },);
 }
 

@@ -1,10 +1,12 @@
 //! What:
 //!     Decides whether a `destroy` call is the plain case this program answers
-//!     from the caller's words and the host's filesystem alone.
+//!     from the caller's words and the host's filesystem alone,
+//!     and words today's refusal of an invalid Google Cloud machine name.
 //! Why:
-//!     An invalid name,
+//!     Beam's and Podman's destroy calls share these checks,
+//!     and an invalid name,
 //!     a logger that would speak differently,
-//!     an unknown HOME or an existing host folder is handed over before any Beam call or record change.
+//!     an unknown HOME or an existing host folder is handed over before any provider call or record change.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -195,14 +197,65 @@ pub(crate) fn valid_beam_name(name: &str) -> bool {
     return VM_PREFIX.len() + name.len() <= BEAM_FULL_NAME_MAX_CHARS;
 }
 
+/// Word today's `validateGcloudName` refusal gives for one name,
+/// or nothing when it accepts it.
+/// What:
+///     `pub(crate) fn gcloud_name_error(name: &str) -> Option<String>` checks non-emptiness,
+///     the 63-character full-name limit,
+///     a lowercase ASCII first letter,
+///     a last character that is not a hyphen,
+///     and the lowercase letters,
+/// digits and hyphens alphabet,
+///     answering the first failing sentence.
+///     Its sibling is today's `validateGcloudName`.
+/// Why:
+///     Podman refuses an invalid name in these words before Podman is asked,
+///     and the provider-record path validates the same rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gcloudNameError(name: string): string | undefined { const fullName = `mvm-${name}`; if (name.length === 0) return 'invalid VM name: must not be empty'; if (fullName.length > 63) return `invalid VM name "${name}": machine name ${fullName} exceeds 63 characters`; const first = name[0] ?? ''; if (!(first >= 'a' && first <= 'z')) return `invalid VM name "${name}": Google Compute Engine names must begin with a lowercase letter after the mvm- prefix`; if (name.endsWith('-')) return `invalid VM name "${name}": Google Compute Engine names must end with a letter or digit, not a hyphen`; for (const c of name) if (!/[a-z0-9-]/.test(c)) return `invalid VM name "${name}": only lowercase letters, digits and hyphens are allowed for Google Compute Engine machine names`; return undefined; }
+/// ```
+pub(crate) fn gcloud_name_error(name: &str) -> Option<String> {
+    if name.is_empty() {
+        return Some(String::from("invalid VM name: must not be empty"));
+    }
+    // What: the full machine name mvm would pass to the provider.
+    // Why:  today's limit counts the full name in UTF-16 code units, as JavaScript does.
+    let full_name: String = format!("{VM_PREFIX}{name}");
+    if full_name.encode_utf16().count() > GCLOUD_NAME_MAX_LENGTH {
+        return Some(format!(
+            "invalid VM name \"{name}\": machine name {full_name} exceeds {GCLOUD_NAME_MAX_LENGTH} characters"
+        ));
+    }
+    // What: the first character of the caller's name, or nothing when it has none.
+    // Why:  the first character must be a lowercase ASCII letter.
+    let Some(first) = name.chars().next() else {
+        return Some(String::from("invalid VM name: must not be empty"));
+    };
+    if !first.is_ascii_lowercase() {
+        return Some(format!(
+            "invalid VM name \"{name}\": Google Compute Engine names must begin with a lowercase letter after the mvm- prefix"
+        ));
+    }
+    if name.ends_with('-') {
+        return Some(format!(
+            "invalid VM name \"{name}\": Google Compute Engine names must end with a letter or digit, not a hyphen"
+        ));
+    }
+    for character in name.chars() {
+        if !(character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-') {
+            return Some(format!(
+                "invalid VM name \"{name}\": only lowercase letters, digits and hyphens are allowed for Google Compute Engine machine names"
+            ));
+        }
+    }
+    return None;
+}
+
 /// Whether today's `validateGcloudName` accepts one name for the provider-record path.
 /// What:
-///     `pub(crate) fn valid_record_name(name: &str) -> bool` answers whether `name` is non-empty,
-/// begins with a lowercase ASCII letter,
-///     does not end with a hyphen,
-///     holds only lowercase ASCII letters,
-/// digits and hyphens,
-///     and `mvm-` plus `name` fits 63 characters.
+///     `pub(crate) fn valid_record_name(name: &str) -> bool` answers whether `gcloud_name_error` accepts `name`.
 ///     Its sibling is `providerRecordPath`'s own validation.
 /// Why:
 ///     The wrapper reads the record by a path validated this way after the destroy,
@@ -210,29 +263,10 @@ pub(crate) fn valid_beam_name(name: &str) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function validRecordName(name: string): boolean { return name.length > 0 && name.length + 4 <= 63 && /^[a-z]/.test(name) && !name.endsWith('-') && /^[a-z0-9-]+$/.test(name); }
+/// function validRecordName(name: string): boolean { return gcloudNameError(name) === undefined; }
 /// ```
 pub(crate) fn valid_record_name(name: &str) -> bool {
-    if name.is_empty() {
-        return false;
-    }
-    // What: the name's bytes, read for its first character and its alphabet.
-    // Why:  the validator's rules differ per position.
-    let bytes: &[u8] = name.as_bytes();
-    if !bytes[0].is_ascii_lowercase() {
-        return false;
-    }
-    if name.ends_with('-') {
-        return false;
-    }
-    // What: whether every character is a lowercase letter, digit or hyphen.
-    // Why:  uppercase letters are allowed in a Beam name but refused in the record path.
-    for byte in bytes {
-        if !(byte.is_ascii_lowercase() || byte.is_ascii_digit() || *byte == b'-') {
-            return false;
-        }
-    }
-    return VM_PREFIX.len() + name.len() <= GCLOUD_NAME_MAX_LENGTH;
+    return gcloud_name_error(name).is_none();
 }
 
 /// Read the HOME folder today's data folder and host folders stand under.

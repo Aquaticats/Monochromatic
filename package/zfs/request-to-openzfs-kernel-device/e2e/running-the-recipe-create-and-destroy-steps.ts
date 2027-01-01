@@ -83,10 +83,7 @@ function recipeProgramOptionWords(options: Options,): readonly string[] {
       '--add-tests-build-dir',
       options.addTestsBuildDir,
     ]),
-    ...((options.suiteGuests === undefined) ? [] : [
-      '--suite-guests',
-      String(options.suiteGuests,),
-    ]),
+    ...((options.includeJoined === undefined) ? [] : ['--include-joined',]),
     ...((options.image === undefined) ? [] : [
       '--image',
       options.image,
@@ -117,6 +114,14 @@ function recipeProgramOptionWords(options: Options,): readonly string[] {
       '--kernel-release',
       options.kernelRelease,
     ]),
+    ...((options.rental === undefined) ? [] : [
+      '--rental',
+      options.rental,
+    ]),
+    ...((options.quotaWaitSeconds === undefined) ? [] : [
+      '--quota-wait-seconds',
+      options.quotaWaitSeconds,
+    ]),
   ];
 }
 
@@ -144,10 +149,16 @@ export async function runRecipeStepAsAProgram({
   options,
   step,
   logName,
+  endsWithArchive = true,
 }: {
   readonly options: Options;
   readonly step: 'create' | 'destroy';
   readonly logName: string;
+  /**
+   Whether the child ends when the archive build fails, as the archive's own children do; a prewarmed guest's child
+   keeps going so the guest it made can be destroyed after the archive fails.
+   */
+  readonly endsWithArchive?: boolean;
 },): Promise<void> {
   /**
    The child program's log path.
@@ -183,7 +194,8 @@ export async function runRecipeStepAsAProgram({
     },
   );
   trackChildProgram(child,);
-  trackChildThatEndsWithTheArchive(child,);
+  if (endsWithArchive)
+    trackChildThatEndsWithTheArchive(child,);
   /**
    What the child's close event carried: its exit status first.
    */
@@ -220,13 +232,16 @@ export async function runRecipeStepAsAProgram({
  */
 export async function createTheGuestAsAProgram({
   options,
+  endsWithArchive = true,
 }: {
   readonly options: Options;
+  readonly endsWithArchive?: boolean;
 },): Promise<void> {
   await runRecipeStepAsAProgram({
     options,
     step: 'create',
     logName: 'step10-create-program.log',
+    endsWithArchive,
   },);
 }
 
@@ -244,13 +259,16 @@ export async function createTheGuestAsAProgram({
  */
 export async function destroyTheGuestAsAProgram({
   options,
+  endsWithArchive = true,
 }: {
   readonly options: Options;
+  readonly endsWithArchive?: boolean;
 },): Promise<void> {
   await runRecipeStepAsAProgram({
     options,
     step: 'destroy',
     logName: 'step10-destroy-program.log',
+    endsWithArchive,
   },);
 }
 

@@ -1,9 +1,10 @@
 //! What:
 //!     Builds the lines,
-//!     refusal sentences and answer shape that today's `mvm --backend beam destroy <name>` prints.
+//!     refusal sentences and answer shape that today's destroy commands print.
 //! Why:
-//!     Both the delete failure and the listing timeout print the same sentence,
-//!     and every info line carries the same tags and timestamp shape,
+//!     Both Beam's delete failure and its listing timeout print the same sentence,
+//!     every info line carries the same timestamp shape,
+//!     and every destroy's refusal is one `mvm: ` line,
 //!     so the wording lives here once.
 //!
 //! In TS you'd write (pseudocode):
@@ -123,10 +124,10 @@ use std::time::{
     UNIX_EPOCH,
 };
 
-/// Write one today's logger info line for the destroy tag and flush it.
+/// Write one today's logger info line for one destroy tag and flush it.
 /// What:
-///     `pub(crate) fn say_line(message: String)` writes the line with the ISO moment,
-///     the `mvm` tag and the `beamDestroy` tag to standard output,
+///     `pub(crate) fn say_info_line(tag: &str, message: String)` writes the line with the ISO moment,
+///     the `mvm` tag and the caller's tag to standard output,
 ///     flushes it,
 /// and ignores a failed write or flush.
 ///     Its sibling is the logger's `rl.info` call,
@@ -137,9 +138,12 @@ use std::time::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sayLine(message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] [mvm] [beamDestroy] ${message}\n`); }
+/// function sayInfoLine(tag: string, message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] [mvm] [${tag}] ${message}\n`); }
 /// ```
-pub(crate) fn say_line(message: String) {
+pub(crate) fn say_info_line(
+    tag: &str,
+    message: String,
+) {
     // What: milliseconds since the Unix epoch now, or zero on a clock before it.
     // Why:  today's logger formats its record's timestamp the same way.
     let millis: i64 = match SystemTime::now().duration_since(UNIX_EPOCH) {
@@ -149,7 +153,7 @@ pub(crate) fn say_line(message: String) {
     // What: the line's text with the moment in `toISOString`'s shape.
     // Why:  every other byte matches today's logged line.
     let line: String = format!(
-        "[info] [{}] [mvm] [beamDestroy] {message}\n",
+        "[info] [{}] [mvm] [{tag}] {message}\n",
         format_iso_millis(millis)
     );
     // What: stdout's locked handle, written and flushed now.

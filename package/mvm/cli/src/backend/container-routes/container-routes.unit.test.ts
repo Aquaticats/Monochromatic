@@ -34,6 +34,7 @@ import {
   removeContainerRouteRecord,
   timestampWithOffset,
   validateVirtualMachineNeeds,
+  waitUntilGone,
   writeContainerRouteRecord,
 } from '../../../dist/final/node/index.mjs';
 import { fixtureCloudRunPriceListRead, } from '../price-lists/fixture.price-lists.ts';
@@ -65,6 +66,42 @@ await describe({
             expect(caught,).toBeInstanceOf(Error,);
             expect((caught as Error).message,).toContain('own-kernel',);
             expect((caught as Error).message,).toContain('nested-podman',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the wait until a machine is gone',
+      children: [
+        it({
+          name: 'ends at its bound and says how to look again when the listing keeps naming the machine',
+          fn: async () => {
+            await expect(waitUntilGone({
+              check: async () => true,
+              intervalMs: 1,
+              machine: 'mvm-stays',
+              remedy: 'Look again.',
+              settledReads: 2,
+              timeoutMs: 20,
+            },),).rejects.toThrow(
+              'the destroy of mvm-stays did not confirm it gone: the listing still showed it after 20ms. Look again.',
+            );
+          },
+        },),
+        it({
+          name: 'needs the settled reads in a row and starts counting again when the machine shows up in between',
+          fn: async () => {
+            const standing = [false, true, false, false,];
+            let reads = 0;
+            await waitUntilGone({
+              check: async () => standing[reads++] === true,
+              intervalMs: 1,
+              machine: 'mvm-flickers',
+              remedy: 'Look again.',
+              settledReads: 2,
+              timeoutMs: 60_000,
+            },);
+            expect(reads,).toBe(standing.length,);
           },
         },),
       ],
