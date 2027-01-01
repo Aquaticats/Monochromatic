@@ -325,8 +325,8 @@ export component FileDetailsDialog inherits Rectangle {
                     height: header-row.preferred-height + header.shift;
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
-                    // The header starts at the card's top edge; its title starts below the header's top padding.
-                    row-top: card.y;
+                    // The dialog's 16 px top padding puts the card's top edge here; only a lying fold moves its rows.
+                    row-top: 16px;
                     row-height: header-row.preferred-height;
                     text-inset: 20px;
                     text-height: header-title.preferred-height;
@@ -351,7 +351,7 @@ export component FileDetailsDialog inherits Rectangle {
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
                     // The list viewport starts below the header and moves whole below the band when the band crosses it.
-                    row-top: card.y + header.height;
+                    row-top: 16px + header.height;
                     row-height: max(0px, root.card-area-height - header.height - footer-row.preferred-height);
                     text-inset: 0px;
                     text-height: max(0px, root.card-area-height - header.height - footer-row.preferred-height);
@@ -378,7 +378,7 @@ export component FileDetailsDialog inherits Rectangle {
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
                     // The short facts start below the header and all move below the band when it crosses them.
-                    row-top: card.y + header.height + short-body.content-y;
+                    row-top: 16px + header.height + short-body.content-y;
                     row-height: short-content.preferred-height;
                     text-inset: 0px;
                     text-height: short-content.preferred-height;
@@ -409,7 +409,7 @@ export component FileDetailsDialog inherits Rectangle {
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
                     // The footer rests above the card's bottom edge, below the folding body.
-                    row-top: card.y + max(0px, root.card.height - footer-row.preferred-height);
+                    row-top: 16px + max(0px, root.card-area-height - footer-row.preferred-height);
                     row-height: footer-row.preferred-height;
                     text-inset: 12px;
                     text-height: footer-row.preferred-height - 24px;
