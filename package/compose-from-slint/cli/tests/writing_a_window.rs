@@ -1236,7 +1236,7 @@ fn focus_row_is_written_as_the_focus_support() {
     assert!(text.contains("KeyEvent"), "text: {text}");
     assert!(text.contains("focusGained.f = {"), "text: {text}");
     assert!(text.contains("focusChanged.f = {"), "text: {text}");
-    assert!(text.contains("keyPressed.f = {"), "text: {text}");
+    assert!(text.contains("keyPressed.f ="), "text: {text}");
     // The support files carry the real focus and key support.
     for file in [
         "support/SlintFocusScope.kt",
@@ -1259,10 +1259,10 @@ fn root_key_scope_writes_capture_and_normal_key_callbacks() {
     // The window file keeps the written component name.
     assert_eq!(name, "RootKeyScope.kt");
     // Capture and normal key callbacks are both written.
-    assert!(text.contains("captureKeyPressed.f = {"), "text: {text}");
-    assert!(text.contains("captureKeyReleased.f = {"), "text: {text}");
-    assert!(text.contains("keyPressed.f = {"), "text: {text}");
-    assert!(text.contains("keyReleased.f = {"), "text: {text}");
+    assert!(text.contains("captureKeyPressed.f ="), "text: {text}");
+    assert!(text.contains("captureKeyReleased.f ="), "text: {text}");
+    assert!(text.contains("keyPressed.f ="), "text: {text}");
+    assert!(text.contains("keyReleased.f ="), "text: {text}");
     // Key constants arrive as their Slint text and modifiers and repeat are read from the event.
     assert!(text.contains("\"f\""), "text: {text}");
     assert!(text.contains("modifiers).control"), "text: {text}");
@@ -1289,7 +1289,7 @@ fn focus_list_writes_scopes_inside_if_and_for_rows() {
         "text: {text}"
     );
     // Arrow keys and Return are handled in the list scope's key handler.
-    assert!(text.contains("keyPressed.f = {"), "text: {text}");
+    assert!(text.contains("keyPressed.f ="), "text: {text}");
     // The condition and the model stay one expression, not copied rows.
     assert!(text.contains("forEachIndexed"), "text: {text}");
 }

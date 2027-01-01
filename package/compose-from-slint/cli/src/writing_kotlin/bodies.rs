@@ -114,6 +114,11 @@ impl Writer {
                 .find(|(binding_name, _expression)| return binding_name.as_str() == name.as_str())
                 .map(|(_binding_name, expression)| return expression.clone());
             let Some(body_expression) = body else {
+                // Slint's built-in member functions (focus, clear-focus, ensure-visible) appear as declarations on an
+                // accepting element without a written body; the item state's own Kotlin methods carry them.
+                if matches!(name.as_str(), "focus" | "clear-focus" | "ensure-visible") {
+                    continue;
+                }
                 self.refuse(format!(
                     "function `{name}` has no body to write as Compose yet"
                 ));
