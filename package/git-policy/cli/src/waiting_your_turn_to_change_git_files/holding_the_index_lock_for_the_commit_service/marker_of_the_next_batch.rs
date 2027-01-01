@@ -311,7 +311,7 @@ pub fn start_with(
         // The three points of the marker's own life, where a control kills the service: before its file exists, with the
         //  file recorded and its flush not yet asked for, and with the file complete and its flush asked for.
         crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::PRESTAGE_START);
-        let marker: String = marker_text(seq, &own_identity).map_err(identity_error)?;
+        let marker: String = marker_text(seq + 1, &own_identity).map_err(identity_error)?;
         // The file is made and recorded in one step, before the flush, because a stop or a batch that will not use this
         //  marker must find the file to remove it, and the landing thread must wait for neither.
         let Some(mut made) = make_and_record(
