@@ -104,6 +104,20 @@ So one machine for the task pays off as soon as it shortens a wait by more than 
 which a second build from nothing already does when it takes minutes.
 For a single run it never does.
 
+These prices leave out what a machine fetches,
+which the owner found on the bill the same day:
+Google's [Cloud NAT](https://cloud.google.com/nat/pricing) took US$0.045 for every GiB,
+and Google counted 703 GiB in 24 hours,
+over a GiB for each machine.
+Five machines for a task thus paid some 23 cents more at Google,
+and one that stayed about 5,
+so in truth both ways cost about the same there.
+The machines at Google get an address of their own instead,
+over which fetching is free.
+Such an address costs [half a cent an hour](https://cloud.google.com/vpc/network-pricing),
+and half of that on a spot machine.
+From then on the 17 cents hold.
+
 ## What is being built
 
 The session that works on `mvm` adds `--no-spot`,
