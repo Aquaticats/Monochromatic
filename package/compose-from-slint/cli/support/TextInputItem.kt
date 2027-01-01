@@ -379,11 +379,9 @@ fun TextInput(
     // The written geometry, opacity and test tag of the field node.
     modifier: Modifier = Modifier,
 ) {
-    // A hidden text input draws nothing, as every generated element does.
+    // A hidden text input draws nothing, but it still observes the field's results so losing focus while hidden
+    // reaches the generated properties and their changed callbacks.
     val visible = state.visible.value
-    if (!visible) {
-        return
-    }
     // Read every bound property here so a change recomposes this view and refreshes the support field.
     val text = state.text.value
     val opacity = state.opacity.value
@@ -462,6 +460,10 @@ fun TextInput(
         if (state.preeditText.value != innerPreedit) {
             state.preeditText.set(innerPreedit)
         }
+    }
+    // A hidden text input draws nothing after the sync has run.
+    if (!visible) {
+        return
     }
     // Draw the real Compose field at the written opacity and test tag inside the placed box.
     SlintTextInput(
