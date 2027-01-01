@@ -10,6 +10,7 @@ package dev.monochromatic.musicplayer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +43,7 @@ import dev.monochromatic.musicplayer.generated.FolderPickerPaneState
 import dev.monochromatic.musicplayer.generated.PickerLayout
 import dev.monochromatic.musicplayer.generated.S_FolderRailCell
 import dev.monochromatic.musicplayer.generated.TextSize
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 import dev.monochromatic.musicplayer.rail.RailLetterPlace
 import dev.monochromatic.musicplayer.rail.railOffsetShowingLetters
 import kotlin.math.roundToInt
@@ -538,8 +540,11 @@ fun folderPickerPane(
                 moved != null
             },
     ) {
-        generatedScreenHost(reducedMotionProperty = state.reducedMotion) {
-            FolderPickerPane(state, Modifier.fillMaxSize())
+        // The picker is an area beside the hand-written player controls, so Tab hands on at its edges.
+        CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
+            generatedScreenHost(reducedMotionProperty = state.reducedMotion) {
+                FolderPickerPane(state, Modifier.fillMaxSize())
+            }
         }
     }
 }
