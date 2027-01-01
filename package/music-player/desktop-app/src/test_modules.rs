@@ -402,6 +402,17 @@ mod ui_tip_and_selection_colours_tests;
 #[path = "ui_deck_mode_tests.rs"]
 mod ui_deck_mode_tests;
 
+/// Window tests of the transport deck's heading (D150,
+/// D207,
+/// D214):
+/// its growth with text,
+/// its 48 by 48 press areas,
+/// its fold clearance,
+/// its keyboard order and the words a screen reader hears.
+#[cfg(test)]
+#[path = "ui_deck_heading_window_tests.rs"]
+mod ui_deck_heading_window_tests;
+
 /// Tests of the deck as a round button and its motion (D162):
 /// geometry,
 /// presses,
