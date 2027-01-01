@@ -43,6 +43,7 @@ import {
   startsAgainAfterALoss,
 } from './starting-again-after-a-machine-was-lost.ts';
 import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
+import { runCommitStartLine, } from './run-commit-kept-template-line.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -270,6 +271,11 @@ export async function runCommitWithPorts({
       answerLine,
       provider,
     } = chosen.attempt;
+    rl.info(runCommitStartLine({
+      port,
+      templateName: chosen.templateName,
+      templatePresent: chosen.templatePresent,
+    },),);
     if (previousLoss !== undefined) {
       /**
        Zone the lost machine stood in, when the provider named it.
