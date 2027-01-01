@@ -37,7 +37,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     cancelled_at,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
 
 /// What:
 ///  What the fresh scan after the unmount says about the holders it saw:
@@ -51,15 +50,14 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_hold
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type HoldersAfterTheUnmount =
-///   | { kind: 'clear'; scan }
+///   | { kind: 'clear'; incomplete }
 ///   | { kind: 'mount-only'; lines; incomplete };
 /// ```
 pub(super) enum HoldersAfterTheUnmount {
-    /// No holder remains,
-    /// with the scan the first destroy after it reuses.
+    /// No holder remains.
     Clear {
-        /// The one fresh scan after the unmount.
-        scan: HolderScan,
+        /// How many reads the scan could not complete.
+        incomplete: usize,
     },
     /// Holders remain,
     /// and none is shown to use the clone.
@@ -77,8 +75,7 @@ pub(super) enum HoldersAfterTheUnmount {
 /// Why:
 ///  A missing or mismatched root scan still stops the removal;
 ///  an incomplete read of a task is not proof of use and stops no removal;
-///  only a removal without a force reaches here and takes the owed path,
-///  and its one scan is then the scan the first destroy uses.
+///  and only a removal without a force reaches here and takes the owed path.
 ///
 /// # Throws
 /// The root scan refusal,
@@ -128,7 +125,7 @@ pub(super) fn holders_after_the_unmount(
         let lines: Vec<String> = the_holder_lines(&scan);
         if lines.is_empty() {
             return Ok(HoldersAfterTheUnmount::Clear {
-                scan,
+                incomplete,
             });
         }
         let using: Vec<String> = input.holders.holders_that_use_the_clone(&scan)?;
@@ -167,13 +164,12 @@ pub(super) fn holders_after_the_unmount(
 
 /// What:
 ///  One holder check before a snapshot destroy,
-///  which refuses the holders it sees and reports the reads it could not finish,
-///  and which uses the scan after the unmount when the first chunk follows it.
+///  which refuses the holders it sees and reports the reads it could not finish.
 /// Why:
 ///  A holder the scan sees blocks destruction even when the slot is clear,
 ///  and an incomplete read is the residual the destroy-anyway decision accepts,
 ///  so the two answers travel apart.
-///  A later chunk after one destroy runs a fresh scan before it,
+///  Every chunk runs a fresh scan before it,
 ///  because OpenZFS deletes a clone's snapshot while another namespace still mounts the clone.
 ///
 /// # Throws
@@ -182,14 +178,13 @@ pub(super) fn holders_after_the_unmount(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unfinished = refuseTheHoldersBeforeASnapshot(input, plan, firstScan);
+/// const unfinished = refuseTheHoldersBeforeASnapshot(input, plan);
 /// ```
 pub(super) fn refuse_the_holders_before_a_snapshot(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
-    first_scan: &mut Option<HolderScan>,
 ) -> Result<usize, RemovalStop> {
-    return refuse_the_holders_with_record(input, plan, first_scan);
+    return refuse_the_holders_with_record(input, plan);
 }
 
 /// What:
@@ -284,16 +279,12 @@ fn verify_the_root_scan(
 fn refuse_the_holders_with_record(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
-    first_scan: &mut Option<HolderScan>,
 ) -> Result<usize, RemovalStop> {
     verify_the_root_scan(input, plan)?;
     let (scan, lines) = loop {
-        let scan = match first_scan.take() {
-            Some(scan) => scan,
-            None => input
-                .holders
-                .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?,
-        };
+        let scan = input
+            .holders
+            .holders_of(plan.facts.clone_dataset.as_str(), plan.facts.clone_guid)?;
         let lines: Vec<String> = the_holder_lines(&scan);
         // A holder that is leaving is asked about again while the removal's short while lasts.
         if !lines.is_empty()

@@ -29,7 +29,6 @@ use super::plan_publication::PlanFolder;
 use super::plan_record::DestructionPlan;
 use super::plan_words::HeadWord;
 use super::removal_completion_holder_scan::{HoldersAfterTheUnmount, holders_after_the_unmount};
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
 use super::removal_completion_owe::owe_the_destruction;
 use super::removal_completion_inputs::RemovalCompletion;
 use super::removal_destruction::planned_origin_of;
@@ -155,7 +154,6 @@ fn the_path_while_the_clone_stands(
     //  removes the plan file a forced run went past.
     let mut forced: ForcedActs = entered.forced.clone();
     let mut residual: usize = 0;
-    let mut first_scan: Option<HolderScan> = None;
     let mut plan: DestructionPlan = entered.plan;
     let plan_path: PathBuf = entered.plan_path;
     let pool: String = entered.pool;
@@ -192,10 +190,9 @@ fn the_path_while_the_clone_stands(
     } else {
         match holders_after_the_unmount(input, &plan)? {
             HoldersAfterTheUnmount::Clear {
-                scan,
+                incomplete,
             } => {
-                residual = residual.max(scan.incomplete_reads());
-                first_scan = Some(scan);
+                residual = residual.max(incomplete);
             }
             HoldersAfterTheUnmount::MountOnly {
                 lines,
@@ -239,7 +236,6 @@ fn the_path_while_the_clone_stands(
         &mut requests,
         &mut residual,
         &mut forced,
-        &mut first_scan,
         true,
     )?;
     let after_the_batch: Vec<
@@ -275,7 +271,6 @@ fn the_path_while_the_clone_stands(
             &mut requests,
             &mut residual,
             &mut forced,
-            &mut first_scan,
             false,
         )?;
         let after_the_amendment: Vec<

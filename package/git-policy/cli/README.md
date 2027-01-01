@@ -4355,6 +4355,10 @@ sends no snapshot request and prints one line saying the space is freed later an
 With no holder-only stop it sends the clone's own snapshots in requests split by one 64 KiB budget,
 with a fresh all-namespace holder scan and the marked-origin check before each,
 then destroys the head,
+with the marked-origin check and the root unmount scan check before it,
+and the destroy's own `EBUSY` answer,
+asked again under its bound,
+names a holder by the one who-keeps-it-busy search,
 attempts the origin cleanup,
 settles the Git registration and removes its own records.
 A settle with no force of its own,
@@ -4529,8 +4533,12 @@ step by step:
   is refused at once while one command holds the slot
   (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_slot_claim.rs`);
 - the snapshot batch and the head destroy,
-  with a fresh all-namespace holder scan and the marked-origin check before each request and before the head,
-  so a clone a namespace still holds refuses and no snapshot of it is destroyed;
+  with a fresh all-namespace holder scan before each snapshot request,
+  and the marked-origin check before each request and before the head,
+  so a clone a namespace still holds refuses before a snapshot of it is destroyed;
+  the head destroy has no fresh holder scan,
+  because `ZFS_IOC_DESTROY` refuses a held dataset with `EBUSY`,
+  and the removal then searches once for who keeps it busy;
 - the names settled by their recorded GUIDs
   and a newly created own snapshot added to the plan,
   and the kept plan a killed,

@@ -617,9 +617,9 @@ fn a_mark_set_after_the_batch_refuses_before_the_head() {
 ///  and the busy search names it.
 /// Why:
 ///  `ZFS_IOC_DESTROY` itself refuses a busy dataset,
-///  so the head needs no second full scan:
+///  so the head needs no full scan before it:
 ///  the kernel says busy and the one search names the keeper to the person.
-///  The removal reads the holder scan once after the unmount and reuses it for the first snapshot chunk.
+///  The removal reads a fresh holder scan after the unmount and again before the first snapshot chunk.
 #[test]
 fn a_holder_that_appears_after_the_last_scan_is_caught_by_the_destroy_and_named() {
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy::{
@@ -686,14 +686,65 @@ fn a_holder_that_appears_after_the_last_scan_is_caught_by_the_destroy_and_named(
     }
     assert_eq!(
         holders.calls.get(),
-        1,
-        "the holder read ran once after the unmount"
+        2,
+        "the holder read ran after the unmount and before the snapshot chunk"
     );
     assert_eq!(device.sent.borrow().len(), 1, "the batch was sent");
     assert!(
         !head.sent.borrow().is_empty(),
         "the head request was sent and refused"
     );
+}
+
+/// What:
+///  A holder that appears after the unmount scan and before the first snapshot chunk stops the removal,
+///  and no snapshot is requested.
+/// Why:
+///  OpenZFS deletes a clone's snapshot while another namespace still mounts the clone,
+///  so a reused scan would destroy a snapshot the fresh scan before that chunk kept
+///  (`doc/troubleshooting/git-zfs-removal-deletes-snapshots-while-a-private-copy-is-mounted.md`).
+#[test]
+fn a_holder_that_appears_before_the_first_snapshot_chunk_stops_the_removal() {
+    let fixture: RemovalFixture = a_fixture("completion-holder-chunk");
+    let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+    let check: Pool = the_checks_pool();
+    let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let probe: EpochProbe = EpochProbe {
+        pool: check,
+        hidden: Rc::clone(&hidden),
+    };
+    let device: ClearingDevice = ClearingDevice::over(&pool);
+    let head: ScriptedHead = ScriptedHead::succeeding(
+        fixture.plan_folder(),
+        fixture.recorded().clone_guid,
+        Rc::clone(&hidden),
+    );
+    let holders: ScriptedHolders =
+        ScriptedHolders::in_order(vec![a_clear_scan(), a_scan_with_a_holder()]);
+    let settle: ScriptedSettle = ScriptedSettle::succeeding();
+    let stop: RemovalStop = complete(&TheCompletion {
+        fixture: &fixture,
+        pool: &pool,
+        check: &probe,
+        probe: &probe,
+        device: &device,
+        head: &head,
+        holders: &holders,
+        settle: &settle,
+        cancelling: None,
+        budget: the_budget(),
+    })
+    .expect_err("a holder before the first chunk stops the removal");
+    assert!(
+        matches!(stop, RemovalStop::HoldersSeeTheClone { .. }),
+        "the fresh scan before the chunk names the holder: {stop:?}"
+    );
+    assert_eq!(holders.calls.get(), 2, "the chunk's own scan ran");
+    assert!(
+        device.sent.borrow().is_empty(),
+        "no snapshot request follows the holder"
+    );
+    assert!(head.sent.borrow().is_empty(), "the head is not requested");
 }
 
 #[test]
@@ -2080,17 +2131,19 @@ fn a_comparison_clone_that_cannot_be_cleared_stops_the_removal_with_its_records_
 }
 
 /// What:
-///  The post-unmount holder read runs once,
-///  and reads one mount table per namespace (not per task).
+///  The post-unmount holder reads each task once per scan,
+///  and read one mount table per namespace (not per task).
 /// Why:
-///  Two full scans after the unmount read every task's namespace link and root and every namespace's table twice.
-///  This counts the reads on a fixture under `strace`,
-///  before the change and after it:
+///  Each scan reads every task's namespace link and root,
+///  and one table per namespace.
+///  The removal scans after the unmount and before each snapshot chunk,
+///  and no more before the head.
+///  This counts the reads on a fixture under `strace`:
 ///  `openat`,
 ///  `readlink`/`readlinkat`,
 ///  `newfstatat` and the `execve` starts.
 #[test]
-fn a_removal_reads_each_mount_namespace_once_after_the_unmount() {
+fn a_removal_reads_each_mount_namespace_once_per_scan_after_the_unmount() {
     use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
     use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
     use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::FreshHolderScan;
@@ -2110,7 +2163,7 @@ fn a_removal_reads_each_mount_namespace_once_after_the_unmount() {
         strace_program,
     };
     const WORKSPACE: &str = "CLI_GIT_REMOVAL_HOLDER_READ_COUNT_WORKSPACE";
-    const CONTROL: &str = "removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::tests::a_removal_reads_each_mount_namespace_once_after_the_unmount";
+    const CONTROL: &str = "removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::tests::a_removal_reads_each_mount_namespace_once_per_scan_after_the_unmount";
     struct FixtureHolderScan {
         proc_root: PathBuf,
         readers_root: RootIdentity,
@@ -2211,7 +2264,11 @@ fn a_removal_reads_each_mount_namespace_once_after_the_unmount() {
             budget: the_budget(),
         })
         .expect("the fixture removal finishes");
-        assert_eq!(holders.calls.get(), 1, "the fixture holder scan ran once");
+        assert_eq!(
+            holders.calls.get(),
+            2,
+            "the fixture holder scan ran after the unmount and before the chunk"
+        );
         return;
     }
     let workspace: PathBuf =
@@ -2272,15 +2329,15 @@ fn a_removal_reads_each_mount_namespace_once_after_the_unmount() {
     }
     assert_eq!(execve, 1, "the fixture started no program beside the test");
     assert_eq!(
-        readlink, 3,
-        "one namespace-link read per task, not once per scan: readlink {readlink}"
+        readlink, 6,
+        "one namespace-link read per task in each of two scans: readlink {readlink}"
     );
     assert_eq!(
-        newfstatat, 3,
-        "one root read per task, not once per scan: newfstatat {newfstatat}"
+        newfstatat, 6,
+        "one root read per task in each of two scans: newfstatat {newfstatat}"
     );
     assert_eq!(
-        openat, 6,
-        "the proc root, the task folders and one mount table per namespace: openat {openat}"
+        openat, 12,
+        "the proc root, the task folders and one mount table per namespace in each of two scans: openat {openat}"
     );
 }
