@@ -9,12 +9,9 @@ import {
 } from '@monochromatic-dev/mcp-stdio/ts';
 
 import {
-  destroyListedMachines,
-  IncompleteListingError,
   isNetworkMode,
   isScreenMode,
   isVirtualMachineNeed,
-  machinesOfRound,
   NETWORK_MODES,
   networkNoneOnACloneMessage,
   type NetworkMode,
@@ -22,7 +19,6 @@ import {
   screenOnACloneMessage,
   type ScreenMode,
   VIRTUAL_MACHINE_NEEDS,
-  type VmInfo,
 } from '@monochromatic-dev/mvm-cli/ts';
 import * as v from 'valibot';
 
@@ -43,6 +39,7 @@ import {
   textResponse,
 } from './response.ts';
 import { requiredStringArgument, } from './required-string-argument.ts';
+import { endManyMachines, } from './ending-the-machines-of-one-round.ts';
 
 //region Mutation tools: VM creation and destruction
 
@@ -351,13 +348,13 @@ export const destroyTool: ToolEntry = defineTool({
           text:
             `Provide either \`name\` or \`all: true\`, not both. Received name "${name}" `
               + `alongside all: true, and destroying every VM is not what naming one asks for. `
-              + `Send only \`name\` to destroy that VM, or only \`all: true\` to destroy every VM.`,
+              + `Send only \`name\` to destroy that VM, or \`all: true\` with \`prefix\` to destroy the VMs of one round.`,
         },);
       }
       if ((name === undefined) && (all !== true)) {
         return invalidArgumentsResponse({
           tag: 'destroy_vm',
-          text: 'Provide either `name` to destroy one VM, or `all: true` to destroy every VM.',
+          text: 'Provide either `name` to destroy one VM, or `all: true` with `prefix` to destroy the VMs of one round.',
         },);
       }
 
@@ -368,51 +365,10 @@ export const destroyTool: ToolEntry = defineTool({
          */
         const backend = await backendFromArgs(args,);
         if (all === true) {
-          if (noEnforceOneRound && (prefix !== undefined)) {
-            return invalidArgumentsResponse({
-              tag: 'destroy_vm',
-              text: '`prefix` names one round and `no_enforce_one_round` ends every machine, so the two cannot stand together: send one of them with `all: true`.',
-            },);
-          }
-          if (noEnforceOneRound) {
-            await backend.destroyAll();
-            return textResponse('All VMs destroyed.',);
-          }
-          if (prefix !== undefined) {
-            let machines: readonly VmInfo[];
-            let listingFailure: string | undefined;
-            try {
-              machines = await backend.list();
-            }
-            catch (error: unknown) {
-              if (!(error instanceof IncompleteListingError))
-                throw error;
-              machines = error.machines;
-              listingFailure = error.summary;
-            }
-            const { shown, } = machinesOfRound({
-              machines,
-              prefix,
-            },);
-            if ((shown.length === 0) && (listingFailure === undefined))
-              return textResponse('No VM begins this round\'s prefix.',);
-            await destroyListedMachines({
-              backend,
-              machines: shown,
-              ...(listingFailure === undefined ? {} : { listingFailure, }),
-            },);
-            return textResponse('The round\'s VMs destroyed.',);
-          }
-          const machines = await backend.list();
-          if (machines.length === 0)
-            return textResponse('No VMs found.',);
-          const listing = machines.map(function row(vm,) {
-            return `${vm.name}  ${vm.state}`;
-          },)
-            .join('\n',);
-          return invalidArgumentsResponse({
-            tag: 'destroy_vm',
-            text: `Destroy all ends no machine without a prefix. The machines that stand:\n${listing}\nName a round's prefix with \`prefix\`, or end every managed VM with \`no_enforce_one_round: true\`.`,
+          return await endManyMachines({
+            backend,
+            noEnforceOneRound,
+            ...(prefix === undefined ? {} : { prefix, }),
           },);
         }
         if (name === undefined)
