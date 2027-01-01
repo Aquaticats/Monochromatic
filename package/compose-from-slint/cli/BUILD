@@ -71,12 +71,37 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run", "--locked", "--release"],
+    args=["nextest", "run", "--locked"],
     execution_dependencies=[":sources", "//:gitignore", "//package/compose-from-slint/compose-support:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=[
+        "../../music-player/desktop-app/ui/**",
+        "../../music-player/desktop-app/asset/icon.svg",
+    ],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# task //package/compose-from-slint/cli:test:speed
+# The speed test on the release build; test runs it too, and no release of this package runs it yet.
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+adhoc_tool(
+    name="test.speed",
+    runnable="//:cargo",
+    args=["nextest", "run", "--release", "--locked", "--test", "how_fast_the_players_screens_are_written"],
+    execution_dependencies=[":sources", "//:gitignore", "//package/compose-from-slint/compose-support:sources"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=[
+        "../../music-player/desktop-app/ui/**",
+        "../../music-player/desktop-app/asset/icon.svg",
+    ],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
     log_output=True,

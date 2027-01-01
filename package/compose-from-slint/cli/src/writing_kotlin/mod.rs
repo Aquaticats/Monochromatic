@@ -374,6 +374,7 @@ pub fn write(
         app_drawn_ids,
         component_app_drawn_uses,
         current_component_uses: std::collections::BTreeSet::new(),
+        heading_component: options.heading_component.clone(),
     };
     // Record the Kotlin object name of every selected global before rendering any expression.
     for component in components {
@@ -455,6 +456,7 @@ fn kotlin_file(
          import androidx.compose.ui.graphics.Brush\n\
          import androidx.compose.ui.graphics.Color\n\
          import androidx.compose.ui.graphics.SolidColor\n\
+         import androidx.compose.ui.semantics.heading\n\
          import androidx.compose.ui.text.AnnotatedString\n",
     );
     source.push_str(&format!("import {}.support.*\n\n", options.kotlin_package));
