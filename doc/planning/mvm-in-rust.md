@@ -190,6 +190,37 @@ because it meets real jobs early.
   On 2026-12-31 `mvm --help` took 0.27 to 1.8 seconds on a busy computer,
   of which starting Node alone was 0.03 to 0.18.
 
+## Refusals are clap's own
+
+Status:
+unapproved and non-final.
+**Written by Claude** on 2026-12-31.
+
+A wrong call that clap's declaration can see is refused by clap's own message on standard error,
+with exit status 1 and nothing on standard output,
+before Node starts.
+Clap already names the option or word,
+the value,
+its allowed values or number range,
+the usage and a suggestion,
+all from the same declaration that prints the help pages.
+An earlier branch that copied today's TypeScript parser sentences took about 920 lines
+that imitated Optique's wording and needed keeping in step with every option;
+it was dropped because that wording was the wrong requirement.
+
+What stays ours is short:
+a missing,
+retired or unknown backend word keeps today's sentence,
+because clap cannot know backend names;
+`scan-a-branch` keeps its own parser;
+the hidden worker words are handed over;
+and a call today's program accepts is never refused.
+The declaration gained clap's number ranges for `--vcpus`,
+`--memory` and `--quota-wait-seconds`,
+an argument group requiring exactly one of a name and `--all` for `destroy` and `rm`,
+and one reading of `--verbose`,
+`--backend` and `--host` before `--` for help and refusals alike.
+
 ## What it is built from
 
 Every outside library the program needs stands in `rust-catalog.toml` already:

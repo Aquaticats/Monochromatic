@@ -169,7 +169,8 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//:test.browser.{chromium,firefox,webkit}',
       '//package/test-harness/core:test.browser',
       '//:test.unit',
-      '//package/*/*:test.debug',
+      '//package/cargo-shadow/cli:test.debug',
+      '//package/music-player/truepeak-core:test.debug',
       // No release runs these, because nothing releases their packages; the test task of each runs the same tests.
       '//package/cpu-temperature/cli:test.speed',
       '//package/fs-id/c-library:test.speed',

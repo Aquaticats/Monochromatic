@@ -35,7 +35,7 @@ export const STEP3_WRAPPER_DIR: string = `${STEP3_WRAPPER_ROOT}/package/git-poli
 /**
  The wrapper executable the arm starts as `git`.
  */
-export const STEP3_WRAPPER: string = `${STEP3_WRAPPER_DIR}/target/release/monochromatic-git-policy-cli`;
+export const STEP3_WRAPPER: string = `${STEP3_WRAPPER_DIR}/target/debug/monochromatic-git-policy-cli`;
 /**
  The wrapper crate's own packages and the ones its manifests name by path,
  which are the whole tree the guest needs:
