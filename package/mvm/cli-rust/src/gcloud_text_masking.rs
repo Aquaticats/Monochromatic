@@ -107,7 +107,7 @@ pub(crate) fn short_project_form(project: &str) -> String {
 /// ```ts
 /// const isOpaqueIdentifierChar = (c: string) => /[A-Za-z0-9._-]/.test(c);
 /// ```
-fn is_opaque_identifier_char(character: char) -> bool {
+pub(crate) fn is_opaque_identifier_char(character: char) -> bool {
     return character.is_ascii_alphanumeric()
         || character == '-'
         || character == '_'
@@ -237,7 +237,7 @@ fn looks_like_opaque_token(token: &str) -> bool {
 /// ```ts
 /// function looksMaskedWhole(token: string): boolean { ... }
 /// ```
-fn looks_masked_whole(token: &str) -> bool {
+pub(crate) fn looks_masked_whole(token: &str) -> bool {
     return looks_like_ipv4(token)
         || looks_like_ipv6(token)
         || looks_like_uuid(token)

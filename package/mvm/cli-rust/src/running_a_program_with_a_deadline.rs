@@ -41,11 +41,12 @@ use std::env;
 
 /// Import the standard-input kind.
 /// What:
-///     `Stdio::null` gives a child an empty standard input.
-///     Its sibling `Stdio::piped` opens a pipe,
-/// which `output` sets for both output streams itself.
+///     `Stdio::null` gives a child an empty standard input,
+///     and `Stdio::piped` opens a pipe for caller text.
+///     Their sibling `Stdio::inherit` shares this process's input.
 /// Why:
-///     Every configured tool is asked with no standard input.
+///     A tool without input gets an empty one,
+/// and an SSH call writes its script to a pipe.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,6 +80,54 @@ use std::process::Output;
 /// ```
 use std::time::Duration;
 
+/// Import the process-tree reader and killer used at the deadline.
+/// What:
+///     `descendants_of_read` lists the processes below a child before it dies,
+///     and `kill_members` signals each through the descriptor that proves its identity.
+///     Their sibling is killing only the child itself.
+/// Why:
+///     A deadline ends everything the program started,
+/// not only the program itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tree = descendantsOf(child.pid); for (const member of tree) member.kill('SIGKILL');
+/// ```
+use monochromatic_starting_and_watching_programs::{
+    the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::descendants_of_read,
+    watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::kill_members,
+};
+/// Import safe signalling of one process and the process id type.
+/// What:
+///     `Pid`,
+///     `Signal::KILL` and `kill_process` end one process by its number.
+///     Their sibling is `kill_process_group` for a whole group.
+/// Why:
+///     The child stays in this program's own process group,
+///     so Ctrl-C at the terminal reaches it too,
+///     and a deadline therefore ends it by its own number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.kill(child.pid, 'SIGKILL');
+/// ```
+use rustix::process::{
+    Pid,
+    Signal,
+    kill_process,
+};
+/// Import the async writer that hands standard input to the child whole.
+/// What:
+///     `AsyncWriteExt::write_all` writes every input byte before closing the pipe.
+///     Its sibling `write` may write only part.
+/// Why:
+///     A PowerShell script on standard input must arrive whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// child.stdin.write(input); child.stdin.end();
+/// ```
+use tokio::io::AsyncWriteExt as _;
 /// Import the process builder that can be given up at a deadline.
 /// What:
 ///     tokio's `Command` starts a program whose `output` is awaited.
@@ -257,12 +306,13 @@ fn answer_from_output(
 /// What:
 ///     `pub(crate) fn run_program` starts `executable` with `leading` and `args`,
 ///     overlays `env` on the inherited environment,
-///     waits with the deadline when one is given and answers its streams and status,
-///     or the operating system's start error.
+///     writes optional standard input,
+///     waits with the deadline when one is given and ends the whole process tree at it,
+///     and answers its streams and status or the operating system's start error.
 ///     Its sibling is today's `spawn`,
 ///which also trims its standard output and raises typed errors.
 /// Why:
-///     Every listing needs one complete answer or a hand-over before the program starts,
+///     Every listing and host call needs one complete answer or a hand-over before the program starts,
 /// and destroy reads the error's kind to tell a missing program from another start failure.
 ///
 /// In TS you'd write (pseudocode):
@@ -274,6 +324,7 @@ pub(crate) fn run_program(
     leading: &[String],
     args: &[&str],
     env_entries: &[(&str, &str)],
+    input: Option<&str>,
     deadline_ms: Option<u64>,
 ) -> Result<ProgramAnswer, std::io::Error> {
     // What: the complete command builder with the executable and leading words.
@@ -281,7 +332,13 @@ pub(crate) fn run_program(
     let mut command: Command = Command::new(executable);
     command.args(leading);
     command.args(args);
-    command.stdin(Stdio::null());
+    if input.is_some() {
+        command.stdin(Stdio::piped());
+    } else {
+        command.stdin(Stdio::null());
+    }
+    command.stdout(Stdio::piped());
+    command.stderr(Stdio::piped());
     for (name, value) in env_entries {
         command.env(name, value);
     }
@@ -292,40 +349,67 @@ pub(crate) fn run_program(
     let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
-    // What: the child's answer when a deadline was given.
-    // Why:  the deadline ends a program that never answers.
-    match deadline_ms {
-        Some(limit_ms) => {
-            let ended = runtime.block_on(async {
-                return tokio::time::timeout(Duration::from_millis(limit_ms), command.output())
-                    .await;
-            });
-            return match ended {
-                // The program ended by itself or by a signal; its streams are decoded like Node's collector.
-                Ok(Ok(output)) => Ok(answer_from_output(output, false)),
-                // The program could not start; the caller reads the error's kind.
-                Ok(Err(cannot_start)) => Err(cannot_start),
-                // The deadline ended the program; the caller words the timeout itself.
-                Err(_deadline) => Ok(ProgramAnswer {
+    // What: one complete run's answer, or its start error.
+    // Why:  both deadline paths return the same answer fields.
+    let answer = runtime.block_on(async {
+        // What: the started child.
+        // Why:  its number names the tree to end at the deadline.
+        let mut child = command.spawn()?;
+        let child_number: Option<u32> = child.id();
+        let stdin_handle = child.stdin.take();
+        // What: the input bytes owned by the wait task.
+        // Why:  writing may finish after this borrow of the caller's text ends.
+        let input_bytes: Vec<u8> = input.unwrap_or("").as_bytes().to_vec();
+        // What: writing the input and waiting for both streams.
+        // Why:  the child reads the script while its output is collected.
+        let waited = async move {
+            if let Some(mut handle) = stdin_handle {
+                let _ = handle.write_all(input_bytes.as_slice()).await;
+                let _ = handle.shutdown().await;
+            }
+            return child.wait_with_output().await;
+        };
+        tokio::pin!(waited);
+        // What: the finished run, or none when the deadline came first.
+        // Why:  the tree is read before the child is killed.
+        let ended: Option<std::io::Result<Output>> = match deadline_ms {
+            Some(limit_ms) => tokio::select! {
+                result = &mut waited => Some(result),
+                _ = tokio::time::sleep(Duration::from_millis(limit_ms)) => None,
+            },
+            None => Some(waited.await),
+        };
+        return match ended {
+            // The program ended by itself or by a signal; its streams are decoded like Node's collector.
+            Some(Ok(output)) => Ok(answer_from_output(output, false)),
+            // The program could not start; the caller reads the error's kind.
+            Some(Err(cannot_start)) => Err(cannot_start),
+            // The deadline ended the program and everything it started.
+            None => {
+                if let Some(number) = child_number
+                    && let Ok(raw) = i32::try_from(number)
+                {
+                    // The tree is read while the child still leads it;
+                    // the child ends first so that it starts nothing more.
+                    let below = descendants_of_read(raw);
+                    if let Some(own) = Pid::from_raw(raw) {
+                        let _ = kill_process(own, Signal::KILL);
+                    }
+                    let _ = kill_members(below.as_deref().unwrap_or_default());
+                }
+                Ok(ProgramAnswer {
                     status: None,
                     stdout: String::new(),
                     stderr: String::new(),
                     timed_out: true,
-                }),
-            };
-        }
-        None => {
-            // What: the child's answer when no deadline was given.
-            // Why:  some probes may run as long as the program takes.
-            let waited = runtime.block_on(async {
-                return command.output().await;
-            });
-            return match waited {
-                // The program ended by itself or by a signal.
-                Ok(output) => Ok(answer_from_output(output, false)),
-                // The program could not start.
-                Err(cannot_start) => Err(cannot_start),
-            };
-        }
-    }
+                })
+            }
+        };
+    });
+    return answer;
 }
+
+/// Controls for the process group of a started program and for what its deadline ends.
+#[cfg(test)]
+#[path = "running_a_program_with_a_deadline_tests.rs"]
+mod tests;

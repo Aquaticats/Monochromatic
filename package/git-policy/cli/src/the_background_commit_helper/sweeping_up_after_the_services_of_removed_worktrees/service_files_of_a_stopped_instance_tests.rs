@@ -1089,7 +1089,7 @@ fn a_note_that_is_a_named_pipe_is_written_over_at_once() {
     let instance: &str = "0123456789abcdef";
     let note: PathBuf = note_path(runtime.as_path(), instance);
     std::fs::create_dir_all(note.parent().expect("the note's folder")).expect("the notes folder");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         note.as_path(),
         0o600,
     )

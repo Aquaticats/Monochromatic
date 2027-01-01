@@ -68,6 +68,8 @@
 //!   the paths written into the mounted clone,
 //!   set aside in the trash by one rename before the restore,
 //!   skipping the files the restore wrote as the commit's own.
+//! - `add_fill_restore_clone_changes.rs`:
+//!   whether the clone changed since its earlier questions were asked.
 //! - `add_fill_restore.rs`:
 //!   whether the restore still runs,
 //!   the reset of the clone,
@@ -265,6 +267,9 @@ pub mod add_fill_conversion_write;
 
 /// The fill's check of the paths the restore wrote.
 pub mod add_fill_post_restore_check;
+
+/// Whether the clone changed since its earlier questions were asked.
+pub(crate) mod add_fill_restore_clone_changes;
 
 /// Whether the restore still runs,
 /// the reset itself,
