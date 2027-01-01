@@ -91,7 +91,7 @@ private fun pathPictureCases(): List<PathPictureCase> = listOf(
         )
         SlintPath(
             modifier = Modifier.absoluteOffset(48.dp, 0.dp).requiredSize(48.dp, 48.dp),
-            commands = "M4 12 q4 -10 8 0 t8 0 M6 18 a6 6 0 0 1 12 0 z",
+            commands = "M4 8 q4 -6 8 0 t8 0 Z M4 20 a6 6 0 0 1 12 0 z",
             fill = androidx.compose.ui.graphics.SolidColor(Color(0xFF3366CC)),
             viewboxWidth = 24f,
             viewboxHeight = 24f,
@@ -303,8 +303,8 @@ private fun comparePicture(
     } else {
         abs(expectedShape.ink - actualShape.ink) / expectedShape.ink
     }
-    val bboxTolerance = 2.0f * scale
-    val centerTolerance = 1.5f * scale
+    val bboxTolerance = maxOf(1.5f, 1.0f * scale)
+    val centerTolerance = 1.2f * scale
     val bboxDelta = maxOf(
         abs(expectedShape.left - actualShape.left),
         abs(expectedShape.top - actualShape.top),
@@ -337,65 +337,19 @@ private fun comparePicture(
             inkRatio,
         ),
     )
-    if (name == "path_commands@1x") {
-        for (side in listOf(0 to 48, 48 to 96)) {
-            println("PATH-DEBUG $name side=${side.first}")
-            for (y in 12 until 38 step 2) {
-                val slintRow = StringBuilder()
-                val composeRow = StringBuilder()
-                for (x in side.first until side.second step 2) {
-                    val color = imExpectedColor(expected.pixels[y * expected.width + x])
-                    val actualColor = imActualColor(actualPixels[y * actual.width + x])
-                    slintRow.append(color)
-                    composeRow.append(actualColor)
-                }
-                println("PATH-DEBUG y=$y S=$slintRow C=$composeRow")
-            }
-        }
-    }
     if (bboxDelta > bboxTolerance) {
         return "$name: painted box edge moved by $bboxDelta px, tolerance $bboxTolerance"
     }
     if (centerDelta > centerTolerance) {
         return String.format(Locale.ROOT, "%s: painted centre moved by %.2f px, tolerance %.2f", name, centerDelta, centerTolerance)
     }
-    if (inkRatio > 0.04) {
+    if (inkRatio > 0.03) {
         return String.format(Locale.ROOT, "%s: painted ink differs by %.1f percent", name, inkRatio * 100.0)
     }
-    if (maxBlurred > 64) {
-        return "$name: blurred colour differs by $maxBlurred (tolerance 64)"
+    if (maxBlurred > 32) {
+        return "$name: blurred colour differs by $maxBlurred (tolerance 32)"
     }
     return null
-}
-
-// What: `imExpectedColor` maps one Slint pixel to a coarse letter for a debug picture row.
-// Why: a failed picture comparison needs to show where the two shapes differ.
-private fun imExpectedColor(pixel: Int): Char {
-    val weight = maxOf(
-        255 - ((pixel ushr 16) and 0xFF),
-        255 - ((pixel ushr 8) and 0xFF),
-        255 - (pixel and 0xFF),
-    )
-    return when {
-        weight <= 8 -> '.'
-        ((pixel ushr 16) and 0xFF) > 150 -> 'R'
-        else -> 'B'
-    }
-}
-
-// What: `imActualColor` maps one Compose pixel to a coarse letter for a debug picture row.
-// Why: the same letters let a failure print both shapes row by row.
-private fun imActualColor(pixel: Int): Char {
-    val weight = maxOf(
-        255 - ((pixel ushr 16) and 0xFF),
-        255 - ((pixel ushr 8) and 0xFF),
-        255 - (pixel and 0xFF),
-    )
-    return when {
-        weight <= 8 -> '.'
-        ((pixel ushr 16) and 0xFF) > 150 -> 'R'
-        else -> 'B'
-    }
 }
 
 // What: `SlintPathAndShadowNumericTest` draws the four path and shadow fixtures at three densities and directions.
