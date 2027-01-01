@@ -75,7 +75,7 @@ class GeneratedTemplateEditorRowHeightTest {
 
     private fun baseTable(): List<Float> = Sp.from.value
 
-    private fun largeTable(): List<Float> = baseTable().map { size -> size * 1.6f }
+    private fun largeTable(): List<Float> = listOf(16f, 20f, 24f, 26f, 30f, 34f, 36f, 38f, 100f)
 
     private fun benchRobotoFlex(axes: List<Pair<String, Float>>): FontFamily {
         val file = File(
