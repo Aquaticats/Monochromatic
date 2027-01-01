@@ -26,12 +26,28 @@
 /// so the geometry of the whole list crosses to the window as plain numbers,
 /// apart from the ring keys below.
 mod track_layout;
+/// `mod track_layout_geometry;` the stored row offsets and the pane width change (`src/ui_lists/track_layout_geometry.rs`).
+mod track_layout_geometry;
+/// `mod track_layout_refresh;` the wrapped markers and tooltip cut flags of rows in view (`src/ui_lists/track_layout_refresh.rs`).
+mod track_layout_refresh;
+/// `mod track_layout_state;` the kept widths,
+/// row heights and refinement state (`src/ui_lists/track_layout_state.rs`).
+mod track_layout_state;
+/// `mod track_layout_visible;` measuring visible rows and refining a large list's exact widths (`src/ui_lists/track_layout_visible.rs`).
+mod track_layout_visible;
 /// What:
-/// `mod track_lines;` measures how many lines each row's names take at the pane's width
+/// `mod track_line_measurer;` shapes track-list texts and breaks their lines with Slint's fonts
+/// (`src/ui_lists/track_line_measurer.rs`).
+/// Why:
+/// the kept one-line widths and the tooltip cut flags come from the window's own fonts.
+mod track_line_measurer;
+/// What:
+/// `mod track_lines;` holds the one-line widths,
+/// text sizes and the line comparison
 /// (`src/ui_lists/track_lines.rs`).
 /// Why:
 /// a row's height now follows its wrapped lines,
-/// so the layout needs those counts before a row is drawn.
+/// so the layout compares stored widths with the pane width before a row is drawn.
 mod track_lines;
 
 /// Re-exports the layout publication,
@@ -39,21 +55,29 @@ mod track_lines;
 /// along with the stored geometry the scroll and ring code ask for.
 pub(crate) use self::track_layout::{
     active_pane_width,
-    measure_visible_rows_exact,
-    pane_width_changed,
     publish_track_layout,
+};
+/// Re-exports the stored geometry and resize entry points.
+pub(crate) use self::track_layout_geometry::{
+    pane_width_changed,
     published_tops,
-    refresh_rows_in_view,
-    refresh_visible_rows,
     row_height_at,
     row_offset_at,
     scroll_offset_for_published,
-    top_row_and_delta,
 };
+/// Re-exports the visible-row refresh.
+pub(crate) use self::track_layout_refresh::{
+    refresh_rows_in_view,
+    refresh_visible_rows,
+};
+/// Re-exports the top-row anchor that keeps a reader's place.
+pub(crate) use self::track_layout_state::top_row_and_delta;
+/// Re-exports the exact sensible row measurement for a large list.
+pub(crate) use self::track_layout_visible::measure_visible_rows_exact;
 /// Re-exports the published row heights,
 /// which the window tests read.
 #[cfg(test)]
-pub(crate) use self::track_layout::published_heights;
+pub(crate) use self::track_layout_geometry::published_heights;
 
 /// Imports the focus zone and the shortcut action that list keys carry.
 use music_player::keymap::{

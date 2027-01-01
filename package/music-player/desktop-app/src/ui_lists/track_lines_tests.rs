@@ -1,9 +1,7 @@
 //! Tests comparing the one-line width rule with Parley's own line breaking in every script.
 
-use super::{
-    TrackLineMeasurer,
-    lines_for_width,
-};
+use super::lines_for_width;
+use crate::ui_lists::track_line_measurer::TrackLineMeasurer;
 
 const TITLE_SIZE_PX: f32 = 14.0;
 const TITLE_WEIGHT: i32 = 400;
