@@ -14,7 +14,7 @@ deterministic screen on any machine,
 with no distro package manager
 and no system-wide changes.
 
-By default the tool opens a nested window inside the session you are running in,
+By default the tool opens a nested window inside the Wayland session you are running in,
 minimized on launch and restorable,
 so you can look at what the hosted app is doing.
 With `--headless` it renders without any display instead,
@@ -281,8 +281,8 @@ and `orca`,
 `bubblewrap`,
 `procps` (`pgrep`),
 and the Orca GSettings schema when `--screen-reader orca` is used,
-and either a running parent session
-(the default is a nested winit client of an existing compositor) or,
+and either a running Wayland session
+(the default is a nested winit client of an existing Wayland compositor) or,
 with `--headless`,
 a DRM render node that Mesa's EGL can open
 (a readable `/dev/dri/renderD*`) or Mesa's software rasterizer,
@@ -504,7 +504,7 @@ It opens no window,
 so nothing ever appears on the desktop of the machine it runs on,
 and it runs from a bare TTY,
 an SSH session,
-or a CI job that has no `WAYLAND_DISPLAY` or `DISPLAY`.
+or a CI job that has no Wayland desktop.
 The control socket,
 `screenshot`,
 `record`,
@@ -514,8 +514,8 @@ and the accessibility tree behave as in the nested window.
 Only the display and render backend differ.
 
 ```sh
-# No WAYLAND_DISPLAY, no DISPLAY: the app is drawn on the GPU and photographed.
-env --unset=WAYLAND_DISPLAY --unset=DISPLAY monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --size 800x600 -- my-app
+# No Wayland display: the app is drawn on the GPU and photographed.
+env --unset=WAYLAND_DISPLAY --unset=WAYLAND_SOCKET monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --size 800x600 -- my-app
 ```
 
 Headless is opt-in,
@@ -526,8 +526,8 @@ which is the way to see what a hosted app is doing while a test or a repro runs.
 A headless session has no window to restore,
 so the only view of it is a `screenshot` or a `record`.
 For that reason the tool never switches to headless by itself:
-with no parent display and no `--headless`,
-the start fails and the message names `--headless` as an option.
+with no Wayland desktop and no `--headless`,
+the start fails and the message says it needs a Wayland desktop and names `--headless` as an option.
 An explicit flag rather than detection is also the only choice that behaves the same for a script run from a desktop
 and the same script run in CI:
 a flag is visible in the command line,
@@ -535,7 +535,7 @@ whereas a choice made from whichever display variables happen to be set would ch
 depending on where it runs.
 A command line without `--headless` behaves exactly as before.
 
-When `--headless` is given and a parent display variable is set anyway,
+When `--headless` is given and a parent Wayland display variable is set anyway,
 the parent is left unused and the log says so.
 The hosted app never sees the parent display either way:
 the compositor strips `WAYLAND_SOCKET`,
@@ -557,7 +557,7 @@ a click that changes the second screenshot,
 `resize` and `scale`,
 the frame callback rate,
 that a decoy parent socket receives no connection,
-and that a start with no display and no flag fails with a message naming `--headless`.
+and that a start with no Wayland desktop and no flag fails saying it needs a Wayland desktop and naming `--headless`.
 It needs `slint-viewer`.
 
 ### Choosing the GPU
@@ -2441,7 +2441,7 @@ so clippy and `cargo fmt` in it read the same repository configuration as the ho
 
 Two render backends share one control API.
 The default is the nested-winit path,
-which needs a running parent session at run time.
+which needs a running Wayland session at run time.
 The opt-in `--headless` path (issue #273) uses surfaceless EGL on the DRM render node for a bare machine
 with no display at all,
 such as a CI server or an SSH session;

@@ -521,9 +521,9 @@ The owner corrected that:
 > because we're counting gh as if it has no free tier.
 
 At $0.006 a minute the waiting GitHub machine counts for about $7.50 a day and the spot machine for $1.50 to $3.
-The same tests on GitHub's machines of four processors would count for about $30 a day,
-if they take four times as long there,
-which is assumed and not measured.
+The same tests on GitHub's machines would count for about $45 a day,
+because they take six times as long there
+(`RUST_TESTS_TIMES_FASTER_ON_NAMESPACE` in `ci-push-checks-rust-tests-shards.ts`).
 
 > And you should have counted agents' time spent on waiting for gh.
 
@@ -596,6 +596,36 @@ Each of these was measured once,
 so small differences between them say nothing.
 
 Nothing is switched over yet.
+
+### How a job signs in to Google
+
+No key is stored at GitHub.
+GitHub gives a running job a signed note,
+and Google takes it only from this repository,
+only from `push-checks.yml` and only for a push or a run started by hand
+(`ci-google-sign-in.ts`).
+A pull request from a stranger gets nothing.
+The access runs out within an hour,
+and the job renews it while it runs.
+The job may create and delete machines,
+reach them through Google's tunnel,
+and set up the routers `mvm` uses,
+and nothing else.
+A rented machine itself carries no account at Google,
+and `ci-rented-machine-leg.ts` refuses to test on one that does.
+
+Asked whether CI should get a Google project of its own,
+the owner answered on 2026-12-31:
+
+> A project of its own if limit problem swap.
+
+> There's nothing I care about that isn't by mvm on my gcp anyway.
+
+A new project may rent 32 processors at once and the one `mvm` uses 128.
+One large run takes up to four machines of 16,
+so CI uses the project `mvm` uses,
+and the new one was deleted again.
+The 128 are shared with the machines of the agents.
 
 ## Kept open: GitHub self-hosted runners for ubuntu x86
 
