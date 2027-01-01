@@ -1,0 +1,243 @@
+// A menu card whose rows sit in a Flickable, each row's label and shortcut in a FlexboxLayout that turns into a
+// column when the shortcut does not fit, hidden copies of the texts measuring their one-line widths, and the card
+// never taller than its window less 8 px above and below, with invented words.
+export struct MenuCardItem {
+    // Visible label of the action.
+    label: string,
+    // The label split around its access letter, so the row can underline it.
+    label-before: string,
+    access: string,
+    label-after: string,
+    // Inline secondary value drawn after the label; empty draws nothing.
+    value: string,
+    // Shortcut drawn at the row's end, or under the label when it does not fit beside it; empty draws nothing.
+    shortcut: string,
+}
+
+export component MenuCardChildren inherits Window {
+    // The host window's height, so the card stops 8 px above and below it; zero takes the whole content height.
+    in property <length> window-height: 0px;
+    // Index of the row the user last pressed, or -1 before any press.
+    in-out property <int> selected: -1;
+    // How far a row's focus ring reaches past the row.
+    property <length> ring-reach: 3px;
+    // Least width of the card.
+    property <length> least-card-width: 280px;
+    // Widest the card may grow.
+    property <length> card-max-width: 360px;
+    // Rows shown, one per action.
+    in property <[MenuCardItem]> items: [
+        { label: "Play", label-before: "", access: "P", label-after: "lay", value: "", shortcut: "Enter" },
+        { label: "Show in file manager", label-before: "Show in ", access: "f", label-after: "ile manager", value: "", shortcut: "Ctrl+Shift+E" },
+        { label: "Start shuffle from here", label-before: "", access: "S", label-after: "tart shuffle from here", value: "-1.0 dBTP", shortcut: "" },
+    ];
+    // Card width the rows ask for, between the least and widest width.
+    out property <length> card-width: min(root.card-max-width, max(root.least-card-width, max(heading.preferred-width, rows.preferred-width)));
+    // Natural height of the heading and rows before the window's limit.
+    property <length> natural-height: heading.preferred-height + rows.preferred-height - 2 * root.ring-reach;
+    // True when the rows are taller than the card's room in the window, so they scroll.
+    property <bool> scrollable: root.natural-height > root.height + 0.5px;
+
+    width: root.card-width;
+    height: root.window-height > 0px
+        ? min(root.natural-height, max(0px, root.window-height - 16px))
+        : root.natural-height;
+    background: white;
+
+    card := Rectangle {
+        background: transparent;
+        border-width: 1px;
+        border-color: #000000;
+    }
+
+    heading := HorizontalLayout {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: heading.preferred-height;
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        heading-text := Text {
+            text: "Bright Tide";
+            font-size: 12px;
+            wrap: no-wrap;
+            overflow: elide;
+            vertical-alignment: center;
+            // The heading never asks for width, so a long name is ellipsized instead of widening the card.
+            preferred-width: 0px;
+            min-width: 0px;
+        }
+    }
+
+    rows-flick := Flickable {
+        x: -root.ring-reach;
+        y: heading.height - root.ring-reach;
+        width: root.width + 2 * root.ring-reach;
+        height: root.scrollable
+            ? max(0px, root.height - heading.height + root.ring-reach)
+            : max(0px, root.height - heading.height + 2 * root.ring-reach);
+        content-width: root.width + 2 * root.ring-reach;
+        content-height: rows.preferred-height;
+
+        rows := VerticalLayout {
+            x: root.ring-reach;
+            width: root.width;
+            padding-top: root.ring-reach;
+            padding-bottom: root.ring-reach;
+
+            for item[index] in root.items : VerticalLayout {
+                row-card := Rectangle {
+                        // The gap between a label and a shortcut beside it.
+                        property <length> shortcut-gap: 3 * row.spacing;
+                        // The shortcut's natural width, zero when the action has no shortcut.
+                        property <length> shortcut-width: item.shortcut == "" ? 0px : shortcut-measure.preferred-width;
+                        // The width the row's paddings, glyph, gap and texts take on one line.
+                        property <length> natural-width: row.padding-left + row.padding-right + glyph-cell.width + row.spacing
+                            + label-measure.preferred-width + value-measure.preferred-width
+                            + (item.shortcut == "" ? 0px : self.shortcut-gap + self.shortcut-width);
+                        // True when the shortcut does not fit beside the label in the widest card the window allows.
+                        property <bool> shortcut-below: item.shortcut != "" && self.natural-width > root.card-max-width;
+                        // The row's preferred width keeps the card as wide as its rows ask for, or the widest card when a row wraps.
+                        preferred-width: self.shortcut-below ? root.card-max-width : self.natural-width;
+                        // The row is at least the 48 px touch target and grows with the lines its flexbox lays out.
+                        height: max(48px, row.preferred-height);
+                        background: #EEEEEE;
+
+                        // Hidden copies of the row's texts measure their one-line widths.
+                        measure-box := Rectangle {
+                            x: 0px;
+                            y: 0px;
+                            width: 0px;
+                            height: 0px;
+                            visible: false;
+                            label-measure := StyledText {
+                                width: 100000px;
+                                default-font-size: 14px;
+                                text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
+                                accessible-role: none;
+                            }
+                            value-measure := Text {
+                                width: 100000px;
+                                text: item.value == "" ? "" : " · " + item.value;
+                                font-size: 14px;
+                                wrap: no-wrap;
+                                accessible-role: none;
+                            }
+                            shortcut-measure := Text {
+                                width: 100000px;
+                                text: item.shortcut;
+                                font-size: 12px;
+                                wrap: no-wrap;
+                                accessible-role: none;
+                            }
+                        }
+
+                        row := HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            spacing: 12px;
+                            alignment: stretch;
+
+                            glyph-cell := Rectangle {
+                                width: 24px;
+                            }
+
+                            text-column := FlexboxLayout {
+                                horizontal-stretch: 1;
+                                flex-direction: row-card.shortcut-below ? FlexboxLayoutDirection.column : FlexboxLayoutDirection.row;
+                                flex-wrap: no-wrap;
+                                alignment: row-card.shortcut-below || item.shortcut == "" ? start : stretch;
+                                spacing-horizontal: 0px;
+                                spacing-vertical: row-card.shortcut-below ? 4px : 0px;
+
+                                row-label := StyledText {
+                                    horizontal-stretch: 0;
+                                    text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
+                                    default-font-size: 14px;
+                                    vertical-alignment: center;
+                                }
+
+                                if item.value != "" : row-value := Text {
+                                    horizontal-stretch: 0;
+                                    text: " · " + item.value;
+                                    font-size: 14px;
+                                    vertical-alignment: center;
+                                }
+
+                                if item.shortcut != "" && !row-card.shortcut-below : spacer-cell := Rectangle {
+                                    horizontal-stretch: 1;
+                                    min-width: row-card.shortcut-gap;
+                                }
+
+                                if item.shortcut != "" : row-shortcut := Text {
+                                    horizontal-stretch: 0;
+                                    text: item.shortcut;
+                                    font-size: 12px;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        row-touch := TouchArea {
+                            accessible-role: button;
+                            accessible-label: item.value == "" ? item.label : item.label + ", " + item.value;
+                            accessible-description: item.shortcut;
+                            clicked => { root.selected = index; }
+                        }
+                }
+            }
+        }
+    }
+
+    // Hidden copies outside the rows whose preferred widths the probes below read.
+    measure-table := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 0px;
+        height: 0px;
+        visible: false;
+        probe-label := StyledText {
+            width: 100000px;
+            default-font-size: 14px;
+            text: @markdown("Show in <u>f</u>ile manager");
+            accessible-role: none;
+        }
+        probe-value := Text {
+            width: 100000px;
+            text: " · Invented value";
+            font-size: 14px;
+            wrap: no-wrap;
+            accessible-role: none;
+        }
+        probe-shortcut := Text {
+            width: 100000px;
+            text: "Ctrl+Shift+E";
+            font-size: 12px;
+            wrap: no-wrap;
+            accessible-role: none;
+        }
+    }
+
+    label-probe := Rectangle {
+        x: 0px;
+        y: 400px;
+        width: probe-label.preferred-width;
+        height: 1px;
+    }
+    value-probe := Rectangle {
+        x: 0px;
+        y: 410px;
+        width: probe-value.preferred-width;
+        height: 1px;
+    }
+    shortcut-probe := Rectangle {
+        x: 0px;
+        y: 420px;
+        width: probe-shortcut.preferred-width;
+        height: 1px;
+    }
+}
