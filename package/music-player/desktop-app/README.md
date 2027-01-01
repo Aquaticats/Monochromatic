@@ -17,12 +17,13 @@ a single watched Source Root and broad codec coverage.
    Builds made with the `alsa-fallback` cargo feature
   (the Alpine build,
    see [Alpine Linux](#alpine-linux)) also open the default ALSA device when no PipeWire daemon answers.
-   The window speaks Wayland and nothing else on Linux
-  ([no X11](../../../doc/decision/no-x11.md)):
-   the player names Slint's `backend-winit-wayland` feature,
-  so it never opens an X11 window;
-   with no Wayland display,
-  startup fails with winit's error.
+   The window runs on Wayland only
+   ([no X11](../../../doc/decision/no-x11.md)):
+   Slint's `backend-winit-wayland` feature turns on winit's Wayland backend without
+  winit's X11 backend.
+   Started with neither `WAYLAND_DISPLAY` nor `WAYLAND_SOCKET` set,
+  the program says in plain words that Music Player needs a Wayland desktop and ends with a failing status;
+  `DISPLAY` is never used.
    macOS and Windows use a winit window and the OS audio engine via cpal (CoreAudio on macOS,
    WASAPI on Windows).
    The window is winit on every platform,
@@ -582,8 +583,7 @@ and `music-player` takes any number of songs and folders there.
   A holder that refuses the call or does not answer within the bound leaves the later start its own program,
   so a hung player locks nobody out.
   For songs the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
-  on a second `wayland-client` connection over winit's display),
-  and on X11 with winit's `focus_window` after unminimizing;
+  on a second `wayland-client` connection over winit's display);
   for `Activate` it does the same with the token the call carried.
   A token that is absent,
   empty or only whitespace is not sent;
@@ -1568,7 +1568,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and the config-dir reverse-DNS triple),
    so the three platforms' names cannot drift.
    The three reverse-DNS roots differ on purpose;
-   a unit test asserts the macOS `Info.plist` and the Linux `.desktop` file still carry the centralized values.
+   a unit test asserts the macOS `Info.plist` still carries the centralized value.
 - `src/launcher.rs`:
    Linux desktop-shell integration.
    `Launcher` emits the

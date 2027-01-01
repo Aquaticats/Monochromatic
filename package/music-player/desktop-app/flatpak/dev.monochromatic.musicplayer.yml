@@ -12,13 +12,8 @@ sdk-extensions:
 command: music-player
 
 finish-args:
-  # The window on a Wayland session.
+  # The window and its clipboard on a Wayland desktop.
   - --socket=wayland
-  # The window on an X11 session; on a Wayland session also "copy file name", because the compositor keeps the
-  # Wayland clipboard protocol the player uses from a sandboxed program and the X11 clipboard is what is left.
-  - --socket=x11
-  # Shared memory, which X11 needs.
-  - --share=ipc
   # The graphics card, for drawing the window.
   - --device=dri
   # Sound: the player talks to PipeWire itself, through the socket named here.

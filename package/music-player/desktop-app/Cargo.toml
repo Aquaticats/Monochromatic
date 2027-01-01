@@ -76,7 +76,10 @@ serde_json = { workspace = true }
 # installed Chinese font families to the Han fallback list (slint-ui/slint#14829). Remove the feature
 # and the call in src/main_startup_backend.rs once a parley release after 0.14.0 (or the Slint release
 # carrying it) includes parley PR #689.
-slint = { workspace = true, features = [ "backend-winit-wayland", "renderer-femtovg", "renderer-software", "unstable-fontique-013", ] }
+# The target tables below choose the winit backend feature: Linux gets `backend-winit-wayland` alone and the other
+# systems keep `backend-winit` (doc/decision/no-x11.md). `default-features = false` leaves out Slint's `backend-default`,
+# which would switch `backend-winit` (and X11) back on; the default features needed are listed here instead.
+slint = { workspace = true, default-features = false, features = [ "std", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-2", "system-tray", "unstable-fontique-013", ] }
 # A file read into memory ahead of whoever reads it (package/file-read-ahead/core-rust): the playing track
 # and the next one are held through it (src/read_ahead.rs). A path dependency like truepeak-core because it
 # is an unpublished in-repo crate with its own empty [workspace] table.
@@ -147,7 +150,6 @@ truepeak-core = { path = "../truepeak-core", features = ["service", "fingerprint
 monochromatic-trash-and-put-back = { path = "../../trash-and-put-back/core-rust", version = "=0.1.0" }
 # Opens a track's folder in the system file manager with the track selected (D189).
 monochromatic-show-in-file-manager = { path = "../../show-in-file-manager/core-rust", version = "=0.1.0" }
-arboard = { workspace = true }
 
 # Linux-only native backends. PipeWire (audio) and zbus (KDE taskbar progress)
 # have no macOS equivalent, so cargo compiles them only when target_os = linux;
@@ -171,13 +173,9 @@ pipewire = { workspace = true, features = ["v0_3_49"] }
 zbus = { workspace = true }
 # `StreamExt::next` for the keyring's prompt signal; zbus re-exports only futures-core.
 futures-util = { workspace = true, default-features = false }
-# Copy filename on a Wayland session with no X11 server: arboard 3.7.0 tries the Wayland data-control clipboard only
-# under this feature (`Clipboard::new`, src/platform/linux/mod.rs of that release) and otherwise opens X11, so without it
-# the copy failed in the nested end-to-end session and on any desktop without XWayland (2026-12-02). With it the default
-# wait leaves a background process serving the text after the `Clipboard` is dropped.
-arboard = { workspace = true, features = ["wayland-data-control"] }
-# Reads X11's work area and frame extents before the first window opens (src/window_initial_size.rs).
-x11rb = { workspace = true }
+# Wayland only on Linux (doc/decision/no-x11.md): `backend-winit-wayland` turns on winit's Wayland backend without
+# the X11 backend `backend-winit` also brings. Copy filename goes through the window's own Slint clipboard there.
+slint = { workspace = true, default-features = false, features = ["backend-winit-wayland"] }
 # Raising the standing window on Wayland (src/wayland_activation.rs), Linux only: winit's backend takes an activation token
 # only while it creates a window, so the player opens its own wayland-client connection on winit's display.
 wayland-backend = { workspace = true, features = ["client_system"] }
@@ -204,6 +202,10 @@ cpal = { workspace = true, optional = true }
 # BY VALUE (handled in output_cpal.rs) and unified cpal's error types (we only
 # Debug-print them, so no change needed there).
 [target.'cfg(not(target_os = "linux"))'.dependencies]
+# Windows, macOS and Android keep the full Slint winit desktop feature they had before.
+slint = { workspace = true, default-features = false, features = ["backend-winit"] }
+# Copy filename on Windows, macOS and Android keeps its system clipboard through arboard.
+arboard = { workspace = true }
 cpal = { workspace = true }
 
 # libc is used for two native thread-scheduling syscalls, so it is pulled only on
@@ -354,7 +356,7 @@ rfd = ">=0.18.0"
 ringbuf = ">=0.6.1"
 serde = ">=1.0.230"
 serde_json = ">=1.0.157"
-slint = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+slint = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16", default-features = false }
 slint-build = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
 swash = ">=0.2.11"
 tracing = ">=0.1.45"
@@ -366,7 +368,6 @@ wayland-protocols = ">=0.32.13"
 windows = ">=0.101.0"
 windows-core = ">=0.101.0"
 winresource = ">=0.1.34"
-x11rb = ">=0.13.2"
 zbus = ">=6.10.0"
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.

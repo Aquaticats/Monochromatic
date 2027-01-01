@@ -1224,7 +1224,7 @@ The app needs macOS 11 or newer.
 
 Extract the archive and run `bin/music-player`,
 or follow `INSTALL.txt` inside it to add a menu entry and an icon for your user.
-It needs a Wayland or X11 session,
+It needs a Wayland desktop,
 PipeWire,
 and fontconfig.
 The program is built on Ubuntu 24.04 and needs a glibc of that age or newer.
@@ -1245,8 +1245,7 @@ apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-
 
 `INSTALL.txt` inside the archive shows the runtime directory a plain Alpine install lacks and how to add a menu entry.
 Without PipeWire the player plays through the default ALSA device.
-It needs a Wayland compositor;
-the X11 path is untested.
+It needs a Wayland compositor.
 The binary is dynamically linked against musl and runs only on musl systems.
 The other differences from a Fedora desktop (fonts,
 the folder chooser,

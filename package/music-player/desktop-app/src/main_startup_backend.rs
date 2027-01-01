@@ -96,8 +96,7 @@ impl InitialWindowHandle {
 /// Why:
 /// `Window::set_size` before the window exists marks the size explicit,
 /// so Slint's first-show preferred-size resize does not override the compositor's configure bounds;
-/// on X11,
-/// Windows and macOS the work area here chooses the smaller size directly;
+/// on Windows and macOS the work area here chooses the smaller size directly;
 /// on Wayland the compositor's first configure gives the bounds and the clamped physical size is copied into Slint
 /// before Slint's timers run.
 struct FitWindowToScreenOnResume {
@@ -402,7 +401,7 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
         // What:     `let backend = builder.build()?;`. `.build()` returns
         //           `Result<Backend, PlatformError>`; the `?` unwraps `Ok` or RETURNS
         //           the `Err` from `main` (e.g. no display server).
-        // Why:      Construction can fail if `WAYLAND_DISPLAY`/`DISPLAY` is unset.
+        // Why:      Construction can fail if no Wayland display is set on Linux.
         // Gotcha:   `?` on a `Result` propagates the ERROR out of `main`; it is early
         //           return, not optional chaining.
         //

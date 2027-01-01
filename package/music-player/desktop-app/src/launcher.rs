@@ -107,9 +107,9 @@ use zbus::Connection;
 use zbus::Variant;
 
 /// What:
-///      `use crate::identity::app_id;` imports the Wayland app id (the `.desktop`
-///           basename `<APP_ID>.desktop` and the X11 `WM_CLASS` are the same string) from the shared identity module,
-///  instead of defining a local constant here.
+///      `use crate::identity::app_id;` imports the Wayland app id (the `.desktop` basename `<APP_ID>.desktop` is the
+///           same string) from the shared identity module,
+///      instead of defining a local constant here.
 ///  `crate::` roots the path at this crate.
 /// Why:
 ///       KDE links the window to the launcher entry only when the id stamped on the
