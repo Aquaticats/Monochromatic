@@ -72,6 +72,7 @@ const OWN_ARTIFACT_PATTERNS = [
   'librow_templates*',
   'folder_rail*',
   'folder-rail*',
+  'play-queue*',
   'libfolder_rail*',
   'theme_roles*',
   'theme-roles*',

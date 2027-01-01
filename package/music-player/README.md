@@ -1412,6 +1412,13 @@ Run `pants --no-pantsd export-codegen //package/music-player/folder-rail:test` t
 accented-letter folding and letter-follow rule.
 The [folder rail library](folder-rail/README.md) explains its public surface.
 
+### The shared play queue
+
+Run `pants --no-pantsd export-codegen //package/music-player/play-queue:test` to check the playback modes,
+page scope,
+shuffle order and peek rule.
+The [play queue library](play-queue/README.md) explains its public surface and UniFFI bindings.
+
 ## Architecture
 
 ### Desktop application
@@ -1523,6 +1530,17 @@ and Android calls it through UniFFI's JNI backend and the generated Kotlin bindi
 the Kotlin copies are gone.
 See the [folder rail library](folder-rail/README.md) for its public surface.
 
+### Shared play queue
+
+[`play-queue`](play-queue) holds the playback modes,
+page scope,
+play order,
+shuffle history and peek rule shared by both apps.
+The desktop app depends on it by path,
+and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings;
+the Kotlin queue copies are gone.
+See the [play queue library](play-queue/README.md) for its public surface.
+
 ## Design record
 
 The accepted interface decisions,
@@ -1572,7 +1590,7 @@ The package boundaries are deliberate:
    Android services,
    media sources,
    permissions,
-   or Kotlin queue behaviour in [`android-app`](android-app).
+   or Android playback control behaviour in [`android-app`](android-app).
 - Change shared peak measurement,
   gain math,
   the encrypted peak-cache store or keystore notice rules in [`truepeak-core`](truepeak-core),

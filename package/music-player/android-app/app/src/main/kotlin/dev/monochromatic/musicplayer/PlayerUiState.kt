@@ -26,7 +26,7 @@ import dev.monochromatic.musicplayer.core.PageEntry
 // ```ts
 // import type { PlaybackMode } from "./core/PlaybackMode";
 // ```
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     This import brings the per-track duration and peak value into scope.
 // Why:      The screen state carries one measure per track it has read.

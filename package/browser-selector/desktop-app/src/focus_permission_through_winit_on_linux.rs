@@ -4,9 +4,10 @@
 //! and winit,
 //! the windowing library under Slint,
 //! sends it to the desktop when it makes a window.
-//! Slint itself reads a token from the program's environment,
-//! which in a long-running server is the token of whoever started it,
-//! so the server removes that one and gives each window its own.
+//! Slint reads a token from the program's environment for the picker on its own,
+//! which the client started with that token;
+//! a long-running server removes the token it was started with and gives each window its own
+//! through the winit backend's window-settings hook.
 
 /// A value several owners read and change in one thread.
 /// What:
@@ -48,10 +49,25 @@ use std::ffi::OsStr;
 /// ```
 use std::rc::Rc;
 
+/// Slint's winit backend,
+/// built directly so its window-settings hook can run.
+/// What:
+///     `Backend` is Slint's windowing system built on winit.
+///     The sibling `slint::BackendSelector` picks it without a hook.
+/// Why:
+///     The hook that puts each window's token into its settings belongs to this backend,
+///     and `slint::winit_030` would need `unstable-winit-030`,
+/// which also turns X11 on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Backend } from 'i-slint-backend-winit';
+/// ```
+use i_slint_backend_winit::Backend;
 /// Put a token into a window's settings.
 /// What:
 ///     `WindowAttributesExtStartupNotify` is winit's trait that gives window settings `with_activation_token`.
-///     `slint::winit_030` is the copy of winit that Slint itself uses.
+///     `i_slint_backend_winit::winit` is the copy of winit that Slint's backend uses.
 /// Why:
 ///     The settings are where winit looks when it makes the window.
 ///
@@ -59,7 +75,7 @@ use std::rc::Rc;
 /// ```ts
 /// import { BrowserWindow } from 'electron';
 /// ```
-use slint::winit_030::winit::platform::startup_notify::WindowAttributesExtStartupNotify;
+use i_slint_backend_winit::winit::platform::startup_notify::WindowAttributesExtStartupNotify;
 /// Forget the token the program was started with.
 /// What:
 ///     `reset_activation_token_env` removes winit's two token variables from this program's environment.
@@ -70,7 +86,7 @@ use slint::winit_030::winit::platform::startup_notify::WindowAttributesExtStartu
 /// ```ts
 /// // Built in, so there is nothing to import: `delete process.env.XDG_ACTIVATION_TOKEN`.
 /// ```
-use slint::winit_030::winit::platform::startup_notify::reset_activation_token_env;
+use i_slint_backend_winit::winit::platform::startup_notify::reset_activation_token_env;
 /// An activation token.
 /// What:
 ///     `ActivationToken` is winit's type around the token's text.
@@ -81,20 +97,20 @@ use slint::winit_030::winit::platform::startup_notify::reset_activation_token_en
 /// ```ts
 /// type ActivationToken = string & { readonly brand: 'ActivationToken' };
 /// ```
-use slint::winit_030::winit::window::ActivationToken;
+use i_slint_backend_winit::winit::window::ActivationToken;
 /// The settings of a window that is about to be made.
 /// What:
 ///     `WindowAttributes` holds title,
 ///     size,
 ///     token and the rest until winit creates the window.
 /// Why:
-///     Slint hands them to a hook that may add to them.
+///     The backend hands them to a hook that may add to them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import type { BrowserWindowConstructorOptions } from 'electron';
 /// ```
-use slint::winit_030::winit::window::WindowAttributes;
+use i_slint_backend_winit::winit::window::WindowAttributes;
 
 /// What:
 ///     The permission the next window gets,
@@ -153,23 +169,32 @@ pub fn select_window_system() -> Result<FocusPermissions, slint::PlatformError> 
     let next: Rc<RefCell<Option<ActivationToken>>> = Rc::new(RefCell::new(None));
     // `Rc::clone(&next)` is a second reference to the same box, for the hook to keep.
     let next_for_hook = Rc::clone(&next);
-    // What:     `slint::BackendSelector::new()` begins the choice of windowing system; `.backend_name("winit".into())`
-    //           names winit, with `.into()` turning the fixed text into owned text. The hook is a closure:
-    //           `move |attributes| ...` is an arrow function that takes over `next_for_hook`. `.borrow_mut().take()`
-    //           empties the box and answers what it held. `.select()?` applies the choice and returns at once on a
-    //           failure.
+    // What:     `Backend::builder()` begins the winit backend; `.with_window_attributes_hook(...)` registers
+    //           a closure that runs for each window before it is made. `move |attributes| ...` is an arrow
+    //           function that takes over `next_for_hook`; `.borrow_mut().take()` empties the box and answers what
+    //           it held. `.build()?` makes the backend or returns the failure at once.
     // Why:      The hook runs for every window Slint makes, and one permission is for one window.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // selectBackend('winit', (attributes) => withPermission(attributes, nextForHook.value));
+    // const backend = Backend.builder().withWindowAttributesHook((attributes) => withPermission(attributes, nextForHook.value)).build();
     // ```
-    slint::BackendSelector::new()
-        .backend_name("winit".into())
-        .with_winit_window_attributes_hook(move |attributes| {
+    let backend = Backend::builder()
+        .with_window_attributes_hook(move |attributes| {
             return with_permission(attributes, next_for_hook.borrow_mut().take());
         })
-        .select()?;
+        .build()?;
+    // What:     `Box::new(backend)` puts the backend on the heap behind an owning pointer;
+    //           `slint::platform::set_platform(...)` installs it before the first window; `.map_err(...)` turns
+    //           an `AlreadySet` failure into Slint's platform error.
+    // Why:      The windows Slint makes then use this backend and its hook.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // slint.platform.setPlatform(backend);
+    // ```
+    slint::platform::set_platform(Box::new(backend))
+        .map_err(slint::PlatformError::SetPlatformError)?;
     // What:     `Ok(...)` is the success case of `Result`.
     // Why:      The caller makes its windows through this handle.
     //

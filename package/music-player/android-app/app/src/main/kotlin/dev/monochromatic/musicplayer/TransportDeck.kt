@@ -18,7 +18,7 @@ package dev.monochromatic.musicplayer
 // ```
 import dev.monochromatic.musicplayer.core.NO_SOUND_OUTPUT_TEXT
 import dev.monochromatic.musicplayer.theme.RoleSet
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.shuffleFolderRoomPx
 import dev.monochromatic.musicplayer.core.shuffleFolderTextWidthPx
 import dev.monochromatic.musicplayer.core.shuffleLabelSlotWidthPx

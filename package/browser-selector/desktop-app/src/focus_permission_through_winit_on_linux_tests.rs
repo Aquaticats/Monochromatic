@@ -29,7 +29,7 @@ use super::with_permission;
 /// The settings of a window.
 /// What:
 ///     `WindowAttributes` of winit,
-///     the windowing library under Slint.
+///     the windowing library of Slint's winit backend.
 /// Why:
 ///     The tests look into them.
 ///
@@ -37,7 +37,7 @@ use super::with_permission;
 /// ```ts
 /// import type { BrowserWindowConstructorOptions } from 'electron';
 /// ```
-use slint::winit_030::winit::window::WindowAttributes;
+use i_slint_backend_winit::winit::window::WindowAttributes;
 /// Text of the operating system.
 /// What:
 ///     `OsStr` is borrowed operating system text.
