@@ -1650,7 +1650,7 @@ fn a_lying_fold_keeps_every_text_of_file_details_off_its_band() {
             crate::ui_fold::apply_answer(&app, &fold);
             settle();
             advance(200);
-            let after = file_details_text_boxes(&app, "FileDetailsDialog::lying-card");
+            let after = file_details_text_boxes(&app, "FileDetailsDialog::card");
             for (x, y, text_width, text_height) in &after {
                 let top = *y;
                 let bottom = *y + *text_height;
