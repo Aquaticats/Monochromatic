@@ -438,8 +438,10 @@ fun SlintComponent(
         ProvideSlintFontDefaults(defaultFamily, defaultVariations) {
             // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
             Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
-                SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
-                    content()
+                SlintHostAnswersHost {
+                    SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
+                        content()
+                    }
                 }
             }
         }

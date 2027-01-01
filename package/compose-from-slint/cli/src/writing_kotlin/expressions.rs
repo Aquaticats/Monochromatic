@@ -704,6 +704,7 @@ impl Writer {
                     "GetWindowScaleFactor" => return "1f".to_string(),
                     "GetWindowDefaultFontSize" => return "14f".to_string(),
                     "ReducedMotion" => return "SlintMotionRuntime.reducedMotion".to_string(),
+                    "AccentColor" => return "SlintHostAnswers.accentColor".to_string(),
                     _ => {
                         self.refuse(format!(
                             "builtin function `{name}` can't be written as Compose yet"

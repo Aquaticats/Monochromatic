@@ -259,6 +259,52 @@ class SlintFlickableState {
         }
     }
 
+    // What: `snapContentY` moves the live offset at once for one animation frame.
+    // Why: Slint's animate block computes each frame's value and moves the content synchronously without a coroutine.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function snapContentY(value: number): void { const target = clamp(value); programmaticContentY = target; scrollY.dispatchRawDelta(delta); }
+    // ```
+    fun snapContentY(value: Float) {
+        val target = value.coerceIn(minimumContentY(), 0f)
+        val state = scrollY
+        if (state == null) {
+            pendingWrittenContentY = target
+            element?.storedContentY = target
+            return
+        }
+        element?.storedContentY = target
+        val targetPx = (-target * density).roundToInt()
+        val delta = targetPx - state.value
+        if (delta == 0) return
+        programmaticContentY = target
+        state.dispatchRawDelta(delta.toFloat())
+    }
+
+    // What: `snapContentX` moves the horizontal live offset at once for one animation frame.
+    // Why: an animated content-x must move with the frame clock like content-y.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function snapContentX(value: number): void { const target = clamp(value); programmaticContentX = target; scrollX.dispatchRawDelta(delta); }
+    // ```
+    fun snapContentX(value: Float) {
+        val target = value.coerceIn(minimumContentX(), 0f)
+        val state = scrollX
+        if (state == null) {
+            pendingContentX = target
+            element?.storedContentX = target
+            return
+        }
+        element?.storedContentX = target
+        val targetPx = (-target * density).roundToInt()
+        val delta = targetPx - state.value
+        if (delta == 0) return
+        programmaticContentX = target
+        state.dispatchRawDelta(delta.toFloat())
+    }
+
     // What: `scrollByLogical` moves both offsets by a logical pixel delta.
     // Why: wheel input, semantics actions and page keys add a delta to the live position.
     fun scrollByLogical(
@@ -408,6 +454,10 @@ open class FlickableElementState : ItemState() {
             storedContentX = value
             runtimeState?.scrollToContentX(value, SlintScrollBehavior.Instant)
         },
+        snapWrite = { value ->
+            storedContentX = value
+            runtimeState?.snapContentX(value)
+        },
     )
     // The vertical content offset, 0 at the top and negative when scrolled down.
     val contentY = FlickableLiveProperty<Float>(
@@ -415,6 +465,10 @@ open class FlickableElementState : ItemState() {
         write = { value ->
             storedContentY = value
             runtimeState?.scrollToContentY(value, SlintScrollBehavior.Instant)
+        },
+        snapWrite = { value ->
+            storedContentY = value
+            runtimeState?.snapContentY(value)
         },
     )
     // The deprecated viewport-x alias of content-x.

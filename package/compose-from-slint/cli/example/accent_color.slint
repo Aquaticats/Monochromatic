@@ -1,0 +1,33 @@
+// Shows the host accent answer reaching the theme root and the transparent answer when no accent exists,
+// cut from the Theme global in the player's theme.slint with invented words.
+export component AccentColorProbe inherits Window {
+    // A colour a preview or a test sets; transparent follows the host.
+    in property <color> accent-override: transparent;
+    // The theme root: the override when opaque, else the host's accent answer.
+    @testable out property <color> accent-source: root.accent-override.alpha > 0 ? root.accent-override : SlintInternal.accent-color;
+    width: 240px;
+    height: 88px;
+    background: #FFFFFF;
+
+    row := HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding: 8px;
+        spacing: 12px;
+        alignment: start;
+        cross-axis-alignment: center;
+        swatch := Rectangle {
+            width: 48px;
+            height: 48px;
+            background: root.accent-source;
+            accessible-role: text;
+            accessible-label: root.accent-source.alpha > 0 ? "Host accent" : "No accent";
+        }
+        line := Text {
+            text: root.accent-source.alpha > 0 ? "Host accent" : "Baseline";
+            font-size: 16px;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+}

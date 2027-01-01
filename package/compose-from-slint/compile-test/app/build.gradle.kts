@@ -114,6 +114,8 @@ abstract class GenerateKotlinTask @Inject constructor(
             "font_scroll.slint" to "*",
             "platform_os.slint" to "*",
             "window_icon.slint" to "*",
+            "accent_color.slint" to "*",
+            "flickable_animated_content_y.slint" to "*",
             "popup_menu.slint" to "*",
             "popup_in_if.slint" to "*",
             "popup_in_for.slint" to "*",

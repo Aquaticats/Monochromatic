@@ -1,0 +1,53 @@
+{
+  "accent_color.slint": {
+    "component": "AccentColorProbe",
+    "width": 240,
+    "height": 88,
+    "elements": {
+      "swatch": {
+        "x": 8,
+        "y": 20,
+        "width": 48,
+        "height": 48
+      },
+      "line": {
+        "x": 68,
+        "y": 34,
+        "width": 91,
+        "height": 20
+      }
+    },
+    "snapshots": {
+      "host_accent": {
+        "accent-source": "#6060c0ff",
+        "label": "Host accent"
+      },
+      "override": {
+        "accent-source": "#336699ff",
+        "label": "Host accent"
+      }
+    }
+  },
+  "flickable_animated_content_y.slint": {
+    "component": "AnimatedRailFlickable",
+    "width": 200,
+    "height": 120,
+    "elements": {
+      "first": {
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "jump": {
+        "x": 48,
+        "y": 0,
+        "width": 152,
+        "height": 120
+      }
+    },
+    "times": "0,256,512,768,1024",
+    "offsets": "0.000,-9.264,-16.728,-22.032,-24.000",
+    "final_offset": -24
+  }
+}
