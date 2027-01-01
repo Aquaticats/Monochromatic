@@ -331,7 +331,11 @@ class SettingsExampleWiringTest {
             controller.uiState.measures[uriOf("Alpha/One.flac")],
         )
         composeTestRule.openSettings()
-        composeTestRule.waitUntil(WAIT_LIMIT_MS) { shown("1:40 $PEAK_HALF") >= 1 }
+        composeTestRule.waitUntil(WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodes(
+                hasClickAction() and hasContentDescription("Track rows, 1:40 $PEAK_HALF", substring = true),
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
         assertNoSampleTexts()
         openTrackRowsFromSettings()
         composeTestRule.waitUntil(WAIT_LIMIT_MS) { shown("One") >= 1 && shown("Two") >= 1 }
