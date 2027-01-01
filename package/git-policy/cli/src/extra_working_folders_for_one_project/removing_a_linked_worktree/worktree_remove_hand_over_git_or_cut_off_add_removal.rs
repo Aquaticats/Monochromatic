@@ -54,6 +54,8 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     tell_what_stays,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
@@ -330,7 +332,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
                     false,
                     |query_arguments: &[OsString]| {
                         let question: GitRequest =
-                            GitRequest::new(target, query_arguments).own_pathspecs();
+                            own_pathspecs(GitRequest::new(target, query_arguments));
                         let answer: std::io::Result<GitOutput> = run_git(context, &question);
                         let Ok(finished) = answer else {
                             return None;

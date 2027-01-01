@@ -3,7 +3,6 @@
 //! each with the wire code,
 //! the JSON line and the hint its event carries,
 //! and the points at which policies run,
-//! which policy runs at each point,
 //! and which of those points this program serves.
 //!
 //! Files in this folder,
@@ -13,7 +12,7 @@
 //!   JSONL event rendering for wrapper-made diagnostics,
 //!   and the hint the line of an engine failure or a configuration warning carries.
 //! - `points_at_which_policies_run.rs`:
-//!   lifecycle triggers and the trigger set of every shipped policy.
+//!   lifecycle triggers and which of them this program serves.
 //!
 //! In TS you’d write (pseudocode):
 //! ```ts
@@ -23,5 +22,5 @@
 ///  and the hint the line of an engine failure or a configuration warning carries.
 pub mod messages_as_json_lines;
 
-/// Lifecycle triggers and the trigger set of every shipped policy.
+/// Lifecycle triggers and which of them this program serves.
 pub mod points_at_which_policies_run;
