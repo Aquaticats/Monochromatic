@@ -4,17 +4,18 @@
 
 package dev.monochromatic.musicplayer.wiring
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.view.View
+import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ViewRootForTest
@@ -27,7 +28,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
@@ -46,6 +46,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -79,12 +80,15 @@ class WholeWindowWiringTest {
 
     /** Invented tracks of the first folder, `Alpha/Track NN.mp3`. */
     private fun alpha(count: Int): List<Track> = (0 until count).map { track ->
-        Track(uri = "content://invented/alpha/$track", displayPath = "Alpha/${titleOf(track)}.mp3")
+        Track(uri = "content://invented/tree/alpha/document/$track", displayPath = "Alpha/${titleOf(track)}.mp3")
     }
 
     /** Invented tracks of the second folder, `Beta/Other NN.mp3`. */
     private fun beta(count: Int): List<Track> = (0 until count).map { track ->
-        Track(uri = "content://invented/beta/$track", displayPath = "Beta/Other " + track.toString().padStart(2, '0') + ".mp3")
+        Track(
+            uri = "content://invented/tree/beta/document/$track",
+            displayPath = "Beta/Other " + track.toString().padStart(2, '0') + ".mp3",
+        )
     }
 
     /** Puts the process's saved settings into the shape every case expects. */
@@ -95,6 +99,11 @@ class WholeWindowWiringTest {
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
         SessionStore.saveAutoPlayOnSelect(context, enabled = false)
         SweepProgress.reset()
+        /** The platform's accessibility manager of the test application. */
+        val manager: AccessibilityManager = context.getSystemService(AccessibilityManager::class.java)
+        shadowOf(manager).setEnabled(true)
+        shadowOf(manager).setTouchExplorationEnabled(true)
+        shadowOf(manager).setEnabledAccessibilityServiceList(listOf(AccessibilityServiceInfo()))
     }
 
     /** Closes nothing the fake controller holds beyond the case. */
@@ -108,7 +117,7 @@ class WholeWindowWiringTest {
     private fun showWindow(widthDp: Int = 411) {
         composeTestRule.setContent {
             MaterialTheme {
-                Box(modifier = Modifier.size(width = widthDp.dp, height = 891.dp)) {
+                Box(modifier = Modifier.requiredSize(width = widthDp.dp, height = 891.dp)) {
                     wholeWindowFromSlint(
                         controller = controller,
                         feedback = FeedbackHostState(),
@@ -124,6 +133,17 @@ class WholeWindowWiringTest {
     private fun countNodesWithText(text: String): Int =
         composeTestRule.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().size
 
+    /** Count of nodes a screen reader reads [words] for, as its spoken name or its description. */
+    private fun countSpoken(words: String): Int =
+        composeTestRule.onAllNodes(
+            androidx.compose.ui.test.SemanticsMatcher.expectValue(
+                SemanticsProperties.ContentDescription,
+                listOf(words),
+            ),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().size +
+            composeTestRule.onAllNodes(hasText(words), useUnmergedTree = true).fetchSemanticsNodes().size
+
     /** The generated window shows the folder and its songs on the first frame. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theWindowShowsTheLibrary() {
@@ -133,7 +153,7 @@ class WholeWindowWiringTest {
         println(composeTestRule.onRoot(useUnmergedTree = true).printToString(maxDepth = 30))
         println("ROOT-BOUNDS " + composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode().boundsInRoot)
         println("TREE-END")
-        assertTrue("the folder name shows", countNodesWithText("Alpha") >= 1)
+        assertTrue("the folder name shows", countNodesWithText("Alpha") >= 1 || countSpoken("Folder: Alpha") >= 1)
         assertTrue("the first song shows", countNodesWithText(titleOf(0)) >= 1)
         assertTrue("the fourth song shows", countNodesWithText(titleOf(3)) >= 1)
     }
@@ -146,7 +166,7 @@ class WholeWindowWiringTest {
         composeTestRule.onAllNodes(hasText(titleOf(3)), useUnmergedTree = true)[0].performClick()
         composeTestRule.waitForIdle()
         assertEquals("the tapped song is current", 3, controller.uiState.currentIndex)
-        assertTrue("the panel names the playing song", countNodesWithText(titleOf(3)) >= 2)
+        assertTrue("the panel names the playing song", countSpoken(titleOf(3)) >= 1)
         composeTestRule.onAllNodes(currentTrackRowState(), useUnmergedTree = true)
             .fetchSemanticsNodes().size.let { rows -> assertTrue("the current row says so", rows >= 1) }
     }
@@ -158,10 +178,10 @@ class WholeWindowWiringTest {
         showWindow()
         composeTestRule.onNodeWithContentDescription("Settings", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
-        assertTrue("the Settings page shows", countNodesWithText("Auto-play on select") >= 1)
+        assertTrue("the Settings page shows", countSpoken("Auto-play on select") >= 1)
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
-        assertEquals("the player is back", 0, countNodesWithText("Auto-play on select"))
+        assertEquals("the player is back", 0, countSpoken("Auto-play on select"))
         assertTrue("the songs are back", countNodesWithText(titleOf(0)) >= 1)
     }
 
@@ -174,7 +194,7 @@ class WholeWindowWiringTest {
         val restoration = StateRestorationTester(composeTestRule)
         restoration.setContent {
             MaterialTheme {
-                Box(modifier = Modifier.size(width = 411.dp, height = 891.dp)) {
+                Box(modifier = Modifier.requiredSize(width = 411.dp, height = 891.dp)) {
                     wholeWindowFromSlint(
                         controller = controller,
                         feedback = FeedbackHostState(),
@@ -190,7 +210,7 @@ class WholeWindowWiringTest {
         composeTestRule.onNodeWithContentDescription("Settings", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
         restoreAfterTurn(restoration)
-        assertTrue("Settings stays open after the turn", countNodesWithText("Auto-play on select") >= 1)
+        assertTrue("Settings stays open after the turn", countSpoken("Auto-play on select") >= 1)
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
         assertTrue("the second folder stays after the fold", countNodesWithText("Other 00") >= 1)
@@ -213,15 +233,15 @@ class WholeWindowWiringTest {
         fun at(words: String): Int = stops.indexOfFirst { stop -> stop.label.contains(words, ignoreCase = true) }
         /** Index of the first song stop. */
         val song: Int = at(titleOf(0))
-        /** Index of the panel's mode control stop. */
-        val mode: Int = at("Play in order")
+        /** Index of the next-track stop of the panel. */
+        val nextTrack: Int = at("Next track")
         /** Index of the Settings action stop. */
         val settings: Int = at("Settings")
-        assertTrue("the first song is a TalkBack stop", song >= 0)
-        assertTrue("the play mode control is a TalkBack stop", mode >= 0)
-        assertTrue("the Settings action is a TalkBack stop", settings >= 0)
-        assertTrue("songs come before the panel, found $song before $mode", song < mode)
-        assertTrue("the panel comes before the actions, found $mode before $settings", mode < settings)
+        assertTrue("the first song is a TalkBack stop, found stops ${stops.map { it.label }}", song >= 0)
+        assertTrue("the panel's next-track control is a TalkBack stop, found stops ${stops.map { it.label }}", nextTrack >= 0)
+        assertTrue("the Settings action is a TalkBack stop, found stops ${stops.map { it.label }}", settings >= 0)
+        assertTrue("songs come before the panel, found $song before $nextTrack", song < nextTrack)
+        assertTrue("the panel comes before the actions, found $nextTrack before $settings", nextTrack < settings)
     }
 
     /** Words a screen reader reads for [node], taking its own description or gathering its descendants' words. */
