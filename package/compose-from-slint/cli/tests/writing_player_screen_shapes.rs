@@ -67,7 +67,7 @@ fn generate(name: &str) -> (String, Vec<(String, String)>) {
     let text = files
         .iter()
         .filter(|(path, _text)| return !path.starts_with("support/"))
-        .map(|(_path, text)| return text.clone())
+        .map(|(_path, file_text)| return file_text.clone())
         .collect::<Vec<String>>()
         .join("\n");
     // Support files are the ones under the support folder.
@@ -172,7 +172,7 @@ fn text_input_text_links_two_way() {
     let field = support
         .iter()
         .find(|(path, _text)| return path == "support/TextInputItem.kt")
-        .map(|(_path, text)| return text.clone())
+        .map(|(_path, file_text)| return file_text.clone())
         .expect("TextInputItem.kt is shipped");
     assert!(
         field.contains("fun linkTwoWay(other: Prop<String>)"),
@@ -195,7 +195,7 @@ fn list_view_content_y_links_two_way() {
     let props = support
         .iter()
         .find(|(path, _text)| return path == "support/Props.kt")
-        .map(|(_path, text)| return text.clone())
+        .map(|(_path, file_text)| return file_text.clone())
         .expect("Props.kt is shipped");
     assert!(
         props.contains("fun linkTwoWay(other: ListViewProperty<T>)"),
