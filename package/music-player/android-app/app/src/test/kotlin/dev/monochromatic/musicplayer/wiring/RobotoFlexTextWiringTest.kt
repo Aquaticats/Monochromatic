@@ -78,6 +78,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -389,6 +390,7 @@ class RobotoFlexTextWiringTest {
     fun drawnBodyTextKeepsItsWidthWhenTheTextScaleReturnsToOne() {
         /** System text scale the composition draws with, first at 200 percent. */
         val scale = mutableStateOf(2f)
+        RuntimeEnvironment.setFontScale(2f)
         composeTestRule.setContent {
             /** Density of the test window, carrying the mutable text scale. */
             val inherited: Density = LocalDensity.current
@@ -403,6 +405,7 @@ class RobotoFlexTextWiringTest {
             }
         }
         composeTestRule.waitForIdle()
+        RuntimeEnvironment.setFontScale(1f)
         composeTestRule.runOnIdle { scale.value = 1f }
         composeTestRule.waitForIdle()
         /** Layout of the drawn sample at 100 percent text size. */
