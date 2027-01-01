@@ -188,11 +188,12 @@ pub fn every_shell() -> Result<i32, String> {
 /// ```
 pub fn no_shell() -> Result<i32, String> {
     let home: PathBuf = home()?;
-    let code: i32 = package::no_shell(&tool(), &home, &variable)?;
+    // This line stands right above the other one,
+    // whose removal looks at what is above it.
     for line in stop_checking_commands_without_a_prompt()? {
         println!("{line}");
     }
-    return Ok(code);
+    return package::no_shell(&tool(), &home, &variable);
 }
 
 /// What:
