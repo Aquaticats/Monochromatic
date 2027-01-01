@@ -336,11 +336,11 @@ class TrackMenuWiringTest {
             view.height <= windowHeightPx - 2f * marginPx + 2f,
         )
         rows().forEachIndexed { index, row ->
-            val bounds = row.fetchSemanticsNode().boundsInRoot
+            val bounds = row.getUnclippedBoundsInRoot()
             assertTrue(
-                "row $index is at least $MENU_ROW_HEIGHT_DP dp high: ${bounds.height / density()} " +
+                "row $index is at least $MENU_ROW_HEIGHT_DP dp high: ${bounds.bottom - bounds.top} " +
                     "in card $originY..${originY + view.height}",
-                bounds.height >= MENU_ROW_HEIGHT_DP * density() - 2f,
+                (bounds.bottom - bounds.top).value >= MENU_ROW_HEIGHT_DP - 2f / density(),
             )
         }
     }
@@ -388,10 +388,16 @@ class TrackMenuWiringTest {
         val headingBefore = composeTestRule.onNodeWithTag("heading-text", useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
         val columnCentrePx = ((headingBefore.top + headingBefore.bottom).value / 2f) * densityPx
+        val columnCentreWindowPx = popupOrigin().y + columnCentrePx
         val foldHalfPx = 12f
         val fold = object : FoldingFeature {
             override val bounds: AndroidRect =
-                AndroidRect(0, (columnCentrePx - foldHalfPx).toInt(), 2000, (columnCentrePx + foldHalfPx).toInt())
+                AndroidRect(
+                    0,
+                    (columnCentreWindowPx - foldHalfPx).toInt(),
+                    2000,
+                    (columnCentreWindowPx + foldHalfPx).toInt(),
+                )
             override val isSeparating: Boolean = true
             override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.FULL
             override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.HORIZONTAL
@@ -550,12 +556,13 @@ class TrackMenuWiringTest {
             "card width $widthDp dp reaches the widest width $CARD_MAX_WIDTH_DP dp",
             widthDp >= CARD_MAX_WIDTH_DP - EDGE_SLACK_DP,
         )
+        val rowHeights = rows().map { row ->
+            val bounds = row.getUnclippedBoundsInRoot()
+            bounds.bottom - bounds.top
+        }
         assertTrue(
-            "a long row grows past $MENU_ROW_HEIGHT_DP dp at 200 percent",
-            rows().any { row ->
-                val bounds = row.getUnclippedBoundsInRoot()
-                (bounds.bottom - bounds.top).value > MENU_ROW_HEIGHT_DP + 2f
-            },
+            "a long row grows past $MENU_ROW_HEIGHT_DP dp at 200 percent: $rowHeights",
+            rowHeights.any { height -> height.value > MENU_ROW_HEIGHT_DP + 2f },
         )
         menuRowWith(ROW_LABELS[0]).performClick()
         composeTestRule.waitForIdle()
