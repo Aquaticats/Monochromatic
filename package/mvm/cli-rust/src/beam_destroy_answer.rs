@@ -151,8 +151,8 @@ use crate::beam_destroy_records::{
 /// refusals and sentences today's destroy prints.
 /// What:
 ///     `destroy_not_confirmed` names a destroy that could not confirm the machine gone,
-///     `info_line` builds one logged line with its timestamp,
-///     `refused` builds a failure answer keeping earlier standard output,
+///     `say_line` writes one logged line with its timestamp and flushes it,
+///     `refused` builds a failure answer,
 ///     and `rm_failure_reason` words a failed or unanswered delete.
 ///     Their sibling is the answer itself,
 /// which chooses which one to print.
@@ -165,9 +165,9 @@ use crate::beam_destroy_records::{
 /// ```
 use crate::beam_destroy_text::{
     destroy_not_confirmed,
-    info_line,
     refused,
     rm_failure_reason,
+    say_line,
 };
 
 /// Import the gone wait that confirms the machine left Beam's listing.
@@ -325,7 +325,7 @@ pub(crate) fn answer(
     // Why:  the exact full name decides whether anything is removed.
     let list_answer: BeamAnswer = match run_with(&command, &["vm", "list"], LIST_TIMEOUT_MS) {
         Ok(found) => found,
-        Err(sentence) => return refused(String::new(), sentence),
+        Err(sentence) => return refused(sentence),
     };
     // What: the readable owned machines, or today's listing failure.
     // Why:  a failed or incomplete listing never decides that a name is free.
@@ -333,11 +333,11 @@ pub(crate) fn answer(
         Ok(found) => found,
         Err(ListFailure::Failed {
             message,
-        }) => return refused(String::new(), message),
+        }) => return refused(message),
         Err(ListFailure::Incomplete {
             summary,
             ..
-        }) => return refused(String::new(), summary),
+        }) => return refused(summary),
     };
     // What: the full name Beam knows this machine by.
     // Why:  today's matcher compares the full name exactly.
@@ -351,32 +351,28 @@ pub(crate) fn answer(
             break;
         }
     }
-    // What: every line this command prints on standard output so far.
-    // Why:  a later failure keeps the info lines already printed.
-    let mut stdout = String::new();
     if !machine_found {
         // What: Beam's template listing answer.
         // Why:  a template name must be refused as a template, not as a missing machine.
         let template_answer: BeamAnswer =
             match run_with(&command, &["vm", "template", "list"], LIST_TIMEOUT_MS) {
                 Ok(found) => found,
-                Err(sentence) => return refused(stdout, sentence),
+                Err(sentence) => return refused(sentence),
             };
         // What: the parsed template listing value, or today's failure sentence.
         // Why:  today's parse names the operation `vm template list`.
         let parsed: Value = match beam_json(&template_answer, "vm template list") {
             Ok(value) => value,
-            Err(message) => return refused(stdout, message),
+            Err(message) => return refused(message),
         };
         // What: the template rows, or today's not-a-list refusal.
         // Why:  only a JSON list is a template listing.
         let rows = match parsed.as_array() {
             Some(found) => found,
             None => {
-                return refused(
-                    stdout,
-                    String::from("the beam command for vm template list answered no list"),
-                );
+                return refused(String::from(
+                    "the beam command for vm template list answered no list",
+                ));
             }
         };
         // What: every template name the answer carries, in order.
@@ -386,22 +382,16 @@ pub(crate) fn answer(
             // What: the row's object fields, or today's malformed-row refusal.
             // Why:  a row that is not an object has no readable name.
             let Some(object) = row.as_object() else {
-                return refused(
-                    stdout,
-                    String::from(
-                        "the beam command for vm template list answered a record with no name",
-                    ),
-                );
+                return refused(String::from(
+                    "the beam command for vm template list answered a record with no name",
+                ));
             };
             // What: the row's name text, or today's malformed-row refusal.
             // Why:  every template row must carry a text name.
             let Some(text) = object.get("name").and_then(Value::as_str) else {
-                return refused(
-                    stdout,
-                    String::from(
-                        "the beam command for vm template list answered a record with no name",
-                    ),
-                );
+                return refused(String::from(
+                    "the beam command for vm template list answered a record with no name",
+                ));
             };
             template_names.push(text.to_owned());
         }
@@ -420,67 +410,57 @@ pub(crate) fn answer(
                         format!("mvm --backend beam remove-template {name}"),
                     )
                 };
-            return refused(
-                stdout,
-                format!(
-                    "the name {name} is a {kind}, not a machine: remove it with `{remove_command}`"
-                ),
-            );
+            return refused(format!(
+                "the name {name} is a {kind}, not a machine: remove it with `{remove_command}`"
+            ));
         }
         // What: today's info line saying the full name is no longer listed.
         // Why:  today's program logs it before the no-machine refusal.
-        stdout
-            .push_str(info_line(format!("no Beam machine is named {full_name} any more")).as_str());
+        say_line(format!("no Beam machine is named {full_name} any more"));
         // What: today's refusal when no machine matched and no folder stood.
         // Why:  the sentence names the exact folder path this host would keep.
-        return refused(
-            stdout,
-            format!(
-                "no mvm-managed Beam machine named {name}, and this host keeps no folder for it either: {} does not exist",
-                folder.display()
-            ),
-        );
+        return refused(format!(
+            "no mvm-managed Beam machine named {name}, and this host keeps no folder for it either: {} does not exist",
+            folder.display()
+        ));
     }
     // What: today's info line saying which full name is being destroyed.
     // Why:  today's program logs it before asking Beam to delete.
-    stdout.push_str(info_line(format!("destroying {full_name}")).as_str());
+    say_line(format!("destroying {full_name}"));
     // What: what `beam vm rm` answered, or the missing-program sentence.
     // Why:  a failed or unanswered delete is reported with today's not-confirmed sentence.
     let remove_answer: BeamAnswer =
         match run_with(&command, &["vm", "rm", full_name.as_str()], RM_TIMEOUT_MS) {
             Ok(found) => found,
-            Err(sentence) => return refused(stdout, sentence),
+            Err(sentence) => return refused(sentence),
         };
     if remove_answer.timed_out || remove_answer.status != Some(0) {
-        return refused(
-            stdout,
-            destroy_not_confirmed(name.as_str(), rm_failure_reason(&remove_answer).as_str()),
-        );
+        return refused(destroy_not_confirmed(
+            name.as_str(),
+            rm_failure_reason(&remove_answer).as_str(),
+        ));
     }
     // What: whether two reads in a row saw the machine gone before the wait ran out.
     // Why:  the destroy returns only after this confirmation.
     let waited: Result<(), String> = wait_until_gone(&command, name.as_str(), full_name.as_str());
     if let Err(message) = waited {
-        return refused(stdout, message);
+        return refused(message);
     }
     // What: today's info line saying the machine is destroyed.
     // Why:  today's program logs it just after the confirmation.
-    stdout.push_str(
-        info_line(format!(
-            "VM {name} destroyed: Beam's listing no longer names {full_name}"
-        ))
-        .as_str(),
-    );
+    say_line(format!(
+        "VM {name} destroyed: Beam's listing no longer names {full_name}"
+    ));
     // What: whether a valid provider record of this backend stands under the name.
     // Why:  today's wrapper reads the record after the destroy and removes only a Beam record.
     if record_wants_removal(records_dir.as_path(), name.as_str()) {
         match remove_record(records_dir.as_path(), name.as_str()) {
             Ok(()) => {}
-            Err(error) => return refused(stdout, format!("{error}")),
+            Err(error) => return refused(format!("{error}")),
         }
     }
     return SizesAnswer::Answered {
-        stdout,
+        stdout: String::new(),
         stderr: String::new(),
         status: 0,
     };

@@ -30,6 +30,22 @@ use serde_json::Value;
 /// import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
+/// Import the buffered reader that reads one stdout line at a time.
+/// What:
+///     `BufReader::read_line` reads text up to and including its newline.
+///     Its sibling `read_to_string` waits until the stream closes,
+/// which would hide a line printed early.
+/// Why:
+///     The streaming test reads the first line while the delete is still held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: readline.createInterface({ input: child.stdout }).
+/// ```
+use std::io::{
+    BufRead,
+    BufReader,
+};
 /// Import `PermissionsExt` to make the trap `node` script executable.
 use std::os::unix::fs::PermissionsExt as _;
 /// Import the borrowed and owned path types.
@@ -48,18 +64,49 @@ use std::process::{
     Output,
     Stdio,
 };
+/// Import the channel that carries lines read from the child's stdout.
+/// What:
+///     `std::sync::mpsc::channel` passes text from the reader thread to the test.
+///     Its sibling is a shared `Mutex<Vec<String>>`,
+/// which needs a lock on every read.
+/// Why:
+///     The test waits on the first line with a bounded timeout while the delete is held.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // readline emits lines to a listener; no channel is needed.
+/// ```
+use std::sync::mpsc;
+/// Import the thread call that reads the child's stdout beside the test.
+/// What:
+///     `std::thread::spawn` starts a thread that reads lines.
+///     Its sibling `thread::scope` borrows locals instead of owning them.
+/// Why:
+///     The test waits on the first line while the child is still held,
+/// so one thread must block on its stdout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // readline on child.stdout emits lines; no thread is needed.
+/// ```
+use std::thread;
 /// Import the clock moment type used to time the hanging delete.
 /// What:
-///     `Instant` is a monotonic moment on this process's clock.
+///     `Instant` is a monotonic moment on this process's clock,
+///     and `Duration` a span of time.
 ///     Its sibling `SystemTime` is wall-clock time and can step.
 /// Why:
-///     The hanging case measures how long the Rust program waits before ending Beam.
+///     The hanging case measures how long the Rust program waits before ending Beam,
+///     and the streaming case bounds its reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // performance.now().
 /// ```
-use std::time::Instant;
+use std::time::{
+    Duration,
+    Instant,
+};
 /// Import the disposable folder builder.
 use tempfile::{
     Builder,
@@ -846,3 +893,177 @@ fn leaves_a_machine_of_somebody_else_alone() {
         "the foreign machine must still stand: {machines:?}"
     );
 }
+
+/// The first info line arrives while the delete is still held,
+/// not when it answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('prints the first line while the delete is held', () => { ... });
+/// ```
+#[test]
+fn prints_the_first_line_while_the_delete_is_held() {
+    // What: a world whose `vm rm` holds until the test writes the release file.
+    // Why:  the stand-in holds the delete at once with no fixed pause.
+    let world_value: Value = with_field(
+        world(vec![(
+            "mvm-dev",
+            stand_in_machine("mvm-dev", 4, 8, "running"),
+        )]),
+        "rmHeld",
+        Value::from(true),
+    );
+    // What: the sandbox both programs would read, here only the Rust program.
+    // Why:  the held world and its call log show when the delete began.
+    let sandbox: Sandbox = make_sandbox("mvm-beam-destroy-stream-", world_value, &leave_as_it_is);
+    // What: locate Node for the stand-in the Rust program starts.
+    // Why:  the stand-in runs through `MVM_BEAM_COMMAND`.
+    let node: PathBuf = node_on_path();
+    // What: the Rust program, its stdout piped so the first line can be read early.
+    // Why:  a collected output would only be seen after the program ended.
+    let mut child = program_command(
+        Path::new(BIN),
+        &[],
+        &["destroy", "dev"],
+        &sandbox,
+        node.as_path(),
+    )
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null())
+    .spawn()
+    .expect("the Rust program must start");
+    // What: the child's stdout read end, taken so a thread can read its lines.
+    // Why:  the test must wait on a line while the child is held.
+    let stdout = child
+        .stdout
+        .take()
+        .expect("the Rust program's stdout must be piped");
+    // What: a channel that carries every line the reader thread reads.
+    // Why:  the test receives the first line with a timeout instead of blocking for ever.
+    let (sender, receiver) = mpsc::channel();
+    // What: the reader thread that reads stdout lines until it closes.
+    // Why:  one thread blocks on a pipe while the test bounds its wait and releases the hold.
+    let reader = thread::spawn(move || {
+        // What: the buffered reader over the child's stdout.
+        // Why:  one read returns one complete line.
+        let mut buffered = BufReader::new(stdout);
+        loop {
+            // What: one line read from the pipe, newline included.
+            // Why:  each line is sent to the test as soon as it arrives.
+            let mut line = String::new();
+            match buffered.read_line(&mut line) {
+                Ok(0) => break,
+                Ok(_) => {
+                    let _ = sender.send(line);
+                }
+                Err(_) => break,
+            }
+        }
+    });
+    // What: when the wait for the stand-in's recorded delete call gives up.
+    // Why:  a bounded wait keeps the test from hanging when the delete never starts.
+    let deadline: Instant = Instant::now() + Duration::from_secs(30);
+    // What: whether the stand-in's call log showed the held `vm rm` call.
+    // Why:  the first line must arrive while that call cannot answer.
+    let mut rm_started: bool = false;
+    while Instant::now() < deadline {
+        if calls_log(sandbox.state.as_path()).contains("\"rm\"") {
+            rm_started = true;
+            break;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    // What: the first line's arrival, or a timeout while the delete is held.
+    // Why:  an output collected until the end gives nothing here.
+    let first_line = receiver.recv_timeout(Duration::from_secs(2));
+    // What: the release file that lets the held delete answer and the child finish.
+    // Why:  the test must reap the child even when its assertion fails.
+    fs::write(sandbox.state.join("holds-released").as_path(), "")
+        .expect("the hold release file must be writable");
+    // What: the child's exit status after the hold was released.
+    // Why:  the destroy must finish normally either way.
+    let status = child.wait().expect("the Rust program must finish");
+    reader.join().expect("the reader thread must finish");
+    assert!(rm_started, "the stand-in must record the held vm rm call");
+    let line: String =
+        first_line.expect("the first info line must arrive while the delete is held");
+    assert!(
+        line.contains("destroying mvm-dev") && line.ends_with('\n'),
+        "the first line must name the machine being destroyed: {line:?}"
+    );
+    assert_eq!(status.code(), Some(0));
+    // What: the world after the destroy finished.
+    // Why:  the held delete must still have removed the machine once released.
+    let left: Value = serde_json::from_str(world_text(sandbox.state.as_path()).as_str())
+        .expect("the world left must be JSON");
+    assert!(
+        !left
+            .get("machines")
+            .and_then(Value::as_object)
+            .expect("the world left must hold a machines object")
+            .contains_key(MACHINE_NAME_DEV),
+        "the machine must be gone after the released delete"
+    );
+}
+
+/// A closed standard output does not stop the destroy or its record removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('ends the machine and removes the record when stdout is closed', () => { ... });
+/// ```
+#[test]
+fn ends_the_machine_and_removes_the_record_with_closed_stdout() {
+    // What: the sandbox with one machine and its Beam provider record.
+    // Why:  both the end of the machine and the removed record are checked.
+    let sandbox: Sandbox = make_sandbox(
+        "mvm-beam-destroy-closed-out-",
+        world(vec![(
+            "mvm-dev",
+            stand_in_machine("mvm-dev", 4, 8, "running"),
+        )]),
+        &with_a_dev_record,
+    );
+    // What: locate Node for the stand-in the Rust program starts.
+    // Why:  the stand-in runs through `MVM_BEAM_COMMAND`.
+    let node: PathBuf = node_on_path();
+    // What: the Rust program with its stdout piped.
+    // Why:  dropping the pipe's read end makes every write fail with EPIPE.
+    let mut child = program_command(
+        Path::new(BIN),
+        &[],
+        &["destroy", "dev"],
+        &sandbox,
+        node.as_path(),
+    )
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null())
+    .spawn()
+    .expect("the Rust program must start");
+    // What: close the pipe's read end at once.
+    // Why:  the reader is gone before the first line is written.
+    drop(child.stdout.take());
+    // What: the child's exit status after writing to the closed pipe.
+    // Why:  a closed output must not stop the destroy.
+    let status = child.wait().expect("the Rust program must finish");
+    assert_eq!(status.code(), Some(0));
+    // What: the world after the destroy.
+    // Why:  the machine must be gone even though stdout was closed.
+    let left: Value = serde_json::from_str(world_text(sandbox.state.as_path()).as_str())
+        .expect("the world left must be JSON");
+    assert!(
+        !left
+            .get("machines")
+            .and_then(Value::as_object)
+            .expect("the world left must hold a machines object")
+            .contains_key(MACHINE_NAME_DEV),
+        "the machine must be gone after a closed output"
+    );
+    assert!(
+        !sandbox.records.join("dev.json").exists(),
+        "the provider record must be gone after a closed output"
+    );
+}
+
+/// Full name of the machine the streaming case destroys.
+const MACHINE_NAME_DEV: &str = "mvm-dev";

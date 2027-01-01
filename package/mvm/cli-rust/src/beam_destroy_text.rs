@@ -92,6 +92,20 @@ use crate::gcloud_sizes_settings::SizesAnswer;
 /// ```
 use crate::spot_machine_log::format_iso_millis;
 
+/// Import the stdout writer and flush call.
+/// What:
+///     `std::io::Write` gives `write_all` and `flush` to stdout's locked handle.
+///     Its sibling `std::fmt::Write` writes into a `String` instead of a stream.
+/// Why:
+///     Each info line reaches a reader at once,
+/// and a closed output is ignored instead of ending the destroy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: process.stdout.write(text).
+/// ```
+use std::io::Write;
+
 /// Import the clock types for logger timestamps.
 /// What:
 ///     `SystemTime` is wall-clock time and `UNIX_EPOCH` names its zero.
@@ -109,20 +123,23 @@ use std::time::{
     UNIX_EPOCH,
 };
 
-/// Build today's logger info line for the destroy tag.
+/// Write one today's logger info line for the destroy tag and flush it.
 /// What:
-///     `pub(crate) fn info_line(message: String) -> String` answers the one line and its newline with the ISO moment,
-/// the `mvm` tag and the `beamDestroy` tag.
+///     `pub(crate) fn say_line(message: String)` writes the line with the ISO moment,
+///     the `mvm` tag and the `beamDestroy` tag to standard output,
+///     flushes it,
+/// and ignores a failed write or flush.
 ///     Its sibling is the logger's `rl.info` call,
-/// which prints the moment it logs at.
+/// which prints the line when it is said.
 /// Why:
-///     Today's destroy prints these lines on standard output.
+///     Today's destroy prints each line when it becomes true,
+///     and a reader whose pipe is closed still leaves the machine to be ended.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function infoLine(message: string): string { return `[info] [${new Date().toISOString()}] [mvm] [beamDestroy] ${message}\n`; }
+/// function sayLine(message: string): void { process.stdout.write(`[info] [${new Date().toISOString()}] [mvm] [beamDestroy] ${message}\n`); }
 /// ```
-pub(crate) fn info_line(message: String) -> String {
+pub(crate) fn say_line(message: String) {
     // What: milliseconds since the Unix epoch now, or zero on a clock before it.
     // Why:  today's logger formats its record's timestamp the same way.
     let millis: i64 = match SystemTime::now().duration_since(UNIX_EPOCH) {
@@ -131,31 +148,38 @@ pub(crate) fn info_line(message: String) -> String {
     };
     // What: the line's text with the moment in `toISOString`'s shape.
     // Why:  every other byte matches today's logged line.
-    return format!(
+    let line: String = format!(
         "[info] [{}] [mvm] [beamDestroy] {message}\n",
         format_iso_millis(millis)
     );
+    // What: stdout's locked handle, written and flushed now.
+    // Why:  a line held in a buffer would not reach the person while the delete runs.
+    let mut out = std::io::stdout().lock();
+    // What: the write's result, discarded.
+    // Why:  a closed output stops no destroy.
+    let _ = out.write_all(line.as_bytes());
+    // What: the flush's result, discarded.
+    // Why:  a closed output stops no destroy.
+    let _ = out.flush();
 }
 
-/// Build today's answer for a failure message with the output already printed.
+/// Build today's answer for a failure message.
 /// What:
-///     `pub(crate) fn refused(stdout: String, message: String) -> SizesAnswer` answers
+///     `pub(crate) fn refused(message: String) -> SizesAnswer` answers
 ///     exit status one with `mvm: ` and the message on standard error,
-///     keeping the lines already printed on standard output.
+///     and nothing on standard output,
+/// whose lines were already written.
 ///     Its sibling is the answered destroy with status zero.
 /// Why:
 ///     Today's command line prints a thrown failure exactly this way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function refused(stdout: string, message: string): SizesAnswer { return { stdout, stderr: `mvm: ${message}\n`, status: 1 }; }
+/// function refused(message: string): SizesAnswer { return { stdout: '', stderr: `mvm: ${message}\n`, status: 1 }; }
 /// ```
-pub(crate) fn refused(
-    stdout: String,
-    message: String,
-) -> SizesAnswer {
+pub(crate) fn refused(message: String) -> SizesAnswer {
     return SizesAnswer::Answered {
-        stdout,
+        stdout: String::new(),
         stderr: format!("mvm: {message}\n"),
         status: 1,
     };
