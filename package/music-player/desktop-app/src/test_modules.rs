@@ -118,6 +118,17 @@ mod ui_licenses_window_tests;
 #[path = "ui_permissions_window_tests.rs"]
 mod ui_permissions_window_tests;
 
+/// Window tests of the main window layout:
+/// headers,
+/// panes,
+/// deck,
+/// fold split,
+/// targets,
+/// order and speech.
+#[cfg(test)]
+#[path = "ui_app_window_layout_tests.rs"]
+mod ui_app_window_layout_tests;
+
 /// Window tests of the Settings list rows:
 /// growth with the text,
 /// 48 by 48 targets,
