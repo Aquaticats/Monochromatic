@@ -17,6 +17,17 @@ use std::sync::atomic::{
     Ordering,
 };
 
+/// What:
+///     `use cpal::traits::StreamTrait;` brings a stream's `play` and `pause` into scope.
+/// Why:
+///     In Rust a method of a trait can be called only where the trait is imported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a method belongs to its object, so there is nothing to import.
+/// ```
+use cpal::traits::StreamTrait;
+
 /// The count of silent frames the callback keeps.
 pub(super) struct Silence {
     /// Frames of silence handed over since the last play.
@@ -118,5 +129,108 @@ impl Rest {
     /// so it keeps running.
     pub(super) fn refuse(&self) {
         self.refused.store(true, Ordering::Relaxed);
+    }
+}
+
+/// What the engine tells the output:
+/// to play,
+/// to pause,
+/// that the last frame was pushed,
+/// and that it may rest.
+impl super::Output {
+    /// What:
+    ///      `pub fn set_playing(&self, on: bool)`.
+    ///  Flip the shared pause/play flag.
+    ///           Takes `&self` (read-only borrow) because writing an atomic does NOT need exclusive access;
+    ///  the cell handles concurrent writes.
+    /// Why:
+    ///       The engine calls this on pause/play so the realtime callback reacts immediately.
+    ///  Identical to the PipeWire backend's method.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setPlaying(on: boolean): void { Atomics.store(playingFlag, 0, on ? 1 : 0); }
+    /// ```
+    pub fn set_playing(
+        &self,
+        on: bool,
+    ) {
+        // What:     `self.playing.store(on, Ordering::Relaxed);`. The atomic WRITE: store
+        //           `on` into the shared flag. `Relaxed` matches the loose ordering used by
+        //           the callback's `.load` (a lone flag needs no stronger guarantee).
+        // Why:      Make the new state visible to the audio thread.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // Atomics.store(playingFlag, 0, on ? 1 : 0);
+        // ```
+        self.playing.store(on, Ordering::Relaxed);
+        // The flag is raised before the stream starts, so its first callback already plays.
+        if on {
+            self.wake_stream();
+        }
+    }
+
+    /// Starts a resting stream again,
+    /// or gives the output up when the device refuses.
+    fn wake_stream(&self) {
+        self.rest.reset_silence();
+        if !self.rest.take_resting() {
+            return;
+        }
+        let Some(stream) = self.stream.as_ref() else {
+            return;
+        };
+        if let Err(error) = stream.play() {
+            tracing::warn!(error = %error, "the resting sound stream did not play; the output is given up");
+            self.lost.store(true, Ordering::Release);
+            self.worker.unpark();
+            self.rest.mark_resting(true);
+        }
+    }
+
+    /// Lets a paused stream rest;
+    /// asked at every engine look.
+    pub fn rest_when_quiet(&self) {
+        let Some(stream) = self.stream.as_ref() else {
+            return;
+        };
+        if self.rest.is_resting()
+            || self.rest.is_refused()
+            || self.playing.load(Ordering::Relaxed)
+            || !self.rest.quiet_enough()
+        {
+            return;
+        }
+        if let Err(error) = stream.pause() {
+            tracing::warn!(
+                kind = ?error.kind(),
+                error = %error,
+                "this sound device cannot pause; the paused stream keeps running"
+            );
+            self.rest.refuse();
+            return;
+        }
+        tracing::info!("the paused sound stream rests");
+        self.rest.mark_resting(true);
+    }
+
+    /// What:
+    ///      `pub fn set_draining(&self, _on: bool)`.
+    ///  Accepts the end-of-track hint and ignores it.
+    /// Why:
+    ///       The PipeWire backend uses the hint to keep the end of a track out of its underrun count;
+    ///  this backend counts no underruns,
+    /// so there is nothing to silence.
+    ///  The method keeps the engine's call compiling on macOS and Windows.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setDraining(_on: boolean): void {}
+    /// ```
+    pub fn set_draining(
+        &self,
+        _on: bool,
+    ) {
     }
 }

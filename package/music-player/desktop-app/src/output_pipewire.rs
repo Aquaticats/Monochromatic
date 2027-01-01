@@ -1071,44 +1071,6 @@ impl Output {
     }
 
     /// What:
-    ///      `pub fn set_playing(&self, on: bool)`.
-    ///  Flip the shared pause/play flag.
-    ///           Takes `&self` (read-only borrow) because writing an atomic does NOT need exclusive access;
-    ///  the cell handles concurrent writes.
-    /// Why:
-    ///       The engine calls this on pause/play so the realtime callback can react immediately.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// setPlaying(on: boolean): void { Atomics.store(playingFlag, 0, on ? 1 : 0); }
-    /// ```
-    pub fn set_playing(
-        &self,
-        on: bool,
-    ) {
-        // What:     `self.playing.store(on, Ordering::Relaxed);`. The atomic WRITE: store
-        //           `on` into the shared flag. `Relaxed` matches the loose ordering used by
-        //           the callback's `.load` (a lone flag needs no stronger guarantee).
-        // Why:      Make the new state visible to the audio thread.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Atomics.store(playingFlag, 0, on ? 1 : 0);
-        // ```
-        self.playing.store(on, Ordering::Relaxed);
-        // The flag is raised before the stream wakes, so its first callback already plays.
-        if on {
-            self.wake_stream();
-        }
-    }
-
-    /// Lets a paused stream rest;
-    /// asked at every engine look.
-    pub fn rest_when_quiet(&self) {
-        self.rest_stream_when_quiet();
-    }
-
-    /// What:
     ///      `pub fn set_draining(&self, on: bool)`.
     ///  Tell the output the decoder pushed the last frame of the track,
     ///  so the empty buffers that follow are not counted as underruns.
