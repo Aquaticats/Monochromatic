@@ -576,7 +576,7 @@ fn a_live_slot_claim_keeps_a_worktree_command_from_asking() {
     claim.release().expect("the test gives the slot claim back");
     let said: String = what_a_command_says(root.as_path(), true);
     assert_eq!(said.lines().count(), 1, "{said}");
-    assert!(said.contains("asked the commit service"), "{said}");
+    assert!(said.contains("the unfinished ZFS add at `topic`"), "{said}");
     assert_eq!(
         waiting_records(common.as_path()),
         1,
