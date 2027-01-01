@@ -310,6 +310,7 @@ internal fun deckStage(
     tabletopBand: TabletopBand? = null,
     page: @Composable (slot: @Composable () -> Unit) -> Unit,
 ) {
+    println("DBGSTAGE open=${state.open} short=${state.short}")
     /** Whether the button and the deck may travel, or change places at once (D172). */
     val bigMotion: Boolean by rememberBigMotion()
     /** Height of one usual track row. */
@@ -452,6 +453,7 @@ internal fun deckStage(
             state.stageInWindow = coordinates.positionInWindow()
         },
     ) { constraints ->
+        println("DBGMEASURE open=${state.open} short=${state.short} w=${constraints.maxWidth} h=${constraints.maxHeight}")
         /** Width of the stage. */
         val width: Int = constraints.maxWidth
         /** Height given to what is measured here. */
