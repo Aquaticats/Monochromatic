@@ -17,7 +17,7 @@ export component AccessibilitySample inherits Window {
     callback row-picked(int);
 
     width: 360px;
-    height: 420px;
+    height: 460px;
     background: white;
 
     piece-group := Rectangle {
@@ -239,5 +239,17 @@ export component AccessibilitySample inherits Window {
         accessible-role: text;
         accessible-label: "Quiet";
         accessible-live-region: AccessibleLiveness.off;
+    }
+    layout-fact := VerticalLayout {
+        x: 0px;
+        y: 408px;
+        width: 360px;
+        height: 40px;
+        accessible-role: text;
+        accessible-label: "Fact, 42";
+        Text {
+            text: "Format";
+            accessible-role: none;
+        }
     }
 }
