@@ -745,12 +745,12 @@ impl Writer {
         );
         if is_path {
             // The target prefix is empty for a root Path and `field.` for a child Path.
-            let prefix = if field.is_root {
+            let elements_target = if field.is_root {
                 String::new()
             } else {
                 format!("{}.elements", field.field)
             };
-            self.emit_path_elements_binding(&element, &prefix, ctx, out, indent);
+            self.emit_path_elements_binding(&element, &elements_target, ctx, out, indent);
         }
         // A written element id becomes a test tag on the drawn element.
         let written_id = element.borrow().id.to_string();
