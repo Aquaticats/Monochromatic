@@ -246,7 +246,7 @@ tasks.withType<Test>().configureEach {
 // ```
 val verifyReleaseBaselineProfile: TaskProvider<Task> = tasks.register("verifyReleaseBaselineProfile") {
     description = "Fails when the release baseline profile names no row code of the song list, folder list or Search."
-    dependsOn("minifyReleaseWithR8")
+    dependsOn("minifyReleaseWithR8", "mergeReleaseComposeMapping")
     /** Profile text after R8 renamed the rules to the methods of the shipped dex. */
     val builtProfile = layout.buildDirectory.file("intermediates/r8_art_profile/release/minifyReleaseWithR8/baseline-prof.txt")
     /** R8's name map, from the original classes and methods to the shipped names. */
