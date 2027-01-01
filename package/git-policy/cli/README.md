@@ -5827,12 +5827,12 @@ and the add's own when none does:
   the copy leaves each Cargo build folder out whole unless a tracked file stands below it,
   and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
   Users of real Cargo with a shared `build-dir` keyed by path and no `cargo-shadow` can meet an older worktree's crates at a reused path.
-  A `Cargo.lock` that a clean displaces is kept whole under the repository's Git directory,
+  A `Cargo.lock` that a `cargo-shadow` clean displaces is kept whole under the repository's Git directory,
   in `monochromatic-git-policy-cli-displaced-locks`,
   under a directory named by the lock's path in hexadecimal,
   and the warning lines that name a copy or a lock that could not be kept stay.
   A `target` or `node_modules` you keep as a link to a directory outside the worktree is left alone:
-  a clean or an install through it would delete or rewrite the files of the checkout the link names,
+  a `cargo-shadow` clean or an install through it would delete or rewrite the files of the checkout the link names,
   so the repair does nothing there and your first build recompiles what it needs.
 - Toolchain:
   `chromapm install --frozen-lockfile`,
@@ -5944,9 +5944,9 @@ its offline data is incomplete,
 a lock does not match or the run exceeds its limit,
 the add still succeeds and prints one line that names the reason and the command to run,
 such as `pnpm --dir <worktree> install --offline --frozen-lockfile`.
-Another process changing files while a worktree is copied or repaired is your risk and is not defended against,
-except for a `Cargo.lock` a clean displaces:
-the bytes that clean displaces are kept under the repository's Git directory and the warning line names them.
+Another process changing files while a worktree is copied or repaired is your risk and is not defended against;
+a `cargo-shadow` clean later keeps the `Cargo.lock` bytes it displaces under the repository's Git directory,
+and its warning line names them.
 Times measured on this repository are in `doc/planning/cli-git-main-worktree-ignored-copy.md`,
 section "Package-manager state of a new worktree".
 

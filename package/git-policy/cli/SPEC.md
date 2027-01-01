@@ -11411,7 +11411,7 @@ which rewrite link layouts in place and are the service's work whenever a servic
   The Git program starts no Cargo for a worktree it creates,
   so it runs no Cargo look or clean.
   Users of real Cargo with a shared `build-dir` keyed by path and no `cargo-shadow` can meet an older worktree's crates at a reused path.
-  A `Cargo.lock` that a clean displaces is kept whole under the repository's Git directory,
+  A `Cargo.lock` that a `cargo-shadow` clean displaces is kept whole under the repository's Git directory,
   in `monochromatic-git-policy-cli-displaced-locks`,
   under a directory named by the lock's own path in hexadecimal,
   one file per displacement,

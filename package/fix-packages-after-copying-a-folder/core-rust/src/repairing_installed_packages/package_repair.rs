@@ -150,14 +150,9 @@ pub(crate) async fn repair_copied_folder_awaiting(
     }
     let started: Instant = Instant::now();
     let steps: StepTimesMeasured = StepTimesMeasured::default();
-    let links: LinksHandedOver =
-        hand_the_links_over(request, &steps, the_program, notices).await;
+    let links: LinksHandedOver = hand_the_links_over(request, &steps, the_program, notices).await;
     // The report's order has always been pnpm's findings, then the toolchain's.
-    let findings: Vec<Finding> = links
-        .pnpm
-        .into_iter()
-        .chain(links.toolchain)
-        .collect();
+    let findings: Vec<Finding> = links.pnpm.into_iter().chain(links.toolchain).collect();
     let reported: Vec<Finding> = report(
         request.destination,
         findings,

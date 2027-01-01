@@ -163,25 +163,6 @@ pub(super) fn the_time_of(
     panic!("the repair line names no tool starting {needle:?}: {line}");
 }
 
-/// What:
-///  Whether the add's own diagnostic log holds a line with all these words.
-/// Why:
-///  The repair says which branch it took only in that log,
-///  and a branch is evidence while a duration is not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const said = add.said.split('\n').some((line) => words.every((word) => line.includes(word)));
-/// ```
-pub(super) fn the_log_says(
-    said: &str,
-    words: &[&str],
-) -> bool {
-    return said
-        .lines()
-        .any(|line| return words.iter().all(|word| return line.contains(word)));
-}
-
 /// The ratio of one arm's time to its control's,
 /// or not-a-number when the control reads zero.
 fn ratio_of(

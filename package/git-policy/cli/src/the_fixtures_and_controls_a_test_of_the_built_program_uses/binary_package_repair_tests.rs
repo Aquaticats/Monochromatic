@@ -1843,6 +1843,54 @@ fn an_add_that_needs_no_repair_fact_asks_no_common_directory() {
 }
 
 /// What:
+///  A `--no-checkout` add asks Git for no common directory,
+///  even where a checked-out add relinks the worktree and reads one.
+/// Why:
+///  A `--no-checkout` add's repair returns before it reads the common directory,
+///  so the ask stays unasked;
+///  the checked-out arm is the proof that this reading sees an ask at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// add(repo); expect(asked(record)).toContain(COMMON_ASK);
+/// writeFileSync(record, ''); add(repo, ['--no-checkout']); expect(asked(record)).toEqual([]);
+/// ```
+#[test]
+fn a_no_checkout_add_asks_git_for_no_common_directory() {
+    let fixture: Fixture = fixture("repair-no-checkout-common-directory");
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    let _pnpm: PathBuf = fake_pnpm(&fixture, 0);
+    let record: PathBuf = record_every_git_start(&fixture);
+    add_with_a_counted_git(&fixture, repo.as_path(), &[], "one", "../one");
+    let asked_by_the_checked_out_add: Vec<String> = every_git_start(record.as_path())
+        .into_iter()
+        .filter(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK))
+        .collect();
+    assert_eq!(
+        asked_by_the_checked_out_add.len(),
+        1,
+        "a checked-out add that relinks reads the common directory, so this reading sees an ask: {asked_by_the_checked_out_add:?}"
+    );
+    std::fs::write(record.as_path(), b"").expect("the record of the checked-out add is cleared");
+    add_with_a_counted_git(
+        &fixture,
+        repo.as_path(),
+        &["--no-checkout"],
+        "two",
+        "../two",
+    );
+    let asked_by_the_bare_add: Vec<String> = every_git_start(record.as_path())
+        .into_iter()
+        .filter(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK))
+        .collect();
+    assert!(
+        asked_by_the_bare_add.is_empty(),
+        "a --no-checkout add's repair returns before it reads the common directory, and this add asked Git for {asked_by_the_bare_add:?}"
+    );
+    remove(&fixture);
+}
+
+/// What:
 ///  An add whose repair does read the common directory asks Git for it exactly once.
 /// Why:
 ///  The relink hand-over reads that fact,

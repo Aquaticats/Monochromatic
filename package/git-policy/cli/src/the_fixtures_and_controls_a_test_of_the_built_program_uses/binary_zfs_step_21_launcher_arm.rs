@@ -170,10 +170,7 @@ fn launcher_after_an_add(
 /// theLauncherState(); for (let n = 0; n < ROUNDS; n += 1) { alternate(); }
 /// ```
 pub(super) fn the_launcher_arm(fixture: &Fixture) {
-    fixture.forget(
-        &[],
-        "no tracked state of another arm is left",
-    );
+    fixture.forget(&[], "no tracked state of another arm is left");
     fixture.remove_ignored(&[".step21"]);
     the_launcher_state(fixture);
     fixture.assert_clean();
