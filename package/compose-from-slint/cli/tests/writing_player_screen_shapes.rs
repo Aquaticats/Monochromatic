@@ -92,13 +92,13 @@ fn component_root_extends_its_builtin_state_class() {
         "text: {text}"
     );
     // Its written bindings reach the inherited text properties.
-    assert!(text.contains("fontWeight.bind {"), "text: {text}");
+    assert!(text.contains("fontWeight.init("), "text: {text}");
     assert!(
         text.contains("wrap.init(TextWrap.WordWrap)"),
         "text: {text}"
     );
     assert!(
-        text.contains("color.bind { SolidColor(Color(0xFF202020)) }"),
+        text.contains("color.init(SolidColor(Color(0xFF202020)))"),
         "text: {text}"
     );
 }

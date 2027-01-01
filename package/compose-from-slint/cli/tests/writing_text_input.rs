@@ -125,7 +125,7 @@ fn text_input_writes_the_state_properties_callbacks_and_functions() {
         "text: {text}"
     );
     assert!(
-        text.contains("numberField.color.bind { SolidColor(Color(0xFF202020)) }"),
+        text.contains("numberField.color.init(SolidColor(Color(0xFF202020)))"),
         "text: {text}"
     );
     assert!(
@@ -141,11 +141,11 @@ fn text_input_writes_the_state_properties_callbacks_and_functions() {
         "text: {text}"
     );
     assert!(
-        text.contains("numberField.selectionBackgroundColor.bind { Color(0xFF336699) }"),
+        text.contains("numberField.selectionBackgroundColor.init(Color(0xFF336699))"),
         "text: {text}"
     );
     assert!(
-        text.contains("numberField.selectionForegroundColor.bind { Color(0xFFFFFFFF) }"),
+        text.contains("numberField.selectionForegroundColor.init(Color(0xFFFFFFFF))"),
         "text: {text}"
     );
     assert!(

@@ -179,7 +179,7 @@ fn max_lines_is_written_as_compose_max_lines() {
     // The window file is named after the exported component.
     assert_eq!(name, "MaxLines.kt");
     // Every limited text binds the written limit into Compose's max-lines.
-    assert!(text.contains("maxLines.init(2f)"), "text: {text}");
+    assert!(text.contains("maxLines.init((2f).toInt())"), "text: {text}");
     assert!(text.contains("2f"), "text: {text}");
 }
 
@@ -258,7 +258,7 @@ fn one_rectangle_is_written_with_written_names() {
     // One state field per written element, under a name from its id or type.
     assert!(text.contains("val rectangle = RectangleState()"));
     // The red fill binds through a solid brush cast.
-    assert!(text.contains("rectangle.background.bind { SolidColor(Color(0xFFFF0000)) }"));
+    assert!(text.contains("rectangle.background.init(SolidColor(Color(0xFFFF0000)))"));
     // The place and size bind from the written numbers.
     assert!(text.contains("rectangle.x.init(10f)"));
     assert!(text.contains("rectangle.width.init(40f)"));
@@ -337,7 +337,7 @@ fn child_component_keeps_its_written_name() {
     assert!(text.contains("pill.x.init(4f)"));
     assert!(text.contains("pill1.x.init(50f)"));
     // The child's written fill and radius bind on its own state.
-    assert!(text.contains("background.bind { SolidColor(Color(0xFF3355AA)) }"));
+    assert!(text.contains("background.init(SolidColor(Color(0xFF3355AA)))"));
     assert!(text.contains("borderRadius.init(4f)"));
 }
 
@@ -549,11 +549,11 @@ fn a_list_view_is_written_as_a_list_of_its_model() {
     );
     // The list's two scroll bar policies and its live projections are written.
     assert!(
-        text.contains("results.verticalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOff }"),
+        text.contains("results.verticalScrollbarPolicy.init(ScrollBarPolicy.AlwaysOff)"),
         "text: {text}"
     );
     assert!(
-        text.contains("results.horizontalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOff }"),
+        text.contains("results.horizontalScrollbarPolicy.init(ScrollBarPolicy.AlwaysOff)"),
         "text: {text}"
     );
     assert!(
@@ -934,8 +934,8 @@ fn accessibility_properties_and_actions_are_written() {
     // Checkable, checked, item place and enabled state.
     assert!(text.contains("playSwitch.accessibleCheckable.init(true)"));
     assert!(text.contains("playSwitch.accessibleChecked.bind { playOnSelect.value }"));
-    assert!(text.contains("folderA.accessibleItemIndex.bind {"));
-    assert!(text.contains("folderA.accessibleItemCount.bind {"));
+    assert!(text.contains("folderA.accessibleItemIndex.init("));
+    assert!(text.contains("folderA.accessibleItemCount.init("));
     assert!(text.contains("folderA.accessibleItemSelectable.init(true)"));
     assert!(text.contains("folderA.accessibleItemSelected.init(false)"));
     assert!(text.contains("triggerButton.accessibleEnabled.bind { enabled.value }"));
@@ -944,14 +944,14 @@ fn accessibility_properties_and_actions_are_written() {
     assert!(text.contains("triggerButton.accessibleExpanded.bind { folderOpen.value }"));
     assert!(text.contains("triggerButton.actionExpand.f = {"));
     // List and radio-group delegated focus and item count.
-    assert!(text.contains("folderList.accessibleDelegateFocus.bind {"));
-    assert!(text.contains("modeGroup.accessibleItemCount.bind {"));
-    assert!(text.contains("modeGroup.accessibleDelegateFocus.bind { modeIndex.value }"));
+    assert!(text.contains("folderList.accessibleDelegateFocus.init("));
+    assert!(text.contains("modeGroup.accessibleItemCount.init("));
+    assert!(text.contains("modeGroup.accessibleDelegateFocus.init( modeIndex.value }"));
     // Slider and spinbox values, limits, step and actions.
     assert!(text.contains("volumeSlider.accessibleValue.init(\"25\")"));
-    assert!(text.contains("volumeSlider.accessibleValueMinimum.bind {"));
-    assert!(text.contains("volumeSlider.accessibleValueMaximum.bind {"));
-    assert!(text.contains("volumeSlider.accessibleValueStep.bind {"));
+    assert!(text.contains("volumeSlider.accessibleValueMinimum.init("));
+    assert!(text.contains("volumeSlider.accessibleValueMaximum.init("));
+    assert!(text.contains("volumeSlider.accessibleValueStep.init("));
     assert!(text.contains("volumeSlider.actionSetValue.f = { a0 -> valueSet.f?.invoke(a0) }"));
     assert!(text.contains("volumeSlider.actionIncrement.f = {"));
     assert!(text.contains("volumeSlider.actionDecrement.f = {"));
@@ -1134,11 +1134,11 @@ fn path_example_writes_commands_children_and_stroke() {
     assert!(text.contains("PathClose()"), "text: {text}");
     // Fill, stroke, width, caps and joins bind under their written property names.
     assert!(
-        text.contains("outline.fill.bind { SolidColor(Color(0xFFDDE2F9)) }"),
+        text.contains("outline.fill.init(SolidColor(Color(0xFFDDE2F9)))"),
         "text: {text}"
     );
     assert!(
-        text.contains("outline.stroke.bind { SolidColor(Color(0xFF353B4D)) }"),
+        text.contains("outline.stroke.init(SolidColor(Color(0xFF353B4D)))"),
         "text: {text}"
     );
     assert!(
@@ -1178,7 +1178,7 @@ fn drop_shadow_example_binds_all_four_properties() {
         "text: {text}"
     );
     assert!(
-        text.contains("card.dropShadowColor.bind { Color(0x66000000) }"),
+        text.contains("card.dropShadowColor.init(Color(0x66000000))"),
         "text: {text}"
     );
     assert!(
