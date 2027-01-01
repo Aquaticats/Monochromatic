@@ -43,6 +43,28 @@ async function gcloud(args: readonly string[],): Promise<void> {
 }
 
 /**
+ Runs `gcloud` and keeps its answer off the log, for the token check whose output is a credential.
+
+ @param args - what `gcloud` is asked
+
+ @example
+ ```ts
+ await gcloudWithHiddenOutput(['auth', 'print-access-token']);
+ ```
+ */
+async function gcloudWithHiddenOutput(args: readonly string[],): Promise<void> {
+  await runProgramOrEnd({
+    file: 'gcloud',
+    args: [
+      ...args,
+      '--quiet',
+    ],
+    cwd: process.cwd(),
+    captureStdout: true,
+  },);
+}
+
+/**
  Writes the configuration where only this account can read it and signs in with it.
 
  @example
@@ -100,6 +122,12 @@ async function signIn(): Promise<void> {
     'set',
     'project',
     requiredEnvironment('GOOGLE_PROJECT',),
+  ],);
+  // `auth login --cred-file` stores the external-account file without exchanging a token; asking for one now makes
+  // a refused Google condition fail this step rather than the first mvm command.
+  await gcloudWithHiddenOutput([
+    'auth',
+    'print-access-token',
   ],);
   say('Signed in to Google for this job.',);
 }

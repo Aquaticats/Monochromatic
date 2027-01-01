@@ -18,6 +18,7 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import { NO_RECIPE_DIGEST, } from '../stored-cloud-images/index.ts';
 import type { RentalKind, } from '../rental-kind.ts';
 import { readyLine, } from '../../ready-line.ts';
 import { keepCleaningUpThroughSignals, } from '../run-commit/keep-cleaning-up-through-signals.ts';
@@ -28,7 +29,6 @@ import {
   type Progress,
 } from './create-ask-for-one.ts';
 import {
-  mayStand,
   removeTemplates,
   scheduleTheEnd,
 } from './create-ending-what-was-made.ts';
@@ -44,7 +44,6 @@ import {
 } from './kept-on-this-computer.ts';
 import {
   awsUserData,
-  deleteEndSchedule,
   durationSeconds,
 } from './machine-end.ts';
 import { validateAwsName, } from './machine-name.ts';
@@ -52,13 +51,19 @@ import {
   AWS_DEFAULT_DELETE_AFTER,
   awsDiskGiB,
 } from './machine-settings.ts';
-import { terminateAwsMachines, } from './machines-found.ts';
 import { AwsCreateFailureError, } from './refusal-kinds.ts';
 import {
   reachAwsMachine,
 } from './ssh-through-session.ts';
 import type { AwsMarket, } from './sizes-candidates.ts';
 import { requireSessionPlugin, } from './session-manager-connection.ts';
+import {
+  awsCreatedMachineOf,
+  awsSizeLineOf,
+} from './aws-create-machine-result.ts';
+import { endAwsMachineAfterFailedCreate, } from './aws-create-failed-ending.ts';
+import { awsUbuntuDevToolsDigestOf, } from './stored-image-choice.ts';
+import { startAwsDevToolsImageBake, } from './start-stored-image-bake.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -154,6 +159,7 @@ export async function awsCreate({
   readonly storedDevToolsImage?: boolean;
   readonly vcpus?: number;
   readonly onStoredImageChoice?: (choice: {
+    readonly startBake: boolean;
     readonly used: boolean;
     readonly region: string
   }) => void;
@@ -231,13 +237,38 @@ export async function awsCreate({
    Market asked for: a pinned one, else the one the rental kind asks for.
    */
   const market = awsMarket ?? (rental === undefined ? undefined : (rental === 'spot' ? 'spot' as const : 'on-demand' as const));
+  /**
+   Region and whether the stored dev-tools image choice booted one, as the
+   region's launch template reported it.
+   */
+  const storedChoice: {
+    region?: string;
+    startBake?: boolean;
+  } = {};
+
+  /**
+   Records which image one region's launch template booted and tells a caller
+   that watches the choice.
+
+   @param choice - region prepared and whether it booted a stored image
+   */
+  function rememberStoredChoice(choice: {
+    readonly startBake: boolean;
+    readonly used: boolean;
+    readonly region: string;
+  },): void {
+    storedChoice.region = choice.region;
+    storedChoice.startBake = choice.startBake;
+    onStoredImageChoice?.(choice,);
+  }
   try {
     /**
-     The offers and the key, read at once.
+     The offers, the key and the recipe digest, read at once.
      */
     const [
       { offers, },
       publicKey,
+      storedDevToolsDigest,
     ] = await Promise.all([
       readAwsCreateOffers({
         ...((market === undefined) ? {} : { awsMarket: market, }),
@@ -252,6 +283,9 @@ export async function awsCreate({
         ...((vcpus === undefined) ? {} : { vcpus, }),
       },),
       readAwsPublicKey(),
+      (storedDevToolsImage === true)
+        ? awsUbuntuDevToolsDigestOf({ rl: l, },)
+        : Promise.resolve(NO_RECIPE_DIGEST,),
     ],);
     /**
      The machine a fleet request made.
@@ -272,9 +306,10 @@ export async function awsCreate({
       publicKey,
       requestWord: randomBytes(REQUEST_WORD_BYTES,)
         .toString('hex',),
+      ...((storedDevToolsDigest === NO_RECIPE_DIGEST) ? {} : { storedDevToolsDigest, }),
       ...((storedDevToolsImage === undefined) ? {} : { storedDevToolsImage, }),
       templates,
-      ...((onStoredImageChoice === undefined) ? {} : { onStoredImageChoice, }),
+      onStoredImageChoice: rememberStoredChoice,
     },);
     /**
      Region the machine stands in.
@@ -328,11 +363,12 @@ export async function awsCreate({
       /**
        The machine's type, market, zone, price and end, in one line.
        */
-      const sizeLine = `${offer.name} ${offer.market} in ${(zone === '') ? region : zone} (${String(offer.vcpus,)} vCPUs, ${String(offer.memoryGiB,)} GiB), ${
-        (offer.usdPerHour === undefined)
-          ? 'no price read for it'
-          : `${String(offer.usdPerHour,)} USD per hour by the price read at this create`
-      }, set to end itself at ${endsAt}`;
+      const sizeLine = awsSizeLineOf({
+        endsAt,
+        offer,
+        region,
+        zone,
+      },);
       l.info(`made ${VM_PREFIX}${name} as ${sizeLine}`,);
       l.info(readyLine({
         backend: 'aws',
@@ -343,58 +379,30 @@ export async function awsCreate({
         rental: (offer.market === 'spot') ? 'spot' : 'on-demand',
         zone: (zone === '') ? region : zone,
       },),);
-      return {
-        machineKind: 'virtual-machine',
-        osFamily: 'linux',
-        provider: 'aws',
-        providerName: `${VM_PREFIX}${name}`,
-        rental: (offer.market === 'spot') ? 'spot' : 'on-demand',
-        size: {
-          ...((offer.usdPerHour === undefined) ? {} : { hourlyPrice: {
-            amount: offer.usdPerHour,
-            currency: 'USD',
-          }, }),
-          memoryGiB: offer.memoryGiB,
-          name: offer.name,
-          vcpus: offer.vcpus,
-        },
+      if ((storedChoice.startBake === true)
+        && (storedChoice.region !== undefined)) {
+        await startAwsDevToolsImageBake({
+          region: storedChoice.region,
+          rl: l,
+        },);
+      }
+      return awsCreatedMachineOf({
+        name,
+        offer,
         sizeLine,
         zone,
-      };
+      },);
     }
     catch (error: unknown) {
       l.warn(`ending ${VM_PREFIX}${name}, whose create failed: ${caughtValueText(error,)}`,);
-      try {
-        await terminateAwsMachines({
-          ids: [instanceId,],
-          region,
-        },);
-        if (progress.record
-          .scheduleName
-          !== undefined) {
-          await deleteEndSchedule({
-            region,
-            schedule: progress.record
-              .scheduleName,
-          },);
-        }
-        progress.mayStand = false;
-      }
-      catch (endingError: unknown) {
-        throw new AwsCreateFailureError({
-          cause: error,
-          kind: interrupted() ? 'interrupted' : 'outage',
-          message: mayStand({
-            endsAt,
-            name,
-            why: endingError,
-          },),
-        },);
-      }
-      throw new AwsCreateFailureError({
-        cause: error,
-        kind: interrupted() ? 'interrupted' : 'outage',
-        message: `creating ${VM_PREFIX}${name} at AWS failed and the machine was ended: ${caughtValueText(error,)}`,
+      return await endAwsMachineAfterFailedCreate({
+        endsAt,
+        error,
+        instanceId,
+        interrupted,
+        name,
+        progress,
+        region,
       },);
     }
   }

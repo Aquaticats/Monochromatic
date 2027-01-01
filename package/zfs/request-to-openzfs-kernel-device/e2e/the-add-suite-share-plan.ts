@@ -16,11 +16,15 @@ import {
   isMeasurementOnlyTestName,
   isRemovalLineageArmTestName,
   REMOVAL_LINEAGE_ARM_MODULE_NAME,
+  REMOVAL_LINEAGE_ARM_TEST_NAMES,
 } from './the-add-suite-selected-modules.ts';
 import {
   partitionAddSuiteTests,
   weightOfTest,
 } from './the-add-suite-split-across-guests.ts';
+import {
+  MEASURED_ADD_SUITE_FULL_TEST_NAMES,
+} from './measured-add-suite-full-test-names.data.ts';
 
 //region Constants
 
@@ -124,7 +128,6 @@ export function addSuiteSharesOf({
     : partitionAddSuiteTests({
       names: addTests,
       guestCount: addShareCount,
-      guestBound: addShareCount,
     },);
   /**
    The shares in index order.
@@ -242,6 +245,10 @@ export function addSuiteShareCountOf(testNames: readonly string[],): number {
 
  @param includeJoined - whether joined modules outside the add family run in this plan
 
+ @param includePresentProgram - whether the present native_binary program runs in this plan
+
+ @param includeLibraryProgram - whether the removal-lineage library program runs in this plan
+
  @returns the selected names, whole names, share count and job matrix
 
  @example
@@ -253,15 +260,28 @@ export function addSuitePlanOf({
   listJson,
   suiteOnly,
   includeJoined = false,
+  includePresentProgram = true,
+  includeLibraryProgram = true,
 }: {
   readonly listJson: string;
   readonly suiteOnly?: string;
   readonly includeJoined?: boolean;
+  readonly includePresentProgram?: boolean;
+  readonly includeLibraryProgram?: boolean;
 },): AddSuitePlan {
   /**
    Every add-suite name the archive lists, before narrowing, so the run can report how much it selected.
    */
-  const wholeNames = addSuiteTestNamesFromListJson(listJson,);
+  const allNames = addSuiteTestNamesFromListJson(listJson,);
+  /**
+   The names of the test programs this run selected, as the workflow's job selection chooses them.
+   */
+  const wholeNames = allNames.filter(function selectedProgram(name: string,): boolean {
+    return (includeLibraryProgram && isRemovalLineageArmTestName(name,))
+      || (includePresentProgram && (!isRemovalLineageArmTestName(name,)));
+  },);
+  if (wholeNames.length === 0)
+    throw new Error('the add suite selected no test program to run',);
   /**
    The names left after the suite-only word narrows them, the tests this run must account for.
    */
@@ -342,6 +362,57 @@ export function addSuitePlanOf({
 }
 
 /**
+ The plan the measured times in the repository give before the archive's list exists.
+
+ The archive's list is the only record of which tests the archive actually holds, so this plan is only the guess the
+ suite starts guests for while the archive builds: once the list is here the suite reconciles the two by treating the
+ same guest names as reusable and creating or destroying the difference.
+
+ @returns the shares the measured run's list gives, or none when the measured list holds no test
+
+ @example
+ ```ts
+ addSuitePlanBeforeTheArchiveListOf().shares;
+ ```
+ */
+export function addSuitePlanBeforeTheArchiveListOf(): readonly AddSuiteShare[] {
+  /**
+   The measured tests plus the removal-lineage arms, in the shape nextest's list JSON has.
+   */
+  const listJson = JSON.stringify({
+    'rust-suites': {
+      'pkg::native_binary': {
+        testcases: Object.fromEntries(MEASURED_ADD_SUITE_FULL_TEST_NAMES.map(function caseOf(name: string,): readonly [
+          string,
+          object,
+        ] {
+          return [
+            name,
+            {},
+          ];
+        },),),
+      },
+      pkg: {
+        testcases: Object.fromEntries(REMOVAL_LINEAGE_ARM_TEST_NAMES.map(function caseOf(name: string,): readonly [
+          string,
+          object,
+        ] {
+          return [
+            name,
+            {},
+          ];
+        },),),
+      },
+    },
+  },);
+  /**
+   The plan the measured list makes.
+   */
+  const plan = addSuitePlanOf({ listJson, },);
+  return plan.shares;
+}
+
+/**
  The tests assigned to one matrix share index.
 
  @param testNames - non-account tests
@@ -377,12 +448,10 @@ export function addSuiteShareAssignedNamesOf({
   if ((!Number.isInteger(shareIndex,)) || (shareIndex < 0)
     || (shareIndex >= shareCount))
     throw new Error(`share index ${String(shareIndex,)} names no share of this plan (${String(shareCount,)} test shares${accountSelected ? ' and one account share' : ''})`,);
-  // Each GitHub share is its own fresh job, not an mvm guest, so the rented-guest bound
-  // (MAX_ADD_SUITE_GUESTS) does not cap this split: the measured share count is the bound.
+  // The plan's measured share count is the bound, on a GitHub job and a rented guest alike.
   return partitionAddSuiteTests({
     names: testNames,
     guestCount: shareCount,
-    guestBound: shareCount,
   },)[shareIndex] ?? [];
 }
 
@@ -416,6 +485,41 @@ export function suiteOnlyWordOf({
   if ((fromEnvironment === undefined) || (fromEnvironment === ''))
     return '';
   return fromEnvironment;
+}
+
+/**
+ Whether joined modules outside the add family run in this suite run.
+
+ The workflow sets its `INCLUDE_JOINED` variable to `1` for a schedule run, a release call and any non-empty
+ suite-only word, and the command line adds `--include-joined` for a rented run that says so itself.
+
+ @param explicit - whether `--include-joined` was given
+
+ @param suiteOnly - the narrowing word, empty for the whole suite
+
+ @param env - the environment the workflow step gives
+
+ @returns whether this run includes the joined modules outside the add family
+
+ @example
+ ```ts
+ includeJoinedModulesOf({ suiteOnly: 'joined-modules' }); // true
+ ```
+ */
+export function includeJoinedModulesOf({
+  explicit,
+  suiteOnly,
+  env = process.env,
+}: {
+  readonly explicit?: boolean;
+  readonly suiteOnly: string;
+  readonly env?: Readonly<NodeJS.ProcessEnv>;
+},): boolean {
+  if (explicit === true)
+    return true;
+  if (env.INCLUDE_JOINED === '1')
+    return true;
+  return suiteOnly !== '';
 }
 
 //endregion The share plan

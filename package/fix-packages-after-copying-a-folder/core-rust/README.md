@@ -1,8 +1,7 @@
 # monochromatic-fix-packages-after-copying-a-folder
 
 Repairs the installed packages of a copied folder
-(linked `node_modules`,
-Cargo build state,
+(linked `node_modules`
 and toolchain launchers),
 so they work at the new location.
 
@@ -16,14 +15,13 @@ the four libraries round 11 lifts are registered together by the round after the
 
 One folder,
 `src/repairing_installed_packages/`,
-holding the three repairs and the words they print:
+holding the two repairs and the words they print:
 
 - `package_repair.rs`:
   the repair a caller runs,
   its two faces,
   and the steps it takes in order.
-- `package_repair_pnpm.rs`,
-  `package_repair_cargo.rs` and `package_repair_toolchain.rs`:
+- `package_repair_pnpm.rs` and `package_repair_toolchain.rs`:
   one tool's own repair each,
   offline first;
   pnpm runs one online install when its offline cache lacks a package's metadata,
@@ -52,10 +50,9 @@ A caller hands the repair a request
 which carries the paths of the repair,
 the person's switches,
 the environment a tool is started in,
-the list of manifest directories,
 and the two calls the program keeps for itself:
-the exclusive write of one record
-and the exclusive copy of one file.
+the commit service's hand-over of a relink record
+and the notice a given-up relink leaves.
 The repair answers a report
 (`src/repairing_installed_packages/package_repair_report.rs`),
 which the caller prints.

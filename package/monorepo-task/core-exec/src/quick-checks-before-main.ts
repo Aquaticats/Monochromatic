@@ -290,6 +290,7 @@ async function workflowTestFilesOf(): Promise<readonly string[]> {
 function statusWordOf(status: string,): string {
   if (status === 'failed') return 'FAILED';
   if (status === 'cannot-start') return 'cannot start';
+  if (status === 'not-judged') return 'not judged';
   if (status === 'not-needed') return 'not needed';
   return 'passed';
 }

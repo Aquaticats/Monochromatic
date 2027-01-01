@@ -344,21 +344,12 @@ await describe({
       },
     },),
     it({
-      name: 'prints the empty sentence when the log folder cannot be read',
+      name: 'prints the empty sentence when the log cannot be read',
       fn: async () => {
         await using world = await createWorld();
         const logDir = join(world.home, 'unreadable-log',);
-        await mkdir(logDir, { recursive: true, },);
-        const keptAt = momentBefore(3 * MS_PER_HOUR,);
-        await writeLogFile(join(logDir, SPOT_MACHINE_LOG_FILE_NAME,), [
-          JSON.stringify({ endedAt: keptAt, end: 'kept', provider: 'beam', readyAt: keptAt, },),
-        ],);
-        await chmod(logDir, 0o000,);
-        await using restore = {
-          async [Symbol.asyncDispose](): Promise<void> {
-            await chmod(logDir, 0o755,);
-          },
-        };
+        // A folder stands where the log file belongs: no account reads a folder as a file, while root reads past every mode.
+        await mkdir(join(logDir, SPOT_MACHINE_LOG_FILE_NAME,), { recursive: true, },);
         const result = await runSpotProviders({ logDir, world, },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toBe('',);

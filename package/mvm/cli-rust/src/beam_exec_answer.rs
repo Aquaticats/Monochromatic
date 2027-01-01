@@ -69,7 +69,7 @@ use crate::gcloud_sizes_settings::SizesAnswer;
 /// ```ts
 /// import { validateBeamName } from './backend/beam/config.ts';
 /// ```
-use crate::beam_destroy_checks::{
+use crate::destroy_checks::{
     logging_differs_from_plain,
     valid_beam_name,
 };
@@ -86,7 +86,7 @@ use crate::beam_destroy_checks::{
 /// ```ts
 /// function refused(message) { return { stdout: '', stderr: `mvm: ${message}\n`, status: 1 }; }
 /// ```
-use crate::beam_destroy_text::refused;
+use crate::destroy_text::refused;
 
 /// Import the shared Beam runner and raw-flag checks.
 /// What:

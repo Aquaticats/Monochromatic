@@ -252,7 +252,7 @@ the update-host list is enforced by `wg-quicker`'s route watcher
   `outdated`,
   `fetch`,
   `node` running the TypeScript `chromapm` launcher,
-  `package/monorepo-task/core-exec/src/chromapm.ts` or its built entry,
+  `package/monorepo-task/core-exec/src/chromapm.ts`,
   which every root `chromapm:*` task runs and which downloads the locked archive when no installed copy is new enough.
   The launcher entry is a proposal open to the owner's veto:
   under Pants the matched target already carries it,
