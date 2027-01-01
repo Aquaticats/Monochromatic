@@ -723,42 +723,40 @@ pub(crate) struct Rendered {
 /// ```
 impl Rendered {
     /// Moves the clock on by `milliseconds`,
+    /// runs the pending timers and change handlers,
     /// and draws a frame only if the window asks for one.
-    /// True means a frame was drawn,
+    /// `None` means no frame was drawn,
     /// so a test can count what something costs.
     pub(crate) fn frame_after(
         &self,
         milliseconds: u64,
-    ) -> bool {
+    ) -> Option<Frame> {
         CLOCK.set(CLOCK.get() + std::time::Duration::from_millis(milliseconds));
         slint::platform::update_timers_and_animations();
         let mut pixels = vec![Rgb8Pixel::default(); self.width * self.height];
-        return self.window.draw_if_needed(|renderer| {
+        let drawn: bool = self.window.draw_if_needed(|renderer| {
             renderer.render(&mut pixels, self.width);
+        });
+        return drawn.then_some(Frame {
+            width: self.width,
+            height: self.height,
+            pixels,
         });
     }
 
-    /// Moves the clock on by `milliseconds`,
-    /// runs the pending timers and change handlers,
-    /// and gives the picture the next frame draws.
+    /// Like `frame_after`,
+    /// but the window is asked to draw.
     /// Why:
-    /// a test of the first frame after a move must read the pixels of that frame.
+    /// a test of the first frame after a move must read the pixels of that frame,
+    /// whether or not something asked for it.
     pub(crate) fn frame_image_after(
         &self,
         milliseconds: u64,
     ) -> Frame {
-        CLOCK.set(CLOCK.get() + std::time::Duration::from_millis(milliseconds));
-        slint::platform::update_timers_and_animations();
         self.window.request_redraw();
-        let mut pixels = vec![Rgb8Pixel::default(); self.width * self.height];
-        self.window.draw_if_needed(|renderer| {
-            renderer.render(&mut pixels, self.width);
-        });
-        return Frame {
-            width: self.width,
-            height: self.height,
-            pixels,
-        };
+        return self
+            .frame_after(milliseconds)
+            .expect("a window that is asked to draw draws a frame");
     }
 
     /// What:
