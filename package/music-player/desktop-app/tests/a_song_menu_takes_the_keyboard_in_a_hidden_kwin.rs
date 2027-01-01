@@ -240,7 +240,7 @@ fn pressed_input_serial(message: &Message) -> Option<u32> {
 
 /// What:
 ///     Checks that the popup window created since `before_messages` asked KWin for the keyboard
-///     with a nonzero serial that equals the latest input event's serial before the request.
+///     with a nonzero serial that equals the latest pressed input event's serial before the request.
 /// Why:
 ///     KWin ignores a grab with a serial that names no recent input event,
 ///     and a key press must give a valid serial just as a pointer press does.
@@ -548,7 +548,7 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
     );
 
     // The Menu key opens the menu on its first row, and its popup asks KWin for the keyboard with the key's serial.
-    let before_messages =
+    let messages_before_menu_key =
         wayland_messages(&fs::read_to_string(&log_path).unwrap_or_default()).len();
     kwin.press_keysym(KEY_MENU);
     wait_for(
@@ -567,7 +567,11 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
         &mut player,
         "the song menu's popup window taking the keyboard from the Menu key",
     );
-    assert_popup_grabbed_the_keyboard(&after_menu_key, before_messages, "from the Menu key");
+    assert_popup_grabbed_the_keyboard(
+        &after_menu_key,
+        messages_before_menu_key,
+        "from the Menu key",
+    );
     let open_state = last_state(&after_menu_key).expect("the open menu's state");
     assert!(
         open_state["menu_width"].as_i64().unwrap_or(0) > 0
@@ -717,15 +721,15 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
     let (client_x, client_y) = player_client_origin(&kwin, player.id(), "player-client-origin");
     let row_point = (client_x + TRACK_ROW_POINT_X, client_y + TRACK_ROW_POINT_Y);
     let log_before_right_click = fs::read_to_string(&log_path).unwrap_or_default();
-    let before_messages = wayland_messages(&log_before_right_click).len();
-    let before_menus = log_before_right_click.matches("track menu filled").count();
+    let messages_before_right_click = wayland_messages(&log_before_right_click).len();
+    let menus_before_right_click = log_before_right_click.matches("track menu filled").count();
     kwin.click(row_point.0, row_point.1, PointerButton::Right);
     let after_right_click = wait_for(
         &log_path,
         &mut player,
         "a right click opening the song menu's popup window",
         |log| {
-            let filled = log.matches("track menu filled").count() > before_menus;
+            let filled = log.matches("track menu filled").count() > menus_before_right_click;
             if !filled {
                 return false;
             }
@@ -734,7 +738,11 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
             return current.is_some() && current != Some(window_surface);
         },
     );
-    assert_popup_grabbed_the_keyboard(&after_right_click, before_messages, "from a right click");
+    assert_popup_grabbed_the_keyboard(
+        &after_right_click,
+        messages_before_right_click,
+        "from a right click",
+    );
     kwin.press_keysym(KEY_DOWN);
     let after_right_down = wait_for(
         &log_path,
@@ -796,14 +804,14 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
 
     // A pointer menu closes with Enter on its first row (Play) and returns the keyboard to the main window.
     let log_before_enter = fs::read_to_string(&log_path).unwrap_or_default();
-    let before_menus = log_before_enter.matches("track menu filled").count();
+    let menus_before_enter = log_before_enter.matches("track menu filled").count();
     kwin.click(row_point.0, row_point.1, PointerButton::Right);
     wait_for(
         &log_path,
         &mut player,
         "the second right click opening the song menu's popup window",
         |log| {
-            if log.matches("track menu filled").count() <= before_menus {
+            if log.matches("track menu filled").count() <= menus_before_enter {
                 return false;
             }
             let messages = wayland_messages(log);
@@ -842,14 +850,14 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
 
     // A left click outside the player window dismisses the popup, and the main window's keys work again.
     let log_before_outside = fs::read_to_string(&log_path).unwrap_or_default();
-    let before_menus = log_before_outside.matches("track menu filled").count();
+    let menus_before_outside = log_before_outside.matches("track menu filled").count();
     kwin.click(row_point.0, row_point.1, PointerButton::Right);
     wait_for(
         &log_path,
         &mut player,
         "the third right click opening the song menu's popup window",
         |log| {
-            if log.matches("track menu filled").count() <= before_menus {
+            if log.matches("track menu filled").count() <= menus_before_outside {
                 return false;
             }
             let messages = wayland_messages(log);
@@ -858,7 +866,7 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
         },
     );
     let log_before_dismiss = fs::read_to_string(&log_path).unwrap_or_default();
-    let before_messages = wayland_messages(&log_before_dismiss).len();
+    let messages_before_dismiss = wayland_messages(&log_before_dismiss).len();
     kwin.click(OUTSIDE_POINT.0, OUTSIDE_POINT.1, PointerButton::Left);
     let after_dismiss = wait_for(
         &log_path,
@@ -866,7 +874,7 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
         "a click outside closing the song menu's popup window",
         |log| {
             let messages = wayland_messages(log);
-            let done = messages[before_messages..].iter().any(|message| {
+            let done = messages[messages_before_dismiss..].iter().any(|message| {
                 return !message.sent
                     && message.kind == "xdg_popup"
                     && message.name == "popup_done";
@@ -898,7 +906,7 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
 
     // Shift+F10 is unbound (D114): it opens nothing and changes no ring.
     let log_before_shift_f10 = fs::read_to_string(&log_path).unwrap_or_default();
-    let before_menus = log_before_shift_f10.matches("track menu filled").count();
+    let menus_before_shift_f10 = log_before_shift_f10.matches("track menu filled").count();
     let state_before_shift_f10 =
         last_state(&log_before_shift_f10).expect("the state before Shift+F10");
     let ring_before_shift_f10 = state_before_shift_f10["ring_track"].clone();
@@ -907,7 +915,7 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
     let after_shift_f10 = fs::read_to_string(&log_path).unwrap_or_default();
     assert_eq!(
         after_shift_f10.matches("track menu filled").count(),
-        before_menus,
+        menus_before_shift_f10,
         "Shift+F10 opened the song menu"
     );
     let state_after_shift_f10 = last_state(&after_shift_f10).expect("the state after Shift+F10");
