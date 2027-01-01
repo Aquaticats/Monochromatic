@@ -113,7 +113,7 @@ pub(crate) fn replace_start_file(
     let beside: PathBuf = PathBuf::from(name);
     let written = fs::write(&beside, text)
         .and_then(|()| {
-            return rights.map_or(Ok(()), |rights| return fs::set_permissions(&beside, rights));
+            return rights.map_or(Ok(()), |kept| return fs::set_permissions(&beside, kept));
         })
         .and_then(|()| return fs::rename(&beside, &real));
     if let Err(problem) = written {
