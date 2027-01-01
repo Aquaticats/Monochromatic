@@ -417,6 +417,9 @@ where `gio trash` refuses.
 by the owner's "Cover sudo rm and warn with where the trash lands."
 The question names the place,
 because root has a trash of its own.
+Both rules say once more how to undo it after the question is gone,
+in the key `afterwards`.
+The owner chose "Both rm rules (Recommended)" with the texts in front of them on 2027-01-01.
 `trash-put` as root moved files from `/var/tmp` to `/root/.local/share/Trash`,
 from `/home` to `/home/.Trash-0`
 and from `/tmp` to `/tmp/.Trash-0` (tried on 2026-12-17):
