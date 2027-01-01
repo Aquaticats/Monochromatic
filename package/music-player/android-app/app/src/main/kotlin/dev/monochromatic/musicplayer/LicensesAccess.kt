@@ -190,8 +190,8 @@ internal fun licensesRoute(
     val loadingWords: String = if (shown is LicensesLoad.Loading) LICENSES_LOADING_TEXT else ""
     /** The failure words this reading shows, empty unless the notice file could not be read. */
     val failureWords: String = if (shown is LicensesLoad.Failed) LICENSES_FAILED_TEXT else ""
-    /** The generated page's state, kept across redraws. */
-    val page: LicensesPageState = remember {
+    /** The generated page's state for this reading, made when the text arrives or fails so the list opens in one pass. */
+    val page: LicensesPageState = remember(shown) {
         LicensesPageState().apply {
             this.embedded.value = isEmbedded
             backSpokenName.value = LICENSES_BACK_DESCRIPTION
@@ -209,9 +209,6 @@ internal fun licensesRoute(
     SideEffect {
         // Copy what changed after composition, never while it runs.
         if (page.embedded.value != isEmbedded) page.embedded.value = isEmbedded
-        if (page.lines.value !== linesShown) page.lines.value = linesShown
-        if (page.loadingText.value != loadingWords) page.loadingText.value = loadingWords
-        if (page.failureText.value != failureWords) page.failureText.value = failureWords
         page.back.f = { onBack?.invoke() }
     }
     Column(
