@@ -364,8 +364,8 @@ impl Writer {
                     if children.is_empty() {
                         format!("{compose_name}({receiver})")
                     } else {
-                        let slot = crate::children_slots::accepted_default_slot(component);
-                        match slot {
+                        let accepted = crate::children_slots::accepted_default_slot(component);
+                        match accepted {
                             Some(slot) => {
                                 let body = if slot.in_layout {
                                     self.render_layout_children(&field.element, ctx)
