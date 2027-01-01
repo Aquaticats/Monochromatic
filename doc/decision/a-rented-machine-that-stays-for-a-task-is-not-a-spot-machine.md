@@ -76,9 +76,9 @@ from Google's own list of the machines it took
 - At Google 3 of 557,
   after 2.2,
   3.4 and 11.0 minutes.
-  The log called 6 taken,
-  and Google's list does not hold the other 3,
-  so they ended in some other way.
+  The log called 6 taken.
+  Around the times of the other 3 Google's list holds only deletions by our own account,
+  so a command of ours or `mvm` itself ended them.
 - At Beam 16 of 1,991 by Beam's own answer,
   and 9 more for which the log knows no reason.
 - They come in bunches:
