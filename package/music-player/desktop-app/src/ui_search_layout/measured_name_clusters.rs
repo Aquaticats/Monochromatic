@@ -87,16 +87,10 @@ pub(super) fn forget_cache() {
     CACHE.set(None);
 }
 
-/// The context handle,
-/// cloned so it outlives the callback that lends it.
-fn context_clone(context: &SlintContext) -> SlintContext {
-    return context.clone();
-}
-
 /// Clones the window's font context,
 /// or `None` without a platform.
 fn fonts_of_window() -> Option<parley::FontContext> {
-    return match with_existing_context(context_clone) {
+    return match with_existing_context(SlintContext::clone) {
         Ok(context) => Some(context.font_context().borrow().inner.clone()),
         Err(error) => {
             tracing::warn!(%error, "no font context, so Search names are measured approximately");
