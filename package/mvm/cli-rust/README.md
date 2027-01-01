@@ -84,6 +84,23 @@ an existing host folder,
 `--host`,
 another logger level or destination,
 or a malformed Beam command variable.
+`--backend beam exec <name> -- <command…>` is answered here for a command without `--stdin` in a valid Beam machine,
+whose name fits today's rule:
+Beam's streaming `vm exec` runs the command inside the guest through its shell,
+its bytes pass to standard output and standard error as they arrive,
+and the program exits with the guest command's status.
+The guest script carries the end marker that keeps a command printing Beam's client-gone words apart from the client itself,
+and a gone machine ends with today's status and sentence after one listing call,
+an output larger than Beam passes on prints today's masked sentence,
+and a command stopped at the deadline prints today's sentence.
+Before Beam is asked,
+the call is handed over for `--stdin`,
+an invalid name,
+an empty command,
+`--verbose`,
+`--host`,
+another logger level or destination,
+or a malformed Beam command variable.
 `--backend podman list` and its `ls` alias are answered here from one `podman ps` call with the same words,
 environment and sixty-second deadline today's program uses:
 the same rows,
@@ -136,6 +153,8 @@ prints the worktree each record names and hands over when a sweep line waits or 
 `--backend beam destroy <name>` runs the machine listing,
 template listing,
 delete and gone reads without Node for the plain case,
+and hands over every other form before starting Beam.
+`--backend beam exec <name> -- <command…>` streams the guest command's output and exit status without Node,
 and hands over every other form before starting Beam.
 `--backend podman list` runs one `podman ps` call with today's words and deadline without Node,
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
@@ -211,6 +230,7 @@ which the branch scan's own parser refuses),
 `mvm --backend beam sizes`,
 `mvm --backend beam list`,
 `mvm --backend beam destroy` over the Beam stand-in,
+`mvm --backend beam exec` over the Beam stand-in,
 and `mvm --backend podman list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.
