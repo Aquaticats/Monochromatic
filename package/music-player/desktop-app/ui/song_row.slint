@@ -63,8 +63,6 @@ export component SongRow inherits Rectangle {
     in property <bool> opening: false;
     // True when the current track is spoken as the row's state rather than as its description, as Android's rows do.
     in property <bool> state-as-value: false;
-    // True when the visible title and second line are spoken by themselves and the row carries the Android button role.
-    in property <bool> structured-speech: false;
     // True when the row keeps the selected state its list gives it. Android's rows say their state only as words.
     in property <bool> expose-selection: true;
     // True when the device reads right to left, so the text inset and the mark follow the start edge.
@@ -119,11 +117,11 @@ export component SongRow inherits Rectangle {
         height: parent.height;
         mouse-cursor: pointer;
         // A track row is a list item that plays it; the label is the visible title and second line, the playing row
-        // says "Current track" in its description, and no row is a toggle button. Android keeps its own button role
-        // and its structured speech through the row's properties above.
-        accessible-role: root.structured-speech ? button : list-item;
-        accessible-label: root.structured-speech ? "" : root.supporting == "" ? root.title : root.title + ", " + root.supporting;
-        accessible-description: root.structured-speech ? "" : root.playing ? "Current track" : "";
+        // says "Current track" in its description, and no row is a toggle button. Slint takes only a constant role,
+        // so both apps give a row the same role and one spoken name.
+        accessible-role: list-item;
+        accessible-label: root.supporting == "" ? root.title : root.title + ", " + root.supporting;
+        accessible-description: root.playing ? "Current track" : "";
         accessible-value: root.state-as-value
             ? (root.opening ? "Opening" : root.playing ? "Current track" : "")
             : "";
@@ -227,7 +225,7 @@ export component SongRow inherits Rectangle {
                 text: root.title;
                 horizontal-alignment: start;
                 min-width: 0px;
-                accessible-role: root.structured-speech ? text : none;
+                accessible-role: none;
                 // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
                 min-height: root.title-line;
                 font-size: root.title-font;
@@ -249,7 +247,7 @@ export component SongRow inherits Rectangle {
                 text: root.supporting;
                 horizontal-alignment: start;
                 min-width: 0px;
-                accessible-role: root.structured-speech ? text : none;
+                accessible-role: none;
                 // The supporting line's own line height, so a taller line grows the row.
                 min-height: root.small-line;
                 font-size: root.small-font;

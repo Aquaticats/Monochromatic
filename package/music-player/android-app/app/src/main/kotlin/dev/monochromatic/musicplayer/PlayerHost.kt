@@ -2508,6 +2508,7 @@ fun playerHost(
                                 placeholder = placeholder,
                                 deckButton = deckButton,
                                 trackFailed = controller.loadFailure != null,
+                                fold = crease,
                             )
                         }
                         /** Start inset of the track menu: none on the folded cover, the inner-pane inset otherwise. */
@@ -2647,6 +2648,7 @@ fun playerHost(
                                             unfoldedFoldersHeader(
                                                 title = model.libraryName,
                                                 onOpen = playerActions.onOpen,
+                                                fold = crease,
                                             )
                                         }
                                         folderPickerPane(

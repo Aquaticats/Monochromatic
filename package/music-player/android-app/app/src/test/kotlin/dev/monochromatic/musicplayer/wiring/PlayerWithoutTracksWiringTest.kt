@@ -214,7 +214,7 @@ class PlayerWithoutTracksWiringTest {
     /** Where the Open action stands, whether it shows its label or its icon alone. */
     private fun openBounds(): Rect {
         val node: SemanticsNode = composeTestRule
-            .onAllNodes(hasClickAction() and (hasText("Open") or hasContentDescription("Open")))
+            .onAllNodes(hasClickAction() and hasContentDescription("Open folder"))
             .fetchSemanticsNodes()
             .single { node -> node.layoutInfo.isPlaced }
         return Rect(offset = node.positionInRoot, size = node.size.toSize())

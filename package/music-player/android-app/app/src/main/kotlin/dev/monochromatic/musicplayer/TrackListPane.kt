@@ -1069,7 +1069,6 @@ private fun sharedTrackRow(
             this.markInset.value = markInset
             this.rightToLeft.value = rightToLeft
             this.longPressTime.value = longPressMs
-            this.structuredSpeech.value = true
             this.stateAsValue.value = true
             this.exposeSelection.value = false
             this.clicked.f = { onPlay(libraryIndex) }
@@ -1101,7 +1100,6 @@ private fun sharedTrackRow(
         if (state.markInset.value != markInset) state.markInset.value = markInset
         if (state.rightToLeft.value != rightToLeft) state.rightToLeft.value = rightToLeft
         if (state.longPressTime.value != longPressMs) state.longPressTime.value = longPressMs
-        if (!state.structuredSpeech.value) state.structuredSpeech.value = true
         if (!state.stateAsValue.value) state.stateAsValue.value = true
         if (state.exposeSelection.value) state.exposeSelection.value = false
         state.clicked.f = { onPlay(libraryIndex) }

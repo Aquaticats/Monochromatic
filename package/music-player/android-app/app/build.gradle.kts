@@ -670,6 +670,10 @@ val composeFromSlintScreens: List<String> = listOf(
     "SearchPage",
     "SongRow",
     "HeadingRow",
+    "CoverTopRow",
+    "HeaderActions",
+    "UnfoldedFoldersHeader",
+    "UnfoldedTrackHeader",
 )
 
 // What:

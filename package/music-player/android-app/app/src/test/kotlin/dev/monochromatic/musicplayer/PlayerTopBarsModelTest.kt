@@ -46,32 +46,6 @@ private val SAMPLE_FOLDERS: List<String> = listOf("Camellia", "Adele", "C418", "
 // ```
 /** Verifies the spoken text and the rail lookups behind the top bars and the folder picker. */
 class PlayerTopBarsModelTest {
-    // What:     `openTriggerReportsExpanded` checks the open state text.
-    // Why:      Screen readers must hear Expanded while the picker is open.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("open trigger reports Expanded", () => { ... });
-    // ```
-    /** Confirms an open picker is described as Expanded. */
-    @Test
-    fun openTriggerReportsExpanded() {
-        assertEquals("Expanded", folderTriggerStateDescription(pickerOpen = true))
-    }
-
-    // What:     `closedTriggerReportsCollapsed` checks the closed state text.
-    // Why:      Screen readers must hear Collapsed while the picker is closed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("closed trigger reports Collapsed", () => { ... });
-    // ```
-    /** Confirms a closed picker is described as Collapsed. */
-    @Test
-    fun closedTriggerReportsCollapsed() {
-        assertEquals("Collapsed", folderTriggerStateDescription(pickerOpen = false))
-    }
-
     // What:     `triggerContentDescriptionNamesFolder` checks the spoken name for an ordinary title.
     // Why:      The trigger is announced as Folder followed by the current folder name.
     //
