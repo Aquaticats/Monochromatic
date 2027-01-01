@@ -467,15 +467,17 @@ private fun writeGeneratedFold(
         windowWidth = windowWidth,
         windowHeight = windowHeight,
     )
-    Fold.known.value = values.known
-    Fold.left.value = values.left
-    Fold.top.value = values.top
-    Fold.right.value = values.right
-    Fold.bottom.value = values.bottom
-    Fold.upright.value = values.upright
-    Fold.separating.value = values.separating
-    Fold.occluding.value = values.occluding
-    Fold.creaseFloor.value = CREASE_FLOOR_WIDTH_PX / densityValue
+    if (Fold.known.value != values.known) Fold.known.value = values.known
+    if (Fold.left.value != values.left) Fold.left.value = values.left
+    if (Fold.top.value != values.top) Fold.top.value = values.top
+    if (Fold.right.value != values.right) Fold.right.value = values.right
+    if (Fold.bottom.value != values.bottom) Fold.bottom.value = values.bottom
+    if (Fold.upright.value != values.upright) Fold.upright.value = values.upright
+    if (Fold.separating.value != values.separating) Fold.separating.value = values.separating
+    if (Fold.occluding.value != values.occluding) Fold.occluding.value = values.occluding
+    /** The physical crease floor in logical pixels. */
+    val floor = CREASE_FLOOR_WIDTH_PX / densityValue
+    if (Fold.creaseFloor.value != floor) Fold.creaseFloor.value = floor
 }
 
 // What: `@Composable internal fun GeneratedScreenHost(...)` gives a generated screen every answer its host asks for.
@@ -544,27 +546,46 @@ internal fun GeneratedScreenHost(
         windowWidth = windowWidth,
         windowHeight = windowHeight,
     )
-    // The standard Palette global's system appearance answer for generated Theme bindings.
-    SlintPlatform.systemDark = systemDark
-    // The generated Sp table keeps the base sizes because Compose's sp already applies Android's own text scale curve.
-    Sp.to.value = Sp.from.value
-    // The generated Theme global's dark roles from the shared palette.
-    Theme.darkRoles.value = palette.dark.toSlintRoleSet()
-    // The generated Theme global's light roles from the shared palette.
-    Theme.lightRoles.value = palette.light.toSlintRoleSet()
-    // The generated Theme global's inversion switch from the player's theme.
-    Theme.invertTheme.value = inversion.enabled
-    // The screen's own reduced-motion property follows what BigMotion.kt knows, when it has one.
-    if (reducedMotionProperty != null) {
-        reducedMotionProperty.value = !bigMotion
+    // Sync the generated globals after composition so the host never writes Compose state while composing.
+    androidx.compose.runtime.SideEffect {
+        // The standard Palette global's system appearance answer for generated Theme bindings.
+        if (SlintPlatform.systemDark != systemDark) {
+            SlintPlatform.systemDark = systemDark
+        }
+        // The generated Sp table keeps the base sizes because Compose's sp already applies Android's own text scale curve.
+        /** The base sizes Compose's sp curve scales at draw time. */
+        val spTo = Sp.from.value
+        if (Sp.to.value != spTo) {
+            Sp.to.value = spTo
+        }
+        // The generated Theme global's dark roles from the shared palette.
+        /** The shared palette's dark roles in the generated record. */
+        val darkRoles = palette.dark.toSlintRoleSet()
+        if (Theme.darkRoles.value != darkRoles) {
+            Theme.darkRoles.value = darkRoles
+        }
+        // The generated Theme global's light roles from the shared palette.
+        /** The shared palette's light roles in the generated record. */
+        val lightRoles = palette.light.toSlintRoleSet()
+        if (Theme.lightRoles.value != lightRoles) {
+            Theme.lightRoles.value = lightRoles
+        }
+        // The generated Theme global's inversion switch from the player's theme.
+        if (Theme.invertTheme.value != inversion.enabled) {
+            Theme.invertTheme.value = inversion.enabled
+        }
+        // The screen's own reduced-motion property follows what BigMotion.kt knows, when it has one.
+        if (reducedMotionProperty != null && reducedMotionProperty.value != !bigMotion) {
+            reducedMotionProperty.value = !bigMotion
+        }
+        // The generated Fold global from the window's own fold report.
+        writeGeneratedFold(
+            fold = fold,
+            densityValue = density.density,
+            windowWidth = windowWidth,
+            windowHeight = windowHeight,
+        )
     }
-    // The generated Fold global from the window's own fold report.
-    writeGeneratedFold(
-        fold = fold,
-        densityValue = density.density,
-        windowWidth = windowWidth,
-        windowHeight = windowHeight,
-    )
     /** The host answers read by generated screens and their support. */
     val answers: HostAnswers = GeneratedHostAnswers(
         textScale = density.fontScale,

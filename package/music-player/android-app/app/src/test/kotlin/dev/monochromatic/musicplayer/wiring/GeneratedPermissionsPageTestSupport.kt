@@ -382,3 +382,20 @@ internal fun ComposeContentTestRule.pixelAt(
     .captureToImage()
     .toPixelMap()[x, y]
     .toArgb()
+
+// What:     `internal fun flatCrease()` builds the no-fold report the host starts with.
+// Why:      tests that do not exercise the fold keep the platform tracker out of their scene.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function flatCrease(): CreaseState { return { present: false, fold: null, tabletopBand: null, ... }; }
+// ```
+/** Returns a window report with no fold. */
+internal fun flatCrease(): CreaseState = CreaseState(
+    present = false,
+    reportedWidthPx = 0f,
+    fold = null,
+    source = CreaseSource.FOLDING_FEATURE,
+    tabletopBand = null,
+    horizontalFold = null,
+)

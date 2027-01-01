@@ -290,7 +290,7 @@ class GeneratedPermissionsPageHostWiringTest {
         composeTestRule.setContent {
             playerTheme {
                 Box(modifier = Modifier.fillMaxSize().testTag(PERMISSIONS_PAGE_TAG)) {
-                    GeneratedScreenHost {
+                    GeneratedScreenHost(fold = flatCrease()) {
                         PermissionsPage(state, Modifier.fillMaxSize())
                     }
                 }

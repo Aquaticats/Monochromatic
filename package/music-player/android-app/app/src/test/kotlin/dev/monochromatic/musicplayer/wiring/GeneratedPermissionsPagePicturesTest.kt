@@ -306,7 +306,7 @@ class GeneratedPermissionsPagePicturesTest {
                             )
                         }
                         Box(modifier = Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT).testTag(GENERATED_PAGE_TAG)) {
-                            GeneratedScreenHost {
+                            GeneratedScreenHost(fold = flatCrease()) {
                                 PermissionsPage(state, Modifier.fillMaxSize())
                             }
                         }
