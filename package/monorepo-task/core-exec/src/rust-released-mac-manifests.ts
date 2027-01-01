@@ -1,11 +1,11 @@
 /**
- Which path crates the released Mac programs reach, read from the `Cargo.toml` texts of a commit, so the check chooser
- can select a crate a manifest or lock change newly brings into a program's macOS build without running Cargo.
+ Which path crates the released Mac programs reach, read from the `Cargo.toml` texts of a checkout, and the refusals of
+ excuses that do not hold for a reached crate.
 
  The tables read are those Cargo builds for the Mac: `dependencies`, `build-dependencies`, a workspace's dependencies,
  and the same under a target whose predicate holds for the Mac. Test-only tables are left out.
 
- Imports only `node:` builtins and sibling modules that do, because the check chooser runs it with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check runs it with the runner's own Node.
 
  @module
  */
@@ -14,13 +14,17 @@ import { posix, } from 'node:path';
 
 import { quotedValueAfter, } from './ci-push-checks-cargo-tables.ts';
 import { cargoFolderOf, } from './ci-push-checks-manifests.ts';
-import { predicateAt, } from './rust-cfg-predicate-for-targets.ts';
+import { excuseListOf, } from './package-test-kinds-excuses.ts';
 import { rustTokensOf, } from './package-test-kinds-rust-tokens.ts';
+import { predicateAt, } from './rust-cfg-predicate-for-targets.ts';
 import {
   OTHER_SYSTEMS,
   type OtherSystem,
 } from './rust-code-for-other-systems.ts';
 import {
+  excuseKeepsMacReach,
+  MAC_CLIPPY_EXCUSE_KIND,
+  macRefusalOf,
   releasedProgramFoldersOf,
   type ReleasedMacReach,
   type ReleasedMacReachEntry,
@@ -189,7 +193,7 @@ function headerHoldsForMac(header: string,): boolean {
 /**
  One crate manifest as the closure reads it.
  */
-type ManifestText = {
+export type ManifestText = {
   /**
    The manifest's path from the checkout root.
    */
@@ -372,6 +376,60 @@ export function releasedMacClosureOfManifests({
     }
   }
   return reach;
+}
+
+/**
+ The refusals of an excuse list for the path crates the released Mac programs reach.
+
+ @param registryText - the release registry's text
+
+ @param excuseListText - the excuse list's text
+
+ @param manifests - each crate manifest's path and text
+
+ @returns one refusal for each reached crate whose `rust-macos-clippy` excuse is not a C library that cannot be built for
+ the Mac
+
+ @throws SyntaxError when the registry text or the excuse list text is not JSON
+
+ @example
+ ```ts
+ releasedMacRefusalsOf({ registryText: '{}', excuseListText: '{}', manifests: [] });
+ ```
+ */
+export function releasedMacRefusalsOf({
+  registryText,
+  excuseListText,
+  manifests,
+}: {
+  readonly registryText: string;
+  readonly excuseListText: string;
+  readonly manifests: readonly ManifestText[];
+},): readonly string[] {
+  /**
+   The excuse list's entries.
+   */
+  const { excuses, } = excuseListOf({ text: excuseListText, },);
+  /**
+   The refusals found so far.
+   */
+  const refusals: string[] = [];
+  for (const [folder, reach,] of releasedMacClosureOfManifests({
+    registryText,
+    manifests,
+  },)) {
+    for (const excuse of excuses) {
+      if ((excuse.kind !== MAC_CLIPPY_EXCUSE_KIND) || (excuse.folder !== folder)) continue;
+      if (excuseKeepsMacReach({ why: excuse.why, },)) continue;
+      refusals.push(macRefusalOf({
+        folder,
+        excuseKind: excuse.kind,
+        reach,
+        why: excuse.why,
+      },),);
+    }
+  }
+  return refusals;
 }
 
 //endregion Closing the reach over manifests

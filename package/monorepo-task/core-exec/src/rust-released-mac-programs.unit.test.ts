@@ -11,10 +11,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import {
-  glob,
-  readFile,
-} from 'node:fs/promises';
+import { execFileSync, } from 'node:child_process';
+import { readFile, } from 'node:fs/promises';
 import {
   join,
   posix,
@@ -295,9 +293,13 @@ await describe({
           name: 'holds no excuse a released Mac program reaches for the Mac that is not a C library',
           fn: async () => {
             const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),);
-            const paths = (await Array.fromAsync(glob('package/**/Cargo.toml', { cwd: repositoryRoot, },)))
-              .filter(function notInstalled(path: string,): boolean {
-                return !path.includes('/node_modules/',);
+            const paths = execFileSync('git', ['ls-files', '--', 'package/**/Cargo.toml'], {
+              cwd: repositoryRoot,
+              encoding: 'utf8',
+            },)
+              .split('\n',)
+              .filter(function hasText(path: string,): boolean {
+                return path !== '';
               },)
               .toSorted();
             const [registryText, excuseListText,] = await Promise.all([
