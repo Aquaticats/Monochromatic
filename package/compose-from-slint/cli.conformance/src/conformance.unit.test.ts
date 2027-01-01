@@ -23,12 +23,49 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
+import {
+  decodePng,
+  type Picture,
+} from './png.ts';
+
 /**
  The package folder, which holds `examples/`, `test-fixtures/` and `src/cli.ts`.
  */
 const PACKAGE_ROOT = dirname(
   import.meta.dirname,
 );
+
+/**
+ Reads one picture's red, green and blue values at a pixel.
+
+ @param picture - decoded picture
+
+ @param x - pixel column
+
+ @param y - pixel row
+
+ @returns the pixel's red, green and blue values
+
+ @example
+ ```ts
+ pixelColour({ picture, x: 0, y: 0 });
+ ```
+ */
+function pixelColour({
+  picture,
+  x,
+  y,
+}: {
+  readonly picture: Picture;
+  readonly x: number;
+  readonly y: number;
+},): readonly [number, number, number] {
+  /**
+   Offset of the pixel in the RGBA buffer.
+   */
+  const offset = ((y * picture.width) + x) * 4;
+  return [picture.rgba[offset] ?? 0, picture.rgba[offset + 1] ?? 0, picture.rgba[offset + 2] ?? 0,];
+}
 
 /**
  What the command printed and how it ended.
@@ -119,6 +156,13 @@ await describe({
           expect(lines.includes('PASS open_pill text-100-light-ltr',),).toBe(true,);
           expect(lines.includes('PASS open_pill text-130-dark-rtl',),).toBe(true,);
           expect(lines.includes('PASS open_pill_icon text-200-light-rtl',),).toBe(true,);
+          expect(lines.includes('PASS animated text-100-light-ltr',),).toBe(true,);
+          expect(lines.includes('PASS never_rests text-100-light-ltr',),).toBe(true,);
+          expect(lines.includes('PASS variants text-100-light-ltr',),).toBe(true,);
+          expect(lines.includes('PASS variants text-200-light-ltr',),).toBe(true,);
+          expect(lines.includes('PASS variants text-100-dark-ltr',),).toBe(true,);
+          expect(lines.includes('PASS variants text-200-dark-ltr',),).toBe(true,);
+          expect(lines.indexOf('PASS never_rests text-100-light-ltr',),).toBeLessThan(lines.indexOf('PASS right text-100-light-ltr',),);
           /**
            The failure line the listener reads: file, element, both places, both sizes, and the variant.
            */
@@ -168,10 +212,55 @@ await describe({
               readonly example: string;
               readonly variant: string;
               readonly passed: boolean;
-              readonly slint: { readonly elements: readonly { readonly name: string; readonly role?: string; readonly label?: string; }[]; };
-              readonly compose: { readonly elements: readonly { readonly name: string; readonly role?: string; readonly label?: string; readonly x: number; }[]; };
+              readonly slint: { readonly elements: readonly { readonly name: string; readonly role?: string; readonly label?: string; readonly width?: number; readonly height?: number; }[]; };
+              readonly compose: { readonly elements: readonly { readonly name: string; readonly role?: string; readonly label?: string; readonly x: number; readonly width?: number; readonly height?: number; }[]; };
             }[];
           };
+          /** Compose's drawing of the 120 ms fade at 100 percent light. */
+          const animatedCompose = await decodePng(await readFile(join(output, 'compose', 'animated', 'text-100-light-ltr', 'compose.png',),),);
+          /** Slint's drawing of the same fade. */
+          const animatedSlint = await decodePng(await readFile(join(output, 'slint', 'animated', 'text-100-light-ltr.png',),),);
+          // The red swatch is fully shown on both sides, so neither picture came from the first frame of the fade.
+          expect(pixelColour({ picture: animatedCompose, x: 40, y: 30, })[1],).toBeLessThan(90,);
+          expect(pixelColour({ picture: animatedSlint, x: 40, y: 30, })[1],).toBeLessThan(90,);
+          /** Compose's variants drawing at 100 percent light. */
+          const variantsLightCompose = await decodePng(await readFile(join(output, 'compose', 'variants', 'text-100-light-ltr', 'compose.png',),),);
+          /** Compose's variants drawing at 100 percent dark. */
+          const variantsDarkCompose = await decodePng(await readFile(join(output, 'compose', 'variants', 'text-100-dark-ltr', 'compose.png',),),);
+          /** Slint's variants drawing at 100 percent light. */
+          const variantsLightSlint = await decodePng(await readFile(join(output, 'slint', 'variants', 'text-100-light-ltr.png',),),);
+          /** Slint's variants drawing at 100 percent dark. */
+          const variantsDarkSlint = await decodePng(await readFile(join(output, 'slint', 'variants', 'text-100-dark-ltr.png',),),);
+          // The dark variant paints a different background corner than the light one on both sides.
+          expect(pixelColour({ picture: variantsLightCompose, x: 0, y: 0, }),).not.toEqual(pixelColour({ picture: variantsDarkCompose, x: 0, y: 0, },),);
+          expect(pixelColour({ picture: variantsLightSlint, x: 0, y: 0, }),).not.toEqual(pixelColour({ picture: variantsDarkSlint, x: 0, y: 0, },),);
+          /** The variants example at 100 and 200 percent light. */
+          const variantsBase = report.variants.find(function isVariantsBase(v,) {
+            return (v.example === 'variants') && (v.variant === 'text-100-light-ltr');
+          },);
+          /** The variants example at 200 percent light. */
+          const variantsScaled = report.variants.find(function isVariantsScaled(v,) {
+            return (v.example === 'variants') && (v.variant === 'text-200-light-ltr');
+          },);
+          /** Compose's greeting box in the variants example. */
+          const greetingBaseCompose = variantsBase?.compose.elements.find(function isGreeting(e,) {
+            return e.name === 'greeting';
+          },);
+          /** Compose's greeting box at 200 percent text. */
+          const greetingScaledCompose = variantsScaled?.compose.elements.find(function isGreeting(e,) {
+            return e.name === 'greeting';
+          },);
+          /** Slint's greeting box in the variants example. */
+          const greetingBaseSlint = variantsBase?.slint.elements.find(function isGreeting(e,) {
+            return e.name === 'greeting';
+          },);
+          /** Slint's greeting box at 200 percent text. */
+          const greetingScaledSlint = variantsScaled?.slint.elements.find(function isGreeting(e,) {
+            return e.name === 'greeting';
+          },);
+          // The greeting's measured size grows with the text scale on both sides.
+          expect(greetingScaledCompose?.height,).not.toBe(greetingBaseCompose?.height,);
+          expect(greetingScaledSlint?.width,).not.toBe(greetingBaseSlint?.width,);
           /** Report record of the right example at 130 percent in dark. */
           const rightVariant = report.variants.find(function isRightAt130(v,) {
             return (v.example === 'right') && (v.variant === 'text-130-dark-ltr');

@@ -1,0 +1,45 @@
+// One theme global and one text-size table global with the player's names and identity defaults, and a pane
+// that reads both, so the bench can check that its dark and 200 percent variants really change the drawing.
+export global Theme {
+    in property <int> scheme-override: 0;
+    out property <bool> dark: root.scheme-override == 2;
+    out property <color> canvas: root.dark ? #000000 : #FFFFFF;
+    out property <color> ink: root.dark ? #E4E5F0 : #30323B;
+    out property <color> primary: root.dark ? #BAC5EE : #455481;
+}
+
+export global Sp {
+    in property <[float]> from: [8, 10, 12, 14, 18, 20, 24, 30, 100];
+    in property <[float]> to: [8, 10, 12, 14, 18, 20, 24, 30, 100];
+    pure function between(size: float, k: int) -> length {
+        return (root.to[k] + (root.to[k + 1] - root.to[k]) * (size - root.from[k]) / (root.from[k + 1] - root.from[k])) * 1px;
+    }
+    public pure function of(size: float) -> length {
+        if (size < root.from[0]) { return size * root.to[0] / root.from[0] * 1px; }
+        return size < 10 ? root.between(size, 0) : size < 12 ? root.between(size, 1) : size < 14 ? root.between(size, 2)
+            : size < 18 ? root.between(size, 3) : size < 20 ? root.between(size, 4) : size < 24 ? root.between(size, 5)
+            : size < 30 ? root.between(size, 6) : root.between(size, 7);
+    }
+}
+
+export component VariantsPane inherits Rectangle {
+    width: 240px;
+    height: 120px;
+    background: Theme.canvas;
+    greeting := Text {
+        x: 16px;
+        y: 16px;
+        text: "Hello world";
+        font-family: "Roboto Flex";
+        font-size: Sp.of(20);
+        color: Theme.ink;
+        accessible-role: text;
+    }
+    panel := Rectangle {
+        x: 16px;
+        y: 64px;
+        width: 160px;
+        height: 56px;
+        background: Theme.primary;
+    }
+}

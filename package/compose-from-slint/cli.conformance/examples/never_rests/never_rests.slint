@@ -1,0 +1,28 @@
+// Draws a static caption and an invisible rectangle whose opacity reads animation-tick(), so the Compose
+// frame loop never comes to rest; the bench must still draw the screens after this one.
+export component NeverRestsBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 200px;
+    height: 100px;
+    background: #FFFFFF;
+    out property <duration> tick: animation-tick();
+    still := Rectangle {
+        x: 16px;
+        y: 16px;
+        width: 120px;
+        height: 40px;
+        opacity: root.tick >= 0ms ? 0.0 : 1.0;
+        background: #CC2222;
+    }
+    caption := Text {
+        x: 16px;
+        y: 64px;
+        text: "Still here";
+        font-size: 14px;
+        color: #101010;
+        accessible-role: text;
+    }
+}

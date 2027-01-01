@@ -1,0 +1,38 @@
+// Draws one rectangle whose opacity fades to fully shown and a caption, so the bench can check that the
+// Compose picture is captured after an animation ends instead of at its first frame.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { BenchText } from "../../shared/bench_text_scale.slint";
+
+export component AnimatedBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 240px;
+    height: 120px;
+    background: root.bench-dark ? #14181F : #FFFFFF;
+    property <float> shown: 0;
+    init => {
+        root.shown = 1;
+    }
+    animate shown {
+        duration: 120ms;
+        easing: ease-out;
+    }
+    swatch := Rectangle {
+        x: 16px;
+        y: 16px;
+        width: 80px;
+        height: 40px;
+        background: #CC2222;
+        opacity: root.shown;
+    }
+    caption := Text {
+        x: 16px;
+        y: 64px;
+        text: "Settled";
+        font-size: BenchText.of(20, root.bench-text-scale);
+        color: root.bench-dark ? #E2E2E6 : #1A1C1E;
+        accessible-role: text;
+    }
+}
