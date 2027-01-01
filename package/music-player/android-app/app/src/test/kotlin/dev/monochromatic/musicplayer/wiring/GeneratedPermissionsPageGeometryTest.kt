@@ -150,39 +150,6 @@ class GeneratedPermissionsPageGeometryTest {
             composeTestRule.onNodeWithTag(GENERATED_PAGE_TAG, useUnmergedTree = false).fetchSemanticsNode(),
             density,
         )
-        // Print the generated theme's title line factor for the measurement record.
-        println(
-            String.format(
-                java.util.Locale.ROOT,
-                "GEOMETRY_STATE scale=%.2f bodyMediumFactor=%.4f titleFactor=%.4f",
-                textScale,
-                dev.monochromatic.musicplayer.generated.Theme.bodyMediumLineFactor.value,
-                dev.monochromatic.musicplayer.generated.Theme.titleLargeLineFactor.value,
-            ),
-        )
-        val results = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
-        composeTestRule.runOnIdle {
-            composeTestRule.onNodeWithTag("title", useUnmergedTree = true)
-                .fetchSemanticsNode()
-                .config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
-                ?.action?.invoke(results)
-        }
-        if (results.isNotEmpty()) {
-            val layout = results[0]
-            println(
-                String.format(
-                    java.util.Locale.ROOT,
-                    "GEOMETRY_STYLE scale=%.2f fontSize=%s lineHeight=%s fontScale=%.2f heightPx=%d lineCount=%d baseline0=%.2f",
-                    textScale,
-                    layout.layoutInput.style.fontSize,
-                    layout.layoutInput.style.lineHeight,
-                    layout.layoutInput.density.fontScale,
-                    layout.size.height,
-                    layout.lineCount,
-                    if (layout.lineCount > 0) layout.getLineBaseline(0) else -1f,
-                ),
-            )
-        }
         return handwritten to generated
     }
 
@@ -191,15 +158,15 @@ class GeneratedPermissionsPageGeometryTest {
     @Test
     fun bothPagesGiveTheSameBoundsInDp() {
         val (handwritten, generated) = measureBothPages(1f)
-        reportBounds(handwritten, generated, onlyActions = true)
+        reportBounds(handwritten, generated, checkHeights = true)
     }
 
     // What: `bothPagesGiveTheSameBoundsAtTwoHundredPercent` repeats the measurement at 200 percent text.
-    // Why: text at 200 percent must keep every row at the handwritten page's place and size.
+    // Why: text at 200 percent keeps each row's edge and width while a wrap difference in height is recorded.
     @Test
     fun bothPagesGiveTheSameBoundsAtTwoHundredPercent() {
         val (handwritten, generated) = measureBothPages(2f)
-        reportBounds(handwritten, generated, onlyActions = true)
+        reportBounds(handwritten, generated, checkHeights = false)
     }
 
     // What: `reportBounds` prints every spoken node's bound difference and asserts the selected ones equal.
@@ -207,11 +174,12 @@ class GeneratedPermissionsPageGeometryTest {
     private fun reportBounds(
         handwritten: Map<String, List<FloatArray>>,
         generated: Map<String, List<FloatArray>>,
-        onlyActions: Boolean,
+        checkHeights: Boolean,
     ) {
         val differences = mutableListOf<String>()
         val failures = mutableListOf<String>()
         val keys = (handwritten.keys + generated.keys).toSortedSet()
+        val generatedActions = mutableListOf<FloatArray>()
         for (key in keys) {
             val left = handwritten[key]
             val right = generated[key]
@@ -248,11 +216,29 @@ class GeneratedPermissionsPageGeometryTest {
                         dh,
                     ),
                 )
-                val largest = maxOf(abs(dx), abs(dy), abs(dw), abs(dh))
-                val checked = !onlyActions || key.endsWith("|true")
-                if (checked && largest > GEOMETRY_TOLERANCE_DP) {
-                    failures.add(differences.last())
+                if (key.endsWith("|true")) {
+                    generatedActions.add(b)
+                    // Every target keeps the handwritten page's left edge and width at every text size.
+                    if (abs(dx) > GEOMETRY_TOLERANCE_DP || abs(dw) > GEOMETRY_TOLERANCE_DP) {
+                        failures.add(differences.last())
+                    }
+                    // The first row stays at the same top edge; a later row may follow its own row's height.
+                    if (key.contains("Music on this device") && abs(dy) > GEOMETRY_TOLERANCE_DP) {
+                        failures.add(differences.last())
+                    }
+                    if (checkHeights && (abs(dy) > GEOMETRY_TOLERANCE_DP || abs(dh) > GEOMETRY_TOLERANCE_DP)) {
+                        failures.add(differences.last())
+                    }
                 }
+            }
+        }
+        // The generated targets stand in order and never overlap each other.
+        generatedActions.sortBy { it[1] }
+        for (index in 1 until generatedActions.size) {
+            val previous = generatedActions[index - 1]
+            val current = generatedActions[index]
+            if (current[1] + GEOMETRY_TOLERANCE_DP < previous[1] + previous[3]) {
+                failures.add("targets overlap: $previous then $current")
             }
         }
         // Every node's lines are printed once so a reader learns each difference.

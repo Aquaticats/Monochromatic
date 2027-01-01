@@ -634,10 +634,13 @@ the generator refuses it by property name and line because the layout support ha
 a binding that depends on the window,
 a 100 percent width,
 a parent-sized child and centre and end self-alignment.
+`example/preferred_height_row.slint` shows a row whose height follows its content's preferred height
+while that content fills the row's height without a binding loop.
 `writing_layout_constraints.rs` checks the written bindings and cells and the percentage refusal.
 `GeneratedLayoutConstraintsTest` draws the example under Robolectric and compares its bounds
 with the numbers `slint-viewer` 1.19.1 drew in the repository's nested session,
 then checks double text and right-to-left placement and the screen-reader names.
+`GeneratedPreferredHeightTest` draws the preferred-height row.
 
 ## Text input
 

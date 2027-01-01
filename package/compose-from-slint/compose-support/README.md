@@ -789,13 +789,15 @@ and all passed after the red commit recorded the missing field.
 ## Line height
 
 `TextState.lineHeightFactor` is Slint's `line-height-factor`.
-The support measures a font's natural line height once and scales the row's line height,
+The support measures a font's natural line height once at neutral text scale
+so Android's non-linear text scaling does not change the ratio,
+and scales the row's line height,
 both when drawing and in `textInfoV`,
-so a wrapped text's height and the layout height it gives its row follow the factor.
+so a wrapped text's height and the layout height it gives its row follow the factor at every system text size.
 `fixtures/slint_line_height.slint` and `fixtures/slint_line_height_measurements.json` hold Slint 1.19.1's
 bounds for natural,
 tall and tight text beside probe rectangles,
-and `GeneratedLineHeightTest` holds each drawn bound against them.
+and `GeneratedLineHeightTest` holds each drawn bound against them and checks the taller factor at 200 percent text.
 
 ## Path drawings and drop shadows
 
