@@ -877,9 +877,9 @@ fn answers_the_ls_alias_and_prefix_filter() {
 /// ```
 #[test]
 fn asks_zones_together_when_each_zone_holds_until_several_stand_open() {
-    let open = Arc::new(Mutex::new(0usize));
+    let state = Arc::new(Mutex::new((0usize, false)));
     let changed = Arc::new(Condvar::new());
-    let open_for_handler = Arc::clone(&open);
+    let state_for_handler = Arc::clone(&state);
     let changed_for_handler = Arc::clone(&changed);
     let server: TestServer = start_server(move |target| {
         if target.contains("/instances") {
@@ -888,26 +888,33 @@ fn asks_zones_together_when_each_zone_holds_until_several_stand_open() {
             } else {
                 ZONE
             };
-            let mut active = open_for_handler
+            let mut held = state_for_handler
                 .lock()
                 .unwrap_or_else(|error| error.into_inner());
-            *active += 1;
+            held.0 += 1;
+            if held.0 >= 2 {
+                held.1 = true;
+                changed_for_handler.notify_all();
+            }
             let deadline = Instant::now() + Duration::from_millis(100);
-            while *active < 2 {
+            while !held.1 {
                 let remaining = deadline.saturating_duration_since(Instant::now());
                 if remaining.is_zero() {
                     break;
                 }
                 let waited = changed_for_handler
-                    .wait_timeout(active, remaining)
+                    .wait_timeout(held, remaining)
                     .unwrap_or_else(|error| error.into_inner());
-                active = waited.0;
+                held = waited.0;
                 if waited.1.timed_out() {
                     break;
                 }
             }
-            let opened = *active >= 2;
-            *active -= 1;
+            let opened = held.1;
+            held.0 -= 1;
+            if held.0 == 0 {
+                held.1 = false;
+            }
             changed_for_handler.notify_all();
             if !opened {
                 return Reply::Json(
