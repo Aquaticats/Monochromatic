@@ -79,6 +79,56 @@ fn kept_warning(
 }
 
 /// What:
+/// Whether any system-supplied row has a managed copy that may be removed.
+/// Why:
+/// Reading the process table is only needed for a copy this run might remove,
+/// and an idle install removes none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function aManagedCopyMayBeRemoved(ctx: Context, failed: [string, string][]): boolean
+/// ```
+pub(super) fn a_managed_copy_may_be_removed(
+    ctx: &Context,
+    failed: &[(String, String)],
+) -> bool {
+    for tool in ctx.tools {
+        let id: &str = &tool.declaration.id;
+        if tool.declaration.options.system_package.is_none() {
+            continue;
+        }
+        let Some(system_directory) = ctx.scope.system_tools.get(id) else {
+            continue;
+        };
+        if failed.iter().any(|(failed_id, _)| return failed_id == id) {
+            continue;
+        }
+        let mut program_missing: bool = false;
+        for bin in &tool.declaration.bins {
+            if !is_executable(&system_directory.join(primary(tool, bin))) {
+                program_missing = true;
+                break;
+            }
+        }
+        if program_missing {
+            continue;
+        }
+        for root in [
+            ctx.scope.toolchain_root.clone(),
+            ctx.scope.other_toolchain_root.clone(),
+        ] {
+            let Ok(tool_dir) = tool_directory(&root, id) else {
+                continue;
+            };
+            if tool_dir.exists() {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/// What:
 /// Removes links from managed copies of each system-supplied row,
 /// then removes the managed copies and their downloads.
 /// Why:

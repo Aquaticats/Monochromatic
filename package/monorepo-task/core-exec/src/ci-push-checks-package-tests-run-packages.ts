@@ -57,6 +57,7 @@ import {
   runPackageTest,
   type PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
+import { selectionLogLinesOf, } from './ci-push-checks-package-tests-selection-log.ts';
 import { shardToolsOf, } from './ci-push-checks-package-tests-shard-tools.ts';
 import {
   packageTestWorksOf,
@@ -391,6 +392,11 @@ export async function testPackages({
     };
     if (split) printLine(`part-files ${workKeyOf(work,)} ${work.files
       .join(' ',)}`,);
+    for (const line of selectionLogLinesOf({
+      folder,
+      partLabel,
+      work,
+    },)) printLine(line,);
     /**
      What became of the package or part.
      */

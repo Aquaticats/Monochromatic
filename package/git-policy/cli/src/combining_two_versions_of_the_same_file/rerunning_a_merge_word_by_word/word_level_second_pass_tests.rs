@@ -42,6 +42,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
@@ -217,15 +218,6 @@ pub(crate) fn merge_tree_of(world: &World) -> (String, Vec<Conflict>) {
         String::from_utf8_lossy(&output.stderr)
     );
     return conflicts_of_merge_tree(output.stdout.as_slice());
-}
-
-/// The awaited faces run as a task of the runtime reaches them.
-/// Why:
-///   Every start of the pass is awaited,
-/// so a task of the runtime is the caller these controls must prove the folder serves.
-pub(crate) fn await_it<Output>(work: impl std::future::Future<Output = Output>) -> Output {
-    return monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(work)
-        .expect("the runtime runs the work");
 }
 
 /// The one merged file of a world's verdicts,

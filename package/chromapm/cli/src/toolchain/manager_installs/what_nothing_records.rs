@@ -263,6 +263,25 @@ fn the_tool_above(
 /// export function leftoversNothingRecords(ctx: Context): string[]
 /// ```
 pub fn leftovers_nothing_records(ctx: &Context) -> Vec<String> {
+    let held: Vec<HeldRecord> = held_records(ctx).unwrap_or_default();
+    return leftovers_nothing_records_from(ctx, &held);
+}
+
+/// What:
+/// One sentence per program a manager placed for a name no row of the lock declares,
+/// using the records this run already read.
+/// Why:
+/// The retirement reads the same records,
+/// so reading them once answers both scans.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function leftoversNothingRecordsFrom(ctx: Context, held: HeldRecord[]): string[]
+/// ```
+pub fn leftovers_nothing_records_from(
+    ctx: &Context,
+    held: &[HeldRecord],
+) -> Vec<String> {
     let entries = match fs::read_dir(&ctx.scope.exposure_dir) {
         Ok(entries) => entries,
         // Nothing is linked yet, so nothing of a manager's can stand behind a link of this scope's.
@@ -281,7 +300,6 @@ pub fn leftovers_nothing_records(ctx: &Context) -> Vec<String> {
     // ```ts
     // for (const one of heldRecords(ctx) ?? []) for (const entry of [...one.record.installs.values(), ...one.record.superseded]) recorded.push(...entry.programs);
     // ```
-    let held: Vec<HeldRecord> = held_records(ctx).unwrap_or_default();
     let mut recorded: Vec<String> = Vec::new();
     for one in held {
         for entry in one
