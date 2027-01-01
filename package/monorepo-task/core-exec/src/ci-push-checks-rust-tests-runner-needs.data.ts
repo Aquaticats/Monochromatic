@@ -223,6 +223,8 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:at-spi2-core',
       'apt:bubblewrap',
       'apt:dbus',
+      'apt:fcitx5',
+      'apt:fcitx5-chinese-addons',
       'apt:gettext',
       'apt:gir1.2-gtk-4.0',
       'apt:gtk-update-icon-cache',
@@ -257,7 +259,7 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'tool:slint-viewer',
       'user-namespaces',
     ],
-    reason: 'its tests start the accessibility registry, a private dbus-daemon, speech-dispatcher, Firefox and Orca inside bubblewrap, load EGL, and host the windows Orca reads: a zenity dialog, a GTK 4 fixture in Python, a QML fixture, a Slint fixture in slint-viewer (which links libinput and libgbm) and an Electron window. Its inspections drive wl-copy and wl-paste too. The Firefox browser test needs Mozilla\'s Firefox package where PATH has none, because Ubuntu\'s firefox package is the snap and a Namespace container has no snapd. The program and its tests need Orca 51 and Ubuntu has 50, so a task builds 51 with meson and the development packages listed; apt:orca stays for what Orca needs at run time. It runs alone because beside other crates its Orca test of a Slint window heard nothing within 30 s (run 51985617526)',
+    reason: 'its tests start the accessibility registry, a private dbus-daemon, speech-dispatcher, Firefox and Orca inside bubblewrap, load EGL, and host the windows Orca reads: a zenity dialog, a GTK 4 fixture in Python, a QML fixture, a Slint fixture in slint-viewer (which links libinput and libgbm) and an Electron window. Its tests of typing Chinese start fcitx with Pinyin and Shuangpin. Its inspections drive wl-copy and wl-paste too. The Firefox browser test needs Mozilla\'s Firefox package where PATH has none, because Ubuntu\'s firefox package is the snap and a Namespace container has no snapd. The program and its tests need Orca 51 and Ubuntu has 50, so a task builds 51 with meson and the development packages listed; apt:orca stays for what Orca needs at run time. It runs alone because beside other crates its Orca test of a Slint window heard nothing within 30 s (run 51985617526)',
   },
   {
     folder: 'package/pnpm-shadow/cli',

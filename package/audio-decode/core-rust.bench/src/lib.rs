@@ -296,3 +296,16 @@ mod mp4_audio_speed_tests;
 /// ```
 #[cfg(test)]
 mod caf_speed_tests;
+
+/// What:
+///     `pcm_speed_tests` holds uncompressed PCM conversion to a small multiple of copying its result block.
+/// Why:
+///     Container read time can hide a slow converter,
+///     so this gate times the shared PCM source directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import "./pcm_speed_tests"; // tests only
+/// ```
+#[cfg(test)]
+mod pcm_speed_tests;

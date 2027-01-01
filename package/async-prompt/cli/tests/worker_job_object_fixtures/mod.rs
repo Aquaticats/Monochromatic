@@ -10,6 +10,21 @@
 //! after both an ordinary exit and a kill,
 //! while leaving no fixture behind.
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the environment readers.
 /// What:
 /// `std::env` reads the role and marker paths the parent test hands each helper process.
@@ -235,9 +250,9 @@ const STILL_ACTIVE_EXIT_CODE: u32 = 259;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WAIT_DEADLINE = 10_000;
+/// const WAIT_DEADLINE = A_HANG;
 /// ```
-const WAIT_DEADLINE: Duration = Duration::from_secs(10);
+const WAIT_DEADLINE: Duration = A_HANG;
 
 /// What:
 /// The pause between two polls in a bounded wait.

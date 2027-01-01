@@ -71,12 +71,15 @@ and how each is discharged:
 
 | File | Kernel(s) | Operands (types fix the bounds) | Oracle test |
 |---|---|---|---|
-| `src/decode/imdct.rs` | `imdct36_avx`, `imdct36_neon`, `imdct36_simd`, `hybrid_avx` | `cos36_t: [[f32; 24]; 18]`, `lines` via `first_chunk::<18>`, `out: [f32; 24]` | `imdct_simd_matches_scalar` |
+| `src/decode/imdct/long_block_dot_products.rs` | `imdct36_avx`, `imdct36_neon`, `imdct36_simd` | `cos36_t: [[f32; 24]; 18]`, `lines` via `first_chunk::<18>`, `out: [f32; 24]` | `imdct_simd_matches_scalar` |
+| `src/decode/imdct/granule_transform.rs` | `hybrid_avx` | `lines: [f32; 576]`, `overlap` and `out: [f32; 576]`, fixed-size slices | `hybrid_matches_reference_bitwise` |
 | `src/decode/synthesis.rs` | `matrixing_avx/_neon/_simd`, `window_avx/_neon/_simd`, `polyphase_avx` | `half_dct_t: [[f32; 32]; 16]`, `s: [f32; 32]`, `fifo: [f32; 1024]`, `d: [f32; 512]`, `out: [f32; 32]` | `matrixing_simd_matches_scalar`, `window_simd_matches_scalar` (every legal `head`) |
 | `src/decode/synthesis.rs` | `polyphase_stereo_avx`, `matrixing2_avx`, `window2_avx` | as above per channel, `out: [MaybeUninit<f32>; 64]` per pass | `polyphase_stereo_matches_two_mono_passes` |
 | `src/decode/synthesis.rs` | `matrixing4_neon/_wasm`, `matrixing1_neon/_wasm`, `expand_g_neon/_wasm`, `window_wasm`, `polyphase_batched` | `time: [f32; 576]`, `g: [f32; 32]` or four of them, `slot: [f32; 64]`, `fifo: [f32; 1024]`, `d: [f32; 512]` | `matrixing4_matches_scalar`, `matrixing1_matches_scalar`, `expand_g_batched_matches_scalar`, `window_simd_matches_scalar_hostile`, `polyphase_batched_matches_scalar` |
 | `src/decode/synthesis.rs` | `polyphase_stereo_batched`, `batched_passes`, `window2_neon/_wasm` | as above per channel, `out: [MaybeUninit<f32>; 64]` per pass | `polyphase_stereo_batched_matches_scalar` |
-| `src/decode/imdct.rs` | `imdct36_wasm`, `long_subband_neon/_wasm`, `silent` (`simd128`) | `lines, overlap, out: [f32; 18]`, `win: [f32; 36]`, `cos36_t_avx: [[f32; 24]; 18]` | `imdct_simd_matches_scalar`, `hybrid_matches_reference_hostile`, `long_subband_starts_from_positive_zero` |
+| `src/decode/imdct/long_block_dot_products.rs` | `imdct36_wasm` | `lines` via `first_chunk::<18>`, `out: [f32; 24]` | `imdct_simd_matches_scalar` |
+| `src/decode/imdct/long_subband_simd_kernels.rs` | `long_subband_neon/_wasm` | `lines, overlap, out: [f32; 18]`, `win: [f32; 36]`, `cos36_t_avx: [[f32; 24]; 18]` | `hybrid_matches_reference_hostile`, `long_subband_starts_from_positive_zero` |
+| `src/decode/imdct/silent_subband.rs` | `silent` (`simd128`) | `l: [f32; 18]`, fixed-size slice | `silent_sees_one_nonzero_line_in_every_lane` |
 | `src/encode/huffman.rs` | `pair_cells` (SSE2, baseline on x86_64, so no detection) | `lines: [i32; 16]`, `cells: [u8; 8]` | `pair_cells_matches_scalar` (`i32::MIN`/`MAX` included) |
 | `src/lib.rs` | `within_output_bound_avx` (no intrinsics: the safe loop compiled for AVX) | a slice, iterated | the same source as the scalar path |
 | `src/encode/filterbank.rs` | `fold_avx/_neon/_simd`, `matrix_avx/_neon/_simd` | `c, fifo: [f32; 512]`, `matrix_t: [[f32; 32]; 32]`, `y: [f32; 64]` folded to `[f32; 32]` | `fold_simd_matches_scalar` (every legal `head`), `matrix_simd_matches_scalar` |
@@ -86,7 +89,7 @@ and how each is discharged:
 | `src/encode/masking.rs` | `judge_avx2` (the safe code compiled for AVX2, over `lanes::Avx`) | slices and arrays, bounds-checked | `wider_lanes_change_nothing` |
 | `src/encode/masking.rs` | `exp2`: one `to_int_unchecked`, so the loop around it vectorizes | the argument is clamped to a range that fits an `i32` on the line before | the thresholds' tests |
 | `src/decode/antialias.rs` | `butterflies_avx` (the safe code compiled for AVX, over `lanes::Avx`) | `lines: [f32; 576]`, bounds-checked | the decode tests, bit for bit against the scalar reference |
-| `src/decode/imdct.rs` | `short_subband_avx` | `lines, overlap, out: [f32; 18]`, `cos12_t: [[f32; 8]; 6]`, `win_short_t: [[f32; 8]; 2]` | `hybrid_matches_reference_bitwise`, `hybrid_matches_reference_hostile` |
+| `src/decode/imdct/short_subband_avx_kernel.rs` | `short_subband_avx` | `lines, overlap, out: [f32; 18]`, `cos12_t: [[f32; 8]; 6]`, `win_short_t: [[f32; 8]; 2]` | `hybrid_matches_reference_bitwise`, `hybrid_matches_reference_hostile` |
 | `src/layer12.rs` | `read_twelfth_avx2` | four `i8` from an `[i8; 4]`, multipliers from fixed arrays, three floats into `[f32; 3]` | `twelfths_match_in_avx2` |
 | `src/encode/huffman.rs` | `select_avx2`, `resplit_avx2`, `select_split_avx2` (no intrinsics of their own: the safe code compiled for AVX2) | slices and arrays, bounds-checked | `wider_lanes_choose_the_same_tables` |
 | `src/encode/huffman.rs` | `rows_avx2`, `next_band_avx2`, `cheapest_avx2`, `least_avx2` (integer lanes; reached through `Sums<true>`, which only the three functions above use) | whole `[u16; 16]` rows by reference; cell index is a `u8` into 256 rows | `wide_sums_match_the_plain_ones` |

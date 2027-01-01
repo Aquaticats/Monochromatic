@@ -6031,6 +6031,8 @@ files(
         "package/media-controls/core-rust/Cargo.toml",
         "package/monorepo-task/pants-build/BUILD",
         "package/monorepo-task/pants-build/src/a-test-task-builds-what-its-tests-read.unit.test.ts",
+        "package/monorepo-task/pants-build/src/generate.ts",
+        "package/monorepo-task/pants-build/src/sandbox.ts",
         "package/mounted-volumes/core-rust/BUILD",
         "package/mounted-volumes/core-rust/Cargo.toml",
         "package/music-player/android-app/app/build.gradle.kts",
