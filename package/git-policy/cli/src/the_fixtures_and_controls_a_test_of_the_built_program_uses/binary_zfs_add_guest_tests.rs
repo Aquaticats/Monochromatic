@@ -8719,7 +8719,7 @@ fn traced_syscalls(path: &Path) -> Vec<TracedSyscall> {
         };
         let Some(duration_text) = last
             .strip_prefix('<')
-            .and_then(|rest| rest.strip_suffix('>'))
+            .and_then(|rest| return rest.strip_suffix('>'))
         else {
             continue;
         };
@@ -8735,7 +8735,7 @@ fn traced_syscalls(path: &Path) -> Vec<TracedSyscall> {
                 .expect("an ioctl call has a descriptor before its request");
             let after_comma: &str = after_open[comma + 1..].trim_start();
             let end: usize = after_comma
-                .find(|character: char| character == ',' || character.is_whitespace())
+                .find(|character: char| return character == ',' || character.is_whitespace())
                 .expect("an ioctl request number ends before its pointer");
             let word: &str = &after_comma[..end];
             let hex: &str = word.trim_start_matches("0x").trim_start_matches("0X");
@@ -8874,7 +8874,6 @@ fn how_many_write_rounds_one_add_waits_for() {
     }
     let fixture: Fixture = Fixture::prepare();
     let name: &str = "write-rounds";
-    let restore: SharedFixtureRestore = fixture.shared_restore(Some(name));
     fixture.clear_the_slot(name);
     let trace: PathBuf = PathBuf::from(WRITE_ROUNDS_TRACE_PATH);
     let _stale: std::io::Result<()> = std::fs::remove_file(trace.as_path());
@@ -8957,7 +8956,7 @@ fn how_many_write_rounds_one_add_waits_for() {
         "an ordinary add writes four properties: the slot, the origin mount request, the mount intent and the origin unmount request"
     );
     assert!(
-        set_prop.iter().all(|count| *count >= 1),
+        set_prop.iter().all(|count| return *count >= 1),
         "every property write waits for at least one committed txg: {set_prop:?}"
     );
     let destroy_code: u64 =
@@ -9002,7 +9001,6 @@ fn how_many_write_rounds_one_add_waits_for() {
     let _gone: std::io::Result<()> = std::fs::remove_file(trace.as_path());
     fixture.retire_the_services_of_this_guest();
     fixture.clear_the_slot(name);
-    restore.forget();
 }
 
 //endregion How many write rounds of the pool one add waits for
