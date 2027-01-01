@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Text of the labelled stand-in terminal emulator. It prints the arguments
  `terminal-exec` passes to it, one per line.
  */
@@ -79,13 +74,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat .config/kdeglobals',
+      text: 'bat .config/kdeglobals',
     },
     {
       kind: 'waitFor',
@@ -93,13 +87,12 @@ const scenario: Scenario = {
       label: 'KDE default terminal entry',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after kdeglobals',
     },
     {
       kind: 'type',
-      text: 'cat .local/share/applications/org.example.ember.desktop',
+      text: 'bat .local/share/applications/org.example.ember.desktop',
     },
     {
       kind: 'waitFor',
@@ -107,13 +100,12 @@ const scenario: Scenario = {
       label: 'desktop entry of the KDE terminal',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the desktop entry',
     },
     {
       kind: 'type',
-      text: 'terminal-exec --title="Build log" --dir=/home/recorder --hold -- echo "build done"',
+      text: 'terminal-exec --title="Build log" --dir="$HOME" --hold -- echo "build done"',
     },
     {
       kind: 'waitFor',
@@ -127,8 +119,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the terminal closed',
     },
     {

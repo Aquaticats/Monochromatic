@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2026-12-31T14:49:30-05:00.
+State of 2026-12-31T17:14:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -15,7 +15,8 @@ You pick your order,
 raise anything you think is sus with me as you go."
 All of it is gathered on the branch `fix/music-player-what-the-review-of-2026-12-31-found`,
 which has `main` with the new decoder in it and is not on `main` itself yet.
-The owner's answers are D205 to D216 and D218,
+The owner's answers are D205 to D216,
+D218 and D220,
 what Claude settled is D217 and D219.
 
 Done on that branch,
@@ -34,49 +35,66 @@ tips and selected text in the player's colors,
 the notice about a folder the system does not watch,
 texts a screen reader hears once.
 
-Going on:
+Since then also done there:
+text and rows that grow with the system's size on every page of the desktop,
+the page Text size in sp,
+Android names on two lines,
+the new window that fits its screen,
+the trash in the Flatpak
+(it offers "Move to trash" and says why Delete could do nothing),
+the font as a package (`package/font/roboto-flex`),
+and the playback controls as one layout.
 
-- Text that follows the system's size (D205).
-  The table is in,
-  and the system's size is read on Linux but not used yet.
-  The controls,
-  headers,
-  menu and messages grow with it;
-  rows and Settings are being rebuilt with flexboxes and layouts (D214),
-  then the two are joined.
-- Names on two lines in both apps (D207):
-  Android is going,
-  the desktop comes after its lists.
-- Roboto Flex in both apps,
-  with the playing title bold at the same width (D218).
-  Three pieces are going:
-  `font-variations` in our fork of Slint (`Aquaticat/slint`,
-  branch `font-variations`),
-  the desktop player on Slint's main branch,
-  and the font as a package of its own.
-  Then each app takes the font,
-  and the owner sees the text of the pull request to Slint before anything is posted.
-- A new window on a KWin screen of 150 percent
-  ([7354](https://github.com/Aquaticats/Monochromatic/issues/7354)):
-  the first try did not mend the real case.
-- The trash in the Flatpak on Ubuntu 24.04
-  ([7355](https://github.com/Aquaticats/Monochromatic/issues/7355)).
+What the branch still waits for:
+
+- Names on two lines on the desktop (D207):
+  the song list,
+  and Search with the folder names,
+  each on a branch of its own.
+- The hidden playback controls draw 13 frames at each change of the time since they are one layout.
+- On Android:
+  Roboto Flex with the graded title (D218),
+  rows that have their second line in their first frame,
+  and the folder letters from the shared crate.
+- The sound,
+  keyboard and Android device tests at night (their checks are not green on the branch before that).
+
+What comes after the branch,
+and does not hold it:
+
+- The desktop on Slint's main branch,
+  with `font-variations` from our fork (`Aquaticat/slint`).
+  Slint has no screen reader there since it moved to winit 0.31,
+  so `accesskit_winit` is forked too (`Aquaticat/accesskit`,
+  D218).
+  Then the desktop takes Roboto Flex,
+  and a title no longer breaks at another word when its song starts.
+  The owner sees the text of the pull request to Slint before anything is posted.
 - One of everything:
-  theme colors and row templates are crates the desktop uses,
-  Android uses the colors and is being moved onto the templates;
-  the folder letters are going,
-  then queue and session.
+  the play queue is being made one crate,
+  the session (what a restart remembers) follows.
 - Android's screens written from the desktop's `.slint` files
   ([plan](../planning/compose-screens-from-slint-files.md)).
-  The owner found the generated song list on a phone as good as the one written by hand.
-  [Where the generator reads a file](../planning/at-which-stage-of-slints-compiler-the-generator-reads-a-slint-file.md)
-  is proposed and being reviewed.
-- Tests that were ignored,
-  the keyboard suite and the Android device tests in jobs at GitHub,
-  each only if it is worth its cost (AGENTS.md,
-  `XQS`).
+  The first program wrote Kotlin with the compiler's names and is not merged.
+  The second reads the early document,
+  and its box layouts are written beside it;
+  a bench compares each example with Slint's own drawing.
+- Why the generated list is slower than the handwritten one
+  ([what is known](../audit/music-player-generated-list-frame-work-2026-12-31.md)).
+  The owner:
+  "We gotta investigate more on perf diff of generated list vs handwritten list."
+  The handwritten list was measured at exactly one period of the display,
+  so its real cost is not known yet.
+- Freya beside Slint for the desktop window (D220),
+  on the branch `try/music-player-desktop-window-in-freya`,
+  which is never merged.
+  Its window is being finished,
+  and typing Chinese is being measured in the Slint window first
+  (the nested session has `--input-method` for it).
+  Then both are measured,
+  and the owner decides.
 
-When it is all in:
+When the branch has all it waits for:
 the push checks,
 one run on Windows and macOS,
 a scan,
@@ -93,18 +111,16 @@ and the owner handed that session to the music player session on 2026-12-31 with
 "No need to recheck."
 No release has it.
 
-Two imported decoders in it,
-for AAC and MP3,
-still fail the repository's own checks:
-format,
-Clippy and thousands of missing comments.
-They are not to be excused.
-AAC becomes a package of ours first,
-then MP3,
-then their comments.
-The rest of the port lacks about 1,800 comments;
-the MP4 reader goes first as the sample for the others,
-and the list of tag kinds becomes a table.
+Its files,
+those of [the file facts](../../package/audio-file-facts/core-rust/README.md) and the decoders are explained line by line for somebody who knows only TypeScript.
+The containers,
+the file facts and most of AAC are on `main`.
+AAC is a package of ours (`package/audio-decode/aac`);
+two of its long files (HE-AAC's high tones and its stereo) and the setup of its decoder are being explained,
+then its unused measuring points (`src/prof.rs` and the feature `profile`) go.
+The MP3 decoder is being made a package the same way,
+and its explanations follow.
+After that the linter runs over all of it once more.
 On agents who go through this code the owner said:
 "Authorize the agent(s) to change/fix/improve as they go."
 

@@ -1788,8 +1788,8 @@ private fun searchResultRow(
         isPlaying = isPlaying,
         autoPlayOnSelect = LocalAutoPlayOnSelect.current,
     )
-    /** Weight of the title, bold for the playing song and null for every other row (D36). */
-    val titleWeight: FontWeight? = if (current) FontWeight.Bold else null
+    /** Whether the name is emphasised by the font's grade, true for the playing song (D36, D218). */
+    val titleEmphasised: Boolean = current
     /** Match fill derived from the accent in OKLCH and fitted for contrast by the theme (D59, D108). */
     val fill: Color = LocalThemeRoles.current.matchFill.toComposeColor()
     /** Ink color for the emphasized and plain text of this row. */
@@ -1880,7 +1880,7 @@ private fun searchResultRow(
             ) {
                 Text(
                     text = searchHighlightedText(result.name, result.nameHighlights, fill, ink),
-                    style = listNameStyle(weight = titleWeight),
+                    style = listNameStyle(emphasised = titleEmphasised),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

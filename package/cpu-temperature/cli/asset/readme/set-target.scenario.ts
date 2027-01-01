@@ -11,14 +11,9 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Command that prints the target with a trailing line break.
  */
-const CAT_TARGET = 'cat sample-run/set-max-cpu-temp/target; echo';
+const SHOW_TARGET = 'bat sample-run/set-max-cpu-temp/target; echo';
 
 /**
  Shell start-up that mounts the sample runtime folder over `/run` inside a
@@ -28,12 +23,10 @@ const CAT_TARGET = 'cat sample-run/set-max-cpu-temp/target; echo';
 const HOME_BASHRC = [
   '# Invented shell start-up for the recording: enters a private user and mount',
   '# namespace and mounts the sample runtime folder over /run.',
-  'if [[ -z "$SAMPLE_SYSTEM_MOUNTED" ]]; then',
-  '  export SAMPLE_SYSTEM_MOUNTED=1',
-  '  exec unshare --user --map-root-user --mount --propagation private /bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i',
-  'fi',
-  String.raw`PS1='recorder@recording:\w$ '`,
+  "exec unshare --user --map-root-user --mount --propagation private /bin/bash --noprofile --norc -c '",
   'mount --bind "$HOME/sample-run" /run',
+  'eval "exec $RECORDING_START"',
+  "'",
   '',
 ].join('\n',);
 
@@ -57,13 +50,15 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: CAT_TARGET,
+      text: SHOW_TARGET,
+      inShell: {
+        pwsh: `${SHOW_TARGET} ""`,
+      },
     },
     {
       kind: 'waitFor',
@@ -71,8 +66,7 @@ const scenario: Scenario = {
       label: 'target starts off',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the starting target',
     },
     {
@@ -80,14 +74,16 @@ const scenario: Scenario = {
       text: 'setMaxCpuTemp 80',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after setting the target',
       readingPauseMs: 500,
     },
     {
       kind: 'type',
-      text: CAT_TARGET,
+      text: SHOW_TARGET,
+      inShell: {
+        pwsh: `${SHOW_TARGET} ""`,
+      },
     },
     {
       kind: 'waitFor',
@@ -95,8 +91,7 @@ const scenario: Scenario = {
       label: 'target holds 80',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the target',
     },
     {
@@ -104,14 +99,16 @@ const scenario: Scenario = {
       text: 'setMaxCpuTemp off',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after turning control off',
       readingPauseMs: 500,
     },
     {
       kind: 'type',
-      text: CAT_TARGET,
+      text: SHOW_TARGET,
+      inShell: {
+        pwsh: `${SHOW_TARGET} ""`,
+      },
     },
     {
       kind: 'waitFor',
@@ -119,8 +116,7 @@ const scenario: Scenario = {
       label: 'target is off again',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the off target',
       readingPauseMs: 1_500,
     },

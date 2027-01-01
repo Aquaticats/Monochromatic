@@ -76,10 +76,14 @@ export const ANSWER_POLL_INTERVAL_MS = 100;
  Milliseconds one question to libvirt may take.
 
  Measured here on 2026-11-21, a daemon that answers did so in 37 ms; a socket
- with no daemon behind it is refused at once. Ten seconds is therefore a daemon
- that is there and stuck, which {@link daemonAnswers} reports as not answering.
+ with no daemon behind it is refused at once. On 2026-12-31 the user manager
+ took more than ten seconds to answer while other programs kept the disk busy
+ and the load average stood at 135, and mvm refused to start a machine although
+ nothing was wrong. A minute leaves room for such an hour and still ends a
+ question to a daemon that is there and stuck, which {@link daemonAnswers}
+ reports as not answering.
  */
-export const PROBE_DEADLINE_MS = 10_000;
+export const PROBE_DEADLINE_MS = 60_000;
 
 /**
  Reads how long one question to libvirt, `ss` or the user manager may take.
@@ -95,7 +99,7 @@ export const PROBE_DEADLINE_MS = 10_000;
 
  @example
  ```ts
- probeDeadlineMs(); // => 10000 without the variable
+ probeDeadlineMs(); // => 60000 without the variable
  ```
  */
 export function probeDeadlineMs(): number {

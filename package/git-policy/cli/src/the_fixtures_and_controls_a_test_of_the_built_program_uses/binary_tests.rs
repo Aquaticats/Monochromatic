@@ -445,6 +445,12 @@ mod forced_push;
 #[path = "binary_shallow_fetch_tests.rs"]
 mod shallow_fetch;
 
+/// A repository whose wrapper state stands under this account's home:
+///  a command from a throwaway home is refused with its variable and both ways out,
+///  and its opt-out and a throwaway repository pass.
+#[path = "binary_real_home_tests.rs"]
+mod real_home;
+
 /// The command a Git alias really runs,
 ///  compared with the command real Git runs for the same configuration.
 #[path = "binary_alias_expansion_tests.rs"]
@@ -712,6 +718,11 @@ mod correction_pass;
 /// and a path an ignore rule covers is refused or taken exactly as before.
 #[path = "binary_commit_shape_tree_tests.rs"]
 mod commit_shape_tree;
+
+/// A named commit takes every named file whose content the rules of this commit rewrite,
+/// with a changed `.gitattributes` in the commit or in the worktree above a named path.
+#[path = "binary_commit_changed_attributes_tests.rs"]
+mod commit_changed_attributes;
 
 /// The Git version text a commit records in the user's cache directory,
 /// and when it trusts it.

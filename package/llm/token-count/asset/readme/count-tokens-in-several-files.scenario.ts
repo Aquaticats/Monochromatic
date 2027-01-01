@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Startup of the invented home's `.bashrc`, which makes a throwaway API key,
  starts the stand-in API on loopback and prints the stand-in's own listening
  line before the first prompt.
@@ -65,8 +60,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -79,8 +73,7 @@ const scenario: Scenario = {
       label: 'sample file text',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the sample files',
       readingPauseMs: 300,
     },
@@ -94,8 +87,7 @@ const scenario: Scenario = {
       label: 'total token count line',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the token counts',
       readingPauseMs: 1_500,
     },

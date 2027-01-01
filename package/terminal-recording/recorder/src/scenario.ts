@@ -34,6 +34,7 @@ import {
   NO_SAMPLE_FILES,
   validateSampleFiles,
 } from './scenario-sample-files.ts';
+import type { ShellTexts, } from './scenario-shell-texts.ts';
 import {
   validateStep,
 } from './scenario-step.ts';
@@ -88,16 +89,33 @@ export const DEFAULT_READING_PAUSE_MS = 1_000;
 export const DEFAULT_END_PAUSE_MS = 2_000;
 
 /**
- Waits until the recorded terminal emits expected text.
+ Waits until the recorded terminal emits expected text. `inShell` holds the
+ text for a shell that prints something else.
 
  @example
  ```ts
- const step: WaitForStep = { kind: 'waitFor', text: 'recorder@recording:~$ ' };
+ const step: WaitForStep = { kind: 'waitFor', text: 'Demo help text' };
  ```
  */
 export type WaitForStep = {
   readonly kind: 'waitFor';
   readonly text: string;
+  readonly inShell?: ShellTexts;
+  readonly label?: string;
+  readonly timeoutMs?: number;
+  readonly readingPauseMs?: number;
+};
+
+/**
+ Waits until the shell shows its prompt after the last Enter.
+
+ @example
+ ```ts
+ const step: WaitForPromptStep = { kind: 'waitForPrompt' };
+ ```
+ */
+export type WaitForPromptStep = {
+  readonly kind: 'waitForPrompt';
   readonly label?: string;
   readonly timeoutMs?: number;
   readonly readingPauseMs?: number;
@@ -105,15 +123,21 @@ export type WaitForStep = {
 
 /**
  Types text into the recorded terminal, optionally pressing Enter after it.
+ `inShell` holds the text for a shell whose command reads differently.
 
  @example
  ```ts
- const step: TypeStep = { kind: 'type', text: 'exit' };
+ const step: TypeStep = {
+   kind: 'type',
+   text: 'echo $?',
+   inShell: { fish: 'echo $status', pwsh: 'echo $LASTEXITCODE' },
+ };
  ```
  */
 export type TypeStep = {
   readonly kind: 'type';
   readonly text: string;
+  readonly inShell?: ShellTexts;
   readonly enter?: boolean;
   readonly label?: string;
   readonly characterIntervalMs?: number;
@@ -183,6 +207,7 @@ export type WaitForExitStep = {
  */
 export type ScenarioStep =
   | WaitForStep
+    | WaitForPromptStep
     | TypeStep
     | KeyStep
     | WriteFileStep
@@ -289,7 +314,7 @@ export function validateScenario(value: unknown,): Scenario {
     where: 'scenario',
   },);
   /**
-   Raw shell choice, absent when the scenario runs in the default bash.
+   Raw shell choice, absent when the scenario is recorded in every shell.
    */
   const shellField = optionalString({
     record: value,
@@ -297,7 +322,7 @@ export function validateScenario(value: unknown,): Scenario {
     where: 'scenario',
   },);
   /**
-   Checked shell choice, or the absence sentinel for bash.
+   Checked shell choice, or the absence sentinel for every shell.
    */
   const shell = checkedShellChoice(shellField,);
   /**

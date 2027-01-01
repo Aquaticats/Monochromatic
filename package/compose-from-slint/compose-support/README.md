@@ -6,7 +6,8 @@ the flexbox layout,
 the pure layout-info functions for texts,
 rectangles,
 boxes and flexboxes,
-and Slint's vertical `ListView` as a keyed Compose `LazyColumn` with a scroll bar.
+Slint's vertical `ListView` as a Compose `LazyColumn` with a scroll bar,
+and a state-based Compose text field matching Slint's `TextInput`.
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
@@ -93,20 +94,34 @@ All public names live in package `screensonce.runtime`.
   `visibleRowCount`,
   `firstVisibleItemIndex` and
   `firstVisibleItemScrollOffset` answer the same units.
-- `SlintListView(state, count, modifier, key, contentType, row)` draws the keyed `LazyColumn`.
+  `viewportY` reads and writes the same offset as `contentY`,
+  `visibleHeight` and `visibleWidth` are the viewport's own sizes,
+  and `viewportWidth` reads the content width as Slint's deprecated alias does.
+- `SlintListView(state, count, modifier, key, contentType, verticalScrollbarPolicy,
+  horizontalScrollbarPolicy, row)` draws the `LazyColumn`.
   It takes a row count,
   never a list of rows,
   and adds the list's `CollectionInfo(rowCount, 1)` semantics.
-  A generated screen passes the row key for every row;
-  a fixed list may key by index.
+  A generated screen passes no row key,
+  as Slint rows have none,
+  so a row's state belongs to its place in the model and equal rows draw;
+  without a key rows are keyed by index.
+  A hand-written screen may pass row keys,
+  and they must differ across rows.
+  Its own vertical scroll bar is drawn at the end edge when the policy is
+  `ScrollBarPolicy.AlwaysOn`,
+  or `AsNeeded` while the measured rows overflow;
+  `ScrollBarPolicy.AlwaysOff` draws no bar.
 - Writing `contentY` resolves to a small `scrollBy` for a line or page step
   and to `scrollToItem` or `animateScrollToItem` against measured row heights for a long jump.
   Row heights come from the list's assigned width through the row's own layout;
   `contentHeight` sums the measured rows and adds a frozen estimate for rows not measured yet.
-- `ensureRowVisible(row, SlintScrollBehavior.Instant)` or `Animated` aligns an off-screen or partially visible row
-  to the viewport top,
+- `ensureRowVisible(row, SlintScrollBehavior.Instant)`,
+  `Animated` or `Smooth` aligns an off-screen or
+  partially visible row to the viewport top,
   leaves a fully visible row alone,
   and aligns a row taller than the viewport to its top.
+  `scrollTo(top, behavior)` moves the list so a content position sits at its top.
 - `SlintScrollbar(state, modifier, minThumb, touch)` draws Slint's track and thumb,
   pages by a click on the track,
   drags to a fraction of the range,
@@ -124,8 +139,8 @@ the Compose list is right and not equal:
 
 - Slint's large random seek discards the within-row offset
   and its average-height estimate moves `content-y` while rows of other heights come into view.
-  This list keeps the first row by its stable key,
-  index and offset,
+  This list keeps the first row by its index and offset,
+  or by its stable key when a hand-written screen passes one,
   and it uses one frozen estimate for unmeasured rows,
   so a newly measured row never moves the viewport or rewrites `content-y` for the same top row.
   The Slint fault is described in [the Slint list offset report][slint-list-offset].
@@ -147,7 +162,9 @@ the page,
 Home and End steps,
 the three `ensureRowVisible` cases,
 rotation and text-size changes keeping row 40,
-rows prepended above the top key,
+rows prepended above the top key of a hand-written keyed list,
+equal rows and two different rows whose hashes are equal in a keyless list,
+one row inserted above a focused keyless list,
 opening at row 5000 of 10000,
 a drawn-pixel check,
 the two-way scroll bar over a million rows,
@@ -172,6 +189,14 @@ the green Robolectric run measured:
 
 The compiled claims above rest on that rented Robolectric run;
 the Slint fault comparison rests on the design and troubleshooting record.
+
+On the rented 4-vCPU Beam machine on 2027-01-01,
+a keyless list of 100 uniform 20 px rows scrolled to `content-y` -800 with row 40 focused
+inserted one row above it and measured:
+`content-y` stayed -800 with first visible index 40 and offset 0;
+keyboard focus and TalkBack's item index stayed at place 40 while the row there changed from `item-00040` to `item-00039`;
+TalkBack read 101 rows;
+and the 10 visible rows composed again.
 
 ## Numeric tests and Slint's numbers
 
@@ -278,6 +303,10 @@ Animation and state spec expressions disable themselves while `SlintMotionRuntim
 which generated screens fill from `HostAnswers.reducedMotion`;
 the player's `.slint` files keep their
 `reduced-motion` input as the big-motion switch.
+Slint 1.19.1 under its own reduced-motion preference makes every `animate` block jump to its target,
+a 1000 ms movement and a 150 ms fade alike;
+generated screens match that compiler behaviour,
+while the desktop player keeps Slint at no preference and follows D172 by zeroing only its big movement.
 
 `SlintMotionRuntimeTest` compares the runtime's values at Slint's sampled times from
 `slint_motion_measurements.json` (written by Slint's testing backend with its mock clock) for linear,
@@ -296,8 +325,333 @@ does not fire.
 `slint_motion_frame_measurements.json` (Slint's values re-measured at the frame-aligned times Compose's test
 clock lands on) and clicks the generated timer controls as TalkBack finds them.
 
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2026-12-31;
-no reviewer from another vendor has read it.
+## The song list shape and viewport properties
+
+`fixtures/player_song_list.slint` is a list cut down from the player's track pane with invented songs:
+a heading row between the tracks,
+a playing row with its 4 px bar,
+a title that wraps onto two lines,
+a second line on every row,
+and a tap that plays the song.
+`fixtures/slint_song_list_measurements.json` holds the row,
+title,
+second-line and bar bounds that
+`slint-viewer 1.19.1` drew inside the nested headless session.
+`SlintSongListNumericTest` draws the same rows with `SlintListView` and `SlintBoxLayout`,
+holds each bound against that file,
+checks the drawn bar pixel and the playing-row fill,
+clicks a row to play it,
+reads the list count,
+row order,
+single row label and `Current track` state for TalkBack,
+mirrors the bar on a right-to-left device,
+and grows rows at 200 percent text while keeping the top row.
+`SlintListViewViewportTest` checks `viewportY`,
+`visibleHeight`,
+`visibleWidth`,
+`viewportWidth`,
+`scrollTo` and the three scroll bar policies on a real list.
+
+`SlintListView` now draws its own vertical bar from the policy,
+so the list bar follows Slint's default as-needed and the written policies,
+and the bar is its own composable so a scroll recomposes only the bar and never the rows.
+Existing tests still draw a separate `SlintScrollbar` where they drive the bar directly.
+
+## The popup and the tooltip
+
+`SlintPopupWindow.kt` draws Slint's `PopupWindow` as a Compose `Popup`.
+`SlintPopupWindowState` holds Slint's `is-open` output and its `show()` and `close()` functions.
+`SlintPopupWindow(...)` takes the authored `x`,
+`y`,
+`width`,
+`height` and `close-policy`,
+the window size,
+system insets and a fold band that lies across the height or stands upright across the width.
+Giving both fold kinds at once is refused.
+
+- Slint 1.19.1's viewer clamps a popup inside its window.
+  The measured fixtures are in `fixtures/slint_popup_measurements.json`,
+  read from `slint-viewer 1.19.1` screenshots inside
+  `monochromatic-nested-wayland-session --headless`.
+  A popup at 100 by 80 stays there,
+  one at 350 by 250 in a 400 by 300 window is pulled to 220 by 180,
+  one at -40 by -30 stops at 0 by 0,
+  and one 500 by 400 fills 0 by 0 at 400 by 300.
+- Android additionally clamps the popup inside the safe area left by system insets
+  and keeps it on the side of a fold band it opened on,
+  whether the fold lies across the height or stands upright across the width.
+  A popup is no wider than the chosen side of an upright fold,
+  and one taller than the screen or the chosen side of a lying fold is capped there and scrolls inside itself.
+- A menu that scrolls stays open when the finger lifts.
+  The popup closes on a tap only,
+  so a scroll,
+  a drag away from a row,
+  or a tap that only stops a fling leaves it open;
+  a tap on a row still runs the row first and closes after it.
+  This goes beyond Slint,
+  whose popup itself never scrolls.
+- The three `close-policy` values follow Slint's builtin documentation and runtime.
+  The viewer measured the default `close-on-click` closing after a click inside (the row's click ran first)
+  and after a click outside,
+  and `no-auto-close` staying open after an outside click.
+  `close-on-click` closes on a click inside,
+  on a click outside and on Escape.
+  `close-on-click-outside` keeps inside clicks open and closes on outside clicks or Escape.
+  `no-auto-close` leaves clicks and Escape open until `close()` is called.
+  Android's back gesture closes under the same policies as Escape.
+- Focus moves to the popup when it opens and returns to the `returnFocus` element when it closes,
+  the round trip the Slint viewer measured.
+- `SlintTooltip.kt` draws the authored Tip after a hover of 500 ms,
+  8 px from the pointer and inside the window.
+  With `hasHover = false` it draws no tip and leaves the target's bounds and semantics unchanged.
+  The 500 ms delay and 8 px offset are Slint TooltipArea's builtin defaults;
+  the viewer showed its tooltip absent after 300 ms and present after 700 ms of hover.
+
+`SlintPopupLayoutNumericTest` holds the four popup fixtures against Slint's numbers.
+`SlintPopupBehaviorTest` exercises the close policies,
+Escape,
+Android's back gesture and focus round trip with real clicks and keys,
+and drags,
+row taps and fling stops on a tall menu.
+`SlintPopupPlayerMenuTest` holds the player song menu at system insets,
+a lying fold and an upright fold on either side of the menu's wish,
+200 percent text and right to left,
+and checks its TalkBack group name and the Tab order inside it.
+`SlintPopupPerformanceTest` changes one menu row and counts its composition and measures.
+`SlintTooltipTest` checks both the no-hover and hovering device answers.
+On the rented 4-vCPU Beam machine on 2027-01-01 the green Robolectric run passed every test in the module.
+`SlintPopupPerformanceTest` asserted that changing one menu row composed that row once,
+measured it once,
+composed no other row and measured no row twice.
 
 [slint-list-offset]: ../../../doc/troubleshooting/slint-listview-random-seek-offset.md
+
+## The text field
+
+All public names live in package `screensonce.runtime`:
+
+- `SlintTextInput(state, modifier)` draws one `SlintTextInputState` with Compose's
+  own `BasicTextField` state API,
+  or `BasicSecureTextField` for `input-type: password`.
+- `SlintTextInputState` holds `text`,
+  `preeditText`,
+  `cursorPositionByteOffset`,
+  `anchorPositionByteOffset`,
+  `hasFocus` and `hasSelection`,
+  the style and alignment properties,
+  the `edited`,
+  `accepted`,
+  `keyPressed` and `keyReleased` callbacks,
+  the `focus()`,
+  `clearFocus()`,
+  `setSelectionOffsets()`,
+  `selectAll()`,
+  `clearSelection()`,
+  `copy()`,
+  `cut()` and `paste()` functions,
+  and pure `infoH(metrics)` / `infoV(metrics, assignedWidth)` layout queries.
+- `SlintTextInputSource(metrics, state)` is the `SlintLayoutInfoSource` wrapper for a layout cell,
+  and `textInputInfoH` / `textInputInfoV` are the pure functions behind it.
+- `InputType`,
+  `HorizontalAlignment`,
+  `VerticalAlignment`,
+  `TextWrap`,
+  `AccessibleRole`,
+  `EventResult`,
+  `KeyEvent` and `KeyboardModifiers` are the Slint-facing records and enums.
+
+The field counts UTF-8 byte offsets as Slint does while Compose counts UTF-16 units:
+`setSelectionOffsets` and the two offset properties convert at character boundaries,
+rounding an offset inside a code point forward to that character's end,
+and `text` excludes an input method's composing characters while `preeditText` holds them.
+Writing `text` from outside keeps the composing letters (a same-text write is ignored),
+clamps the selection offsets as Slint does and does not fire `edited`;
+user edits and paste fire `edited` once.
+
+Compose's field provides the text editing,
+caret,
+selection handles,
+undo stack and input connection;
+what was switched off or added around it:
+
+- `BasicTextField` keeps its state object;
+  its legacy `KeyboardActions`,
+  `VisualTransformation` and
+  decoration overloads are not used.
+- `InputTransformation` rejects text that `input-type: number` or `decimal` forbids
+  (`revertAllChanges`),
+  and leaves text,
+  password and search to Compose.
+- `OutputTransformation` styles the selected range with `selection-foreground-color`,
+  while `LocalTextSelectionColors` sets the selection background and handle color.
+- `TextFieldDecorator` wraps the inner field in a box at the written vertical alignment,
+  with the inner field given the full width so horizontal alignment applies.
+- `BasicSecureTextField` masks a password with `*` and Compose refuses copy and cut there;
+  the field's own `copy()` also refuses for a password.
+- A `LocalDensity.fontScale` key recreates the text layout when the system text size changes,
+  because the state field keeps its cached layout when only the density changes.
+- Screen-reader semantics put the label once under the field's editable node;
+  `accessible-role: none` clears the field's semantics so an enclosing wrapper speaks instead.
+
+What the player's three fields use was the guide for the subset:
+`number_stepper.slint:378`,
+`search.slint:220` and `template_editor.slint:460` use
+`text`,
+`edited`,
+`accepted`,
+`has-focus`,
+`single-line`,
+`wrap: word-wrap`,
+`horizontal-alignment`,
+`vertical-alignment`,
+`selection-background-color`,
+`selection-foreground-color`,
+`cursor-position-byte-offset`,
+`anchor-position-byte-offset`,
+`select-all()`,
+`set-selection-offsets()`,
+`focus()`,
+`preferred-width`,
+`preferred-height`,
+`accessible-role`,
+`accessible-label` and `key-pressed`.
+The brief also asks for `read-only`,
+`input-type`,
+`copy`,
+`paste` and `preedit-text`,
+so those are implemented and tested too.
+Left unimplemented (for the generator to refuse by file and line if a screen uses them):
+`page-height`,
+`text-cursor-width`,
+`input-method-hints`,
+`font-metrics`,
+`cursor-position-changed`,
+`undo`,
+`redo`,
+`font-family`,
+`line-height-factor` and a custom password mask character.
+A multi-line `no-wrap` field draws with Compose's `MultiLine` line limits,
+which wraps long lines,
+and `char-wrap` uses Compose's word wrapping;
+the player's only multi-line field uses `word-wrap`.
+
+### Text field measurements and tests
+
+`fixtures/text_input.slint` and `fixtures/text_input_behavior.slint` were drawn by
+`slint-viewer 1.19.1` inside `monochromatic-nested-wayland-session --headless`,
+and `fixtures/slint_text_input_measurements.json` holds every named element's bounds and each
+behavior step's probe string (text,
+byte offsets,
+focus,
+preedit,
+callback counts and selection).
+`SlintTextInputNumericTest` holds those numbers against Compose's drawn bounds and replays the
+steps with real clicks,
+typing,
+hardware keys and state calls;
+`SlintTextInputInputMethodTest` drives a fake Android `InputConnection` through composition,
+an external text write,
+clipboard copy and paste,
+byte offsets for `é`,
+`花` and `👋`,
+read-only,
+number and decimal filtering,
+password copy refusal and focus;
+`SlintTextInputTalkBackTest` walks Android's accessibility nodes;
+`SlintTextInputRenderingTest` captures drawn pixels at top,
+center and bottom alignment,
+200 percent text,
+right to left and selection colors;
+`SlintTextInputPerformanceTest` counts one typed letter and one caret move.
+
+On the rented 4-vCPU Beam machine on 2027-01-01,
+the green Robolectric run measured:
+
+typing one letter:
+0 screen compositions,
+0 field measures,
+230,960 bytes allocated on the test thread;
+moving the caret:
+0 screen compositions,
+0 field measures,
+84,704 bytes allocated.
+
+The tests ran with
+`../../music-player/android-app/gradlew :support:testDebugUnitTest --tests "screensonce.runtime.SlintTextInput*" --no-daemon --console=plain`
+and all passed after the red commit recorded the missing field.
+
+## Flickable and ScrollView
+
+`FlickableProperties.kt`,
+`FlickableState.kt` and
+`FlickableView.kt`
+map Slint's `Flickable` and std-widget `ScrollView` to Compose scroll state.
+The state classes are `FlickableElementState` and `ScrollViewElementState` over `SlintFlickableState`,
+created by `rememberSlintFlickableState()`.
+They expose `contentX`,
+`contentY`,
+`contentWidth`,
+`contentHeight`,
+`viewportX`,
+`viewportY`,
+`viewportWidth`,
+`viewportHeight`,
+`interactive`,
+`mouseDragPanEnabled`,
+`flicked`,
+and,
+on ScrollView,
+`enabled`,
+`verticalScrollbarPolicy`,
+`horizontalScrollbarPolicy`,
+`visibleWidth`,
+`visibleHeight` and `scrolled`.
+`SlintFlickableElement` and `SlintScrollViewElement` draw the clipped scrolling content.
+Scroll state is Compose `ScrollState`,
+so a finger flings with Android's fling.
+Wheel scrolling works even when `interactive` is false,
+Page Up,
+Page Down,
+Home and End scroll a focused view,
+a focused child scrolls into view,
+and TalkBack receives a scroll range and a scroll action.
+ScrollView draws Material 3 colored bars and lets a pointer drag and page them.
+
+The fixtures `flickable_vertical.slint`,
+`flickable_horizontal.slint`,
+`flickable_auto_content.slint` and
+`flickable_scroll_view.slint`
+were drawn with `slint-viewer 1.19.1` in the nested Wayland session,
+and `slint_flickable_measurements.json` holds the numbers.
+`SlintFlickableNumericTest` compares the drawn bounds with those numbers,
+and checks content writes and clamping,
+a finger swipe's fling and `flicked` callback,
+wheel scrolling with `interactive: false`,
+page keys and focus reveal,
+the screen-reader scroll range and action,
+ScrollView bar drawing and dragging,
+mouse drag panning only while `mouse-drag-pan-enabled` is true,
+mouse drag pan disabled leaving touch panning on,
+text growth at 200 percent keeping the top place,
+clipping and state restoration,
+and right-to-left drawing.
+`SlintFlickablePerformanceTest` changes content-y by 40 px and measured
+0 content compositions,
+0 child measures and 51,096 bytes allocated on the test thread
+on the rented 4-vCPU Beam machine on 2027-01-01.
+
+The listing run of the merged generator over the player's twenty screens
+on the fix branch player tree refuses no `Flickable` or `ScrollView` place.
+The `Flickable.scroll-to` function is refused by name and line.
+`scroll-event` on `TouchArea` and `animate content-y` stay refused by the
+touch-events and animations pieces.
+
+Some behavior differs from Slint on purpose:
+ScrollView bars use Material 3 colors and overlay the viewport,
+Page Up,
+Page Down,
+Home and End are handled by the scroll support as well as by authored handlers,
+and a mouse drag pans without Slint's fling momentum.
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.

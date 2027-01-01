@@ -15,299 +15,75 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
-  createServer,
-} from 'node:net';
-import {
   join,
 } from 'node:path';
 import {
   setTimeout as delay,
 } from 'node:timers/promises';
 
-import {
-  normalizeRole,
-} from './compare.ts';
 import type {
   ElementMeasurement,
   SideMeasurement,
 } from './measurement.ts';
+import {
+  callTool,
+  freePort,
+  mcpCall,
+  screenshotPng,
+} from './slint_mcp.ts';
+import {
+  elementsFromTree,
+  type ViewerTree,
+} from './slint_elements.ts';
+import {
+  stopSession,
+} from './slint_session.ts';
 import type {
   Variant,
 } from './variants.ts';
 
-/** How long one viewer may take to answer its first MCP request, in milliseconds. */
+export {
+  elementsFromTree,
+} from './slint_elements.ts';
+export type {
+  ViewerTree,
+} from './slint_elements.ts';
+
+/**
+ How long one viewer may take to answer its first MCP request, in milliseconds.
+ */
 const MCP_START_LIMIT_MS = 30_000;
 
-/** How long one MCP request may take, in milliseconds. */
-const MCP_REQUEST_LIMIT_MS = 10_000;
-
-/** How long a started session is given to end before it is killed outright, in milliseconds. */
-const SESSION_STOP_LIMIT_MS = 2_000;
+/**
+ Characters of compositor and viewer stderr kept for failure messages.
+ */
+const VIEWER_LOG_LIMIT = 20_000;
 
 /**
- One JSON-RPC answer from the viewer's MCP server.
+ Characters of compositor and viewer stderr shown at the end of a failure message.
  */
-type JsonRpcAnswer = {
-  readonly result?: unknown;
-  readonly error?: unknown;
-};
-
-/**
- Picks a free loopback port for one viewer's MCP server.
-
- @returns the port number
-
- @example
- ```ts
- await freePort();
- ```
- */
-async function freePort(): Promise<number> {
-  return await new Promise(function reserve(resolve, reject) {
-    const server = createServer();
-    server.once('error', reject,);
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address();
-      const port = typeof address === 'object' && address !== null ? address.port : 0;
-      server.close(() => {
-        resolve(port,);
-      },);
-    },);
-  },);
-}
-
-/**
- Calls one MCP method over HTTP on loopback.
-
- @param port - the viewer's MCP port
-
- @param method - JSON-RPC method
-
- @param params - method parameters
-
- @param id - request number
-
- @returns the answer's result
-
- @throws Error when the server refuses or cannot be reached
-
- @example
- ```ts
- await mcpCall(port, 'tools/list', {}, 1);
- ```
- */
-async function mcpCall(
-  port: number,
-  method: string,
-  params: unknown,
-  id: number,
-): Promise<unknown> {
-  const response = await fetch(`http://127.0.0.1:${String(port)}/mcp`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', },
-    body: JSON.stringify({ jsonrpc: '2.0', id, method, params, },),
-    signal: AbortSignal.timeout(MCP_REQUEST_LIMIT_MS,),
-  },);
-  if (!response.ok) {
-    throw new Error(`MCP answered HTTP ${String(response.status)}`,);
-  }
-  const body = await response.json() as JsonRpcAnswer;
-  if (body.error !== undefined) {
-    throw new Error(`MCP error: ${JSON.stringify(body.error,)}`,);
-  }
-  return body.result;
-}
-
-/**
- Calls one MCP tool and returns its first text content, parsed as JSON when it looks like JSON.
-
- @param port - the viewer's MCP port
-
- @param name - tool name
-
- @param args - tool arguments
-
- @param id - request number
-
- @returns the tool's text or its parsed JSON
-
- @throws Error when the tool reported an error
-
- @example
- ```ts
- await callTool(port, 'list_windows', {}, 2);
- ```
- */
-async function callTool(
-  port: number,
-  name: string,
-  args: Record<string, unknown>,
-  id: number,
-): Promise<unknown> {
-  const result = await mcpCall(port, 'tools/call', { name, arguments: args, }, id,) as {
-    readonly content?: readonly { readonly type: string; readonly text?: string; readonly data?: string; }[];
-    readonly isError?: boolean;
-  };
-  const text = result.content?.find(function isText(part,) {
-    return part.type === 'text';
-  },)?.text ?? '';
-  if (result.isError === true) {
-    throw new Error(`${name} failed: ${text}`,);
-  }
-  const trimmed = text.trim();
-  if (trimmed.startsWith('{',) || trimmed.startsWith('[',)) {
-    return JSON.parse(trimmed,) as unknown;
-  }
-  return text;
-}
-
-/**
- Reads one screenshot tool answer's base64 PNG bytes.
-
- @param port - viewer MCP port
-
- @param args - screenshot arguments
-
- @param id - request number
-
- @returns PNG bytes
-
- * @throws Error when the answer carried no image
- */
-async function screenshotPng(port: number, args: Record<string, unknown>, id: number,): Promise<Buffer> {
-  const result = await mcpCall(port, 'tools/call', { name: 'take_screenshot', arguments: args, }, id,) as {
-    readonly content?: readonly { readonly type: string; readonly data?: string; }[];
-  };
-  const image = result.content?.find(function isImage(part,) {
-    return part.type === 'image' && part.data !== undefined;
-  },);
-  if (image?.data === undefined) {
-    throw new Error('take_screenshot returned no image',);
-  }
-  return Buffer.from(image.data, 'base64',);
-}
-
-/**
- The element-tree answer as the viewer writes it.
- */
-type ViewerTree = {
-  readonly truncated?: boolean;
-  readonly elements?: readonly {
-    readonly absolutePosition?: { readonly x?: number; readonly y?: number };
-    readonly size?: { readonly width?: number; readonly height?: number };
-    readonly accessibleRole?: string;
-    readonly accessibleLabel?: string;
-    readonly accessibleValue?: string | number;
-    readonly accessibleDescription?: string;
-    readonly accessibleEnabled?: boolean;
-    readonly accessibleChecked?: boolean;
-    readonly accessibleItemSelected?: boolean;
-    readonly typeNamesAndIds?: readonly { readonly id?: string; readonly typeName?: string }[];
-  }[];
-};
-
-/**
- Screen-reader actions a role offers, as far as this bench compares them.
-
- @param role - normalized role
-
- @returns sorted action names
-
- @example
- ```ts
- actionsForRole('button'); // ['click']
- ```
- */
-function actionsForRole(role: string | null,): string[] {
-  if (role === 'button' || role === 'checkbox' || role === 'switch' || role === 'tab') {
-    return ['click',];
-  }
-  return [];
-}
-
-/**
- Turns the viewer's flat element tree into named elements in tree order.
-
- @param tree - the viewer's answer
-
- @returns named element measurements
-
- @example
- ```ts
- elementsFromTree(tree);
- ```
- */
-export function elementsFromTree(tree: ViewerTree,): ElementMeasurement[] {
-  /** Named elements collected in tree order. */
-  const elements: ElementMeasurement[] = [];
-  for (const element of tree.elements ?? []) {
-    const ids = element.typeNamesAndIds ?? [];
-    const typeName = ids[0]?.typeName ?? '';
-    if (typeName === 'Window') continue;
-    const idEntry = ids.find(function hasId(entry,) {
-      return entry.id !== undefined && !entry.id.endsWith('::root',);
-    },);
-    const label = element.accessibleLabel ?? null;
-    const localId = idEntry?.id?.split('::',).at(-1,);
-    const name = localId ?? label;
-    if (name === null || name === undefined || name === '') continue;
-    const role = normalizeRole(element.accessibleRole ?? null,);
-    elements.push({
-      name,
-      kind: typeName,
-      x: element.absolutePosition?.x ?? 0,
-      y: element.absolutePosition?.y ?? 0,
-      width: element.size?.width ?? 0,
-      height: element.size?.height ?? 0,
-      role,
-      label,
-      value: element.accessibleValue === undefined ? null : String(element.accessibleValue,),
-      description: element.accessibleDescription ?? null,
-      checked: element.accessibleChecked ?? null,
-      enabled: element.accessibleEnabled ?? true,
-      selected: element.accessibleItemSelected ?? null,
-      actions: actionsForRole(role,),
-    },);
-  }
-  return elements;
-}
-
-/**
- Stops a session and everything its group started, bounded.
-
- @param session - the compositor process started for one drawing
-
- @param exited - promise that settles when it exits
-
- @returns after it is gone or the bounded wait has passed
-
- @example
- ```ts
- await stopSession(session, exited);
- ```
- */
-async function stopSession(
-  session: ReturnType<typeof spawn>,
-  exited: Promise<unknown>,
-): Promise<void> {
-  if (session.exitCode === null && session.signalCode === null) {
-    try {
-      if (session.pid !== undefined) process.kill(-session.pid, 'SIGKILL',);
-    } catch {
-      try {
-        session.kill('SIGKILL',);
-      } catch {
-        // Already gone.
-      }
-    }
-    await Promise.race([exited, delay(SESSION_STOP_LIMIT_MS,),],);
-  }
-}
+const VIEWER_ERROR_TAIL_LENGTH = 2_000;
 
 /**
  Draws one example in one variant with Slint and measures it.
 
- @param input - the example, variant, window size and output folder
+ @param example - example folder name
+
+ @param slintFile - absolute path to the Slint source
+
+ @param component - exported component to draw
+
+ @param width - window width in logical pixels
+
+ @param height - window height in logical pixels
+
+ @param variant - text scale, scheme and direction to draw
+
+ @param workDir - work folder for sockets, data files and logs
+
+ @param picturePath - where to write the drawing's PNG
+
+ @param state - optional state to put the screen into before drawing
 
  @returns Slint's side measurement, with the picture written beside the work folder
 
@@ -337,13 +113,35 @@ export async function measureSlint({
   readonly variant: Variant;
   readonly workDir: string;
   readonly picturePath: string;
-  readonly state?: { readonly kind: 'pressed' | 'hovered' | 'focused'; readonly element: string };
+  readonly state?: {
+    readonly kind: 'pressed' | 'hovered' | 'focused';
+    readonly element: string
+  };
 },): Promise<SideMeasurement> {
+  /**
+   When this drawing started.
+   */
   const startedAt = performance.now();
-  /** This drawing's own scratch folder for its socket, data file and log. */
-  const folder = join(workDir, 'slint-run', example, variant.name,);
-  await mkdir(folder, { recursive: true, },);
-  const dataPath = join(folder, 'data.json',);
+  /**
+   This drawing's own scratch folder for its socket, data file and log.
+   */
+  const folder = join(
+    workDir,
+    'slint-run',
+    example,
+    variant.name,
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  /**
+   Data file handed to the viewer for the bench properties.
+   */
+  const dataPath = join(
+    folder,
+    'data.json',
+  );
   await writeFile(
     dataPath,
     JSON.stringify({
@@ -353,10 +151,24 @@ export async function measureSlint({
     },),
     'utf8',
   );
+  /**
+   Loopback port the viewer's MCP server listens on.
+   */
   const port = await freePort();
-  const socketPath = join(folder, 'control.sock',);
-  /** What the compositor and viewer printed, kept for an error message. */
-  let log = '';
+  /**
+   Control socket path inside the compositor's scratch folder.
+   */
+  const socketPath = join(
+    folder,
+    'control.sock',
+  );
+  /**
+   What the compositor and viewer printed, kept for an error message.
+   */
+  const log = { text: '', };
+  /**
+   Compositor and viewer session for this drawing.
+   */
   const session = spawn(
     'monochromatic-nested-wayland-session',
     [
@@ -379,70 +191,206 @@ export async function measureSlint({
       dataPath,
       slintFile,
     ],
-    { cwd: folder, detached: true, stdio: ['ignore', 'ignore', 'pipe',], },
+    {
+      cwd: folder,
+      detached: true,
+      stdio: [
+        'ignore',
+        'ignore',
+        'pipe',
+      ],
+    },
   );
-  const exited = once(session, 'exit',);
-  session.stderr?.on('data', (chunk: Buffer,) => {
-    if (log.length < 20_000) log += chunk.toString();
-  },);
+  /**
+   Promise that settles when the session exits.
+   */
+  const exited = once(
+    session,
+    'exit',
+  );
+  /**
+   Collects one stderr chunk of the compositor and viewer.
+
+   @param chunk - one stderr chunk
+   */
+  function collectStderr(chunk: Buffer,): void {
+    if (log.text
+      .length
+      < VIEWER_LOG_LIMIT) log.text += chunk.toString();
+  }
+  session.stderr
+    ?.on(
+    'data',
+    collectStderr,
+    );
   try {
+    /**
+     Latest moment at which the viewer may answer its first request.
+     */
     const deadline = performance.now() + MCP_START_LIMIT_MS;
-    let initialized = false;
+    /**
+     Whether the viewer's MCP port has answered initialize.
+     */
+    const readiness = { initialized: false, };
+    /* oxlint-disable eslint/no-await-in-loop -- the viewer's port is polled until its first answer or the start deadline. */
     while (performance.now() < deadline) {
       try {
-        await mcpCall(port, 'initialize', {
-          protocolVersion: '2024-11-05',
-          capabilities: {},
-          clientInfo: { name: 'compose-from-slint-bench', version: '1', },
-        }, 0,);
-        initialized = true;
+        await mcpCall({
+          port,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2024-11-05',
+            capabilities: {},
+            clientInfo: {
+              name: 'compose-from-slint-bench',
+              version: '1',
+            },
+          },
+          id: 0,
+        },);
+        readiness.initialized = true;
         break;
-      } catch {
-        if (session.exitCode !== null || session.signalCode !== null) break;
+      } catch (error) {
+        if ((session.exitCode !== null) || (session.signalCode !== null)) break;
         await delay(100,);
       }
     }
-    if (!initialized) {
-      throw new Error(`slint-viewer did not open its MCP port on ${slintFile}: ${log.slice(-2000,)}`,);
+    /* oxlint-enable eslint/no-await-in-loop */
+    if (!readiness.initialized) {
+      throw new Error(`slint-viewer did not open its MCP port on ${slintFile}: ${log.text
+        .slice(-VIEWER_ERROR_TAIL_LENGTH,)}`,);
     }
-    const windows = await callTool(port, 'list_windows', {}, 1,) as {
-      readonly windowHandles?: readonly { readonly index: string; readonly generation: string }[];
+    /* oxlint-disable typescript/no-unsafe-type-assertion -- callTool returns unknown; the viewer's response shape is fixed by slint-viewer's MCP server. */
+    /**
+     The viewer's list of open windows.
+     */
+    const windows = await callTool({
+      port,
+      name: 'list_windows',
+      args: {},
+      id: 1,
+    },) as {
+      readonly windowHandles?: readonly {
+        readonly index: string;
+        readonly generation: string
+      }[];
     };
+    /* oxlint-enable typescript/no-unsafe-type-assertion */
+    /**
+     Handle of the first open window.
+     */
     const windowHandle = windows.windowHandles?.[0];
     if (windowHandle === undefined) {
       throw new Error(`slint-viewer opened no window for ${slintFile}`,);
     }
-    const properties = await callTool(port, 'get_window_properties', { windowHandle, }, 2,) as {
-      readonly rootElementHandle?: { readonly index: string; readonly generation: string };
+    /* oxlint-disable typescript/no-unsafe-type-assertion -- callTool returns unknown; the viewer's response shape is fixed by slint-viewer's MCP server. */
+    /**
+     Properties of the open window, including its root element handle.
+     */
+    const properties = await callTool({
+      port,
+      name: 'get_window_properties',
+      args: { windowHandle, },
+      id: 2,
+    },) as {
+      readonly rootElementHandle?: {
+        readonly index: string;
+        readonly generation: string
+      };
     };
+    /* oxlint-enable typescript/no-unsafe-type-assertion */
+    /**
+     Handle of the window's root element.
+     */
     const rootHandle = properties.rootElementHandle;
     if (rootHandle === undefined) {
       throw new Error(`slint-viewer offered no root element for ${slintFile}`,);
     }
     if (state !== undefined) {
-      const found = await callTool(port, 'find_elements_by_id', {
-        windowHandle,
-        elementsId: `${component}::${state.element}`,
-      }, 3,) as { readonly elements?: readonly { readonly index: string; readonly generation: string }[] };
+      /* oxlint-disable typescript/no-unsafe-type-assertion -- callTool returns unknown; the viewer's response shape is fixed by slint-viewer's MCP server. */
+      /**
+       Matching elements for the state's named id.
+       */
+      const found = await callTool({
+        port,
+        name: 'find_elements_by_id',
+        args: {
+          windowHandle,
+          elementsId: `${component}::${state.element}`,
+        },
+        id: 3,
+      },) as { readonly elements?: readonly {
+        readonly index: string;
+        readonly generation: string
+      }[] };
+      /* oxlint-enable typescript/no-unsafe-type-assertion */
+      /**
+       Handle of the element the state applies to.
+       */
       const stateHandle = found.elements?.[0];
       if (stateHandle === undefined) {
         throw new Error(`Slint example asked for state ${state.kind} on ${state.element}, which has no such id`,);
       }
       if (state.kind === 'hovered') {
-        await callTool(port, 'hover_element', { elementHandle: stateHandle, }, 4,);
+        await callTool({
+          port,
+          name: 'hover_element',
+          args: { elementHandle: stateHandle, },
+          id: 4,
+        },);
       } else if (state.kind === 'pressed') {
-        await callTool(port, 'element_click', { elementHandle: stateHandle, }, 4,);
+        await callTool({
+          port,
+          name: 'element_click',
+          args: { elementHandle: stateHandle, },
+          id: 4,
+        },);
       } else {
-        await callTool(port, 'dispatch_key_event', { windowHandle, eventType: 'PressAndRelease', text: 'Tab', }, 4,);
+        await callTool({
+          port,
+          name: 'dispatch_key_event',
+          args: {
+            windowHandle,
+            eventType: 'PressAndRelease',
+            text: 'Tab',
+          },
+          id: 4,
+        },);
       }
     }
-    const tree = await callTool(port, 'get_element_tree', { elementHandle: rootHandle, maxElements: 1000, }, 5,) as ViewerTree;
+    /* oxlint-disable typescript/no-unsafe-type-assertion -- callTool returns unknown; the viewer's response shape is fixed by slint-viewer's MCP server. */
+    /**
+     Full element tree of the root.
+     */
+    const tree = await callTool({
+      port,
+      name: 'get_element_tree',
+      args: {
+        elementHandle: rootHandle,
+        maxElements: 1_000,
+      },
+      id: 5,
+    },) as ViewerTree;
+    /* oxlint-enable typescript/no-unsafe-type-assertion */
     if (tree.truncated === true) {
       throw new Error(`Slint example ${slintFile} has more than 1000 elements; the bench compares every named one`,);
     }
-    const png = await screenshotPng(port, { windowHandle, }, 6,);
-    await writeFile(picturePath, png,);
-    return {
+    /**
+     PNG bytes of the drawing.
+     */
+    const png = await screenshotPng({
+      port,
+      args: { windowHandle, },
+      id: 6,
+    },);
+    await writeFile(
+      picturePath,
+      png,
+    );
+    /**
+     The measured drawing as the comparison reads it.
+     */
+    const measurement: SideMeasurement = {
       example,
       variant: variant.name,
       width,
@@ -450,7 +398,16 @@ export async function measureSlint({
       elements: elementsFromTree(tree,),
       elapsedMs: performance.now() - startedAt,
     };
-  } finally {
-    await stopSession(session, exited,);
+    await stopSession({
+      session,
+      exited,
+    },);
+    return measurement;
+  } catch (error) {
+    await stopSession({
+      session,
+      exited,
+    },);
+    throw error;
   }
 }

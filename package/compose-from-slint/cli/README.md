@@ -38,9 +38,13 @@ The supported subset of this piece:
   `Window`,
   `Rectangle`,
   `Text`,
+  `StyledText` (with `@markdown` plain text,
+  placeholders and `<u>` underline),
   `Image`,
   `TouchArea`,
   `Empty`,
+  `Flickable`,
+  std-widget `ScrollView`,
   user components,
   `if` elements and `for` elements
 - conditions and repeaters:
@@ -49,15 +53,35 @@ The supported subset of this piece:
   and a false condition contributes no layout cell or spacing;
   a `for` element walks a number,
   an array or a model,
-  keys each row by its model item,
-  holds its item and index as ordinary state properties,
-  and draws each row as its own composable so a moved row keeps its state and a changed row alone is drawn again
+  gives each row its state at its place in the model,
+  holds its item and index as ordinary state properties that update when the model changes,
+  and draws each row as its own composable so a changed model row updates its place
 - layouts:
-  `HorizontalLayout` and `VerticalLayout`,
-  emitted as `SlintHorizontalLayout` and `SlintVerticalLayout` calls with `Cell` children;
-  those two composables and their state classes are written by the layout support package
-  (`package/compose-from-slint/compose-support`),
-  and `compile-test` uses a small stand-in for them
+  `HorizontalLayout`,
+  `VerticalLayout` and `FlexboxLayout`,
+  emitted as `SlintHorizontalLayout`,
+  `SlintVerticalLayout` and `SlintFlexboxLayout` calls with `Cell` children;
+  the layout composables,
+  solvers and pure layout-info functions are copied into the output from
+  `package/compose-from-slint/compose-support`,
+  and both `compile-test` and the conformance bench compile and draw them directly
+- `ListView`:
+  one `for` row model becomes `SlintListViewElement` over `SlintListView`,
+  with live content-y,
+  content-height,
+  content-width,
+  viewport-y,
+  viewport-width,
+  viewport-height,
+  visible-height,
+  visible-width and both scroll bar policies;
+  a count model stays one count and an array or model is read at the row index,
+  never copied into rows;
+  `ensure-row-visible` becomes a call that reveals the named row
+- scroll bar policies:
+  `ScrollBarPolicy.as-needed`,
+  `always-off` and `always-on`,
+  and `ScrollBehavior.instant` and `smooth`
 - properties:
   place,
   size,
@@ -69,9 +93,27 @@ The supported subset of this piece:
   font,
   colour,
   alignment,
-  wrap and overflow,
+  wrap,
+  overflow and `max-lines`,
+  letter spacing,
   picture source and fit,
-  touch `enabled` and `pressed`
+  touch `enabled` and `pressed`,
+  Flickable `content-x`,
+  `content-y`,
+  `content-width`,
+  `content-height`,
+  the `viewport-*` aliases,
+  `interactive`,
+  `mouse-drag-pan-enabled`,
+  `flicked`,
+  and `changed content-x` or `changed content-y` handlers,
+  ScrollView `enabled`,
+  `vertical-scrollbar-policy`,
+  `horizontal-scrollbar-policy`,
+  `visible-width`,
+  `visible-height` and `scrolled`
+- linear subpixel text advances (`TextMotion.Animated`) with zero inherited tracking and the default optical size,
+  so a generated text's width matches Slint's to the pixel
 - animations and state overrides:
   `animate` with `duration`,
   `delay`,
@@ -89,22 +131,59 @@ The supported subset of this piece:
   constants,
   conditions,
   `min` and `max`,
+  an array's `length` as the Kotlin list's `size`,
+  a color's `.red`,
+  `.green`,
+  `.blue` and `.alpha` as bytes,
   user callbacks and callbacks invoked from them
-- what a screen reader hears through `accessible-role`,
+- bodies:
+  `function` and `public pure function` with parameters and results,
+  `let`,
+  `if`,
+  blocks as statements and values,
+  `return`,
+  compound assignments,
+  callback handlers with results and early returns,
+  `init =>` run inside out,
+  `changed property =>` queued for a later turn,
+  calls of functions and callbacks on this component,
+  a child and a global,
+  and an element reference handed on as a value
+- what a screen reader hears through `accessible-role` with every Slint role,
   `accessible-label`,
   `accessible-description`,
-  `accessible-value`,
-  `accessible-checked` and the `accessible-action-*` callbacks
+  `accessible-value` with `-minimum`,
+  `-maximum` and `-step`,
+  `accessible-checked` and `-checkable`,
+  `accessible-enabled`,
+  `accessible-expanded` and `-expandable`,
+  `accessible-item-index`,
+  `-count`,
+  `-selected` and `-selectable`,
+  `accessible-delegate-focus`,
+  `accessible-live-region`,
+  `accessible-read-only`,
+  `accessible-placeholder-text`,
+  `accessible-action-default`,
+  `-increment`,
+  `-decrement`,
+  `-set-value` and `-expand`
+
+A `Text` limited by `max-lines` wraps as Slint wraps and trims its last kept line by whole letters until
+an ellipsis fits,
+so the cut lands at Slint's letter.
 
 Everything else is refused with its file and line,
 never skipped:
 
-- `FlexboxLayout`,
-  `GridLayout`,
-  `ListView`,
-  `Flickable`,
+- `GridLayout`,
   `TextInput` and `PopupWindow`
-- two-way bindings and change callbacks,
+- a `ListView` with no `for` row model,
+  one that sets `content-height`,
+  `content-width`,
+  `viewport-height` or `viewport-width`,
+  and any other ListView property or function outside the list above
+- two-way bindings,
   spring easings,
   angle interpolation and states that change another element's property
 - popups,
@@ -112,7 +191,12 @@ never skipped:
   focus scopes,
   custom fonts,
   paths,
-  embedded pictures and any element or function outside the list above
+  embedded pictures,
+  markdown features other than plain text,
+  placeholders and `<u>`,
+  StyledText selection and links,
+  and any element or function outside the list above
+  (a function on a child element is refused by its name and line)
 
 ## Running it
 
@@ -138,6 +222,10 @@ compose-from-slint \
   without it Slint's `fluent` style is read.
 - `--app-drawn Name` names a component the app draws itself (recorded;
   not yet generated).
+- `--list-what-is-missing` writes nothing and prints every refusal with its file,
+  line and kind,
+  once for each place,
+  including the gaps only the writer finds.
 
 ## Examples
 
@@ -148,7 +236,24 @@ on its first line.
 with `Theme`,
 `StateLayer`,
 `FolderOpenGlyph` and `FocusStop` as the smallest stand-ins under the written names.
+`example/flex_rows.slint` shows an `if` cell and `for` rows inside a real `FlexboxLayout`.
 `tests/writing_a_window.rs` checks the generated names and bindings and every refusal.
+`tests/writing_functions_and_handlers.rs` checks the body examples and the element reference listing.
+
+## Adding a new piece
+
+Keep the support shapes every branch shares:
+`Prop` and `Cb` in `support/Props.kt`,
+`ItemState` in `support/Items.kt` with `infoH(ownHeight)` and `infoV(assignedWidth)` as its pure layout info,
+and `Cell` in the copied `SlintBoxLayout.kt` as the one layout cell.
+A new element kind adds its state class under `support/`,
+its view in `support/Drawing.kt` (and its state wrappers in `support/LayoutStates.kt` when it is a layout),
+its name to `ALLOWED_ELEMENTS` and property table in `src/checking_what_can_be_written.rs`,
+its `item_state_class` mapping in `src/writing_kotlin/element.rs`,
+and its call in `render_view_call` in `src/writing_kotlin/tree.rs`.
+A new layout also adds its layout cell list in `src/writing_kotlin/component.rs`
+and copies its support sources through `src/support_files.rs` from `package/compose-from-slint/compose-support`.
+Add one Rust test for the written text and one drawn check in `compile-test`.
 
 ## Checks
 
@@ -158,11 +263,16 @@ pants --no-pantsd export-codegen //package/compose-from-slint/cli:test
 ```
 
 `compile-test` is a small Gradle Android module of its own.
-Its `generateKotlin` task runs the generator on `OpenPill` and the four other examples,
+Its `generateKotlin` task runs the generator on `OpenPill` and every example in `example/`,
 compiles the output with the Kotlin compiler and Compose,
-and runs one Robolectric test that draws `OpenPill`,
-reads its one TalkBack button named "Open folder",
-clicks it and changes `icon-only`.
+and runs Robolectric tests that draw the examples,
+read the TalkBack tree,
+read "Open folder" as one TalkBack button,
+click it and change `icon-only`,
+check functions,
+handlers,
+init callbacks and global callbacks,
+and draw the `if` and `for` examples and the real layouts.
 Run it after building the generator:
 
 ```sh
@@ -216,6 +326,124 @@ angle interpolation,
 cross-element state
 changes).
 
+## List views
+
+A `ListView` is written as one `SlintListViewElement` call with one row at each place in its model.
+The row count is the model size as a number and each row reads its item at the row index,
+so a list of a million rows never becomes a million objects.
+Each row becomes its own remembered scope at its place in the model,
+with the item and its index as ordinary properties and a `SideEffect` that updates both when the model changes.
+Slint rows carry no keys,
+so equal rows,
+two headings and different rows with the same hash all draw,
+and a row's state belongs to its place in the model as it does in Slint.
+This is the lazy form the song-list audit names as fast as the handwritten list.
+
+The generated scope creates the runtime list state with `rememberSlintListViewState` and attaches it
+before any binding in that scope reads the list.
+The written properties map to the list's live projections:
+`content-y` and `viewport-y` read and write the list offset,
+`content-height` and `content-width` read the measured content,
+`visible-height` and `viewport-width` read the viewport,
+and `vertical-scrollbar-policy` and `horizontal-scrollbar-policy` set the scroll bar policies.
+`list.ensure-row-visible(row, behavior)` becomes `ensureRowVisible` with the row and behavior.
+
+`SlintListViewElement` and `ListViewElementState` live in `support/ListViewElement.kt`,
+copied with the other support files.
+The runtime list and its scroll bar come from `compose-support`.
+`compile-test` provides a small stand-in for them and draws `example/list_view.slint` and
+`example/million_rows.slint`.
+
+## What a screen reader hears
+
+`support/Accessibility.kt` maps each authored accessibility property onto Compose
+semantics,
+and `support/Drawing.kt` attaches it to every drawn builtin and component root.
+A layout element with authored accessibility is wrapped in `SlintSemantics` so its role,
+label and count sit above its children.
+`accessible-role` maps onto Compose's `Role` where a matching value exists;
+`list` and `list-item` map to `CollectionInfo` and `CollectionItemInfo`,
+`radio-group` to a selectable group,
+and `slider` and `spinbox` ranges to `ProgressBarRangeInfo`.
+`accessible-action-set-value` becomes the progress action,
+`-increment` and `-decrement` become custom actions,
+and `-expand` becomes the expand or collapse action.
+An element with `accessible-role: none` clears its semantics and its children,
+and a text with an authored label replaces its drawn characters so a listener hears it once.
+
+The compile test draws `example/accessibility.slint` under Robolectric and checks
+roles,
+names,
+descriptions,
+checked and selected states,
+list places,
+ranges and actions,
+read-only and placeholder hints,
+live regions,
+and the same semantics at 200 percent text
+and from right to left.
+`slint-viewer` was not used for these claimed numbers;
+the test reads the Compose semantics tree.
+
 Unapproved and non-final (rule `SGO`).
-Written by Pi on 2026-12-31;
-no reviewer from another vendor has read it.
+Written by Pi on 2027-01-01;
+the accessibility mapping stands open until the owner checks it on a phone with TalkBack.
+
+## Functions, handlers and callbacks
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+
+Function declarations become methods on the state class or global object.
+Handlers become lambdas,
+labeled when they return early.
+A callback with a result returns its type's default when no handler is set.
+`init` callbacks run after bindings,
+children before their parent.
+`changed` callbacks register on their prop after bindings and run from `SlintChangeQueue`
+in the next composition turn,
+at most ten passes,
+only when the value differs from the value at the last run.
+An element reference becomes the path of that element's state object.
+Slint's floor,
+ceil and round return `Int`,
+round is halfway away from zero,
+and `/` is Float division that truncates toward zero when cast to `Int`.
+The examples `functions.slint`,
+`handlers.slint`,
+`init_callback.slint`,
+`global_callback.slint` and `element_reference.slint` show each shape.
+`element_reference.slint` writes the timer and its restart function as well.
+
+## Flickable and ScrollView
+
+A `Flickable` writes a `FlickableElementState` field and calls `SlintFlickableElement` with its children.
+The state exposes `contentX`,
+`contentY`,
+`contentWidth`,
+`contentHeight`,
+`viewportX`,
+`viewportY`,
+`viewportWidth`,
+`viewportHeight`,
+`interactive`,
+`mouseDragPanEnabled` and `flicked`,
+and `changed content-x` or `changed content-y` handlers observe those live properties.
+Its runtime is `rememberSlintFlickableState()` from the support package,
+which uses Compose's `ScrollState` so a finger flings as Android flings,
+and adds wheel scrolling,
+Page Up,
+Page Down,
+Home and End keys,
+focus reveal,
+and screen-reader scroll actions.
+A std-widget `ScrollView` writes a `ScrollViewElementState` field and calls `SlintScrollViewElement`,
+which draws its vertical and horizontal bars over the same scrolling content.
+
+Slint's `Flickable.scroll-to` function is refused by name at its line:
+the compile-test fixture `flickable_scroll_to` shows the refusal.
+Other Flickable or ScrollView properties and functions outside the list above are refused by their name and line.
+
+`example/flickable.slint` is cut from the player's Settings page with invented words,
+and `example/scroll_view.slint` wraps an invented page body in a ScrollView with its bars.
+The compile test generates both.

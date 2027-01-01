@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented home.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Control socket path inside the invented home.
  */
 const SOCKET = 'nws.sock';
@@ -40,11 +35,12 @@ const HOME_BASHRC = [
 
 /**
  Command that starts the headless session in the background with stderr and
- stdout kept in the log file.
+ stdout kept in the log file. `sh` runs it and the waits, because fish and
+ PowerShell write them in other words.
  */
 const START_SESSION = [
-  '( RUST_LOG=warn monochromatic-nested-wayland-session --headless --gpu software',
-  `--size 320x200 --socket ${SOCKET} -- ./tiny-window > ${SESSION_LOG} 2>&1 & )`,
+  "sh -c 'RUST_LOG=warn monochromatic-nested-wayland-session --headless --gpu software",
+  `--size 320x200 --socket ${SOCKET} -- ./tiny-window > ${SESSION_LOG} 2>&1 &'`,
 ].join(' ',);
 
 /**
@@ -52,14 +48,14 @@ const START_SESSION = [
  paint line.
  */
 const WAIT_FOR_FIRST_PAINT =
-  `until grep -q '^painted ' ${SESSION_LOG} 2>/dev/null; do sleep 0.1; done`;
+  `sh -c 'until grep -q "^painted " ${SESSION_LOG} 2>/dev/null; do sleep 0.1; done'`;
 
 /**
  Command that waits until the client has painted at the new size after the
  resize.
  */
 const WAIT_FOR_RESIZE =
-  `until grep -q 'width=480 height=240' ${SESSION_LOG}; do sleep 0.1; done`;
+  `sh -c 'until grep -q "width=480 height=240" ${SESSION_LOG}; do sleep 0.1; done'`;
 
 /**
  What the recorder types, waits for and changes.
@@ -90,8 +86,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt after the client compiled',
       timeoutMs: 60_000,
     },
@@ -105,8 +100,7 @@ const scenario: Scenario = {
       label: 'summary of the tiny client',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the client source',
       readingPauseMs: 600,
     },
@@ -115,8 +109,7 @@ const scenario: Scenario = {
       text: START_SESSION,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after starting the background session',
     },
     {
@@ -124,8 +117,7 @@ const scenario: Scenario = {
       text: WAIT_FOR_FIRST_PAINT,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the client first painted',
       readingPauseMs: 600,
     },
@@ -134,8 +126,7 @@ const scenario: Scenario = {
       text: `printf 'screenshot start.png\\n' | nc -N -U ${SOCKET}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the first screenshot',
       readingPauseMs: 600,
     },
@@ -144,8 +135,7 @@ const scenario: Scenario = {
       text: `printf 'resize 480 240\\n' | nc -N -U ${SOCKET}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after resizing the screen',
       readingPauseMs: 600,
     },
@@ -154,8 +144,7 @@ const scenario: Scenario = {
       text: WAIT_FOR_RESIZE,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the client painted at the new size',
       readingPauseMs: 600,
     },
@@ -169,8 +158,7 @@ const scenario: Scenario = {
       label: 'the client painted at the resized dimensions',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the published resize line',
     },
     {
@@ -178,8 +166,7 @@ const scenario: Scenario = {
       text: `printf 'screenshot resized.png\\n' | nc -N -U ${SOCKET}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the resized screenshot',
       readingPauseMs: 600,
     },
@@ -193,8 +180,7 @@ const scenario: Scenario = {
       label: 'the scale changed',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after switching the output scale',
       readingPauseMs: 600,
     },
@@ -203,8 +189,7 @@ const scenario: Scenario = {
       text: `printf 'screenshot scaled.png\\n' | nc -N -U ${SOCKET}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the scaled screenshot',
       readingPauseMs: 600,
     },
@@ -231,8 +216,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after checking the screenshot sizes',
     },
     {
@@ -240,8 +224,7 @@ const scenario: Scenario = {
       text: `printf 'quit\\n' | nc -N -U ${SOCKET}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after quitting the session',
       readingPauseMs: 600,
     },

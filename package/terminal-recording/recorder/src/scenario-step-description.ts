@@ -41,7 +41,7 @@ export function describeScenarioStep({
         ? ` ${step.key}`
         : step.kind === 'writeFile'
           ? ` "${step.path}"`
-          : step.code === undefined
+          : (step.kind === 'waitForPrompt') || (step.code === undefined)
             ? ''
             : ` code ${String(step.code,)}`;
   return `step ${String(index + 1,)} (${step.kind}${detail}${label})`;

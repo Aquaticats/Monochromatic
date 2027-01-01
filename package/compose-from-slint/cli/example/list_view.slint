@@ -1,0 +1,95 @@
+// Shows a song list as a Slint ListView with invented songs, a heading row, a playing row and a tap that plays.
+import { ListView } from "std-widgets.slint";
+
+export struct SongRow {
+    kind: int,
+    title: string,
+    supporting: string,
+    current: bool,
+    index: int,
+}
+
+export component ListViewExample inherits Window {
+    in-out property <[SongRow]> songs: [
+        { kind: 1, title: "Harbour Songs", supporting: "2 tracks", current: false, index: -1 },
+        { kind: 0, title: "Paper Harbour", supporting: "2:10", current: true, index: 4 },
+        { kind: 0, title: "Moss and Lantern", supporting: "3:45", current: false, index: 5 },
+        { kind: 0, title: "Cedar Light", supporting: "4:05", current: false, index: 6 },
+        { kind: 0, title: "Night Ferry", supporting: "2:58", current: false, index: 7 },
+    ];
+    out property <length> top-offset: -results.content-y;
+    out property <length> total-height: results.content-height;
+    out property <length> list-width: results.viewport-width;
+    out property <length> shown-height: results.visible-height;
+    in-out property <int> reveal-row: 2;
+    callback played(int);
+    width: 320px;
+    height: 240px;
+
+    results := ListView {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        for song[place] in root.songs : Rectangle {
+            width: results.width;
+            height: song.kind == 1 ? 56px : 72px;
+            background: song.current ? #DDE8F5 : transparent;
+            if song.current : Rectangle {
+                x: 0px;
+                y: 0px;
+                width: 4px;
+                height: parent.height;
+                background: #1B4F8A;
+            }
+            if song.kind == 1 : Text {
+                x: 16px;
+                y: 8px;
+                width: parent.width - 32px;
+                text: song.title;
+                font-size: 14px;
+                accessible-role: text;
+            }
+            if song.kind == 0 : Text {
+                x: 16px;
+                y: 8px;
+                width: parent.width - 32px;
+                text: song.title;
+                font-size: 16px;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
+            if song.kind == 0 && song.supporting != "" : Text {
+                x: 16px;
+                y: 36px;
+                width: parent.width - 32px;
+                text: song.supporting;
+                font-size: 12px;
+                accessible-role: none;
+            }
+            if song.kind == 0 : TouchArea {
+                width: parent.width;
+                height: parent.height;
+                accessible-role: list-item;
+                accessible-label: song.title;
+                clicked => { root.played(song.index); }
+            }
+        }
+    }
+
+    // Reads and writes viewport-y and reveals a row by its index.
+    TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 24px;
+        height: 24px;
+        accessible-role: button;
+        accessible-label: "Reveal second song";
+        clicked => {
+            results.viewport-y = -24px;
+            results.ensure-row-visible(root.reveal-row, ScrollBehavior.instant);
+        }
+    }
+}

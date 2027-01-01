@@ -115,11 +115,12 @@ A quota read that fails logs a warning and leaves that member without a loss tim
 so it keeps its place in the configured today's order;
 an unavailable or malformed reading is never treated as an allowance loss.
 
-Ember (`vercel-ai-gateway/meta/muse-ember-1.1`) is the last member in that record,
+Ember is last in that record,
+through OpenRouter and then through Vercel AI Gateway,
 asked after every other member refuses whatever the refusal was.
 The expiry order above never moves Ember:
 it stays last whatever order the other members take.
-Its route and window are the pool list's,
+Its routes and window are the pool list's,
 and the owner's correction of 2026-12-19 is recorded with them
 ([`package/pi-shared/model-pool`](../../../package/pi-shared/model-pool/README.md#monochromatic-devpi-shared-model-pool)).
 

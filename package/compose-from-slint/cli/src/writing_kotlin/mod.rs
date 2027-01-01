@@ -51,6 +51,15 @@ mod expressions;
 // ```
 mod values;
 
+// What: `mod bodies;` declares the sibling module that writes functions, handlers, init callbacks and changed callbacks.
+// Why: every body shape shares one statement writer and one set of local and parameter names.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import './bodies';
+// ```
+mod bodies;
+
 // What: `mod literals;` declares the sibling module of string, number and operator spelling helpers.
 // Why: expressions, values and the tree share one escaping and operator rule.
 //
@@ -173,6 +182,10 @@ pub(super) struct Writer {
     pub(super) in_composable: bool,
     // Whether the current component contains an animation, so places read bounds in layout lambdas.
     pub(super) deferred_places: bool,
+    // Address of the first selected component whose root stands for the window in the debug tree.
+    pub(super) root_component: Option<usize>,
+    // Kotlin names of the parameters of the function or handler being written, indexed as Slint indexes them.
+    pub(super) current_parameters: Vec<String>,
 }
 
 // What: `pub(super) fn element_ptr(element)` is the address of an element cell, used as a map key.
@@ -219,6 +232,10 @@ pub fn write(
         current_scope: 0,
         in_composable: false,
         deferred_places: false,
+        root_component: components.first().map(|component| {
+            return Rc::as_ptr(component) as usize;
+        }),
+        current_parameters: Vec::new(),
     };
     // Record the Kotlin object name of every selected global before rendering any expression.
     for component in components {
@@ -251,12 +268,12 @@ pub fn write(
         "import androidx.compose.runtime.Composable\n\
          import androidx.compose.runtime.SideEffect\n\
          import androidx.compose.runtime.Stable\n\
-         import androidx.compose.runtime.key\n\
          import androidx.compose.runtime.remember\n\
          import androidx.compose.ui.Modifier\n\
          import androidx.compose.ui.graphics.Brush\n\
          import androidx.compose.ui.graphics.Color\n\
-         import androidx.compose.ui.graphics.SolidColor\n",
+         import androidx.compose.ui.graphics.SolidColor\n\
+         import androidx.compose.ui.text.AnnotatedString\n",
     );
     source.push_str(&format!("import {}.support.*\n\n", options.kotlin_package));
     // Generated enums and data classes come before the components.

@@ -4,7 +4,14 @@
  private data and compared with declared masks.
  */
 
-export { createColorChangeRemover, } from './color-change-remover.ts';
+export * from './bash-command-coloring.ts';
+export * from './bash-command-parts-program.ts';
+export * from './color-change-remover.ts';
+export * from './bash-read-lines.ts';
+export * from './finished-cast-text.ts';
+export * from './remake-recordings.ts';
+export * from './scenario-in-shell.ts';
+export * from './shown-cast-text.ts';
 export {
   containerFieldOf,
   containerRequirementArguments,
@@ -117,15 +124,7 @@ export {
 export {
   packageNameOf,
 } from './package-manifest-dependencies.ts';
-export {
-  isRecordedShellName,
-  RECORDED_SHELL_NAMES,
-  RECORDED_SHELLS,
-  recordedShellOf,
-  type RecordedShell,
-  type RecordedShellName,
-  type RecordedShellStartupFile,
-} from './recorded-shell.ts';
+export * from './recorded-shell.ts';
 export {
   CAPTURED_ENVIRONMENT_VARIABLES,
   ASCIINEMA_PROGRAM,
@@ -143,7 +142,6 @@ export {
   INVENTED_CONTAINER_GID,
   INVENTED_CONTAINER_UID,
   INVENTED_IDENTITY,
-  INVENTED_PROMPT,
   INVENTED_RUNTIME_DIRECTORY,
   isSafeCommandName,
   resolveImageReference,
@@ -223,6 +221,7 @@ export {
 } from './cli-arguments.ts';
 export {
   defaultReplayConcurrency,
+  REPLAYS_PER_PROCESSOR,
   parseReplayConcurrencyText,
   validateReplayConcurrency,
 } from './replay-concurrency.ts';
@@ -301,6 +300,4 @@ export {
   SCENARIO_KEYS,
   type ScenarioKey,
 } from './scenario-keys.ts';
-export {
-  describeScenarioStep,
-} from './scenario-step-description.ts';
+export * from './scenario-step-description.ts';

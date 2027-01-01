@@ -7,6 +7,7 @@ import type { Scenario, } from '../../src/index.ts';
 const scenario: Scenario = {
   name: 'container-rights',
   title: 'Named container rights and packages',
+  shell: 'bash',
   columns: 100,
   rows: 20,
   characterIntervalMs: 5,
@@ -32,8 +33,7 @@ const scenario: Scenario = {
   },
   steps: [
     {
-      kind: 'waitFor',
-      text: 'recorder@recording:~$ ',
+      kind: 'waitForPrompt',
       label: 'invented shell prompt',
     },
     {

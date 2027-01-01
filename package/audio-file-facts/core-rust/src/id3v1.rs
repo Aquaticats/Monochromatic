@@ -5,14 +5,64 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! ID3v1 numeric genres,
-//! also used by iTunes gnre and ID3v2 TCON.
-//! Adapted from the original Symphonia genre table to borrow static text.
+//! What:
+//!     The ID3v1 numeric genre table,
+//!     also used by iTunes `gnre` atom values and ID3v2 `TCON` frames.
+//!     Each byte value maps to a genre name,
+//!     and a value outside the table has no name.
+//! Why:
+//!     Three formats store the same numeric genre index,
+//!     so one table keeps the words identical everywhere.
+//!     The table is borrowed static text adapted from the original Symphonia genre table,
+//!     which means no allocation happens when a genre is named.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function genre(index: number): string | undefined { return GENRES[index]; }
+//! ```
 
+/// What:
+///     `genre` looks up one numeric genre index and returns its borrowed name.
+///     `index: u8` is the one-byte genre value from an ID3v1 footer,
+///     an iTunes `gnre` atom or an ID3v2 `TCON` frame.
+///     The returned `Option<&'static str>` is either a name borrowed from the table,
+///     or `None` when the index is outside the table.
+///     `Option<T>` is Rust's way to write `T | undefined`,
+///     with `Some` holding a value and `None` holding nothing.
+///     `&'static str` is borrowed text baked into the program for its whole run;
+///     its sibling `String` is an owned heap buffer that would allocate on every lookup.
+/// Why:
+///     Every container calls this same lookup so an index shows the same genre everywhere.
+///     An unknown index must stay silent rather than inventing a name.
+///     Returning borrowed text avoids one allocation per genre tag read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function genre(index: number): string | undefined {
+///   return GENRES[index];
+/// }
+/// ```
 pub(crate) fn genre(index: u8) -> Option<&'static str> {
+    // Widen the one-byte index to usize for the slice lookup; `get` returns None past the end.
+    // `.copied()` turns the borrowed Option<&&str> into Option<&str> by copying the pointer and length.
     return GENRES.get(usize::from(index)).copied();
 }
 
+/// What:
+///     `GENRES: &[&str]` is the ordered table of genre names,
+///     where the index into the slice is the numeric genre value.
+///     `&[&str]` is a borrowed slice of borrowed text slices;
+///     its sibling `Vec<String>` would own every name separately on the heap.
+/// Why:
+///     The names never change at run time,
+///     so a static borrowed slice compiled into the program is enough and costs no startup work.
+///     The table holds the original ID3v1 genres followed by the Winamp 1.91+ and Winamp 5.0+ extensions,
+///     matching the previous player's genre words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GENRES: readonly string[] = ['Blues', 'Classic rock', /* ... */];
+/// ```
 const GENRES: &[&str] = &[
     // Standard Genres as per ID3v1 specification
     "Blues",

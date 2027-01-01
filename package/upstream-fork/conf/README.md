@@ -158,6 +158,27 @@ Invalid input throws typed errors
 Each class extends the same base upstream throws and carries upstream's message text verbatim,
 so migrating callers see identical diagnostics.
 
+#### Unauthenticated decryption requires UTF-8 text
+
+Upstream `conf` 15.1.0 tries the current initialization-vector salt and accepts any decrypt that does not throw,
+then tries the legacy text-form salt only after a throw.
+Neither `aes-256-cbc` nor `aes-256-ctr` proves the key was right:
+a wrong key makes `aes-256-cbc` throw only when its padding is invalid,
+and `aes-256-ctr` never throws.
+This fork accepts a decryption only when its bytes are valid UTF-8,
+and otherwise tries the legacy salt,
+keeping the current result when neither yields valid UTF-8.
+Files written in the current way and `aes-256-gcm` files behave as before,
+while a legacy-salt file is read right unless the wrong key happens to yield valid UTF-8.
+That gets rarer with every byte of text:
+for `aes-256-ctr` it is about one in four for a text of two bytes and one in 11 thousand for sixteen,
+and `aes-256-cbc` is 256 times safer,
+because its padding has to look right too.
+
+The vendored upstream snapshot under `conf.fuzz/upstream-conf/` keeps upstream's attempt order;
+the differential oracle runs generated store operations without an encryption key,
+so no generated case reads an old encrypted file.
+
 #### In-repo dependencies
 
 The atomic write,

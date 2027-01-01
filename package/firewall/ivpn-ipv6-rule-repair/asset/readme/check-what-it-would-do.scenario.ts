@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Startup of the invented home's `.bashrc`, which writes the invented chains
  and the `wg0` interface in the container's own network namespace before the
  first prompt.
@@ -53,8 +48,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
       timeoutMs: 60_000,
     },
@@ -68,8 +62,7 @@ const scenario: Scenario = {
       label: 'nat rule naming the missing interface',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the nat chain',
       readingPauseMs: 600,
     },
@@ -83,8 +76,7 @@ const scenario: Scenario = {
       label: 'would repair line',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the check',
       readingPauseMs: 1_500,
     },
@@ -98,8 +90,7 @@ const scenario: Scenario = {
       label: 'unchanged nat rule',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the unchanged nat chain',
       readingPauseMs: 1_500,
     },

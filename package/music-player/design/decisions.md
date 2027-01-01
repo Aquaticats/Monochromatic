@@ -7777,8 +7777,18 @@ from cases measured in both:
   The `Row` and `Column` of Compose share out free space in another way
   and close the gap of a hidden cell,
   so a screen would come out different from the desktop's.
-- Every row of a generated list carries the key of its item.
-  Without it each row in view lays out its text again when a song leaves at the top.
+- The rows of a generated list and of a generated `for` carry no key,
+  as Slint's `for` knows none:
+  a row's state belongs to its place in the model.
+  Since 2026-12-31T21:45:17-05:00 (`d772aeb1f7f`);
+  before,
+  each row carried the key of its item,
+  and Compose ends the app when two rows of a list have the same one,
+  which two songs of the same name and length do.
+  What it costs:
+  the rows in view,
+  about ten,
+  lay out their text again when a song enters or leaves above them.
 
 ### D215. Both apps have the page Text size, and its sizes are in sp (2026-12-31T13:58:20-05:00)
 
@@ -7913,6 +7923,35 @@ Rejected:
 letter spacing,
 a changed font file,
 waiting for Slint.
+
+#### Our own accesskit_winit too (2026-12-31T16:51:00-05:00)
+
+Slint's main branch draws its windows with winit 0.31 since 2026-12-10,
+which is a beta,
+and AccessKit has no version for it.
+So Slint switched AccessKit off there (`enable_accesskit: { false }` in `internal/backends/winit/build.rs`),
+and a player built on it would be silent to a screen reader.
+Told that this was found,
+the owner decided:
+"We're forking accesskit_winit too."
+
+- The fork is `Aquaticat/accesskit`.
+  Its crate `accesskit_winit` learns winit 0.31,
+  and our copy of Slint switches AccessKit on again with it.
+- The port goes forward
+  ("Fix forward.
+  If you don't note that agents might just re-introduce EventLoopProxy<T> or the like."):
+  winit 0.31 has no generic user event,
+  so neither fork nor the player brings `EventLoopProxy<T>` back,
+  imitates it,
+  or keeps code for winit 0.30 alive beside the new one.
+  A request goes into a queue of our own and the loop is woken.
+- When AccessKit brings a version for winit 0.31 and Slint uses it,
+  our copy of it goes.
+
+Rejected with it:
+the setting `font-variations` on the released Slint 1.19.1,
+and a player that is silent to a screen reader until Slint repairs it.
 
 ### D219. What the review of 2026-12-31 settled in small things (2026-12-31T14:47:50-05:00)
 

@@ -154,26 +154,6 @@ enum class ImageFit {
     Preserve,
 }
 
-// What: `enum class CrossAxisAlignment` is Slint's `CrossAxisAlignment`.
-// Why: a box layout's `cross-axis-alignment` property holds it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// enum CrossAxisAlignment { Auto, Stretch, Start, End, Center }
-// ```
-enum class CrossAxisAlignment {
-    // Defer to the container or fall back to stretch.
-    Auto,
-    // Fill the inner cross axis.
-    Stretch,
-    // Place at the cross-axis start.
-    Start,
-    // Place at the cross-axis end.
-    End,
-    // Center on the cross axis.
-    Center,
-}
-
 // What: `enum class MouseCursor` is Slint's built-in mouse cursor names.
 // Why: a touch area's `mouse-cursor` property holds it.
 //

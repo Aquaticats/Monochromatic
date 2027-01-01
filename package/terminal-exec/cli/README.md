@@ -21,14 +21,52 @@ passing the title,
 working directory,
 hold flag and command from the command line:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/kde-default-terminal.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/kde-default-terminal-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/kde-default-terminal-still-light.svg">
-<img src="asset/readme/kde-default-terminal-animated-light.svg" width="1024" height="662" alt="Terminal recording: terminal-exec reads kdeglobals, selects the Ember stand-in terminal named there, and prints the title, directory, hold flag and command it passed to it.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/kde-default-terminal-in-zsh-still-light.svg">
+<img src="asset/readme/kde-default-terminal-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: terminal-exec reads kdeglobals, selects the Ember stand-in terminal named there, and prints the title, directory, hold flag and command it passed to it.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/kde-default-terminal-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/kde-default-terminal-in-bash-still-light.svg">
+<img src="asset/readme/kde-default-terminal-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: terminal-exec reads kdeglobals, selects the Ember stand-in terminal named there, and prints the title, directory, hold flag and command it passed to it.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/kde-default-terminal-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/kde-default-terminal-in-fish-still-light.svg">
+<img src="asset/readme/kde-default-terminal-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: terminal-exec reads kdeglobals, selects the Ember stand-in terminal named there, and prints the title, directory, hold flag and command it passed to it.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/kde-default-terminal-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/kde-default-terminal-in-pwsh-still-light.svg">
+<img src="asset/readme/kde-default-terminal-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: terminal-exec reads kdeglobals, selects the Ember stand-in terminal named there, and prints the title, directory, hold flag and command it passed to it.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -37,26 +75,102 @@ An explicit entry in `xdg-terminals.list` takes priority over the KDE default.
 The second recording types `xdg-terminal-exec`,
 the other name the package installs for the same launcher:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/explicit-terminal-list.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/explicit-terminal-list-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explicit-terminal-list-still-light.svg">
-<img src="asset/readme/explicit-terminal-list-animated-light.svg" width="1024" height="596" alt="Terminal recording: terminal-exec shows xdg-terminals.list naming Northstar while kdeglobals names Ember, then xdg-terminal-exec runs bash -l in the Northstar stand-in terminal.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explicit-terminal-list-in-zsh-still-light.svg">
+<img src="asset/readme/explicit-terminal-list-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: terminal-exec shows xdg-terminals.list naming Northstar while kdeglobals names Ember, then xdg-terminal-exec runs bash -l in the Northstar stand-in terminal.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/explicit-terminal-list-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explicit-terminal-list-in-bash-still-light.svg">
+<img src="asset/readme/explicit-terminal-list-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: terminal-exec shows xdg-terminals.list naming Northstar while kdeglobals names Ember, then xdg-terminal-exec runs bash -l in the Northstar stand-in terminal.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/explicit-terminal-list-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explicit-terminal-list-in-fish-still-light.svg">
+<img src="asset/readme/explicit-terminal-list-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: terminal-exec shows xdg-terminals.list naming Northstar while kdeglobals names Ember, then xdg-terminal-exec runs bash -l in the Northstar stand-in terminal.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/explicit-terminal-list-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explicit-terminal-list-in-pwsh-still-light.svg">
+<img src="asset/readme/explicit-terminal-list-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: terminal-exec shows xdg-terminals.list naming Northstar while kdeglobals names Ember, then xdg-terminal-exec runs bash -l in the Northstar stand-in terminal.">
+</picture>
+</a>
+
+</details>
 
 With neither configuration file naming a terminal,
 the launcher scans installed desktop entries for `TerminalEmulator`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/fallback-terminal-scan.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/fallback-terminal-scan-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fallback-terminal-scan-still-light.svg">
-<img src="asset/readme/fallback-terminal-scan-animated-light.svg" width="1024" height="596" alt="Terminal recording: with no terminal configuration, terminal-exec scans the installed desktop entries, skips the office application, and runs echo in the Ember stand-in terminal with its default -e flag.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fallback-terminal-scan-in-zsh-still-light.svg">
+<img src="asset/readme/fallback-terminal-scan-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: with no terminal configuration, terminal-exec scans the installed desktop entries, skips the office application, and runs echo in the Ember stand-in terminal with its default -e flag.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/fallback-terminal-scan-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fallback-terminal-scan-in-bash-still-light.svg">
+<img src="asset/readme/fallback-terminal-scan-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: with no terminal configuration, terminal-exec scans the installed desktop entries, skips the office application, and runs echo in the Ember stand-in terminal with its default -e flag.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/fallback-terminal-scan-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fallback-terminal-scan-in-fish-still-light.svg">
+<img src="asset/readme/fallback-terminal-scan-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: with no terminal configuration, terminal-exec scans the installed desktop entries, skips the office application, and runs echo in the Ember stand-in terminal with its default -e flag.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/fallback-terminal-scan-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fallback-terminal-scan-in-pwsh-still-light.svg">
+<img src="asset/readme/fallback-terminal-scan-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: with no terminal configuration, terminal-exec scans the installed desktop entries, skips the office application, and runs echo in the Ember stand-in terminal with its default -e flag.">
+</picture>
+</a>
+
+</details>
 
 Known issue:
 when no terminal emulator is installed or configured,

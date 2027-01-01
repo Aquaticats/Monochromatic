@@ -1,0 +1,11 @@
+{
+  "component": "OpenPillBench",
+  "width": 240,
+  "height": 64,
+  "rtl": true,
+  "entry": "examples.open_pill.OpenPillLabeled",
+  "slint": "open_pill_bench.slint",
+  "generateSlint": "../../../cli/example/open_pill.slint",
+  "generateComponent": "OpenPill",
+  "generated": true
+}
