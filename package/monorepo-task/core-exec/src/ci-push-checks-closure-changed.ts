@@ -33,6 +33,7 @@ import {
   closureShardFoldersOf,
 } from './ci-push-checks-closure-shards.ts';
 import { warmedEnvironment, } from './ci-push-checks-closure-warmed-environment.ts';
+import { tookOverTheRentedRun, } from './ci-rented-run-taken-over.ts';
 import {
   parseOxlintShard,
   shardTokenOf,
@@ -72,6 +73,7 @@ const OUTPUT_VARIABLE = 'GITHUB_OUTPUT';
  ```
  */
 async function runClosureCheck(): Promise<void> {
+  if (await tookOverTheRentedRun('The closure rule check',)) return;
   /**
    The checkout root.
    */
