@@ -28,12 +28,12 @@
 //! - `package_repair_relink_hand_over.rs`:
 //!   The program's own part of one repair:
 //!   the relink record and wake.
-//! - `worktree_packages_follow_the_lock_a_merge_brought.rs`:
-//!   the relink a merge hands the commit service when it moves `pnpm-lock.yaml`,
-//!   and the stale-packages line when no service can take it.
 //! - `package_repair_relink_job.rs`:
 //!   Relink the copied package state of a new worktree inside the commit service,
 //!   after the add that.
+//! - `worktree_packages_follow_the_lock_a_merge_brought.rs`:
+//!   the relink a merge hands the commit service when it moves `pnpm-lock.yaml`,
+//!   and the stale-packages line when no service can take it.
 //! - `the_git_facts_a_package_repair_is_given.rs`:
 //!   the directories of a worktree's tracked manifests,
 //!   which a package repair's caller asks Git for before it calls the repair,
