@@ -325,34 +325,37 @@ private fun pointerIconFor(cursor: SlintMouseCursor): PointerIcon = when (cursor
 // In TS you'd write (pseudocode):
 // ```ts
 // function Modifier.expandedTouchTarget(minPx: number): Modifier { return this.layout((m, c) => {
-//   const minW = Math.max(c.minWidth, minPx), minH = Math.max(c.minHeight, minPx);
-//   const p = m.measure({ minWidth: minW, maxWidth: Math.max(c.maxWidth, minW), minHeight: minH, maxHeight: Math.max(c.maxHeight, minH) });
-//   return layout(p.width, p.height) { p.place(0, 0) };
+//   const boundedW = c.hasBoundedWidth, boundedH = c.hasBoundedHeight;
+//   const w = boundedW ? Math.max(c.maxWidth, minPx) : minPx;
+//   const h = boundedH ? Math.max(c.maxHeight, minPx) : minPx;
+//   const p = m.measure({ minWidth: w, maxWidth: boundedW ? w : c.maxWidth, minHeight: h, maxHeight: boundedH ? h : c.maxHeight });
+//   const outW = boundedW ? w : Math.max(w, p.width), outH = boundedH ? h : Math.max(h, p.height);
+//   return layout(outW, outH) { p.place(0, 0) };
 // }); }
 // ```
 private fun Modifier.expandedTouchTarget(minPx: Int): Modifier = this.layout { measurable, constraints ->
-    // The least width: the parent's minimum, raised to the minimum touch target.
-    val minWidth = maxOf(constraints.minWidth, minPx)
-    // The least height: the parent's minimum, raised to the minimum touch target.
-    val minHeight = maxOf(constraints.minHeight, minPx)
-    // The largest width: the parent's maximum, or the minimum target when the parent is narrower than it.
-    val maxWidth = maxOf(constraints.maxWidth, minWidth)
-    // The largest height: the parent's maximum, or the minimum target when the parent is shorter than it.
-    val maxHeight = maxOf(constraints.maxHeight, minHeight)
-    // What: `placeable` measures the content with the target's least size and the parent's room.
-    // Why: unbounded content such as a taller row keeps its measured height, while a small picture grows to the target.
+    // Whether the parent fixes this axis, in which case the target fills that authored box.
+    val widthIsBounded = constraints.hasBoundedWidth
+    // Whether the parent fixes this axis, in which case the target fills that authored box.
+    val heightIsBounded = constraints.hasBoundedHeight
+    // The width the target keeps: the parent's box or the minimum touch target.
+    val leastWidth = if (widthIsBounded) maxOf(constraints.maxWidth, minPx) else minPx
+    // The height the target keeps: the parent's box or the minimum touch target.
+    val leastHeight = if (heightIsBounded) maxOf(constraints.maxHeight, minPx) else minPx
+    // What: `placeable` measures the content at the target's least size within the parent's room.
+    // Why: a bounded axis fills its authored box, while an unbounded axis lets taller content keep its height.
     val placeable = measurable.measure(
         Constraints(
-            minWidth = minWidth,
-            maxWidth = maxWidth,
-            minHeight = minHeight,
-            maxHeight = maxHeight,
+            minWidth = leastWidth,
+            maxWidth = if (widthIsBounded) leastWidth else constraints.maxWidth,
+            minHeight = leastHeight,
+            maxHeight = if (heightIsBounded) leastHeight else constraints.maxHeight,
         ),
     )
-    // The target takes the content's measured size within the allowed bounds.
-    val width = placeable.width.coerceIn(minWidth, maxWidth)
-    // The target's height follows the content within the allowed bounds.
-    val height = placeable.height.coerceIn(minHeight, maxHeight)
+    // The target's width follows the authored box when bounded, else the content at least the minimum.
+    val width = if (widthIsBounded) leastWidth else maxOf(leastWidth, placeable.width)
+    // The target's height follows the authored box when bounded, else the content at least the minimum.
+    val height = if (heightIsBounded) leastHeight else maxOf(leastHeight, placeable.height)
     // Place the measured content at the target's origin.
     layout(width, height) {
         placeable.place(0, 0)
