@@ -19,6 +19,8 @@
 //! - `picker_in_the_session.rs`:
 //!   the hidden KWin with the fixture browsers,
 //!   the holding window and the server.
+//! - `first_link_wait.rs`:
+//!   the wall time a person waits for the first link of two builds.
 //! - `one_link.rs`:
 //!   one link,
 //!   measured.
@@ -42,6 +44,8 @@ mod figures_of_links;
 mod files_a_link_may_open;
 /// Files and programs.
 mod files_of_links;
+/// The wall time of the first link.
+mod first_link_wait;
 /// The fixture browsers of the nested session's tests.
 /// What:
 ///     `#[path = "..."]` takes the module from a file of another folder;
