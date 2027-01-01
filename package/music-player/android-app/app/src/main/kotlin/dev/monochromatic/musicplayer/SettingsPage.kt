@@ -895,7 +895,11 @@ private fun settingsListPane(
                         settingsSwitchRow(
                             icon = SETTINGS_INVERT_THEME_ICON,
                             title = "Invert theme",
-                            supportingText = if (inversion.enabled) "Opposite of system theme" else "Follow system theme",
+                            supportingText = if (inversion.enabled) {
+                                "Opposite of system theme"
+                            } else {
+                                "Follow system theme"
+                            },
                             checked = inversion.enabled,
                             switchTag = "invert-theme-switch",
                             radii = settingsRowRadii(index = 0, count = 2),

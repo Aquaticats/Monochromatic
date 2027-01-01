@@ -661,7 +661,7 @@ fun playerHost(
     /** Text size setting (D215): the four saved sizes, loaded from the store on first compose. */
     var textSizes: TextSizes by remember { mutableStateOf(SessionStore.loadTextSizes(context)) }
     /** Holds the open Text size page's state so another Settings row can apply its open draft first. */
-    val textSizePageHolder: TextSizePageHolder = remember { TextSizePageHolder() }
+    val textSizePageHolder: TextSizeAccess = remember { TextSizeAccess() }
     /** Device memory in whole megabytes read from the system, remembered for this host composition. */
     val detectedDeviceMemoryMb: Int = remember { deviceMemoryMegabytes(context) }
     /** Device memory in whole megabytes that bounds the memory limit setting. */

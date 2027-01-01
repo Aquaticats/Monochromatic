@@ -246,7 +246,7 @@ import dev.monochromatic.musicplayer.generated.TextSizePage
 import dev.monochromatic.musicplayer.generated.TextSizePageState
 
 /** Holds the open Text size page's state so the host can apply its draft before switching rows. */
-internal class TextSizePageHolder {
+internal class TextSizeAccess {
     /** The page state while the Text size page stands, or null when it is closed. */
     var page: TextSizePageState? = null
 
@@ -281,7 +281,7 @@ internal fun textSizeRoute(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     fold: CreaseState = rememberCrease(),
-    holder: TextSizePageHolder = remember { TextSizePageHolder() },
+    holder: TextSizeAccess = remember { TextSizeAccess() },
 ) {
     /** True when the page sits in the wide Settings right pane and has no Back target. */
     val isEmbedded: Boolean = onBack == null

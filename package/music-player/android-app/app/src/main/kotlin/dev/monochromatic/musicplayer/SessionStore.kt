@@ -425,7 +425,10 @@ object SessionStore {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const KEY_TEXT_SIZES = ["text_size_pane_title_px", "text_size_group_heading_px", "text_size_folder_name_px", "text_size_track_title_px"];
+    // const KEY_TEXT_SIZES = [
+    //   "text_size_pane_title_px", "text_size_group_heading_px",
+    //   "text_size_folder_name_px", "text_size_track_title_px",
+    // ];
     // ```
     /** The four preference keys of the Text size setting, in page row order. */
     private val KEY_TEXT_SIZES: List<String> = TextSizeElement.entries.map { element -> element.key }
@@ -1299,7 +1302,10 @@ object SessionStore {
             /** Raw stored value of this key, or null when absent. */
             val raw: Any? = values[element.key]
             if (!storedTextSizeIsReadable(raw)) {
-                Log.w(LOG_TAG, "stored text size is unreadable; using ${element.defaultSp} key=${element.key} value=$raw")
+                Log.w(
+                    LOG_TAG,
+                    "stored text size is unreadable; using ${element.defaultSp} key=${element.key} value=$raw",
+                )
             }
             storedTextSizeOr(element = element, raw = raw)
         }
@@ -1318,7 +1324,9 @@ object SessionStore {
     // In TS you'd write (pseudocode):
     // ```ts
     // function saveTextSizes(context: Context, sizes: TextSizes): void {
-    //   saveSetting(context, (editor) => { for (const e of TextSizeElement.values) editor.putInt(e.key, sizes.get(e)); });
+    //   saveSetting(context, (editor) => {
+    //     for (const e of TextSizeElement.values) editor.putInt(e.key, sizes.get(e));
+    //   });
     // }
     // ```
     /** Persists the four text sizes under their shared keys, each held inside the limits. */

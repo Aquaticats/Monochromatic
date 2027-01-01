@@ -60,25 +60,28 @@ enum class TextSizeElement(
     /** Size the kind draws at until the person changes it, in sp at 100 percent. */
     val defaultSp: Int,
 ) {
-    // The titles of the left and right panes.
+    /** The titles of the left and right panes. */
     PANE_TITLE(
         label = "Pane titles",
         key = "text_size_pane_title_px",
         defaultSp = 22,
     ),
-    // The letter that heads a group of folder names in the picker.
+
+    /** The letter that heads a group of folder names in the picker. */
     GROUP_HEADING(
         label = "Group heading letter",
         key = "text_size_group_heading_px",
         defaultSp = 22,
     ),
-    // The folder names in the picker.
+
+    /** The folder names in the picker. */
     FOLDER_NAME(
         label = "Folder names",
         key = "text_size_folder_name_px",
         defaultSp = 16,
     ),
-    // The track titles in the track list.
+
+    /** The track titles in the track list. */
     TRACK_TITLE(
         label = "Track titles",
         key = "text_size_track_title_px",
@@ -86,6 +89,7 @@ enum class TextSizeElement(
     ),
     ;
 
+    /** Maps a generated page's row index to its element. */
     companion object {
         // What:     `fun fromIndex(index)` maps a generated page row index to its element.
         // Why:      The page callback reports a whole number; an index outside the four names no row.
@@ -117,6 +121,7 @@ data class TextSizes(
     /** Size of the track titles. */
     val trackTitleSp: Int,
 ) {
+    /** Holds the four sizes before any change and the limits' defaults. */
     companion object {
         // What:     `val Default` is the four sizes the Android app drew before the setting existed.
         // Why:      A fresh install changes no screen until the person moves a stepper, and Reset returns here.
