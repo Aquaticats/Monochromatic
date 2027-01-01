@@ -3759,3 +3759,203 @@ no setting and no other folder was touched.
   unknown result after start,
   startup bound and interrupt cleanup all run against the shared ssh stand-in
   in `src/backend/hyper-v/windows-machine.unit.test.ts`.
+
+## Desktop macOS player tests in a fresh machine under UTM on the Mac
+
+**Written by Claude**,
+2027-01-01,
+unapproved and non-final.
+The owner accepted none of this section.
+It answers whether the `macos-arm64` job of `.github/workflows/music-player-tests-on-windows-and-mac.yml`
+runs in a fresh macOS machine that `mvm --backend utm` makes on the Mac.
+**The answer is yes**,
+with 3 GiB of memory and Apple's Command Line Tools,
+after also installing CMake on the guest.
+That is well below the 6 processors and 16 GB of the last good build.
+
+`<mac-host>` stands for the Mac's SSH alias,
+left out of this page.
+`mvm --backend utm list` before the trial printed `no VMs found`.
+The kept base was macOS 27.3.1 (build 26C91) on arm64,
+with 4 processors,
+3 GiB of memory and a 55 GiB root disk,
+of which 29 GiB was free before setup.
+Every claim below rests on a real invocation in one machine,
+except where a stand-in or source line is named.
+
+### Memory the Mac granted
+
+`mvm --backend utm --host <mac-host> create <name> --image macos --memory 6 --vcpus 4 --delete-after 3h`
+was refused in 6.2 s,
+6 GiB being more than half of the 7.7 GiB programs could have:
+
+> `mvm: host <mac-host> has 7.7 GiB of memory programs could have;`
+> `a machine asking for 6.0 GiB would take more than half of it, so it is not made`
+
+The same command with `--memory 4` was refused in 5.9 s with the same line naming `4.0 GiB`.
+The same command with `--memory 3` made the machine in 20.5 s
+and set its `--delete-after` deadline three hours ahead.
+No command waited on a dialog.
+
+Right after create,
+before any install or test,
+the 3 GiB guest already reported:
+
+- `PhysMem: 2921M used (660M wired, 550M compressor), 139M unused.`
+- `sysctl vm.swapusage`:
+  `total = 1024.00M  used = 320.38M  free = 703.62M`.
+
+So the baseline alone used about 2.9 GiB of 3 GiB and 320 MiB of swap.
+
+### What a fresh macOS machine had
+
+- `sw_vers`:
+  `ProductName: macOS`,
+  `ProductVersion: 27.3.1`,
+  `BuildVersion: 26C91`.
+- `uname -m`:
+  `arm64`;
+  `hw.ncpu`:
+  4;
+  `hw.memsize`:
+  `3221225472` (3 GiB).
+- `xcode-select --print-path` exited 2 with `xcode-select: error: Unable to get active developer directory.`
+- `xcrun --show-sdk-version` exited 1 with the same missing developer directory.
+- `cc`,
+  `git`,
+  `make` and `python3` exist as `/usr/bin` stubs but answered
+  `xcode-select: note: No developer tools were found, requesting install.`
+- `/usr/bin/hdiutil` exists;
+  its `--version` printed usage because that is not a verb.
+- `/usr/bin/curl` answered `curl 8.14.1` with LibreSSL.
+- `node` was missing:
+  `zsh:1: command not found: node`.
+- `df -h /`:
+  55 GiB size,
+  29 GiB available.
+
+### What had to be installed
+
+- Apple Command Line Tools inside the guest,
+  with no Apple account.
+  After `touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress`,
+  `softwareupdate --list` printed `Label: Command Line Tools for Xcode 27.3-27.3` with `Size: 525423KiB`.
+  `sudo softwareupdate --install "Command Line Tools for Xcode 27.3-27.3" --agree-to-license` took 2m37.3 s.
+  After it,
+  `xcode-select --print-path` printed `/Library/Developer/CommandLineTools`,
+  `xcrun --show-sdk-version` printed `27.3`,
+  `cc --version` printed `Apple clang version 21.0.0 (clang-2100.5.3.3)`,
+  and `git --version` printed `git version 2.54.0 (Apple Git-157)`.
+  Free space on `/` was then 25 GiB.
+- Node 26.15.1,
+  because the fresh machine had none.
+  The pinned archive from `chromapm.lock.json` was downloaded and its SHA-256 matched the lock in 25.5 s (56 MB).
+  The job's own `pants-setup` `node` step then installed the same pinned Node
+  into its runner temporary folder in 25.4 s.
+- rustup 1.29.4,
+  because the fresh machine had none:
+  the official `aarch64-apple-darwin` `rustup-init` was downloaded in 18.1 s (11 MB).
+  The job's `install-toolchain` step then installed
+  `nightly-2026-12-31` (`rustc 1.103.0-nightly (528ecff3e 2026-12-30)`) for `aarch64-apple-darwin` in 17.8 s.
+- Pants 2.34.0 through the job's `pants-setup` `pants` step in 22.1 s.
+- cargo-nextest 0.9.155 through the job's `install-macos-nextest` step in 7.0 s.
+- CMake 4.5.2,
+  because the fresh machine had none.
+  The official universal macOS tarball (89 MB) was unpacked in 6.9 s.
+  It was missing only when the packages step built `opusic-sys` (below).
+- The whole of Xcode was not installed and was not needed:
+  with the Command Line Tools alone,
+  the compiler,
+  SDK and every job step worked.
+
+### Repository and job steps
+
+A shallow clone of `main` from GitHub at `7a67e324290f` took 1m29.2 s.
+The job's steps then ran in this order:
+
+- `pants-setup` `versions`:
+  23.7 s,
+  printing `node 26.15.1, pnpm 12.31.0`.
+- `pants-setup` `node`:
+  25.4 s,
+  checking the lock's SHA-256.
+- `pants-setup` `pants`:
+  22.1 s,
+  checking the lock's SHA-256.
+- `music-player-desktop-action.ts install-toolchain`:
+  17.8 s.
+- `music-player-desktop-action.ts install-macos-nextest`:
+  7.0 s.
+- Desktop app tests in `package/music-player/desktop-app`:
+  `cargo nextest run --locked --target "$TARGET" --no-fail-fast`,
+  with `TARGET=aarch64-apple-darwin`,
+  `SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types`,
+  `MACOSX_DEPLOYMENT_TARGET=11.0`,
+  `SLINT_EMIT_DEBUG_INFO=1`,
+  `CARGO_INCREMENTAL=0`,
+  `CARGO_PROFILE_DEV_DEBUG=0`,
+  `CARGO_TERM_COLOR=always`:
+  9m25.3 s wall.
+  Cargo reported `Finished test profile [unoptimized] target(s) in 4m 31s`.
+  Nextest reported `Summary [274.429s] 2604 tests run: 2604 passed (1 slow), 17 skipped`,
+  so no app test failed.
+- Package tests,
+  `music-player-desktop-action.ts test-app-packages`:
+  the first run took 3m21.8 s and 23 of 24 packages passed.
+  `monochromatic-audio-decode (package/audio-decode/core-rust)` failed with
+  `error: failed to run custom build command for opusic-sys v0.7.9`
+  and the build script's first cause `failed to execute command: No such file or directory (os error 2)`
+  with `is cmake not installed?`.
+  That is the machine (the fresh guest had no CMake),
+  not the program.
+  After CMake 4.5.2 was installed,
+  the second run took 3m36.3 s,
+  all 24 packages passed,
+  and nextest summed to 1139 passed and 13 skipped,
+  printing `every package the desktop app is built from passed its tests on aarch64-apple-darwin`.
+  The second run reused the target directory built by the first.
+- Clippy,
+  `rustup component add clippy` then `cargo clippy --locked --target "$TARGET" --all-targets -- -D warnings`:
+  1m4.2 s,
+  exit 0 with no warning.
+- `test ! -e "$HOME/Library/Application Support/dev.monochromatic.musicplayer"`:
+  exit 0 after the tests and Clippy.
+
+### Memory, swap and disk
+
+The sampler recorded five-second samples through the run.
+
+- Peak memory used was `PhysMem: 3027M used` at 01:22:39 UTC,
+  out of 3072M,
+  during the package tests.
+  The desktop app test step reached 3010M used at 01:15:04 UTC.
+- Peak swap used was `used = 2925M` with `total = 3072.00M` at 01:15:25 UTC,
+  during the desktop app compile.
+  macOS grew swap from 1024M to 3072M during the run.
+- Free space on `/` was 14 GiB after all builds and Clippy.
+- The guest was started without a window;
+  no test failed for lack of a window session.
+
+### End and what was not run
+
+`mvm --backend utm --host <mac-host> destroy <name>` answered after 17.5 s,
+before its three-hour deadline,
+and `mvm --backend utm --host <mac-host> list` then printed `no VMs found`.
+The measured steps above sum to 24m51s,
+and the visit from the first refused create at 00:59:44 UTC to the destroy after 01:29:37 UTC took about 31 minutes.
+
+Not run or not checked:
+
+- The `actions/cache` restore,
+  prune and save steps,
+  because there is no GitHub Actions runner here and a fresh machine has no cache.
+- The Windows job of the workflow.
+- The package tests from a cold target directory with CMake already installed:
+  the first cold run stopped at the second package for missing CMake,
+  and the passing run reused its artifacts.
+- A machine with more than 3 GiB:
+  4 GiB and 6 GiB were refused by the Mac.
+- Waiting for the three-hour `--delete-after` deadline,
+  because the machine was destroyed manually first.
+- Any workflow change,
+  music player code change or GitHub setting.

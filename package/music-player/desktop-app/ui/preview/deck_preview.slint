@@ -2,6 +2,7 @@
 // from the Fold captures, so a screenshot can be compared with the matching reference.
 import "../fonts/InterVariable.ttf";
 import { Theme } from "../theme.slint";
+import { Sp } from "../sp.slint";
 import { TransportDeck } from "../deck.slint";
 
 // Window that shows only the deck, sized to the deck's content height. The scheme is forced
@@ -9,8 +10,6 @@ import { TransportDeck } from "../deck.slint";
 export component DeckPreview inherits Window {
     // Forced scheme: 1 light, 2 dark.
     in property <int> scheme: 2;
-    // Font multiplier passed to the deck; 2.0 reproduces the 200 percent text capture.
-    in property <float> text-scale: 1.0;
     // Typeface for the preview: the window's own bundled Inter Variable, as the desktop app draws.
     in property <string> font-family: "Inter Variable";
     // Folder name shown in the shuffle segment of the preview.
@@ -35,7 +34,6 @@ export component DeckPreview inherits Window {
         playing: true;
         mode: 1;
         shuffle-folder-label: root.folder;
-        text-scale: root.text-scale;
         font-family: root.font-family;
     }
 }
@@ -43,27 +41,27 @@ export component DeckPreview inherits Window {
 // Cover pane at 100 percent text, dark scheme.
 export component CoverDark100 inherits DeckPreview {
     scheme: 2;
-    text-scale: 1.0;
     deck-width: 443px;
 }
 
 // Cover pane at 100 percent text, light scheme.
 export component CoverLight100 inherits DeckPreview {
     scheme: 1;
-    text-scale: 1.0;
     deck-width: 443px;
 }
 
-// Cover pane at 200 percent text, dark scheme: the mode control takes four rows.
+// Cover pane at 200 percent text, dark scheme: the mode control takes four rows. The table is the
+// 2.0 row of ui/sp.slint (src/text_scale.rs), which the running app writes from the system setting.
 export component CoverDark200 inherits DeckPreview {
     scheme: 2;
-    text-scale: 2.0;
     deck-width: 443px;
+    init => {
+        Sp.to = [16.0, 20.0, 24.0, 26.0, 30.0, 34.0, 36.0, 38.0, 100.0];
+    }
 }
 
 // Inner pane at 100 percent text, dark scheme: the mode control takes two rows.
 export component InnerDark100 inherits DeckPreview {
     scheme: 2;
-    text-scale: 1.0;
     deck-width: 414px;
 }

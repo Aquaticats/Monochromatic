@@ -350,27 +350,3 @@ fn no_turn_of_the_controller_walks_more_in_a_larger_library() {
         "a turn grew with the library; large first, small second"
     );
 }
-
-/// Measure a tree made by hand:
-/// `TURN_TREE` names the library,
-/// `TURN_TRACKS` its count of files,
-/// `TURN_STATE` a folder for the app's own files.
-/// Run with `--run-ignored only --no-capture` in a release build.
-#[test]
-#[ignore = "measures a tree of files made by hand"]
-fn measure_the_turns_of_a_tree() {
-    let root: PathBuf = PathBuf::from(std::env::var_os("TURN_TREE").expect("TURN_TREE"));
-    let state: PathBuf = PathBuf::from(std::env::var_os("TURN_STATE").expect("TURN_STATE"));
-    let tracks: usize = std::env::var("TURN_TRACKS")
-        .expect("TURN_TRACKS")
-        .parse()
-        .expect("a count");
-    for (what, cost) in six_situations(&root, &state, tracks, 1000) {
-        println!(
-            "TURN {what}: longest {} ms, walked {} ({})",
-            cost.longest.as_millis(),
-            cost.walked,
-            cost.by
-        );
-    }
-}

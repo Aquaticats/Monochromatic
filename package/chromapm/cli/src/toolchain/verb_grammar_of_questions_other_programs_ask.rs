@@ -15,6 +15,9 @@ use clap::{
     Command,
 };
 
+/// Imports the `--global` flag from the sibling grammar module.
+use super::verb_grammar::global_flag;
+
 /// What:
 /// The `leaves-out` verb:
 /// the NUL-terminated relative paths of package and build state a copy may leave out.
@@ -147,4 +150,57 @@ pub(super) fn forget_command() -> Command {
                 .value_name("FOLDER")
                 .help("The folder to forget in the record"),
         );
+}
+
+/// What:
+/// The `fetch` verb:
+/// `status [--folder <folder>]` reads a fetch record,
+/// and the hidden `worker --record <file>` runs the background worker.
+/// Why:
+/// The synchronous face of `install --background` prints the path to this verb's status,
+/// and only the worker process opens a connection for a missing tool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function fetchCommand(): Command
+/// ```
+pub(super) fn fetch_command() -> Command {
+    return Command::new("fetch")
+        .about("Inspect or run background downloads")
+        .subcommand_required(true)
+        .subcommand(
+            Command::new("status")
+                .about("Report each tool a background install is fetching (read-only, offline)")
+                .arg(Arg::new("folder").long("folder").value_name("FOLDER").help(
+                    "The checkout folder whose fetch record is read (default: the current scope)",
+                ))
+                .arg(global_flag()),
+        )
+        .subcommand(
+            Command::new("worker")
+                .hide(true)
+                .about("Run the background fetch worker for one record")
+                .arg(
+                    Arg::new("record")
+                        .long("record")
+                        .required(true)
+                        .value_name("FILE")
+                        .help("The fetch record file"),
+                ),
+        );
+}
+
+/// The `bin` verb:
+/// the exposure directory,
+/// or the JSON document for the IDE launcher.
+pub(super) fn bin_command() -> Command {
+    return Command::new("bin")
+        .about("Print the directory the toolchain's executables are linked into (read-only, offline)")
+        .arg(
+            Arg::new("json")
+                .long("json")
+                .action(ArgAction::SetTrue)
+                .help("Print the program directories and exposed binaries as JSON instead (for the IDE launcher)"),
+        )
+        .arg(global_flag());
 }

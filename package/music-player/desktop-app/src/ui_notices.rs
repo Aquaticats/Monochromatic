@@ -68,6 +68,19 @@ pub(crate) fn folder_away_message(name: &str) -> String {
 }
 
 /// What:
+/// `folder_not_watched_message` says that the player cannot notice changes in the folder by itself.
+/// Why:
+/// the person is told what happened and what it means in plain words,
+/// without a technical term:
+/// a song added now appears when they switch back to the window.
+pub(crate) fn folder_not_watched_message(name: &str) -> String {
+    let shown: String = shortened_in_the_middle(name, SHOWN_NAME_MOST_CLUSTERS);
+    return format!(
+        "The player can't see changes to the folder “{shown}” on its own, so a song you add now appears when you switch back to the window."
+    );
+}
+
+/// What:
 /// `folder_not_answering_message` says that the open folder has not been answered by its drive.
 /// Why:
 /// the words are the folder's own message at a start (D150),

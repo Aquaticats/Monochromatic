@@ -6,7 +6,7 @@
 //! `decide_scroll_request` says which request,
 //! if any,
 //! one projection gets,
-//! and `scroll_offset_for` turns a request into the y offset the list scrolls to.
+//! and `scroll_offset_for_heights` turns a request into the y offset the list scrolls to.
 //! Why:
 //! the list scrolls only when asked.
 //! A change of the playing track alone never scrolls,
@@ -23,18 +23,158 @@ use crate::ui_screen_view::{
     ScreenView,
 };
 
-/// Height of a track row without a second line,
+/// Least height of a track row without a second line at 100 percent,
 /// in logical pixels.
-/// Mirrors `row-min-height` in `ui/tracks.slint`.
+/// Mirrors the 48 px touch target in `row-min-height` of `ui/tracks.slint`.
 const ROW_MIN_HEIGHT_PX: f32 = 48.0;
-/// Height of a track row with a second line,
+/// Least height of a track row with a second line at 100 percent,
 /// in logical pixels.
 /// Mirrors `row-two-line-height` in `ui/tracks.slint`.
 const ROW_TWO_LINE_HEIGHT_PX: f32 = 72.0;
-/// Height of a subfolder header,
+/// Height of a subfolder header at 100 percent,
 /// in logical pixels.
 /// Mirrors `header-height` in `ui/tracks.slint`.
-const HEADER_HEIGHT_PX: f32 = 54.0;
+const HEADER_HEIGHT_PX: f32 = 58.0;
+
+/// What:
+/// `TrackTextMetrics` holds the three text sizes and the three line heights the track list draws with,
+/// at the current system text scale and text size setting.
+/// Why:
+/// a row's height follows the lines its texts wrap onto,
+/// so every row measurement needs the sizes and line heights the drawn texts use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TrackTextMetrics = { titleSize: number; smallSize: number; labelSize: number;
+///   titleLine: number; smallLine: number; labelLine: number };
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TrackTextMetrics {
+    /// Font size of a track title in logical pixels.
+    pub title_size: f32,
+    /// Font size of the caption line and of a subfolder's count line.
+    pub small_size: f32,
+    /// Font size of a subfolder heading's name.
+    pub label_size: f32,
+    /// Height of one title line.
+    pub title_line: f32,
+    /// Height of one caption line.
+    pub small_line: f32,
+    /// Height of one subfolder heading name line.
+    pub label_line: f32,
+}
+
+/// What:
+/// `RowLines` holds how many lines a row's title and second line take,
+/// capped at the two lines the row shows.
+/// Why:
+/// the row height is the sum of those line heights plus the row's padding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RowLines = { title: number; supporting: number };
+/// ```
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RowLines {
+    /// Lines the title (or subfolder heading) takes,
+    /// 1 or 2;
+    /// 0 for an empty text.
+    pub title: u8,
+    /// Lines the supporting line (or count line) takes,
+    /// 0 when empty,
+    /// otherwise 1 or 2.
+    pub supporting: u8,
+    /// Whether the title needs more than two lines and so ends in an ellipsis on the second.
+    pub title_cut: bool,
+    /// Whether the supporting line needs more than two lines and so ends in an ellipsis on the second.
+    pub supporting_cut: bool,
+}
+
+/// What:
+/// `track_title_size_px` reads the track title size setting from the screen state.
+/// Why:
+/// the title line height follows the chosen track title size.
+fn track_title_size_px(state: &ScreenState) -> f32 {
+    return f32::from(
+        state
+            .text_sizes
+            .get(music_player::text_size::TextElement::TrackTitle),
+    );
+}
+
+/// What:
+/// `track_text_metrics` gives the track list's text sizes and line heights at the current scale and setting.
+/// Why:
+/// the Rust row measurement and `ui/tracks.slint` must start from one size table and one title size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function trackTextMetrics(): TrackTextMetrics { ... }
+/// ```
+pub fn track_text_metrics() -> TrackTextMetrics {
+    let factor: f32 = crate::ui_text_scale::factor();
+    let table: [f32; 9] = music_player::text_scale::table_for_factor(factor);
+    let title_px: f32 = crate::ui_screen::read_state(track_title_size_px);
+    // The title size after the system table, as `Sp.of(TextSize.track-title / 1px)` is in the markup.
+    let title_size: f32 = music_player::text_scale::scaled_px(title_px, &table);
+    // The caption and subfolder name sizes, the fixed 12 and 14 pixel base sizes of `Theme`.
+    let small_size: f32 = music_player::text_scale::scaled_px(12.0, &table);
+    let label_size: f32 = music_player::text_scale::scaled_px(14.0, &table);
+    return TrackTextMetrics {
+        title_size,
+        small_size,
+        label_size,
+        title_line: (title_size * 1.3).max(24.0),
+        small_line: small_size * 4.0 / 3.0,
+        label_line: label_size * 10.0 / 7.0,
+    };
+}
+
+/// Re-exports the text line height calculation that the row geometry shares with Slint's rounding.
+pub use crate::ui_screen_text_height::text_height_px;
+
+/// What:
+/// `row_height_with_lines` gives the height of one list row from what its kind and its lines need.
+/// Why:
+/// a one-line name keeps the row height it always had,
+/// a wrapped name grows the row by the line it added,
+/// and the least heights stay the touch targets and spacing rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rowHeightWithLines = (row: ListRow, lines: RowLines, m: TrackTextMetrics): number => { ... };
+/// ```
+pub fn row_height_with_lines(
+    row: &ListRow,
+    lines: RowLines,
+    metrics: &TrackTextMetrics,
+) -> f32 {
+    if row.kind == 1 {
+        let name_height: f32 = text_height_px(lines.title.max(1), metrics.label_line);
+        let count_height: f32 = if row.supporting.is_empty() {
+            0.0
+        } else {
+            text_height_px(lines.supporting.max(1), metrics.small_line)
+        };
+        return HEADER_HEIGHT_PX.max(16.0 + name_height + 2.0 + count_height + 4.0);
+    }
+    let title_height: f32 = text_height_px(lines.title.max(1), metrics.title_line);
+    if row.supporting.is_empty() {
+        // What:
+        // `top_padding` is the 12 px a row takes before its title once the title starts a second line.
+        // Why:
+        // a single line stays centered in the 48 px target, while two title lines need the 12 px offset above them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const topPadding = lines.title > 1 ? 12 : 0;
+        // ```
+        let top_padding: f32 = if lines.title > 1 { 12.0 } else { 0.0 };
+        return ROW_MIN_HEIGHT_PX.max(top_padding + title_height);
+    }
+    let supporting_height: f32 = text_height_px(lines.supporting.max(1), metrics.small_line);
+    return ROW_TWO_LINE_HEIGHT_PX.max(12.0 + title_height + 2.0 + supporting_height);
+}
 
 /// What:
 /// `ScrollRequest` names why the track list scrolls on one projection.
@@ -77,69 +217,6 @@ pub struct ScrollInput<'a> {
     pub playing_row_shown: bool,
     /// Whether the startup reveal has happened or the user has already acted.
     pub startup_done: bool,
-}
-
-/// What:
-/// `row_height_px` gives the height of one list row,
-/// from the same rules as the track list in `ui/tracks.slint`.
-/// Why:
-/// the scroll offset of a row is the sum of the heights above it,
-/// and the list does not report its layout back.
-pub fn row_height_px(row: &ListRow) -> f32 {
-    if row.kind == 1 {
-        return HEADER_HEIGHT_PX;
-    }
-    return if row.supporting.is_empty() {
-        ROW_MIN_HEIGHT_PX
-    } else {
-        ROW_TWO_LINE_HEIGHT_PX
-    };
-}
-
-/// What:
-/// `row_offset_px` gives the distance from the top of the list to the top of the row at `index`.
-/// Why:
-/// the list scrolls by offset,
-/// and only the rows above `index` decide where that row starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const rowOffsetPx = (rows: ListRow[], index: number): number =>
-///   rows.slice(0, index).reduce((sum, row) => sum + rowHeightPx(row), 0);
-/// ```
-pub fn row_offset_px(
-    rows: &[ListRow],
-    index: usize,
-) -> f32 {
-    return rows.iter().take(index).map(row_height_px).sum();
-}
-
-/// What:
-/// `row_tops_px` gives the distance from the top of the list to the top of every row,
-/// and one more entry for the end of the last row,
-/// which is the height of the whole content.
-/// Why:
-/// the pane builds only the rows on screen,
-/// so it asks for the row at a scroll offset and for where a row starts;
-/// one pass over the rows answers both with a binary search however long the list is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const rowTopsPx = (rows: ListRow[]): number[] => {
-///   const tops = [0];
-///   for (const row of rows) tops.push(tops[tops.length - 1] + rowHeightPx(row));
-///   return tops;
-/// };
-/// ```
-pub fn row_tops_px(rows: &[ListRow]) -> Vec<f32> {
-    let mut tops = Vec::with_capacity(rows.len() + 1);
-    let mut top = 0.0_f32;
-    tops.push(top);
-    for row in rows {
-        top += row_height_px(row);
-        tops.push(top);
-    }
-    return tops;
 }
 
 /// What:
@@ -225,26 +302,46 @@ fn folder_position(rows: &[ListRow]) -> usize {
 }
 
 /// What:
-/// `scroll_offset_for` gives the y offset the list scrolls to for one request.
+/// `row_offset_px_from_heights` gives the distance from the top of the list to the top of the row at `index`,
+/// summing the measured heights of the rows above it.
 /// Why:
-/// Top is the start of the list,
-/// and the other requests bring their row to the top;
-/// a request whose row is missing scrolls to the start of the list.
+/// a wrapped name changes the heights of the rows below it,
+/// so the offsets must follow the measured row heights the pane draws.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const scrollOffsetFor = (request: ScrollRequest, rows: ListRow[]): number => { ... };
+/// const rowOffsetPxFromHeights = (heights: number[], index: number): number =>
+///   heights.slice(0, index).reduce((sum, h) => sum + h, 0);
 /// ```
-pub fn scroll_offset_for(
+pub fn row_offset_px_from_heights(
+    heights: &[f32],
+    index: usize,
+) -> f32 {
+    return heights.iter().take(index).sum();
+}
+
+/// What:
+/// `scroll_offset_for_heights` gives the y offset the list scrolls to for one request,
+/// using the measured height of every row.
+/// Why:
+/// a request brings a row to the top,
+/// and the distance to that row is the sum of the measured heights above it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scrollOffsetForHeights = (request: ScrollRequest, rows: ListRow[], heights: number[]): number => { ... };
+/// ```
+pub fn scroll_offset_for_heights(
     request: ScrollRequest,
     rows: &[ListRow],
+    heights: &[f32],
 ) -> f32 {
     let target = match request {
         ScrollRequest::Top => 0,
         ScrollRequest::PlayingRow => playing_position(rows).unwrap_or(0),
         ScrollRequest::PlayingFolder => folder_position(rows),
     };
-    return row_offset_px(rows, target);
+    return row_offset_px_from_heights(heights, target);
 }
 
 /// What:

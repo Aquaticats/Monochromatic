@@ -1,0 +1,555 @@
+// Moving a playing song to the trash leaves the player as it was. Undo puts the file and the song back at the second
+// where it stopped, paused, shown in the deck and marked in its row, and Play goes on from that second.
+
+// What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
+// Why:      The cases drive the real player host through its screen, as a listener does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer.wiring
+
+// What:     `import android.app.Application` gives the Robolectric application to the store and resolver.
+// Why:      The folder grant and the temporary provider files live on that application.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Application } from "android/app";
+// ```
+import android.app.Application
+
+// What:     `import android.content.Intent` carries the read and write URI permission flags.
+// Why:      The picked folder's test grant needs both flags for the copy-back trash route.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Intent } from "android/content";
+// ```
+import android.content.Intent
+
+// What:     `import android.net.Uri` addresses the test tree and its documents.
+// Why:      The library rows and the provider fixtures are keyed by URI strings.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Uri } from "android/net";
+// ```
+import android.net.Uri
+
+// What:     `import android.provider.DocumentsContract` builds tree document addresses.
+// Why:      The test tracks sit under the granted tree in the same form the folder walk produces.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { DocumentsContract } from "android/provider";
+// ```
+import android.provider.DocumentsContract
+
+// What:     `import androidx.compose.ui.semantics.SemanticsProperties` reads the screen reader's slider state.
+// Why:      The case checks what TalkBack is given for the seek bar as well as what the listener sees.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SemanticsProperties } from "compose/ui/semantics";
+// ```
+import androidx.compose.ui.semantics.SemanticsProperties
+
+// What:     `import androidx.compose.ui.test.SemanticsMatcher` builds the seek bar's expected state matcher.
+// Why:      The spoken position is checked through the accessibility state description.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SemanticsMatcher } from "compose/ui/test";
+// ```
+import androidx.compose.ui.test.SemanticsMatcher
+
+// What:     `import androidx.compose.ui.test.junit4.v2.createComposeRule` gives each case an empty activity to render in.
+// Why:      The wiring cases render the real host in the Compose test harness, which owns the activity.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createComposeRule } from "compose/ui/test/junit4";
+// ```
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.FakeDocument
+import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.LibraryRoot
+import dev.monochromatic.musicplayer.MusicFolderTestProvider
+import dev.monochromatic.musicplayer.PlayerController
+import dev.monochromatic.musicplayer.PrivateCacheCalls
+import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.SessionStore
+import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
+import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
+import dev.monochromatic.musicplayer.Track
+import dev.monochromatic.musicplayer.TrashUndoStore
+import dev.monochromatic.musicplayer.TruePeakGain
+import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
+import dev.monochromatic.musicplayer.core.FeedbackKind
+import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.loadPlayerLibrary
+import dev.monochromatic.musicplayer.playerHost
+import dev.monochromatic.musicplayer.playerTheme
+import java.io.File
+import java.io.FileNotFoundException
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Tree root document id of the invented picked folder. */
+private const val ROOT_ID: String = "primary:Music"
+
+/** Folder document id holding the invented songs. */
+private const val ALBUM_ID: String = "$ROOT_ID/Album"
+
+/** Display path of the song moved to the trash. */
+private const val TRASHED_PATH: String = "Album/Track 03.mp3"
+
+/** Title the trashed song's row and the deck show. */
+private const val TRASHED_TITLE: String = "Track 03"
+
+/** File name of the trashed song. */
+private const val TRASHED_NAME: String = "$TRASHED_TITLE.mp3"
+
+/** Title the restored document carries when the provider chooses another name. */
+private const val RENAMED_TITLE: String = "Track 03 (1)"
+
+/** File name the provider gives the restored document when it chooses another name. */
+private const val RENAMED_NAME: String = "$RENAMED_TITLE.mp3"
+
+/** Display path of the other invented song that stays in the library. */
+private const val OTHER_PATH: String = "Album/Track 01.mp3"
+
+/** Title of the other invented song. */
+private const val OTHER_TITLE: String = "Track 01"
+
+/** File name of the other invented song. */
+private const val OTHER_NAME: String = "$OTHER_TITLE.mp3"
+
+/** Length the reporting engine gives every loaded song, in seconds. */
+private const val SONG_LENGTH_SEC: Double = 120.0
+
+/** Second at which the playing song stopped. */
+private const val STOPPED_AT_SEC: Double = 12.0
+
+/** Second at which the chosen paused song stood. */
+private const val CHOSEN_AT_SEC: Double = 30.0
+
+/** Spoken state of the seek bar at [STOPPED_AT_SEC] of [SONG_LENGTH_SEC]. */
+private const val STOPPED_STATE: String = "0:12 of 2:00"
+
+/** Spoken state of the seek bar at [CHOSEN_AT_SEC] of [SONG_LENGTH_SEC]. */
+private const val CHOSEN_STATE: String = "0:30 of 2:00"
+
+/** Bytes stored in each invented song file. */
+private val SONG_BYTES: ByteArray = "invented song bytes".toByteArray()
+
+/** Row template showing the file extension, so the test names the same rows the app draws. */
+private const val EXTENSION_TEMPLATE: String = "\$mi(ext)\$"
+
+/** Playing-track template showing the place and folder count. */
+private const val PLACING_TEMPLATE: String = "\$mi(track)\$ of \$mi(total)\$"
+
+/** Label of the track menu's trash entry. */
+private const val MOVE_TO_TRASH_LABEL: String = "Move to trash"
+
+/** Label of the trash message's Undo control. */
+private const val UNDO_LABEL: String = "Undo"
+
+/** Spoken name of the position slider. */
+private const val POSITION_SLIDER_LABEL: String = "Track position"
+
+/** Spoken name of the deck's play button while paused. */
+private const val PLAY_LABEL: String = "Play"
+
+/**
+ * What:     `class UndoTrashedSongWiringTest` groups the cases of Undo after moving a song to the trash.
+ * Why:      The behaviour crosses the trash flow, the library rescan and the player screen, and only a rendered
+ *           host with real clicks shows what a listener meets.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * describe("undo after trash", () => { /* rendered cases */ });
+ * ```
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class UndoTrashedSongWiringTest {
+    /** Compose test rule that hosts each case's content in an empty activity. */
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    /** Application context whose resolver reaches the invented document provider. */
+    private val app: Application = ApplicationProvider.getApplicationContext()
+
+    /** Engine that reports load and playing changes like the real one. */
+    private val engine = ReportingAudioEngine()
+
+    /** Controller over [engine], which owns the library the host draws. */
+    private val controller = PlayerController(engine)
+
+    /** Feedback queue the host draws and the case reads. */
+    private val feedback = FeedbackHostState()
+
+    /** Disposable folder holding the provider's backing files. */
+    private lateinit var baseDir: File
+
+    /** Provider holding the invented picked folder and its songs. */
+    private lateinit var provider: MusicFolderTestProvider
+
+    /** Tree URI of the granted picked folder. */
+    private val tree: Uri = DocumentsContract.buildTreeDocumentUri(EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY, ROOT_ID)
+
+    /** Prepares the provider, the picked-folder grant, and fresh settings before each case. */
+    @Before
+    fun setUp() {
+        loadPlayerLibrary()
+        LibraryRoot.clear(app)
+        TrashUndoStore.replace(null)
+        baseDir = File(app.filesDir, "undo-trash-test-" + System.nanoTime())
+        baseDir.mkdirs()
+        provider = Robolectric.setupContentProvider(
+            MusicFolderTestProvider::class.java,
+            EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY,
+        )
+        provider.baseDir = baseDir
+        addFolder(id = ROOT_ID, parentId = "", name = "Music")
+        addFolder(id = ALBUM_ID, parentId = ROOT_ID, name = "Album")
+        addFile(id = "$ALBUM_ID/$TRASHED_NAME", parentId = ALBUM_ID, name = TRASHED_NAME)
+        addFile(id = "$ALBUM_ID/$OTHER_NAME", parentId = ALBUM_ID, name = OTHER_NAME)
+        LibraryRoot.save(app, tree)
+        val flags: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        app.contentResolver.takePersistableUriPermission(tree, flags)
+        SessionStore.saveTemplate(app, TemplateKind.TRACK_ROWS, EXTENSION_TEMPLATE)
+        SessionStore.saveTemplate(app, TemplateKind.PLAYING_TRACK, PLACING_TEMPLATE)
+        SessionStore.saveAutoPlayOnSelect(app, enabled = false)
+        SweepProgress.reset()
+        TruePeakGain.registerViewsForTests = { _, _, _ -> }
+        PrivateCacheCalls.peekOne = { _, _ -> null }
+        PrivateCacheCalls.peekPage = { _, request -> FloatArray(request.names.size * 3 + 1) { Float.NaN } }
+        PrivateCacheCalls.warm = { _, _, _ -> 0f }
+        PrivateCacheCalls.store = { _, _, _, _ -> }
+        PrivateCacheCalls.giveWayOnThisThread = {}
+    }
+
+    /** Removes the provider files, temporary grant, and pending Undo after each case. */
+    @After
+    fun tearDown() {
+        TruePeakGain.registerViewsForTests = null
+        PrivateCacheCalls.resetForTests()
+        TrashUndoStore.replace(null)
+        app.contentResolver.releasePersistableUriPermission(
+            tree,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
+        LibraryRoot.clear(app)
+        baseDir.deleteRecursively()
+    }
+
+    /** Adds one folder document backed by a directory. */
+    private fun addFolder(id: String, parentId: String, name: String) {
+        val file = File(baseDir, "dir-" + id.hashCode())
+        file.mkdirs()
+        provider.documents[id] = FakeDocument(
+            id = id,
+            parentId = parentId,
+            name = name,
+            mime = DocumentsContract.Document.MIME_TYPE_DIR,
+            flags = DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE.toLong(),
+            file = file,
+        )
+    }
+
+    /** Adds one song document backed by a file holding the invented bytes. */
+    private fun addFile(id: String, parentId: String, name: String) {
+        val file = File(baseDir, "file-" + id.hashCode())
+        file.writeBytes(SONG_BYTES)
+        provider.documents[id] = FakeDocument(
+            id = id,
+            parentId = parentId,
+            name = name,
+            mime = "audio/mpeg",
+            flags = DocumentsContract.Document.FLAG_SUPPORTS_WRITE.toLong(),
+            file = file,
+        )
+    }
+
+    /** URI string of the invented song at [id] under the granted tree. */
+    private fun uriOf(id: String): String = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
+
+    /** The two invented library rows in the order the folder walk lists them. */
+    private fun library(): List<Track> = listOf(
+        Track(uri = uriOf("$ALBUM_ID/$OTHER_NAME"), displayPath = OTHER_PATH),
+        Track(uri = uriOf("$ALBUM_ID/$TRASHED_NAME"), displayPath = TRASHED_PATH),
+    )
+
+    /** Shows the real host over [controller] and waits for its first frames. */
+    private fun showHost() {
+        composeTestRule.setContent {
+            playerTheme {
+                playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
+            }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Clicks the row titled [title] inside the track list to open its menu. */
+    private fun openMenuFor(title: String) {
+        composeTestRule.onNode(hasText(title) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)))
+            .performTouchInput { longClick() }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Chooses Move to trash in the open track menu and waits for its Undo message. */
+    private fun trashFromOpenMenu() {
+        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Presses the Undo button of the trash message and waits for its frame to leave. */
+    private fun pressUndo() {
+        composeTestRule.onNodeWithText(UNDO_LABEL).performClick()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            feedback.queue.visible().none { message -> message.actionLabel == UNDO_LABEL }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Waits until the feedback overlay shows an error message. */
+    private fun awaitErrorShown() {
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            feedback.queue.visible().any { message -> message.kind == FeedbackKind.ERROR }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Waits until the library once again holds both songs. */
+    private fun awaitTwoSongs() {
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            controller.uiState.queueSize == 2
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Finds whether [text] is drawn inside the deck or one of its descendants. */
+    private fun deckHas(text: String): Boolean =
+        composeTestRule.onAllNodes(
+            hasText(text) and hasAnyAncestor(hasTestTag(TRANSPORT_DECK_TAG)),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().isNotEmpty()
+
+    /** Waits until [title] is the marked current row of the track list. */
+    private fun awaitChosenRow(title: String) {
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodes(
+                hasText(title) and currentTrackRowState() and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+            ).fetchSemanticsNodes().size == 1
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** State description spoken for the position slider now, or null when the slider is not drawn. */
+    private fun sliderState(): String? {
+        /** Configuration of the drawn position slider, or null when it is absent. */
+        val config = composeTestRule.onAllNodes(
+            hasContentDescription(POSITION_SLIDER_LABEL),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes().firstOrNull()?.config ?: return null
+        if (!config.contains(SemanticsProperties.StateDescription)) {
+            return null
+        }
+        return config[SemanticsProperties.StateDescription]
+    }
+
+    /** Waits until the seek bar's spoken state is [state]. */
+    private fun awaitSliderState(state: String) {
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { sliderState() == state }
+        composeTestRule.waitForIdle()
+    }
+
+    /** Plays the trashed song at [STOPPED_AT_SEC] before the host is shown. */
+    private fun startTrashedSongAtStoppedSecond() {
+        controller.openLibrary(library())
+        controller.playIndex(1)
+        engine.durationSecValue = SONG_LENGTH_SEC
+        engine.positionSecValue = STOPPED_AT_SEC
+    }
+
+    /** Asserts the deck shows [title] paused at [state], its row is marked, and Play starts it from there. */
+    private fun assertRestoredPausedAt(title: String, state: String, expectedUri: String, expectedSeek: Double) {
+        awaitChosenRow(title)
+        assertTrue("the deck names $title", deckHas(title))
+        assertTrue("the deck line names its place", deckHas("2 of 2"))
+        awaitSliderState(state)
+        composeTestRule.onNode(
+            hasContentDescription(POSITION_SLIDER_LABEL),
+            useUnmergedTree = true,
+        ).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state))
+        assertFalse("Undo leaves the song paused", engine.playing)
+        assertEquals(expectedUri, engine.loadedUri)
+        composeTestRule.onAllNodesWithContentDescription(PLAY_LABEL).onFirst().performClick()
+        composeTestRule.waitForIdle()
+        assertTrue("Play goes on after Undo", engine.playing)
+        assertEquals(expectedSeek, engine.positionSec(), 0.0)
+    }
+
+    /** Undo of the playing song puts it back chosen at the stopped second, paused, and Play goes on from there. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun undoOfThePlayingSongChoosesItAgainPausedAtItsSecond() {
+        startTrashedSongAtStoppedSecond()
+        showHost()
+        openMenuFor(TRASHED_TITLE)
+        trashFromOpenMenu()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+        }
+        pressUndo()
+        awaitTwoSongs()
+        assertRestoredPausedAt(
+            title = TRASHED_TITLE,
+            state = STOPPED_STATE,
+            expectedUri = uriOf("$ALBUM_ID/$TRASHED_NAME"),
+            expectedSeek = STOPPED_AT_SEC,
+        )
+    }
+
+    /** Undo of a chosen paused song puts it back chosen at its second, still paused, and Play goes on from there. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun undoOfAChosenPausedSongChoosesItAgainPausedAtItsSecond() {
+        controller.openLibrary(library())
+        controller.selectIndex(1)
+        engine.durationSecValue = SONG_LENGTH_SEC
+        controller.seek(CHOSEN_AT_SEC)
+        showHost()
+        openMenuFor(TRASHED_TITLE)
+        trashFromOpenMenu()
+        pressUndo()
+        awaitTwoSongs()
+        assertRestoredPausedAt(
+            title = TRASHED_TITLE,
+            state = CHOSEN_STATE,
+            expectedUri = uriOf("$ALBUM_ID/$TRASHED_NAME"),
+            expectedSeek = CHOSEN_AT_SEC,
+        )
+    }
+
+    /** Undo of the chosen song stops another song that plays now and chooses the restored one paused. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun undoOfTheChosenSongStopsTheSongPlayingNow() {
+        startTrashedSongAtStoppedSecond()
+        showHost()
+        openMenuFor(TRASHED_TITLE)
+        trashFromOpenMenu()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+        }
+        composeTestRule.runOnIdle { controller.playIndex(0) }
+        composeTestRule.waitForIdle()
+        awaitChosenRow(OTHER_TITLE)
+        assertTrue("the other song plays before Undo", engine.playing)
+        pressUndo()
+        awaitTwoSongs()
+        assertRestoredPausedAt(
+            title = TRASHED_TITLE,
+            state = STOPPED_STATE,
+            expectedUri = uriOf("$ALBUM_ID/$TRASHED_NAME"),
+            expectedSeek = STOPPED_AT_SEC,
+        )
+    }
+
+    /** Undo chooses the restored song under the new name and identity the provider gave it. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun undoChoosesTheRestoredSongUnderItsNewIdentity() {
+        startTrashedSongAtStoppedSecond()
+        showHost()
+        openMenuFor(TRASHED_TITLE)
+        trashFromOpenMenu()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+        }
+        provider.renamedOnCreate = RENAMED_NAME
+        pressUndo()
+        awaitTwoSongs()
+        assertRestoredPausedAt(
+            title = RENAMED_TITLE,
+            state = STOPPED_STATE,
+            expectedUri = uriOf("$ALBUM_ID/$RENAMED_NAME"),
+            expectedSeek = STOPPED_AT_SEC,
+        )
+        assertTrue("the provider created the renamed document", provider.documents.containsKey("$ALBUM_ID/$RENAMED_NAME"))
+        assertFalse("the old document is still gone", provider.documents.containsKey("$ALBUM_ID/$TRASHED_NAME"))
+    }
+
+    /** Undo of another song while one plays puts the file back and leaves the playing song alone. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun undoOfAnotherSongLeavesThePlayingSongAlone() {
+        controller.openLibrary(library())
+        controller.playIndex(1)
+        engine.durationSecValue = SONG_LENGTH_SEC
+        engine.positionSecValue = STOPPED_AT_SEC
+        showHost()
+        openMenuFor(OTHER_TITLE)
+        trashFromOpenMenu()
+        pressUndo()
+        awaitTwoSongs()
+        awaitChosenRow(TRASHED_TITLE)
+        assertTrue("the other song's dance continues", engine.playing)
+        assertTrue("the deck still names the playing song", deckHas(TRASHED_TITLE))
+        assertEquals(uriOf("$ALBUM_ID/$TRASHED_NAME"), engine.loadedUri)
+    }
+
+    /** When the file cannot be put back, the song chosen now and its place stay as they were. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFailedUndoLeavesTheChosenSongAlone() {
+        startTrashedSongAtStoppedSecond()
+        showHost()
+        openMenuFor(TRASHED_TITLE)
+        trashFromOpenMenu()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(TRASHED_TITLE).fetchSemanticsNodes().isEmpty()
+        }
+        composeTestRule.runOnIdle {
+            controller.selectIndex(0)
+            controller.seek(CHOSEN_AT_SEC)
+        }
+        composeTestRule.waitForIdle()
+        awaitChosenRow(OTHER_TITLE)
+        provider.createFailure = FileNotFoundException("invented restore refusal")
+        pressUndo()
+        awaitErrorShown()
+        awaitChosenRow(OTHER_TITLE)
+        assertTrue("the deck still names the chosen song", deckHas(OTHER_TITLE))
+        assertFalse("nothing starts playing", engine.playing)
+        assertEquals(uriOf("$ALBUM_ID/$OTHER_NAME"), engine.loadedUri)
+        assertEquals(CHOSEN_AT_SEC, engine.positionSec(), 0.0)
+        assertFalse("the refused restore left no song back", provider.documents.containsKey("$ALBUM_ID/$TRASHED_NAME"))
+    }
+}

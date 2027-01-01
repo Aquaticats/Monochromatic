@@ -4,7 +4,8 @@
  `test.native` compiles the host tests with the Rust toolchain and runs them with nextest.
 `lint.clippy` cross-compiles both Android ABIs with the NDK and Clippy, so it needs the Rust toolchain, cargo-ndk
 and the Android SDK. `test.instrumented.build` depends on `build.native`, which needs the same cross-compiler and NDK,
-and its Gradle build also needs the JDK and Android SDK. `test.unit.app` and `lint.android` run Gradle, which generates
+and its Gradle build also needs the JDK and Android SDK; the two instrumented test tasks build and install that APK and
+then drive the emulator, so they need the same tools. `test.unit.app` and `lint.android` run Gradle, which generates
 the UniFFI Kotlin with the host Cargo, so they need the Rust toolchain, JDK and Android SDK. `lint.detekt`, the Kotlin
 linter's test and `test.unit` need only the JDK or nothing. `bin` and `cargo-binstall` are the installers the cargo tools
 are fetched through.
@@ -56,6 +57,22 @@ export const ANDROID_APP_TOOLS_OF_TASK: Readonly<Record<string, readonly string[
     'android-sdk',
   ],
   '//package/music-player/android-app:test:instrumented:build': [
+    'bin',
+    'rust',
+    'cargo-binstall',
+    'cargo:cargo-ndk',
+    'java',
+    'android-sdk',
+  ],
+  '//package/music-player/android-app:test:instrumented': [
+    'bin',
+    'rust',
+    'cargo-binstall',
+    'cargo:cargo-ndk',
+    'java',
+    'android-sdk',
+  ],
+  '//package/music-player/android-app:test:instrumented.device': [
     'bin',
     'rust',
     'cargo-binstall',

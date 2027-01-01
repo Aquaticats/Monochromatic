@@ -12,7 +12,7 @@ import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.core.NO_SOUND_OUTPUT_TEXT
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.transportDeck
 import org.junit.Assert.assertEquals

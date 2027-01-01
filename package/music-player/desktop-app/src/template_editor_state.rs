@@ -40,13 +40,13 @@ use crate::template_editor::{
 ///  imports the UTF-16 length helper.
 /// Why:
 ///  Caret offsets are UTF-16 positions.
-use crate::template_format::utf16_length;
+use row_templates::template_format::utf16_length;
 /// What:
 ///  imports the track,
 ///  template kind and result types.
 /// Why:
 ///  The state stores and evaluates them.
-use crate::template_model::{
+use row_templates::template_model::{
     PlayingTrackFields,
     TemplateKind,
     TemplateResult,

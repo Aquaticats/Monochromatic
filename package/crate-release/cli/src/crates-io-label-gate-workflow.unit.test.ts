@@ -265,6 +265,7 @@ await describe({
               'detect',
               'detection-result',
               'test-crate',
+              'speed-crate',
               'publish-crate',
               'publish-crate-stage-2',
               'publish-crate-stage-3',

@@ -440,6 +440,10 @@ const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<s
     toMatrixRows(PUBLISH_TEST_RUNS,),
   ],
   [
+    'needs.detect.outputs.crate_speed_tests',
+    toMatrixRows(PUBLISH_TEST_RUNS,),
+  ],
+  [
     'needs.detect.outputs.publish_stage_1',
     [],
   ],

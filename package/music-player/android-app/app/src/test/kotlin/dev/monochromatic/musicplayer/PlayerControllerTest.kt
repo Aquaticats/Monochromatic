@@ -22,7 +22,7 @@ package dev.monochromatic.musicplayer
 // ```
 import dev.monochromatic.musicplayer.core.Session
 
-// What:     `import dev.monochromatic.musicplayer.core.PlaybackMode` imports the three-value
+// What:     `import dev.monochromatic.musicplayer.queue.PlaybackMode` imports the three-value
 //           shuffle enum from `.core`.
 // Why:      The settings-survival test sets and asserts shuffle modes.
 //
@@ -30,7 +30,7 @@ import dev.monochromatic.musicplayer.core.Session
 // ```ts
 // import { PlaybackMode } from "./core/PlaybackMode";
 // ```
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     `import org.junit.Assert.assertEquals` imports the static `assertEquals(expected, actual)`
 //           value-equality assertion from JUnit 4.

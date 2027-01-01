@@ -12,7 +12,10 @@
 //! Dum-dum orientation for a TypeScript reader:
 //!  an "opaque handle" is a number that stands in for an object the other side must not look inside,
 //!  the way a TS `Map<number, Engine>` hands back a key instead of the object itself.
-//!  Every entry here turns that number back into a `&mut Engine` and calls exactly one method on it;
+//!  Every entry here looks that number up in the table of living engines (`engine_handles_by_number`),
+//!  holds the engine for the length of the call,
+//!  and calls exactly one method on it;
+//!  a zero or released handle finds no engine and answers its no-engine value;
 //!  the audio work itself happens on the engine's own worker thread,
 //! not on the thread that makes these calls.
 //!  The integer return codes (`0` ok,
@@ -35,9 +38,8 @@
 ///  which is `lib.rs`;
 ///  Rust paths reach the root from anywhere inside the crate that way.
 /// Why:
-///       Every entry below writes `engine::Engine` to name the type behind the handle;
-///  this import makes that path resolve here,
-///  so the moved code keeps reading exactly as it did in the crate root.
+///       `nativeEngineCreate` writes `engine::Engine::new()` to build the engine it registers;
+///  this import makes that path resolve here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,6 +57,7 @@ use crate::engine;
 /// ```ts
 /// import * as logging from "./logging";
 /// ```
+#[cfg(target_os = "android")]
 use crate::logging;
 /// What:
 ///      `use jni::EnvUnowned;` imports the per-call interface pointer the JVM passes
@@ -86,8 +89,7 @@ use jni::objects::JClass;
 ///      `use jni::sys::{jboolean, jdouble, jfloat, jint, jlong};` imports the JVM's
 ///           fixed-width primitive types as Rust aliases.
 ///  `jlong` is a 64-bit signed integer
-///           (wide enough to hold a pointer,
-///  so it carries the engine handle),
+///           (wide enough for the live table's handle number),
 ///  `jint` a 32-bit signed integer,
 ///  `jdouble` a 64-bit float,
 ///  `jfloat` a 32-bit float,
@@ -137,13 +139,13 @@ use std::os::fd::RawFd;
 /// What:
 ///      JNI entry declaration.
 ///  No extra params;
-///  returns `jlong` (a 64-bit signed int) that secretly holds a raw pointer to a heap `Engine`,
+///  returns `jlong` (a 64-bit signed int) that names the engine in the table of live engines,
 ///  used as an opaque handle Kotlin passes back in later calls.
-///  We use `jlong` (not a narrower `jint`) because a pointer needs 64 bits on a 64-bit device.
+///  We use `jlong` (not a narrower `jint`) because the table's numbers are 64-bit.
 /// Why:
 ///       Kotlin calls this once to create the engine and stash the handle (or 0 if the worker thread could not spawn).
-///  The handle must be released exactly once with `nativeEngineRelease` and only used from the one Kotlin thread
-///           that owns it.
+///  The handle stays usable from any thread until `nativeEngineRelease` removes it;
+///  calls after that find no engine and answer their no-engine value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -159,42 +161,41 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     //           associated constructor; it returns `Result<Engine, std::io::Error>`
     //           (it can fail only if the OS refuses to spawn the worker thread). The
     //           `match` is the tail expression, so its value is returned.
-    // Why:      Build the engine and either box it into a handle or report failure (0).
+    // Why:      Build the engine and either register it under a handle or report failure (0).
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // try {
     //   const engine = new Engine();
-    //   return boxIntoRaw(engine); // stash the object, return an opaque handle id
+    //   return register(engine); // stash the object, return an opaque handle id
     // } catch {
     //   return 0;
     // }
     // ```
     // Install the logcat subscriber once (idempotent) before any native work logs.
+    #[cfg(target_os = "android")]
     logging::init();
     match engine::Engine::new() {
-        // What:     `Ok(engine_value) => Box::into_raw(Box::new(engine_value)) as jlong`.
-        //           `Box::new(engine_value)` MOVES the engine onto the heap and returns
-        //           an owning `Box<Engine>` (sibling `Rc`/`Arc` would be shared
-        //           ownership, but exactly one owner, Kotlin, holds this handle).
-        //           `Box::into_raw(...)` CONSUMES that box and returns a raw `*mut
-        //           Engine` pointer, deliberately LEAKING ownership so Rust will not
-        //           free it at end of scope (Kotlin frees it later via Release).
-        //           `as jlong` casts the raw pointer to a 64-bit int to hand across the
-        //           JVM boundary.
-        // Why:      Turn the engine into a stable numeric handle Kotlin can hold and
-        //           pass back, surviving past this function's stack frame.
-        // Gotcha:   `Box::into_raw` INTENTIONALLY leaks: the heap `Engine` is now
-        //           nobody's responsibility until `nativeEngineRelease` reclaims it.
-        //           Forgetting to release it is a memory leak; releasing twice is a
-        //           use-after-free.
+        // What:     `Ok(engine_value) => register(engine_value)`.
+        //           `register` stores the engine in the table of live engines and answers
+        //           a number never used before. The table keeps the engine until
+        //           `nativeEngineRelease` removes it.
+        // Why:      Give Kotlin an opaque handle that later calls resolve to a living
+        //           engine or to none, never to freed memory.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return boxIntoRaw(engineValue); // leak on purpose; Kotlin frees later
+        // return register(engineValue);
         // ```
         Ok(engine_value) => {
-            let handle = Box::into_raw(Box::new(engine_value)) as jlong;
+            // What:     `register(engine_value)` keeps the engine in the live table under a fresh number.
+            // Why:      Every later call looks the engine up there, and release removes it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return register(engineValue);
+            // ```
+            let handle: jlong = crate::engine_handles_by_number::register(engine_value);
             tracing::info!(handle, "engine created");
             return handle;
         }
@@ -253,17 +254,19 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     play: jboolean,
     starting_gain: jfloat,
 ) -> jint {
-    // What:     `if handle == 0 { return -3; }`. Guard: a `0` handle means "no engine"
-    //           (the create sentinel). Return the "-3 null handle" code.
-    // Why:      We must not turn `0` into a pointer and dereference it; reject it first.
+    // What:     `let Some(held) = held_engine(handle) else { return -3; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return -3;
+    // const held = engines.get(handle);
+    // if (!held) return -3;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return -3;
-    }
+    };
     // What:     `if fd < 0 { return -1; }`. Guard: reject a negative file descriptor
     //           with the "-1 bad fd" code.
     // Why:      Same panic-avoidance as the benchmarks: a negative fd would panic the
@@ -276,26 +279,15 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     if fd < 0 {
         return -1;
     }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           This rebuilds a usable reference from the opaque handle. Reading it
-    //           inside-out: `handle as *mut engine::Engine` casts the 64-bit int back
-    //           to a raw MUTABLE pointer to an `Engine`. `*(...)` DEREFERENCES that raw
-    //           pointer (follows it to the actual `Engine` in heap memory). `&mut ...`
-    //           takes a MUTABLE BORROW of that `Engine` (we will call `&mut self`
-    //           methods). The whole thing sits in an `unsafe { ... }` block: a region
-    //           where the compiler trusts US to guarantee the pointer is valid, since
-    //           it cannot prove it (raw-pointer deref is unchecked).
-    // Why:      The engine lives behind a numeric handle; to call its methods we must
-    //           turn that number back into a borrow of the real `Engine`.
-    // Gotcha:   `unsafe` here is a PROMISE, not a bypass: if `handle` is stale or
-    //           released, this is undefined behaviour. The safety contract (one valid
-    //           handle, used from one thread) is enforced by Kotlin, not the compiler.
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle); // assume valid; no compiler check
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let mut engine_ref = held.lock();
     // What:     `match engine_ref.load(fd as RawFd, play, starting_gain) { ... }`. We call the
     //           engine's `load` method. `fd as RawFd` casts the JVM int to the fd
     //           alias. `play` is already a Rust `bool` (jni 0.22 makes `jboolean` an alias
@@ -366,29 +358,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) {
-    // What:     `if handle == 0 { return; }`. Guard: a `0` handle is "no engine"; the
-    //           bare `return;` exits this void function early without doing anything.
-    // Why:      Avoid dereferencing a null handle; silently no-op when there is no
-    //           engine.
+    // What:     `let Some(held) = held_engine(handle) else { return; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return;
+    // const held = engines.get(handle);
+    // if (!held) return;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return;
-    }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           Same handle-to-reference reconstruction as in `load`: cast the int to a
-    //           raw `*mut Engine`, dereference it with `*`, take a mutable borrow with
-    //           `&mut`, all inside an `unsafe` block where we vouch for validity.
-    // Why:      We need a usable engine reference to call `play()` on it.
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let mut engine_ref = held.lock();
     // What:     `engine_ref.play();` calls the engine's `play` method on the borrowed
     //           reference. This is a plain method call with a trailing `;`, so it is a
     //           statement (no return value used).
@@ -424,25 +415,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) {
-    // What:     `if handle == 0 { return; }`. Guard: no-op early on a null handle.
-    // Why:      Avoid dereferencing a null handle.
+    // What:     `let Some(held) = held_engine(handle) else { return; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return;
+    // const held = engines.get(handle);
+    // if (!held) return;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return;
-    }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           Same handle-to-mutable-reference reconstruction inside `unsafe`.
-    // Why:      We need a usable engine reference to call `pause()`.
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let mut engine_ref = held.lock();
     // What:     `engine_ref.pause();` calls the engine's `pause` method (statement,
     //           trailing `;`).
     // Why:      Tell the engine to stop sounding while keeping the loaded track and
@@ -481,25 +475,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     handle: jlong,
     position_sec: jdouble,
 ) {
-    // What:     `if handle == 0 { return; }`. Guard: no-op early on a null handle.
-    // Why:      Avoid dereferencing a null handle.
+    // What:     `let Some(held) = held_engine(handle) else { return; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return;
+    // const held = engines.get(handle);
+    // if (!held) return;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return;
-    }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           Same handle-to-mutable-reference reconstruction inside `unsafe`.
-    // Why:      We need a usable engine reference to call `seek_to(...)`.
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let engine_ref = held.lock();
     // What:     `engine_ref.seek_to(position_sec);` calls the engine's `seek_to`
     //           method with the requested position (statement, trailing `;`).
     // Why:      Tell the engine to jump to `position_sec` in the loaded track.
@@ -539,25 +536,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     handle: jlong,
     volume: jfloat,
 ) {
-    // What:     `if handle == 0 { return; }`. Guard: no-op early on a null handle.
-    // Why:      Avoid dereferencing a null handle.
+    // What:     `let Some(held) = held_engine(handle) else { return; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return;
+    // const held = engines.get(handle);
+    // if (!held) return;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return;
-    }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           Same handle-to-mutable-reference reconstruction inside `unsafe`.
-    // Why:      We need a usable engine reference to call `set_volume(...)`.
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let engine_ref = held.lock();
     // What:     `engine_ref.set_volume(volume);` calls the engine's `set_volume`
     //           method (statement, trailing `;`).
     // Why:      Apply the user's requested linear volume gain.
@@ -597,25 +597,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     handle: jlong,
     gain: jfloat,
 ) {
-    // What:     `if handle == 0 { return; }`. Guard: no-op early on a null handle.
-    // Why:      Avoid dereferencing a null handle.
+    // What:     `let Some(held) = held_engine(handle) else { return; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return;
+    // const held = engines.get(handle);
+    // if (!held) return;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return;
-    }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           Same handle-to-mutable-reference reconstruction inside `unsafe`.
-    // Why:      We need a usable engine reference to call `set_normalization_gain(...)`.
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let engine_ref = held.lock();
     // What:     `engine_ref.set_normalization_gain(gain);` calls the engine's
     //           `set_normalization_gain` method (statement, trailing `;`), which queues the gain for the worker.
     // Why:      Queue the late gain behind the load it belongs to, so the load cannot overwrite it.
@@ -652,27 +655,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) -> jdouble {
-    // What:     `if handle == 0 { return 0.0; }`. Guard: with no engine, report
-    //           position `0.0`.
-    // Why:      Avoid dereferencing a null handle, and 0.0 is the sensible "nothing
-    //           loaded" position.
+    // What:     `let Some(held) = held_engine(handle) else { return 0.0; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return 0.0;
+    // const held = engines.get(handle);
+    // if (!held) return 0.0;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return 0.0;
-    }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           Same handle-to-mutable-reference reconstruction inside `unsafe`.
-    // Why:      We need a usable engine reference to read `position_sec()`.
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let engine_ref = held.lock();
     // What:     `engine_ref.position_sec()` calls the engine's `position_sec` reader.
     //           No trailing `;`, so it is the tail expression and its `f64` value is
     //           returned.
@@ -710,26 +714,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) -> jdouble {
-    // What:     `if handle == 0 { return 0.0; }`. Guard: with no engine, report
-    //           duration `0.0`.
-    // Why:      Avoid dereferencing a null handle; 0.0 is the "unknown" duration.
+    // What:     `let Some(held) = held_engine(handle) else { return 0.0; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return 0.0;
+    // const held = engines.get(handle);
+    // if (!held) return 0.0;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return 0.0;
-    }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           Same handle-to-mutable-reference reconstruction inside `unsafe`.
-    // Why:      We need a usable engine reference to read `duration_sec()`.
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let engine_ref = held.lock();
     // What:     `engine_ref.duration_sec()` calls the engine's `duration_sec` reader.
     //           Tail expression (no `;`), so its `f64` value is returned.
     // Why:      Hand the loaded track's duration back to Kotlin.
@@ -768,29 +774,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) -> jboolean {
-    // What:     `if handle == 0 { return false; }`. Guard: with no
-    //           engine, report "not playing" by returning `false`.
-    // Why:      `jboolean` is a Rust `bool` alias since jni 0.22, so the value is
-    //           returned directly with no conversion.
-    // Gotcha:   Before jni 0.22 `jboolean` was a byte and needed `jboolean::from(...)`;
-    //           a no-op `from` is now a clippy `useless_conversion` finding.
+    // What:     `let Some(held) = held_engine(handle) else { return false; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return false;
+    // const held = engines.get(handle);
+    // if (!held) return false;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return false;
-    }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           Same handle-to-mutable-reference reconstruction inside `unsafe`.
-    // Why:      We need a usable engine reference to read `is_playing()`.
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let engine_ref = held.lock();
     // What:     `engine_ref.is_playing()` returns a Rust `bool`, which is the
     //           `jboolean` type. Tail expression (no `;`), so the value is returned.
     // Why:      Report the engine's sounding state.
@@ -827,26 +832,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) -> jboolean {
-    // What:     `if handle == 0 { return false; }`. Guard: with no
-    //           engine, report "not ended" by returning `false`.
-    // Why:      `jboolean` is a Rust `bool` alias, so no conversion is needed.
+    // What:     `let Some(held) = held_engine(handle) else { return false; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return false;
+    // const held = engines.get(handle);
+    // if (!held) return false;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return false;
-    }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           Same handle-to-mutable-reference reconstruction inside `unsafe`.
-    // Why:      We need a usable engine reference to read `is_ended()`.
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let engine_ref = held.lock();
     // What:     `engine_ref.is_ended()`. Read the Rust `bool` from
     //           `is_ended()`. Tail expression, so it is returned.
     // Why:      Report end-of-track.
@@ -886,25 +893,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) -> jlong {
-    // What:     `if handle == 0 { return 0; }`. Guard: with no engine, report that no load failed.
-    // Why:      A released engine has no worker to ask.
+    // What:     `let Some(held) = held_engine(handle) else { return 0; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return 0;
+    // const held = engines.get(handle);
+    // if (!held) return 0;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return 0;
-    }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           Same handle-to-mutable-reference reconstruction inside `unsafe`.
-    // Why:      We need a usable engine reference to read `failed_load()`.
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let engine_ref = held.lock();
     // What:     `engine_ref.failed_load() as jlong`. The `u64` sequence number cast to the signed `jlong`;
     //           it counts loads, so it never nears the sign bit.
     // Why:      Report the worker's last load failure.
@@ -928,11 +938,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) -> jlong {
-    if handle == 0 {
+    // What:     `let Some(held) = held_engine(handle) else { return 0; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = engines.get(handle);
+    // if (!held) return 0;
+    // ```
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return 0;
-    }
-    // The handle is the engine this app created and has not released.
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = held.lock();
+    // ```
+    let engine_ref = held.lock();
     return engine_ref.handled_load() as jlong;
 }
 
@@ -957,18 +984,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     handle: jlong,
 ) -> jlong {
     // A released engine has no output to report on.
-    if handle == 0 {
-        return 0;
-    }
-    // What:     `unsafe { &*(handle as *const engine::Engine) }` turns the number Kotlin holds back into a
-    //           read-only reference to the engine it stands for.
-    // Why:      Kotlin passes the handle it got from `nativeEngineCreate` and has not released.
+    // What:     `let Some(held) = held_engine(handle) else { return 0; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engine = handleTable.get(handle);
+    // const held = engines.get(handle);
+    // if (!held) return 0;
     // ```
-    let engine_ref = unsafe { &*(handle as *const engine::Engine) };
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
+        return 0;
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = held.lock();
+    // ```
+    let engine_ref = held.lock();
     return engine_ref.output_failures() as jlong;
 }
 
@@ -992,17 +1029,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     handle: jlong,
 ) -> jboolean {
     // A released engine has no output to miss.
-    if handle == 0 {
-        return false;
-    }
-    // What:     The number Kotlin holds, turned back into a read-only reference to the engine.
-    // Why:      Kotlin passes the handle it has not released.
+    // What:     `let Some(held) = held_engine(handle) else { return false; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engine = handleTable.get(handle);
+    // const held = engines.get(handle);
+    // if (!held) return false;
     // ```
-    let engine_ref = unsafe { &*(handle as *const engine::Engine) };
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
+        return false;
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = held.lock();
+    // ```
+    let engine_ref = held.lock();
     return engine_ref.output_missing();
 }
 
@@ -1025,11 +1073,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     handle: jlong,
 ) -> jboolean {
     // A released engine counted nothing.
-    if handle == 0 {
+    // What:     `let Some(held) = held_engine(handle) else { return false; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = engines.get(handle);
+    // if (!held) return false;
+    // ```
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return false;
-    }
-    // The same handle-to-reference step.
-    let engine_ref = unsafe { &*(handle as *const engine::Engine) };
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = held.lock();
+    // ```
+    let engine_ref = held.lock();
     return engine_ref.output_failure_was_asked();
 }
 
@@ -1059,26 +1124,28 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) -> jboolean {
-    // What:     `if handle == 0 { return false; }`. Guard: with no
-    //           engine, report "no play intent" by returning `false`.
-    // Why:      `jboolean` is a Rust `bool` alias, so no conversion is needed.
+    // What:     `let Some(held) = held_engine(handle) else { return false; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return false;
+    // const held = engines.get(handle);
+    // if (!held) return false;
     // ```
-    if handle == 0 {
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return false;
-    }
-    // What:     `let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };`.
-    //           Same handle-to-mutable-reference reconstruction inside `unsafe`.
-    // Why:      We need a usable engine reference to read `play_when_ready()`.
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    //           The guard keeps every other call on this engine out until it drops.
+    // Why:      The engine's methods borrow it mutably or read fields a call may change.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const engineRef = handleTable.get(handle);
+    // const engineRef = held.lock();
     // ```
-    let engine_ref = unsafe { &mut *(handle as *mut engine::Engine) };
+    let engine_ref = held.lock();
     // What:     `engine_ref.play_when_ready()`. Read the Rust `bool`
     //           from `play_when_ready()`. Tail expression, so it is returned.
     // Why:      Report the play-intent flag.
@@ -1103,8 +1170,8 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 /// Why:
 ///       Kotlin calls this once to tear down the engine (stop the worker,
 ///  close the AAudio stream,
-///  free the handle) and reclaim the leaked box;
-///  the handle must not be used afterwards.
+///  remove the handle from the live table);
+///  a later call on that handle finds no engine and answers its no-engine value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1117,42 +1184,14 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) {
-    // What:     `if handle == 0 { return; }`. Guard: a `0` handle is "no engine"; the
-    //           bare `return;` exits early. This also makes release safe to call when
-    //           create returned 0.
-    // Why:      Never try to reclaim a null handle (that would be undefined behaviour).
+    // What:     `release(handle)` removes the engine from the live table and drops it when no call holds it.
+    // Why:      A zero, a double release, or a late call then finds no engine instead of freed memory.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (handle === 0) return;
+    // release(handle);
     // ```
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: `handle` came from a single `nativeEngineCreate` Box::into_raw and is
-    // released exactly once; reclaiming the Box drops the Engine (joining the worker).
-    // What:     `unsafe { drop(Box::from_raw(handle as *mut engine::Engine)); }`.
-    //           Reading inside-out: `handle as *mut engine::Engine` casts the int back
-    //           to a raw mutable pointer. `Box::from_raw(...)` REBUILDS an owning
-    //           `Box<Engine>` FROM that raw pointer, taking ownership back (the exact
-    //           inverse of the `Box::into_raw` in create). `drop(...)` immediately
-    //           runs that box's destructor, freeing the heap `Engine` (which stops the
-    //           worker thread and closes the AAudio stream). All inside `unsafe`
-    //           because rebuilding a box from a raw pointer is unchecked.
-    // Why:      Reclaim and free the engine we deliberately leaked at create time;
-    //           dropping it is what actually tears the engine down.
-    // Gotcha:   `Box::from_raw` must be called EXACTLY ONCE per `into_raw`. Calling it
-    //           twice is a double-free (use-after-free); never calling it leaks the
-    //           engine. `drop(x)` is just an explicit "destroy now"; it is not the same
-    //           as TS `delete obj.prop`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // handleTable.delete(handle); // let the GC reclaim the engine
-    // ```
-    unsafe {
-        drop(Box::from_raw(handle as *mut engine::Engine));
-    }
+    crate::engine_handles_by_number::release(handle);
 }
 
 /// Whether the engine could start the file behind `fd`,
@@ -1179,3 +1218,8 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeCan
     };
     return crate::opening_probe::can_start(std::fs::File::from(owned));
 }
+
+/// The test that calls the exported entries on a released engine handle.
+#[cfg(test)]
+#[path = "engine_jni_tests.rs"]
+mod tests;

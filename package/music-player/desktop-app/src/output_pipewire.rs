@@ -1239,11 +1239,6 @@ use realtime_callback::{
 #[path = "output_pipewire_tests.rs"]
 mod tests;
 
-/// A private PipeWire for the tests that need one.
-#[cfg(test)]
-#[path = "output_pipewire_private_server.rs"]
-mod private_server;
-
 /// The tests against that private server.
 #[cfg(test)]
 #[path = "output_pipewire_private_server_tests.rs"]

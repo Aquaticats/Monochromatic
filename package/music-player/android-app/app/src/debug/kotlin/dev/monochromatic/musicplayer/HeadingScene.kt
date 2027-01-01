@@ -13,7 +13,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 /** The deck review used the Pixel cover density of 356 dpi and the three Android font scales. */
 private const val REVIEW_DENSITY = 356f / android.util.DisplayMetrics.DENSITY_DEFAULT

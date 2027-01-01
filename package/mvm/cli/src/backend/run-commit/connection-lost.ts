@@ -6,6 +6,8 @@
  @module
  */
 
+import type { RunCommitMachineGoneReason, } from './machine-gone.ts';
+
 //region Shapes
 
 /**
@@ -21,6 +23,10 @@ export type GuestCommandOutcome =
        Status the run ends with, when the transport names one of its own for this loss.
        */
       readonly code?: number;
+      /**
+       Why the provider said the machine is gone, when it said.
+       */
+      readonly goneReason?: RunCommitMachineGoneReason;
       readonly kind: 'connection-lost';
       readonly detail: string;
     };

@@ -144,11 +144,14 @@ export const PLATFORMS: readonly Platform[] = [
   },
   {
     // The Mac file of a release is built on a Namespace machine, the same macOS 15 Sequoia the GitHub runner had:
-    // D186 of package/music-player/design/decisions.md.
+    // D186 of package/music-player/design/decisions.md. While PUSH_CHECKS_ON_GITHUB_MACHINES is true it takes GitHub's
+    // arm64 macos-15 instead, free for this public repository, so a release starts no Namespace machine; the two runner
+    // labels differ, so their caches stay apart (the GitHub-hosted runners reference, read 2026-12-31).
     id: MACOS_PLATFORM_ID,
     family: 'desktop',
     artifact: 'asset-macos-arm64',
     releaseFiles: ['macos-arm64.dmg',],
+    githubRunner: 'macos-15',
     leg: {
       os: 'macos',
       arch: 'arm64',

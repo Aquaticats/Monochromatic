@@ -5158,6 +5158,10 @@ and a record that is not a record at all,
 which no release can ever read,
 is settled in `failed`
 (`record_of_a_later_release` in `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_names_states_lease_and_verdicts_of_a_queued_work_item/work_item.rs`).
+A look that asks for every waiting unfinished add whether a live command holds its claim
+lists each folder of claims once,
+so its cost grows with the records and the names added together and never with one times the other
+(`src/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/claim_owners_one_look_reads_once.rs`).
 Every record in `failed` carries `lastFailure` and `failedAt`,
 the last words of the failure and the moment it failed,
 including a record whose tries ran out or whose repository was refused.
@@ -7500,25 +7504,30 @@ the words that say it is not mounted appear only after independent readings conf
 `git worktree remove`,
 the add or removal of that slot,
 `doctor` and `cancel-worktree-removal` keep their own routes.
-A record at `filled` costs a command elsewhere the reading of the record folder it makes anyway,
+A record at `filled` costs a command elsewhere nothing:
+it reads no other worktree's record,
 and a command in a mounted slot one look at the mount table,
 with no confirming reading and no extra system call.
 Every wrapped Git command other than a management command meets unfinished adds at phases `snapshotted`,
 `cloned` and `mounted` before any Git query starts:
-an add at that slot and a removal of it go to their own routes.
-A command that neither stands in the slot nor names it (by `-C`,
-`--git-dir` or `--work-tree`) takes no claim and opens no folder below the slot.
-It reads `<slot>.attempt`,
+a command that stands in a slot or names it (by `-C`,
+`--git-dir` or `--work-tree`) reads only that slot's record,
+and an add at that slot and a removal of it go to their own routes.
+A `git worktree` command elsewhere reads every slot's record,
+reads `<slot>.attempt`,
 and where no try stands it writes `state=asked` there,
 queues one upkeep record of reference `refs/worktree/cli-git-service/unfinished-add` in the common Git directory
 and wakes the commit service.
+An ordinary command elsewhere reads no slot's record at all,
+takes no claim and opens no folder below a slot,
+and the service's own look tries unfinished adds beside its upkeep.
 Of the commands elsewhere,
 only one whose subcommand is `worktree` prints anything about an add:
 that the service was asked,
 once,
 the line of an add that stays,
 and once the line a finished try left.
-Every other command elsewhere asks the service in the same way and prints nothing;
+Every other command elsewhere reads no other worktree's record and prints nothing;
 a command that stands in the slot or names it prints the finished try's line too.
 The service starts its tries at unfinished adds on a thread of its own beside its other work,
 with no pass-wide claim:
@@ -7542,7 +7551,7 @@ A look asked for while one of its kind runs marks the running look to look once 
 a stopping service starts no look and leaves its record pending.
 A try that fails to record or claim counts its tries with the queue's growing pauses and bound,
 and a try that lets go queues the record it owes;
-no unfinished add waits without a try until another command.
+an unfinished add is tried by the service's own look beside its upkeep.
 A service with only such a pending record is not kept busy by it and can still end idle.
 An `asked` record whose asking command has ended no longer stops the next command from asking again.
 Before those tries it sweeps every cut-off add record of the repository whose clone and snapshot the pool answers absent,
@@ -13745,7 +13754,6 @@ and the `doctor` report of step 18 reads the folder and removes the known stagin
 
 Every invocation the wrapper forwards to Git checks the folder once on its forwarded path,
 after configuration and before the child Git starts,
-at the same point the shadow sweep runs,
 which is where `run_wrapped_command` (`src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does.rs`)
 calls `check_before_a_command`
 (`src/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/unanswered_requests_before_a_command.rs`).
@@ -25831,11 +25839,23 @@ so its turn is keyed by that parent path.
 The push's own steps never queue behind slow work either:
 one place of the process's bound on blocking jobs stays free of every slow kind
 (`SLOW_WORK_RESERVE`,
+`run_as_slow_work` in `work_marked_as_slow.rs`,
 `run_a_slow_job_within_the_budget` in `blocking_jobs_within_the_budget.rs`):
-the trash's removals and its two lookups
-and the prewarm's tree clone (`clone_tree_awaiting` in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_tree_clone.rs`),
-so a queue of trashes or a wave of prewarm clones cannot hold the read of a push's child,
-which is the shape of the wait measured on the installed `0.6.1-alpha.10` at 2026-11-11T10:38:00-05:00.
+the slow lanes run their drains as slow work,
+so every job they start takes a slow place,
+their storage looks,
+their handlers,
+the trash's removals and its two lookups,
+the prewarm's tree clone (`clone_tree_awaiting` in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_tree_clone.rs`),
+and the relink's tool steps,
+so a queue of trashes,
+a wave of prewarm clones,
+or looks asked again and again cannot hold the read of a push's child,
+which is the shape of the wait measured on the installed `0.6.1-alpha.10` at 2026-11-11T10:38:00-05:00
+and met on the service of the main checkout on 2026-12-31.
+The renewal of a claim takes an ordinary place:
+it is short,
+and a slow job can run longer than the claim it holds lasts (`CLAIM_LEASE`).
 
 ##### Upkeep (`maintenance`)
 
@@ -28236,8 +28256,7 @@ so every question a claim asks is asked of the tree that is handed out.
   `note_ready`,
   `hand_out`,
   `let_go_of`).
-  A cancelling sweep runs beside every wrapped command,
-  beside the service's own draw,
+  A cancelling sweep runs beside every landing,
   and for a removed worktree,
   which takes the trees of its own folder that neither a claim nor a recent renewal keeps.
 - A commit that loses its shadow builds once more in a new tree and lands,
@@ -28355,13 +28374,13 @@ so every question a claim asks is asked of the tree that is handed out.
   and a pool of a worktree Git still lists keeps its members until the next landing fills it again
   or a person removes the folder.
 - A worktree Git no longer lists has no pool:
-  every wrapped command removes the folder of a worktree whose own Git directory is gone
-  (`sweep_gone_worktrees` in `shadow_pool.rs`).
+  the commit service removes the folder of a worktree whose own Git directory is gone beside every landing
+  (`sweep_gone_worktrees` in `shadow_pool_sweeps.rs`).
   `git worktree prune` deletes the registration alone,
   and a registration deleted by hand leaves even less,
   so the members of that folder would otherwise keep the shape of a checkout that is gone for ever.
   The question is asked of the repository's own `worktrees` folder and never of Git.
-  A command whose pool holds no `worktree-` folder pays one `read_dir` of the pool and opens no registration folder.
+  A sweep whose pool holds no `worktree-` folder pays one `read_dir` of the pool and opens no registration folder.
   A pool whose key names its worktree's own registration folder directly is checked at that one path,
   and the `worktrees` folder is listed only when a candidate is not found there,
   so a name whose bytes do not decode still finds its live pool by the lossy key comparison
@@ -28374,12 +28393,12 @@ so every question a claim asks is asked of the tree that is handed out.
   the pool's folder and every pool in it are read as entries before anything below them is,
   so a link at either name is somebody else's and its target is never listed,
   never read and never removed.
-  A removal that fails is named in the diagnostic log and left for the next command,
+  A removal that fails is named in the diagnostic log and left for the next landing,
   and nothing it removes is followed through a member's links into this repository.
   A removal that succeeds prints nothing:
   no member holds a ref or a commit of the person's,
   so there is nothing for them to do about it,
-  and a line on every command that happened to run next would say nothing that changes it.
+  and a line on every landing that happened to run next would say nothing that changes it.
 - A removal that takes a worktree also takes that worktree's pool
   (`worktree_removal_clears_the_pool.rs`),
   and the pool is renamed to a name no worktree's key has before anything of it is deleted.

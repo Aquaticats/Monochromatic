@@ -1389,11 +1389,12 @@ run the real Git unchanged.
   the plan it takes out of effect,
   the claim it waits for,
   and the rule the service's helpers follow.
-  An unfinished add whose clone already stands costs the commands of other worktrees one record read:
-  they take no claim,
-  open no folder of it and wait for no settle.
+  A `git worktree` command in another worktree reads one record for every unfinished add:
+  it takes no claim,
+  opens no folder of it and waits for no settle.
   The first such command asks the commit service to settle it;
   the service makes one try after its upkeep.
+  An ordinary command elsewhere reads no other worktree's record and asks nothing.
   A try the service's look cannot make because a live command holds the slot,
   asked it to let go or another service holds the pass claim,
   leaves one pending upkeep record for that slot,
@@ -10228,7 +10229,7 @@ holding a few prepared repositories a commit renames into place instead of build
 An empty or absent folder is not a failure:
 that commit builds its own repository as it always did.
 A worktree Git no longer lists has no folder,
-because every command in the repository removes the pool of a worktree whose registration is gone.
+because the commit service removes the pool of a worktree whose registration is gone beside every landing.
 `git worktree prune` and a registration deleted by hand are what leave such a folder behind.
 The pool of a worktree Git still lists is never touched,
 and neither is one of a worktree Git is adding,
@@ -11485,8 +11486,10 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
 The gate has a smaller sibling for the wrapper author's everyday check:
 `native.rented.try` (`package/git-policy/cli.container-tests/src/bin/run_remote_try.rs`) tries one committed worktree's wrapper on a rented machine as the ordinary `ubuntu` account,
 with the new Git at `/usr/bin/git`.
-It refuses a worktree with uncommitted files by naming them,
-asks Beam and then Google Cloud for room,
+Without `--commit` it tests the worktree's HEAD and refuses a worktree with uncommitted files by naming them.
+With `--commit <revision>` it tests that pushed commit whatever the worktree holds,
+handing its resolved full hash to `mvm run-commit --commit`.
+It asks Beam and then Google Cloud for room,
 and waits for the first when both are full.
 Each command line below is one line and works as typed in bash,
 zsh,

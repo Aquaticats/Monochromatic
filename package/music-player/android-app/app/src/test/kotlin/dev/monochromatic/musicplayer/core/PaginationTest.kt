@@ -507,12 +507,28 @@ class PaginationTest {
         assertEquals(listOf(0, 1, 2, 3), indicesOf(pages[0]))
     }
 
-    /** Verifies accented Latin initials share the page of their base letter (D28), so É sits with E. */
+    /** Verifies accented Latin initials, including composed Vietnamese above U+024F, share their base letter's page. */
     @Test
     fun accentedRootNamesShareTheirBaseLetterPage() {
-        val pages = paginate(listOf("élan.flac", "Eno.flac", "Émilie.flac", "zed.flac"))
+        val pages = paginate(listOf("élan.flac", "Eno.flac", "Émilie.flac", "Ếmilie.flac", "zed.flac"))
         assertEquals(listOf("E", "Z"), pages.map { page -> page.label })
-        assertEquals(listOf(0, 1, 2), indicesOf(pages[0]))
+        assertEquals(listOf(0, 1, 2, 3), indicesOf(pages[0]))
+    }
+
+    // What:     `@Test fun aNameThatStartsWithAnEmojiGoesToTheCatchAll()` asks for the page of two loose songs.
+    // Why:      Kotlin counts an emoji as two halves, and Rust text cannot hold one half: handing over only the first
+    //           one ended the app as soon as such a song lay in the library's main folder. A name can also hold half
+    //           an emoji by itself, when whoever shortened it cut one in two.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(looseFolderLabel("😀 song.mp3")).toEqual("#");
+    // ```
+    /** Verifies a loose track whose name starts with an emoji, whole or cut in half, has a page. */
+    @Test
+    fun aNameThatStartsWithAnEmojiGoesToTheCatchAll() {
+        assertEquals("#", looseFolderLabel("😀 song.mp3"))
+        assertEquals("#", looseFolderLabel("\uD83D song.mp3"))
     }
 
     /** Verifies the label a loose track gets in the picker is the one `looseFolderLabel` reports. */
@@ -521,6 +537,8 @@ class PaginationTest {
         assertEquals("A", looseFolderLabel("Adele-Meow.mp3"))
         assertEquals("A", looseFolderLabel("aaa lowercase loose.mp3"))
         assertEquals("E", looseFolderLabel("Émilie.flac"))
+        assertEquals("E", looseFolderLabel("Ếmilie.flac"))
+        assertEquals("O", looseFolderLabel("Ộm.flac"))
         assertEquals("#", looseFolderLabel("01 - Numbered Loose.m4a"))
         assertEquals("#", looseFolderLabel("初音.flac"))
         assertEquals("#", looseFolderLabel(""))
