@@ -458,9 +458,11 @@ export component FolderPickerPane inherits Rectangle {
                     // drawn letter adds no accessible text.
                     HorizontalLayout {
                         alignment: center;
-                        cross-axis-alignment: center;
+                        cross-axis-alignment: stretch;
                         Text {
                             font-variations: Theme.variations(self.font-size, 0);
+                            // The letter takes the cell's whole width and height so its glyph is centered exactly as before.
+                            horizontal-stretch: 1;
                             text: cell.label;
                             accessible-role: none;
                             horizontal-alignment: center;
