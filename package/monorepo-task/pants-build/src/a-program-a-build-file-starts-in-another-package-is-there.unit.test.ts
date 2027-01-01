@@ -62,10 +62,11 @@ await describe({
     it({
       name: 'is read with its package folder and its name',
       fn: async () => {
-        expect(programsStartedBy(
-          String.raw`const runWorkspaceNode = (packagePath, entryName) => {}\nrunWorkspaceNode('package/a/b', 'one', [])\n`
-            + 'runWorkspaceNode(\'package/c/d\', \'two\', [\'--fix\'])',
-        ),).toStrictEqual(['package/a/b/src/one.ts', 'package/c/d/src/two.ts',],);
+        expect(programsStartedBy([
+          'const runWorkspaceNode = (packagePath, entryName) => {}',
+          'runWorkspaceNode(\'package/a/b\', \'one\', [])',
+          'runWorkspaceNode(\'package/c/d\', \'two\', [\'--fix\'])',
+        ].join(String.raw`\n`,),),).toStrictEqual(['package/a/b/src/one.ts', 'package/c/d/src/two.ts',],);
       },
     },),
     it({

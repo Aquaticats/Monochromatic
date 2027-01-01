@@ -294,7 +294,10 @@ export async function runQuickChecks({
    */
   const buildPromise: Promise<CommandOutcome | typeof NO_BUILD> = (targetsToBuild.size === 0)
     ? Promise.resolve(NO_BUILD,)
-    : runCommand([...BUILD_TARGETS, ...targetsToBuild,],);
+    : runCommand([
+      ...BUILD_TARGETS,
+      ...targetsToBuild,
+    ],);
   /**
    One command line to run, with the index of the check that runs it.
    */
