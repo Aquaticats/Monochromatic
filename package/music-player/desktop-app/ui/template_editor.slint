@@ -30,6 +30,15 @@ export struct EditorFieldRow {
     value: string,
 }
 
+// One piece of the help signature. The host splits the signature around the argument under the caret, so the page
+// draws the argument heavier by grade without changing any letter's width (D213).
+export struct EditorHelpSegment {
+    // Text of this piece, such as "tf(seconds, [".
+    text: string,
+    // Whether this piece is the argument the caret is in, drawn at grade 150.
+    emphasized: bool,
+}
+
 // One preview row: a track title and the line the applied template yields for that track.
 export struct EditorPreviewRow {
     // Title of the track as the row shows it.
@@ -54,6 +63,8 @@ export component TemplateEditor inherits Rectangle {
     in property <[string]> mistake-lines: [];
     // Signature of the call around the caret, such as tf(seconds, [format]). Shown only when has-help is true.
     in property <string> help-signature;
+    // Pieces of help-signature with the current argument marked, in reading order. Their text spells the signature.
+    in property <[EditorHelpSegment]> help-signature-segments: [];
     // Sentence for the argument around the caret, shown under the signature.
     in property <string> help-description;
     // Whether the caret sits inside a call, so the help applies. Mistake lines take precedence over it.
@@ -639,14 +650,41 @@ export component TemplateEditor inherits Rectangle {
                             padding-left: 16px;
                             spacing: 0px;
                             alignment: start;
-                            help-signature := Text {
-                                font-variations: Theme.variations(self.font-size, 0);
-                                min-height: Theme.body-small-line;
-                                text: root.help-signature;
-                                font-size: Theme.body-small;
-                                color: Theme.on-surface-variant;
-                                vertical-alignment: center;
-                                overflow: elide;
+                            help-signature := Rectangle {
+                                height: max(Theme.body-small-line, help-signature-parts.preferred-height);
+                                accessible-role: text;
+                                accessible-label: root.help-signature;
+                                help-signature-parts := HorizontalLayout {
+                                    x: 0px;
+                                    y: 0px;
+                                    width: parent.width;
+                                    height: parent.height;
+                                    alignment: stretch;
+                                    for segment[position] in root.help-signature-segments : Rectangle {
+                                        // Only the last piece may shrink and elide, so an emphasised argument is never cut.
+                                        preferred-width: help-signature-piece.preferred-width;
+                                        preferred-height: help-signature-piece.preferred-height;
+                                        min-height: help-signature-piece.preferred-height;
+                                        min-width: position == root.help-signature-segments.length - 1
+                                            ? 0px
+                                            : help-signature-piece.preferred-width;
+                                        horizontal-stretch: position == root.help-signature-segments.length - 1 ? 1 : 0;
+                                        help-signature-piece := Text {
+                                            x: 0px;
+                                            width: parent.width;
+                                            text: segment.text;
+                                            font-variations: Theme.variations(self.font-size, segment.emphasized ? 150 : 0);
+                                            font-weight: 400;
+                                            font-size: Theme.body-small;
+                                            color: Theme.on-surface-variant;
+                                            vertical-alignment: center;
+                                            wrap: no-wrap;
+                                            overflow: elide;
+                                            accessible-role: none;
+                                            accessible-label: "";
+                                        }
+                                    }
+                                }
                             }
                             help-description := Text {
                                 font-variations: Theme.variations(self.font-size, 0);

@@ -48,6 +48,21 @@ pub struct EditorField {
 }
 
 /// What:
+/// `EditorHelpSegment` is one piece of the help signature,
+/// with the argument the caret is in marked.
+/// Why:
+/// the page draws the argument heavier by grade,
+/// and the signature arrives as pieces so the page needs no substring call.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EditorHelpSegment {
+    /// Text of this piece,
+    /// such as `tf(seconds, [`.
+    pub text: String,
+    /// Whether this piece is the argument the caret is in.
+    pub emphasized: bool,
+}
+
+/// What:
 /// `EditorView` is every value the template editor page shows.
 /// Why:
 /// the page takes plain values,
@@ -71,6 +86,9 @@ pub struct EditorView {
     /// Signature of the call around the caret,
     /// or empty.
     pub help_signature: String,
+    /// Pieces of the signature with the argument around the caret marked,
+    /// in reading order.
+    pub help_signature_segments: Vec<EditorHelpSegment>,
     /// Description of the argument around the caret,
     /// or empty.
     pub help_description: String,
@@ -142,6 +160,52 @@ pub fn settings_rows(editor: &TemplateEditorState) -> Vec<SettingsRow> {
 }
 
 /// What:
+/// `split_help_signature` splits the signature around the argument the caret is in.
+/// Why:
+/// the argument is drawn heavier by grade,
+/// so the text before,
+/// the argument and the text after are separate pieces.
+pub fn split_help_signature(
+    signature: &str,
+    parameter: &str,
+) -> Vec<EditorHelpSegment> {
+    // An empty signature or argument leaves nothing to mark.
+    if signature.is_empty() || parameter.is_empty() {
+        return Vec::new();
+    }
+    // An argument the signature does not name leaves the signature plain.
+    let Some(start) = signature.find(parameter) else {
+        return vec![EditorHelpSegment {
+            text: signature.to_string(),
+            emphasized: false,
+        }];
+    };
+    // Offset just past the argument inside the signature.
+    let end = start + parameter.len();
+    let mut segments: Vec<EditorHelpSegment> = Vec::new();
+    // Text before the argument stays plain when there is some.
+    if start > 0 {
+        segments.push(EditorHelpSegment {
+            text: signature[..start].to_string(),
+            emphasized: false,
+        });
+    }
+    // The argument itself takes the emphasis.
+    segments.push(EditorHelpSegment {
+        text: parameter.to_string(),
+        emphasized: true,
+    });
+    // Text after the argument stays plain when there is some.
+    if end < signature.len() {
+        segments.push(EditorHelpSegment {
+            text: signature[end..].to_string(),
+            emphasized: false,
+        });
+    }
+    return segments;
+}
+
+/// What:
 /// `editor_view` gives every value of the template editor for its open template.
 /// Why:
 /// the page draws the preview,
@@ -159,10 +223,16 @@ pub fn editor_view(editor: &TemplateEditorState) -> EditorView {
         }
         Err(_error) => Vec::new(),
     };
-    let (help_signature, help_description) = match help.as_ref() {
-        Some(value) => (value.signature.to_string(), value.description.clone()),
-        None => (String::new(), String::new()),
+    let (help_signature, help_parameter, help_description) = match help.as_ref() {
+        Some(value) => (
+            value.signature.to_string(),
+            value.parameter.to_string(),
+            value.description.clone(),
+        ),
+        None => (String::new(), String::new(), String::new()),
     };
+    // The signature pieces mark the argument under the caret for the page's grade emphasis.
+    let help_signature_segments = split_help_signature(&help_signature, &help_parameter);
     let mut fields: Vec<EditorField> = Vec::new();
     for field in editor.fields() {
         fields.push(EditorField {
@@ -177,6 +247,7 @@ pub fn editor_view(editor: &TemplateEditorState) -> EditorView {
         preview,
         mistakes: editor.mistake_lines(),
         help_signature,
+        help_signature_segments,
         help_description,
         has_help: help.is_some(),
         fields,

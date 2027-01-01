@@ -134,6 +134,15 @@ import dev.monochromatic.musicplayer.core.TemplatePreviewRow
 // ```
 import dev.monochromatic.musicplayer.generated.S_EditorFieldRow
 
+// What:     `import dev.monochromatic.musicplayer.generated.S_EditorHelpSegment` is one help signature piece.
+// Why:      the generated page draws the argument around the caret at grade 150 from these pieces.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { S_EditorHelpSegment } from "./generated/S_EditorHelpSegment";
+// ```
+import dev.monochromatic.musicplayer.generated.S_EditorHelpSegment
+
 // What:     `import dev.monochromatic.musicplayer.generated.S_EditorPreviewRow` is one preview row record.
 // Why:      the generated page reads its preview rows from this record.
 //
@@ -210,6 +219,54 @@ private fun fieldRowsOf(fields: List<TemplateEditorFieldEntry>): List<S_EditorFi
         S_EditorFieldRow(label = field.label, insert = field.insert, value = field.value)
     }
 
+// What:     `private fun helpSignatureSegmentsOf(help)` splits the help signature around the argument the caret is in.
+// Why:      the page draws the argument heavier by grade without changing any letter's width (D213).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function helpSignatureSegmentsOf(help: TemplateHelp | null): S_EditorHelpSegment[] {
+//   if (help === null || help.signature === '' || help.parameter === '') return [];
+//   const start = help.signature.indexOf(help.parameter);
+//   if (start < 0) return [{ text: help.signature, emphasized: false }];
+//   const end = start + help.parameter.length;
+//   return [
+//     ...(start > 0 ? [{ text: help.signature.slice(0, start), emphasized: false }] : []),
+//     { text: help.parameter, emphasized: true },
+//     ...(end < help.signature.length ? [{ text: help.signature.slice(end), emphasized: false }] : []),
+//   ];
+// }
+// ```
+/** Returns the generated help-signature pieces with the argument around the caret marked. */
+private fun helpSignatureSegmentsOf(help: TemplateHelp?): List<S_EditorHelpSegment> {
+    if (help == null) {
+        return emptyList()
+    }
+    /** Signature of the call around the caret. */
+    val signature: String = help.signature
+    /** Argument name the caret is in, or empty when there is none. */
+    val parameter: String = help.parameter
+    if (signature.isEmpty() || parameter.isEmpty()) {
+        return emptyList()
+    }
+    /** Offset just past the argument inside the signature, or -1 when it is not named there. */
+    val start: Int = signature.indexOf(parameter)
+    if (start < 0) {
+        return listOf(S_EditorHelpSegment(text = signature, emphasized = false))
+    }
+    /** Offset just past the argument inside the signature. */
+    val end: Int = start + parameter.length
+    /** Pieces in reading order. */
+    val segments: MutableList<S_EditorHelpSegment> = mutableListOf()
+    if (start > 0) {
+        segments.add(S_EditorHelpSegment(text = signature.substring(0, start), emphasized = false))
+    }
+    segments.add(S_EditorHelpSegment(text = parameter, emphasized = true))
+    if (end < signature.length) {
+        segments.add(S_EditorHelpSegment(text = signature.substring(end), emphasized = false))
+    }
+    return segments
+}
+
 // What:     `private fun previewRowsOf(rows)` turns the state's preview rows into the generated page's records.
 // Why:      the generated screen's preview rows take the title and supporting line in one record each.
 //
@@ -267,6 +324,8 @@ internal fun templateEditor(
     val previewRows: List<S_EditorPreviewRow> = previewRowsOf(state.previewRows)
     /** The generated page's insertable field records. */
     val fields: List<S_EditorFieldRow> = fieldRowsOf(state.fields)
+    /** The generated page's help-signature pieces with the current argument marked. */
+    val helpSignatureSegments: List<S_EditorHelpSegment> = helpSignatureSegmentsOf(help)
     /** One plain sentence per mistake of the open template. */
     val mistakeLines: List<String> = state.mistakeLines
     /** Plain notes under the preview, naming where the rows come from. */
@@ -311,6 +370,7 @@ internal fun templateEditor(
             this.canReset.value = canReset
             this.hasHelp.value = help != null
             this.helpSignature.value = help?.signature ?: ""
+            this.helpSignatureSegments.value = helpSignatureSegments
             this.helpDescription.value = help?.description ?: ""
             this.back.f = { actions.onBack() }
             this.reset.f = { actions.onReset() }
@@ -350,6 +410,9 @@ internal fun templateEditor(
         if (page.hasHelp.value != (help != null)) page.hasHelp.value = help != null
         if (page.helpSignature.value != (help?.signature ?: "")) {
             page.helpSignature.value = help?.signature ?: ""
+        }
+        if (page.helpSignatureSegments.value != helpSignatureSegments) {
+            page.helpSignatureSegments.value = helpSignatureSegments
         }
         if (page.helpDescription.value != (help?.description ?: "")) {
             page.helpDescription.value = help?.description ?: ""
