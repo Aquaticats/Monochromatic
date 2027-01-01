@@ -16,7 +16,8 @@
 
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::wait_line_before_a_service_write;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::Entry;
-use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names;
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::is_unmerged;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names_with_unmerged;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::names_in;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::tree_entries;
 use crate::what_a_landed_commit_owes_the_index::owed_index_entries::index_entries;
@@ -60,8 +61,14 @@ fn names_of(
     if !owed.derived {
         return Ok(owed.paths.clone());
     }
-    let names: Vec<u8> = derived_names(git, repository, owed.old.as_str(), owed.new.as_str())
-        .map_err(|code| format!("the paths of batch {} cannot be read ({code:?})", owed.seq))?;
+    let names: Vec<u8> = derived_names_with_unmerged(
+        git,
+        repository,
+        owed.old.as_str(),
+        owed.new.as_str(),
+        Some(owed.index.as_path()),
+    )
+    .map_err(|code| format!("the paths of batch {} cannot be read ({code:?})", owed.seq))?;
     return Ok(names_in(names.as_slice()));
 }
 
@@ -198,7 +205,7 @@ fn settle_one(
     for name in &names {
         let old: Option<&Entry> = old_entries.get(name);
         let held: Option<&Entry> = live_entries.get(name);
-        if held == old {
+        if held == old || is_unmerged(held) {
             reset_names.push(name.clone());
         }
     }

@@ -20,8 +20,8 @@
 //! await resetEntriesAwaiting(git, repository, index, newCommit, names);
 //! ```
 use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_git_questions::classify;
-use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names;
-use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names_awaiting;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names_with_unmerged;
+use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_paths::derived_names_with_unmerged_awaiting;
 
 use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_git_questions::{
     run,
@@ -165,8 +165,9 @@ fn reset_once_asked(
         IndexPaths::Derived {
             old,
         } => {
-            let input: Vec<u8> =
-                pathspec_input(derived_names(git, repository, old, new)?.as_slice());
+            let input: Vec<u8> = pathspec_input(
+                derived_names_with_unmerged(git, repository, old, new, index)?.as_slice(),
+            );
             if input.is_empty() {
                 return Ok(None);
             }
@@ -236,7 +237,7 @@ async fn reset_once_asked_awaiting(
             old,
         } => {
             let input: Vec<u8> = pathspec_input(
-                derived_names_awaiting(git, repository, old, new)
+                derived_names_with_unmerged_awaiting(git, repository, old, new, index)
                     .await?
                     .as_slice(),
             );

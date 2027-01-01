@@ -36,7 +36,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_conclusion::events_with_changed_summary;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::{IndexSelection, prepare_interactive_selection};
-use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::{list_changed_index_paths, list_unmerged_index_paths, write_private_tree};
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::{list_changed_index_paths, list_unmerged_index_paths, list_unstaged_deletions, write_private_tree};
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::the_private_index_or_refuse;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_named_worktree_entries::StagedNamedFiles;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_prepare_part_durations::PreparePartClock;
@@ -237,6 +237,17 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     let unmerged_files: Vec<Vec<u8>> =
         list_unmerged_index_paths(context, cwd, setup.indexes.commit_index.as_path())?;
     stage_the_unmerged_files(context, cwd, &setup.indexes, unmerged_files.as_slice())?;
+    let left_out_deletions: Vec<Vec<u8>> = if retry.is_none()
+        && !setup.named
+        && !setup.selection.staged_all
+        && matches!(
+            setup.capture.layout.conclusion,
+            Conclusion::Merge | Conclusion::CherryPick | Conclusion::Revert
+        ) {
+        list_unstaged_deletions(context, cwd, setup.indexes.commit_index.as_path())?
+    } else {
+        Vec::new()
+    };
     part.next("changedPaths");
     // A test removes the private index here, between the staging's own question and the change list below.
     reach_service_phase(Phase::ServiceChangedPathsRead)?;
@@ -407,6 +418,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
         }
     }
     ready.committed_conflicted.extend(unmerged_files);
+    ready.left_out_deletions = left_out_deletions;
     ready.leaves_open = leaves_open;
     return Ok(Prepared::Ready(ready));
 }

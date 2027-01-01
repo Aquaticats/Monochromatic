@@ -466,7 +466,11 @@ fn a_derived_reset_clears_an_unmerged_path_unchanged_from_the_old_tree() {
         },
     );
     assert!(done, "the in-process update declined");
-    assert_ne!(index_bytes(copy.as_path()), before, "the update changes the index");
+    assert_ne!(
+        index_bytes(copy.as_path()),
+        before,
+        "the update changes the index"
+    );
     assert_eq!(
         git_text(copy.as_path(), &["ls-files", "--unmerged"]),
         "",

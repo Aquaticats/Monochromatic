@@ -22,6 +22,8 @@ use crate::what_a_landed_commit_owes_the_index::service_land_follow_index_reset_
     run,
     run_awaiting,
 };
+/// Parse the NUL-separated names the derived listing holds.
+use crate::what_a_landed_commit_owes_the_index::owed_index_entries::names_in;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::{
     FailureCode,
     is_zero_object,
@@ -139,6 +141,115 @@ pub(crate) async fn derived_names_awaiting(
         return Err(classify(&output));
     }
     return Ok(output.stdout);
+}
+
+/// What:
+///  The names a derived update resets:
+///  those the two commits differ on,
+///  and every path the index still holds unmerged.
+/// Why:
+///  A conflict resolved to what the old tree held is not in the difference,
+///  so its unmerged entries would outlive the commit that concluded it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// derivedNamesWithUnmerged(git, repository, old, new, index)
+/// ```
+pub(crate) fn derived_names_with_unmerged(
+    git: &GitContext,
+    repository: &Path,
+    old: &str,
+    new: &str,
+    index: Option<&Path>,
+) -> Result<Vec<u8>, FailureCode> {
+    let derived: Vec<u8> = derived_names(git, repository, old, new)?;
+    let unmerged: GitOutput = run(
+        git,
+        repository,
+        &["ls-files", "--unmerged", "-z", "--full-name"],
+        None,
+        index,
+    )?;
+    if !unmerged.succeeded() {
+        return Err(classify(&unmerged));
+    }
+    return Ok(names_with_unmerged(
+        derived.as_slice(),
+        unmerged.stdout.as_slice(),
+    ));
+}
+
+/// What:
+///  `derived_names_with_unmerged` with its Git children awaited on the runtime.
+/// Why:
+///   The landing's task waits on the runtime for each Git child it starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await derivedNamesWithUnmergedAwaiting(git, repository, old, new, index)
+/// ```
+pub(crate) async fn derived_names_with_unmerged_awaiting(
+    git: &GitContext,
+    repository: &Path,
+    old: &str,
+    new: &str,
+    index: Option<&Path>,
+) -> Result<Vec<u8>, FailureCode> {
+    let derived: Vec<u8> = derived_names_awaiting(git, repository, old, new).await?;
+    let unmerged: GitOutput = run_awaiting(
+        git,
+        repository,
+        &["ls-files", "--unmerged", "-z", "--full-name"],
+        None,
+        index,
+    )
+    .await?;
+    if !unmerged.succeeded() {
+        return Err(classify(&unmerged));
+    }
+    return Ok(names_with_unmerged(
+        derived.as_slice(),
+        unmerged.stdout.as_slice(),
+    ));
+}
+
+/// What:
+///  The derived names joined with the unmerged paths,
+///  each once,
+///  as the NUL-separated bytes a path list takes.
+/// Why:
+///  A path listed twice would reset twice,
+///  and the unmerged listing repeats a path for each stage.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// namesWithUnmerged(derived, unmerged)
+/// ```
+fn names_with_unmerged(
+    derived: &[u8],
+    unmerged: &[u8],
+) -> Vec<u8> {
+    let mut names: Vec<Vec<u8>> = names_in(derived);
+    for record in unmerged.split(is_zero_byte) {
+        let Some(tab) = record.iter().position(is_tab_byte) else {
+            continue;
+        };
+        let path: &[u8] = &record[tab + 1..];
+        if !path.is_empty() && !names.iter().any(|name| return name.as_slice() == path) {
+            names.push(path.to_vec());
+        }
+    }
+    let mut listing: Vec<u8> = Vec::new();
+    for name in names {
+        listing.extend_from_slice(name.as_slice());
+        listing.push(0);
+    }
+    return listing;
+}
+
+/// Whether one byte is the tab that separates an unmerged listing record's fields from its path.
+fn is_tab_byte(byte: &u8) -> bool {
+    return *byte == b'\t';
 }
 
 /// The arguments of the question `derived_names` asks Git.

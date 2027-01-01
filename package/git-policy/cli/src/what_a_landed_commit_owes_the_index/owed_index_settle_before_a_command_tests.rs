@@ -117,13 +117,22 @@ fn an_owed_derived_update_clears_an_unmerged_path_the_landing_left_as_the_old_tr
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
     git(repo.as_path(), &["switch", "--quiet", "--create", "other"]);
     std::fs::write(repo.join("a.txt"), "other\n").expect("write other");
-    git(repo.as_path(), &["commit", "--quiet", "--all", "--message=other"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=other"],
+    );
     git(repo.as_path(), &["switch", "--quiet", "main"]);
     std::fs::write(repo.join("a.txt"), "main\n").expect("write main");
-    git(repo.as_path(), &["commit", "--quiet", "--all", "--message=main"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main"],
+    );
     let old: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
-    let merged = git_output(repo.as_path(), &["merge", "--no-commit", "--no-ff", "other"]);
+    let merged = git_output(
+        repo.as_path(),
+        &["merge", "--no-commit", "--no-ff", "other"],
+    );
     assert_eq!(merged.status.code(), Some(1), "the merge conflicts");
     let new: String = git_text(
         repo.as_path(),
@@ -138,7 +147,10 @@ fn an_owed_derived_update_clears_an_unmerged_path_the_landing_left_as_the_old_tr
             "merge",
         ],
     );
-    git(repo.as_path(), &["update-ref", "refs/heads/main", new.as_str()]);
+    git(
+        repo.as_path(),
+        &["update-ref", "refs/heads/main", new.as_str()],
+    );
     let _removed = std::fs::remove_file(repo.join(".git").join("MERGE_HEAD"));
     let git_dir: PathBuf = repo.join(".git");
     let owed: Owed = Owed {

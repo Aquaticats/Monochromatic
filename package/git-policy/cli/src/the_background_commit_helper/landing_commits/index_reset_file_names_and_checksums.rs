@@ -26,6 +26,8 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_l
 /// The most bytes of index file this reads,
 /// which is the bound the in-process query layer already puts on it.
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
+/// The parsed index whose unmerged paths a derived update also resets.
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::FullIndex;
 /// Where the repository is,
 /// and the object hash its names are spelled in.
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
@@ -76,6 +78,7 @@ pub(super) fn names_of(
     layout: &RepoLayout,
     new_tree: &[u8],
     paths: IndexPaths<'_>,
+    index: &FullIndex,
 ) -> Option<Vec<Vec<u8>>> {
     return match paths {
         IndexPaths::Listed(listed) => {
@@ -94,12 +97,22 @@ pub(super) fn names_of(
             } else {
                 Some(root_tree(database, old, layout.object_format)?)
             };
-            changed_paths(
+            let mut names: Vec<Vec<u8>> = changed_paths(
                 database,
                 old_tree.as_deref(),
                 new_tree,
                 layout.object_format,
-            )
+            )?;
+            for entry in index.entries.iter() {
+                if entry.stage() != 0
+                    && !names
+                        .iter()
+                        .any(|name| return name.as_slice() == entry.path.as_slice())
+                {
+                    names.push(entry.path.clone());
+                }
+            }
+            Some(names)
         }
     };
 }

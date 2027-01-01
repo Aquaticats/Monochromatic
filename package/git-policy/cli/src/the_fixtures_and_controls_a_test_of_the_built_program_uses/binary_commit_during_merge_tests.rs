@@ -407,11 +407,7 @@ fn conflicted_merge_with_clean_file(
     let repo: PathBuf = repository(fixture, OsStr::new(name));
     std::fs::write(repo.join("y.txt"), "base\n").expect("file");
     std::fs::write(repo.join("clean.txt"), "clean\n").expect("clean file");
-    git(
-        fixture,
-        &repo,
-        &["add", "--", "y.txt", "clean.txt"],
-    );
+    git(fixture, &repo, &["add", "--", "y.txt", "clean.txt"]);
     git(fixture, &repo, &["commit", "--quiet", "--message=base"]);
     git(fixture, &repo, &["switch", "--quiet", "--create", "other"]);
     std::fs::write(repo.join("y.txt"), "other\n").expect("file");
@@ -446,12 +442,7 @@ fn a_plain_commit_resolving_a_conflict_to_the_first_parent_leaves_the_index_equa
     std::fs::write(repo.join("y.txt"), "main\n").expect("the resolution");
     let name: String = format!("pcr-{}", std::process::id());
     let mut service: Running = start(&fixture, name.as_str());
-    let landed: Output = through_service(
-        &fixture,
-        &repo,
-        name.as_str(),
-        &["commit", "--no-edit"],
-    );
+    let landed: Output = through_service(&fixture, &repo, name.as_str(), &["commit", "--no-edit"]);
     let stderr: String = String::from_utf8_lossy(&landed.stderr).into_owned();
     assert_eq!(
         landed.status.code(),
@@ -495,12 +486,7 @@ fn a_commit_with_all_resolving_a_conflict_to_the_first_parent_leaves_no_unmerged
         &fixture,
         &repo,
         name.as_str(),
-        &[
-            "commit",
-            "--no-enforce-only",
-            "-a",
-            "--no-edit",
-        ],
+        &["commit", "--no-enforce-only", "-a", "--no-edit"],
     );
     let stderr: String = String::from_utf8_lossy(&landed.stderr).into_owned();
     assert_eq!(
