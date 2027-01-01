@@ -9,15 +9,33 @@ package dev.monochromatic.composeslints
 // ```
 import androidx.compose.material3.MaterialTheme
 
+// What: `import androidx.compose.runtime.CompositionLocalProvider` supplies the density and reading direction to one case.
+// Why: the semantics must hold at 200 percent text and from right to left as on a phone.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CompositionLocalProvider } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.CompositionLocalProvider
+
+// What: `import androidx.compose.ui.platform.LocalDensity` and `LocalLayoutDirection` read the device density and direction.
+// Why: the right-to-left and large-text case overrides them inside this test.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalDensity, LocalLayoutDirection } from '@compose/ui';
+// ```
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+
 // What: `import androidx.compose.ui.semantics` names the Compose semantics keys the test reads.
 // Why: TalkBack receives roles, descriptions, states, lists, ranges and actions through these keys.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { CollectionInfo, CollectionItemInfo, ContentDescription, CustomAccessibilityAction, ProgressBarRangeInfo, Role, SemanticsActions, SemanticsProperties, ToggleableState, getOrNull, liveRegion } from '@compose/ui/semantics';
+// import { CollectionInfo, ContentDescription, CustomAccessibilityAction, ProgressBarRangeInfo, Role, SemanticsActions, SemanticsProperties, ToggleableState, getOrNull, liveRegion } from '@compose/ui/semantics';
 // ```
 import androidx.compose.ui.semantics.CollectionInfo
-import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -26,6 +44,16 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
+
+// What: `import androidx.compose.ui.unit.Density` and `LayoutDirection` build the large-text right-to-left device.
+// Why: the case draws the same screen at double font scale and mirrored layout direction.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Density, LayoutDirection } from '@compose/ui/unit';
+// ```
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 
 // What: `import androidx.compose.ui.test.*` brings the rule, finders and actions that drive the drawn screen.
 // Why: the test clicks buttons, expands a folder trigger and invokes the slider's TalkBack actions.
@@ -373,12 +401,13 @@ class AccessibilitySemanticsTest {
     @Test
     fun liveRegionsSpeakOnlyWhenWritten() {
         // The generated screen.
-        val _state = show()
-        // The polite message is a polite live region.
+        show()
+        // The polite message is a polite live region, spoken once as its label and not again as a text node.
         assertEquals(
             LiveRegionMode.Polite,
             nodeWithLabel("Saved").config.getOrNull(SemanticsProperties.LiveRegion),
         )
+        composeTestRule.onAllNodesWithText("Saved").assertCountEquals(0)
         // The alert is an assertive live region.
         assertEquals(
             LiveRegionMode.Assertive,
@@ -398,7 +427,7 @@ class AccessibilitySemanticsTest {
     @Test
     fun textInputWrapperSpeaksLabelValuePlaceholderAndReadOnly() {
         // The generated screen.
-        val _state = show()
+        show()
         // The template field wrapper.
         val field = nodeWithLabel("Template")
         // Its label is its name.
@@ -416,5 +445,61 @@ class AccessibilitySemanticsTest {
         )
         composeTestRule.onAllNodesWithText("Nothing extra").assertCountEquals(0)
         composeTestRule.onNodeWithContentDescription("Nothing extra").assertDoesNotExist()
+    }
+
+    // What: `semanticsHoldAtTwoHundredPercentTextAndRightToLeft` draws the screen at double text and mirrored direction.
+    // Why: a listener using large text or a right-to-left language still hears the same roles, names, states and list places.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('semantics hold at 200 percent text and right to left', () => { ... });
+    // ```
+    @Test
+    fun semanticsHoldAtTwoHundredPercentTextAndRightToLeft() {
+        // The generated state.
+        val state = AccessibilitySampleState()
+        // Draw the screen under the large-text right-to-left device answers.
+        composeTestRule.setContent {
+            MaterialTheme {
+                // The current density before the test doubles its font scale.
+                val density = LocalDensity.current
+                // Override text scale and reading direction for the generated screen.
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density.density, 2f),
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                ) {
+                    AccessibilitySample(state)
+                }
+            }
+        }
+        // Wait for layout at the new density and direction.
+        composeTestRule.waitForIdle()
+        // The button keeps its role and name.
+        val button = nodeWithLabel("Open folder")
+        assertEquals(Role.Button, button.config.getOrNull(SemanticsProperties.Role))
+        assertEquals(
+            listOf("Open folder", "Shows the chosen folder"),
+            button.config.getOrNull(SemanticsProperties.ContentDescription),
+        )
+        // The switch keeps its role and state.
+        val switch = nodeWithLabel("Play on select")
+        assertEquals(Role.Switch, switch.config.getOrNull(SemanticsProperties.Role))
+        assertEquals(ToggleableState.Off, switch.config.getOrNull(SemanticsProperties.ToggleableState))
+        // The list keeps its count and each row keeps its place.
+        assertEquals(
+            CollectionInfo(2, 1),
+            nodeWithLabel("Folders").config.getOrNull(SemanticsProperties.CollectionInfo),
+        )
+        val row = nodeWithLabel("Beta").config.getOrNull(SemanticsProperties.CollectionItemInfo)
+        assertEquals(1, row?.rowIndex ?: -1)
+        assertEquals(1, row?.rowSpan ?: -1)
+        // A click still changes the written state in that direction and scale.
+        composeTestRule.onNodeWithContentDescription("Play on select").performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(state.playOnSelect.value)
+        assertEquals(
+            ToggleableState.On,
+            nodeWithLabel("Play on select").config.getOrNull(SemanticsProperties.ToggleableState),
+        )
     }
 }

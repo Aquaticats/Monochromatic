@@ -77,11 +77,25 @@ The supported subset of this piece:
   conditions,
   `min` and `max`,
   user callbacks and callbacks invoked from them
-- what a screen reader hears through `accessible-role`,
+- what a screen reader hears through `accessible-role` with every Slint role,
   `accessible-label`,
   `accessible-description`,
-  `accessible-value`,
-  `accessible-checked` and the `accessible-action-*` callbacks
+  `accessible-value` with `-minimum`,
+  `-maximum` and `-step`,
+  `accessible-checked` and `-checkable`,
+  `accessible-enabled`,
+  `accessible-expanded` and `-expandable`,
+  `accessible-item-index`,
+  `-count`,
+  `-selected` and `-selectable`,
+  `accessible-delegate-focus`,
+  `accessible-live-region`,
+  `accessible-read-only`,
+  `accessible-placeholder-text`,
+  `accessible-action-default`,
+  `-increment`,
+  `-decrement`,
+  `-set-value` and `-expand`
 
 Everything else is refused with its file and line,
 never skipped:
@@ -150,11 +164,9 @@ pants --no-pantsd export-codegen //package/compose-from-slint/cli:test
 ```
 
 `compile-test` is a small Gradle Android module of its own.
-Its `generateKotlin` task runs the generator on `OpenPill` and the four other examples,
+Its `generateKotlin` task runs the generator on `OpenPill` and the other examples,
 compiles the output with the Kotlin compiler and Compose,
-and runs one Robolectric test that draws `OpenPill`,
-reads its one TalkBack button named "Open folder",
-clicks it and changes `icon-only`.
+and runs Robolectric tests that draw the examples and read the TalkBack tree.
 Run it after building the generator:
 
 ```sh
@@ -168,3 +180,38 @@ cd ../compile-test
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
 no reviewer from another vendor has read it.
+
+## What a screen reader hears
+
+`support/Accessibility.kt` maps each authored accessibility property onto Compose
+semantics,
+and `support/Drawing.kt` attaches it to every drawn builtin and component root.
+A layout element with authored accessibility is wrapped in `SlintSemantics` so its role,
+label and count sit above its children.
+`accessible-role` maps onto Compose's `Role` where a matching value exists;
+`list` and `list-item` map to `CollectionInfo` and `CollectionItemInfo`,
+`radio-group` to a selectable group,
+and `slider` and `spinbox` ranges to `ProgressBarRangeInfo`.
+`accessible-action-set-value` becomes the progress action,
+`-increment` and `-decrement` become custom actions,
+and `-expand` becomes the expand or collapse action.
+An element with `accessible-role: none` clears its semantics and its children,
+and a text with an authored label replaces its drawn characters so a listener hears it once.
+
+The compile test draws `example/accessibility.slint` under Robolectric and checks
+roles,
+names,
+descriptions,
+checked and selected states,
+list places,
+ranges and actions,
+read-only and placeholder hints,
+live regions,
+and the same semantics at 200 percent text
+and from right to left.
+`slint-viewer` was not used for these claimed numbers;
+the test reads the Compose semantics tree.
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01;
+the accessibility mapping stands open until the owner checks it on a phone with TalkBack.
