@@ -184,6 +184,10 @@ export type GcloudCreateOption = {
  */
 export type GcloudCreatePlan = {
   /**
+   Boot disk size in gibibytes the create asks Google Cloud for.
+   */
+  readonly bootDiskGb: number;
+  /**
    Floors in effect, saying whether the default set them.
    */
   readonly floors: SizeFloors;

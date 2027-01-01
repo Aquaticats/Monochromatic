@@ -216,6 +216,10 @@ export type GcloudDisk = {
    `lastDetachTimestamp`.
    */
   readonly lastDetachedAtMs?: number;
+  /**
+   Disk size in gibibytes, when the record carried one.
+   */
+  readonly sizeGb?: number;
 };
 
 //endregion Shapes

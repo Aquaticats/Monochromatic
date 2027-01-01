@@ -604,7 +604,7 @@ await describe({
         expect(FIXTURE_PRICE_READ_ON,).toBe('2026-12-19',);
         expect(GCLOUD_BOOT_DISK_SIZE_GB,).toBe(DEFAULT_LINUX_DISK_GIB,);
         expect(GCLOUD_RUN_COMMIT_DISK_SIZE_GB,).toBeLessThan(DEFAULT_LINUX_DISK_GIB,);
-        expect(GCLOUD_DEFAULT_IMAGE_FAMILY,).toBe('ubuntu-2404-lts-amd64',);
+        expect(GCLOUD_DEFAULT_IMAGE_FAMILY,).toBe('ubuntu-2604-lts-amd64',);
         expect(GCLOUD_DEFAULT_IMAGE_PROJECT,).toBe('ubuntu-os-cloud',);
         expect(GCLOUD_GUEST_ACCOUNT,).toBe('ubuntu',);
         /**
@@ -2376,7 +2376,7 @@ await describe({
         expect(amd64.exitCode,).toBe(0,);
         expect(amd64.stdout,).not.toContain('c4a-highcpu-4',);
         const arm = await runGcloudCli({
-          args: ['sizes', '--image', 'ubuntu-2404-lts-arm64',],
+          args: ['sizes', '--image', 'ubuntu-2604-lts-arm64',],
           env: gcloudEnv({ state, }),
           sandbox,
         },);

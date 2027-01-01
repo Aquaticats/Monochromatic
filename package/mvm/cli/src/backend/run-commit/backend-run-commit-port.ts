@@ -45,7 +45,7 @@ const SIGINT_EXIT_STATUS = 130;
 
  @example
  ```ts
- const port = containerRunCommitPort({ backend: podmanBackend, image: 'docker.io/library/ubuntu:24.04', kind: 'podman', provider: 'podman' });
+ const port = containerRunCommitPort({ backend: podmanBackend, image: 'docker.io/library/ubuntu:26.04', kind: 'podman', provider: 'podman' });
  ```
  */
 export function containerRunCommitPort({

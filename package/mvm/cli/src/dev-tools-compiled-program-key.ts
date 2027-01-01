@@ -89,7 +89,7 @@ export type DevToolsCompiledProgramInput = {
    */
   readonly name: CompiledProgramName;
   /**
-   Base the target image and the rented build both use (`ubuntu-24.04` or
+   Base the target image and the rented build both use (`ubuntu-26.04` or
    `cachyos`), bound into the key so an archive of one base is never delivered
    to another.
    */
@@ -208,7 +208,7 @@ export type DevToolsCompiledFile = {
 
  @example
  ```ts
- compiledProgramKey({ base: 'ubuntu-24.04', name: 'git', release: '2.56.1', url: 'https://example/git.tar.xz', sha256: 'aa' });
+ compiledProgramKey({ base: 'ubuntu-26.04', name: 'git', release: '2.56.1', url: 'https://example/git.tar.xz', sha256: 'aa' });
  ```
  */
 export function compiledProgramKey(program: DevToolsCompiledProgramInput,): string {
@@ -265,7 +265,7 @@ export function compiledProgramsRoot(): string {
 
  @example
  ```ts
- compiledProgramFolderOf({ baseDir: '/cache', key: 'git-ubuntu-24.04-2.56.1-abc' });
+ compiledProgramFolderOf({ baseDir: '/cache', key: 'git-ubuntu-26.04-2.56.1-abc' });
  ```
  */
 export function compiledProgramFolderOf({
@@ -296,7 +296,7 @@ export function compiledProgramFolderOf({
 
  @example
  ```ts
- devToolsCompiledBaseOf({ system: 'ubuntu' }); // 'ubuntu-24.04'
+ devToolsCompiledBaseOf({ system: 'ubuntu' }); // 'ubuntu-26.04'
  devToolsCompiledBaseOf({ level: 'v4', system: 'cachyos' }); // 'cachyos-v4'
  ```
  */
@@ -307,7 +307,7 @@ export function devToolsCompiledBaseOf({
   readonly level?: CachyosLevel;
   readonly system: DevToolsSystem;
 },): string {
-  return system === 'cachyos' ? `cachyos-${level}` : 'ubuntu-24.04';
+  return system === 'cachyos' ? `cachyos-${level}` : 'ubuntu-26.04';
 }
 
 /**

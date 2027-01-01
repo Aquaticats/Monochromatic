@@ -65,6 +65,7 @@ export function createArgsFromOffer(args: VirtualCreateRequest,): RunCommitAttem
   return {
     ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
     ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
+    ...(args.diskGiB === undefined ? {} : { diskGiB: args.diskGiB, }),
     ...(args.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
     ...(args.cpuTier === undefined ? {} : { cpuTier: args.cpuTier, }),
     ...(args.location === undefined ? {} : { location: args.location, }),

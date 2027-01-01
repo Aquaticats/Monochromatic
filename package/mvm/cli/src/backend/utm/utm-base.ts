@@ -1,5 +1,5 @@
 /**
- The base of the UTM backend: finished Ubuntu 24.04 arm64 cloud images with the
+ The base of the UTM backend: finished Ubuntu 26.04 arm64 cloud images with the
  repository's dev tools, lying on the external drive. A base older than a day
  is used while a fresh one is made beside it in its own folder and background
  unit; only a missing, damaged or other-recipe base makes a call wait. An old

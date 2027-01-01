@@ -137,16 +137,33 @@ const DEFAULT_MEMORY_MIB_OF_FAMILY: Readonly<Record<OsFamily, number>> = {
  ```
  */
 export function guestAllocation({
+  diskGiB,
   guest,
   memoryGiB,
   vcpus,
 }: {
+  readonly diskGiB?: number;
   readonly guest: GuestConfig;
   readonly memoryGiB?: number;
   readonly vcpus?: number;
 },): GuestAllocation {
+  /**
+   Disk the guest's image needs, in `qemu-img`'s spelling.
+   */
+  const neededDisk = diskSizeOf(guest,);
+  /**
+   Disk size without its trailing `G` unit.
+   */
+  const diskDigits = neededDisk.slice(
+    0,
+    -1,
+  );
+  /**
+   Disk in gibibytes the image needs.
+   */
+  const neededGiB = Math.trunc(Number(diskDigits,),);
   return {
-    diskSize: diskSizeOf(guest,),
+    diskSize: ((diskGiB === undefined) || (diskGiB <= neededGiB)) ? neededDisk : `${String(diskGiB,)}G`,
     memoryMiB: (memoryGiB === undefined) ? DEFAULT_MEMORY_MIB_OF_FAMILY[guest.osFamily] : (memoryGiB * MEBIBYTES_PER_GIBIBYTE),
     vcpus: vcpus ?? DEFAULT_VCPUS,
   };
