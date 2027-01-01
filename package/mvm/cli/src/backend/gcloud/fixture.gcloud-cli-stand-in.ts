@@ -219,6 +219,18 @@ const NO_FAMILY_REFUSAL: unique symbol = Symbol('NO_FAMILY_REFUSAL: no family qu
 type StandInWorld = {
   readonly project?: string;
   readonly instances?: readonly StandInInstance[];
+  /**
+   Machines whose create operation Google accepted and whose instance listing does not carry yet; the operations list answers an insert operation for each and moves them into the listing.
+   */
+  readonly pendingCreates?: readonly StandInInstance[];
+  /**
+   How many more operation listings answer before a pending create's machine is listed; none when left out.
+   */
+  readonly operationListsBeforeListed?: number;
+  /**
+   Whether the operation of a pending create has ended by the time the operation listing that lists its machine answers.
+   */
+  readonly pendingCreatesEndUnseen?: boolean;
   readonly rawInstances?: readonly unknown[];
   readonly disks?: readonly StandInDisk[];
   readonly images?: readonly StandInImage[];
@@ -847,6 +859,73 @@ async function listInstances({
     world,
     zones,
   },);
+}
+
+/**
+ Answers `gcloud compute operations list`, with one pending insert operation for each machine whose create Google accepted and whose instance is not listed yet, and makes those machines listed. Like Google it leaves finished operations out when the filter asks for it.
+
+ @param argv - this invocation's words
+
+ @param project - project the command runs in
+
+ @param world - the scenario's world
+ */
+async function listOperations({
+  argv,
+  project,
+  world,
+}: {
+  readonly argv: readonly string[];
+  readonly project: string;
+  readonly world: StandInWorld;
+},): Promise<void> {
+  /**
+   Machines the listing did not carry yet.
+   */
+  const pending = world.pendingCreates ?? [];
+  await editWorld(function releasePendingCreates(current,) {
+    /**
+     Operation listings left before the machines are listed.
+     */
+    const before = current.operationListsBeforeListed ?? 0;
+    if (before > 0) {
+      return {
+        ...current,
+        operationListsBeforeListed: before - 1,
+      };
+    }
+    return {
+      ...current,
+      instances: [
+        ...(current.instances ?? []),
+        ...(current.pendingCreates ?? []),
+      ],
+      pendingCreates: [],
+    };
+  },);
+  /**
+   Whether the finished operations stay out of the answer.
+   */
+  const unfinishedOnly = argv.some(function asksForUnfinished(word,) {
+    return word.startsWith('--filter=',) && word.includes('status!=DONE',);
+  },);
+  if (unfinishedOnly && (world.pendingCreatesEndUnseen === true)) {
+    answerJson([],);
+    return;
+  }
+  answerJson(pending.map(function operationOf(
+    instance,
+    index,
+  ) {
+    return {
+      kind: 'compute#operation',
+      name: `operation-pending-${String(index,)}`,
+      operationType: 'insert',
+      status: (world.pendingCreatesEndUnseen === true) ? 'DONE' : 'RUNNING',
+      targetLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
+      zone: `${API_BASE}/${project}/zones/${instance.zone}`,
+    };
+  },),);
 }
 
 /**
@@ -3468,6 +3547,15 @@ else if ((argv[0] === 'compute')
   && (argv[1] === 'zones')
   && (argv[2] === 'list')) {
   listZones({
+    project,
+    world,
+  },);
+}
+else if ((argv[0] === 'compute')
+  && (argv[1] === 'operations')
+  && (argv[2] === 'list')) {
+  await listOperations({
+    argv,
     project,
     world,
   },);

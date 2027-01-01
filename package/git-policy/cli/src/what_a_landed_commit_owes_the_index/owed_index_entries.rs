@@ -32,7 +32,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitContext,
     GitRequest,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
 use std::ffi::{
     OsStr,
     OsString,
@@ -385,3 +387,39 @@ pub(crate) fn moved_since_listing(
 #[cfg(test)]
 #[path = "owed_index_entries_tests.rs"]
 mod tests;
+
+/// What:
+///  The paths an index file holds at a stage above zero,
+///  each once,
+///  read in process.
+/// Why:
+///  The Git fallback and owed settlement need the same set without starting Git.
+pub(crate) fn unmerged_paths_of_index_file(
+    index: &Path,
+    format: ObjectFormat,
+) -> Option<Vec<Vec<u8>>> {
+    let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(index, 1 << 30).ok()?;
+    let entries = parse_index(bytes.as_slice(), format)?;
+    let mut paths: BTreeSet<Vec<u8>> = BTreeSet::new();
+    for entry in entries {
+        if entry.stage != 0 {
+            paths.insert(entry.path);
+        }
+    }
+    return Some(paths.into_iter().collect());
+}
+
+/// What:
+///  The derived names and the unmerged paths joined in byte order,
+///  each once.
+/// Why:
+///  A merge can name ten thousand paths and hundreds of conflicts,
+///  so the joined list is a set rather than a search through a list.
+pub(crate) fn names_with_unmerged(
+    derived: Vec<Vec<u8>>,
+    unmerged: Vec<Vec<u8>>,
+) -> Vec<Vec<u8>> {
+    let mut names: BTreeSet<Vec<u8>> = derived.into_iter().collect();
+    names.extend(unmerged);
+    return names.into_iter().collect();
+}

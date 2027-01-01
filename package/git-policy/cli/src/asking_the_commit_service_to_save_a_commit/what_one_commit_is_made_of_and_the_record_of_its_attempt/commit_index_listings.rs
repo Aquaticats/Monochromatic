@@ -207,6 +207,40 @@ pub fn list_unmerged_index_paths(
 }
 
 /// What:
+///  Lists the tracked paths the working tree no longer holds whose deletion is not staged in the private index.
+/// Why:
+///  A commit of an index that names no paths keeps those files in the commit,
+///  and a merge that finishes this way says so in one warning line per path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await listUnstagedDeletions({ gitPath, cwd, commitIndex });
+/// ```
+pub(crate) fn list_unstaged_deletions(
+    context: &GitContext,
+    cwd: &Path,
+    commit_index: &Path,
+) -> Result<Vec<Vec<u8>>, GitFailure> {
+    let output: GitOutput = run_git_checked(
+        context,
+        &indexed_request(
+            context,
+            cwd,
+            &["diff-files", "--name-only", "-z", "--diff-filter=D"],
+            Some(commit_index),
+            None,
+        ),
+    )?;
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    for path in output.stdout.split(is_nul_byte) {
+        if !path.is_empty() {
+            paths.push(path.to_vec());
+        }
+    }
+    return Ok(paths);
+}
+
+/// What:
 ///  Lists the paths the private index changes against the recorded base.
 /// Why:
 ///   The base is the recorded one,

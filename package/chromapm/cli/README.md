@@ -1758,7 +1758,12 @@ llama-cpu-cli \
   one whose target lies outside keeps that target;
   a dangling link keeps its text and is said in one line;
   regular files keep their modes.
-  Caches match `leaves-out`'s own rule,
+  Inside every `node_modules` folder it takes only the pnpm entries `.pnpm`,
+  `.bin`,
+  `.modules.yaml` and `.pnpm-workspace-state-v1.json`,
+  and every entry whose name does not begin with a dot;
+  every other dot-leading entry is left out whole.
+  Caches deeper inside package folders match `leaves-out`'s own rule,
   and every repeatable `--leave-out <relative>` path is left out too.
   It refuses a destination equal to or inside `<source>` and one that already holds `node_modules`,
   follows no link out of the destination while writing,

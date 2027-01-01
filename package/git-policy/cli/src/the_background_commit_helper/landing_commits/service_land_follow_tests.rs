@@ -91,11 +91,86 @@ fn derived_paths_cover_names_that_are_not_text_and_lists_past_the_request_limit(
         repo.join(".git/index").as_path(),
         second.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: first.as_str(),
         },
     )
     .expect("updated");
     assert!(!differs(repo.as_path(), second.as_str()));
+    remove(root.as_path());
+}
+
+/// A path unchanged between the old branch and the commit that the index still holds unmerged
+/// is reset by a derived update too.
+#[test]
+fn a_derived_update_clears_an_unmerged_path_the_commit_leaves_as_the_old_tree_had_it() {
+    let root: PathBuf = fixture("service-follow-derived-unmerged");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.txt"), "base\n").expect("write a.txt");
+    git(repo.as_path(), &["add", "--", "a.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    git(repo.as_path(), &["switch", "--quiet", "--create", "other"]);
+    std::fs::write(repo.join("a.txt"), "other\n").expect("write other");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=other"],
+    );
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("a.txt"), "main\n").expect("write main");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main"],
+    );
+    let old: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
+    let merged = git_output(
+        repo.as_path(),
+        &["merge", "--no-commit", "--no-ff", "other"],
+    );
+    assert_eq!(merged.status.code(), Some(1), "the merge conflicts");
+    let new: String = git_text(
+        repo.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            old.as_str(),
+            "-p",
+            "other",
+            "-m",
+            "merge",
+        ],
+    );
+    git(
+        repo.as_path(),
+        &["update-ref", "refs/heads/main", new.as_str()],
+    );
+    let _removed = std::fs::remove_file(repo.join(".git").join("MERGE_HEAD"));
+    assert!(
+        !git_text(repo.as_path(), &["ls-files", "--unmerged"]).is_empty(),
+        "the conflict stages are in the index"
+    );
+    update_index(
+        &git_context(),
+        repo.as_path(),
+        repo.join(".git/index").as_path(),
+        new.as_str(),
+        IndexPaths::Derived {
+            clears_unmerged: true,
+            old: old.as_str(),
+        },
+    )
+    .expect("updated");
+    assert_eq!(
+        git_text(repo.as_path(), &["ls-files", "--unmerged"]),
+        "",
+        "no unmerged entry is left"
+    );
+    assert_eq!(
+        staged_contents(repo.as_path(), "a.txt"),
+        "main",
+        "the path takes the commit's content"
+    );
     remove(root.as_path());
 }
 
@@ -112,6 +187,7 @@ fn a_root_commit_is_updated_from_the_all_zero_old_value() {
         repo.join(".git/index").as_path(),
         first.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: zero.as_str(),
         },
     )
@@ -140,6 +216,7 @@ fn an_empty_list_leaves_the_index_alone() {
         repo.join(".git/index").as_path(),
         second.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: second.as_str(),
         },
     )
@@ -285,6 +362,7 @@ fn the_index_update_of_derived_paths_survives_an_inherited_literal_pathspec_mode
         index.as_path(),
         second.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: first.as_str(),
         },
     )
@@ -432,6 +510,7 @@ fn the_index_update_of_derived_paths_leaves_an_unselected_case_twin_alone() {
         index.as_path(),
         second.as_str(),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: old.as_str(),
         },
     )
@@ -709,6 +788,7 @@ fn the_index_update_starts_reset_without_quiet_in_every_form() {
         IndexPaths::Listed(listed.as_slice()),
         IndexPaths::Named(named.as_slice()),
         IndexPaths::Derived {
+            clears_unmerged: true,
             old: first.as_str(),
         },
     ] {
@@ -800,6 +880,7 @@ fn the_follow_up_starts_no_git_reset_and_no_git_diff_tree() {
             "listed" => IndexPaths::Listed(listed.as_slice()),
             "named" => IndexPaths::Named(files.as_slice()),
             _ => IndexPaths::Derived {
+                clears_unmerged: true,
                 old: first.as_str(),
             },
         };
