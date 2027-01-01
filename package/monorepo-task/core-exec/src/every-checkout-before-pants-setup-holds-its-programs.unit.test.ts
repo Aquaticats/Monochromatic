@@ -225,6 +225,7 @@ async function loadedFilesOf(entries: readonly string[],): Promise<readonly stri
     /**
      Its text.
      */
+    // oxlint-disable-next-line eslint/no-await-in-loop -- the queue follows imports from the file just read, so the next file is not known until this read finishes.
     const sourceText = await readFile(
       join(repositoryRoot, current,),
       'utf8',
