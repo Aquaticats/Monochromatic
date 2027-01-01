@@ -147,14 +147,13 @@ pub(crate) fn check_expression(
                         let name = format!("{builtin:?}");
                         check_builtin_function_name(&name, &location, refusals);
                     }
-                    i_slint_compiler::expression_tree::Callable::Function(reference) => {
+                    i_slint_compiler::expression_tree::Callable::Function(reference)
                         if reference.declared_name().as_str() == "scroll-to"
-                            && is_flickable_element(&reference.element())
-                        {
-                            refusals.push(format!(
-                                "{location}: function `scroll-to` of `Flickable` can't be written as Compose yet"
-                            ));
-                        }
+                            && is_flickable_element(&reference.element()) =>
+                    {
+                        refusals.push(format!(
+                            "{location}: function `scroll-to` of `Flickable` can't be written as Compose yet"
+                        ));
                     }
                     _ => {}
                 }

@@ -131,7 +131,9 @@ import androidx.compose.ui.input.key.onKeyEvent
 // ```ts
 // import { PointerEventType, pointerInput } from '@compose/ui/input/pointer';
 // ```
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 // What: `onSizeChanged` reports assigned viewport and content pixel sizes.
 // Why: content height and viewport size decide the scroll range and bar geometry.
@@ -322,6 +324,34 @@ private fun SlintFlickableSurface(
         .clipToBounds()
         .onSizeChanged { size ->
             runtime.recordViewport(size.width / density.density, size.height / density.density)
+        }
+        // Mouse drag pans only when mouse-drag-pan-enabled is true; touch panning and the wheel stay unaffected.
+        .pointerInput(element.mouseDragPanEnabled.value) {
+            if (element.mouseDragPanEnabled.value) return@pointerInput
+            awaitPointerEventScope {
+                var lastMouse: Offset? = null
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    for (change in event.changes) {
+                        if (change.type != PointerType.Mouse) continue
+                        if (!change.pressed) {
+                            lastMouse = null
+                            continue
+                        }
+                        val previous = lastMouse
+                        if (previous == null) {
+                            lastMouse = change.position
+                            continue
+                        }
+                        val moved = abs(change.position.x - previous.x) +
+                            abs(change.position.y - previous.y)
+                        if (moved > 8f * density.density) {
+                            change.consume()
+                            lastMouse = change.position
+                        }
+                    }
+                }
+            }
         }
         .bringIntoViewResponder(responder)
         .then(baseSemantics)

@@ -812,6 +812,59 @@ class SlintFlickableNumericTest {
         }
     }
 
+    // What: `aMouseDragPansOnlyWhenMouseDragPanIsEnabled` drags with a mouse under both flag values.
+    // Why: Slint pans by mouse drag only while mouse-drag-pan-enabled is true.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('mouse drag pan flag', () => { ... });
+    // ```
+    @Test
+    fun aMouseDragPansOnlyWhenMouseDragPanIsEnabled() {
+        // The state being scrolled.
+        lateinit var state: FlickableElementState
+        rule.setContent {
+            MaterialTheme {
+                val remembered = remember { FlickableElementState() }
+                remembered.contentWidth.bind { 200f }
+                remembered.contentHeight.bind { 1000f }
+                remembered.attach(rememberSlintFlickableState())
+                state = remembered
+                Box(Modifier.requiredSize(200.dp, 100.dp).background(Color.White).testTag("root")) {
+                    SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
+                        Box(Modifier.fillMaxSize()) {
+                            FlickableChild("top", 0f, 0f, 200f, 40f)
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("flick", useUnmergedTree = true).performMouseInput {
+            moveTo(androidx.compose.ui.geometry.Offset(centerX, bottom - 10f))
+            press()
+            animateMoveTo(androidx.compose.ui.geometry.Offset(centerX, top + 10f), durationMillis = 100L)
+            release()
+        }
+        rule.waitForIdle()
+        if (state.contentY.value >= -20f) {
+            throw AssertionError("a mouse drag should pan when mouse-drag-pan-enabled is true: contentY=${state.contentY.value}")
+        }
+        rule.runOnIdle {
+            state.contentY.set(0f)
+            state.mouseDragPanEnabled.set(false)
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("flick", useUnmergedTree = true).performMouseInput {
+            moveTo(androidx.compose.ui.geometry.Offset(centerX, bottom - 10f))
+            press()
+            animateMoveTo(androidx.compose.ui.geometry.Offset(centerX, top + 10f), durationMillis = 100L)
+            release()
+        }
+        rule.waitForIdle()
+        assertFlickableClose("mouse drag with pan disabled stays", state.contentY.value, 0f, 2f)
+    }
+
     // What: `rightToLeftKeepsThePhysicalScrollPositions` draws the vertical and horizontal fixtures under RTL.
     // Why: Slint draws Flickable offsets physically, and a right-to-left device must scroll the same content the same way.
     //

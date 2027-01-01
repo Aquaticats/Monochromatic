@@ -778,16 +778,6 @@ pub(super) fn callback_signature(
     }
     // Inspect the element's base type.
     let base_type = element.borrow().base_type.clone();
-    // A std-widget ScrollView forwards its scrolled callback with no arguments.
-    if let ElementType::Component(component) = &base_type {
-        if component.id == "ScrollView" && name == "scrolled" {
-            return Some(Function {
-                return_type: Type::Void,
-                args: Vec::new(),
-                arg_names: Vec::new(),
-            });
-        }
-    }
     match base_type {
         // A builtin touch area has a no-argument clicked callback, and a Flickable fires flicked.
         ElementType::Builtin(builtin) => {
@@ -808,7 +798,17 @@ pub(super) fn callback_signature(
             return None;
         }
         // A user component looks up the callback in its own declaration chain.
-        ElementType::Component(component) => return find_callback(&component, name),
+        ElementType::Component(component) => {
+            // A std-widget ScrollView forwards its scrolled callback with no arguments.
+            if component.id == "ScrollView" && name == "scrolled" {
+                return Some(Function {
+                    return_type: Type::Void,
+                    args: Vec::new(),
+                    arg_names: Vec::new(),
+                });
+            }
+            return find_callback(&component, name);
+        }
         // Other bases declare no callbacks the writer writes.
         _ => return None,
     }
