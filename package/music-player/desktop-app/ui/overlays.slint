@@ -102,18 +102,18 @@ export component FeedbackOverlay inherits Rectangle {
             // Width of the warning glyph, which stands beside an error's text.
             property <length> warning-glyph-size: 24px;
             // Room the warning glyph and the gap after it take from an error card's row.
-            property <length> warning-room: item.kind == 0 ? root.warning-glyph-size + row.spacing-horizontal : 0px;
+            property <length> warning-room: item.kind == 0 ? card.warning-glyph-size + message-row.spacing-horizontal : 0px;
             // Width the message text would have beside the controls at the caller's width.
-            property <length> beside-text-width: max(0px, root.available-width - row.padding-left - row.padding-right
-                - root.warning-room - row.spacing-horizontal - controls.preferred-width);
+            property <length> beside-text-width: max(0px, root.available-width - message-row.padding-left - message-row.padding-right
+                - card.warning-room - message-row.spacing-horizontal - controls.preferred-width);
             // True when the caller's width would squeeze the text below its least width, so the controls stand under it.
-            property <bool> controls-below: root.available-width > 0px && root.beside-text-width < root.message-text-min-width;
+            property <bool> controls-below: root.available-width > 0px && card.beside-text-width < root.message-text-min-width;
             // Widest the message text column may be: its room beside the controls, or the whole card when they stand under
             // it. A zero caller width leaves the message unbounded, and the cap only keeps the row measure finite.
             property <length> text-cap: root.available-width > 0px
-                ? (root.controls-below
-                    ? max(0px, root.available-width - row.padding-left - row.padding-right - root.warning-room)
-                    : root.beside-text-width)
+                ? (card.controls-below
+                    ? max(0px, root.available-width - message-row.padding-left - message-row.padding-right - card.warning-room)
+                    : card.beside-text-width)
                 : 100000px;
 
             horizontal-stretch: 0;
@@ -121,9 +121,9 @@ export component FeedbackOverlay inherits Rectangle {
             // caller's whole width so the text keeps its room. The row gives the card its height: the message column
             // already carries the room above and below its lines, and the controls are at least the touch target.
             width: root.available-width > 0px
-                ? (root.controls-below ? root.available-width : min(row.preferred-width, root.available-width))
-                : row.preferred-width;
-            height: max(Theme.touch-target, row.preferred-height);
+                ? (card.controls-below ? root.available-width : min(message-row.preferred-width, root.available-width))
+                : message-row.preferred-width;
+            height: max(Theme.touch-target, message-row.preferred-height);
             background: card.container;
             border-radius: 24px;
             // Fade in when the message appears, so it does not pop onto the deck (D83). It starts at 0 and `init` raises it
@@ -178,11 +178,11 @@ export component FeedbackOverlay inherits Rectangle {
 
             // The message row: warning glyph, text and controls share one line while the text keeps its least width,
             // and the controls move under the text when it would be squeezed (D214).
-            row := FlexboxLayout {
+            message-row := FlexboxLayout {
                 flex-direction: row;
                 // Beside the text the row never wraps, so its preferred width is the content width it always had;
                 // when the controls stand below the text the row wraps them onto their own line (D214).
-                flex-wrap: root.controls-below ? wrap : no-wrap;
+                flex-wrap: card.controls-below ? wrap : no-wrap;
                 padding-left: 16px;
                 padding-right: 8px;
                 spacing-horizontal: 12px;
@@ -195,8 +195,8 @@ export component FeedbackOverlay inherits Rectangle {
                 if item.kind == 0 : VerticalLayout {
                     alignment: center;
                     warning-glyph := Rectangle {
-                        width: root.warning-glyph-size;
-                        height: root.warning-glyph-size;
+                        width: card.warning-glyph-size;
+                        height: card.warning-glyph-size;
                         Path {
                             width: parent.width;
                             height: parent.height;
@@ -215,7 +215,7 @@ export component FeedbackOverlay inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     // The text fills its line up to the room the row leaves it, and never takes more than that room.
-                    max-width: root.text-cap;
+                    max-width: card.text-cap;
                     alignment: center;
                     // A single line sits in the 48 px target with the same room above and below as before; a larger
                     // text takes at least two and a half lines and keeps the floor above and below so no line touches

@@ -48,11 +48,11 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
         band-bottom: root.band-bottom;
         // The whole row stands in for the line's text block, so the band is measured from its top in the window.
         row-top: root.top-in-window;
-        row-height: row.preferred-height;
-        text-height: row.preferred-height;
+        row-height: notice-row.preferred-height;
+        text-height: notice-row.preferred-height;
 
         // Flexbox because the button may wrap under the text when it would squeeze it (D214).
-        row := FlexboxLayout {
+        notice-row := FlexboxLayout {
             // The row fills the line's width so its wrap and height follow that width.
             width: parent.width;
             flex-direction: row;
