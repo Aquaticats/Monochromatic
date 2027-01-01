@@ -56,17 +56,13 @@ use crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrap
     keep_on_the_scratch_reference_awaiting,
 };
 use crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_write_of_a_side_reference::ASideRefWrite;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
-    git_context,
-    git_text,
-};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::STEP_CEILING_FOR_THIS_THREAD;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
@@ -140,7 +136,7 @@ fn git_slow_to_write_a_side_ref(world: &World) -> PathBuf {
         entered = entered.display(),
         alive = while_test_lives(world.root.as_path()),
         repository = world.repo.display(),
-        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
+        real = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     std::fs::write(&program, script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
@@ -329,7 +325,7 @@ fn a_competing_kept_commit_is_not_replaced_by_the_write_after_an_unknown_one() {
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" update-ref --no-deref refs/\"*)\n    if [ ! -e '{entered}' ]; then\n      : > '{entered}'\n      '{real}' -c core.logAllRefUpdates=false update-ref --no-deref refs/cli-git/kept/1 '{competing}'\n      while {alive}; do sleep 0.05; done\n    fi;;\nesac\nexec '{real}' \"$@\"\n",
         entered = entered.display(),
-        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+        real = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
         competing = competing,
         alive = while_test_lives(world.root.as_path()),
     );
@@ -351,7 +347,7 @@ fn a_competing_kept_commit_is_not_replaced_by_the_write_after_an_unknown_one() {
     let actual: String = git_text(world.repo.as_path(), &["rev-parse", "refs/cli-git/kept/1"]);
     git(world.repo.as_path(), &["gc", "--prune=now"]);
     let surviving: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             world.repo.as_path(),
             &["cat-file", "-e", competing.as_str()],
         );
@@ -484,7 +480,7 @@ fn a_symbolic_kept_reference_does_not_let_the_scratch_reference_go() {
     let removal: ScratchRefRemoval =
         clear_after_dropped_batch(&world.context.git, world.repo.as_path(), 1);
     let scratch_read: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             world.repo.as_path(),
             &["rev-parse", "--verify", "--quiet", scratch.as_str()],
         );
@@ -546,7 +542,7 @@ fn a_kept_reference_another_command_wrote_after_the_read_is_not_replaced() {
     let script: String = format!(
         "#!/bin/sh\ncase \" $* \" in\n  *\" rev-parse --verify --quiet refs/cli-git/kept/1 \"*)\n    if [ ! -e '{entered}' ]; then\n      : > '{entered}'\n      '{real}' \"$@\"\n      answered=$?\n      '{real}' -c core.logAllRefUpdates=false update-ref refs/cli-git/kept/1 '{competing}'\n      exit $answered\n    fi;;\nesac\nexec '{real}' \"$@\"\n",
         entered = entered.display(),
-        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+        real = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
         competing = competing,
     );
     std::fs::write(&program, script.as_str()).expect("the program");
@@ -561,7 +557,7 @@ fn a_kept_reference_another_command_wrote_after_the_read_is_not_replaced() {
     let kept_still: String = git_text(world.repo.as_path(), &["rev-parse", kept_ref(1).as_str()]);
     git(world.repo.as_path(), &["gc", "--prune=now"]);
     let surviving: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             world.repo.as_path(),
             &["cat-file", "-e", competing.as_str()],
         );
@@ -637,7 +633,7 @@ fn a_scratch_reference_another_command_wrote_after_the_read_is_not_removed() {
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{invocations}'\ncase \" $* \" in\n  *\" rev-parse --verify --quiet refs/cli-git/kept/1 \"*)\n    if [ ! -e '{entered}' ]; then\n      : > '{entered}'\n      '{real}' \"$@\"\n      answered=$?\n      '{real}' -c core.logAllRefUpdates=false update-ref --no-deref refs/worktree/cli-git-service/1 '{competing}'\n      exit $answered\n    fi;;\nesac\nexec '{real}' \"$@\"\n",
         invocations = side_ref_git_invocations(&world).display(),
         entered = entered.display(),
-        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+        real = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
         competing = competing,
     );
     std::fs::write(&program, script.as_str()).expect("the program");
@@ -650,7 +646,7 @@ fn a_scratch_reference_another_command_wrote_after_the_read_is_not_removed() {
     let removal: ScratchRefRemoval =
         clear_after_dropped_batch(&git_context, world.repo.as_path(), 1);
     let scratch_read: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             world.repo.as_path(),
             &["rev-parse", "--verify", "--quiet", scratch.as_str()],
         );
@@ -659,7 +655,7 @@ fn a_scratch_reference_another_command_wrote_after_the_read_is_not_removed() {
         .to_string();
     git(world.repo.as_path(), &["gc", "--prune=now"]);
     let surviving: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             world.repo.as_path(),
             &["cat-file", "-e", competing.as_str()],
         );
@@ -829,7 +825,7 @@ fn git_that_refuses_every_reference_write(world: &World) -> PathBuf {
     let script: String = format!(
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{invocations}'\ncase \" $* \" in\n  *\" update-ref \"*) printf '%s\\n' 'fatal: cannot lock ref: the stand-in refuses every reference write' >&2; exit 1;;\nesac\nexec '{real}' \"$@\"\n",
         invocations = side_ref_git_invocations(world).display(),
-        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
+        real = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     std::fs::write(program.as_path(), script.as_str()).expect("the program");
     std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
@@ -881,17 +877,17 @@ fn a_commit_no_reference_can_keep_is_named_to_the_person() {
         });
     });
     let kept_read: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             world.repo.as_path(),
             &["rev-parse", "--verify", "--quiet", kept_ref(1).as_str()],
         );
     let scratch_read: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             world.repo.as_path(),
             &["rev-parse", "--verify", "--quiet", scratch_ref(1).as_str()],
         );
     let still_there: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             world.repo.as_path(),
             &["cat-file", "-e", commit.as_str()],
         );

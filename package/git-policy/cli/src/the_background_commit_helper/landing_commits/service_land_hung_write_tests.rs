@@ -28,7 +28,7 @@ use crate::what_happens_when_you_type_a_command::running_the_background_commit_s
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 use std::io::Write;
 use std::os::unix::net::UnixListener;
 use std::sync::{
@@ -105,7 +105,7 @@ fn git_that_holds_the_branch_write(world: &World) -> (PathBuf, PathBuf, PathBuf)
         entered = entered.display(),
         release = release.display(),
         alive = while_test_lives(world.root.as_path()),
-        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
+        real = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     std::fs::write(&program, script).expect("script");
     std::fs::set_permissions(

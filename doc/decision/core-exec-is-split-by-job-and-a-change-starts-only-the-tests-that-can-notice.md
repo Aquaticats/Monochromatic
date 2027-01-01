@@ -33,7 +33,8 @@ in `package/pi-shared/subagent-driver` 72%.
 ## What happens, in this order
 
 1.  The four programs of the old runner go.
-2.  The helpers that several parts use become a package of their own.
+2.  The helpers that several parts use become packages of their own,
+    each named for what it does.
     Without this step a split saves nothing:
     every part uses another one,
     so a change anywhere would still start everything.
@@ -56,7 +57,7 @@ because a connection the program does not see shows only there.
 
 **Written by Claude** on 2027-01-01,
 from a trial the same day.
-The owner has neither accepted nor changed it yet.
+The owner has neither accepted nor changed this way of importing yet.
 
 Many of these programs run in a job before `pnpm install`:
 of 87 jobs that start one,
@@ -81,9 +82,12 @@ An import by path needs none of that:
 
 Everywhere else the rule stays that a package is imported by its name and `/ts`.
 
-The helpers become several packages,
-each named for what it does,
-and not one.
+## Why the helpers become several packages
+
+The owner chose this on 2027-01-01,
+asked between several packages named for what they do
+and one package for all helpers.
+
 In one package a change to any helper would start the tests of every part,
 which is what the split is there to end.
 The first is the support for programs that run as a step of a GitHub job:

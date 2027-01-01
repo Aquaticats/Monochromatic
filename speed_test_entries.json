@@ -553,5 +553,11 @@
       "package": "package/folder-variables/cli",
       "reason": "its cost is the caller's: the speed test of package/folder-variables/cli loads the hook and applies one project, which reads every allowed pattern through this package."
     }
+  },
+  "package/git-policy-test-fixtures/core-rust": {
+    "covered-by": {
+      "package": "package/git-policy/cli",
+      "reason": "its cost is the caller's: the speed test of package/git-policy/cli runs through it."
+    }
   }
 }

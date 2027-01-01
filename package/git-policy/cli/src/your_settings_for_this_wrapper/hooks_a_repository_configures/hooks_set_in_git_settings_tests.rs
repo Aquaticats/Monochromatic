@@ -3,7 +3,7 @@
 //! what the warning says and that it never blocks.
 
 use super::*;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::SharedSink;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::SharedSink;
 
 /// A snapshot parsed from `(scope, record)` pairs in the `git config --list -z --show-scope` shape.
 fn listing_snapshot(records: &[(&str, &str)]) -> ConfigSnapshot {

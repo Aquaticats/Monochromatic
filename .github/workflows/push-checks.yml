@@ -3106,6 +3106,7 @@ jobs:
             package/quoting-a-word-for-every-shell/core-rust/
             package/forbidden-strings/cli/
             package/forbidden-strings/core/
+            package/fs-path/tool-folders-rust/
             package/jsonc-edit/core-rust/
             package/monorepo-task/core-exec/src/
             package/putting-a-hook-into-every-shell/core-rust/

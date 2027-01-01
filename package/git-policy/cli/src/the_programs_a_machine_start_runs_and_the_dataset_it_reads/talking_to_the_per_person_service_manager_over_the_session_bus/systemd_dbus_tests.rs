@@ -1480,13 +1480,13 @@ fn an_address_that_names_the_system_bus_is_no_session_bus() {
 /// ```
 #[test]
 fn every_name_that_leads_to_one_socket_answers_as_that_socket() {
-    // What: `crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name)` makes one empty folder for this call of this test,
+    // What: `monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name)` makes one empty folder for this call of this test,
     //  and the thread's own fixtures remove it however the test ends; `PathBuf` is the owned path,
     //  whose sibling `Path` only borrows one.
     // Why: every name below is made inside a folder of this test's own, so no other test's work and no place of
     //  the real machine is read.
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("the-names-one-socket-has");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("the-names-one-socket-has");
     // What: the fixture's own `run/dbus` folder, standing where this machine's `/run/dbus` stands.
     let bus_folder: std::path::PathBuf = root.join("run").join("dbus");
     std::fs::create_dir_all(bus_folder.as_path()).expect("the bus folder of the fixture");

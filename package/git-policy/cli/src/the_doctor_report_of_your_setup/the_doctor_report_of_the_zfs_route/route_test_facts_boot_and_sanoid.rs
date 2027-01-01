@@ -16,7 +16,7 @@
 //! const line = route_checks(facts).find((one) => one.check === 'service-unit');
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::boot_protection_checks::BootProtectionFacts;
 use super::cancel_command_checks::CancelCommandFacts;
 use super::check_outcome::{
