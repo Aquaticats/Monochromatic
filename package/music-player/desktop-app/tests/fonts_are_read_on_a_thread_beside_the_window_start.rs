@@ -24,11 +24,13 @@ use std::io::{
     BufRead,
     BufReader,
 };
-/// The pair of sockets of the stand-in display.
-use std::os::unix::net::{
-    UnixListener,
-    UnixStream,
+/// The descriptor number of the display connection handed to the player.
+use std::os::fd::{
+    AsRawFd,
+    OwnedFd,
 };
+/// The connected socket pair that stands in for the display.
+use std::os::unix::net::UnixStream;
 /// Starting the bus daemon and the player.
 use std::process::{
     Child,
@@ -76,29 +78,23 @@ struct PrivateBus {
     daemon: Child,
     /// The address the daemon printed for clients.
     address: String,
-    /// The listening socket file to remove when done.
-    socket_path: PathBuf,
 }
 
 impl PrivateBus {
     /// What:
-    /// starts a session bus on `socket_path` with a configuration that allows its own name and signals.
+    /// starts a session bus on an abstract socket,
+    /// so no socket file has to fit a path limit.
     /// Why:
-    /// the player needs a bus that answers its name request so it reaches the window-system step.
-    fn start(
-        folder: &Path,
-        socket_path: &Path,
-    ) -> PrivateBus {
-        let configuration_path: PathBuf = folder.join("bus.conf");
-        let configuration: String = format!(
-            "<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\"\n \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">\n<busconfig>\n  <type>session</type>\n  <listen>unix:path={}</listen>\n  <auth>EXTERNAL</auth>\n  <policy context=\"default\">\n    <allow send_destination=\"*\" eavesdrop=\"true\"/>\n    <allow eavesdrop=\"true\"/>\n    <allow own=\"*\"/>\n  </policy>\n</busconfig>\n",
-            socket_path.display()
-        );
-        std::fs::write(&configuration_path, configuration)
-            .expect("the bus configuration is written");
+    /// the player needs a bus that answers its name request so it reaches the window-system step,
+    /// and the test's build folder is longer than a socket path may be.
+    fn start() -> PrivateBus {
         let mut daemon: Child = Command::new("dbus-daemon")
-            .arg(format!("--config-file={}", configuration_path.display()))
-            .args(["--nofork", "--print-address=1"])
+            .args([
+                "--session",
+                "--nofork",
+                "--print-address",
+                "--address=unix:tmpdir=/tmp",
+            ])
             .stdout(Stdio::piped())
             .spawn()
             .expect("dbus-daemon starts for the test");
@@ -110,7 +106,6 @@ impl PrivateBus {
         return PrivateBus {
             daemon,
             address: address.trim().to_owned(),
-            socket_path: socket_path.to_path_buf(),
         };
     }
 }
@@ -121,7 +116,6 @@ impl Drop for PrivateBus {
     ) {
         let _ = self.daemon.kill();
         let _ = self.daemon.wait();
-        let _ = std::fs::remove_file(&self.socket_path);
     }
 }
 
@@ -190,7 +184,7 @@ fn test_folder() -> PathBuf {
 fn start_player(
     folder: &Path,
     bus_address: &str,
-    wayland_socket: &Path,
+    display_fd: i32,
 ) -> PlayerChild {
     let home: PathBuf = folder.join("home");
     let runtime: PathBuf = folder.join("runtime");
@@ -218,7 +212,7 @@ fn start_player(
         .env("XDG_DATA_HOME", home.join(".local/share"))
         .env("XDG_STATE_HOME", home.join(".local/state"))
         .env("LANG", "C.UTF-8")
-        .env("WAYLAND_DISPLAY", wayland_socket)
+        .env("WAYLAND_SOCKET", display_fd.to_string())
         .env("DBUS_SESSION_BUS_ADDRESS", bus_address)
         .env("SLINT_BACKEND", "software")
         .env("RUST_LOG", "info")
@@ -240,24 +234,23 @@ fn start_player(
 #[test]
 fn the_font_collection_is_read_on_a_thread_beside_the_window_start() {
     let folder: PathBuf = test_folder();
-    let bus_socket: PathBuf = folder.join("bus.sock");
-    let bus: PrivateBus = PrivateBus::start(&folder, &bus_socket);
-    let wayland_socket: PathBuf = folder.join("wayland-test");
-    let display: UnixListener = UnixListener::bind(&wayland_socket).expect("the display socket is bound");
-    display
-        .set_nonblocking(true)
-        .expect("the display socket can be looked at without waiting");
-    let mut player: PlayerChild = start_player(&folder, &bus.address, &wayland_socket);
+    let bus: PrivateBus = PrivateBus::start();
+    let (display, child_display): (UnixStream, UnixStream) =
+        UnixStream::pair().expect("the stand-in display socket pair is made");
+    let child_descriptor: OwnedFd = child_display.into();
+    let display_fd: i32 = child_descriptor.as_raw_fd();
+    let cleared: i32 = unsafe { libc::fcntl(display_fd, libc::F_SETFD, 0) };
+    assert!(
+        cleared >= 0,
+        "the stand-in display descriptor lost close-on-exec: {}",
+        std::io::Error::last_os_error()
+    );
+    let mut player: PlayerChild = start_player(&folder, &bus.address, display_fd);
+    drop(child_descriptor);
     let pid: u32 = player.child.id();
     let deadline: Instant = Instant::now() + START_LIMIT;
-    let mut connection: Option<UnixStream> = None;
     let mut saw_font_thread: bool = false;
     loop {
-        if connection.is_none()
-            && let Ok((stream, _)) = display.accept()
-        {
-            connection = Some(stream);
-        }
         if thread_names(pid)
             .iter()
             .any(|name| return name == FONT_THREAD_NAME)
@@ -279,5 +272,5 @@ fn the_font_collection_is_read_on_a_thread_beside_the_window_start() {
         "the player read its fonts without a `{FONT_THREAD_NAME}` thread within {START_LIMIT:?}; it wrote:\n{}",
         std::fs::read_to_string(folder.join("player.log")).unwrap_or_default()
     );
-    drop(connection);
+    drop(display);
 }
