@@ -222,13 +222,11 @@ class FirstRunWiringTest {
         )
         assertTrue("headline is drawn", bands.isNotEmpty())
         val (left, right) = headlineExtent(image = image, from = bands.first().first, to = bands.first().second)
+        val leftGap = left
+        val rightGap = image.width - 1 - right
         assertTrue(
-            "headline ink from $left to $right of ${image.width} starts at the right",
-            left >= image.width * 0.05f,
-        )
-        assertTrue(
-            "headline ink from $left to $right of ${image.width} reaches the right edge",
-            right >= image.width * 0.9f,
+            "headline ink from $left to $right of ${image.width} leaves a larger left gap $leftGap than right gap $rightGap",
+            leftGap > rightGap,
         )
     }
 

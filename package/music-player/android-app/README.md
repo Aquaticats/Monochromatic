@@ -258,7 +258,9 @@ The header,
 the list area and the playback controls stand from the first frame,
 and the controls are switched off until there is a track.
 [`TrackListPlaceholder.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackListPlaceholder.kt)
-draws what stands where the tracks would be:
+draws what stands where the tracks would be through the shared `FirstRunPane`
+([`first_run.slint`](../desktop-app/ui/first_run.slint)),
+which `compose-from-slint` generates into the app:
 
 - a headline,
   one sentence and the buttons that lead on
@@ -269,6 +271,10 @@ draws what stands where the tracks would be:
 - while the library is read,
   nothing for half a second,
   then `Loading your library…`.
+
+The wrapper ties a word of one or two letters to the word after it
+and breaks a two-line headline evenly with Compose's `LineBreak.Heading`;
+the shared `spoken-label` property gives TalkBack the message with its ordinary spaces.
 
 A chosen folder whose access was taken away in Android's settings stays chosen:
 the player says it may no longer read the folder,
@@ -294,10 +300,9 @@ A word of one or two letters never ends a line of the headline or the sentence
 No message is decided before the held folder has been read,
 so none flashes up and goes.
 The words come from [`core/FirstRunState.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/FirstRunState.kt).
-The words scroll above the buttons when the area is too short for them;
-in an area too short even for that,
-and in tabletop posture,
-words and buttons scroll together.
+When the area is too short for the message and its buttons,
+the whole pane scrolls,
+headline first.
 A screen reader hears headline and sentence as one element,
 once per message.
 
@@ -1055,6 +1060,13 @@ They cover the Compose call sites that no pure function can reach:
   both buttons can be brought up at the largest text size on a small phone,
   and no text stays on the tabletop hinge.
   Each case was seen failing with the code it guards taken out.
+- the shared first-start pane through the real host,
+  in `FirstRunWiringTest`:
+  a real click and Enter press each button,
+  TalkBack meets the message before its buttons and hears it once in every state,
+  the sentence keeps its 24 dp line height,
+  a 320 dp phone breaks the headline into lines about equally long,
+  and right-to-left reading puts the message at the right edge.
 - the message of the empty player in the nodes Android gives TalkBack,
   in `EmptyMessageSpeechWiringTest`:
   for every state that draws the message,
@@ -3210,8 +3222,10 @@ which no person sees,
 and `LicensesPage`
 and `TextSizePage`,
 which the app's Settings page shows,
-and `FileDetailsDialog`,
-which the track menu shows.
+`FileDetailsDialog`,
+which the track menu shows,
+and `FirstRunPane`,
+which the player without tracks shows.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3253,6 +3267,17 @@ settings and updates after every stepper press,
 typed number and reset;
 its own frame keeps the status bar and navigation bar clear,
 and Android's Back while a number is typed restores the old number and stays on the page.
+The generated FirstRunPane draws the first start from the shared `first_run.slint`;
+Android gives it the pane clearance as its left and right physical insets,
+the loading words while the library is read,
+and the spoken words with their ordinary spaces,
+while the app's wrapper ties short words and breaks the headline evenly.
+[`FirstRunWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/FirstRunWiringTest.kt)
+opens the first start through the real host and checks a real click and Enter on each button,
+TalkBack's order and words in every state,
+the sentence's line height,
+an even headline break on a narrow phone,
+and right-to-left alignment.
 [`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
 opens it through the real app and checks both presses,
 Back,

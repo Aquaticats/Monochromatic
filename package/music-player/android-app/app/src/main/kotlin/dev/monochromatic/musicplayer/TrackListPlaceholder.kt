@@ -328,6 +328,31 @@ import androidx.compose.ui.semantics.heading
 // ariaLive
 // ```
 import androidx.compose.ui.semantics.liveRegion
+// What:     `import androidx.compose.ui.text.TextMeasurer` names Compose's measure cache for laying out text without
+//           drawing it.
+// Why:      The shared headline's Rust shaping is not present on Android, so the pane balances its lines here.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type TextMeasurer = { measure(text: string, style: TextStyle): TextLayoutResult };
+// ```
+import androidx.compose.ui.text.TextMeasurer
+// What:     `import androidx.compose.ui.text.TextStyle` names the text style a measurement lays out.
+// Why:      The measured headline must use the same font, size and weight the generated Text draws with.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type TextStyle = { fontFamily: FontFamily; fontSize: TextUnit; fontWeight: FontWeight };
+// ```
+import androidx.compose.ui.text.TextStyle
+// What:     `import androidx.compose.ui.text.rememberTextMeasurer` brings the remembered text measure cache.
+// Why:      Balancing a headline measures its lines with Compose's own line breaker (D150).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const measurer = useTextMeasurer();
+// ```
+import androidx.compose.ui.text.rememberTextMeasurer
 // What:     `import androidx.compose.ui.text.style.LineBreak` brings in how a paragraph chooses its line breaks;
 //           `Heading` evens the line lengths.
 // Why:      A headline on two lines breaks into about equal ones (D150).
@@ -337,6 +362,30 @@ import androidx.compose.ui.semantics.liveRegion
 // const style = { textWrap: 'balance' };
 // ```
 import androidx.compose.ui.text.style.LineBreak
+// What:     `import androidx.compose.ui.text.style.TextOverflow` brings in how text too long for its box is cut.
+// Why:      Measuring the headline cuts nothing; the long text wraps onto its balanced lines.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const overflow = 'clip';
+// ```
+import androidx.compose.ui.text.style.TextOverflow
+// What:     `import androidx.compose.ui.unit.Density` names the window's pixel density and system text scale together.
+// Why:      The balanced headline is measured at the same density and text size the generated Text draws with.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Density = { density: number; fontScale: number };
+// ```
+import androidx.compose.ui.unit.Density
+// What:     `import androidx.compose.ui.unit.Constraints` bounds the width a measured headline may take.
+// Why:      The balanced break depends on the room the pane gives the words.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type Constraints = { maxWidth: number | undefined };
+// ```
+import androidx.compose.ui.unit.Constraints
 // What:     `import androidx.compose.ui.unit.Dp` brings in the length unit that is independent of pixel density.
 // Why:      Insets are written in it.
 //
@@ -353,6 +402,14 @@ import androidx.compose.ui.unit.Dp
 // const px = (n: number) => n;
 // ```
 import androidx.compose.ui.unit.dp
+// What:     `import androidx.compose.ui.unit.sp` brings in the scaled-pixel suffix for text sizes.
+// Why:      The measured headline uses the same scaled size the generated Text draws.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const size = '16sp';
+// ```
+import androidx.compose.ui.unit.sp
 // What:     `import androidx.compose.ui.platform.LocalLayoutDirection` reads whether the window reads right to left.
 // Why:      The shared pane's left and right insets are physical, while the pane clearance is at the reading start.
 //
@@ -564,6 +621,46 @@ internal fun trackListMessage(
  * @return headline and sentence as one text
  */
 internal fun spokenMessage(copy: FirstRunCopy): String = copy.title + "\n" + copy.body
+
+/**
+ * Breaks a headline into the lines the pane gives it, evenly as the desktop's `EvenHeadline` does (D150).
+ *
+ * @param measurer Compose's measure cache for laying out text without drawing it
+ * @param text headline as written
+ * @param style font, size and weight the generated headline draws with
+ * @param roomPx width the headline may take, in pixels
+ * @param density window density and system text scale
+ * @return the headline with a newline at each balanced break, or [text] unchanged when it fits on one line
+ */
+private fun balancedHeadline(
+    measurer: TextMeasurer,
+    text: String,
+    style: TextStyle,
+    roomPx: Int,
+    density: Density,
+): String {
+    if (text.isEmpty() || roomPx <= 0) {
+        return text
+    }
+    /** Laid-out headline at the pane's width. */
+    val laidOut = measurer.measure(
+        text = text,
+        style = style,
+        overflow = TextOverflow.Clip,
+        softWrap = true,
+        maxLines = Int.MAX_VALUE,
+        constraints = Constraints(maxWidth = roomPx),
+        density = density,
+    )
+    if (laidOut.lineCount <= 1) {
+        return text
+    }
+    /** The lines the balanced layout chose, without the spaces at their soft breaks. */
+    val lines: List<String> = (0 until laidOut.lineCount).map { line ->
+        text.substring(laidOut.getLineStart(line), laidOut.getLineEnd(line, visibleEnd = true)).trimEnd()
+    }
+    return lines.joinToString(separator = "\n")
+}
 
 // What:     `@OptIn(...) @Composable fun trackListPlaceholder(...)` draws the area; `@OptIn` accepts that
 //           `FlowRow` may still change.
@@ -869,17 +966,38 @@ internal fun trackListPlaceholder(
     val title: String = message?.copy?.title ?: ""
     /** Sentence of the message, or empty when none is decided. */
     val body: String = message?.copy?.body ?: ""
+    /** Words a screen reader hears for the message, with the spaces as written. */
+    val spokenLabel: String = if (message == null) "" else spokenMessage(message.copy)
     /** Label of the filled button, or empty for none. */
     val primaryLabel: String = message?.copy?.primaryAction ?: ""
     /** Label of the outlined button, or empty for none. */
     val secondaryLabel: String = message?.copy?.secondaryAction ?: ""
     /** Loading words while the notice shows, or empty. */
     val loadingLabel: String = if (reading && loadingShown) LOADING_NOTICE_TEXT else ""
+    /** Window density and system text scale, which the measured headline uses. */
+    val density = LocalDensity.current
+    /** Compose's measure cache for the balanced headline. */
+    val measurer: TextMeasurer = rememberTextMeasurer()
+    /** Base size of the headline in the shared pane, which its optical size follows. */
+    val titleFontSize: Float = MaterialTheme.typography.titleLarge.fontSize.value
+    /** Font family the shared headline draws with, at the optical size its text scale gives. */
+    val titleFamily = remember(density, titleFontSize) {
+        robotoFlexFamily(
+            axes = listOf("opsz" to with(density) { titleFontSize.sp.toDp().value }, "GRAD" to 0f),
+        )
+    }
+    /** Style the shared headline draws with, except the balanced line break Compose gives it here. */
+    val titleStyle: TextStyle = MaterialTheme.typography.titleLarge.copy(
+        fontFamily = titleFamily,
+        letterSpacing = 0.sp,
+        lineBreak = LineBreak.Heading,
+    )
     /** The generated pane's state, kept across redraws, turns and fold changes. */
     val page: FirstRunPaneState = remember {
         FirstRunPaneState().apply {
             this.title.value = title
             this.body.value = body
+            this.spokenLabel.value = spokenLabel
             this.primaryLabel.value = primaryLabel
             this.secondaryLabel.value = secondaryLabel
             this.loadingLabel.value = loadingLabel
@@ -890,25 +1008,40 @@ internal fun trackListPlaceholder(
             secondary.f = { message?.onSecondary?.invoke() }
         }
     }
-    SideEffect {
-        // Copy what changed after composition, never while it runs.
-        if (page.title.value != title) page.title.value = title
-        if (page.body.value != body) page.body.value = body
-        if (page.primaryLabel.value != primaryLabel) page.primaryLabel.value = primaryLabel
-        if (page.secondaryLabel.value != secondaryLabel) page.secondaryLabel.value = secondaryLabel
-        if (page.loadingLabel.value != loadingLabel) page.loadingLabel.value = loadingLabel
-        if (page.leftInset.value != leftInset.value) page.leftInset.value = leftInset.value
-        if (page.rightInset.value != rightInset.value) page.rightInset.value = rightInset.value
-        if (page.bottomInset.value != 0f) page.bottomInset.value = 0f
-        page.primary.f = { message?.onPrimary?.invoke() }
-        page.secondary.f = { message?.onSecondary?.invoke() }
-    }
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .testTag(TRACK_LIST_PLACEHOLDER_TAG)
             .fillMaxSize()
             .then(edge),
     ) {
+        /** Width the words may take inside the pane's insets, in pixels. */
+        val roomPx: Int = with(density) { (maxWidth - leftInset - rightInset).roundToPx() }
+        /** Headline drawn with short words tied and its lines broken evenly (D150). */
+        val drawnTitle: String = remember(title, roomPx, density, titleStyle) {
+            balancedHeadline(
+                measurer = measurer,
+                text = tieShortWords(title),
+                style = titleStyle,
+                roomPx = roomPx,
+                density = density,
+            )
+        }
+        /** Sentence drawn with short words tied, so no line ends in a word of one or two letters. */
+        val drawnBody: String = remember(body) { tieShortWords(body) }
+        SideEffect {
+            // Copy what changed after composition, never while it runs.
+            if (page.title.value != drawnTitle) page.title.value = drawnTitle
+            if (page.body.value != drawnBody) page.body.value = drawnBody
+            if (page.spokenLabel.value != spokenLabel) page.spokenLabel.value = spokenLabel
+            if (page.primaryLabel.value != primaryLabel) page.primaryLabel.value = primaryLabel
+            if (page.secondaryLabel.value != secondaryLabel) page.secondaryLabel.value = secondaryLabel
+            if (page.loadingLabel.value != loadingLabel) page.loadingLabel.value = loadingLabel
+            if (page.leftInset.value != leftInset.value) page.leftInset.value = leftInset.value
+            if (page.rightInset.value != rightInset.value) page.rightInset.value = rightInset.value
+            if (page.bottomInset.value != 0f) page.bottomInset.value = 0f
+            page.primary.f = { message?.onPrimary?.invoke() }
+            page.secondary.f = { message?.onSecondary?.invoke() }
+        }
         generatedScreenHost {
             FirstRunPane(page, Modifier.fillMaxSize())
         }
