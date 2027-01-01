@@ -283,6 +283,7 @@ async function buildWorld({
   now = function fixedNow(): Date {
     return new Date('2026-12-31T23:15:00Z',);
   },
+  readSpotLog = false,
   spotProviderVerdicts,
 }: {
   readonly awsOffers?: () => Promise<AwsChainOffers>;
@@ -296,7 +297,8 @@ async function buildWorld({
     readonly prices: GcloudPriceListRead;
   },) => Promise<readonly GcloudPricedOffer[]>;
   readonly now?: () => Date;
-  readonly spotProviderVerdicts?: (() => Promise<ReadonlyMap<string, SpotProviderVerdict>>) | null;
+  readonly readSpotLog?: boolean;
+  readonly spotProviderVerdicts?: () => Promise<ReadonlyMap<string, SpotProviderVerdict>>;
 } = {},): Promise<World> {
   /**
    Calls every provider received, in order.
@@ -410,7 +412,7 @@ async function buildWorld({
       return fixtureGcloudPriceListRead();
     },
     records,
-    ...((spotProviderVerdicts === null)
+    ...(readSpotLog
       ? {}
       : {
         spotProviderVerdicts: spotProviderVerdicts ?? async function noNaughtyProviders() {
@@ -634,10 +636,11 @@ await describe({
           name: 'dev-01',
           needs: ['own-kernel',],
         },);
-        expect(orderOf(world.calls.slice(
+        const firstTwo = world.calls.slice(
           0,
           2,
-        ),),).toEqual(['gcloud:SPOT', 'beam:spot',],);
+        );
+        expect(orderOf(firstTwo,),).toEqual(['gcloud:SPOT', 'beam:spot',],);
         expect(world.providers.gcloud.creates,).toHaveLength(1,);
         expect(world.providers.beam.creates,).toHaveLength(1,);
         expect(made.provider,).toBe('beam',);
@@ -785,7 +788,7 @@ await describe({
             return true;
           },);
         await using world = await buildWorld({
-          spotProviderVerdicts: null,
+          readSpotLog: true,
         },);
         allRefuseCapacity(world,);
         await refusalTextOf(() => world.backend.create({
@@ -854,17 +857,18 @@ await describe({
             return true;
           },);
         await using unreadable = await buildWorld({
-          spotProviderVerdicts: null,
+          readSpotLog: true,
         },);
         allRefuseCapacity(unreadable,);
         await refusalTextOf(() => unreadable.backend.create({
           name: 'dev-01',
           needs: ['own-kernel',],
         },),);
-        expect(orderOf(unreadable.calls.slice(
+        const unreadableFirst = unreadable.calls.slice(
           0,
           2,
-        ),),).toEqual(['beam:spot', 'gcloud:SPOT',],);
+        );
+        expect(orderOf(unreadableFirst,),).toEqual(['beam:spot', 'gcloud:SPOT',],);
         expect(movedSpotLinesOf(written,),).toEqual([],);
 
         process.env[SPOT_MACHINE_LOG_DIR_ENV] = dir;
@@ -882,17 +886,18 @@ await describe({
           },)}\n`,
         );
         await using readable = await buildWorld({
-          spotProviderVerdicts: null,
+          readSpotLog: true,
         },);
         allRefuseCapacity(readable,);
         await refusalTextOf(() => readable.backend.create({
           name: 'dev-02',
           needs: ['own-kernel',],
         },),);
-        expect(orderOf(readable.calls.slice(
+        const readableFirst = readable.calls.slice(
           0,
           2,
-        ),),).toEqual(['gcloud:SPOT', 'beam:spot',],);
+        );
+        expect(orderOf(readableFirst,),).toEqual(['gcloud:SPOT', 'beam:spot',],);
         expect(movedSpotLinesOf(written,),).toHaveLength(1,);
       },
     },),

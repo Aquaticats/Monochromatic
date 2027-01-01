@@ -176,6 +176,7 @@ export function beamContainerOffers({
         kind: 'container',
         provider: 'beam-container',
         region: 'global',
+        spot: false,
       };
     },)
     .filter(function worthOffering(offer,) {
@@ -228,6 +229,7 @@ export function beamMachineOffers({
         kind: 'virtual-machine',
         provider: 'beam',
         region: 'global',
+        spot: tier === PREFERRED_TIER,
       };
     },);
 }
@@ -276,6 +278,7 @@ export function awsMachineOffers({
       priceStatus,
       provider: 'aws',
       region: offer.region,
+      spot: offer.market === 'spot',
       vcpus: offer.vcpus,
     };
   },);
@@ -318,6 +321,7 @@ export function gcloudMachineOffers({
       priceStatus: offer.priceStatus,
       provider: 'gcloud',
       region: offer.region,
+      spot: offer.model === 'SPOT',
       vcpus: offer.vcpus,
     };
   },);
@@ -360,6 +364,7 @@ export function cloudRunJobOffers({
       priceStatus: offer.priceStatus,
       provider: 'gcloud-run',
       region: offer.region,
+      spot: false,
       vcpus: offer.vcpus,
     };
   },);
