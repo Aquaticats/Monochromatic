@@ -204,6 +204,7 @@ fn restore_and_name_what_was_kept(
 /// the clean,
 /// the reset or its own proof;
 /// or the conversion write or the post-restore check refused.
+#[cfg(test)]
 pub(super) fn restore_the_clone(
     input: &FillInput<'_>,
     fresh_proof: bool,

@@ -116,6 +116,7 @@ fn candidate_folders_of(
 
 /// The trash the leave-out makes for the clone,
 /// written so a kill after it leaves a record of what it set aside.
+#[cfg(test)]
 pub(super) fn leave_out_the_clone(
     input: &FillInput<'_>,
     package_leave_outs: Arc<PackageLeaveOuts>,
