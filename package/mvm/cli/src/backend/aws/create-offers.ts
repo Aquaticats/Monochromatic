@@ -13,6 +13,7 @@ import {
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import {
   describeFloors,
+  diskGiBArgument,
   floorsInEffect,
   memoryGiBArgument,
   overrideWords,
@@ -101,6 +102,7 @@ export type AwsCreateOffers = {
  */
 export async function readAwsCreateOffers({
   awsMarket,
+  diskGiB,
   image,
   location,
   memoryGiB,
@@ -110,6 +112,7 @@ export async function readAwsCreateOffers({
   vcpus,
 }: {
   readonly awsMarket?: AwsMarket;
+  readonly diskGiB?: number;
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
@@ -122,6 +125,7 @@ export async function readAwsCreateOffers({
    Floors the caller wrote.
    */
   const request = sizeRequest({
+    diskGiB: diskGiBArgument(diskGiB,),
     memoryGiB: memoryGiBArgument(memoryGiB,),
     vcpus: vcpusArgument(vcpus,),
   },);

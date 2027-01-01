@@ -20,6 +20,7 @@ import {
 } from '../../network-mode.ts';
 import { readGcloudPriceList, } from '../price-lists/gcloud-price-list.ts';
 import {
+  diskGiBArgument,
   memoryGiBArgument,
   overrideWords,
   refuseSizeAndOverride,
@@ -36,7 +37,6 @@ import {
 import type { CreatedMachine, } from '../types.ts';
 import { imageArchitectureOf, } from '../image-architecture.ts';
 import {
-  GCLOUD_BOOT_DISK_SIZE_GB,
   GCLOUD_MACHINE_TYPE_ENV,
   gcloudMachineTypeOverride,
   gcloudNetworkRoute,
@@ -138,6 +138,7 @@ const l = tagged({ tag: 'mvm', },);
  */
 export async function gcloudCreate({
   deleteAfter,
+  diskGiB,
   forOneCommand,
   image,
   location,
@@ -156,6 +157,7 @@ export async function gcloudCreate({
   readonly name: string;
   readonly rental?: RentalKind;
   readonly deleteAfter?: string;
+  readonly diskGiB?: number;
   readonly forOneCommand?: boolean;
   readonly gcloudZoneTypes?: readonly GcloudMachineType[];
   readonly image?: string;
@@ -197,6 +199,7 @@ export async function gcloudCreate({
    The floors this create wrote, empty when it wrote neither number.
    */
   const request: SizeRequest = sizeRequest({
+    diskGiB: diskGiBArgument(diskGiB,),
     memoryGiB: memoryGiBArgument(memoryGiB,),
     vcpus: vcpusArgument(vcpus,),
   },);
@@ -318,11 +321,12 @@ export async function gcloudCreate({
       ?.attempt
       .architecture
       ?? 'X86_64',
-    bootDiskGb: GCLOUD_BOOT_DISK_SIZE_GB,
+    bootDiskGb: orderedPlan.bootDiskGb,
     ...((image === undefined) ? {} : { image, }),
     ...((storedListing === undefined) ? {} : { listing: storedListing, }),
     nowMs,
     project,
+    refuseTooSmallDisk: request.diskGiB !== undefined,
   },);
   for (const note of imageChoice.notes) {
     rl.info(note,);

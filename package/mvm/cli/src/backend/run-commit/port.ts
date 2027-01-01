@@ -49,6 +49,10 @@ export type RunCommitCreateRequest = {
    */
   readonly memoryGiB?: number;
   /**
+   Least disk the machine may have, in gibibytes.
+   */
+  readonly diskGiB?: number;
+  /**
    Needs the job declared that only some of the provider's machines meet.
    */
   readonly needs?: readonly VirtualMachineNeed[];

@@ -13,6 +13,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { PLAIN_CACHYOS_IMAGE_NAME, } from '../../plain-cachyos-image-name.ts';
 import { memoryGiBForProcessors, } from '../memory-for-a-rented-machine.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import { DEFAULT_FLOOR_VCPUS, } from '../size-request.ts';
 import type { BeamTier, } from '../beam-configuration.ts';
 import {
@@ -278,6 +279,7 @@ export function beamContainerAllocation({
  */
 export async function beamContainerCreate({
   cpuTier,
+  diskGiB,
   forOneCommand,
   image,
   location,
@@ -288,6 +290,7 @@ export async function beamContainerCreate({
 }: {
   readonly name: string;
   readonly rental?: RentalKind;
+  readonly diskGiB?: number;
   readonly cpuTier?: BeamTier;
   readonly forOneCommand?: boolean;
   readonly image?: string;
@@ -295,6 +298,10 @@ export async function beamContainerCreate({
   readonly memoryGiB?: number;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
+  refuseDiskSizeOnProvider({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    provider: 'beam-container',
+  },);
   validateBeamContainerName(name,);
   /**
    Why a sandbox cannot be made from this image, or empty text.

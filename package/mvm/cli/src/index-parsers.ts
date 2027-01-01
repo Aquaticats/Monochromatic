@@ -71,6 +71,7 @@ export type MvmArgs =
     name: string;
     from?: string;
     memoryGiB?: number;
+    diskGiB?: number;
     needs?: readonly VirtualMachineNeed[];
     network?: NetworkMode;
     rental?: 'spot' | 'on-demand';
@@ -178,6 +179,7 @@ export type MvmArgs =
       rental?: 'spot' | 'on-demand';
       vcpus?: number;
       memoryGiB?: number;
+      diskGiB?: number;
       /**
        Guest files to copy to the caller's working folder before the machine is destroyed.
        */
@@ -200,6 +202,7 @@ export type MvmArgs =
       serverType?: string;
       location?: string;
       vcpus?: number;
+      diskGiB?: number;
     }
     | {
       cmd: 'push';

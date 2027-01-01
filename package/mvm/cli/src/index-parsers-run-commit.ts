@@ -45,6 +45,7 @@ import {
   noRunReportOption,
   rentalOption,
 } from './index-parsers-run-options.ts';
+import { runCommitDiskOption, } from './index-parsers-disk.ts';
 
 /**
  TODO: deprecate Optique
@@ -229,6 +230,7 @@ export const runCommitCmd: SubcommandParser = command(
       rental: rentalOption,
       vcpus: vcpusOption,
       memory: memoryOption,
+      disk: runCommitDiskOption,
       pull: pullOption,
       noRunReport: noRunReportOption,
       args: multiple(argument(commandToken,),),
@@ -248,6 +250,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
+        ...(v.disk === undefined ? {} : { diskGiB: v.disk, }),
         ...((v.noRunReport === true) ? { quietReport: true, } : {}),
         pull: v.pull,
       };

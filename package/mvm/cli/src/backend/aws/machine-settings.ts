@@ -11,7 +11,11 @@
 
 import { parseToolCommand, } from '../../libvirt-tools.ts';
 import { GCLOUD_ONE_COMMAND_DELETE_AFTER, } from '../one-command-delete-after.ts';
-import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
+import {
+  DEFAULT_LINUX_DISK_GIB,
+  diskGiBArgument,
+  NO_NUMBER,
+} from '../size-request.ts';
 
 //region Names in the account
 
@@ -94,6 +98,27 @@ export const AWS_UBUNTU_IMAGE_NAMES = 'ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24
  Size of a machine's disk, the same as a Google Cloud machine's.
  */
 export const AWS_DISK_GIB: number = DEFAULT_LINUX_DISK_GIB;
+
+/**
+ Disk size one AWS create asks Amazon for, in gibibytes.
+
+ @param diskGiB - disk size the caller asked, or `undefined` when it asked none
+
+ @returns the disk size asked, or {@link AWS_DISK_GIB} when none was asked
+
+ @example
+ ```ts
+ awsDiskGiB(undefined); // 50
+ awsDiskGiB(100); // 100
+ ```
+ */
+export function awsDiskGiB(diskGiB?: number,): number {
+  /**
+   Disk size the value carried, or the sentinel for none.
+   */
+  const requested = diskGiBArgument(diskGiB,);
+  return (requested === NO_NUMBER) ? AWS_DISK_GIB : requested;
+}
 
 /**
  After how long a machine is ended when the create names no time: the end a

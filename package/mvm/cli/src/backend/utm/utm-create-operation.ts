@@ -17,6 +17,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { validateName, } from '../../config.ts';
+import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 import { repositoryRootFrom, } from '../../repository-root.ts';
 import type {
   Backend,
@@ -126,6 +127,12 @@ async function scheduleCreationTimedEnd({
  */
 export async function create(args: Parameters<Backend['create']>[0],): Promise<CreatedMachine> {
   validateName(args.name,);
+  if (((args.image === 'macos') || (args.image === 'windows')) && (args.diskGiB !== undefined)) {
+    throw new Error(`the utm backend cannot choose the disk size of a ${args.image} machine, whose disk is a copy of the kept base`,);
+  }
+  if ((args.diskGiB !== undefined) && (args.diskGiB < DEFAULT_LINUX_DISK_GIB)) {
+    throw new Error(`this linux image needs a ${String(DEFAULT_LINUX_DISK_GIB,)} GiB disk and ${String(args.diskGiB,)} GiB was asked`,);
+  }
   if ((args.image === 'macos') || (args.image === 'windows')) {
     return await createMacMachine({
       askStates: askUtmAndMacosMachineStates,
@@ -232,6 +239,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
         baseBundle: baseForCopy.bundle,
         bundle,
         cpus,
+        ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
         display: args.screen === 'on',
         folder,
         key,
@@ -255,7 +263,9 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
           osFamily: 'linux',
           provider: 'utm',
           providerName: utmDisplayName(args.name,),
-          sizeLine: `${String(cpus,)} processors, ${String(memoryGiB,)} GiB, a copy of the Ubuntu base on the Mac's external drive`,
+          sizeLine: `${String(cpus,)} processors, ${String(memoryGiB,)} GiB, ${
+            (args.diskGiB === undefined) ? '' : `${String(args.diskGiB,)} GiB, `
+          }a copy of the Ubuntu base on the Mac's external drive`,
         },
         machineId: uuid,
       };

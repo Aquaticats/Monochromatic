@@ -8,6 +8,9 @@ export * from './gcloud/exports-for-built-artifact-verification.ts';
 export * from './rental-kind.ts';
 export * from './gcloud/exports-for-iap-tunnel-verification.ts';
 export * from './aws/exports-for-built-artifact-verification.ts';
+export * from './disk-size-providers.ts';
+export { createMachineScript, } from './hyper-v/create-scripts.ts';
+export { windowsMachineCreateScript, } from './hyper-v/windows-machine-scripts.ts';
 export * from './quota-wait-report.ts';
 export * from './running-a-command-keeping-its-output.ts';
 

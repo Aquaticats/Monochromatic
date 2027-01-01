@@ -25,6 +25,7 @@ import {
   floorsInEffect,
   type SizeRequest,
 } from '../size-request.ts';
+import { GCLOUD_BOOT_DISK_SIZE_GB, } from './config.ts';
 import {
   MODELS_TO_TRY,
   type GcloudCreateAttempt,
@@ -417,6 +418,7 @@ export async function chooseGcloudCreatePlan({
       );
     }
     return {
+      bootDiskGb: GCLOUD_BOOT_DISK_SIZE_GB,
       floors: {
         fromDefault: false,
         request: {},
@@ -440,7 +442,12 @@ export async function chooseGcloudCreatePlan({
     named: false,
     request,
   },);
+  /**
+   Boot disk size asked, or the backend default when none was asked.
+   */
+  const { diskGiB, } = floors.request;
   return {
+    bootDiskGb: diskGiB ?? GCLOUD_BOOT_DISK_SIZE_GB,
     floors,
     named: false,
     options: gcloudOptionsOfAttempts({

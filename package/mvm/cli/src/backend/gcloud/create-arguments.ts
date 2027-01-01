@@ -538,6 +538,7 @@ export function gcloudMaintenanceArgs({
  */
 export function gcloudCreateArgs({
   attempt,
+  bootDiskGb = GCLOUD_BOOT_DISK_SIZE_GB,
   deleteAfter,
   fullName,
   image,
@@ -550,6 +551,7 @@ export function gcloudCreateArgs({
   snapshot,
 }: {
   readonly attempt: GcloudCreateAttempt;
+  readonly bootDiskGb?: number;
   readonly deleteAfter?: string;
   readonly fullName: string;
   readonly image?: string;
@@ -574,7 +576,7 @@ export function gcloudCreateArgs({
       },)
       : [`--source-snapshot=${snapshot}`,]),
     ...((snapshot === undefined)
-      ? [`--boot-disk-size=${String(GCLOUD_BOOT_DISK_SIZE_GB,)}GB`,]
+      ? [`--boot-disk-size=${String(bootDiskGb,)}GB`,]
       : []),
     `--boot-disk-type=${attempt.bootDiskType}`,
     '--no-service-account',

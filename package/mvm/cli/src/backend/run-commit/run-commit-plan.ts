@@ -69,6 +69,7 @@ export type RunCommitArguments = {
   readonly rental?: RentalKind;
   readonly vcpus?: number;
   readonly memoryGiB?: number;
+  readonly diskGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly pull?: readonly string[];
   readonly quietReport?: boolean;

@@ -81,6 +81,7 @@ export async function runCommitInAMachine({
     ...((args.rental === undefined) ? {} : { rental: args.rental, }),
     ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
+    ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
     ...(args.pull === undefined ? {} : { pull: args.pull, }),
     ...(args.quietReport === undefined ? {} : { quietReport: args.quietReport, }),
     words: args.words,

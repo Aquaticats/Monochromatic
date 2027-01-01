@@ -67,6 +67,7 @@ function gcloudAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttem
   const { args: sizedArgs, } = input;
   return [
     gcloudRunCommitAttempt({
+      ...(sizedArgs.diskGiB === undefined ? {} : { diskGiB: sizedArgs.diskGiB, }),
       ...(sizedArgs.memoryGiB === undefined ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
       ...(sizedArgs.needs === undefined ? {} : { needs: sizedArgs.needs, }),
       ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
@@ -110,6 +111,7 @@ function gcloudAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttem
 export async function gcloudRunCommit({
   asNormalUser,
   commit,
+  diskGiB,
   memoryGiB,
   name,
   needs,
@@ -123,6 +125,7 @@ export async function gcloudRunCommit({
 }: {
   readonly asNormalUser?: boolean;
   readonly commit?: string;
+  readonly diskGiB?: number;
   readonly memoryGiB?: number;
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
@@ -144,6 +147,7 @@ export async function gcloudRunCommit({
     args: {
       ...(asNormalUser === undefined ? {} : { asNormalUser, }),
       ...(commit === undefined ? {} : { commit, }),
+      ...(diskGiB === undefined ? {} : { diskGiB, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),

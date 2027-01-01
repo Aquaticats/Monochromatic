@@ -316,6 +316,76 @@ await describe({
       },
     },),
     it({
+      name: 'uses a kept template disk at least as large as --disk-gib',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            disks: [{
+              creationTimestamp: new Date()
+                .toISOString(),
+              labels: {
+                mvm: 'true',
+                'mvm-run-commit': ENDED_RUN_NAME,
+                'mvm-run-host': '0123456789abcdef',
+                'mvm-template': ENDED_RUN_NAME,
+              },
+              name: `mvm-${ENDED_RUN_NAME}`,
+              sizeGb: 150,
+              zone: ENDED_RUN_ZONE,
+            },],
+            images: [],
+            project: 'blue-example-project',
+          },
+        },);
+        const result = await runCommit({
+          args: ['run-commit', '--name', ENDED_RUN_NAME, '--disk-gib', '100', '--', 'true',],
+          prepared,
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain(`trying the kept template disk mvm-${ENDED_RUN_NAME}`,);
+        expect(await diskCreates(prepared.state,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'makes a larger disk when the kept template disk is smaller than --disk-gib',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            disks: [{
+              creationTimestamp: new Date()
+                .toISOString(),
+              labels: {
+                mvm: 'true',
+                'mvm-run-commit': ENDED_RUN_NAME,
+                'mvm-run-host': '0123456789abcdef',
+                'mvm-template': ENDED_RUN_NAME,
+              },
+              name: `mvm-${ENDED_RUN_NAME}`,
+              sizeGb: 20,
+              zone: ENDED_RUN_ZONE,
+            },],
+            images: [devToolsImage({ name: 'mvm-devtools-fresh', }),],
+            project: 'blue-example-project',
+          },
+        },);
+        const result = await runCommit({
+          args: ['run-commit', '--name', ENDED_RUN_NAME, '--disk-gib', '100', '--', 'true',],
+          prepared,
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain('smaller than the 100 GiB asked for',);
+        const creates = await diskCreates(prepared.state,);
+        expect(creates,).toHaveLength(1,);
+        expect(creates[0],).toContain('--size=100GB',);
+      },
+    },),
+    it({
       name: 'boots a fresh disk from the stored image in another zone when the zone of the kept disk has no capacity',
       fn: async () => {
         await using sandbox = await createSandbox({},);

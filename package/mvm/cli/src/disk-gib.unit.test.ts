@@ -21,6 +21,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  awsLaunchTemplateData,
   createLibvirtRunCommitPort,
   createMachineScript,
   describeSizeRequest,
@@ -48,7 +49,7 @@ function qcow2HeaderOfGib(gib: number,): Buffer {
   const header = Buffer.alloc(32,);
   header.write('QFI\u00FB', 0, 'latin1',);
   header.writeUInt32BE(3, 4,);
-  header.writeBigUInt64BE(BigInt(gib,) * BigInt(1_073_741_824,), 24,);
+  header.writeBigUInt64BE(1_073_741_824n * BigInt(gib,), 24,);
   return header;
 }
 
@@ -150,24 +151,44 @@ await describe({
       },
     },),
     it({
+      name: 'asks Amazon for the volume size in the launch template',
+      fn: async () => {
+        const data = awsLaunchTemplateData({
+          diskSizeGb: 100,
+          endsAt: '2026-01-01T00:00:00Z',
+          imageId: 'ami-1',
+          name: 'dev',
+          region: 'us-east-1',
+          requestWord: 'abcd',
+          securityGroupId: 'sg-1',
+          userData: '#cloud-config',
+        },) as {
+          readonly BlockDeviceMappings: readonly {
+            readonly Ebs: { readonly VolumeSize: number; };
+          }[];
+        };
+        expect(data.BlockDeviceMappings[0]?.Ebs.VolumeSize,).toBe(100,);
+      },
+    },),
+    it({
       name: 'passes the disk size into the local host scripts',
       fn: async () => {
         expect(createMachineScript({
-          baseDiskPath: 'C:\\base.vhdx',
-          diskPath: 'C:\\disk.vhdx',
+          baseDiskPath: String.raw`C:\base.vhdx`,
+          diskPath: String.raw`C:\disk.vhdx`,
           diskSizeGb: 100,
-          folder: 'C:\\m',
+          folder: String.raw`C:\m`,
           machineName: 'mvm-m',
           memoryGiB: 8,
-          seedPath: 'C:\\seed.iso',
+          seedPath: String.raw`C:\seed.iso`,
           vcpus: 4,
         },),).toContain('-SizeBytes 100GB',);
         expect(windowsMachineCreateScript({
-          baseDiskPath: 'C:\\base.vhdx',
+          baseDiskPath: String.raw`C:\base.vhdx`,
           computerName: 'mvm-m',
-          diskPath: 'C:\\disk.vhdx',
+          diskPath: String.raw`C:\disk.vhdx`,
           diskSizeGb: 100,
-          folder: 'C:\\m',
+          folder: String.raw`C:\m`,
           machineName: 'mvm-m',
           memoryGiB: 8,
           vcpus: 4,
@@ -253,7 +274,8 @@ await describe({
         try {
           await access(notUsed,);
         }
-        catch {
+        catch (error: unknown) {
+          expect(error,).toBeDefined();
           exists = false;
         }
         expect(exists,).toBe(false,);

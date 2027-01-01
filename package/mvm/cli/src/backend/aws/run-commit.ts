@@ -36,6 +36,7 @@ function awsAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[
   const { args: sizedArgs, } = input;
   return [
     awsRunCommitAttempt({
+      ...((sizedArgs.diskGiB === undefined) ? {} : { diskGiB: sizedArgs.diskGiB, }),
       ...((sizedArgs.location === undefined) ? {} : { location: sizedArgs.location, }),
       ...((sizedArgs.memoryGiB === undefined) ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
       ...((sizedArgs.needs === undefined) ? {} : { needs: sizedArgs.needs, }),
@@ -81,6 +82,7 @@ function awsAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[
 export async function awsRunCommit({
   asNormalUser,
   commit,
+  diskGiB,
   location,
   memoryGiB,
   name,
@@ -95,6 +97,7 @@ export async function awsRunCommit({
 }: {
   readonly asNormalUser?: boolean;
   readonly commit?: string;
+  readonly diskGiB?: number;
   readonly location?: string;
   readonly memoryGiB?: number;
   readonly name?: string;
@@ -117,6 +120,7 @@ export async function awsRunCommit({
     args: {
       ...((asNormalUser === undefined) ? {} : { asNormalUser, }),
       ...((commit === undefined) ? {} : { commit, }),
+      ...((diskGiB === undefined) ? {} : { diskGiB, }),
       ...((location === undefined) ? {} : { location, }),
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
       ...((name === undefined) ? {} : { name, }),

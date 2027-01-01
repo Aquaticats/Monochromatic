@@ -16,6 +16,7 @@ import { durationSeconds, } from '../aws/machine-end.ts';
 import {
   DEFAULT_FLOOR_MEMORY_GIB,
   DEFAULT_FLOOR_VCPUS,
+  DEFAULT_LINUX_DISK_GIB,
 } from '../size-request.ts';
 import {
   deadlineTaskName,
@@ -92,6 +93,7 @@ const MILLISECONDS_PER_SECOND = 1_000;
  */
 export async function createHyperVMachine({
   deleteAfter,
+  diskGiB,
   host,
   image,
   memoryGiB = DEFAULT_FLOOR_MEMORY_GIB,
@@ -101,6 +103,7 @@ export async function createHyperVMachine({
   vcpus = DEFAULT_FLOOR_VCPUS,
 }: {
   readonly deleteAfter?: string;
+  readonly diskGiB?: number;
   readonly host?: string;
   readonly image?: string;
   readonly memoryGiB?: number;
@@ -117,6 +120,7 @@ export async function createHyperVMachine({
     const { createWindowsHyperVMachine, } = await import('./windows-machine.ts');
     return await createWindowsHyperVMachine({
       ...(deleteAfter === undefined ? {} : { deleteAfter, }),
+      ...(diskGiB === undefined ? {} : { diskGiB, }),
       ...(host === undefined ? {} : { host, }),
       memoryGiB,
       name,
@@ -129,6 +133,9 @@ export async function createHyperVMachine({
     && (image !== 'ubuntu')
     && (image !== 'default')) {
     throw new Error(`the hyper-v backend boots Ubuntu 24.04 only so far: leave out --image, which named "${image}"`,);
+  }
+  if ((diskGiB !== undefined) && (diskGiB < DEFAULT_LINUX_DISK_GIB)) {
+    throw new Error(`this linux image needs a ${String(DEFAULT_LINUX_DISK_GIB,)} GiB disk and ${String(diskGiB,)} GiB was asked`,);
   }
   if (network === 'none') {
     throw new Error('--network none on a Linux machine under Hyper-V is refused because what is missing in the kept Ubuntu base is a command and file path that uses no network device: SSH needs the Default Switch adapter and its guest address, and the base carries neither Hyper-V\'s hv_sock socket (no hv_sock kernel module or hvc client answers on it) nor the integration services\' file-copy service; make the machine without --network none, or use a base prepared with one of them',);
@@ -222,6 +229,7 @@ export async function createHyperVMachine({
         script: createMachineScript({
           baseDiskPath,
           diskPath,
+          ...((diskGiB === undefined) ? {} : { diskSizeGb: diskGiB, }),
           folder,
           machineName,
           memoryGiB,

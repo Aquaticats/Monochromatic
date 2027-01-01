@@ -7,6 +7,27 @@ never exact demands:
 
 > the machine has at least that many virtual CPUs and at least that much memory.
 
+`mvm create`,
+`mvm run-commit` and `mvm sizes` also take `--disk-gib <GiB>`.
+It is a floor on the machine's disk in gibibytes,
+optional and refused for a value that is not a whole number of at least one.
+Without it a disk keeps the backend's default size.
+Google Cloud sets `--boot-disk-size` for a create and `--size` for a run-commit disk,
+Amazon sets the launch template's `VolumeSize`,
+and the local virtual machines set the libvirt guest disk,
+the Hyper-V child disk and the UTM Linux copy disk.
+Beam,
+Beam container,
+Google Cloud Run,
+Hetzner,
+OVHcloud and Podman refuse `--disk-gib` in one sentence naming the provider,
+and `auto` passes such a provider over with that sentence as it does for another need.
+A size below what the image needs is refused before anything is rented,
+naming the size the image needs and the size asked.
+A kept disk or template smaller than the ask is not used,
+and a larger one is made with one line saying so.
+The MCP tools take the same floor as `disk_gib`.
+
 A create that writes neither number is given the floors 4 vCPUs and 8 GiB,
 on every backend,
 for the MCP tools,
@@ -177,6 +198,7 @@ mvm --backend ovh sizes --vcpus 4 --memory 8
 
 It takes `--vcpus`,
 `--memory`,
+`--disk-gib`,
 `--server-type`,
 `--location` and `--image`,
 which are the options that decide a create's size,
@@ -244,8 +266,26 @@ What each backend prints:
   the one guest a create would allocate,
   its virtual CPUs,
   its memory in mebibytes and gibibytes,
-  its disk,
+  its disk (the size `--disk-gib` asks for,
+  or the image's own default),
   and that this machine bills nothing.
+
+The Google Cloud and Amazon listings price the machine,
+not its disk:
+Amazon says its price excludes the disk and public address,
+and Google Cloud names the boot disk type without its price.
+The disk a create adds costs separately:
+Google Cloud's disk price list read on 2026-12-25 charges 0.08 USD per GiB-month
+for Hyperdisk Balanced space,
+plus 0.005 USD per provisioned IOPS-month above 3,000
+and 0.04 USD per MBps-month above 140
+(`doc/where-the-checkout-on-a-rented-machine-spends-its-time.md`).
+A 100 GiB disk therefore costs 8.00 USD a month in capacity,
+plus any performance above those free allowances.
+Amazon's snapshot storage was 0.05 USD per GB-month in us-east-1 on 2026-12-25
+(`doc/the-aws-backend.md`),
+and its gp3 volume price is not in this package's records.
+The local backends bill nothing.
 
 Four rows is this build's own choice,
 recorded at `LISTED_SIZES` in `src/backend/sizes-listing.ts`:

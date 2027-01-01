@@ -49,6 +49,7 @@ import {
 import { validateAwsName, } from './machine-name.ts';
 import {
   AWS_DEFAULT_DELETE_AFTER,
+  awsDiskGiB,
 } from './machine-settings.ts';
 import { terminateAwsMachines, } from './machines-found.ts';
 import { AwsCreateFailureError, } from './refusal-kinds.ts';
@@ -135,6 +136,7 @@ function refuseOtherImage(image?: string,): void {
 export async function awsCreate({
   awsMarket,
   deleteAfter,
+  diskGiB,
   image,
   location,
   memoryGiB,
@@ -152,6 +154,7 @@ export async function awsCreate({
   readonly rental?: RentalKind;
   readonly name: string;
   readonly deleteAfter?: string;
+  readonly diskGiB?: number;
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
@@ -172,6 +175,10 @@ export async function awsCreate({
   },);
   validateAwsName(name,);
   refuseOtherImage(image,);
+  /**
+   Disk size this create asks Amazon for, in gibibytes.
+   */
+  const diskSizeGb = awsDiskGiB(diskGiB,);
   /**
    Seconds the machine lives.
    */
@@ -240,6 +247,7 @@ export async function awsCreate({
     ] = await Promise.all([
       readAwsCreateOffers({
         ...((market === undefined) ? {} : { awsMarket: market, }),
+        ...(diskGiB === undefined ? {} : { diskGiB, }),
         ...((image === undefined) ? {} : { image, }),
         ...((location === undefined) ? {} : { location, }),
         ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
@@ -259,6 +267,7 @@ export async function awsCreate({
       roles,
     } = await askForOne({
       afterSeconds,
+      diskSizeGb,
       endsAt,
       interrupted,
       kvm: needs?.includes('kvm',) === true,

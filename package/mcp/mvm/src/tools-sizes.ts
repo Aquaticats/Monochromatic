@@ -61,6 +61,9 @@ export const sizesTool: ToolEntry = defineTool({
       memory: optionalPositiveInteger(
         'Least memory a create may take, in gibibytes; omit both this and vcpus to see the size the default floors of 4 vCPUs and 8 GiB select',
       ),
+      disk_gib: optionalPositiveInteger(
+        'Least disk a create may take, in gibibytes; libvirt, Google Cloud and Amazon accept it and every other backend refuses it',
+      ),
       needs_vm: optionalChoice({
         description: 'The need the create would declare: own-kernel, kernel-modules, kvm, nested-podman or container-kernel-missing-system-call; it leaves out containers, and kvm also leaves out the machines whose guest has no /dev/kvm; omit it to see what a job that a container can run would take',
         words: VIRTUAL_MACHINE_NEEDS,
@@ -83,6 +86,10 @@ export const sizesTool: ToolEntry = defineTool({
        */
       const memoryGiB = ((typeof args.memory) === 'number') ? args.memory : undefined;
       /**
+       Optional floor on disk, in gibibytes.
+       */
+      const diskGiB = ((typeof args.disk_gib) === 'number') ? args.disk_gib : undefined;
+      /**
        Optional size named outright, which a floor cannot accompany.
        */
       const serverType = ((typeof args.server_type) === 'string') ? args.server_type : undefined;
@@ -104,6 +111,7 @@ export const sizesTool: ToolEntry = defineTool({
          The listing, built by the backend from the resolution a create runs.
          */
         const answer = await backend.sizes({
+          ...((diskGiB === undefined) ? {} : { diskGiB, }),
           ...((image === undefined) ? {} : { image, }),
           ...((location === undefined) ? {} : { location, }),
           ...((memoryGiB === undefined) ? {} : { memoryGiB, }),

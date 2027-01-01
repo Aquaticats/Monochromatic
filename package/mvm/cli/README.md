@@ -171,6 +171,21 @@ home and temporary folders of the command belong to that account,
 while mvm's own checkout,
 tool and cache steps still run as root.
 
+`create`,
+`run-commit` and `sizes` take `--disk-gib <GiB>` to ask for a disk of at least
+that many gibibytes.
+Google Cloud,
+Amazon,
+libvirt,
+Hyper-V and UTM Linux set it in their request;
+other providers refuse it in one sentence naming the provider,
+and `auto` passes them over.
+A kept disk or template smaller than the ask is not used,
+a larger one is made with one line saying so,
+and a size below what the image needs is refused naming both numbers.
+`mvm sizes` prints the local guest's disk and its cost lines leave cloud disks out,
+so a cloud disk is billed beside the machine.
+
 [Commands with examples](doc/commands-with-examples.md) shows the others,
 and `mvm --help` lists them all.
 What a place needs before its first machine,

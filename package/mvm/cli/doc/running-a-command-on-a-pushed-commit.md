@@ -26,6 +26,9 @@ mvm --backend beam run-commit --prefix fix-lint -- pnpm test
 # Name the worktree's template explicitly
 mvm --backend beam run-commit --name build-box -- pnpm test
 
+# Ask for a 100 GiB disk on a provider that can choose one
+mvm --backend gcloud run-commit --disk-gib 100 -- pnpm test
+
 # Bring a named guest file back to the caller's working folder
 mvm --backend beam run-commit --pull logs/report.txt -- pants --no-pantsd export-codegen //package/logger/core:test.unit
 ```
@@ -54,6 +57,22 @@ When the kernel ended a process of the command because the machine ran out of me
 a line before them says so and names `--memory`.
 Pass `--no-run-report` to leave all of these off and skip the guest measurement and record for a caller that parses standard error or does not want the measuring cost;
 the record shape is in [what a run record holds](what-a-run-record-holds-and-how-a-backend-reads-it.md).
+`--disk-gib <GiB>` asks a fresh machine for a disk of at least that size.
+Google Cloud,
+Amazon,
+libvirt,
+Hyper-V and UTM Linux set it in their request;
+Beam,
+Beam container,
+Google Cloud Run,
+Podman and UTM macOS or Windows refuse it in one sentence naming the provider,
+and `auto` passes such a provider over with that sentence.
+A disk below what the chosen image needs is refused before anything is rented,
+naming both numbers.
+A kept disk or template (Google Cloud's kept boot disk and libvirt's kept qcow2)
+smaller than the size asked is not used:
+a larger one is made and one line says so.
+A kept disk or template at least that large is used.
 The Beam backend boots from a saved Beam template;
 Google Cloud attaches the worktree's kept boot disk,
 or creates a fresh one from the Ubuntu image on the first run;
