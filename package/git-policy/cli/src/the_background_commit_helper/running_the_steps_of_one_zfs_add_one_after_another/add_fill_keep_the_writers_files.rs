@@ -1,5 +1,5 @@
 //! Move each path written into the mounted clone since the capture into a new trash entry by one rename and say where it is;
-//! the untracked list is the clean's so a file made between that list and `git clean` gets no second look.
+//! an untracked path the clone took over from the snapshot or the checkout is nobody's write and stays for the clean.
 
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_directory_chain::DirectoryChain;
@@ -25,9 +25,6 @@ use super::add_fill_keep_the_writers_commit::{
     same_as_commit_at,
 };
 use super::add_fill_keep_the_writers_move::set_aside_one;
-use super::add_fill_keep_the_writers_walk::holds_a_file;
-use super::add_fill_keep_the_writers_walk::holds_an_ignored_path;
-use super::add_fill_keep_the_writers_walk::walk_a_listed_folder;
 use super::add_fill_keep_the_writers_walk::written_below_inherited;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
@@ -36,16 +33,12 @@ use std::path::Path;
 
 /// The paths below the clone root whose facts differ from the capture,
 /// or whose untracked bytes the clean removes,
-/// skipping the source's own changes and the files the restore wrote.
+/// skipping the files the restore wrote and the entries the clone took over from its origins.
 fn differing_paths(
     input: &FillInput<'_>,
     listed: &[Vec<u8>],
     ignored: &[Vec<u8>],
 ) -> Result<Vec<Vec<u8>>, String> {
-    let baseline: &[Vec<u8>] = match input.source.dirty.as_ref() {
-        Some(dirty) => dirty.untracked.as_slice(),
-        None => &[],
-    };
     let format: ObjectFormat = if input.hash_length == 32 {
         ObjectFormat::Sha256
     } else {
@@ -55,7 +48,6 @@ fn differing_paths(
         (input.clone_root, input.inherited_from),
         &TheCommitCheckedOut::of(input.common_dir, input.capture.head.as_str(), format),
         input.capture.entries.as_slice(),
-        baseline,
         listed,
         ignored,
     );
@@ -63,12 +55,11 @@ fn differing_paths(
 
 /// The paths below `clone_root` whose facts differ from `capture`,
 /// or whose untracked bytes the clean removes,
-/// skipping the source's own changes and the files the restore wrote.
+/// skipping the files the restore wrote and the entries the clone took over from its origins.
 fn differing_paths_between(
     (clone_root, inherited_from): (&Path, &[&Path]),
     commit: &TheCommitCheckedOut<'_>,
     capture: &[CapturedEntry],
-    baseline: &[Vec<u8>],
     listed: &[Vec<u8>],
     ignored: &[Vec<u8>],
 ) -> Result<Vec<Vec<u8>>, String> {
@@ -160,45 +151,15 @@ fn differing_paths_between(
         if seen.contains(path) {
             continue;
         }
-        if under_any(path.as_slice(), baseline) {
-            let written: Vec<Vec<u8>> =
-                written_below_inherited(&root, origins.as_slice(), path.as_slice(), ignored)?;
-            for one in written {
-                if !same_as_commit_at(&root, one.as_slice(), commit) && seen.insert(one.clone()) {
-                    paths.push(one);
-                }
-            }
-            continue;
-        }
-        let candidates: Vec<Vec<u8>> = if holds_an_ignored_path(path.as_slice(), ignored) {
-            walk_a_listed_folder(&root, path.as_slice(), ignored)?
-        } else {
-            vec![path.clone()]
-        };
-        for one in candidates {
-            if !under_any(one.as_slice(), baseline)
-                && !seen.contains(&one)
-                && holds_a_file(&root, one.as_slice())?
-                && !same_as_commit_at(&root, one.as_slice(), commit)
-                && seen.insert(one.clone())
-            {
+        let written: Vec<Vec<u8>> =
+            written_below_inherited(&root, origins.as_slice(), path.as_slice(), ignored)?;
+        for one in written {
+            if !same_as_commit_at(&root, one.as_slice(), commit) && seen.insert(one.clone()) {
                 paths.push(one);
             }
         }
     }
     return Ok(paths);
-}
-
-/// Whether `path` equals a base or lies below it.
-fn under_any(
-    path: &[u8],
-    bases: &[Vec<u8>],
-) -> bool {
-    return bases.iter().any(|base| {
-        let trimmed: &[u8] = base.strip_suffix(b"/").unwrap_or(base.as_slice());
-        return path == trimmed
-            || (path.starts_with(trimmed) && path.get(trimmed.len()) == Some(&b'/'));
-    });
 }
 
 /// Move each differing path into a new trash entry and say where it went.

@@ -6313,26 +6313,24 @@ The rule is:
   and the same rule holds in the main worktree,
   in a linked one and outside a worktree,
   as the owner decided on 2026-11-13 ("Same rule everywhere").
-- Repositories under an allowlisted tool directory are exempt:
-  uv's cache (`UV_CACHE_DIR`,
-  else on macOS `~/Library/Caches/uv` when that directory already exists,
-  else `XDG_CACHE_HOME/uv` for an absolute value,
-  else `~/.cache/uv`),
-  and Cargo's build-script output directory (`OUT_DIR`,
-  which Cargo sets for every build script and passes on to what it starts),
-  where a crate that vendors another project clones it and runs Git in that clone,
-  as `libghostty-vt-sys` did with Ghostty,
-  and Cargo's build directory (`CARGO_BUILD_DIR`,
-  else `CARGO_BUILD_BUILD_DIR`,
-  else `CARGO_TARGET_DIR`),
-  which is the whole tree those clones stand in,
-  so a step that runs Git there without `OUT_DIR` is exempt too;
-  a relative value names nothing,
-  and a repository a person deliberately keeps under it gets no worktree policies.
-  An empty value of any of these variables counts as unset.
-  The exemption is chosen by the environment of the command itself,
-  so the wrapper says on standard error which variable exempted the repository and which directory it named,
-  because a variable that happens to name a repository turns the guard off for it.
+- Repositories under a folder `chromapm cache-folders --folder <worktree root>` names are exempt:
+  the cache,
+  store and build folders of `uv`,
+  `cargo` and `pnpm` for the invocation's environment
+  (`package/chromapm/cli/README.md`,
+  the `cache-folders` section).
+  Chromapm is asked only when a guarded form needs the answer,
+  never for an ordinary command,
+  and the answer serves that invocation.
+  A missing,
+  old,
+  slow or broken chromapm prints one plain line and the guard stays on:
+  it then exempts only a repository whose Git directory and worktree both lie below a folder holding a regular `CACHEDIR.TAG` file with the standard signature
+  (`https://bford.info/cachedir/`).
+  The exemption is chosen by the folders chromapm names for the environment of the command itself,
+  or by the `CACHEDIR.TAG` marker when chromapm cannot answer,
+  so the wrapper says on standard error which rule and folder exempted the repository,
+  because a folder that happens to hold a repository turns the guard off for it.
 
 The guard reads the command Git will run,
 not the word on the command line:
@@ -10822,8 +10820,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   which holds no such read
   (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`).
 - The gate's tests keep their fixtures on a tmpfs the test container makes:
-  `--tmpfs /work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777` and
-  `--env CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures`
+  `--tmpfs /work/package/gate-fixtures:rw,size=768m,mode=1777` and
+  `--env CLI_GIT_TEST_ROOT=/work/package/gate-fixtures`
   (`package/git-policy/cli.container-tests/src/gate_manifest_fixture_root.rs`),
   `CLI_GIT_TEST_ROOT` being the variable both faces of the suite already read to move their fixture root.
   The root stays below the image's `/work` tree,

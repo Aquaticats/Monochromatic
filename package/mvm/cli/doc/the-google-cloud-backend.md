@@ -195,6 +195,11 @@ or say which count is not known.
 The line saying a Google Cloud write went over HTTPS is printed for the first try only,
 not on every retry of a wait,
 and the accepted line says how many tries were refused.
+A `run-commit` candidate boot disk stands through a quota wait so the next try attaches it;
+the disk is removed when the wait ends without room,
+the create is given up,
+or a signal ends the run,
+and a wait that ends without room names the quota Google Cloud refused and that `--backend auto` would go on to another provider.
 `MVM_GCLOUD_QUOTA_RETRY_MS`,
 `MVM_GCLOUD_DESTROY_POLL_MS` and `MVM_GCLOUD_SSH_READY_POLL_MS` override the 20-second quota retry interval,
 the one-second destroy listing poll interval and the two-second SSH readiness

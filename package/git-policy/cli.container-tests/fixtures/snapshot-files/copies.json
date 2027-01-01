@@ -190,50 +190,6 @@
         {
           "kind": "dir",
           "mode": "755",
-          "path": "package/catalog-specifier"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/catalog-specifier/core-rust/Cargo.lock",
-          "text": "# lock catalog-specifier/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/fixtures"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
-          "text": "inside catalog-specifier/core-rust/fixtures\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/src/inside.txt",
-          "text": "inside catalog-specifier/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
           "path": "package/dependent-version-bump-check"
         },
         {
@@ -734,14 +690,6 @@
         "package/cargo-build-folder-copy/core-rust/Cargo.toml",
         "package/cargo-build-folder-copy/core-rust/src",
         "package/cargo-build-folder-copy/core-rust/src/inside.txt",
-        "package/catalog-specifier",
-        "package/catalog-specifier/core-rust",
-        "package/catalog-specifier/core-rust/Cargo.lock",
-        "package/catalog-specifier/core-rust/Cargo.toml",
-        "package/catalog-specifier/core-rust/fixtures",
-        "package/catalog-specifier/core-rust/fixtures/inside.txt",
-        "package/catalog-specifier/core-rust/src",
-        "package/catalog-specifier/core-rust/src/inside.txt",
         "package/dependent-version-bump-check",
         "package/dependent-version-bump-check/core-rust",
         "package/dependent-version-bump-check/core-rust/Cargo.lock",
@@ -850,14 +798,6 @@
         "package/cargo-build-folder-copy/core-rust/Cargo.toml",
         "package/cargo-build-folder-copy/core-rust/src",
         "package/cargo-build-folder-copy/core-rust/src/inside.txt",
-        "package/catalog-specifier",
-        "package/catalog-specifier/core-rust",
-        "package/catalog-specifier/core-rust/Cargo.lock",
-        "package/catalog-specifier/core-rust/Cargo.toml",
-        "package/catalog-specifier/core-rust/fixtures",
-        "package/catalog-specifier/core-rust/fixtures/inside.txt",
-        "package/catalog-specifier/core-rust/src",
-        "package/catalog-specifier/core-rust/src/inside.txt",
         "package/dependent-version-bump-check",
         "package/dependent-version-bump-check/core-rust",
         "package/dependent-version-bump-check/core-rust/Cargo.lock",
@@ -995,50 +935,6 @@
           "mode": "644",
           "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
           "text": "inside cargo-build-folder-copy/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/catalog-specifier/core-rust/Cargo.lock",
-          "text": "# lock catalog-specifier/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/fixtures"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
-          "text": "inside catalog-specifier/core-rust/fixtures\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/src/inside.txt",
-          "text": "inside catalog-specifier/core-rust/src\n"
         },
         {
           "kind": "dir",
@@ -1564,6 +1460,37 @@
           "text": "{ \"groups\": [] }\n"
         },
         {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli/tests"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli/tests/what_other_programs_read"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "image-root/package/chromapm/cli/tests/what_other_programs_read/case.txt",
+          "text": "sample exchange\n"
+        },
+        {
           "kind": "file",
           "mode": "644",
           "path": "monochromatic-git-policy-cli.config.jsonc",
@@ -1606,50 +1533,6 @@
           "mode": "644",
           "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
           "text": "inside cargo-build-folder-copy/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/catalog-specifier/core-rust/Cargo.lock",
-          "text": "# lock catalog-specifier/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/fixtures"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
-          "text": "inside catalog-specifier/core-rust/fixtures\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/src/inside.txt",
-          "text": "inside catalog-specifier/core-rust/src\n"
         },
         {
           "kind": "dir",
@@ -2183,6 +2066,37 @@
         {
           "kind": "dir",
           "mode": "755",
+          "path": "image-root/package"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli/tests"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "image-root/package/chromapm/cli/tests/what_other_programs_read"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "image-root/package/chromapm/cli/tests/what_other_programs_read/case.txt",
+          "text": "sample exchange\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
           "path": "package"
         },
         {
@@ -2217,50 +2131,6 @@
           "mode": "644",
           "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
           "text": "inside cargo-build-folder-copy/core-rust/src\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust"
-        },
-        {
-          "kind": "file",
-          "mode": "600",
-          "path": "package/catalog-specifier/core-rust/Cargo.lock",
-          "text": "# lock catalog-specifier/core-rust\n"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/Cargo.toml",
-          "text": "[package]\nname = \"fixture-catalog-specifier-core-rust\"\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/fixtures"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/fixtures/inside.txt",
-          "text": "inside catalog-specifier/core-rust/fixtures\n"
-        },
-        {
-          "kind": "dir",
-          "mode": "755",
-          "path": "package/catalog-specifier/core-rust/src"
-        },
-        {
-          "kind": "file",
-          "mode": "644",
-          "path": "package/catalog-specifier/core-rust/src/inside.txt",
-          "text": "inside catalog-specifier/core-rust/src\n"
         },
         {
           "kind": "dir",
@@ -2763,6 +2633,12 @@
         "image-root/doc",
         "image-root/doc/planning",
         "image-root/doc/planning/cli-git-source-layout-groups.json",
+        "image-root/package",
+        "image-root/package/chromapm",
+        "image-root/package/chromapm/cli",
+        "image-root/package/chromapm/cli/tests",
+        "image-root/package/chromapm/cli/tests/what_other_programs_read",
+        "image-root/package/chromapm/cli/tests/what_other_programs_read/case.txt",
         "package",
         "package/cargo-build-folder-copy",
         "package/cargo-build-folder-copy/core-rust",
@@ -2770,14 +2646,6 @@
         "package/cargo-build-folder-copy/core-rust/Cargo.toml",
         "package/cargo-build-folder-copy/core-rust/src",
         "package/cargo-build-folder-copy/core-rust/src/inside.txt",
-        "package/catalog-specifier",
-        "package/catalog-specifier/core-rust",
-        "package/catalog-specifier/core-rust/Cargo.lock",
-        "package/catalog-specifier/core-rust/Cargo.toml",
-        "package/catalog-specifier/core-rust/fixtures",
-        "package/catalog-specifier/core-rust/fixtures/inside.txt",
-        "package/catalog-specifier/core-rust/src",
-        "package/catalog-specifier/core-rust/src/inside.txt",
         "package/dependent-version-bump-check",
         "package/dependent-version-bump-check/core-rust",
         "package/dependent-version-bump-check/core-rust/Cargo.lock",

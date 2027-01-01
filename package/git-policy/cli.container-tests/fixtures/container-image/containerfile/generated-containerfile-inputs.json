@@ -19,7 +19,6 @@
     "pathCrates": [
       "disposable-test-folders/core-rust",
       "jsonc-edit/core-rust",
-      "catalog-specifier/core-rust",
       "dependent-version-bump-check/core-rust",
       "parallel-work-within-a-budget/core-rust",
       "starting-and-watching-programs/core-rust",
@@ -33,7 +32,6 @@
       "git-policy/cli",
       "disposable-test-folders/core-rust",
       "jsonc-edit/core-rust",
-      "catalog-specifier/core-rust",
       "dependent-version-bump-check/core-rust",
       "parallel-work-within-a-budget/core-rust",
       "starting-and-watching-programs/core-rust",
@@ -65,7 +63,7 @@
         "settingsFile": "monochromatic-git-policy-cli.config.jsonc"
       },
       "outputFile": "containerfile/generated-test-containerfile.txt",
-      "sha256": "eb92821226aecd8e4c6cf1e07dabcb884cd718713d499e67cbdd345ea7dd7b02"
+      "sha256": "7068de438528d5b291206e4e20fcdff574bedc5870103414b1eaf1d9cd002e28"
     },
     {
       "name": "earlier settings name and one compile job",
@@ -75,7 +73,7 @@
         "settingsFile": "cli-git.config.jsonc"
       },
       "outputFile": "containerfile/generated-test-containerfile-alt.txt",
-      "sha256": "cdb79f97ce2ab9a51a451b17551225bc3a08d1103def78f8e85d8f5fc3bf0bd6"
+      "sha256": "84e679547526f1c528a96f35aa41e39e3c16bbe00e5b17e9e8a3e146b846f462"
     }
   ]
 }

@@ -3024,6 +3024,7 @@ jobs:
             package/cargo-build-folder-copy/core-rust/
             package/download-retry/core/
             package/parallel-work-within-a-budget/core-rust/
+            package/quoting-a-word-for-every-shell/core-rust/
             package/monorepo-task/core-exec/src/
             package/speed-comparison-in-turns/core-rust/
             package/test-harness/empty-home-rust/
@@ -3101,6 +3102,7 @@ jobs:
             package/cargo-build-folder-copy/core-rust/
             package/download-retry/core/
             package/parallel-work-within-a-budget/core-rust/
+            package/quoting-a-word-for-every-shell/core-rust/
             package/forbidden-strings/cli/
             package/forbidden-strings/core/
             package/jsonc-edit/core-rust/

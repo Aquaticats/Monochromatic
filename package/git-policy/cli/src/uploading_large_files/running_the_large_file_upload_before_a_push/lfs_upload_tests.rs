@@ -2129,3 +2129,229 @@ fn the_awaited_push_scans_off_the_runtime_without_holding_another_task() {
         },
     );
 }
+
+//region A git-lfs stopped for no progress names its version and what happened
+
+/// The version the stand-in `git-lfs` of these controls reports.
+const GIT_LFS_STOPPED_VERSION: &str = "3.7.1";
+
+/// A stand-in `git-lfs` that reports version 3.7.1,
+/// on `push` prints the refusal line when one is given and then never ends,
+/// and on every other command succeeds.
+fn hanging_git_lfs_3_7_1(
+    directory: &Path,
+    refusal: Option<&str>,
+) {
+    std::fs::create_dir_all(directory).expect("bin directory");
+    let refusal_command: String = match refusal {
+        Some(line) => {
+            let file: PathBuf = directory.join("push-refusal.txt");
+            std::fs::write(file.as_path(), format!("{line}\n")).expect("refusal text");
+            format!("/usr/bin/cat '{}' >&2\n", file.display())
+        }
+        None => String::new(),
+    };
+    let source: String = format!(
+        "#!/bin/sh\nif [ \"$1\" = version ]; then printf '%s\\n' '{}'; exit 0; fi\n\
+         if [ \"$1\" = push ]; then\n{refusal_command}exec /usr/bin/sleep {HOLD_SECONDS}\nfi\nexit 0\n",
+        crate::the_real_git_and_the_stand_ins_a_control_starts::real_git_lfs_the_run_requires::GIT_LFS_3_7_1_VERSION_OUTPUT,
+    );
+    executable(directory.join("git-lfs").as_path(), source.as_bytes());
+}
+
+/// Only a version that can hang after a refused login,
+/// or one that could not be read,
+/// is told to upgrade.
+#[test]
+fn a_stopped_git_lfs_that_ends_by_itself_is_not_told_to_upgrade() {
+    for version in ["3.8.0", "3.8.1", "4.0.0"] {
+        let said: String = stopped_git_lfs_note(Some(version), true);
+        assert!(said.contains(version), "{said}");
+        assert!(!said.contains("upgrade"), "{said}");
+        assert!(
+            said.contains("The commits stay saved for the next push"),
+            "{said}"
+        );
+    }
+    for version in [Some(GIT_LFS_STOPPED_VERSION), Some("2.13.0"), None] {
+        let said: String = stopped_git_lfs_note(version, true);
+        assert!(said.contains("upgrade"), "{said}");
+    }
+}
+
+/// What a stopped upload of the 3.7.1 stand-in must say.
+fn assert_stopped_git_lfs_3_7_1_words(
+    diagnostics: &str,
+    cause: &str,
+) {
+    let version_phrase: String = format!("`git-lfs` version {GIT_LFS_STOPPED_VERSION}");
+    for said in [
+        version_phrase.as_str(),
+        cause,
+        "3.8.0 or later ends by itself",
+        "The commits stay saved for the next push",
+        "no work is lost",
+    ] {
+        assert!(diagnostics.contains(said), "{said:?} in {diagnostics}");
+    }
+}
+
+/// What:
+///  A typed upload whose `git-lfs` 3.7.1 never ends after the server refused the login,
+///  or after nothing came back,
+///  is stopped at the stall window,
+///  and the message names the program,
+///  its version,
+///  what happened and 3.8.0.
+/// Why:
+///  On a rented machine with git-lfs 3.7.1 the program never ended after a refused login;
+///  the wrapper's bound ends it,
+///  and the person must be able to tell what version to upgrade.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { code, diagnostics } = runUpload(); expect(code).toBe(124); expect(diagnostics).toContain('3.7.1')
+/// ```
+#[test]
+fn a_stopped_git_lfs_upload_names_its_version_and_what_happened() {
+    for (case, refusal, cause) in [
+        (
+            "refused",
+            Some(REFUSED_LOGIN_LINE),
+            "the server refused the login",
+        ),
+        ("silent", None, "nothing came back from the server"),
+    ] {
+        let root: PathBuf = fixture(format!("lfs-upload-stopped-3-7-1-{case}").as_str());
+        let bin: PathBuf = root.join("bin");
+        hanging_git_lfs_3_7_1(bin.as_path(), refusal);
+        let state: String = root.join("state").to_string_lossy().into_owned();
+        let variables = [
+            ("XDG_STATE_HOME", state.as_str()),
+            (
+                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
+                STALL_SECONDS,
+            ),
+        ];
+        let started: Instant = Instant::now();
+        let (code, diagnostics) =
+            run_with(root.as_path(), &[bin.as_path()], &[], &plan(), &variables);
+        let elapsed: Duration = started.elapsed();
+        assert_eq!(
+            code,
+            Some(i32::try_from(STOPPED_EXIT_CODE).unwrap_or(1)),
+            "{case}: {diagnostics}"
+        );
+        assert!(
+            elapsed
+                < Duration::from_secs(
+                    STALL_SECONDS.parse::<u64>().expect("a whole number")
+                        + STOP_GRACE.as_secs()
+                        + LOAD_ALLOWANCE_SECONDS
+                ),
+            "{case}: the upload did not run into a wall-clock bound: {elapsed:?}"
+        );
+        assert!(
+            diagnostics.contains(&format!(
+                "made no progress for {STALL_SECONDS} seconds and was stopped"
+            )),
+            "{case}: {diagnostics}"
+        );
+        assert_stopped_git_lfs_3_7_1_words(diagnostics.as_str(), cause);
+        remove(root.as_path());
+    }
+}
+
+/// What:
+///  The bounded upload,
+///  on both faces,
+///  says the same of a stopped `git-lfs` 3.7.1.
+/// Why:
+///  The auto-push upload is the bounded face,
+///  and its attempt is what the person reads on the next command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const attempt = await runUploadBounded(); expect(attempt.output).toContain('`git-lfs` version 3.7.1')
+/// ```
+#[test]
+fn a_stopped_bounded_git_lfs_upload_names_its_version_and_what_happened() {
+    let root: PathBuf = fixture("lfs-upload-bounded-stopped-3-7-1");
+    std::fs::write(root.join("real-git"), b"#!/bin/sh\n").expect("stand-in real git");
+    let bin: PathBuf = root.join("bin");
+    hanging_git_lfs_3_7_1(bin.as_path(), Some(REFUSED_LOGIN_LINE));
+    let mut context: PushGit = push_git_through(bin.as_path(), root.as_path());
+    context.environment.push((
+        OsString::from(
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
+        ),
+        OsString::from(STALL_SECONDS),
+    ));
+    let attempt: PushAttempt = run_upload_bounded(&context, &plan())
+        .expect("the upload answers")
+        .expect("the upload failed");
+    assert_eq!(attempt.exit_code, STOPPED_EXIT_CODE, "{}", attempt.output);
+    assert_stopped_git_lfs_3_7_1_words(attempt.output.as_str(), "the server refused the login");
+    let awaited: PushAttempt = monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+        run_upload_bounded_awaiting(&context, &plan()),
+    )
+    .expect("the runtime builds")
+    .expect("the awaited upload answers")
+    .expect("the awaited upload failed");
+    assert_eq!(
+        format!("{awaited:?}"),
+        format!("{attempt:?}"),
+        "the two faces report the same attempt"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A slow upload whose `git-lfs` stays at 3.7.1 but keeps showing work past the stall window is not stopped.
+/// Why:
+///  Stopping a push that shows no progress must not stop one that is working,
+///  and a version alone must not decide to end a working upload.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { code, diagnostics } = runSlowUpload(); expect(code).toBeUndefined(); expect(diagnostics).toBe('')
+/// ```
+#[test]
+fn a_slow_working_git_lfs_3_7_1_upload_is_not_stopped() {
+    /// How many steps the stand-in shows work for:
+    /// more than the stall window,
+    /// so an early end is visible.
+    const STEPS: u32 = 15;
+    /// The pause between two steps,
+    /// in seconds.
+    const PAUSE_SECONDS: &str = "0.2";
+    let root: PathBuf = fixture("lfs-upload-slow-3-7-1");
+    let bin: PathBuf = root.join("bin");
+    std::fs::create_dir_all(bin.as_path()).expect("bin directory");
+    let source: String = format!(
+        "#!/bin/sh\nif [ \"$1\" = version ]; then printf '%s\\n' '{}'; exit 0; fi\ni=0\n\
+         while [ \"$i\" -lt {STEPS} ]; do printf '%4096s' '' > /dev/null; /usr/bin/sleep {PAUSE_SECONDS}; i=$((i+1)); done\nexit 0\n",
+        crate::the_real_git_and_the_stand_ins_a_control_starts::real_git_lfs_the_run_requires::GIT_LFS_3_7_1_VERSION_OUTPUT,
+    );
+    executable(bin.join("git-lfs").as_path(), source.as_bytes());
+    let state: String = root.join("state").to_string_lossy().into_owned();
+    let variables = [
+        ("XDG_STATE_HOME", state.as_str()),
+        (
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::how_long_a_push_may_show_nothing::PUSH_DEADLINE_VARIABLE,
+            STALL_SECONDS,
+        ),
+    ];
+    let started: Instant = Instant::now();
+    let (code, diagnostics) = run_with(root.as_path(), &[bin.as_path()], &[], &plan(), &variables);
+    let elapsed: Duration = started.elapsed();
+    assert_eq!(code, None, "{diagnostics}");
+    assert_eq!(diagnostics, "");
+    assert!(
+        elapsed > Duration::from_secs(STALL_SECONDS.parse::<u64>().expect("a whole number")),
+        "the slow upload outlasted the stall window and was still not stopped: {elapsed:?}"
+    );
+    remove(root.as_path());
+}
+
+//endregion

@@ -28,11 +28,10 @@ use crate::fixture::{
 
 /// The crates the wrapper snapshot copies,
 /// in the recorded list order.
-const WRAPPER_CRATES: [&str; 14] = [
+const WRAPPER_CRATES: &[&str] = &[
     "git-policy/cli",
     "disposable-test-folders/core-rust",
     "jsonc-edit/core-rust",
-    "catalog-specifier/core-rust",
     "dependent-version-bump-check/core-rust",
     "parallel-work-within-a-budget/core-rust",
     "starting-and-watching-programs/core-rust",
@@ -61,9 +60,7 @@ fn crate_entries(crate_folder: &str) -> &'static [&'static str] {
             "src",
         ],
         "disposable-test-folders/core-rust" => &["Cargo.toml", "Cargo.lock", "README.md", "src"],
-        "jsonc-edit/core-rust" | "catalog-specifier/core-rust" => {
-            &["Cargo.toml", "Cargo.lock", "src", "fixtures"]
-        }
+        "jsonc-edit/core-rust" => &["Cargo.toml", "Cargo.lock", "src", "fixtures"],
         "forbidden-strings/cli" => &["Cargo.toml", "Cargo.lock", "build.rs", "src", "data"],
         _ => &["Cargo.toml", "Cargo.lock", "src"],
     };
@@ -86,7 +83,7 @@ pub fn materialize_repository(
     root: &Path,
     sidecar_stale: bool,
 ) {
-    for crate_folder in WRAPPER_CRATES {
+    for &crate_folder in WRAPPER_CRATES {
         for entry in crate_entries(crate_folder) {
             let path: PathBuf = root.join("package").join(crate_folder).join(entry);
             let is_file: bool = entry.ends_with(".toml")
@@ -113,6 +110,9 @@ pub fn materialize_repository(
     }
     crate::recorded_wrapper_crates::declare_recorded_crates(&root.join("package"));
     let package_dir: PathBuf = root.join("package/git-policy/cli");
+    let sample: PathBuf = root.join("package/chromapm/cli/tests/what_other_programs_read");
+    fs::create_dir_all(sample.as_path()).expect("sample exchange folder exists");
+    write_file(sample.join("case.txt").as_path(), "sample exchange\n");
     write_file(
         root.join("doc/planning/cli-git-source-layout-groups.json")
             .as_path(),

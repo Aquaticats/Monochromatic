@@ -105,9 +105,9 @@
             "--cpus=4",
             "--pids-limit=1024",
             "--tmpfs",
-            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "/work/package/gate-fixtures:rw,size=768m,mode=1777",
             "--env",
-            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "CLI_GIT_TEST_ROOT=/work/package/gate-fixtures",
             "fixture-image-id"
           ],
           [
@@ -165,7 +165,7 @@
             "<root>/native-HZPg8O/clippy.cid"
           ]
         ],
-        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
         "runRecords": [
           {
             "role": "suite",
@@ -260,9 +260,9 @@
             "--cpus=4",
             "--pids-limit=1024",
             "--tmpfs",
-            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "/work/package/gate-fixtures:rw,size=768m,mode=1777",
             "--env",
-            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "CLI_GIT_TEST_ROOT=/work/package/gate-fixtures",
             "fixture-image-id",
             "cargo",
             "nextest",
@@ -331,7 +331,7 @@
             "<root>/native-HZPg8O/clippy.cid"
           ]
         ],
-        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
         "runRecords": [
           {
             "role": "suite",
@@ -429,9 +429,9 @@
             "--cpus=4",
             "--pids-limit=1024",
             "--tmpfs",
-            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "/work/package/gate-fixtures:rw,size=768m,mode=1777",
             "--env",
-            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "CLI_GIT_TEST_ROOT=/work/package/gate-fixtures",
             "fixture-image-id"
           ],
           [
@@ -489,7 +489,7 @@
             "<root>/native-HZPg8O/clippy.cid"
           ]
         ],
-        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
         "runRecords": [
           {
             "role": "suite",
@@ -587,9 +587,9 @@
             "--cpus=4",
             "--pids-limit=1024",
             "--tmpfs",
-            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "/work/package/gate-fixtures:rw,size=768m,mode=1777",
             "--env",
-            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "CLI_GIT_TEST_ROOT=/work/package/gate-fixtures",
             "fixture-image-id"
           ],
           [
@@ -647,7 +647,7 @@
             "<root>/native-HZPg8O/clippy.cid"
           ]
         ],
-        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
         "runRecords": [
           {
             "role": "suite",
@@ -745,9 +745,9 @@
             "--cpus=4",
             "--pids-limit=1024",
             "--tmpfs",
-            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "/work/package/gate-fixtures:rw,size=768m,mode=1777",
             "--env",
-            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "CLI_GIT_TEST_ROOT=/work/package/gate-fixtures",
             "fixture-image-id"
           ],
           [
@@ -805,7 +805,7 @@
             "<root>/native-HZPg8O/clippy.cid"
           ]
         ],
-        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
         "runRecords": [
           {
             "role": "suite",
@@ -904,9 +904,9 @@
             "--cpus=4",
             "--pids-limit=1024",
             "--tmpfs",
-            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "/work/package/gate-fixtures:rw,size=768m,mode=1777",
             "--env",
-            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "CLI_GIT_TEST_ROOT=/work/package/gate-fixtures",
             "fixture-image-id"
           ],
           [
@@ -964,7 +964,7 @@
             "<root>/native-HZPg8O/suite.cid"
           ]
         ],
-        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
         "runRecords": [
           {
             "role": "suite",
@@ -1063,9 +1063,9 @@
             "--cpus=4",
             "--pids-limit=1024",
             "--tmpfs",
-            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "/work/package/gate-fixtures:rw,size=768m,mode=1777",
             "--env",
-            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "CLI_GIT_TEST_ROOT=/work/package/gate-fixtures",
             "fixture-image-id"
           ],
           [
@@ -1123,7 +1123,7 @@
             "<root>/native-HZPg8O/clippy.cid"
           ]
         ],
-        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
         "runRecords": [
           {
             "role": "suite",
