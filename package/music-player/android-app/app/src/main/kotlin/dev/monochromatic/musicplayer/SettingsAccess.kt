@@ -272,6 +272,10 @@ private const val SETTINGS_PLAY_CIRCLE_ICON: String = "play_circle"
 // Why:      Android's volume row moves by one whole percent from the keyboard, unlike the desktop's five.
 private const val SETTINGS_ARROW_STEP: Int = 1
 
+// What:     `private const val SETTINGS_VOLUME_STEP: Int = 5` is what TalkBack's increment and decrement move by.
+// Why:      Android's slider has always stepped by a twentieth of its range, five whole percent, like the desktop.
+private const val SETTINGS_VOLUME_STEP: Int = 5
+
 // What:     `internal enum class SettingsLink` is the closed set of pages a link row of the list opens.
 // Why:      the wide page must know which of them fills the right pane when no template does.
 internal enum class SettingsLink {
@@ -401,6 +405,8 @@ private fun settingsListContent(
     val volumeWords: String = appVolumePercentText(percent = appVolumePercent)
     /** Width in dp of each end of the Volume track that counts as 0% or 100%. */
     val volumeEndZone: Float = APP_VOLUME_FINGER_ZONE_DP + touchSlopPx / density.density
+    /** Distance in dp a finger moves sideways before a Volume drag starts, so a vertical scroll leaves it alone. */
+    val volumeDragSlop: Float = touchSlopPx / density.density
     /** True when the system text size is larger than 100 percent, so rows wrap. */
     val enlargedText: Boolean = density.fontScale > 1f
     /** True when the reading direction is right to left. */
@@ -441,8 +447,12 @@ private fun settingsListContent(
         if (page.volumeLeftEnd.value != volumeEndZone) page.volumeLeftEnd.value = volumeEndZone
         if (page.volumeRightEnd.value != volumeEndZone) page.volumeRightEnd.value = volumeEndZone
         if (page.volumeArrowStep.value != SETTINGS_ARROW_STEP) page.volumeArrowStep.value = SETTINGS_ARROW_STEP
+        if (page.volumeStep.value != SETTINGS_VOLUME_STEP) page.volumeStep.value = SETTINGS_VOLUME_STEP
+        if (page.volumeDragSlop.value != volumeDragSlop) page.volumeDragSlop.value = volumeDragSlop
         if (page.rightToLeft.value != rightToLeft) page.rightToLeft.value = rightToLeft
         if (page.enlargedText.value != enlargedText) page.enlargedText.value = enlargedText
+        if (page.tabMovesRows.value != true) page.tabMovesRows.value = true
+        if (page.announceSelected.value != wide) page.announceSelected.value = wide
         if (page.textSizeSummary.value != textSizeSummaryText) page.textSizeSummary.value = textSizeSummaryText
         if (page.textSizeSpoken.value != textSizeSpokenText) page.textSizeSpoken.value = textSizeSpokenText
         if (page.memorySummary.value != memorySummaryText) page.memorySummary.value = memorySummaryText

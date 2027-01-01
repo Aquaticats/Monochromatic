@@ -65,10 +65,18 @@ export component SettingsPage inherits Rectangle {
     in property <length> volume-right-end: 0px;
     // Step in whole percent the Left and Right arrow keys move the Volume by; the desktop moves by 5, Android by 1.
     in property <int> volume-arrow-step: 5;
+    // Step in whole percent assistive technology's increment and decrement actions move the Volume by.
+    in property <int> volume-step: 5;
+    // Distance a finger moves sideways before a drag changes the Volume, keeping a vertical page scroll from it.
+    in property <length> volume-drag-slop: 0px;
     // True when the reading direction is right to left, so the Volume arrow keys follow the mirrored bar.
     in property <bool> right-to-left: false;
     // True when the system text size is larger than 100 percent, so rows wrap instead of ending in dots.
     in property <bool> enlarged-text: Sp.to[0] > Sp.from[0];
+    // True so Tab moves the keyboard position from row to row; false keeps the list as one Tab stop, as desktop does.
+    in property <bool> tab-moves-rows: false;
+    // True so the chosen row in the wide form reports selected to assistive technology; false keeps desktop wording.
+    in property <bool> announce-selected: false;
     // Distance row text and controls keep from the pane's end edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> end-clearance: 0px;
     // Distance an occluding hinge hides at the pane's end edge: half the reported fold width when it hides, zero otherwise.
@@ -412,6 +420,19 @@ export component SettingsPage inherits Rectangle {
                         }
                         return true;
                     }
+                    if (root.tab-moves-rows && (event.text == Key.Tab || event.text == Key.Backtab)) {
+                        let backwards = event.text == Key.Backtab || event.modifiers.shift;
+                        let next = backwards ? max(0, root.focus-index - 1)
+                            : min(root.stop-count - 1, root.focus-index + 1);
+                        if (next != root.focus-index) {
+                            root.focus-index = next;
+                            if (root.wide && next < root.rows.length) {
+                                root.select-template(next);
+                            }
+                            return true;
+                        }
+                        return false;
+                    }
                     if (event.text == Key.DownArrow || event.text == Key.UpArrow || event.text == Key.Home || event.text == Key.End) {
                         if (event.text == Key.Home) {
                             root.focus-index = 0;
@@ -674,6 +695,8 @@ export component SettingsPage inherits Rectangle {
                                         accessible-description: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index ? "Current page" : "";
                                         accessible-item-index: index;
                                         accessible-item-count: root.stop-count;
+                                        accessible-item-selectable: root.announce-selected;
+                                        accessible-item-selected: root.announce-selected && root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index;
                                         accessible-action-default => { root.activate(index); }
                                         clicked => {
                                             Focus.ring-visible = false;
@@ -772,6 +795,8 @@ export component SettingsPage inherits Rectangle {
                                     volume-spoken: root.volume-spoken;
                                     left-end: root.volume-left-end;
                                     right-end: root.volume-right-end;
+                                    step: root.volume-step;
+                                    drag-slop: root.volume-drag-slop;
                                     enlarged: root.enlarged-text;
                                     keyboard-focused: list-focus.ring && root.focus-index == root.volume-index;
                                     item-index: root.volume-index;
@@ -906,6 +931,8 @@ export component SettingsPage inherits Rectangle {
                                         accessible-description: root.wide && root.text-size-selected ? "Current page. " + root.text-size-spoken : root.text-size-spoken;
                                         accessible-item-index: root.size-index;
                                         accessible-item-count: root.stop-count;
+                                        accessible-item-selectable: root.announce-selected;
+                                        accessible-item-selected: root.announce-selected && root.wide && root.text-size-selected;
                                         accessible-action-default => { root.activate(root.size-index); }
                                         clicked => {
                                             Focus.ring-visible = false;
@@ -998,6 +1025,8 @@ export component SettingsPage inherits Rectangle {
                                         accessible-description: root.wide && root.memory-selected ? "Current page. " + root.memory-summary : root.memory-summary;
                                         accessible-item-index: root.memory-index;
                                         accessible-item-count: root.stop-count;
+                                        accessible-item-selectable: root.announce-selected;
+                                        accessible-item-selected: root.announce-selected && root.wide && root.memory-selected;
                                         accessible-action-default => { root.activate(root.memory-index); }
                                         clicked => {
                                             Focus.ring-visible = false;
@@ -1088,6 +1117,8 @@ export component SettingsPage inherits Rectangle {
                                         accessible-description: root.wide && root.permissions-selected ? "Current page. " + root.permissions-supporting : root.permissions-supporting;
                                         accessible-item-index: root.permissions-index;
                                         accessible-item-count: root.stop-count;
+                                        accessible-item-selectable: root.announce-selected;
+                                        accessible-item-selected: root.announce-selected && root.wide && root.permissions-selected;
                                         accessible-action-default => { root.activate(root.permissions-index); }
                                         clicked => {
                                             Focus.ring-visible = false;
@@ -1140,6 +1171,8 @@ export component SettingsPage inherits Rectangle {
                                         accessible-description: root.wide && root.licenses-selected ? "Current page. " + root.licenses-supporting : root.licenses-supporting;
                                         accessible-item-index: root.licenses-index;
                                         accessible-item-count: root.stop-count;
+                                        accessible-item-selectable: root.announce-selected;
+                                        accessible-item-selected: root.announce-selected && root.wide && root.licenses-selected;
                                         accessible-action-default => { root.open-licenses(); }
                                         clicked => {
                                             Focus.ring-visible = false;

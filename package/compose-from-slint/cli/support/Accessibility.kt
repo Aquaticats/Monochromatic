@@ -325,8 +325,10 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     val itemSelected = state.accessibleItemSelected.value
     // Whether the source says the item can be selected.
     val itemSelectable = state.accessibleItemSelectable.value
-    // Emit Selected when the source names either selection property.
-    if (itemSelected != null || itemSelectable == true) {
+    // Emit Selected for a selectable item or a list item that carries a selected state; a plain button with both
+    // false keeps no selected state, so desktop Settings rows stay without one while Android's announce it.
+    if (itemSelectable == true || itemSelected == true ||
+        (itemSelected == false && roleValue == AccessibleRole.ListItem)) {
         // A selected property of true says selected; false or absent says not selected.
         selected = itemSelected == true
     }

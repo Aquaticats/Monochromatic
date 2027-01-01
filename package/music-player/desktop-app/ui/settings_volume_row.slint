@@ -21,6 +21,10 @@ export component SettingsVolumeRow inherits Rectangle {
     // Width of the left and right end of the track that count as 0% and 100%.
     in property <length> left-end: Theme.touch-target / 4;
     in property <length> right-end: 0px;
+    // Step in whole percent assistive technology's increment and decrement actions use.
+    in property <int> step: 5;
+    // Distance a finger moves sideways before a drag changes the volume, keeping a vertical page scroll from it.
+    in property <length> drag-slop: 0px;
     // Place of the Volume row among the Settings rows and the whole count, for assistive technology's delegated focus.
     in property <int> item-index: 0;
     in property <int> item-count: 0;
@@ -151,6 +155,8 @@ export component SettingsVolumeRow inherits Rectangle {
                 spoken-value: root.volume-spoken;
                 left-end: root.left-end;
                 right-end: root.right-end;
+                step: root.step;
+                drag-slop: root.drag-slop;
                 item-index: root.item-index;
                 item-count: root.item-count;
                 changed(value) => { root.changed(value); }

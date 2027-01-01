@@ -573,34 +573,32 @@ internal fun generatedScreenHost(
         windowWidth = windowWidth,
         windowHeight = windowHeight,
     )
-    // Sync the generated globals after composition so the host never writes Compose state while composing.
+    // Set the appearance before content composes so the first frame uses the right colors and animated fills do not
+    // animate from the opposite scheme's defaults when a screen opens.
+    if (SlintPlatform.systemDark != systemDark) {
+        SlintPlatform.systemDark = systemDark
+    }
+    /** The shared palette's dark roles in the generated record. */
+    val darkRoles = palette.dark.toSlintRoleSet()
+    if (Theme.darkRoles.value != darkRoles) {
+        Theme.darkRoles.value = darkRoles
+    }
+    /** The shared palette's light roles in the generated record. */
+    val lightRoles = palette.light.toSlintRoleSet()
+    if (Theme.lightRoles.value != lightRoles) {
+        Theme.lightRoles.value = lightRoles
+    }
+    if (Theme.invertTheme.value != inversion.enabled) {
+        Theme.invertTheme.value = inversion.enabled
+    }
+    // Sync the remaining generated globals after composition.
     androidx.compose.runtime.SideEffect {
-        // The standard Palette global's system appearance answer for generated Theme bindings.
-        if (SlintPlatform.systemDark != systemDark) {
-            SlintPlatform.systemDark = systemDark
-        }
         // The generated Sp table keeps the base sizes because Compose's sp already applies
         // Android's own text scale curve.
         /** The base sizes Compose's sp curve scales at draw time. */
         val spTo = Sp.from.value
         if (Sp.to.value != spTo) {
             Sp.to.value = spTo
-        }
-        // The generated Theme global's dark roles from the shared palette.
-        /** The shared palette's dark roles in the generated record. */
-        val darkRoles = palette.dark.toSlintRoleSet()
-        if (Theme.darkRoles.value != darkRoles) {
-            Theme.darkRoles.value = darkRoles
-        }
-        // The generated Theme global's light roles from the shared palette.
-        /** The shared palette's light roles in the generated record. */
-        val lightRoles = palette.light.toSlintRoleSet()
-        if (Theme.lightRoles.value != lightRoles) {
-            Theme.lightRoles.value = lightRoles
-        }
-        // The generated Theme global's inversion switch from the player's theme.
-        if (Theme.invertTheme.value != inversion.enabled) {
-            Theme.invertTheme.value = inversion.enabled
         }
         // Each text kind's line-height factor from its Material role, so generated text keeps Android's line spacing.
         /** The body large role's line-height factor. */
