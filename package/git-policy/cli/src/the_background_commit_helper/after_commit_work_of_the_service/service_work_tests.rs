@@ -107,6 +107,7 @@ struct Recorder {
     verdict: Verdict,
     pushes: Mutex<Vec<Vec<String>>>,
     upkeeps: Mutex<Vec<PathBuf>>,
+    prewarms: Mutex<Vec<String>>,
     reviews: Mutex<Vec<String>>,
     trashes: Mutex<Vec<String>>,
     deletions: Mutex<Vec<String>>,
@@ -118,6 +119,7 @@ impl Recorder {
             verdict,
             pushes: Mutex::new(Vec::new()),
             upkeeps: Mutex::new(Vec::new()),
+            prewarms: Mutex::new(Vec::new()),
             reviews: Mutex::new(Vec::new()),
             trashes: Mutex::new(Vec::new()),
             deletions: Mutex::new(Vec::new()),
@@ -149,6 +151,17 @@ impl WorkHandlers for Recorder {
             .lock()
             .expect("the control's own list")
             .push(item.repository.clone());
+        return self.verdict.clone();
+    }
+
+    fn prewarm(
+        &self,
+        item: &WorkItem,
+    ) -> Verdict {
+        self.prewarms
+            .lock()
+            .expect("the control's own list")
+            .push(item.id());
         return self.verdict.clone();
     }
 
@@ -3500,6 +3513,81 @@ fn an_old_snapshot_ahead_record_ends_as_upkeep() {
         }),
         "an old snapshot-ahead record plans no retry: {:?}",
         drained.changes
+    );
+    remove(repo.root.as_path());
+}
+
+/// What:
+///  A `prewarm` record an earlier release queued ends as done without starting a copy and without a failure line.
+/// Why:
+///   The new program copies no Cargo build folder for a new worktree,
+///   and a queue on somebody's disk may still hold a `prewarm` record of the old program.
+///   Such a record is settled done without calling the filling step and without a journal line about a build directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await drainPlannedWithAwaiting(dir, handlers, now, lease, TIMED, retrying, SERVICE_KINDS); expect(recorder.prewarms).toEqual([]); expect(names(DONE)).toEqual([id])
+/// ```
+#[test]
+fn an_old_prewarm_record_ends_done_without_calling_the_filling() {
+    let repo: Repo = repo("work-old-prewarm");
+    let old: WorkItem = item(
+        &repo,
+        WorkKind::Prewarm,
+        OID,
+        "refs/monochromatic/cargo-prewarm",
+    );
+    enqueue_all(&repo, std::slice::from_ref(&old));
+    let recorder: Recorder = Recorder::answering(Verdict::Done);
+    let lines: Vec<String> = journal_of(|| {
+        let _drained: Drained =
+            crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_planned_with_awaiting(
+                repo.common.as_path(),
+                &recorder,
+                &ClaimTime::read(),
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
+                Renewal::Timed,
+                &Retrying::none(),
+                SERVICE_KINDS,
+                TheHostOfABatch::TheMachinesOwn,
+            ));
+    });
+    assert!(
+        recorder
+            .prewarms
+            .lock()
+            .expect("the control's own list")
+            .is_empty(),
+        "an old prewarm record starts no filling"
+    );
+    assert!(
+        recorder
+            .upkeeps
+            .lock()
+            .expect("the control's own list")
+            .is_empty(),
+        "an old prewarm record runs no upkeep"
+    );
+    assert_eq!(
+        names(&repo, DONE),
+        vec![old.id()],
+        "the old prewarm record is settled as done"
+    );
+    assert_eq!(
+        names(&repo, FAILED),
+        Vec::<String>::new(),
+        "no old prewarm record is failed"
+    );
+    assert_eq!(
+        claimed_ids(&repo),
+        Vec::<String>::new(),
+        "no old prewarm record is left claimed"
+    );
+    assert!(
+        !lines
+            .iter()
+            .any(|line| return line.contains("Cargo build directory")),
+        "an old prewarm record writes no failure line about a build directory: {lines:?}"
     );
     remove(repo.root.as_path());
 }

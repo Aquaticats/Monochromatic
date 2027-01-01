@@ -3018,6 +3018,102 @@ fn the_line_for_work_left_behind_names_the_queue_and_the_journal() {
     remove(&fixture);
 }
 
+/// What:
+///  An add queues the relink record alone and no `prewarm` record.
+/// Why:
+///  The commit service copies no Cargo build folder for a new worktree,
+///  so the work an add hands to its queue is the relink of the copied package state and nothing else.
+///  The fixture's cargo answers `cargo metadata` with a build directory outside the worktree,
+///  which is the state the old Cargo look record named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// add(repo); expect(kindsOfQueuedItemsFor(one)).toEqual(['relink']);
+/// ```
+#[test]
+fn an_add_queues_only_the_relink_work_item() {
+    let holder: Fixture = fixture("repair-add-queue-holder");
+    let directory: PathBuf =
+        crate::support_fixture_service_start::short_runtime_directory(&holder).join("fixture-root");
+    std::fs::create_dir_all(directory.as_path()).expect("the fixture root parent");
+    let fixture: Fixture = crate::support_fixture_directories::fixture_in(
+        directory.as_path(),
+        crate::support_fixture_directories::run_fixture_root().as_path(),
+        "repair-add-queue",
+    );
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    std::fs::write(
+        repo.join("Cargo.toml"),
+        b"[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n",
+    )
+    .expect("manifest");
+    std::fs::create_dir_all(repo.join(".cargo").as_path()).expect("cargo config folder");
+    let outside: PathBuf = fixture.root.join("outside-build");
+    std::fs::write(
+        repo.join(".cargo/config.toml"),
+        format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string()),
+    )
+    .expect("cargo config");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", ".cargo/config.toml", "Cargo.toml"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=manifest"],
+    );
+    let _pnpm: PathBuf = fake_pnpm(&fixture, 0);
+    let outside_text: String = outside.display().to_string();
+    executable(
+        bin(&fixture).join("cargo").as_path(),
+        format!(
+            "#!/bin/sh\nif [ \"$1\" = \"metadata\" ]; then\n  here=$(pwd -P)\n  printf '{{\"packages\":[{{\"name\":\"tiny\"}}],\"workspace_root\":\"%s\",\"build_directory\":\"{outside_text}\",\"target_directory\":\"{outside_text}/target\"}}\\n' \"$here\"\nfi\nexit 0\n"
+        )
+        .as_bytes(),
+    );
+    add(&fixture, repo.as_path(), &[], "one", "../one");
+    let worktree: PathBuf = fixture.root.join("one");
+    let work: PathBuf =
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+            repo.join(".git").as_path(),
+        );
+    let mut kinds: Vec<git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind> =
+        Vec::new();
+    for state in [
+        "pending",
+        "recovering",
+        "claimed",
+        "held",
+        "blocked",
+        "done",
+        "failed",
+    ] {
+        let Ok(entries) = std::fs::read_dir(work.join(state)) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Ok(text) = std::fs::read_to_string(entry.path()) else {
+                continue;
+            };
+            let Ok(item) = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem::decode(text.as_str()) else {
+                continue;
+            };
+            if item.repository == worktree {
+                kinds.push(item.kind);
+            }
+        }
+    }
+    assert_eq!(
+        kinds,
+        vec![git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink],
+        "the add queues the relink record and no prewarm record"
+    );
+    remove_settled(&fixture);
+    remove(&holder);
+}
+
 /// The package whose build artifact the shared-target control builds,
 /// and which a clean through the copied link would delete.
 const SHARED_TARGET_PACKAGE: &str = "shared-target-demo";
