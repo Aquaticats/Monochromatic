@@ -235,7 +235,7 @@ fun SlintTouchAreaElement(
             .slintTestTag(state),
     ) {
         // Draw the real touch target with opacity only when the area can be less than fully opaque.
-        var targetModifier = Modifier
+        var targetModifier: Modifier = Modifier
         if (!state.opacity.isConstantValue(1f)) {
             targetModifier = targetModifier.graphicsLayer { alpha = state.opacity.value }
         }
