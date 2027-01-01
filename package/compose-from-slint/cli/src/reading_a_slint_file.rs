@@ -4,7 +4,7 @@
 //! the module turns a path and the generator's options into the compiler's raw `TypeLoader`,
 //! whose `Document` still has written names,
 //! component boundaries and resolved expressions,
-//! before the later passes lower or inline them.
+//! after running every compiler pass so Slint's own errors stop the generator before any lowering is kept.
 //! Why:
 //! one composable per written component needs the tree before inlining,
 //! and every refusal needs the file and line of the written element or binding.
@@ -48,6 +48,30 @@ use crate::GeneratorOptions;
 /// const config = new CompilerConfiguration();
 /// ```
 use slint_compiler::CompilerConfiguration;
+
+/// What:
+/// `ComponentSelection` chooses which exported components the compiler keeps as roots.
+/// Why:
+/// the generator selects every exported component itself,
+/// so the compiler must not drop an exported component that does not inherit `Window`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ComponentSelection = 'ExportedWindows' | 'LastExported' | 'AllExported' | { Named: string };
+/// ```
+use slint_compiler::ComponentSelection;
+
+/// What:
+/// `SlintEdition` names the language edition the parser and passes use.
+/// Why:
+/// the desktop's `slint-project.json` selects the current edition,
+/// and the check must read files with the same rules the desktop build does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SlintEdition = { major: number; minor: number };
+/// ```
+use slint_compiler::project_file::SlintEdition;
 
 /// What:
 /// `SourcePath` names the file the compiler reads,
@@ -229,8 +253,26 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     // ```
     configuration.experimental_features =
         slint_compiler::ExperimentalFeatures::parse_list("internal-types,testable").0;
+    // What: `components_to_generate` keeps every exported component of the root document.
+    // Why: `--component *` selects every exported component itself, including ones that do not inherit `Window`, as it
+    // always has; the compiler's default selection would prune those before the generator sees them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // configuration.componentsToGenerate = ComponentSelection.AllExported;
+    // ```
+    configuration.components_to_generate = ComponentSelection::AllExported;
+    // What: `edition` selects the current Slint language edition, the edition `slint-project.json` names.
+    // Why: parsing and passes apply edition-dependent rules, and the generator must read a file the desktop build
+    // accepts with the same rules rather than the oldest edition.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // configuration.edition = SlintEdition.current();
+    // ```
+    configuration.edition = Some(SlintEdition::current());
     // What: `read_to_string` reads the whole `.slint` file into memory; `?` returns the operating system's error.
-    // Why: `TypeLoader::load_file` takes the text beside its path.
+    // Why: `TypeLoader::load_root_file` takes the text beside its path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -250,20 +292,20 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     })?;
     // The compiler's path record for the root file.
     let source = SourcePath::new(path_text);
-    // What: `TypeLoader::new` builds the compiler's loader and `load_file` parses the file,
-    // resolves its imports and runs only the import passes.
-    // Why: the generator walks the early document and never reads the lowered form,
-    // so `load_root_file` would run every lowering pass after the snapshot for no use.
+    // What: `TypeLoader::new` builds the compiler's loader and `load_root_file` parses the file,
+    // resolves its imports, runs every compiler pass and returns a snapshot of the early documents.
+    // Why: a file Slint's build refuses must stop here with Slint's own message, file and line, and no output;
+    // `keep_raw = true` keeps the early documents the generator walks instead of the lowered form.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const diagnostics = new BuildDiagnostics();
     // const loader = new TypeLoader(configuration, diagnostics);
-    // await loader.loadFile(source, text, false, diagnostics);
+    // const raw = loader.loadRootFile(source, text, true, diagnostics);
     // ```
     let mut diagnostics = Default::default();
     let mut loader = slint_compiler::typeloader::TypeLoader::new(configuration, &mut diagnostics);
-    spin_on::spin_on(loader.load_file(&source, text, false, &mut diagnostics));
+    let raw_loader = spin_on::spin_on(loader.load_root_file(&source, text, true, &mut diagnostics));
     // What: when diagnostics hold errors, join each error as `file:line:column: message` and return it.
     // Why: a `.slint` file the compiler itself refuses must stop with the same file-and-line shape.
     //
@@ -292,6 +334,24 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
         // Join the lines into one refusal text.
         return Err(lines.join("\n"));
     }
+    // What: `raw_loader` is the snapshot of the early documents taken before lowering.
+    // Why: the generator walks written component and element names, which lowering would replace.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const raw = maybeRawLoader ?? fail('the compiler returned no early document');
+    // ```
+    let loader = match raw_loader {
+        // A successful compile with `keep_raw = true` returns the early snapshot.
+        Some(raw) => raw,
+        // No snapshot means the compiler returned no early document.
+        None => {
+            return Err(format!(
+                "{}: the compiler returned no early document",
+                options.slint_file.display()
+            ));
+        }
+    };
     // The early document must exist under the root path.
     if loader.get_document(&source).is_none() {
         return Err(format!(
