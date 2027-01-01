@@ -23,6 +23,24 @@ fn hold_at_restore(
     return child;
 }
 
+/// Hold one add at the leave-out step until `release` stands.
+fn hold_at_leave_outs(
+    fixture: &Fixture,
+    name: &str,
+    release: &Path,
+) -> Child {
+    let _stale: std::io::Result<()> = std::fs::remove_file(release);
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut command: Command = fixture.add_command(name, None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "leave-outs")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let _held: String = fixture.serve_the_real_handler_until_the_next_hold(&child, release, "");
+    return child;
+}
+
 /// Hold one add at the proof step until `release` stands.
 fn hold_at_proof(
     fixture: &Fixture,
@@ -543,6 +561,83 @@ fn an_untracked_file_written_after_the_listing_and_before_the_snapshot_is_not_se
     );
     let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _late_gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join(late));
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
+
+/// A file,
+/// a folder and a file inside an untracked folder the clone's questions named,
+/// each written after those questions and before the clean,
+/// are set aside and named.
+/// Why:
+///  The ZFS add asks the clone's questions before the leave-out and reuses them at the restore;
+///  a writer during that window is still kept and named.
+#[test]
+fn a_file_a_folder_and_a_file_below_an_untracked_folder_written_after_the_leave_outs_are_set_aside_and_named()
+ {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "kept-after-leave-outs";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let inherited_folder: PathBuf = fixture.root.join("inherited-folder");
+    std::fs::create_dir_all(inherited_folder.as_path()).expect("the source folder");
+    std::fs::write(inherited_folder.join("from-source.txt"), b"from source\n")
+        .expect("the source file");
+    let release: PathBuf = PathBuf::from("/root/zfs-kept-after-leave-outs-release");
+    let child: Child = hold_at_leave_outs(&fixture, name, release.as_path());
+    let slot: PathBuf = fixture.slot(name);
+    let file_bytes: &[u8] = b"late file\n";
+    let folder_bytes: &[u8] = b"late folder file\n";
+    let inside_bytes: &[u8] = b"late file inside the listed folder\n";
+    std::fs::write(slot.join("late-file.txt"), file_bytes).expect("the late file");
+    std::fs::create_dir_all(slot.join("late-folder")).expect("the late folder");
+    std::fs::write(slot.join("late-folder/notes.txt"), folder_bytes)
+        .expect("the late folder's file");
+    std::fs::write(slot.join("inherited-folder/late.txt"), inside_bytes)
+        .expect("the late file in the listed folder");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    assert!(
+        !slot.join("late-file.txt").exists(),
+        "the late file is moved: {stderr}"
+    );
+    assert!(
+        !slot.join("late-folder").exists(),
+        "the late folder is moved: {stderr}"
+    );
+    assert!(
+        !slot.join("inherited-folder/late.txt").exists(),
+        "the late file in the listed folder is moved: {stderr}"
+    );
+    let kept_file: String =
+        kept_path_in(&stderr, "late-file.txt").expect("the line names late-file.txt");
+    assert_eq!(
+        std::fs::read(kept_file.as_str()).ok().as_deref(),
+        Some(file_bytes)
+    );
+    let kept_folder: String =
+        kept_path_in(&stderr, "late-folder").expect("the line names late-folder");
+    assert_eq!(
+        std::fs::read(PathBuf::from(kept_folder).join("notes.txt"))
+            .ok()
+            .as_deref(),
+        Some(folder_bytes)
+    );
+    let kept_inside: String = kept_path_in(&stderr, "inherited-folder/late.txt")
+        .expect("the line names inherited-folder/late.txt");
+    assert_eq!(
+        std::fs::read(kept_inside.as_str()).ok().as_deref(),
+        Some(inside_bytes)
+    );
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _folder_gone: std::io::Result<()> = std::fs::remove_dir_all(inherited_folder.as_path());
     fixture.clear_the_slot(name);
     restore.forget();
 }

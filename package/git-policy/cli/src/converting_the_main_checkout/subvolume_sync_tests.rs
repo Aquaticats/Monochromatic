@@ -17,7 +17,7 @@
 
 use super::*;
 use crate::converting_the_main_checkout::subvolume_anchor::Anchor;
-use crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo;
 use crate::converting_the_main_checkout::subvolume_sync_pass_state_and_checks::SyncOptions;
 use crate::converting_the_main_checkout::subvolume_sync_pass_state_and_checks::SyncStats;
 use crate::converting_the_main_checkout::subvolume_test_support_hooked_platform::Hooked;

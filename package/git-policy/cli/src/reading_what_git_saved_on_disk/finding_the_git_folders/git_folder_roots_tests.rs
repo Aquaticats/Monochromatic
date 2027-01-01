@@ -103,7 +103,7 @@ fn a_pointer_names_the_git_directory_git_reads_from_it() {
 #[test]
 fn a_git_file_that_is_a_named_pipe_answers_at_once() {
     let root: PathBuf = fixture("git-roots-named-pipe");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         root.join(".git").as_path(),
         0o600,
     )
@@ -144,7 +144,7 @@ fn a_commondir_that_is_a_named_pipe_gives_one_root_at_once() {
         "a linked worktree has its own Git directory and the common one: {both:?}"
     );
     std::fs::remove_file(own.join("commondir")).expect("the plain `commondir`");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         own.join("commondir").as_path(),
         0o600,
     )
