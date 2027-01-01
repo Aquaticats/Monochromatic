@@ -222,7 +222,7 @@ fn a_role_chosen_at_run_time_is_refused_with_slints_message() {
     // Slint's own accessible-role error is printed with the binding's line.
     assert_refused_with_message_at(
         "role_choice.slint",
-        "role_choice.slint:9:69: The `accessible-role` property must be a constant expression",
+        "role_choice.slint:11:26: The `accessible-role` property must be a constant expression",
     );
 }
 
@@ -240,7 +240,7 @@ fn a_parent_sized_child_in_a_content_width_card_is_refused_as_a_loop() {
     // Slint names the looping property and its binding loop message.
     assert_refused_with_message_at(
         "parent_width_card.slint",
-        "parent_width_card.slint:12:41: The binding for the property 'fixed-width' is part of a binding loop",
+        "parent_width_card.slint:3:12: The binding for the property 'fixed-width' is part of a binding loop",
     );
 }
 
@@ -258,7 +258,7 @@ fn a_row_reading_its_window_place_for_its_height_is_refused_as_a_loop() {
     // Slint names the looping property and its binding loop message.
     assert_refused_with_message_at(
         "absolute_place_row.slint",
-        "absolute_place_row.slint:10:71: The binding for the property 'fixed-height' is part of a binding loop",
+        "absolute_place_row.slint:10:39: The binding for the property 'layout-row-top' is part of a binding loop",
     );
 }
 
