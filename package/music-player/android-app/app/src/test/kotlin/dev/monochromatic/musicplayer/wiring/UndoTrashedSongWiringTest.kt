@@ -97,6 +97,7 @@ import dev.monochromatic.musicplayer.ChosenFolderWalks
 import dev.monochromatic.musicplayer.FakeDocument
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LibraryRoot
+import dev.monochromatic.musicplayer.MeasureInvalidation
 import dev.monochromatic.musicplayer.MusicFolderTestProvider
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.PrivateCacheCalls
@@ -302,6 +303,9 @@ class UndoTrashedSongWiringTest {
      */
     private var savedFolderWalksReceiver: ((String, FolderWalkResult) -> Unit)? = null
 
+    /** Query gate held open by a case so a background read waits while the stand-ins are put back. */
+    private var blockedProviderQuery: CountDownLatch? = null
+
     /** Prepares the provider, the picked-folder grant, and fresh settings before each case. */
     @Before
     fun setUp() {
@@ -341,6 +345,10 @@ class UndoTrashedSongWiringTest {
         ChosenFolderWalks.receiver = savedFolderWalksReceiver
         TruePeakGain.registerViewsForTests = null
         PrivateCacheCalls.resetForTests()
+        provider.entered = null
+        provider.hangLatch = null
+        blockedProviderQuery?.countDown()
+        blockedProviderQuery = null
         TrashUndoStore.replace(null)
         app.contentResolver.releasePersistableUriPermission(
             tree,
@@ -848,5 +856,22 @@ class UndoTrashedSongWiringTest {
                 hasText(TRASHED_TITLE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
             ).fetchSemanticsNodes().size,
         )
+        // What:     The next page read waits in the provider until after the stand-ins are put back.
+        // Why:      The read still runs in the host's background when the case's tear-down runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const entered = latch(); const release = latch();
+        // provider.entered = entered; provider.hangLatch = release;
+        // MeasureInvalidation.report([uriOf(OTHER_NAME)]);
+        // assertTrue(entered.await());
+        // ```
+        val queryEntered: CountDownLatch = CountDownLatch(1)
+        val releaseQuery: CountDownLatch = CountDownLatch(1)
+        provider.entered = queryEntered
+        provider.hangLatch = releaseQuery
+        blockedProviderQuery = releaseQuery
+        composeTestRule.runOnIdle { MeasureInvalidation.report(listOf(uriOf("$ALBUM_ID/$OTHER_NAME"))) }
+        assertTrue("the page read reached the provider query", queryEntered.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS))
     }
 }
