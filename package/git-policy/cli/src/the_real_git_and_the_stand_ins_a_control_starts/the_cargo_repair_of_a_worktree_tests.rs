@@ -728,8 +728,6 @@ fn package_repair_cargo_script(
     return calls;
 }
 
-
-
 /// Count the metadata runs a stand-in Cargo recorded in one directory.
 fn package_repair_metadata_runs_in(
     calls: &Path,

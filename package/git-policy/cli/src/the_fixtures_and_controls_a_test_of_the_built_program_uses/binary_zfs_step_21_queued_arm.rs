@@ -129,10 +129,7 @@ fn queued_after_an_add(
         cleaned_target,
         "the clone lost its copied build directory, which the add cleans in place"
     );
-    assert!(
-        staged_gone,
-        "the add left a staging name in the clone"
-    );
+    assert!(staged_gone, "the add left a staging name in the clone");
     assert_eq!(
         in_the_clone, checked_out,
         "the clean left the clone's lock as the checked out one"

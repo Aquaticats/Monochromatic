@@ -325,7 +325,7 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
         HAND_OVER_GREETING_WAIT < START_WAIT,
         "{HAND_OVER_GREETING_WAIT:?} must be shorter than {START_WAIT:?}"
     );
-    let stating: [(&str, &str); 6] = [
+    let stating: [(&str, &str); 5] = [
         (
             "../extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_hand_over.rs",
             include_str!(

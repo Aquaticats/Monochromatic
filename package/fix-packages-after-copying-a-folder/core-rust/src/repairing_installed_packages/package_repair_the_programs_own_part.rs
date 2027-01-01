@@ -233,5 +233,4 @@ pub trait TheProgramsOwnPartOfARepair: Send + Sync {
         id: &str,
         text: &str,
     ) -> Result<bool, String>;
-
 }

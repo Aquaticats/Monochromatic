@@ -361,7 +361,6 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
         record_notice(git_dir.as_path(), id, text)?;
         return Ok(true);
     }
-
 }
 
 /// What:
