@@ -59,7 +59,7 @@ import androidx.compose.runtime.snapshotFlow
 // ```ts
 // import { Alignment } from '@compose/ui';
 // ```
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 // What: `androidx.compose.ui.Modifier` attaches placement, tags and sizes to test nodes.
 // Why: every listener-visible node is found and clicked through its tag.
 //
@@ -398,7 +398,7 @@ internal fun SlintTestPlace(
 ) {
     Box(
         modifier = Modifier.absoluteOffset(x.dp, y.dp).requiredSize(width.dp, height.dp),
-        contentAlignment = Alignment.TopLeft,
+        contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         content()
     }
@@ -544,7 +544,7 @@ internal fun TouchInputScreen(state: TouchInputScreenState) {
     }
     Box(
         modifier = Modifier.requiredSize(320.dp, 240.dp).background(Color.White),
-        contentAlignment = Alignment.TopLeft,
+        contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         // The 32 px picture drawn as Slint drew it.
         Box(
@@ -621,7 +621,7 @@ internal fun TouchInputScreen(state: TouchInputScreenState) {
 internal fun TouchTargetScreen(state: TouchInputScreenState) {
     Box(
         modifier = Modifier.requiredSize(200.dp, 200.dp).background(Color.White).testTag("touch-target-root"),
-        contentAlignment = Alignment.TopLeft,
+        contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         Box(
             modifier = Modifier
@@ -963,7 +963,7 @@ private fun FocusButtonArea(
 internal fun FocusKeysScreen(state: FocusKeysScreenState) {
     Box(
         modifier = Modifier.requiredSize(320.dp, 240.dp).background(Color.White),
-        contentAlignment = Alignment.TopLeft,
+        contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         SlintFocusScope(
             state = state.rootScope,
