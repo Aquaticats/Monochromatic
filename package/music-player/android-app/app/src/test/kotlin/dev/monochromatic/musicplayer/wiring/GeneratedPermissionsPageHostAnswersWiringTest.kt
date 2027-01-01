@@ -1075,4 +1075,44 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
         assertEquals(expectedShift.toDouble(), (rowTopAfter - rowTopBefore).toDouble(), 1.0)
 
     }
+
+    // What:     `@Test fun generatedPageMirrorsItsRowWhileStanding()` changes the reading direction while the page stands.
+    // Why:      the generated row inside the page's Flickable must mirror again when a right-to-left reader flips the direction.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('generated page mirrors its row while standing', () => { ... });
+    // ```
+    /** Confirms the generated notification row mirrors its bell from the start edge to the end edge while standing. */
+    @Test
+    fun generatedPageMirrorsItsRowWhileStanding() {
+        // The reading direction the test changes while the page stands.
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        // The generated page's state.
+        val state = generatedPermissionsState()
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides direction.value) {
+                playerTheme {
+                    GeneratedScreenHost(fold = flatCrease()) {
+                        PermissionsPage(state, Modifier.fillMaxSize())
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        // The bell disc's left edge before the reading direction changes.
+        val bellLeftBefore = composeTestRule.onNodeWithTag(BELL_DISC_TAG, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().left.value
+        assertEquals("bell starts at the page's start edge", 32.0, bellLeftBefore.toDouble(), 2.0)
+        // Flip the reading direction while the page stands.
+        direction.value = LayoutDirection.Rtl
+        composeTestRule.waitForIdle()
+        // The bell disc moved to the row's end under right-to-left.
+        val bellLeftAfter = composeTestRule.onNodeWithTag(BELL_DISC_TAG, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().left.value
+        assertTrue(
+            "bell disc mirrored right: $bellLeftAfter > $bellLeftBefore",
+            bellLeftAfter > bellLeftBefore + 200f,
+        )
+    }
 }

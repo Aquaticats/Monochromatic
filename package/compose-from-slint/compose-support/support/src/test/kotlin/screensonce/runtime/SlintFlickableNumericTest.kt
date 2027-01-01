@@ -900,6 +900,57 @@ class SlintFlickableNumericTest {
             }
         }
     }
+
+    // What: `contentFollowsReadingDirectionChangeWhileStanding` changes the reading direction around a standing Flickable.
+    // Why: Slint's Flickable keeps its scroll offsets physical, while the layouts and texts inside it still mirror for a right-to-left reader.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('content follows reading direction change', () => { ... });
+    // ```
+    @Test
+    fun contentFollowsReadingDirectionChangeWhileStanding() {
+        // The reading direction the test changes while the Flickable stands.
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        rule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides direction.value) {
+                    val state = remember {
+                        FlickableElementState().apply {
+                            contentWidth.bind { 200f }
+                            contentHeight.bind { 100f }
+                        }
+                    }
+                    state.attach(rememberSlintFlickableState())
+                    Box(Modifier.requiredSize(200.dp, 100.dp).background(Color.White).testTag("root")) {
+                        SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
+                            Box(Modifier.fillMaxSize()) {
+                                // The reading direction the content sees, which the Flickable must pass through.
+                                val readingDirection = LocalLayoutDirection.current
+                                Box(
+                                    Modifier
+                                        .offset(x = if (readingDirection == LayoutDirection.Rtl) 180.dp else 0.dp)
+                                        .size(20.dp)
+                                        .testTag("marker"),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        // The marker's left edge before the reading direction changes.
+        val root = rule.onNodeWithTag("root", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val before = rule.onNodeWithTag("marker", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertFlickableClose("marker before direction change", before.left - root.left, 0f, 1f)
+        // Flip the reading direction while the Flickable stands.
+        rule.runOnIdle { direction.value = LayoutDirection.Rtl }
+        rule.waitForIdle()
+        // The marker moved to the mirrored end of the row.
+        val after = rule.onNodeWithTag("marker", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertFlickableClose("marker after direction change", after.left - root.left, 180f, 1f)
+    }
 }
 
 // What: `DrawFlickableFixture` draws one measured fixture with the support runtime.
