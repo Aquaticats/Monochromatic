@@ -458,6 +458,19 @@ fi
         );
         std::thread::sleep(Duration::from_millis(20));
     }
+    let copy_text: String = fixture.copy().to_string_lossy().into_owned();
+    let status = fixture.run(&["fetch", "status", "--folder", copy_text.as_str()]);
+    assert_eq!(status.status.code(), Some(0));
+    let status_text: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(&status.stdout),
+        String::from_utf8_lossy(&status.stderr)
+    );
+    assert!(
+        status_text.contains("relinking packages")
+            && status_text.contains("the worker ended before it was done"),
+        "{status_text}"
+    );
     let next = fixture.run(&["install", "--frozen-lockfile", "--background"]);
     assert_eq!(
         next.status.code(),

@@ -135,16 +135,16 @@ fn folded_path(path: &Path) -> PathBuf {
 }
 
 /// What:
-/// The resolved target of a symbolic link at `link`,
-/// or the folded path when its target does not exist.
+/// The folded target of a symbolic link at `link`,
+/// read without following any other link.
 /// Why:
 /// The folder,
-/// pnpm's store and an existing source folder are compared after every link is followed,
-/// and a dangling copied link is compared by its folded spelling.
+/// pnpm's store and a source folder are compared by their folded spellings,
+/// so checking every copied link costs one read of the link and no path resolution.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const targetOf = (link: string): string => { const target = readlink(link); const full = isAbsolute(target) ? target : join(dirname(link), target); return realpathSync(full) ?? folded(full); };
+/// const targetOf = (link: string): string => { const target = readlink(link); return folded(isAbsolute(target) ? target : join(dirname(link), target)); };
 /// ```
 fn resolved_link_target(link: &Path) -> Option<PathBuf> {
     let target: PathBuf = std::fs::read_link(link).ok()?;
@@ -153,10 +153,7 @@ fn resolved_link_target(link: &Path) -> Option<PathBuf> {
     } else {
         link.parent()?.join(target)
     };
-    return Some(match std::fs::canonicalize(&joined) {
-        Ok(real) => real,
-        Err(_missing) => folded_path(&joined),
-    });
+    return Some(folded_path(&joined));
 }
 
 /// What:
@@ -173,7 +170,7 @@ fn resolved_link_target(link: &Path) -> Option<PathBuf> {
 /// ```ts
 /// function aLinkLeavesTheFolder(folder, home, env) {
 ///   const root = realpath(folder);
-///   const pnpmHome = realpath(pnpmHomeDir(env, home)) ?? folded(pnpmHomeDir(env, home));
+///   const pnpmHome = folded(pnpmHomeDir(env, home));
 ///   for (const entry of readdirSync(join(folder, 'node_modules'), {withFileTypes: true})) {
 ///     if (!entry.isSymbolicLink()) continue;
 ///     const target = targetOf(join(folder, 'node_modules', entry.name));
@@ -190,11 +187,8 @@ fn a_link_leaves_the_folder(
     let Ok(root) = std::fs::canonicalize(folder) else {
         return false;
     };
-    let spelled_store: PathBuf = pnpm_home_dir(env_map, home);
-    let store: PathBuf = match std::fs::canonicalize(&spelled_store) {
-        Ok(real) => real,
-        Err(_missing) => folded_path(&spelled_store),
-    };
+    let spelled_root: PathBuf = folded_path(folder);
+    let store: PathBuf = folded_path(pnpm_home_dir(env_map, home).as_path());
     let modules: PathBuf = folder.join(MODULES);
     let entries = match std::fs::read_dir(&modules) {
         Ok(found) => found,
@@ -210,7 +204,10 @@ fn a_link_leaves_the_folder(
         let Some(target) = resolved_link_target(entry.path().as_path()) else {
             continue;
         };
-        if !target.starts_with(&root) && !target.starts_with(&store) {
+        if !target.starts_with(&root)
+            && !target.starts_with(&spelled_root)
+            && !target.starts_with(&store)
+        {
             return true;
         }
     }
