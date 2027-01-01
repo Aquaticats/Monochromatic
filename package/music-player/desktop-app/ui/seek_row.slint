@@ -1,0 +1,389 @@
+// The seek row of the transport deck: the elapsed clock, the bar and the total clock in one row (D136). A layout
+// places the two fixed-width clock cells, the gaps and the bar, so the row grows with the system text size while the
+// clocks keep their width and the bar never jitters while the seconds run (D214). The filled part, the handle and the
+// unfilled part follow the playhead; the row speaks its time once through its focus stop (D197) and keeps the keys the
+// deck gave it.
+import { Theme } from "theme.slint";
+import { DeckLabels } from "deck_labels.slint";
+import { PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
+import { Tip } from "tip.slint";
+
+// The seek row: elapsed clock, slider bar, total clock. Its root is a horizontal layout so the deck's vertical stack
+// places it like every other group and a taller clock line grows the row.
+export component SeekRow inherits HorizontalLayout {
+    // Playhead in seconds.
+    in property <float> position-seconds;
+    // Track length in seconds.
+    in property <float> duration-seconds;
+    // True while the row takes pointer input and keyboard focus.
+    in property <bool> enabled: true;
+    // True inside the round-button card (D162), so Shift+Tab returns to the mode control.
+    in property <bool> keeps-tab: false;
+    // Horizontal gap between each clock and the bar, passed from the deck so the deck's rows share one measure.
+    in property <length> control-gap: 8px;
+
+    // Requests a seek to an absolute position in seconds.
+    callback seek(float);
+    // Fires when Shift+Tab leaves the bar for the mode control inside the round-button card.
+    callback backtab();
+
+    // Puts the keyboard on the bar, for the mode control's Tab when the card keeps Tab inside the deck.
+    public function focus-seek() {
+        seek-stop.focus();
+    }
+
+    // Least height of an interactive target (C1).
+    property <length> target: Theme.touch-target;
+    // Clock font size: the 12sp label role, growing with the system text scale through the Theme.
+    property <length> font-time: Theme.body-small;
+    // Height of the drawn track bar, which is drawn geometry and not a control.
+    property <length> track-h: 16px;
+    // Width of the drawn handle at rest; it widens by 2 px while the pointer hovers the bar.
+    property <length> thumb-w: 4px;
+    // Height of the drawn handle, which lies over the track.
+    property <length> thumb-h: 43px;
+    // Gap between the handle and each track piece.
+    property <length> thumb-gap: 6px;
+    // Diameter of the dot at the track end.
+    property <length> dot-size: 4px;
+
+    // Elapsed time in the deck's clock format.
+    property <string> elapsed-label: DeckLabels.clock(root.position-seconds);
+    // Total time in the deck's clock format; its minute places set the fixed clock width.
+    property <string> total-label: DeckLabels.clock(root.duration-seconds);
+    // Playhead as a fraction of the track, clamped to zero to one.
+    property <float> fraction: DeckLabels.progress-fraction(root.position-seconds, root.duration-seconds);
+
+    // Position the screen reader's seek time shows. It follows the song while the keyboard is off the bar, so landing on
+    // the bar gives the current time, and it stays still while the keyboard rests on the bar so a playing song does not
+    // make the screen reader speak every second. A seek key moves it once. So does a jump that came from elsewhere, such
+    // as another song, a click on the bar or a media key: otherwise an old time would stand beside the new song's length.
+    property <float> spoken-position: 0;
+    // Position before the last change, which tells a jump from a song that plays on.
+    property <float> earlier-position: 0;
+    // Least number of seconds between two positions that is a jump. A playing song moves on by a tenth of a second from one
+    // report of the engine to the next (`POSITION_EMIT_INTERVAL_SECS` in sound-engine/core-rust/src/playback_clock.rs),
+    // and the seek keys move by five.
+    property <float> jump-seconds: 2;
+    changed position-seconds => {
+        if (!seek-stop.has-focus
+            || (abs(root.position-seconds - root.earlier-position) >= root.jump-seconds
+                && abs(root.position-seconds - root.spoken-position) >= root.jump-seconds)) {
+            root.spoken-position = root.position-seconds;
+            if (seek-stop.has-focus) {
+                root.time-withheld = true;
+                withheld-time.restart();
+            }
+        }
+        root.earlier-position = root.position-seconds;
+    }
+    // What the seek bar tells a screen reader: its name comes from the stop, and this is the time in the song.
+    property <string> spoken-time: DeckLabels.clock(root.spoken-position) + " of " + root.total-label;
+    // True for a moment after the time on the bar jumped while the keyboard is on it. Orca keeps silent about a
+    // description that is nearly the same as the one before, as "0:05 of 0:40" after "0:00 of 0:40" is, and it says a
+    // description that follows an empty one. So the description is empty first and the new time comes after it.
+    property <bool> time-withheld: false;
+    // 150 ms is longer than the pause between two repeats of a held key, so a held key gives one time at its end, and
+    // short enough that the time seems to answer the key.
+    withheld-time := Timer {
+        interval: 150ms;
+        running: root.time-withheld;
+        triggered => {
+            root.time-withheld = false;
+        }
+    }
+
+    // Rounds a length up to a whole pixel, so a fixed clock width never ends between pixels.
+    function round-up-px(value: length) -> length {
+        return ceil(value / 1px) * 1px;
+    }
+    // Rounds a length to the nearest whole pixel, so the handle never straddles pixels.
+    function round-px(value: length) -> length {
+        return round(value / 1px) * 1px;
+    }
+    // Moves the seek bar to `seconds` and gives the screen reader that new time once.
+    function seek-to(seconds: float) {
+        root.spoken-position = seconds;
+        root.time-withheld = true;
+        withheld-time.restart();
+        root.seek(seconds);
+    }
+    // Converts a pointer x position over the track into a fraction clamped to zero to one.
+    function fraction-at(x: length) -> float {
+        if !(slider-box.width > 0px) {
+            return 0;
+        }
+        return max(0, min(1, x / slider-box.width));
+    }
+
+    // Fixed width of each time cell, rounded up to whole pixels from the total label, so the clock text never moves the
+    // bar. Every digit has one width and the duration reserves its minute places, so seconds changing never alter it.
+    property <length> time-w: root.round-up-px(m-time.preferred-width);
+    // Least height of the row: a 48 px target or a taller clock line, so the row grows with the text.
+    property <length> row-height: max(root.target, m-time.preferred-height);
+    // Center of the handle along the bar, between half a handle width inside each end, rounded to a whole pixel. At
+    // position 0 the handle's left edge sits on the track start and at the end its right edge sits on the track end, so
+    // the track is never hidden behind the handle's gap.
+    property <length> thumb-center: root.round-px(root.thumb-w / 2 + (slider-box.width - root.thumb-w) * root.fraction);
+    // Width of the filled part: the handle's left edge less its gap, following the playhead.
+    property <length> filled-w: max(0px, root.thumb-center - root.thumb-w / 2 - root.thumb-gap);
+    // Left edge of the unfilled part: the handle's right edge plus its gap, following the playhead.
+    property <length> unfilled-x: root.thumb-center + root.thumb-w / 2 + root.thumb-gap;
+    // Width of the unfilled part, never negative.
+    property <length> unfilled-w: max(0px, slider-box.width - root.unfilled-x);
+
+    // The deck's vertical layout gives the row its whole width, and the row's own children stretch to its height.
+    horizontal-stretch: 1;
+    min-width: 0px;
+    min-height: root.row-height;
+    cross-axis-alignment: stretch;
+    // Stretch hands the spare width to the bar, the fixed clocks keep their widths, and the gaps are the shared gap.
+    alignment: stretch;
+    spacing: root.control-gap;
+
+    // Elapsed clock cell. Its fixed width keeps the bar still while the seconds run, and the fixed cell with an explicitly
+    // placed Text keeps the row's layout info off the changing clock text, so a hidden deck does not lay itself out when
+    // the playing time changes. The seek bar already speaks the elapsed time, so the drawn clock adds no accessible text.
+    elapsed-cell := Rectangle {
+        // The cell takes the width the total clock needs, rounded up to whole pixels.
+        width: root.time-w;
+        // The cell keeps that width and leaves all spare room to the bar.
+        horizontal-stretch: 0;
+        elapsed-text := Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            // The text fills its fixed cell from its left edge.
+            x: 0px;
+            // The text fills its fixed cell from its top edge and centers itself vertically.
+            y: 0px;
+            // The text fills the cell's fixed width, so changing digits never change the row layout.
+            width: parent.width;
+            // The text fills the cell's height, which is at least the 48 px target.
+            height: parent.height;
+            accessible-role: none;
+            text: root.elapsed-label;
+            font-size: root.font-time;
+            color: Theme.on-surface-variant;
+            vertical-alignment: center;
+            horizontal-alignment: left;
+            wrap: no-wrap;
+        }
+    }
+    // The bar takes the room between the two fixed-width clocks; the layout gives it exactly that width.
+    slider-box := Rectangle {
+        // The bar shares out the room the clocks leave and the gaps keep.
+        horizontal-stretch: 1;
+        // The bar can shrink to nothing in a very narrow row instead of pushing a clock out.
+        min-width: 0px;
+        // Hidden probe for the total clock's width. It lies over the bar rather than in a layout cell, so it takes no
+        // room and its measurement still decides both fixed clock widths.
+        m-time := Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            opacity: 0;
+            accessible-role: none;
+            text: root.total-label;
+            font-size: root.font-time;
+            wrap: no-wrap;
+        }
+        // Filled part of the track: round at the start and a small corner next to the handle, as Material's slider. Its
+        // width follows the playhead.
+        seek-filled := Rectangle {
+            // The filled track starts at the bar's start edge.
+            x: 0px;
+            // The track is centered vertically in the row.
+            y: (parent.height - root.track-h) / 2;
+            // The filled part ends at the handle's left edge less its gap, following the playhead.
+            width: root.filled-w;
+            // The track's drawn thickness.
+            height: root.track-h;
+            border-top-left-radius: root.track-h / 2;
+            border-bottom-left-radius: root.track-h / 2;
+            border-top-right-radius: 2px;
+            border-bottom-right-radius: 2px;
+            background: Theme.primary;
+        }
+        // Unfilled part of the track, with a small corner next to the handle and a round end at the track end.
+        // Material's slider draws it only while it is wider than half the track height, so it takes no square rest at the end.
+        seek-unfilled := Rectangle {
+            // The unfilled part starts at the handle's right edge plus its gap, following the playhead.
+            x: root.unfilled-x;
+            // The track is centered vertically in the row.
+            y: (parent.height - root.track-h) / 2;
+            // The unfilled width follows the playhead, hidden when no wider than half the track height.
+            width: root.unfilled-w > root.track-h / 2 ? root.unfilled-w : 0px;
+            // The track's drawn thickness.
+            height: root.track-h;
+            border-top-left-radius: 2px;
+            border-bottom-left-radius: 2px;
+            border-top-right-radius: root.track-h / 2;
+            border-bottom-right-radius: root.track-h / 2;
+            background: Theme.secondary-container;
+        }
+        // Dot at the track end that marks the remaining length, drawn in the primary role as in the capture.
+        // It goes with the unfilled part: Material's slider hides both once the part is no wider than half the track height.
+        Rectangle {
+            visible: root.unfilled-w > root.track-h / 2;
+            // The dot keeps its gap from the track's end edge.
+            x: slider-box.width - root.dot-size - root.thumb-gap;
+            // The dot is centered on the track's own line.
+            y: (parent.height - root.track-h) / 2 + (root.track-h - root.dot-size) / 2;
+            // Diameter of the end dot.
+            width: root.dot-size;
+            // Diameter of the end dot.
+            height: root.dot-size;
+            border-radius: root.dot-size / 2;
+            background: Theme.primary;
+        }
+        // Thumb drawn as a thin vertical bar at the playhead; it widens slightly while the pointer is over the track.
+        seek-thumb := Rectangle {
+            // Centered on the playhead, but never past either end of the track, so the hover growth cannot push the thumb out.
+            x: max(0px, min(slider-box.width - self.width, root.thumb-center - self.width / 2));
+            // The handle is centered vertically in the row.
+            y: (parent.height - root.thumb-h) / 2;
+            // Width at rest, growing 2 px while hovered over the track.
+            width: root.thumb-w + (seek-touch.has-hover ? 2px : 0px);
+            // Height of the drawn handle, which lies over the track.
+            height: root.thumb-h;
+            border-radius: self.width / 2;
+            background: Theme.primary;
+            animate width { duration: 100ms; }
+        }
+        // Pointer area over the track; a press or a drag reports the absolute seek position.
+        seek-touch := TouchArea {
+            // The hit area starts at the bar's start edge.
+            x: 0px;
+            // The hit area starts at the bar's top edge.
+            y: 0px;
+            // The hit area spans the bar's width, from the elapsed clock to the total clock.
+            width: parent.width;
+            // The hit area spans the row's least height, at least a 48 px target.
+            height: parent.height;
+            mouse-cursor: pointer;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                    root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
+                }
+            }
+            moved => {
+                if self.pressed {
+                    root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
+                }
+            }
+            Tooltip {
+                Tip {
+                    text: "Track position (\{Keys.texts.seek-back} back, \{Keys.texts.seek-forward} forward)";
+                }
+            }
+        }
+        // Keyboard seek bar: a focus stop over the track. Left and Right move 5 seconds, Home and End jump to the ends. The
+        // ring around the 48 px tall pill shows the focus; the bar itself does not change.
+        seek-stop := PlayerStop {
+            enabled: root.enabled;
+            label: "seek";
+            spoken-name: "Track position";
+            accessible-role: slider;
+            accessible-value: root.spoken-time;
+            // On Linux the value of a slider reaches a screen reader only as a number, so the time goes into the description
+            // there. Windows and macOS hand the value on as it is, and a second time would only repeat it.
+            accessible-description: Platform.os == OperatingSystemType.linux && !root.time-withheld ? root.spoken-time : "";
+            accessible-value-minimum: 0;
+            accessible-value-maximum: root.duration-seconds;
+            zone: 3;
+            activates: false;
+            // The stop lies over the bar from its start edge.
+            x: 0px;
+            // The stop lies over the bar from its top edge.
+            y: 0px;
+            // The stop spans the bar's width, so pointer and keyboard share one target.
+            width: parent.width;
+            // The stop spans the row's least height, at least a 48 px target.
+            height: parent.height;
+            lost => {
+                root.spoken-position = root.position-seconds;
+            }
+            extra-key(event) => {
+                if (root.keeps-tab && event.text == Key.Backtab) {
+                    root.backtab();
+                    return true;
+                }
+                if (event.text == Key.LeftArrow) {
+                    root.seek-to(max(0, root.position-seconds - 5));
+                    return true;
+                }
+                if (event.text == Key.RightArrow) {
+                    root.seek-to(min(root.duration-seconds, root.position-seconds + 5));
+                    return true;
+                }
+                // Page Up and Page Down go a tenth of the song on and back (D217).
+                if (event.text == Key.PageUp) {
+                    root.seek-to(min(root.duration-seconds, root.position-seconds + root.duration-seconds / 10));
+                    return true;
+                }
+                if (event.text == Key.PageDown) {
+                    root.seek-to(max(0, root.position-seconds - root.duration-seconds / 10));
+                    return true;
+                }
+                if (event.text == Key.Home) {
+                    root.seek-to(0);
+                    return true;
+                }
+                if (event.text == Key.End) {
+                    root.seek-to(root.duration-seconds);
+                    return true;
+                }
+                return false;
+            }
+        }
+        FocusRing {
+            // The ring lies over the bar from its start edge.
+            x: 0px;
+            // The ring lies over the bar from its top edge.
+            y: 0px;
+            // The ring surrounds the bar's whole target width.
+            width: parent.width;
+            // The ring surrounds the bar's whole target height.
+            height: parent.height;
+            round: true;
+            active: seek-stop.ring;
+        }
+        KeyBadge {
+            // The back badge lies at the bar's start edge.
+            x: 0px;
+            // The badge lies at the bar's top edge.
+            y: 0px;
+            text: Keys.badges.seek-back;
+        }
+        KeyBadge {
+            // The forward badge lies at the bar's end edge.
+            x: parent.width - self.width;
+            // The badge lies at the bar's top edge.
+            y: 0px;
+            text: Keys.badges.seek-forward;
+        }
+    }
+    // Total clock cell. Its fixed width keeps the bar still and its cell keeps the layout off the clock text, for the same
+    // reason as the elapsed clock. The seek bar already speaks the total time, so the drawn clock adds no accessible text.
+    total-cell := Rectangle {
+        // The cell takes the width the total clock needs, rounded up to whole pixels.
+        width: root.time-w;
+        // The cell keeps that width and leaves all spare room to the bar.
+        horizontal-stretch: 0;
+        total-text := Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            // The text fills its fixed cell from its left edge.
+            x: 0px;
+            // The text fills its fixed cell from its top edge and centers itself vertically.
+            y: 0px;
+            // The text fills the cell's fixed width, so changing duration places never change the row layout.
+            width: parent.width;
+            // The text fills the cell's height, which is at least the 48 px target.
+            height: parent.height;
+            accessible-role: none;
+            text: root.total-label;
+            font-size: root.font-time;
+            color: Theme.on-surface-variant;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            wrap: no-wrap;
+        }
+    }
+}

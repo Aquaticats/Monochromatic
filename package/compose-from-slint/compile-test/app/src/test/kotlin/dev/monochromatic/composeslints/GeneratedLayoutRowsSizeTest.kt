@@ -385,8 +385,6 @@ class GeneratedLayoutRowsSizeTest {
         )
         // Each wrapped row draws at the y and height Slint gave it at 200 percent.
         val wrappedRows = expected.getJSONObject("elements").getJSONArray("wrapped-row")
-        val layoutTop = expected.getJSONObject("elements").getJSONArray("wrapped-layout").getJSONObject(0)
-            .getDouble("y").toFloat()
         for (index in 0 until wrappedRows.length()) {
             val slintRow = wrappedRows.getJSONObject(index)
             val bounds = logicalBounds(
@@ -397,7 +395,7 @@ class GeneratedLayoutRowsSizeTest {
             )
             assertHeightClose(
                 "wrap_200 row $index y",
-                slintRow.getDouble("y").toFloat() - layoutTop,
+                slintRow.getDouble("y").toFloat(),
                 bounds[1],
                 failures,
                 4f,

@@ -493,15 +493,16 @@ fn the_mode_group_selects_another_mode_from_the_keyboard() {
         let before = host.sent_texts().len();
         tap(&app, "Right");
         settle();
-        let sent = host.sent_texts();
+        let sent_after_right = host.sent_texts();
         assert!(
-            sent.iter()
+            sent_after_right
+                .iter()
                 .skip(before)
                 .any(|text| return text.starts_with("mode ")),
-            "at {width} px Right asks for the next mode, sent {sent:?}"
+            "at {width} px Right asks for the next mode, sent {sent_after_right:?}"
         );
         assert_eq!(focus_label(&app), "mode-group", "at {width} px after Right");
-        let after_right = sent.len();
+        let after_right = sent_after_right.len();
         tap(&app, "Left");
         settle();
         let sent_after_left = host.sent_texts();

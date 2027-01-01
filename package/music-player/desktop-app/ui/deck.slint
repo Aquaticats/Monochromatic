@@ -6,6 +6,7 @@ import { DeckLabels, HeadingColumn, HeadingPlan, ShuffleSplit } from "deck_label
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Tip } from "tip.slint";
+import { SeekRow } from "seek_row.slint";
 import { ModeSegment } from "mode_segment.slint";
 import { StateLine } from "state_line.slint";
 
@@ -140,32 +141,13 @@ export component TransportDeck inherits Rectangle {
     property <length> control-gap: 8px;
     // Diameter of the drawn transport circles inside their 48px touch targets.
     property <length> circle: 40px;
-    // Height of the slider track bar.
-    property <length> track-h: 16px;
-    // Width of the slider thumb.
-    property <length> thumb-w: 4px;
-    // Height of the slider thumb.
-    property <length> thumb-h: 43px;
 
     // Font sizes: Theme tokens that already follow the system text scale through Sp.
     property <length> font-title: Theme.title-medium;
     // Subtitle font size.
     property <length> font-sub: Theme.body-small;
-    // Clock font size for the elapsed and total labels, the 12sp label role of the capture.
-    property <length> font-time: Theme.body-small;
     // Mode segment label font size.
     property <length> font-label: Theme.label-large;
-
-    // Playhead as a fraction of the track, clamped to zero to one.
-    property <float> fraction: DeckLabels.progress-fraction(root.position-seconds, root.duration-seconds);
-
-    // Converts a pointer x position over the track into a fraction clamped to zero to one.
-    function fraction-at(x: length) -> float {
-        if !(root.slider-w > 0px) {
-            return 0;
-        }
-        return max(0, min(1, x / root.slider-w));
-    }
 
     // Rounds a length up to a whole pixel, so a label width or segment width never ends between pixels.
     function round-up-px(value: length) -> length {
@@ -175,27 +157,6 @@ export component TransportDeck inherits Rectangle {
     // Rounds a length to the nearest whole pixel, so a box origin built from fractional text widths lands on a pixel.
     function round-px(value: length) -> length {
         return round(value / 1px) * 1px;
-    }
-
-    // Moves the seek bar to `seconds` and gives the screen reader that new time once.
-    function seek-to(seconds: float) {
-        root.spoken-position = seconds;
-        root.time-withheld = true;
-        withheld-time.restart();
-        root.seek(seconds);
-    }
-    // True for a moment after the time on the bar jumped while the keyboard is on it. Orca keeps silent about a
-    // description that is nearly the same as the one before, as "0:05 of 0:40" after "0:00 of 0:40" is, and it says a
-    // description that follows an empty one. So the description is empty first and the new time comes after it.
-    property <bool> time-withheld: false;
-    // 150 ms is longer than the pause between two repeats of a held key, so a held key gives one time at its end, and
-    // short enough that the time seems to answer the key.
-    withheld-time := Timer {
-        interval: 150ms;
-        running: root.time-withheld;
-        triggered => {
-            root.time-withheld = false;
-        }
     }
 
     // The confirmed desktop study leaves six logical pixels between the visible
@@ -211,53 +172,6 @@ export component TransportDeck inherits Rectangle {
     property <length> title-x: root.pad-start + root.plan.title.edge;
     property <length> title-w: root.plan.title.ink-width;
     property <length> title-line-h: max(root.target, root.pad-y + title-text.height);
-    // ---- Seek row: elapsed time, slider, total time. ----
-    // A duration fixes the number of minute places for this track. Roboto Flex draws all its digits at one width.
-    property <string> elapsed-label: DeckLabels.clock(root.position-seconds);
-    property <string> total-label: DeckLabels.clock(root.duration-seconds);
-    // Position the screen reader's seek time shows. It follows the song while the keyboard is off the bar, so landing on
-    // the bar gives the current time, and it stays still while the keyboard rests on the bar so a playing song does not
-    // make the screen reader speak every second. A seek key moves it once. So does a jump that came from elsewhere, such
-    // as another song, a click on the bar or a media key: otherwise an old time would stand beside the new song's length.
-    property <float> spoken-position: 0;
-    // Position before the last change, which tells a jump from a song that plays on.
-    property <float> earlier-position: 0;
-    // Least number of seconds between two positions that is a jump. A playing song moves on by a tenth of a second from one
-    // report of the engine to the next (`POSITION_EMIT_INTERVAL_SECS` in sound-engine/core-rust/src/playback_clock.rs),
-    // and the seek keys move by five.
-    property <float> jump-seconds: 2;
-    changed position-seconds => {
-        if (!seek-stop.has-focus
-            || (abs(root.position-seconds - root.earlier-position) >= root.jump-seconds
-                && abs(root.position-seconds - root.spoken-position) >= root.jump-seconds)) {
-            root.spoken-position = root.position-seconds;
-            if (seek-stop.has-focus) {
-                root.time-withheld = true;
-                withheld-time.restart();
-            }
-        }
-        root.earlier-position = root.position-seconds;
-    }
-    // What the seek bar tells a screen reader: its name comes from the stop, and this is the time in the song.
-    property <string> spoken-time: DeckLabels.clock(root.spoken-position) + " of " + root.total-label;
-    // Fixed width of each time label, rounded up to whole pixels, so the clock text never moves the slider.
-    property <length> time-w: root.round-up-px(m-time.preferred-width);
-    // Left edge of the slider track, after the fixed-width elapsed label.
-    property <length> slider-x: root.pad-start + root.time-w + root.control-gap;
-    // Slider track width between the two fixed-width labels; it follows only the label widths and the inset.
-    property <length> slider-w: max(0px, root.avail - 2 * root.time-w - 2 * root.control-gap);
-    // Thumb center on the track. It moves between half a thumb width inside each end, so at position 0 the thumb's left edge
-    // sits exactly on the track start and at the end its right edge sits on the track end. Centering it on the end points
-    // pushed it 2 px outside the track at 0 and hid the first 8 px of the track behind its gap, which read as two bars.
-    // Rounded to a whole pixel so the thumb never straddles pixels.
-    property <length> thumb-x: root.round-px(root.slider-x + root.thumb-w / 2 + (root.slider-w - root.thumb-w) * root.fraction);
-    // Width of the filled part: the thumb's left edge less the 6px gap.
-    property <length> filled-w: max(0px, root.thumb-x - root.thumb-w / 2 - 6px - root.slider-x);
-    // Left edge of the unfilled part: the thumb's right edge plus the 6px gap.
-    property <length> unfilled-x: root.thumb-x + root.thumb-w / 2 + 6px;
-    // Width of the unfilled part, never negative.
-    property <length> unfilled-w: max(0px, root.slider-x + root.slider-w - root.unfilled-x);
-
     // Fixed prefix of the Shuffle segment; D1 keeps it complete and middle-ellipsizes only the folder name.
     property <string> shuffle-prefix: "Shuffle ";
 
@@ -350,8 +264,6 @@ export component TransportDeck inherits Rectangle {
     property <length> outer-max: 20px;
     // Outside corner radius: a full pill for one row, capped at outer-max when stacked.
     property <length> outer-r: root.rows == 1 ? root.seg-h / 2 : min(root.outer-max, root.seg-h / 2);
-    // Height of the seek row: the 48 px target or a taller clock line.
-    property <length> seek-row-height: max(root.target, m-time.preferred-height);
     // Height of the shared line when the controls fit on one line: the mode control or a 48px target, whichever is taller.
     property <length> line-h: max(root.target, root.mode-h);
     // Height of the transport and mode controls: one shared line, or the transport row above the mode row.
@@ -479,194 +391,16 @@ export component TransportDeck inherits Rectangle {
             }
         }
 
-        // The seek row: the two fixed-width clocks and the measured slider between them, in one row so a
-        // larger clock line grows the row around the 48 px target.
-        seek-row := HorizontalLayout {
-            height: root.seek-row-height;
-            spacing: root.control-gap;
-            // Keep the first visible digit at the deck inset even before a minute boundary.
-            // The seek bar already speaks the elapsed time, so the drawn clock adds no accessible text.
-            // The fixed cell with an explicitly placed Text keeps the seek row's layout info off the changing clock text,
-            // so a hidden deck does not lay itself out when the playing time changes.
-            Rectangle {
-                width: root.time-w;
-                height: root.seek-row-height;
-                elapsed-text := Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width;
-                    height: parent.height;
-                    accessible-role: none;
-                    text: root.elapsed-label;
-                    font-size: root.font-time;
-                    color: Theme.on-surface-variant;
-                    vertical-alignment: center;
-                    horizontal-alignment: left;
-                    wrap: no-wrap;
-                }
-            }
-            // The slider takes the room between the two fixed-width clocks; the clocks never move it.
-            slider-box := Rectangle {
-                width: root.slider-w;
-                height: root.seek-row-height;
-
-                // Filled part of the track: round at the start and a small corner next to the handle, as Material's slider.
-                seek-filled := Rectangle {
-                    x: 0px;
-                    y: (parent.height - root.track-h) / 2;
-                    width: root.filled-w;
-                    height: root.track-h;
-                    border-top-left-radius: root.track-h / 2;
-                    border-bottom-left-radius: root.track-h / 2;
-                    border-top-right-radius: 2px;
-                    border-bottom-right-radius: 2px;
-                    background: Theme.primary;
-                }
-                // Unfilled part of the track, with a small corner next to the handle and a round end at the track end.
-                // Material's slider draws it only while it is wider than half the track height, so it takes no square rest at the end.
-                seek-unfilled := Rectangle {
-                    x: root.unfilled-x - root.slider-x;
-                    y: (parent.height - root.track-h) / 2;
-                    width: root.unfilled-w > root.track-h / 2 ? root.unfilled-w : 0px;
-                    height: root.track-h;
-                    border-top-left-radius: 2px;
-                    border-bottom-left-radius: 2px;
-                    border-top-right-radius: root.track-h / 2;
-                    border-bottom-right-radius: root.track-h / 2;
-                    background: Theme.secondary-container;
-                }
-                // Dot at the track end that marks the remaining length, drawn in the primary role as in the capture.
-                // It goes with the unfilled part: Material's slider hides both once the part is no wider than half the track height.
-                Rectangle {
-                    visible: root.unfilled-w > root.track-h / 2;
-                    x: root.slider-w - 10px;
-                    y: (parent.height - root.track-h) / 2 + 6px;
-                    width: 4px;
-                    height: 4px;
-                    border-radius: 2px;
-                    background: Theme.primary;
-                }
-                // Thumb drawn as a thin vertical bar at the playhead; it widens slightly while the pointer is over the track.
-                seek-thumb := Rectangle {
-                    // Centered on the playhead, but never past either end of the track, so the hover growth cannot push the thumb out.
-                    x: max(0px, min(root.slider-w - self.width, root.thumb-x - root.slider-x - self.width / 2));
-                    y: (parent.height - root.thumb-h) / 2;
-                    width: root.thumb-w + (seek-touch.has-hover ? 2px : 0px);
-                    height: root.thumb-h;
-                    border-radius: self.width / 2;
-                    background: Theme.primary;
-                    animate width { duration: 100ms; }
-                }
-                // Pointer area over the track; a press or a drag reports the absolute seek position.
-                seek-touch := TouchArea {
-                    x: 0px;
-                    y: 0px;
-                    width: root.slider-w;
-                    height: parent.height;
-                    mouse-cursor: pointer;
-                    pointer-event(event) => {
-                        if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
-                            root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
-                        }
-                    }
-                    moved => {
-                        if self.pressed {
-                            root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
-                        }
-                    }
-                    Tooltip {
-                        Tip {
-                            text: "Track position (\{Keys.texts.seek-back} back, \{Keys.texts.seek-forward} forward)";
-                        }
-                    }
-                }
-                // Keyboard seek bar: a focus stop over the track. Left and Right move 5 seconds, Home and End jump to the ends. The
-                // ring around the 48 px tall pill shows the focus; the bar itself does not change.
-                seek-stop := PlayerStop {
-                    enabled: Focus.player-active && !DeckState.disabled;
-                    label: "seek";
-                    spoken-name: "Track position";
-                    accessible-role: slider;
-                    accessible-value: root.spoken-time;
-                    // On Linux the value of a slider reaches a screen reader only as a number, so the time goes into the description
-                    // there. Windows and macOS hand the value on as it is, and a second time would only repeat it.
-                    accessible-description: Platform.os == OperatingSystemType.linux && !root.time-withheld ? root.spoken-time : "";
-                    accessible-value-minimum: 0;
-                    accessible-value-maximum: root.duration-seconds;
-                    zone: 3;
-                    activates: false;
-                    x: 0px;
-                    y: 0px;
-                    width: root.slider-w;
-                    height: parent.height;
-                    lost => {
-                        root.spoken-position = root.position-seconds;
-                    }
-                    extra-key(event) => {
-                        if (root.keeps-tab && event.text == Key.Backtab) {
-                            mode-control.focus();
-                            return true;
-                        }
-                        if (event.text == Key.LeftArrow) {
-                            root.seek-to(max(0, root.position-seconds - 5));
-                            return true;
-                        }
-                        if (event.text == Key.RightArrow) {
-                            root.seek-to(min(root.duration-seconds, root.position-seconds + 5));
-                            return true;
-                        }
-                        if (event.text == Key.Home) {
-                            root.seek-to(0);
-                            return true;
-                        }
-                        if (event.text == Key.End) {
-                            root.seek-to(root.duration-seconds);
-                            return true;
-                        }
-                        return false;
-                    }
-                }
-                FocusRing {
-                    x: 0px;
-                    y: 0px;
-                    width: root.slider-w;
-                    height: parent.height;
-                    round: true;
-                    active: seek-stop.ring;
-                }
-                KeyBadge {
-                    x: 0px;
-                    y: 0px;
-                    text: Keys.badges.seek-back;
-                }
-                KeyBadge {
-                    x: root.slider-w - self.width;
-                    y: 0px;
-                    text: Keys.badges.seek-forward;
-                }
-            }
-            // Anchor the duration to the same outside edge even if the slider has no space.
-            // The seek bar already speaks the total time, so the drawn clock adds no accessible text.
-            // A fixed cell keeps the layout info off the duration text for the same reason as the elapsed clock.
-            Rectangle {
-                width: root.time-w;
-                height: root.seek-row-height;
-                total-text := Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    x: 0px;
-                    y: 0px;
-                    width: parent.width;
-                    height: parent.height;
-                    accessible-role: none;
-                    text: root.total-label;
-                    font-size: root.font-time;
-                    color: Theme.on-surface-variant;
-                    vertical-alignment: center;
-                    horizontal-alignment: right;
-                    wrap: no-wrap;
-                }
-            }
+        // The seek row: its own component, placed by this stack so a taller clock line grows the row and the
+        // two fixed-width clocks keep the bar still (D214).
+        seek-row := SeekRow {
+            position-seconds: root.position-seconds;
+            duration-seconds: root.duration-seconds;
+            enabled: Focus.player-active && !DeckState.disabled;
+            keeps-tab: root.keeps-tab;
+            control-gap: root.control-gap;
+            seek(seconds) => { root.seek(seconds); }
+            backtab => { mode-control.focus(); }
         }
 
 
@@ -964,7 +698,7 @@ export component TransportDeck inherits Rectangle {
                 activates: false;
                 extra-key(event) => {
                     if (root.keeps-tab && event.text == Key.Tab) {
-                        seek-stop.focus();
+                        seek-row.focus-seek();
                         return true;
                     }
                     if (event.text == Key.LeftArrow || event.text == Key.UpArrow) {
@@ -1194,16 +928,6 @@ export component TransportDeck inherits Rectangle {
         x: root.title-x + root.title-w - self.width;
         y: 0px;
         text: root.title == "" ? "" : Keys.badges.deck-title;
-    }
-
-    // Hidden texts report the widths the labels need.
-    m-time := Text {
-        font-variations: Theme.variations(self.font-size, 0);
-        opacity: 0;
-        accessible-role: none;
-        text: root.total-label;
-        font-size: root.font-time;
-        wrap: no-wrap;
     }
 
     // ---- Mode control measuring. Hidden texts report the widths the labels need. ----

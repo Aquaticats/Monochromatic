@@ -724,10 +724,10 @@ fn the_seek_handle_sits_on_the_track_ends_and_keeps_its_gap_to_the_bars() {
     for (position, label) in [(0.0, "start"), (100.0, "middle"), (200.0, "end")] {
         crate::ui_screen::apply_update(&app, &Update::Position(position));
         settle();
-        let thumbs = elements(&app, "TransportDeck::seek-thumb");
-        let touches = elements(&app, "TransportDeck::seek-touch");
-        let filled = elements(&app, "TransportDeck::seek-filled");
-        let unfilled = elements(&app, "TransportDeck::seek-unfilled");
+        let thumbs = elements(&app, "SeekRow::seek-thumb");
+        let touches = elements(&app, "SeekRow::seek-touch");
+        let filled = elements(&app, "SeekRow::seek-filled");
+        let unfilled = elements(&app, "SeekRow::seek-unfilled");
         assert_eq!(thumbs.len(), touches.len());
         for index in 0..thumbs.len() {
             let (thumb_x, _ty, thumb_width, _th) = box_of(&thumbs[index]);

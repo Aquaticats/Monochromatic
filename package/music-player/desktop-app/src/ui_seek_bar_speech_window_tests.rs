@@ -148,7 +148,7 @@ fn assert_seek_time(
     assert_eq!(item.maximum, Some(200.0), "the slider's maximum");
 }
 
-/// Longer than the pause the bar makes before it gives a new time (`withheld-time` in `ui/deck.slint`).
+/// Longer than the pause the bar makes before it gives a new time (`withheld-time` in `ui/seek_row.slint`).
 const PAST_THE_PAUSE_MS: u64 = 200;
 
 /// What:
@@ -279,7 +279,10 @@ fn each_seek_key_gives_the_new_time_once_and_seeks_as_before() {
     for (key, expected_seek, position, expected_time) in [
         ("Left", "seek 95", 95.0, "1:35 of 3:20"),
         ("Right", "seek 100", 100.0, "1:40 of 3:20"),
+        ("PageUp", "seek 120", 120.0, "2:00 of 3:20"),
+        ("PageDown", "seek 100", 100.0, "1:40 of 3:20"),
         ("Home", "seek 0", 0.0, "0:00 of 3:20"),
+        ("PageDown", "seek 0", 0.0, "0:00 of 3:20"),
         ("End", "seek 200", 200.0, "3:20 of 3:20"),
     ] {
         host.clear();
