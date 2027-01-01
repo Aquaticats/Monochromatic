@@ -140,6 +140,19 @@ use crate::gcloud_sizes_answer::{
 /// ```
 use crate::beam_list_answer::answer as beam_list_answer;
 
+/// Import the beam destroy answer.
+/// What:
+///     `answer` answers `mvm --backend beam destroy <name>` from Beam's listing,
+///     delete and record-removal order.
+///     Its sibling is the TypeScript command that stays for every other form.
+/// Why:
+///     The plain destroy answers without Node while every other form is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
+/// ```
+use crate::beam_destroy_answer::answer as beam_destroy_answer;
 /// Import the podman list answer.
 /// What:
 ///     `answer` answers `mvm --backend podman list` from one Podman listing call.
@@ -418,7 +431,8 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     }
 }
 
-/// Answer a `sizes` or `list` call from the backend's own answer module,
+/// Answer a `sizes`,
+/// `list` or `destroy` call from the backend's own answer module,
 /// or ask for a hand-over.
 /// What:
 ///     `fn command_answer_of(issued: &IssuedCommandLine, matches: &clap::ArgMatches) -> Option<Answer>`
@@ -434,6 +448,7 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
 ///   const backend = issued.backendValue === '' ? process.env.MVM_BACKEND : issued.backendValue;
 ///   if (matches.subcommandName === 'sizes') return sizesOf(backend, matches.subcommandValues);
 ///   if (matches.subcommandName === 'list' || matches.subcommandName === 'ls') return backend === 'beam' ? beamList(matches.subcommandValues) : undefined;
+///   if (matches.subcommandName === 'destroy' || matches.subcommandName === 'rm') return backend === 'beam' ? beamDestroy(matches.subcommandValues) : undefined;
 ///   return undefined;
 /// }
 /// ```
@@ -449,7 +464,7 @@ fn command_answer_of(
         issued.backend_value.clone()
     };
     // What: the parsed command word and its options, or nothing for any other command.
-    // Why:  only `sizes` and the Beam listing are answered here without Node.
+    // Why:  only `sizes`, the Beam listing and the Beam destroy are answered here without Node.
     let subcommand = matches.subcommand()?;
     // What: the backend's own listing answer, or nothing when this backend's
     // module never answers here.
@@ -470,6 +485,12 @@ fn command_answer_of(
             podman_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "gcloud" {
             gcloud_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else {
+            return None;
+        }
+    } else if subcommand.0 == "destroy" || subcommand.0 == "rm" {
+        if backend_word == "beam" {
+            beam_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

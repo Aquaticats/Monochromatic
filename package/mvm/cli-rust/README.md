@@ -62,6 +62,28 @@ when the provider-record folder or one record is not the plain case,
 when the call is verbose,
 when the call named a host alias,
 or when the configured Beam command variable is malformed.
+`--backend beam destroy <name>` and its hidden `rm` alias are answered here for the plain case:
+a valid name with no host folder under the vms directory,
+whose listing answer is complete and whose delete answers within today's two-minute deadline.
+The program lists Beam once,
+asks for the templates when no machine matches,
+deletes with `beam vm rm` when one does,
+reads the listing until two reads in a row omit the machine,
+and removes the valid Beam provider record that stands under the name as today's wrapper does.
+The info lines,
+refusal words,
+exit status and calls to Beam match today's program,
+except the moment inside each info line,
+which each program reads from its own clock.
+Before anything changes at Beam or in a record,
+the call is handed over for `--all`,
+`--by`,
+a name invalid for Beam or for the provider-record path,
+an existing host folder,
+`--verbose`,
+`--host`,
+another logger level or destination,
+or a malformed Beam command variable.
 `--backend podman list` and its `ls` alias are answered here from one `podman ps` call with the same words,
 environment and sixty-second deadline today's program uses:
 the same rows,
@@ -131,6 +153,10 @@ machine types and dated price list without Node when all three are young.
 `--backend beam sizes` reads the kept Beam dated price list without Node when it is young.
 `--backend beam list` runs one `beam vm list` call with today's words and deadline without Node,
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
+`--backend beam destroy <name>` runs the machine listing,
+template listing,
+delete and gone reads without Node for the plain case,
+and hands over every other form before starting Beam.
 `--backend podman list` runs one `podman ps` call with today's words and deadline without Node,
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
 `--backend gcloud list` reads the zones,
@@ -208,7 +234,8 @@ which the branch scan's own parser refuses),
 `mvm spot-providers`,
 `mvm --backend gcloud sizes`,
 `mvm --backend beam sizes`,
-`mvm --backend beam list`
+`mvm --backend beam list`,
+`mvm --backend beam destroy` over the Beam stand-in,
 and `mvm --backend podman list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

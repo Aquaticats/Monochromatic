@@ -52,6 +52,44 @@ in `package/pi-shared/subagent-driver` 72%.
 The daily run goes on testing everything,
 because a connection the program does not see shows only there.
 
+## How a part uses a helper from another package
+
+**Written by Claude** on 2027-01-01,
+from a trial the same day.
+The owner has neither accepted nor changed it yet.
+
+Many of these programs run in a job before `pnpm install`:
+of 87 jobs that start one,
+44 start at least one before an install.
+A package name resolves to nothing there.
+Until now `src/load-download-retry.ts` loads the one shared package it needs at run time,
+with more than a hundred lines and a check by hand of what it got.
+
+An import by path needs none of that:
+
+- The part has one file per package it takes helpers from.
+  That file only passes them on,
+  `export { runStep, } from '../../../<category>/<package>/src/index.ts';`,
+  and every other file of the part imports from it.
+- The part's `tsconfig.json` names `package/` as its `rootDir`
+  and lists the helper's sources in `include`.
+  Without both,
+  `tsrs` refuses the import with TS6059 and TS6307.
+- The type check then sees the real types,
+  Node runs the file without an install,
+  and a bundle holds the helper's code.
+
+Everywhere else the rule stays that a package is imported by its name and `/ts`.
+
+The helpers become several packages,
+each named for what it does,
+and not one.
+In one package a change to any helper would start the tests of every part,
+which is what the split is there to end.
+The first is the support for programs that run as a step of a GitHub job:
+273 of 916 source files use it,
+in every part.
+
 ## What was not chosen
 
 - Only the choice of test files:

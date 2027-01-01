@@ -566,7 +566,9 @@ run the real Git unchanged.
    `pnpm install --offline --frozen-lockfile` and `chromapm install --frozen-lockfile`,
    through the commit service where one answers and the add itself otherwise.
   The Git program copies no Cargo build folder:
-  `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
+  every copy,
+  clone and snapshot leaves each Cargo build folder out whole unless a tracked file stands below it,
+  and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
   When a pnpm install fails because pnpm's offline metadata mirror lacks a package,
   it runs once with the network.
   A repair never fails the add:
@@ -1163,8 +1165,8 @@ run the real Git unchanged.
   in plain words,
   and what makes the next add quick (each step leaves a line in the diagnostic log,
   `MONOCHROMATIC_VERBOSE=true`):
-  An add that is not served is plain Git's checkout followed by a copy of the ignored files,
-  build folders included,
+  An add that is not served is plain Git's checkout followed by a copy of its ignored files,
+  with each Cargo build folder left out whole unless a tracked file stands below it,
   and unless `--quiet` it first says why,
   how much will be copied and which form is cloned.
   On a checkout that is the mount of the ZFS dataset named `monochromatic-git-checkout`,
@@ -1676,6 +1678,18 @@ run the real Git unchanged.
   because this release has no way to clean up after a restore that fails at a slot;
   that decline ends when plan step 16's settle lands.
   Every other source the route cannot copy stops the add before it writes anything.
+  The route asks its source with one
+  `git --no-optional-locks status --porcelain=v1 -z --untracked-files=normal --no-renames`:
+  that status names the untracked paths and the changed tracked paths,
+  settles a stat difference by content,
+  walks the folders once when the repository has no untracked cache,
+  uses the repository's own cache when it has one,
+  and leaves the index unwritten.
+  The operation marks,
+  the index flags no reset can undo,
+  submodules and an index layout the reader does not know are read from the source's index in process;
+  a directory where the index records a file is asked only of the tracked paths the status named.
+  The snapshot and clone rungs' source check keeps its untracked listing and tracked-file proof.
   `SPEC.md`,
   "The add that registers a ZFS clone before it fills the slot",
   states every step,
@@ -10568,7 +10582,8 @@ a directory the person or another process holds closed for a moment is no eviden
 that the add left nothing.
 
 A worktree added from the main checkout receives the main checkout's ignored state minus what a new worktree does not need.
-The package and build state it leaves out is chromapm's `leaves-out` answer for the source;
+The package and build state it leaves out is chromapm's `leaves-out` answer for the source,
+asked with `--whole-build-folders` so each Cargo build folder without a tracked file below it is left out whole;
 the wrapper leaves out by its own rule another checkout (a directory holding a `.git` file or directory),
 a `.cache` anywhere but the repository root,
 and the records of earlier runs such as `test-results`.

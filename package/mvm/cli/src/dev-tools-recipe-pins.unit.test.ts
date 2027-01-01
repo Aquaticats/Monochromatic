@@ -66,6 +66,31 @@ const NEXTEST_ARM64_SHA256 = '92'.repeat(32,);
 const NEXTEST_ARM64_URL = 'https://example.invalid/cargo-nextest-arm64.tar.gz';
 
 /**
+ Release word the stand-in lock records for `pwsh`.
+ */
+const PWSH_LOCK_RELEASE = '7.7.100';
+
+/**
+ Sha256 the stand-in lock records for the x64 PowerShell archive.
+ */
+const PWSH_X64_SHA256 = '93'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the x64 PowerShell archive.
+ */
+const PWSH_X64_URL = 'https://example.invalid/powershell-x64.tar.gz';
+
+/**
+ Sha256 the stand-in lock records for the Arm PowerShell archive.
+ */
+const PWSH_ARM64_SHA256 = '94'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the Arm PowerShell archive.
+ */
+const PWSH_ARM64_URL = 'https://example.invalid/powershell-arm64.tar.gz';
+
+/**
  Writes a temporary lock root whose `cargo-nextest` row records distinct
  digests and addresses for x64 and Arm.
 
@@ -139,6 +164,19 @@ async function rootWithNextestArtifacts(): Promise<string> {
       pnpm: {
         artifacts: both,
         version: '10.2.3',
+      },
+      pwsh: {
+        artifacts: {
+          'linux-arm64': {
+            sha256: PWSH_ARM64_SHA256,
+            url: PWSH_ARM64_URL,
+          },
+          'linux-x64': {
+            sha256: PWSH_X64_SHA256,
+            url: PWSH_X64_URL,
+          },
+        },
+        version: PWSH_LOCK_RELEASE,
       },
       rust: {
         options: { rustComponents: ['clippy', 'rustfmt',], },
@@ -442,6 +480,29 @@ await describe({
         },),).toEqual([...expected,].toSorted(function ordered(left, right,) {
           return left.localeCompare(right,);
         },),);
+      },
+    },),
+    it({
+      name: 'reads the PowerShell archive address and digest of each architecture from the lock row',
+      fn: async () => {
+        /**
+         Folder holding the fixture lock.
+         */
+        const root = await rootWithNextestArtifacts();
+        /**
+         x64 pins read from the fixture lock.
+         */
+        const x64 = await devToolsPinsOf({ architecture: 'x64', root, },);
+        /**
+         Arm pins read from the same fixture lock.
+         */
+        const arm64 = await devToolsPinsOf({ architecture: 'arm64', root, },);
+        expect(x64.pwsh.release,).toBe(PWSH_LOCK_RELEASE,);
+        expect(x64.pwsh.sha256,).toBe(PWSH_X64_SHA256,);
+        expect(x64.pwsh.url,).toBe(PWSH_X64_URL,);
+        expect(arm64.pwsh.release,).toBe(PWSH_LOCK_RELEASE,);
+        expect(arm64.pwsh.sha256,).toBe(PWSH_ARM64_SHA256,);
+        expect(arm64.pwsh.url,).toBe(PWSH_ARM64_URL,);
       },
     },),
     it({
