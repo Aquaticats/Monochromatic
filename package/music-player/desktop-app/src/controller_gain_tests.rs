@@ -14,6 +14,9 @@
 // Why:      Tests inspect the controller fields directly.
 use super::*;
 
+// What:     `use crate::decode::AudioSpec;`. The decoded stream's rate, channels and length.
+// Why:      The start path and pump helpers build a descriptor by hand.
+use crate::decode::AudioSpec;
 // What:     `use std::sync::mpsc;`. One-shot channels for manual peak results.
 // Why:      Tests feed a late result without a real measurement worker.
 use std::sync::mpsc;

@@ -73,6 +73,8 @@ mod making_the_launcher;
 /// the warning,
 /// the chain refusal and the exec.
 mod starting_it;
+/// Waiting for a program's background download when the launcher found no program.
+mod waiting_for_the_download;
 
 /// Re-exports making the launcher for a binary of a repository-published tool.
 pub use self::making_the_launcher::ensure_launcher;

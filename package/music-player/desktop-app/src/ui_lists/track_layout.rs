@@ -1,149 +1,168 @@
 //! The published row layout of the track list:
-//!  where every row of the whole list starts,
-//!  handed to the window so its pane builds only the rows on screen.
+//! where every row of the whole list starts,
+//! handed to the window so its pane builds only the rows on screen.
 //!
 //! What:
-//! `publish_track_layout` computes the row tops once per projection,
-//!  and `row_at_offset` and `top_of_row` answer the window's two layout questions from them.
+//! `publish_track_layout` keeps one width per text beside the rows,
+//! turns those widths into each row's lines and heights at the pane width,
+//! gives Slint the line-height factors they are drawn at,
+//! and stores the row tops and heights the two layout callbacks answer from.
 //! Why:
 //! the list can hold a whole library's worth of rows while the pane builds a screenful,
-//!  so the layout crosses as plain numbers instead of a window model,
-//!  and the probes cost no copy of the list.
+//! so a resize compares stored widths and adds heights instead of shaping every name again,
+//! and the probes cost no copy of the list.
 
-/// What:
-///      `use std::cell::RefCell;`.
-///  The single-threaded mutable cell that lets the layout callbacks answer from memory.
-/// Why:
-///       The tops belong to the window thread,
-///  so a lock would add only a failure path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const tops = { value: [] as number[] };
-/// ```
-use std::cell::RefCell;
-
-/// What:
-///      `use slint::ComponentHandle;`.
-///  The trait that gives a window handle its generated `global::<T>()` accessor.
-/// Why:
-///       `publish_track_layout` reaches the window's `TrackLayout` global through it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // no equivalent: the global is part of the generated component
-/// ```
+/// Imports the published state and geometry helpers.
+use super::track_layout_state::{
+    REFINEMENT_FIRST_DELAY_MS,
+    published,
+    recompute_geometry,
+    update_widths,
+    write_layout_to_window,
+};
+/// Imports the refinement scheduler.
+use super::track_layout_visible::schedule_refinement;
+/// Imports the width measurement helpers.
+use super::track_line_measurer::TrackLineMeasurer;
+/// Imports the width types and line comparison.
+use super::track_lines::{
+    LineStyle,
+    RowTextWidths,
+    row_lines_from_widths,
+    text_width_for_pane,
+};
+/// Imports the window.
+use crate::AppWindow;
+/// Imports the plain track-list row type.
+use crate::ui_screen_rows::ListRow;
+/// Imports the row geometry and metrics.
+use crate::ui_screen_scroll::{
+    RowLines,
+    TrackTextMetrics,
+    track_text_metrics,
+};
+/// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
 
-/// Imports the window whose layout global the row tops are published to.
-use crate::AppWindow;
-/// Imports the generated track layout global that the callbacks are installed on.
-use crate::TrackLayout;
-/// Imports the row type whose heights give the row tops.
-use crate::ui_screen_rows::ListRow;
-/// Imports the geometry calculations of the track list.
-use crate::ui_screen_scroll::{
-    row_at_px,
-    row_tops_px,
-    top_of_px,
-};
-thread_local! {
-    /// What:
-    /// the top of every row of the track list the window shows,
-    /// and one more entry for the end of the content.
-    /// Why:
-    /// the pane builds only the rows on screen,
-    /// and asks for the row at a scroll offset through a pure callback that must answer from plain memory;
-    /// the window's own model would cost a copy of the row per probe.
-    static TRACK_TOPS: &'static RefCell<Vec<f32>> = Box::leak(Box::new(RefCell::new(Vec::new())));
-}
+/// Width of the window at and above which the unfolded two-pane layout is used,
+/// matching `unfold-width` in `ui/app_window.slint`.
+const UNFOLD_WIDTH_PX: f32 = 600.0;
 
 /// What:
-/// `track_tops` returns this thread's row tops cell.
+/// `active_pane_width` gives the logical width of the track pane that is on screen.
 /// Why:
-/// the window's pure layout callbacks read it for every probe,
-/// so they borrow it directly:
-/// a copy of the whole vector per probe would cost the length of the library.
+/// the folded layout gives the list the whole window,
+/// while the unfolded right pane takes half of it,
+/// and a name's line count depends on which width it is drawn at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const trackTops = (): Cell<number[]> => TRACK_TOPS;
+/// const activePaneWidth = (window: AppWindow): number => {
+///   const logical = window.size().width / window.scaleFactor();
+///   return logical >= 600 ? logical / 2 : logical;
+/// };
 /// ```
-fn track_tops() -> &'static RefCell<Vec<f32>> {
-    return TRACK_TOPS.with(Clone::clone);
+pub(crate) fn active_pane_width(window: &AppWindow) -> f32 {
+    let logical: f32 = window.window().size().width as f32 / window.window().scale_factor();
+    return if logical >= UNFOLD_WIDTH_PX {
+        logical / 2.0
+    } else {
+        logical
+    };
 }
 
 /// What:
-/// `row_at_offset` answers the layout's question which row sits at a scroll offset.
-/// Why:
-/// the pane builds only the rows on screen,
-/// and asks through this callback that answers from the published row tops.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const rowAtOffset = (offset: number, _generation: number): number => rowAtPx(trackTops, offset);
-/// ```
-fn row_at_offset(
-    offset: f32,
-    _generation: i32,
-) -> i32 {
-    return i32::try_from(row_at_px(&track_tops().borrow(), offset)).unwrap_or(i32::MAX);
-}
-
-/// What:
-/// `top_of_row` answers the layout's question where a row starts.
-/// Why:
-/// the pane places each row it builds from the published row tops.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const topOfRow = (index: number, _generation: number): number => topOfPx(trackTops, index);
-/// ```
-fn top_of_row(
-    index: i32,
-    _generation: i32,
-) -> f32 {
-    return top_of_px(&track_tops().borrow(), usize::try_from(index).unwrap_or(0));
-}
-
-/// What:
-/// `publish_track_layout` gives the window the layout of the whole track list:
-/// where every row starts and how tall the content is.
+/// `publish_track_layout` measures any new name widths,
+/// computes every row's lines and heights at `pane_width`,
+/// and gives the geometry and line-height factors to the window.
 /// Why:
 /// the pane builds only the rows that are on screen,
-/// so it needs the layout of all the rows to place them,
-/// to size the scroll range and its scrollbar,
-/// and to find the first row at a scroll offset.
+/// so it needs where every row starts,
+/// how tall the content is,
+/// and the factors its texts draw their lines at.
 /// The callbacks are installed on the first call,
 /// and each call bumps the generation so a pane asks again after the rows changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function publishTrackLayout(win: AppWindow, rows: ListRow[]): void {
-///   tops = rowTopsPx(rows);
-///   win.trackLayout.totalHeight = tops.at(-1) ?? 0;
-///   win.trackLayout.generation += 1;
-/// }
+/// function publishTrackLayout(win: AppWindow, rows: ListRow[], previousRows: ListRow[] | null, paneWidth: number): RowLines[]
 /// ```
 pub(crate) fn publish_track_layout(
     window: &AppWindow,
     rows: &[ListRow],
-) {
-    let tops = row_tops_px(rows);
-    let total = tops.last().copied().unwrap_or(0.0);
-    *track_tops().borrow_mut() = tops;
-    let layout = window.global::<TrackLayout>();
-    if !layout.get_wired() {
-        layout.on_row_at(row_at_offset);
-        layout.on_top_of(top_of_row);
-        layout.set_wired(true);
-        tracing::debug!("the track layout callbacks are installed");
+    previous_rows: Option<&[ListRow]>,
+    pane_width: f32,
+) -> Vec<RowLines> {
+    let metrics: TrackTextMetrics = track_text_metrics();
+    let mut measurer_slot: Option<TrackLineMeasurer> = None;
+    let mut lines: Vec<RowLines> = Vec::with_capacity(rows.len());
+    {
+        let mut stored = published().borrow_mut();
+        update_widths(
+            &mut stored,
+            rows,
+            previous_rows,
+            &metrics,
+            &mut measurer_slot,
+        );
+        stored.pane_width = pane_width;
+        recompute_geometry(&mut stored, rows, &metrics);
+        let text_width: f32 = text_width_for_pane(pane_width);
+        for (index, row) in rows.iter().enumerate() {
+            let widths: RowTextWidths = stored.widths[index];
+            let bold_title: Option<f32> = match stored.bold_title {
+                Some(bold) if bold.row == index && row.current => Some(bold.width),
+                _ => None,
+            };
+            lines.push(row_lines_from_widths(row, widths, bold_title, text_width));
+        }
     }
-    layout.set_total_height(total);
-    layout.set_generation(layout.get_generation().wrapping_add(1));
-    tracing::debug!(
-        rows = rows.len(),
-        total_height = total,
-        "the track layout was published"
-    );
+    write_layout_to_window(window);
+    {
+        let stored = published().borrow();
+        tracing::debug!(
+            rows = rows.len(),
+            total_height = stored.tops.last().copied().unwrap_or(0.0),
+            pane_width,
+            "the track layout was published"
+        );
+    }
+    schedule_refinement(window, REFINEMENT_FIRST_DELAY_MS);
+    return lines;
+}
+
+/// What:
+/// `republish_layout_for_width` recomputes heights and tops at a new pane width from the stored widths.
+/// Why:
+/// a resize changes no text and no text size,
+/// so it compares numbers and adds heights and shapes nothing for the whole list.
+pub(crate) fn republish_layout_for_width(
+    window: &AppWindow,
+    rows: &[ListRow],
+    pane_width: f32,
+) {
+    let metrics: TrackTextMetrics = track_text_metrics();
+    let needs_measurement: bool = {
+        let stored = published().borrow();
+        stored.style != Some(LineStyle::of(&metrics)) || stored.widths.len() != rows.len()
+    };
+    if needs_measurement {
+        let _lines: Vec<RowLines> = publish_track_layout(window, rows, None, pane_width);
+        return;
+    }
+    {
+        let mut stored = published().borrow_mut();
+        stored.pane_width = pane_width;
+        recompute_geometry(&mut stored, rows, &metrics);
+    }
+    write_layout_to_window(window);
+    {
+        let stored = published().borrow();
+        tracing::debug!(
+            rows = rows.len(),
+            total_height = stored.tops.last().copied().unwrap_or(0.0),
+            pane_width,
+            "the track layout was republished for a new width"
+        );
+    }
 }

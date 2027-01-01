@@ -59,7 +59,7 @@ const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 const CLOSE_STOP_LABEL: &str = "details-close";
 /// The spoken name of the dialog's Close button.
 const CLOSE_SPOKEN_NAME: &str = "Close file details";
-/// The name of the dialog's accessible group and its drawn header.
+/// The name of the dialog's accessible group.
 const WINDOW_NAME: &str = "File details";
 /// The sample song in the fixture folder,
 /// whose facts the dialog shows.
@@ -157,9 +157,15 @@ fn file_details_group(app: &AppWindow) -> ElementHandle {
 fn expected_fact_texts(app: &AppWindow) -> Vec<String> {
     let rows = file_details_rows(app);
     let mut expected: Vec<String> = Vec::new();
-    // The drawn header is one text, and the group carries the window's name beside it.
-    expected.push(WINDOW_NAME.to_owned());
     for row in rows {
+        // The group's description names the file, so the drawn file-name line adds no text of its own.
+        if row.heading.is_empty()
+            && row.cells.row_count() == 0
+            && row.label.is_empty()
+            && row.value.as_str() == SAMPLE_NAME
+        {
+            continue;
+        }
         if row.cells.row_count() > 0 {
             for index in 0..row.cells.row_count() {
                 let Some(cell) = row.cells.row_data(index) else {

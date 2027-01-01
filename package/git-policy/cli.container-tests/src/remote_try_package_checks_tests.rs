@@ -14,6 +14,7 @@ use crate::remote_try_package_checks::{
     package_checks_of,
 };
 use crate::remote_try_reds::TryStep;
+use crate::rented_commit_git_query::PlainGit;
 use std::path::{
     Path,
     PathBuf,
@@ -42,7 +43,7 @@ fn plans_for(packages: &[&str]) -> Vec<PackageCheck> {
         .iter()
         .map(|package| return String::from(*package))
         .collect();
-    return package_checks_of(root.as_str(), owned.as_slice())
+    return package_checks_of(&PlainGit::new(), root.as_str(), "HEAD", owned.as_slice())
         .expect("the package check plans read");
 }
 

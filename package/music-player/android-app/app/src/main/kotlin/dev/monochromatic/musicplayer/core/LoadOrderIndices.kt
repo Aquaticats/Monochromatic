@@ -1,8 +1,8 @@
-// The queue's playback order and page scope: load-order indices held in an `IntArray`, four bytes a number,
+// The playback order and a page's load-order indices held in an `IntArray`, four bytes a number,
 // and read as a list without copying it. A list of boxed numbers takes about twenty bytes a number.
 
-// What:     puts this file in the queue's package.
-// Why:      `Queue` holds these.
+// What:     puts this file in the core package.
+// Why:      page entries and the controller's cached playback order hold these.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -16,8 +16,8 @@ package dev.monochromatic.musicplayer.core
  *           (TS's `Int32Array`); its siblings are `List<Int>` and `Array<Int>`, which hold one object per
  *           number. `AbstractList` supplies every list method, equality included, from `size` and `get`.
  *           `RandomAccess` is a marker saying that `get` costs the same at every position.
- * Why:      callers keep reading a `List<Int>`, and the queue stores a fifth of the bytes. The list object
- *           is what the queue stores, so an order that did not change is handed out as the same object,
+ * Why:      callers keep reading a `List<Int>`, and the controller stores a fifth of the bytes. The list object
+ *           is what the controller caches, so an order that did not change is handed out as the same object,
  *           which `SnapshotItemCache` relies on.
  * Gotcha:   [numbers] is shared, never copied: nobody writes into it after this list is made. A longer or
  *           shorter order is a new array in a new list.
@@ -79,36 +79,4 @@ internal class LoadOrderIndices(val numbers: IntArray) : AbstractList<Int>(), Ra
         /** No numbers. */
         val NONE: LoadOrderIndices = LoadOrderIndices(IntArray(0))
     }
-}
-
-/**
- * What:     returns the numbers of [numbers] that [keep] accepts, in their order. `inline` copies the function
- *           into its caller, so calling [keep] wraps no number in an object. `(Int) -> Boolean` is TS's
- *           `(value: number) => boolean`.
- * Why:      `IntArray.filter` answers with a list of boxed numbers.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * numbers.filter(keep)
- * ```
- */
-internal inline fun keptNumbers(numbers: IntArray, keep: (Int) -> Boolean): IntArray {
-    /** Room for every number; only the first [count] are kept ones. */
-    val kept = IntArray(numbers.size)
-    /** How many were kept so far. */
-    var count = 0
-    for (number in numbers) {
-        if (keep(number)) {
-            kept[count] = number
-            count += 1
-        }
-    }
-    // What:     `copyOf(count)` is a new array of the first `count` numbers.
-    // Why:      drop the unused room; nothing to drop when every number was kept.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return count === numbers.length ? kept : kept.slice(0, count);
-    // ```
-    return if (count == numbers.size) kept else kept.copyOf(count)
 }

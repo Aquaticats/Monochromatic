@@ -79,7 +79,7 @@ import androidx.test.core.app.ApplicationProvider
 // ```ts
 // import { PlaybackMode } from "./core/PlaybackMode";
 // ```
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     `runBlocking` runs async code and waits for it.
 // Why:      A test is a plain function and an opening is async.

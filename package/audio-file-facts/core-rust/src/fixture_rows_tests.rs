@@ -33,8 +33,16 @@ fn each_captured_fixture_preserves_every_file_details_row() {
     // A fixture added for a new decoder is also an input to both dialogs.
     // Requiring its name catches a forgotten metadata comparison.
     for entry in directory.read_dir().expect("player fixtures") {
-        let name = entry.expect("fixture").file_name();
-        let key = name.to_str().expect("UTF-8 fixture name");
+        let path = entry.expect("fixture").path();
+        // The player leaves a folder of its own beside the songs of every folder somebody opens in it.
+        if path.is_dir() {
+            continue;
+        }
+        let key = path
+            .file_name()
+            .expect("fixture name")
+            .to_str()
+            .expect("UTF-8 fixture name");
         assert!(
             expected.contains_key(key),
             "capture the File details rows for {key}"

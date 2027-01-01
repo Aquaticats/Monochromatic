@@ -1,22 +1,18 @@
 //! Desktop-shell integration:
-//!  the Wayland app id,
-//!  stamped before the window exists,
+//!  the Wayland app id
 //!  and the GPU the window is drawn on.
 //!
 //! What:
 //!  [`install_backend`] opens a hardware Vulkan device
 //!       ([`crate::gpu_device`]),
-//!  and installs Slint's winit backend with FemtoVG over wgpu 30 on that device
-//!       and a window-attributes hook,
-//!       [`set_window_app_id`],
-//!  that names the window `monochromatic.ide`,
+//!  installs Slint's winit backend with FemtoVG over wgpu 30 on that device,
+//!  and names the window `monochromatic.ide`,
 //!  as the sibling terminal
 //!       and music player do in their own `launcher.rs`.
 //! Why:
 //!  Desktop shells match a window to its launcher entry by app id (`StartupWMClass` in
 //!      `share/applications/monochromatic.ide.desktop`);
-//!  Slint's default backend sets none,
-//!  and the id cannot be changed after the window is created.
+//!  Slint's default backend sets none.
 //!  The device is opened here and handed to Slint
 //!       because nothing in the IDE paints on the CPU:
 //!  Slint's own adapter choice may land on a CPU adapter (lavapipe),
@@ -32,33 +28,13 @@
 ///  never a CPU one.
 use crate::gpu_device::open_hardware_device;
 /// What:
-///  The trait that adds `with_name` (the Wayland app id) to winit window attributes;
-///  `use` brings it into scope like a TS import.
-/// Why:
-///  Without the trait in scope the method does not exist on the attributes value.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { withWaylandName } from 'winit/platform/wayland';
-/// ```
-use i_slint_backend_winit::winit::platform::wayland::WindowAttributesExtWayland;
-/// The creation-time window settings record.
-/// Why:
-///  The hook receives and returns attributes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { WindowAttributes } from 'winit';
-/// ```
-use i_slint_backend_winit::winit::window::WindowAttributes;
-/// What:
 ///  `BackendSelector` installs a Slint backend from requirements,
 ///  and `WGPUConfiguration::Manual` hands it a wgpu instance,
 ///  adapter,
 ///  device,
 ///  and queue that this program opened.
 /// Why:
-///  The selector is Slint's public way to pass a wgpu device to its winit backend together with the window hook.
+///  The selector is Slint's public way to pass a wgpu device to its winit backend.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,24 +65,6 @@ pub const APP_ID: &str = "monochromatic.ide";
 ///  It is the only renderer compiled in,
 ///  and `SLINT_BACKEND=winit-femtovg-wgpu` spells it.
 const RENDERER: &str = "femtovg-wgpu";
-
-/// What:
-///  The window-attributes hook:
-///  stamp the app id onto the window being created and hand the attributes back (taken and returned by value).
-/// Why:
-///  Passed to `BackendSelector::with_winit_window_attributes_hook(...)`,
-///  which calls it at window creation.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function setWindowAppId(attributes: WindowAttributes): WindowAttributes {
-///   return attributes.withName(APP_ID, APP_ID);
-/// }
-/// ```
-pub fn set_window_app_id(attributes: WindowAttributes) -> WindowAttributes {
-    // `with_name(general, instance)`: on Wayland the first is the app id; X11 uses both as WM_CLASS.
-    return attributes.with_name(APP_ID, APP_ID);
-}
 
 /// What:
 ///  Who handles the window backend for a `SLINT_BACKEND` value.
@@ -199,13 +157,12 @@ fn choose_backend(requested: &str) -> anyhow::Result<BackendChoice> {
 
 /// What:
 ///  Open the GPU,
-///  then install the winit backend on it with the app-id hook,
+///  then install the winit backend on it and give the next window the app id,
 ///  unless the environment asks Slint for another backend.
 ///  `anyhow::Result<()>` is success without a value,
 ///  or an error.
 /// Why:
-///  The app id must be stamped before the window exists,
-///  which only an explicit backend allows,
+///  The app id has to be known before the window exists,
 ///  and the GPU must be chosen by this program (see the module comment).
 /// Gotcha:
 ///  A `SLINT_BACKEND` naming a backend other than winit
@@ -291,17 +248,30 @@ pub fn install_backend() -> anyhow::Result<()> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // slint.select({ backend: 'winit', renderer: 'femtovg-wgpu', wgpu: configuration, windowHook: setWindowAppId });
+    // slint.select({ backend: 'winit', renderer: 'femtovg-wgpu', wgpu: configuration });
     // ```
     let selected = BackendSelector::new()
         .backend_name("winit".to_string())
         .renderer_name(RENDERER.to_string())
         .require_wgpu_30(configuration)
-        .with_winit_window_attributes_hook(set_window_app_id)
         .select();
     if let Err(error) = selected {
         return Err(anyhow::anyhow!(
             "Cannot install the window backend: {error}"
+        ));
+    }
+    // What: `set_xdg_app_id` tells Slint the app id the window it makes next carries.
+    // Why: The window hook that did this through winit belonged to `unstable-winit-030`,
+    //      whose feature also turns on Slint's `backend-winit` with X11 (doc/decision/no-x11.md).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // slint.setXdgAppId(APP_ID);
+    // ```
+    let named = slint::set_xdg_app_id(APP_ID);
+    if let Err(error) = named {
+        return Err(anyhow::anyhow!(
+            "Cannot give the window its Wayland app id: {error}"
         ));
     }
     tracing::debug!(

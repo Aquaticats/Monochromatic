@@ -321,6 +321,7 @@ export function createGcloudRunCommitPort({
         return {
           code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
           detail: 'the machine is gone',
+          goneReason: { kind: 'unknown', },
           kind: 'connection-lost',
         };
       }
@@ -341,6 +342,7 @@ export function createGcloudRunCommitPort({
           code,
           detail: `the command stream ended with status ${String(code,)}`,
           kind: 'connection-lost',
+          ...((code === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS) ? { goneReason: { kind: 'unknown' as const, }, } : {}),
         };
       }
       return guestCommandOutcomeOf({

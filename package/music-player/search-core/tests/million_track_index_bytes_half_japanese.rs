@@ -1,8 +1,19 @@
 //! Counts the memory the search index holds for a million invented names,
 //! half of them Japanese,
 //! to report what letting a search start inside a run of Japanese characters costs.
-//! Ignored by default:
-//! it builds a million names.
+//! The figures and the command are in the package README under
+//! "Memory for names with Chinese,
+//! Japanese or Korean characters".
+//!
+//! What it answers:
+//! the extra memory the first-character and two-character keys inside Chinese,
+//! Japanese or Korean runs cost per track.
+//! When to run it:
+//! before and after a change to how those runs are keyed or stored,
+//! in a release build and never on every push,
+//! because it builds a million names.
+//! How:
+//! `cargo nextest run --release --locked --offline --test million_track_index_bytes_half_japanese --run-ignored only --no-capture`.
 
 /// Import the search index the Android app and the desktop share.
 /// What:
@@ -115,7 +126,7 @@ fn names(count: usize) -> Vec<String> {
 /// test.skip('counts the index bytes with half Japanese names', () => {});
 /// ```
 #[test]
-#[ignore = "builds a million invented names, half Japanese, to count the search index's memory"]
+#[ignore = "builds a million invented names, half Japanese, to count memory per track; run in release before a change to how those runs are keyed"]
 fn search_index_bytes_of_a_million_names_half_japanese() {
     // Count one million names so the result is reported per track at the library scale the design names.
     let count: usize = 1_000_000;

@@ -4,6 +4,14 @@
 > `/tmp/agent` paths in this document are historical.
 > Use `~/temp/agent` for current work.
 
+Slint 1.19.1 no longer shows it:
+on 2026-12-31 a `Flickable` without a size of its own,
+inside a `HorizontalLayout` and around a wrapping `FlexboxLayout` with forty children,
+drew without a panic and without a loop warning (`slint-viewer` 1.19.1).
+`FlexboxLayout` is a stable element since 1.18.0,
+and 1.18.1 mended a panic in it.
+Nothing here speaks against using it now.
+
 This was diagnosed while `music-player` pinned Slint commit `85e3eb76819762cdcaa732fa87533ff896546bac`.
 The app now uses the Slint 1.17.0 crates.
 io release,

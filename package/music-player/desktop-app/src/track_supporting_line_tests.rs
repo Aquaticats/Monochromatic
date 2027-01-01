@@ -13,7 +13,7 @@ use crate::template_fixtures::{
     bare,
     waiting,
 };
-use crate::template_model::DEFAULT_TRACK_TEMPLATE;
+use row_templates::template_model::DEFAULT_TRACK_TEMPLATE;
 
 // What:     `#[test]` marks the next function as a test case.
 // Why:      The default template shows the duration and the true peak once both are known.
@@ -131,7 +131,7 @@ fn parsing_once_gives_what_parsing_per_track_gave() {
         let line = supporting_line_from_template(template);
         for track in [analysed(), waiting(), bare()] {
             let expected: Option<String> =
-                match crate::template_eval::evaluate_template(template, &track, &fields) {
+                match row_templates::template_eval::evaluate_template(template, &track, &fields) {
                     TemplateResult::Shown(text) => {
                         Some(text.trim().to_string()).filter(|trimmed| return !trimmed.is_empty())
                     }

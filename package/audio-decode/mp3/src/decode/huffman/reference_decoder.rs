@@ -7,8 +7,8 @@
 //! Why:
 //!     The fast path uses packed lookup tables and a 64-bit cache;
 //!     this plain loop is the definition of the format and proves the fast path bit-identical on random and hostile streams.
-//!     The only in-repository caller is `fast_decode_matches_reference` in `huffman_tests.rs`;
-//!     the `fuzzing` cfg also builds it for a fuzz harness outside this tree.
+//!     The only caller is `fast_decode_matches_reference` in `huffman_tests.rs`,
+//!     so it is compiled only for tests.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -94,7 +94,7 @@ use super::region_bounds::region_bounds;
 /// What:
 ///     `decode_reference(main, bit_pos, part2_3_end, header, gi)` decodes one granule and channel into 576 integer coefficients
 ///     and returns them with the rzero count.
-///     It is compiled for tests and fuzzing because production uses the fast `decode`.
+///     It is compiled only for tests because production uses the fast `decode`.
 ///     It starts a `BitReader` at `*bit_pos`,
 ///     walks big-value pairs by region,
 ///     walks count1 quads,
@@ -129,7 +129,7 @@ use super::region_bounds::region_bounds;
 ///   return [out, nonzero];
 /// }
 /// ```
-#[cfg(any(test, fuzzing))]
+#[cfg(test)]
 pub fn decode_reference(
     main: &[u8],
     bit_pos: &mut usize,

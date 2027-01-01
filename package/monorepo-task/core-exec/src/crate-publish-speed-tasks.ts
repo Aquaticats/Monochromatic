@@ -23,6 +23,12 @@ import {
   TASK_ENDS_ITSELF,
 } from './ci-push-checks-package-tests-task.ts';
 import { crateRedReasonOf, } from './ci-push-checks-rust-tests-task.ts';
+import { isListedTestTask, } from './ci-push-checks-test-tasks-no-job-runs.ts';
+import {
+  RELEASE_SPEED_STEPS,
+  TEST_TASKS_RUN_AS_A_PROGRAM,
+} from './ci-push-checks-test-tasks-run-as-program.data.ts';
+import { isTestTaskName, } from './ci-push-checks-test-tasks.ts';
 import {
   pathFacts,
   say,
@@ -48,8 +54,39 @@ export type SpeedTask = {
 };
 
 /**
- Reads a crate's speed tasks from its `BUILD` file: every task whose name has a speed word, or every task of a package
- whose folder name has one.
+ The option that compiles a test with optimizations. A sidecar's tests without it check the measuring program and
+ measure nothing.
+ */
+const OPTIMIZED_OPTION = '--release';
+
+/**
+ The listed tasks that another job runs. The list also names the tasks a release's own speed step runs; those have to be
+ found here, or nothing runs them.
+ */
+const RUN_BY_ANOTHER_JOB = TEST_TASKS_RUN_AS_A_PROGRAM.filter(function isOfAnotherJob({ text, },): boolean {
+  return !RELEASE_SPEED_STEPS.includes(text,);
+},);
+
+/**
+ Names the folder of the package that measures a crate's speed, which stands beside the crate.
+
+ @param folder - the crate's package folder
+
+ @returns the folder of its `.bench` sidecar, whether or not it exists
+
+ @example
+ ```ts
+ speedSidecarOf('package/a/core-rust'); // 'package/a/core-rust.bench'
+ ```
+ */
+export function speedSidecarOf(folder: string,): string {
+  return `${folder}.bench`;
+}
+
+/**
+ Reads a package's speed tasks from its `BUILD` file: every test task whose name has a speed word, and in a package
+ whose folder name has one every test task that is compiled with optimizations. A task on the list of those no job runs
+ is none.
 
  @param folder - the crate's package folder
 
@@ -91,7 +128,21 @@ export function speedTasksIn({
         BuildTarget,
       ],
     ): boolean {
-      return (target.kind !== 'files') && (folderMeasuresSpeed || measuresSpeed(name,));
+      /**
+       What the target is and its own text.
+       */
+      const {
+        kind,
+        text,
+      } = target;
+      // A task named `measure.…` or `bench.…` prints numbers for a person and judges nothing.
+      if ((kind === 'files') || (!isTestTaskName(name,))) return false;
+      // A listed task needs something no job has, such as this computer's own screen, or repeats another task.
+      if (isListedTestTask({
+        address: `//${folder}:${name}`,
+        programs: RUN_BY_ANOTHER_JOB,
+      },)) return false;
+      return measuresSpeed(name,) || (folderMeasuresSpeed && text.includes(OPTIMIZED_OPTION,));
     },)
     .map(function taskOf(
       [
@@ -114,20 +165,20 @@ export function speedTasksIn({
 }
 
 /**
- Reads a crate's speed tasks from its `BUILD` file in the checkout.
+ Reads one package's speed tasks from its `BUILD` file in the checkout.
 
- @param folder - the crate's package folder
+ @param folder - the package's folder
 
  @param cwd - the checkout root
 
- @returns each speed task, in the order the file declares it, none when the crate has no `BUILD` file
+ @returns each speed task, in the order the file declares it, none when the folder has no `BUILD` file
 
  @example
  ```ts
- await speedTasksOf({ folder: 'package/a/cli', cwd: process.cwd() }); // []
+ await speedTasksOfOneFolder({ folder: 'package/a/cli.bench', cwd: process.cwd() }); // []
  ```
  */
-export async function speedTasksOf({
+async function speedTasksOfOneFolder({
   folder,
   cwd,
 }: {
@@ -135,7 +186,7 @@ export async function speedTasksOf({
   readonly cwd: string;
 }): Promise<readonly SpeedTask[]> {
   /**
-   The crate's `BUILD` file.
+   The package's `BUILD` file.
    */
   const path = join(
     cwd,
@@ -150,6 +201,42 @@ export async function speedTasksOf({
       'utf8',
     ),
   },);
+}
+
+/**
+ Reads a crate's speed tasks from its own `BUILD` file and from the one of its `.bench` sidecar.
+
+ @param folder - the crate's package folder
+
+ @param cwd - the checkout root
+
+ @returns the crate's own speed tasks, then its sidecar's, none when neither declares one
+
+ @example
+ ```ts
+ await speedTasksOf({ folder: 'package/a/cli', cwd: process.cwd() }); // []
+ ```
+ */
+export async function speedTasksOf({
+  folder,
+  cwd,
+}: {
+  readonly folder: string;
+  readonly cwd: string;
+}): Promise<readonly SpeedTask[]> {
+  /**
+   The speed tasks of each of the two folders.
+   */
+  const ofEachFolder = await Promise.all([
+    folder,
+    speedSidecarOf(folder,),
+  ].map(async function tasksOf(one: string,): Promise<readonly SpeedTask[]> {
+    return await speedTasksOfOneFolder({
+      folder: one,
+      cwd,
+    },);
+  },),);
+  return ofEachFolder.flat();
 }
 
 /**

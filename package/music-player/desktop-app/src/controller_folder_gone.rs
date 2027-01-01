@@ -413,6 +413,8 @@ impl Controller {
         };
         tracing::info!(root = %root.display(), "the opened folder is gone; the list and the music in memory stay");
         self.music_folder_start.folder_gone = true;
+        // The folder's own lasting notification stands in place of a refused watch while it is away.
+        self.forget_watch_refusal();
         self.folder_presence = None;
         self.forget_folder_questions();
         self.refresh.reset();

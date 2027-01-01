@@ -48,7 +48,7 @@ import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.PlayerContentActions
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.PlayerContentModel
 import dev.monochromatic.musicplayer.core.RailCell
 import dev.monochromatic.musicplayer.core.RailScript
@@ -538,7 +538,7 @@ class TabletopRowHopWiringTest {
         sections = listOf(
             RailSection(
                 script = RailScript.LATIN,
-                label = RailScript.LATIN.label,
+                label = "A",
                 cells = listOf(
                     RailCell(
                         key = "latin-a",

@@ -1310,10 +1310,12 @@ and where the two platforms disagree the Android constraint wins (for example,
 but are not drawn.
 Any folder surface MUST **cope** with the scale,
 never **list** it.
-The picker is a filter (D17):
+The picker is one scrolling list of all folders (D125):
 a letter rail that adapts to the library's writing systems (D28),
-and that letter's names as **plain text,
+a heading for each letter,
+and the names as **plain text,
 several per line** (D31).
+A tap on a letter scrolls the names to it.
 
 The three NOs,
 all learned the hard way (D17,
@@ -1472,8 +1474,8 @@ Terms used throughout these docs and in the candidate filenames:
   `Open` shares the left `Folders` app-bar line and changes the directory.
 - letter rail:
   one column of 48dp letter targets,
-   scrolls on its own;
-   tapping a letter FILTERS the picker to it.
+   follows the names so that every letter in view is on it (D206);
+   a tap on a letter scrolls the names to it.
    **Generated from the library**,
    not fixed A to Z:
    only writing systems present get a section (Latin A to Z,
@@ -1486,11 +1488,14 @@ Terms used throughout these docs and in the candidate filenames:
    Replaces the earlier "jump strip" (a 9×3 boxed grid the user rejected as "a keyboard").
 - picker:
   the folder chooser:
-   letter rail + that letter's names as **plain text,
+   letter rail + one list of all folders as **plain text,
   several per line,
-   48dp targets,
-   nothing truncated** (D31).
-   It never lists all folders,
+   48dp targets**,
+   under a heading for each letter (D28,
+   D31,
+   D125).
+   A name takes two lines at most,
+   then an ellipsis (D207),
    and the names are never pills.
 - dBTP:
   decibels relative to true peak;

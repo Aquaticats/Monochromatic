@@ -1,7 +1,5 @@
 //! The entry Kotlin calls when a card or drive is announced as leaving.
 
-/// The playback engine behind the handle.
-use crate::engine::Engine;
 /// The closing itself.
 use crate::files_on_a_leaving_volume::close_files_under;
 /// Reads a Java string and turns a failure into a log line.
@@ -68,16 +66,31 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     handle: jlong,
     folder: JString<'local>,
 ) -> jboolean {
-    if handle == 0 {
+    // What:     `held_engine(handle)` looks the handle up in the table of living engines;
+    //           a zero or released handle finds none.
+    // Why:      A released handle answers no before any Java string is read or memory is touched.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = engines.get(handle);
+    // if (!held) return false;
+    // ```
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return false;
-    }
+    };
     let body = ReadJavaString {
         text: &folder,
     };
     let Some(folder_text) = run_with_env(&mut env, "nativeEngineNeedsFilesUnder", body) else {
         return true;
     };
-    // SAFETY: the handle is the engine Kotlin created and has not released, used from its one thread.
-    let engine = unsafe { &*(handle as *const Engine) };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    // Why:      The guard keeps other calls on this engine out until it drops.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engine = held.lock();
+    // ```
+    let engine = held.lock();
     return engine.needs_files_under(&PathBuf::from(folder_text));
 }

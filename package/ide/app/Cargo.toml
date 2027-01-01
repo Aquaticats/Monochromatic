@@ -44,9 +44,9 @@ futures-util = { workspace = true, default-features = false, features = ["std"] 
 # application's runtime and never from helix-loader's directory search, where a file below
 # $XDG_CONFIG_HOME/helix/runtime takes precedence. This line adds a direct edge only.
 tree-house = { workspace = true, default-features = false }
-# Slint's winit backend, the release slint already resolves to (no new package). As in the sibling
-# terminal and music player, the application installs it explicitly with a window-attributes hook that
-# stamps the Wayland app id before the window exists; Slint's default backend selection sets none.
+# Slint's winit backend, the release slint already resolves to (no new package). The application keeps it for the
+# winit window-event hook (`src/native/frame_trace.rs`, `src/native/wheel.rs`) and builds it for Wayland alone
+# (`backend-winit-wayland`), since the Linux window speaks Wayland and nothing else.
 i-slint-backend-winit = { workspace = true }
 # Protocol file-watcher globs (`src/language/watched_files.rs`): helix-lsp already resolves globset 0.4,
 # so this line adds a direct edge only; helix-lsp's own handler drops relative patterns and kinds.
@@ -76,15 +76,16 @@ tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time", "proc
 # Match the compiler/runtime release family used by the sibling native apps. No `renderer-software`: nothing in the IDE
 # paints on the CPU, tests included (owner decision of 2026-10-19, doc/planning/ide-gpu-snapshot-harness.md). Slint's
 # `default` feature set contains `renderer-software`, so default features are off and the rest of that set is listed:
-# `std`, `backend-default` (winit), `accessibility`, `compat-1-2`, and `system-tray`.
+# `std`, `backend-winit-wayland`, `accessibility`, `compat-1-2`, and `system-tray`.
+# `backend-winit-wayland` is the feature for Wayland alone; `backend-default`, `backend-winit` and Slint 1.19.1's
+# `unstable-winit-030` would bring X11 too, because that feature enables `backend-winit` (doc/decision/no-x11.md).
 # The renderer is FemtoVG over wgpu 30 (`renderer-femtovg-wgpu`, owner-accepted 2026-10-19/20 with `unstable-wgpu-30`,
 # doc/planning/ide-vello-text.md design C). It is declared here once, for the application, its tests, and the GPU
 # snapshot harness (`src/native/gpu_snapshot.rs`). There is no `renderer-femtovg`: that is the OpenGL variant, and the
 # application has no OpenGL path (doc/planning/ide-gpu-snapshot-harness.md, section "Stage 2").
-# `unstable-wgpu-30` exposes `WGPUConfiguration` and the wgpu 30 types for the one device the launcher opens.
-# `unstable-winit-030` is the `BackendSelector` hook that stamps the Wayland app id while that device is handed over
-# (`src/launcher.rs`). Both flags are semver-exempt and add no package.
-slint = { workspace = true, default-features = false, features = ["std", "backend-default", "backend-winit", "renderer-femtovg-wgpu", "unstable-wgpu-30", "unstable-winit-030", "accessibility", "compat-1-2", "system-tray"] }
+# `unstable-wgpu-30` exposes `WGPUConfiguration` and the wgpu 30 types for the one device the launcher opens. It is
+# semver-exempt and adds no package.
+slint = { workspace = true, default-features = false, features = ["std", "backend-winit-wayland", "renderer-femtovg-wgpu", "unstable-wgpu-30", "accessibility", "compat-1-2", "system-tray"] }
 tracing = { workspace = true }
 # The `log` facade helix-lsp writes through and its conversion to `tracing` events, used to re-label
 # helix-lsp records (`src/logging/relabel.rs`). tracing-subscriber already builds this exact crate with

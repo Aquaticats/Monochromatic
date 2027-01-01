@@ -76,7 +76,11 @@ and the permission goes.
   and its Flatpak asks for `--socket=x11` and `--share=ipc`.
 - The game `package/game/gold-inside-out` turns on Bevy's `x11` feature beside `wayland`,
   and asks an X11 display which graphics card can draw to it.
-- `package/nested-wayland-session/cli` takes an X11 server for a session it can open its window in.
+- `package/nested-wayland-session/cli` took an X11 server for a session it can open its window in.
+  Changed the same evening:
+  it opens its window in a Wayland session or runs without one.
+  `x11-dl` and `x11rb` stay in its list of crates,
+  because Smithay 0.7.0 asks for winit with the feature `x11` written in.
 - `package-paused/terminal/app` has the same feature of Slint.
   It is paused,
   so it changes when it is active again.

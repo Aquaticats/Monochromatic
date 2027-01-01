@@ -283,25 +283,33 @@ pub fn search_terms(query: &str) -> Vec<String> {
 ///      `fn may_begin_at(normalized: &[char], index: usize) -> bool`.
 ///  Tests whether a term may begin at a character index of a normalized text.
 /// Why:
-///       This reads the character before the index and asks the shared start rule.
+///       This reads the two characters before the index and asks the shared start rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const mayBeginAt = (chars: string[], i: number) => mayTermBegin(chars[i - 1], chars[i]);
+/// const mayBeginAt = (chars: string[], i: number) =>
+///   mayTermBegin(chars[i - 2], chars[i - 1], chars[i]);
 /// ```
 fn may_begin_at(
     normalized: &[char],
     index: usize,
 ) -> bool {
-    // Index zero has no character before it, so pass absent.
+    // The character right before the start, or absent at index zero.
     let before: Option<char> = if index == 0 {
         None
     } else {
         // Borrow the character one place before the start.
         Some(normalized[index - 1])
     };
+    // The character before that, needed when an apostrophe stands right before the start.
+    let earlier: Option<char> = if index < 2 {
+        None
+    } else {
+        // Borrow the character two places before the start.
+        Some(normalized[index - 2])
+    };
     // Ask the shared rule whether a term may begin at this character.
-    return may_term_begin(before, normalized[index]);
+    return may_term_begin(earlier, before, normalized[index]);
 }
 
 /// What:
@@ -312,7 +320,8 @@ fn may_begin_at(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const startsInsideRunAt = (chars: string[], i: number) => startsInsideRun(chars[i - 1], chars[i]);
+/// const startsInsideRunAt = (chars: string[], i: number) =>
+///   startsInsideRun(chars[i - 2], chars[i - 1], chars[i]);
 /// ```
 fn starts_inside_run_at(
     normalized: &[char],
@@ -325,8 +334,15 @@ fn starts_inside_run_at(
         // Borrow the character one place before the start.
         Some(normalized[index - 1])
     };
+    // The character before that completes the shared rule's context.
+    let earlier: Option<char> = if index < 2 {
+        None
+    } else {
+        // Borrow the character two places before the start.
+        Some(normalized[index - 2])
+    };
     // Ask the shared rule whether this start is inside a CJK run.
-    return starts_inside_run(before, normalized[index]);
+    return starts_inside_run(earlier, before, normalized[index]);
 }
 
 /// What:

@@ -309,12 +309,17 @@ impl TransformState {
     ///     `fn new() -> Self` returns `Self::default()`,
     ///     the zeroed transform state.
     /// Why:
-    ///     Callers construct a decoder or reset its transform history through this name rather than spelling out the arrays.
+    ///     The sidecar tests `decode_tests.rs::channel_count_changes_keep_both_synthesis_rings_aligned`
+    ///     and `silent_tops_of_any_height_give_the_same_samples` construct a fresh transform state
+    ///     through this name;
+    ///     it exists only in test builds,
+    ///     while production uses `TransformState::default`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function newTransformState(): TransformState { return defaultTransformState(); }
     /// ```
+    #[cfg(test)]
     #[must_use]
     pub fn new() -> Self {
         // What: return the default all-zero state.
