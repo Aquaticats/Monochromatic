@@ -39,19 +39,34 @@ import dev.monochromatic.musicplayer.generated.TransportDeckState
 import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 import dev.monochromatic.musicplayer.queue.PlaybackMode
 
+/** Gap between the transport and mode groups that Android's stacked outlines keep. */
+private const val DECK_STACKED_GAP_DP: Float = 16f
+
+/** The deck mode number of Repeat in the shared deck's four-number order. */
+private const val MODE_REPEAT_NUMBER: Int = 0
+
+/** The deck mode number of In order. */
+private const val MODE_IN_ORDER_NUMBER: Int = 1
+
+/** The deck mode number of Shuffle folder. */
+private const val MODE_SHUFFLE_FOLDER_NUMBER: Int = 2
+
+/** The deck mode number of Shuffle all. */
+private const val MODE_SHUFFLE_ALL_NUMBER: Int = 3
+
 /** The deck mode number of one playback mode, in the shared deck's 0 to 3 order. */
 private fun deckModeIndexOf(mode: PlaybackMode): Int = when (mode) {
-    PlaybackMode.REPEAT -> 0
-    PlaybackMode.IN_ORDER -> 1
-    PlaybackMode.SHUFFLE_PAGE -> 2
-    PlaybackMode.SHUFFLE_ALL -> 3
+    PlaybackMode.REPEAT -> MODE_REPEAT_NUMBER
+    PlaybackMode.IN_ORDER -> MODE_IN_ORDER_NUMBER
+    PlaybackMode.SHUFFLE_PAGE -> MODE_SHUFFLE_FOLDER_NUMBER
+    PlaybackMode.SHUFFLE_ALL -> MODE_SHUFFLE_ALL_NUMBER
 }
 
 /** The playback mode of one shared deck mode number. */
 private fun playbackModeOfDeckNumber(number: Int): PlaybackMode = when (number) {
-    0 -> PlaybackMode.REPEAT
-    1 -> PlaybackMode.IN_ORDER
-    2 -> PlaybackMode.SHUFFLE_PAGE
+    MODE_REPEAT_NUMBER -> PlaybackMode.REPEAT
+    MODE_IN_ORDER_NUMBER -> PlaybackMode.IN_ORDER
+    MODE_SHUFFLE_FOLDER_NUMBER -> PlaybackMode.SHUFFLE_PAGE
     else -> PlaybackMode.SHUFFLE_ALL
 }
 
@@ -103,7 +118,7 @@ fun transportDeck(
             mode.value = deckModeIndexOf(model.mode)
             shuffleFolderLabel.value = model.shuffleFolderLabel
             keepsTab.value = false
-            stackedGap.value = 16f
+            stackedGap.value = DECK_STACKED_GAP_DP
             talkbackSteps.value = true
             this.readerOnSlider.value = readerOnSlider
             sideInset.value = DECK_HORIZONTAL_PADDING.value
@@ -161,7 +176,7 @@ fun transportDeck(
         if (state.windowTop.value != windowTopDp) state.windowTop.value = windowTopDp
         if (state.talkbackSteps.value != true) state.talkbackSteps.value = true
         if (state.readerOnSlider.value != readerOnSlider) state.readerOnSlider.value = readerOnSlider
-        if (state.stackedGap.value != 16f) state.stackedGap.value = 16f
+        if (state.stackedGap.value != DECK_STACKED_GAP_DP) state.stackedGap.value = DECK_STACKED_GAP_DP
         if (DeckState.disabled.value != !model.enabled) DeckState.disabled.value = !model.enabled
         state.seek.f = { seconds -> actions.onSeek(seconds.toDouble()) }
         state.previous.f = { actions.onPrevious() }

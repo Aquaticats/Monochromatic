@@ -58,6 +58,7 @@ internal class DeckLabelsHost(
         iterator.setText(text)
         /** Cluster starts found so far. */
         val starts = ArrayList<Int>()
+        /** Current boundary index from the cluster iterator. */
         var at: Int = iterator.first()
         while (at != BreakIterator.DONE) {
             starts.add(at)
@@ -148,9 +149,13 @@ internal class DeckLabelsHost(
         }
         /** Best cut pair found so far: head clusters, tail clusters, smaller end, difference, total. */
         var bestHead: Int = -1
+        /** Tail cluster count of the best cut pair found so far. */
         var bestTail: Int = -1
+        /** Width of the shorter end of the best cut pair found so far. */
         var bestSmaller: Float = -1f
+        /** Difference between the two ends of the best cut pair found so far. */
         var bestDifference: Float = Float.MAX_VALUE
+        /** Combined width of both ends of the best cut pair found so far. */
         var bestTotal: Float = -1f
         for (headCount in 0 until count) {
             /** Width of prefix plus this head. */
