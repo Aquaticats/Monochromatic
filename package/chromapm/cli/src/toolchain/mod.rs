@@ -546,6 +546,10 @@ mod the_calls_a_run_makes;
 #[cfg(all(test, unix))]
 mod an_idle_install_makes_only_the_calls_its_known_need_asks_for_tests;
 
+/// The controls of the folder record a manager retirement reads.
+#[cfg(all(test, unix))]
+mod the_locks_a_manager_retirement_reads_tests;
+
 /// The unit tests of the observers and the status report.
 #[cfg(test)]
 mod observe_tests;
