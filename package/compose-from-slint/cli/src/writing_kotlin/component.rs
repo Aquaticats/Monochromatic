@@ -50,6 +50,7 @@ use super::{
 use crate::checking_what_can_be_written::{
     location_of_binding,
     location_of_element,
+    location_of_property_declaration,
 };
 
 // What: `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
@@ -113,7 +114,7 @@ impl Writer {
         // The Kotlin object name from the written global name.
         let object_name = names::type_name(&component.id);
         // Build the component's scope table; globals have only their root scope.
-        let ctx = ComponentCtx::new(component, self);
+        let ctx = ComponentCtx::new(component);
         // Globals write their bindings inside their root state class, not inside compose.
         self.current_scope = 0;
         self.in_composable = false;
@@ -147,7 +148,7 @@ impl Writer {
         out: &mut String,
     ) {
         // Collect the component's scopes and element lookup table.
-        let ctx = ComponentCtx::new(component, self);
+        let ctx = ComponentCtx::new(component);
         // Component declarations and the root view use the root scope.
         self.current_scope = 0;
         self.in_composable = false;
@@ -339,8 +340,8 @@ impl Writer {
             if name.contains("layoutinfo") || name.contains("layout-info") {
                 continue;
             }
-            // Set the refusal location to the element's written line.
-            self.current_location = location_of_element(element);
+            // Set the refusal location to the declared member's written line.
+            self.current_location = location_of_property_declaration(&declaration, element);
             // Kotlin field name of this written member.
             let field = names::property_field(&name);
             match &declaration.property_type {
@@ -406,6 +407,21 @@ impl Writer {
             } else {
                 format!("{}.", field.field)
             };
+            // A declared function's body is not a property binding; walk its statements so inner gaps are still refused.
+            let is_declared_function = {
+                let declared = element.borrow();
+                matches!(
+                    declared
+                        .property_declarations
+                        .get(name.as_str())
+                        .map(|declaration| return &declaration.property_type),
+                    Some(Type::Function(_))
+                )
+            };
+            if is_declared_function {
+                let _rendered_body = self.statements(&binding.expression, ctx);
+                continue;
+            }
             // An element's `init` callback runs its statements in the state's init block.
             if name == "init" {
                 let body = self.statements(&binding.expression, ctx);

@@ -126,6 +126,10 @@ compose-from-slint \
   without it Slint's `fluent` style is read.
 - `--app-drawn Name` names a component the app draws itself (recorded;
   not yet generated).
+- `--list-what-is-missing` writes nothing and prints every refusal with its file,
+  line and kind,
+  once for each place,
+  including the gaps only the writer finds.
 
 ## Examples
 

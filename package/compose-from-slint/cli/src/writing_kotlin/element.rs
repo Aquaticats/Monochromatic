@@ -13,7 +13,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function collectScopes(component: Component, writer: Writer): ComponentCtx
+//! export function collectScopes(component: Component): ComponentCtx
 //! ```
 
 // What: `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum of elements.
@@ -80,15 +80,14 @@ use std::collections::{
 // ```
 use std::rc::Rc;
 
-// What: `use super::{Writer, element_ptr, names};` imports the writer, address helper and naming helpers.
-// Why: field names, state classes and refusals use the writer's naming rules.
+// What: `use super::{element_ptr, names};` imports the address helper and naming helpers.
+// Why: field names and state classes use the writer's naming rules.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Writer, elementPtr, names } from './mod';
+// import { elementPtr, names } from './mod';
 // ```
 use super::{
-    Writer,
     element_ptr,
     names,
 };
@@ -205,17 +204,14 @@ pub(super) struct ComponentCtx {
 }
 
 impl ComponentCtx {
-    // What: `new(component, writer)` builds the component root scope and every nested `if` and `for` scope.
+    // What: `new(component)` builds the component root scope and every nested `if` and `for` scope.
     // Why: the writer needs one stable field name per written element before emitting bindings and views.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // static new(component: Component, writer: Writer): ComponentCtx
+    // static new(component: Component): ComponentCtx
     // ```
-    pub(super) fn new(
-        component: &Rc<Component>,
-        writer: &mut Writer,
-    ) -> ComponentCtx {
+    pub(super) fn new(component: &Rc<Component>) -> ComponentCtx {
         // Whether this component is a global singleton.
         let is_global = component.is_global();
         // The Kotlin type name of the component's written name.
@@ -277,7 +273,6 @@ impl ComponentCtx {
                     &child,
                     0,
                     &component_type,
-                    writer,
                     &mut ctx,
                     &mut used_scopes,
                     &mut used,
@@ -388,39 +383,23 @@ impl ComponentCtx {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function collectChildOrScope(element, scopeIndex, componentType, writer, ctx, usedScopes, used): void
+// function collectChildOrScope(element, scopeIndex, componentType, ctx, usedScopes, used): void
 // ```
 fn collect_child_or_scope(
     element: &ElementRc,
     scope_index: usize,
     component_type: &str,
-    writer: &mut Writer,
     ctx: &mut ComponentCtx,
     used_scopes: &mut BTreeSet<String>,
     used: &mut BTreeSet<String>,
 ) {
     // A repeated or conditional child starts a scope state class of its own.
     if element.borrow().repeated.is_some() {
-        add_nested_scope(
-            element,
-            scope_index,
-            component_type,
-            writer,
-            ctx,
-            used_scopes,
-        );
+        add_nested_scope(element, scope_index, component_type, ctx, used_scopes);
         return;
     }
     // Any other child becomes one field of the current scope.
-    collect_field(
-        element,
-        scope_index,
-        component_type,
-        writer,
-        ctx,
-        used_scopes,
-        used,
-    );
+    collect_field(element, scope_index, component_type, ctx, used_scopes, used);
 }
 
 // What: `add_nested_scope` creates the state scope of an `if` or `for` element under an enclosing scope.
@@ -428,13 +407,12 @@ fn collect_child_or_scope(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function addNestedScope(element, parentScope, componentType, writer, ctx, usedScopes): void
+// function addNestedScope(element, parentScope, componentType, ctx, usedScopes): void
 // ```
 fn add_nested_scope(
     element: &ElementRc,
     parent_scope: usize,
     component_type: &str,
-    writer: &mut Writer,
     ctx: &mut ComponentCtx,
     used_scopes: &mut BTreeSet<String>,
 ) {
@@ -459,14 +437,10 @@ fn add_nested_scope(
         ElementType::Component(component) => names::state_class(&component.id),
         // A builtin extends its support item state class.
         ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
+            // A supported builtin has one Kotlin item state class.
             Some(name) => name.to_string(),
-            None => {
-                writer.refuse(format!(
-                    "`{}` can't be written as Compose yet",
-                    builtin.name
-                ));
-                "Any".to_string()
-            }
+            // An unknown builtin was refused by the checker; a listing run needs no second noise line here.
+            None => "Any".to_string(),
         },
         // Any other base cannot be a repeated or conditional element.
         _ => "SlintRootState".to_string(),
@@ -588,7 +562,6 @@ fn add_nested_scope(
             &child,
             scope_index,
             component_type,
-            writer,
             ctx,
             used_scopes,
             &mut used,
@@ -601,13 +574,12 @@ fn add_nested_scope(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function collectField(element, scopeIndex, componentType, writer, ctx, usedScopes, used): void
+// function collectField(element, scopeIndex, componentType, ctx, usedScopes, used): void
 // ```
 fn collect_field(
     element: &ElementRc,
     scope_index: usize,
     component_type: &str,
-    writer: &mut Writer,
     ctx: &mut ComponentCtx,
     used_scopes: &mut BTreeSet<String>,
     used: &mut BTreeSet<String>,
@@ -621,14 +593,8 @@ fn collect_field(
         ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
             // A supported builtin has one Kotlin item state class.
             Some(name) => name.to_string(),
-            // An unknown builtin was refused by the checker; refuse again here.
-            None => {
-                writer.refuse(format!(
-                    "`{}` can't be written as Compose yet",
-                    builtin.name
-                ));
-                "Any".to_string()
-            }
+            // An unknown builtin was refused by the checker; a listing run needs no second noise line here.
+            None => "Any".to_string(),
         },
         // Globals and errors have no field.
         _ => return,
@@ -670,15 +636,7 @@ fn collect_field(
     if recurse {
         let children = element.borrow().children.clone();
         for child in children {
-            collect_child_or_scope(
-                &child,
-                scope_index,
-                component_type,
-                writer,
-                ctx,
-                used_scopes,
-                used,
-            );
+            collect_child_or_scope(&child, scope_index, component_type, ctx, used_scopes, used);
         }
     }
 }

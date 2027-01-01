@@ -424,6 +424,79 @@ fn repeated_sources_are_written() {
     );
 }
 
+// What: `--list-what-is-missing` writes no output folder and lists every refusal once, including one the writer finds.
+// Why: the count of what each screen still needs comes from one run over a shared component that is reachable several ways.
+#[test]
+fn list_what_is_missing_names_every_refusal_once_without_writing() {
+    // A disposable folder for the fixture and the output folder that must stay absent.
+    let folder = fixture_folder();
+    // Path of the fixture `.slint` file.
+    let fixture = folder.path().join("missing.slint");
+    // Path of the output folder the listing mode must not create.
+    let output = folder.path().join("out");
+    // Shared is inherited by both exported screens, so the Path refusal is reached more than once.
+    // Second also carries Timer, a function declaration and a call the writer alone refuses.
+    let source = "component Shared inherits Rectangle {\n    Path { }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    Timer { interval: 100ms; }\n    function helper() { }\n    TouchArea { clicked => { root.helper(); } }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Run the real command a person runs, with the listing flag.
+    let result = std::process::Command::new(env!("CARGO_BIN_EXE_compose-from-slint"))
+        .args([
+            "--slint-file",
+            fixture.to_str().expect("a UTF-8 fixture path"),
+            "--component",
+            "*",
+            "--kotlin-package",
+            "test.screens",
+            "--output-folder",
+            output.to_str().expect("a UTF-8 output path"),
+            "--list-what-is-missing",
+        ])
+        .output()
+        .expect("running the generator");
+    // A listing that ran to its end is a successful command.
+    assert!(
+        result.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    // Writing nothing means the output folder is not created.
+    assert!(!output.exists(), "the listing mode wrote an output folder");
+    // The list is on standard output so a script reads it without errors mixed in.
+    let listed = String::from_utf8(result.stdout).expect("UTF-8 listing");
+    // The Path refusal appears once even though First, Second and Shared all reach the same place.
+    let path_lines: Vec<&str> = listed
+        .lines()
+        .filter(|line| return line.contains("`Path`"))
+        .collect();
+    assert_eq!(path_lines.len(), 1, "listing: {listed}");
+    assert!(
+        path_lines[0].contains("missing.slint:2"),
+        "listing: {listed}"
+    );
+    // The Timer element is refused by the checker at its own line.
+    assert!(
+        listed
+            .lines()
+            .any(|line| return line.contains("missing.slint:9") && line.contains("`Timer`")),
+        "listing: {listed}"
+    );
+    // The writer's own gaps appear even though the checker already refused the file.
+    assert!(
+        listed.lines().any(|line| {
+            return line.contains("missing.slint:10") && line.contains("function `helper`");
+        }),
+        "listing: {listed}"
+    );
+    assert!(
+        listed
+            .lines()
+            .any(|line| return line.contains("missing.slint:11")
+                && line.contains("user function call")),
+        "listing: {listed}"
+    );
+}
+
 // What: asking for a component the file does not declare stops the run naming the component and file.
 // Why: a mistyped window name must not produce an empty output in silence.
 #[test]

@@ -189,15 +189,15 @@ pub fn check_document(document: &Document) -> Result<(), String> {
     return check_components(document.inner_components.as_slice());
 }
 
-// What: `pub fn check_components(components: &[Rc<Component>]) -> Result<(), String>` walks each selected
-// component, its element tree and its base components, collecting a refusal for every unsupported shape.
-// Why: calling this once before writing makes every gap stop the run with the file and line where it is.
+// What: `pub fn collect_refusals(components)` walks each selected component, its element tree and its
+// base components, returning one refusal line for every unsupported shape it finds.
+// Why: both the normal run and the listing mode need the same complete set of checker refusals.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// export function checkComponents(components: Component[]): void { ... }
+// export function collectRefusals(components: Component[]): string[] { ... }
 // ```
-pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
+pub fn collect_refusals(components: &[Rc<Component>]) -> Refusals {
     // One collected refusal line per gap.
     let mut refusals: Refusals = Vec::new();
     // Walk each selected component and its inherited base components.
@@ -232,6 +232,21 @@ pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
             };
         }
     }
+    // Hand back every collected refusal line.
+    return refusals;
+}
+
+// What: `pub fn check_components(components: &[Rc<Component>]) -> Result<(), String>` walks each selected
+// component, its element tree and its base components, collecting a refusal for every unsupported shape.
+// Why: calling this once before writing makes every gap stop the run with the file and line where it is.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export function checkComponents(components: Component[]): void { ... }
+// ```
+pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
+    // Collect every refusal the checker finds.
+    let refusals = collect_refusals(components);
     // Any gap returns the whole block of refusal lines.
     if !refusals.is_empty() {
         return Err(refusals.join("\n"));
@@ -429,6 +444,28 @@ pub fn location_of_element(element: &i_slint_compiler::object_tree::Element) -> 
         Some(debug) => return format_location(&debug.node.to_source_location()),
         // A compiler-made element has no written line.
         None => return "<compiler-made element>".to_string(),
+    }
+}
+
+// What: `location_of_property_declaration(declaration, element)` formats the declaration's own span, or the element's line when absent.
+// Why: a refused function or property declaration must name the line where it is written, not the component's first line.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function locationOfPropertyDeclaration(declaration: PropertyDeclaration, element: Element): string {
+//   return declaration.node ? formatLocation(declaration.node.toSourceLocation()) : locationOfElement(element);
+// }
+// ```
+pub fn location_of_property_declaration(
+    declaration: &i_slint_compiler::object_tree::PropertyDeclaration,
+    element: &i_slint_compiler::object_tree::Element,
+) -> String {
+    // Use the declaration's own syntax node when the compiler recorded one.
+    match declaration.node.as_ref() {
+        // This node carries the written declaration line.
+        Some(node) => return format_location(&node.to_source_location()),
+        // Without a node the element's line stands in.
+        None => return location_of_element(element),
     }
 }
 
