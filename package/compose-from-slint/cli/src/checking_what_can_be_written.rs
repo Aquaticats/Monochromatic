@@ -395,6 +395,7 @@ fn check_element(
             // Builtins compare against their list, their callbacks and their own declarations.
             Some(list) => {
                 has_name(list, name_text)
+                    || name_text == "init"
                     || is_callback_name(&class_name, name_text)
                     || element.property_declarations.contains_key(name_text)
             }

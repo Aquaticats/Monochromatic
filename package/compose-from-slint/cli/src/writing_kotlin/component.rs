@@ -518,6 +518,8 @@ impl Writer {
         if field.state_class == "FlickableElementState"
             || field.state_class == "ScrollViewElementState"
         {
+            // A refusal in a change handler names the element's line.
+            self.current_location = location_of_element(&element.borrow());
             let change_callbacks: Vec<(String, Vec<i_slint_compiler::expression_tree::Expression>)> = {
                 let borrowed = element.borrow();
                 let mut collected = Vec::new();

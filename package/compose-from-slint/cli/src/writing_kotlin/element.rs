@@ -283,18 +283,21 @@ impl ComponentCtx {
         return ctx;
     }
 
-    // What: `resolve_element(from_scope, ptr)` finds an element from one scope or an enclosing scope.
-    // Why: expressions in a repeated row read both the row's own elements and the component's properties.
+    // What: `resolve_element(from_scope, element)` finds an element from one scope or an enclosing scope.
+    // Why: expressions in a repeated row read both the row's own elements and the component's properties;
+    // change-callback expressions can point at a pre-snapshot copy, so a source location finds it then.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // resolveElement(fromScope: number, ptr: number): ResolvedElement | undefined
+    // resolveElement(fromScope: number, element: ElementRc): ResolvedElement | undefined
     // ```
     pub(super) fn resolve_element(
         &self,
         from_scope: usize,
-        ptr: usize,
+        element: &ElementRc,
     ) -> Option<ResolvedElement> {
+        // The address lookup key of the referenced element.
+        let ptr = element_ptr(element);
         // Walk the scope chain from the reading scope toward the component root.
         let mut scope = from_scope;
         // The outer property name of each scope stepped out of.
@@ -308,6 +311,19 @@ impl ComponentCtx {
                     field: field.field.clone(),
                     is_root: field.is_root,
                 });
+            }
+            // A pre-snapshot copy of the element matches by its written source location.
+            let location = crate::checking_what_can_be_written::location_of_element(&element.borrow());
+            for field in &self.scopes[scope].fields {
+                if crate::checking_what_can_be_written::location_of_element(&field.element.borrow())
+                    == location
+                {
+                    return Some(ResolvedElement {
+                        outer_chain,
+                        field: field.field.clone(),
+                        is_root: field.is_root,
+                    });
+                }
             }
             // Without a field here, step to the enclosing scope.
             let parent = self.scopes.get(scope)?.parent?;
