@@ -56,6 +56,9 @@ monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.
 # Checks capture names and compiles the shared rewrite.with grammar.
 monochromatic-rewrite-template = { path = "../../rewrite-template/core-rust", version = "=0.1.0-alpha.1" }
 
+# Says where this program keeps its configuration and its state on every system (package/fs-path/tool-folders-rust).
+monochromatic-tool-folders = { path = "../../fs-path/tool-folders-rust", version = "=0.1.0" }
+
 # Puts a tool's hook into the start file of every shell, and takes it out.
 monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }
 
