@@ -2,9 +2,10 @@
   "rules": [
     {
       // tsrs is TypeScript's compiler in Rust and takes the same options.
-      // It has no list of them and points at "tsc --help", and it refuses --init, so those stay.
+      // It has no list of them and points at "tsc --help", so that stays.
+      // It refuses --init, and nobody here wants that one.
       "name": "tsc-is-tsrs-here",
-      "when": { "not": "\\s(?:--help|-h|--all|--init)(?:\\s|$)" },
+      "when": { "not": "\\s(?:--help|-h|--all)(?:\\s|$)" },
       "rewrite": { "replace": "^tsc(?<rest>\\s|$)", "with": "tsrs${rest}" },
     },
   ],

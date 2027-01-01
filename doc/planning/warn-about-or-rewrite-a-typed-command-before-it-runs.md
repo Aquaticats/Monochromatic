@@ -488,9 +488,15 @@ The rules are in [the copies the tests use](../../package/before-enter/cli/tests
 Added 2027-01-01 because the owner asked "Make before-enter map tsc to tsrs":
 `tsc` runs as `tsrs`.
 `tsc --help`,
-`-h`,
-`--all` and `--init` stay,
-because tsrs points at `tsc --help` for its options and refuses `--init`.
+`-h` and `--all` stay,
+because tsrs points at `tsc --help` for its options.
+`tsc --init` becomes `tsrs --init`,
+which tsrs refuses.
+The owner wrote:
+"Do we even ever need --init?
+I believe not.
+If not,
+ban --init."
 `tsrs` was installed with `pnpm add --global tsrs`,
 because it was on `PATH` only inside this repository.
 

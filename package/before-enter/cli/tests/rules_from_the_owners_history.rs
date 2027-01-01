@@ -176,8 +176,9 @@ fn shelly_and_pnpm_lines_say_what_was_meant() {
     );
 }
 
-/// tsrs takes the options of tsc,
-/// apart from those that print help or write a first `tsconfig.json`.
+/// tsrs takes the options of tsc and has no list of them.
+/// It refuses `--init`,
+/// which is how the owner wants it.
 #[test]
 fn tsc_runs_tsrs() {
     check_lines(
@@ -188,7 +189,7 @@ fn tsc_runs_tsrs() {
             ("cd x && tsc --noEmit", "cd x && tsrs --noEmit"),
             ("tsc --help", "tsc --help"),
             ("tsc --help --all", "tsc --help --all"),
-            ("tsc --init", "tsc --init"),
+            ("tsc --init", "tsrs --init"),
             ("tsc-alias", "tsc-alias"),
         ],
         false,
