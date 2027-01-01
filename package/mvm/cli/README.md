@@ -293,6 +293,7 @@ mvm spot-providers
 
 The log lives at `~/.local/share/mvm/spot-machine-log.jsonl`,
 beside its older rotated file `~/.local/share/mvm/spot-machine-log.1.jsonl`.
+Each line names the machine it recorded.
 `MVM_SPOT_MACHINE_LOG_DIR` moves both files to another folder.
 A torn or unknown line is skipped.
 For tests,

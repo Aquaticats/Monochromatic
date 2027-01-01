@@ -156,6 +156,7 @@ export async function runOnChosenPort({
       ...((commandEnd.exitCode === undefined) ? {} : { exitCode: commandEnd.exitCode, }),
       ...((commandEnd.goneReason === undefined) ? {} : { goneReason: commandEnd.goneReason, }),
       ...((commandEnd.machineTakenAway === undefined) ? {} : { machineTakenAway: commandEnd.machineTakenAway, }),
+      machineName: fullName,
       provider,
       readyAt,
       spot: rental === 'spot',
@@ -270,8 +271,14 @@ export async function runOnChosenPort({
       reason: goneAfterPull,
     })}\n`,);
   }
-  commandEnd.machineTakenAway = (goneAfterPull !== undefined)
-    || (commandWasLost && (commandExitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS));
+  /**
+   Why the provider said the machine is gone, when it said.
+   */
+  const reasonGone = goneAfterPull ?? commandGoneReason;
+  commandEnd.machineTakenAway = ((goneAfterPull !== undefined)
+    || (commandWasLost && (commandExitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS)))
+    // Google Cloud writes a machine down as taken away only when its operation says it preempted the machine.
+    && ((provider !== 'gcloud') || (reasonGone?.kind === 'spot-taken-back'));
   if (interrupted.flag) {
     templateState.saved = false;
     templateState.noKeepReason ??= 'a signal ended the run';
@@ -325,10 +332,6 @@ export async function runOnChosenPort({
       .provider,
     status: exitCode,
   },);
-  /**
-   Why the machine is gone, when the command stream or the lost pull said.
-   */
-  const reasonGone = goneAfterPull ?? commandGoneReason;
   return {
     exitCode,
     machineGone: teardown.failure === undefined,

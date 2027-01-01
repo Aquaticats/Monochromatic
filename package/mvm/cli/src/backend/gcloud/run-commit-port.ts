@@ -11,7 +11,6 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { machineMayStillStandSentence, } from '../../machine-may-still-stand.ts';
-import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
@@ -53,10 +52,10 @@ import {
   isGcloudRegionDiskQuotaNear,
   readGcloudRegionDiskQuota,
 } from './run-commit-disk-quota.ts';
-import {
-  guestCommandOutcomeOf,
-  type GuestCommandOutcome,
+import type {
+  GuestCommandOutcome,
 } from '../run-commit/connection-lost.ts';
+import { gcloudStreamOutcome, } from './gcloud-stream-outcome.ts';
 import {
   streamGcloudCommand,
 } from './run-commit-stream.ts';
@@ -241,9 +240,14 @@ export function createGcloudRunCommitPort({
       },);
     },
     async machineGoneAfterPull(name,): Promise<Awaited<ReturnType<typeof gcloudMachineGoneAfterPull>>> {
+      /**
+       Recorded state of this machine, when its create recorded it.
+       */
+      const state = machines.get(name,);
       return await gcloudMachineGoneAfterPull({
         name,
         rl,
+        ...((state === undefined) ? {} : { zone: state.zone, }),
       },);
     },
     async removeTemplate({ templateName, },): Promise<void> {
@@ -305,9 +309,16 @@ export function createGcloudRunCommitPort({
       words,
     },): Promise<number> {
       /**
+       Recorded state of this machine, when its create recorded it.
+       */
+      const state = machines.get(name,);
+      /**
        Resolved machine and connection facts, or absent when the machine is gone.
        */
-      const resolved = await targetOfGcloudCommandStream(name,);
+      const resolved = await targetOfGcloudCommandStream({
+        name,
+        ...((state === undefined) ? {} : { zone: state.zone, }),
+      },);
       if (resolved.kind === 'gone')
         return RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
       return await streamGcloudCommand({
@@ -323,41 +334,13 @@ export function createGcloudRunCommitPort({
       signal,
       words,
     },): Promise<GuestCommandOutcome> {
-      /**
-       Resolved machine and connection facts, or absent when the machine is gone.
-       */
-      const resolved = await targetOfGcloudCommandStream(name,);
-      if (resolved.kind === 'gone') {
-        return {
-          code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
-          detail: 'the machine is gone',
-          goneReason: { kind: 'unknown', },
-          kind: 'connection-lost',
-        };
-      }
-      /**
-       Exit status the streamed command reported.
-       */
-      const code = await streamGcloudCommand({
+      return await gcloudStreamOutcome({
         ioWeightAvailable,
+        machines,
         name,
+        rl,
         ...(signal === undefined ? {} : { signal, }),
-        target: resolved.target,
         words,
-      },);
-      // The detached stream gave up or its machine went away: the command may still be writing there, so the run is
-      // a lost one and keeps no template, with the status that says which loss it was.
-      if (runCommitCommandWasLost(code,)) {
-        return {
-          code,
-          detail: `the command stream ended with status ${String(code,)}`,
-          kind: 'connection-lost',
-          ...((code === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS) ? { goneReason: { kind: 'unknown' as const, }, } : {}),
-        };
-      }
-      return guestCommandOutcomeOf({
-        code,
-        detail: `gcloud compute ssh exited ${String(code,)}`,
       },);
     },
     guestFlushesDiskBeforeTemplateSave: true,
