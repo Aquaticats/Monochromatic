@@ -55,6 +55,14 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.hintText
+// What: `import androidx.compose.ui.semantics.isTraversalGroup` is Compose's semantics property that makes one node read its children as a group.
+// Why: a Slint groupbox has no Compose role, so the group boundary is expressed as a traversal group around its labelled children.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { isTraversalGroup } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -141,8 +149,56 @@ private fun AccessibleRole?.slintRole(): Role? = when (this) {
     AccessibleRole.Tab -> Role.Tab
     // A picture.
     AccessibleRole.Image -> Role.Image
+    // One item of a list opens it like a button in the hand-written player.
+    AccessibleRole.ListItem -> Role.Button
+    // A box holding a number is a value picker, and it moves with its increment and decrement actions.
+    AccessibleRole.Spinbox -> Role.ValuePicker
     // Any other Slint role has no separate Compose Role value.
     else -> null
+}
+
+// What: `fun AccessibleRole?.takesClickAction()` says whether the element offers TalkBack a click action.
+// Why: lists, groups, sliders and text fields inherit a default action from a focus stop but the hand-written player gives them no click.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function takesClickAction(role?: AccessibleRole): boolean {
+//   return ![
+//     AccessibleRole.None, AccessibleRole.Groupbox, AccessibleRole.List, AccessibleRole.RadioGroup,
+//     AccessibleRole.Slider, AccessibleRole.Text, AccessibleRole.TextInput, AccessibleRole.Table,
+//     AccessibleRole.Tree, AccessibleRole.ProgressIndicator, AccessibleRole.WindowTitleBar,
+//     AccessibleRole.Banner, AccessibleRole.Complementary, AccessibleRole.ContentInfo,
+//     AccessibleRole.Form, AccessibleRole.Main, AccessibleRole.Navigation, AccessibleRole.Region,
+//     AccessibleRole.Search,
+//   ].includes(role);
+// }
+// ```
+private fun AccessibleRole?.takesClickAction(): Boolean = when (this) {
+    // A hidden or plain container role has no click of its own.
+    AccessibleRole.None,
+    AccessibleRole.Groupbox,
+    AccessibleRole.List,
+    AccessibleRole.RadioGroup,
+    // A slider is moved by its progress action, not a click.
+    AccessibleRole.Slider,
+    // Plain text and text fields are not click buttons.
+    AccessibleRole.Text,
+    AccessibleRole.TextInput,
+    // Landmark, table and progress roles are not click buttons either.
+    AccessibleRole.Table,
+    AccessibleRole.Tree,
+    AccessibleRole.ProgressIndicator,
+    AccessibleRole.WindowTitleBar,
+    AccessibleRole.Banner,
+    AccessibleRole.Complementary,
+    AccessibleRole.ContentInfo,
+    AccessibleRole.Form,
+    AccessibleRole.Main,
+    AccessibleRole.Navigation,
+    AccessibleRole.Region,
+    AccessibleRole.Search -> false
+    // Buttons, switches, radio buttons, list items, steppers and every other control can be clicked.
+    else -> true
 }
 
 // What: `fun ItemState.hasAccessibleSemantics()` says whether any written accessibility data exists on the element.
@@ -205,18 +261,20 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     val expanded = state.accessibleExpanded.value
     // Whether the element can be expanded.
     val expandable = state.accessibleExpandable.value == true
-    // The spoken name and description; a description equal to the value is left to the state description once.
+    // The spoken name; the description stays out of the name and is spoken as a state.
     val spokenNames = ArrayList<String>()
-    // The label is the first spoken part.
-    if (label != null) spokenNames.add(label)
-    // Add a description that does not repeat the label or the value.
-    if (description != null && description != label && description != value) spokenNames.add(description)
+    // The label is the spoken name, or the description when the source gave no label.
+    val name = label ?: description
+    // Add the name when the source wrote one.
+    if (name != null) spokenNames.add(name)
     // Attach the list only when it has a part.
     if (spokenNames.isNotEmpty()) this[SemanticsProperties.ContentDescription] = spokenNames
     // The state description parts, joined in the order they are spoken.
     val stateParts = ArrayList<String>()
     // The authored value is spoken as the state.
     if (value != null) stateParts.add(value)
+    // Add a description that does not repeat the name or the value.
+    if (description != null && description != name && description != value) stateParts.add(description)
     // An expandable element says whether it is open or closed.
     if (expandable || expanded != null) {
         // The open state is spoken as Expanded, otherwise Collapsed.
@@ -224,15 +282,20 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     }
     // Attach the joined state description when it has a part.
     if (stateParts.isNotEmpty()) stateDescription = stateParts.joinToString(", ")
-    // Checkable elements report their checked state through Compose's toggleable state.
+    // A checkbox and a switch report their checked state through Compose's toggleable state.
     val checkable = state.accessibleCheckable.value
     // The authored checked value, or null when absent.
     val checked = state.accessibleChecked.value
-    // Emit a toggleable state when the source says the element is checkable or checked.
-    if (checked != null || checkable == true) {
+    // A radio button reports selected or not selected, as the hand-written player's radio buttons do.
+    if (roleValue == AccessibleRole.RadioButton) {
+        // Map the authored checked flag onto selection so TalkBack never says checked.
+        if (checked != null || checkable == true) selected = checked == true
+    } else if (checked != null || checkable == true) {
         // Checked true is On, false and unknown are Off.
         toggleableState = if (checked == true) ToggleableState.On else ToggleableState.Off
     }
+    // A groupbox has no Compose role, so its children are read as one named traversal group.
+    if (roleValue == AccessibleRole.Groupbox) isTraversalGroup = true
     // An item that can be selected or has a selected state reports its selection.
     val itemSelected = state.accessibleItemSelected.value
     // Whether the source says the item can be selected.
@@ -306,8 +369,8 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     }
     // The default action is the authored one, or the fallback click of a touch area.
     val defaultAction = state.actionDefault.f ?: fallbackAction
-    // Attach the default action to the click semantics.
-    if (defaultAction != null) {
+    // Attach the default action to the click semantics only for roles that offer a click.
+    if (defaultAction != null && roleValue.takesClickAction()) {
         // TalkBack names the action with the label when there is one.
         onClick(label = label ?: description ?: "Activate") {
             defaultAction()

@@ -492,10 +492,16 @@ semantics,
 and `support/Drawing.kt` attaches it to every drawn builtin and component root.
 A layout element with authored accessibility is wrapped in `SlintSemantics` so its role,
 label and count sit above its children.
-`accessible-role` maps onto Compose's `Role` where a matching value exists;
-`list` and `list-item` map to `CollectionInfo` and `CollectionItemInfo`,
+`accessible-role` maps onto Compose's `Role` where a matching value exists,
+with `list-item` becoming a button and `spinbox` a value picker;
+`list` and `list-item` also map to `CollectionInfo` and `CollectionItemInfo`,
+`groupbox` to a named traversal group,
 `radio-group` to a selectable group,
 and `slider` and `spinbox` ranges to `ProgressBarRangeInfo`.
+`accessible-label` is the content description and `accessible-description` is the state description,
+so a description stays out of the name;
+a radio button reports `selected` and a switch or checkbox `toggleableState`,
+and only roles that offer a click get the default action.
 `accessible-action-set-value` becomes the progress action,
 `-increment` and `-decrement` become custom actions,
 and `-expand` becomes the expand or collapse action.
