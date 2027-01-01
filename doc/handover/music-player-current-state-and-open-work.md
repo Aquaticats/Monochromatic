@@ -107,8 +107,7 @@ on the shared branch or on branches based on it:
   the profile for compiling ahead is recorded on the tablet
   (`node bin/record-baseline-profile.ts --keep-app-data`),
   and the list goes in when it scrolls as smoothly as today's.
-- **What the generated screens cost.**
-  On the shared branch,
+- **What the generated screens cost** on the shared branch,
   not on `main`:
   a swipe through Settings takes 135 ms instead of 499
   and the whole window's first drawing 1.5 s instead of 17,
