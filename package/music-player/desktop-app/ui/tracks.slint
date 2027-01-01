@@ -176,13 +176,32 @@ export component TrackListPane inherits Rectangle {
     // Width of the scrollbar's grab zone (D22). Row text already stays 16 px from the pane edge, so it never reaches the bar.
     property <length> bar-width: 12px;
 
-    // Index of the first row that is on screen, from the scroll offset. The Rust side answers with a binary search over the
-    // row tops, and the argument `TrackLayout.generation` makes this binding run again when the rows change.
-    property <int> first-row: TrackLayout.row-at(-flick.content-y, TrackLayout.generation);
+    // Index of the first row that is on screen, from the scroll offset. It is a plain property updated when its value
+    // changes, not a binding: a binding on the scroll offset would mark every row's properties dirty on every pixel of
+    // scrolling, even while the first row stays the same.
+    property <int> first-row: 0;
     // Rows built at once: enough 48 px rows to cover the pane plus one partly shown at each end.
     property <int> pool-size: Math.ceil(root.height / root.row-min-height) + 2;
     // Rows built now: the pool, or what is left of the list below the first row.
-    property <int> built-count: max(0, min(root.rows.length - root.first-row, root.pool-size));
+    property <int> built-count: 0;
+    // Counts the layout generations this pane has seen, so a new list or new row heights recompute the first row.
+    property <int> seen-generation: TrackLayout.generation;
+
+    // Recomputes the first row and the number of built rows from the scroll offset and the published layout, setting
+    // them only when they differ so a scroll frame without a new row leaves every row's properties alone.
+    function update-visible-rows() {
+        let row = TrackLayout.row-at(-flick.content-y, TrackLayout.generation);
+        if (row != root.first-row) {
+            root.first-row = row;
+        }
+        let count = max(0, min(root.rows.length - root.first-row, root.pool-size));
+        if (count != root.built-count) {
+            root.built-count = count;
+        }
+    }
+    changed seen-generation => { root.update-visible-rows(); }
+    changed pool-size => { root.update-visible-rows(); }
+    changed rows => { root.update-visible-rows(); }
 
     // The pane on screen reports how many rows it has built, for the logs and the tests: it must stay near a screenful however
     // long the list is.
@@ -209,6 +228,7 @@ export component TrackListPane inherits Rectangle {
     // Moves the list so the entry whose top is at the given offset sits at the top, clamped to the scrollable range.
     function reveal(top: length) {
         flick.content-y = max(min(0px, flick.height - flick.content-height), min(0px, -top));
+        root.update-visible-rows();
     }
 
     // Scrolls just enough to bring a row inside the viewport; the list keys use it so the ringed row stays visible.
@@ -220,6 +240,7 @@ export component TrackListPane inherits Rectangle {
         } else if (top + height > -flick.content-y + flick.height - root.bottom-inset) {
             flick.content-y = min(0px, max(flick.height - flick.content-height, flick.height - root.bottom-inset - (top + height)));
         }
+        root.update-visible-rows();
     }
 
     changed ring-tick => {
@@ -270,6 +291,7 @@ export component TrackListPane inherits Rectangle {
     // no pane on screen has seen (a folder chosen in the picker), and otherwise returns to where the list was scrolled to, so
     // the list shows the same position as before the pane went away.
     init => {
+        root.update-visible-rows();
         if (root.active) {
             TrackLayout.built-rows = root.built-count;
         }
@@ -371,6 +393,7 @@ export component TrackListPane inherits Rectangle {
 
             // The pane on screen publishes where the list is, for the pane that is not on screen and for the logs and tests.
             changed content-y => {
+                root.update-visible-rows();
                 if (root.active && !root.restoring) {
                     TrackLayout.scroll-y = self.content-y;
                 }
