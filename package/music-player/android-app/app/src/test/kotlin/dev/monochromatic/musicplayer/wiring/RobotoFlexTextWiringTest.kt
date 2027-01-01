@@ -511,7 +511,7 @@ class RobotoFlexTextWiringTest {
     fun theHelpSignatureGradesTheArgumentWithoutMovingTheLine() {
         /** The editor state whose caret moves between the two arguments of tf. */
         val state = mutableStateOf(
-            TemplateEditorState.initial(emptyList()).withEdit(
+            TemplateEditorState.initial(emptyList()).withFocus(true).withEdit(
                 TemplateEditorEdit(
                     text = HELP_SIGNATURE_TEMPLATE,
                     selectionStart = HELP_SECONDS_CARET,
