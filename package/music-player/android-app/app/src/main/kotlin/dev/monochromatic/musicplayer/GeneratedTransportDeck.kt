@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.rememberTextMeasurer
-import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.generated.DeckLabels
 import dev.monochromatic.musicplayer.generated.DeckState
 import dev.monochromatic.musicplayer.generated.TransportDeck
@@ -63,17 +62,15 @@ private fun playbackModeOfDeckNumber(number: Int): PlaybackMode = when (number) 
  * @param model playback snapshot to display
  * @param actions callbacks invoked on user actions
  * @param modifier outer modifier applied before the deck background and scroll
- * @param fold the window's fold report, read from the platform unless a test supplies one
  */
 @Composable
 fun transportDeck(
     model: TransportDeckModel,
     actions: TransportDeckActions,
     modifier: Modifier = Modifier,
-    fold: CreaseState = rememberCrease(),
 ) {
     /** Deck background resolved from the derived roles of the current appearance. */
-    val containerColor = deckContainerColor()
+    val containerColor = deckContainerColorOf(LocalThemeRoles.current)
     /** Device density and system text scale of this window. */
     val density = LocalDensity.current
     /** The window's widening hinge band, or null when the window is not half-opened. */
@@ -112,10 +109,10 @@ fun transportDeck(
             shuffleFolderLabel.value = model.shuffleFolderLabel
             keepsTab.value = false
             talkbackSteps.value = true
-            readerOnSlider.value = readerOnSlider
+            this.readerOnSlider.value = readerOnSlider
             sideInset.value = DECK_HORIZONTAL_PADDING.value
-            startClearance.value = startClearance
-            endClearance.value = endClearance
+            this.startClearance.value = startClearance
+            this.endClearance.value = endClearance
             revealEnabled.value = model.enabled && (actions.onRevealFolder != null || actions.onRevealPlaying != null)
             outputMissing.value = model.outputMissing
             folderMissing.value = false
@@ -192,7 +189,7 @@ fun transportDeck(
             .semantics { testTagsAsResourceId = true },
     ) {
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
-            generatedScreenHost(fold = fold) {
+            generatedScreenHost(fold = rememberCrease()) {
                 TransportDeck(state, Modifier.fillMaxWidth())
             }
         }

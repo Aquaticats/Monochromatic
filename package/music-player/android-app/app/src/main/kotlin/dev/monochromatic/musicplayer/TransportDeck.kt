@@ -295,7 +295,7 @@ private fun millisecondsRounded(seconds: Double): Double =
 /** Vertical gap between the heading, seek row, transport row, and mode control. */
 private val DECK_GROUP_SPACING: Dp = 8.dp
 
-// What:     `private val DECK_HORIZONTAL_PADDING: Dp = 16.dp` names the deck's outer horizontal inset.
+// What:     `internal val DECK_HORIZONTAL_PADDING: Dp = 16.dp` names the deck's outer horizontal inset.
 // Why:      On a phone, with no crease, the deck had no side inset at all, so the clocks, the slider and the mode
 //           control touched the screen edges while the list rows and the top bar keep 16dp.
 //
@@ -304,7 +304,7 @@ private val DECK_GROUP_SPACING: Dp = 8.dp
 // const DECK_HORIZONTAL_PADDING = 16;
 // ```
 /** Outer horizontal inset of the deck's content, equal to the list rows'; a larger crease clearance wins. */
-private val DECK_HORIZONTAL_PADDING: Dp = 16.dp
+internal val DECK_HORIZONTAL_PADDING: Dp = 16.dp
 
 // What:     `private val STACKED_CONTROL_SPACING: Dp = 16.dp` names the gap between stacked transport and mode groups.
 // Why:      At large text the transport buttons sit above the mode control, and at 8dp their outlines read as touching.
