@@ -1,12 +1,16 @@
 /**
- The quick check that judges a changed `Cargo.lock` by the release age the repository's existing cargo-shadow check
- answers, driven with stand-in answers so no test reaches crates.io or runs cargo-shadow.
+ The quick check that judges a changed `Cargo.lock` by the release age cargo-shadow answers, driven with stand-in
+ answers and a stand-in `cargo-shadow` program so no test reaches crates.io or runs the real cargo-shadow.
 
  @module
  */
 
 import {
   mkdtempDisposable,
+  chmod,
+  mkdir,
+  readFile,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -16,11 +20,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import spawn, { SubprocessError, } from 'nano-spawn';
 
 import {
   checkChangedCargoLockAges,
   QUICK_CHECKS,
-  runQuickChecks,
   selectQuickChecks,
   type Change,
   type QuickCheckProgramResult,
@@ -52,27 +56,49 @@ const CRATE_DIR = 'package/a/b';
 const ROOT = '/repo';
 
 /**
- The refusal heading cargo-shadow prints, copied from `package/cargo-shadow/cli/src/install_step.rs:621`.
-
- It is a stand-in input: the finding below is made up for the test and says its release and times are fixtures.
+ The documented exit status of cargo-shadow's `install` command for a refused policy check, from
+ `package/cargo-shadow/cli/src/constants.rs:110`.
  */
-const REFUSAL_HEADING = 'Install refused; no Cargo.lock was left changed: 1 finding(s).';
+const REFUSAL_STATUS = 1;
 
 /**
- The finding line cargo-shadow builds in `package/cargo-shadow/cli/src/policy.rs:172` for a release younger than the
- release age.
-
- The finding is a stand-in fixture, not a capture: the release and both moments are chosen for this test.
+ The exit status a program ends with when it succeeds.
  */
-const YOUNG_FINDING = 'syn@3.0.15 was published 2026-12-31T18:52:48Z and passes minimumReleaseAge (1440 minutes) at 2027-01-01T18:52:48.000Z; wait until then or add "syn" to minimumReleaseAgeExclude in rust-catalog.toml';
+const SUCCESS_STATUS = 0;
 
 /**
- The warning line the cargo shim prints when its install step could not be made, copied from
- `package/cargo-shadow/cli/src/shim.rs:355`.
+ The exit status clap gives an older cargo-shadow that does not know `--crate-dir`.
+ */
+const UNKNOWN_OPTION_STATUS = 2;
+
+/**
+ Cargo-shadow's refusal text, built from `package/cargo-shadow/cli/src/commands.rs:576` and
+ `package/cargo-shadow/cli/src/command_report_printing.rs:64`.
+
+ The release and both moments are a stand-in fixture chosen for this test, not a capture.
+ */
+const REFUSAL_OUTPUT = [
+  '1 lockfiles, 0 did not satisfy their manifests.',
+  'Install refused; no Cargo.lock was left changed: 1 finding(s).',
+  '- syn@3.0.15 was published 2026-12-31T18:52:48Z and passes minimumReleaseAge (1440 minutes) at 2027-01-01T18:52:48.000Z; wait until then or add "syn" to minimumReleaseAgeExclude in rust-catalog.toml',
+  'To go back to an older release instead: CARGO_SHADOW_TRUST_BASE=<commit> cargo check',
+  'Settings live in rust-catalog.toml; see doc/decision/rust-dependency-catalog.md.',
+].join('\n',) + '\n';
+
+/**
+ Cargo-shadow's operational failure text, copied from `package/cargo-shadow/cli/src/install_error.rs:191`.
 
  It is a stand-in input for a registry that could not be asked.
  */
-const INCOMPLETE_INSTALL_LINE = 'cargo-shadow: the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock';
+const REGISTRY_FAILED_OUTPUT
+  = 'A registry lookup failed; every lockfile this run changed was put back (a file another process wrote meanwhile is kept and named in the warnings): no such host\n';
+
+/**
+ The sentence a passed check prints when the release age could not be checked.
+
+ It is the check's own output, so its wording is asserted where a reader meets it.
+ */
+const NOT_CHECKED_SENTENCE = 'Cargo release age was not checked for the changed Cargo.lock files because the cargo-shadow check could not look, and GitHub\'s check still looks.';
 
 /**
  One stand-in answer of the check.
@@ -83,7 +109,7 @@ const INCOMPLETE_INSTALL_LINE = 'cargo-shadow: the install step did not complete
 
  @example
  ```ts
- const run = answerOf({ status: 0, stdout: '', stderr: '' });
+ const standIn = answerOf({ status: 0, stdout: '', stderr: '' });
  ```
  */
 function answerOf(answer: QuickCheckProgramResult,): {
@@ -128,6 +154,126 @@ function changeOf(paths: readonly string[],): Change {
 
 //endregion Stand-in answers
 
+//region A stand-in program on PATH
+
+/**
+ The stand-in `git` program: it lists the lock path the check compares.
+ */
+const STAND_IN_GIT = '#!/bin/sh\nprintf "%s\\n" "package/a/b/Cargo.lock"\n';
+
+/**
+ The stand-in `cargo-shadow` program: it answers the environment's text and status and records its arguments, folder
+ and trust base.
+ */
+const STAND_IN_CARGO_SHADOW = [
+  '#!/bin/sh',
+  'printf "%s\\n" "$PWD|$CARGO_SHADOW_TRUST_BASE|$*" >> "$STAND_IN_RECORD"',
+  'printf "%s" "$STAND_IN_STDOUT"',
+  'printf "%s" "$STAND_IN_STDERR" >&2',
+  'exit "$STAND_IN_STATUS"',
+].join('\n',) + '\n';
+
+/**
+ The calls the stand-in cargo-shadow recorded, or an empty text when it never ran.
+
+ @param record - the file the stand-in writes
+
+ @returns one line per call
+
+ @example
+ ```ts
+ await readCallsOf('/tmp/calls.txt');
+ ```
+ */
+async function readCallsOf(record: string,): Promise<string> {
+  try {
+    return await readFile(record, 'utf8',);
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    return '';
+  }
+}
+
+/**
+ The result one started quick-check program gave.
+
+ @param root - the folder the program runs in
+
+ @param answer - what the stand-in cargo-shadow answers
+
+ @returns the exit status, both streams and the recorded stand-in calls
+
+ @example
+ ```ts
+ await runCheck({ root, answer: { status: 1, stdout: '', stderr: 'refused\n' } });
+ ```
+ */
+async function runCheck({
+  root,
+  answer,
+}: {
+  readonly root: string;
+  readonly answer: {
+    readonly status: number;
+    readonly stdout: string;
+    readonly stderr: string;
+  };
+},): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly calls: string;
+}> {
+  /**
+   The folder holding the stand-in programs.
+   */
+  const programs = join(root, 'programs',);
+  /**
+   The file the stand-in cargo-shadow records its calls in.
+   */
+  const record = join(root, 'calls.txt',);
+  await mkdir(programs, { recursive: true, },);
+  await writeFile(join(programs, 'git',), STAND_IN_GIT,);
+  await chmod(join(programs, 'git',), 0o755,);
+  await writeFile(join(programs, 'cargo-shadow',), STAND_IN_CARGO_SHADOW,);
+  await chmod(join(programs, 'cargo-shadow',), 0o755,);
+  /**
+   The quick-check program run from source as the table runs it.
+   */
+  const program = join(import.meta.dirname, 'quick-checks-cargo-lock-age.ts',);
+  try {
+    const result = await spawn(process.execPath, [program,], {
+      cwd: root,
+      env: {
+        PATH: `${programs}:${process.env.PATH ?? '/usr/bin:/bin'}`,
+        SINCE: BASE,
+        STAND_IN_RECORD: record,
+        STAND_IN_STATUS: String(answer.status,),
+        STAND_IN_STDOUT: answer.stdout,
+        STAND_IN_STDERR: answer.stderr,
+      },
+    },);
+    return {
+      status: SUCCESS_STATUS,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      calls: await readCallsOf(record,),
+    };
+  }
+  catch (error) {
+    if (!(error instanceof SubprocessError)) throw error;
+    return {
+      status: error.exitCode ?? (-1),
+      stdout: error.stdout,
+      stderr: error.stderr,
+      calls: await readCallsOf(record,),
+    };
+  }
+}
+
+//endregion A stand-in program on PATH
+
 await describe({
   name: '',
   children: [
@@ -135,12 +281,12 @@ await describe({
       name: checkChangedCargoLockAges.name,
       children: [
         it({
-          name: 'fails naming the lock file, crate, version and allowed moment when the release is too young',
+          name: 'fails naming the lock file in front of cargo-shadow\'s unchanged refusal text',
           fn: async () => {
             const standIn = answerOf({
-              status: 1,
+              status: REFUSAL_STATUS,
               stdout: '',
-              stderr: `${REFUSAL_HEADING}\n- ${YOUNG_FINDING}\n`,
+              stderr: REFUSAL_OUTPUT,
             },);
             const outcome = await checkChangedCargoLockAges({
               changedPaths: [LOCK_FILE,],
@@ -149,13 +295,17 @@ await describe({
               runProgram: standIn.run,
             },);
             expect(outcome.failed,).toBe(true,);
-            const reasons = outcome.reasons.join('\n',);
-            expect(reasons,).toContain(LOCK_FILE,);
-            expect(reasons,).toContain('syn@3.0.15',);
-            expect(reasons,).toContain('2027-01-01T18:52:48.000Z',);
+            expect(outcome.reasons,).toEqual(
+              REFUSAL_OUTPUT
+                .trimEnd()
+                .split('\n',)
+                .map(function named(line: string,): string {
+                  return `${LOCK_FILE}: ${line}`;
+                },),
+            );
             expect(standIn.requests,).toHaveLength(1,);
             const [request,] = standIn.requests;
-            expect(request?.file,).toBe(`${ROOT}/.cache/chromapm-bin/cargo-shadow`,);
+            expect(request?.file,).toBe('cargo-shadow',);
             expect(request?.args,).toEqual(['install', '--frozen-lockfile', '--crate-dir', CRATE_DIR,],);
             expect(request?.cwd,).toBe(ROOT,);
             expect(request?.env,).toEqual({ CARGO_SHADOW_TRUST_BASE: BASE, },);
@@ -165,7 +315,7 @@ await describe({
           name: 'passes when the release is exactly old enough',
           fn: async () => {
             const standIn = answerOf({
-              status: 0,
+              status: SUCCESS_STATUS,
               stdout: '{}',
               stderr: '',
             },);
@@ -192,17 +342,16 @@ await describe({
               root: ROOT,
               runProgram: async function answer(request: RunProgramRequest,): Promise<QuickCheckProgramResult> {
                 seen.push(request,);
-                // The stand-in cargo-shadow answer for a release its base lockfile already holds: nothing is new.
                 return request.env?.CARGO_SHADOW_TRUST_BASE === BASE
                   ? {
-                    status: 0,
+                    status: SUCCESS_STATUS,
                     stdout: '{}',
                     stderr: '',
                   }
                   : {
-                    status: 1,
+                    status: REFUSAL_STATUS,
                     stdout: '',
-                    stderr: `${REFUSAL_HEADING}\n- ${YOUNG_FINDING}\n`,
+                    stderr: REFUSAL_OUTPUT,
                   };
               },
             },);
@@ -246,12 +395,12 @@ await describe({
           },
         },),
         it({
-          name: 'passes with the sentence that the age was not checked when the registry cannot be asked',
+          name: 'passes with the sentence when the registry cannot be asked',
           fn: async () => {
             const standIn = answerOf({
-              status: 0,
-              stdout: '{}',
-              stderr: `${INCOMPLETE_INSTALL_LINE}\n`,
+              status: REFUSAL_STATUS,
+              stdout: '',
+              stderr: REGISTRY_FAILED_OUTPUT,
             },);
             const outcome = await checkChangedCargoLockAges({
               changedPaths: [LOCK_FILE,],
@@ -260,19 +409,16 @@ await describe({
               runProgram: standIn.run,
             },);
             expect(outcome.failed,).toBe(false,);
-            expect(outcome.reasons,).toHaveLength(1,);
-            const sentence = outcome.reasons[0] ?? '';
-            expect(sentence,).toContain('release age was not checked',);
-            expect(sentence,).toContain('GitHub\'s check still looks',);
+            expect(outcome.reasons,).toEqual([NOT_CHECKED_SENTENCE,],);
           },
         },),
         it({
-          name: 'passes with the same sentence when the check fails without a policy refusal',
+          name: 'passes with the sentence when an older cargo-shadow does not know --crate-dir',
           fn: async () => {
             const standIn = answerOf({
-              status: 1,
+              status: UNKNOWN_OPTION_STATUS,
               stdout: '',
-              stderr: 'A registry lookup failed; every lockfile this run changed was put back: no such host',
+              stderr: 'error: unexpected argument \'--crate-dir\' found\n',
             },);
             const outcome = await checkChangedCargoLockAges({
               changedPaths: [LOCK_FILE,],
@@ -281,40 +427,72 @@ await describe({
               runProgram: standIn.run,
             },);
             expect(outcome.failed,).toBe(false,);
-            expect(outcome.reasons,).toHaveLength(1,);
-            expect(outcome.reasons[0],).toContain('release age was not checked',);
+            expect(outcome.reasons,).toEqual([NOT_CHECKED_SENTENCE,],);
           },
         },),
       ],
     },),
     describe({
-      name: runQuickChecks.name,
+      name: 'the started quick-check program',
       children: [
         it({
-          name: 'prints the note of a passed check under its result',
+          name: 'prints cargo-shadow\'s refusal in front of the lock path and ends 1',
           fn: async () => {
-            await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-cargo-lock-note-',),);
-            const sentence = 'Cargo release age was not checked because the registry could not be asked, and GitHub\'s check still looks.';
-            const results = await runQuickChecks({
-              checks: [{
-                name: 'lock-age',
-                calledBy: ['Cargo.lock',],
-                runs: [['node', 'stand-in-note',],],
-              },],
-              change: changeOf(['Cargo.lock',],),
+            await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-cargo-lock-refusal-',),);
+            const run = await runCheck({
               root: fixture.path,
-              runProgram: async function note(): Promise<QuickCheckProgramResult> {
-                return {
-                  status: 0,
-                  stdout: `NOTE: ${sentence}\n`,
-                  stderr: '',
-                };
+              answer: {
+                status: REFUSAL_STATUS,
+                stdout: '',
+                stderr: REFUSAL_OUTPUT,
               },
             },);
-            const [result,] = results.results;
-            expect(result?.status,).toBe('passed',);
-            expect(result?.reasons,).toEqual([sentence,],);
-            expect(results.failed,).toBe(false,);
+            expect(run.status,).toBe(REFUSAL_STATUS,);
+            expect(run.stdout,).toBe(
+              REFUSAL_OUTPUT
+                .trimEnd()
+                .split('\n',)
+                .map(function named(line: string,): string {
+                  return `${LOCK_FILE}: ${line}\n`;
+                },)
+                .join('',),
+            );
+            expect(run.calls,).toBe(
+              `${fixture.path}|${BASE}|install --frozen-lockfile --crate-dir ${CRATE_DIR}\n`,
+            );
+          },
+        },),
+        it({
+          name: 'prints one sentence and ends 0 when the registry cannot be asked',
+          fn: async () => {
+            await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-cargo-lock-registry-',),);
+            const run = await runCheck({
+              root: fixture.path,
+              answer: {
+                status: REFUSAL_STATUS,
+                stdout: '',
+                stderr: REGISTRY_FAILED_OUTPUT,
+              },
+            },);
+            expect(run.status,).toBe(SUCCESS_STATUS,);
+            expect(run.stdout,).toBe(`${NOT_CHECKED_SENTENCE}\n`,);
+            expect(run.stderr,).toBe('',);
+          },
+        },),
+        it({
+          name: 'prints the same sentence and ends 0 with an older cargo-shadow',
+          fn: async () => {
+            await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-cargo-lock-older-',),);
+            const run = await runCheck({
+              root: fixture.path,
+              answer: {
+                status: UNKNOWN_OPTION_STATUS,
+                stdout: '',
+                stderr: 'error: unexpected argument \'--crate-dir\' found\n',
+              },
+            },);
+            expect(run.status,).toBe(SUCCESS_STATUS,);
+            expect(run.stdout,).toBe(`${NOT_CHECKED_SENTENCE}\n`,);
           },
         },),
       ],
