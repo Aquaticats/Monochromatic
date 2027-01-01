@@ -570,7 +570,7 @@ fn a_screen_reader_hears_the_same_play_buttons() {
                     .to_string();
                 names.push((role, label, description));
             }
-            names.sort();
+            names.sort_by(|left, right| return (&left.1, &left.2).cmp(&(&right.1, &right.2)));
             assert_eq!(
                 names.len(),
                 3,
@@ -604,7 +604,7 @@ fn a_screen_reader_hears_the_same_play_buttons() {
         ),
     ];
     let mut expected = expected;
-    expected.sort();
+    expected.sort_by(|left, right| return (&left.1, &left.2).cmp(&(&right.1, &right.2)));
     assert_eq!(
         heard_everywhere, expected,
         "the play buttons speak their names and the missing sound output"
