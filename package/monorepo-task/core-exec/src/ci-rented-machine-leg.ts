@@ -51,6 +51,11 @@ const TEMPORARY = '.cache/ci-runner-temp';
 const PREPARED_TOOLS = '/opt/mvm-dev-tools';
 
 /**
+ Where `mvm` keeps the npm packages it installed for the checkout. The checkout only links to them.
+ */
+const PREPARED_PACKAGES = '/root/.local/share/pnpm';
+
+/**
  Folder of the step programs, from the root of the checkout.
  */
 const STEP_FOLDER = 'package/monorepo-task/core-exec/src';
@@ -314,7 +319,8 @@ async function runLeg(): Promise<void> {
    Number of the user this runs as.
    */
   const { uid, } = userInfo();
-  // The Rust step adds to the toolchains `mvm` prepared, which belong to `root`.
+  // The Rust step adds to the toolchains `mvm` prepared, and Electron unpacks itself into its package. Both belong to
+  // `root`.
   await runProgramOrEnd({
     file: 'sudo',
     args: [
@@ -322,6 +328,7 @@ async function runLeg(): Promise<void> {
       '--recursive',
       String(uid,),
       PREPARED_TOOLS,
+      PREPARED_PACKAGES,
     ],
     cwd: process.cwd(),
   },);
