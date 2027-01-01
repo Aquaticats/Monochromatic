@@ -29,13 +29,13 @@ import {
   StepExitError,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
-import { runTwoProgramPipelineOrEnd, } from './two-program-pipeline.ts';
 import {
   type ReleaseProduct,
   releaseArchivePathOf,
   releaseNoticesName,
   releaseStageName,
 } from './product-release-layout.ts';
+import { runTwoProgramPipelineOrEnd, } from './two-program-pipeline.ts';
 
 /**
  Runs one command in the current folder and ends the step with its status when it fails.

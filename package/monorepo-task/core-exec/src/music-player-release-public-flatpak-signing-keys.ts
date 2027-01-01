@@ -12,6 +12,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { fingerprintsOfKeyFile, } from './gpg-key-fingerprints.ts';
 import {
   arrivedAtHttp200,
   downloadPublicFile,
@@ -20,7 +21,6 @@ import {
   failureRecorder,
   type ReleaseCheckFailure,
 } from './music-player-release-public-result.ts';
-import { fingerprintsOfKeyFile, } from './gpg-key-fingerprints.ts';
 
 /**
  Repository description file name.

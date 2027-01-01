@@ -1,7 +1,8 @@
 /**
- A disposable runner for the tests of the music-player release step programs (`music-player-release-detect.ts`,
- `music-player-release-plan.ts`, `music-player-release-checksums.ts` and `music-player-release-attached-files.ts`): a working folder, the runner files a
- step appends to, and a stand-in `git` that answers from a script.
+ A disposable runner for the tests of the release step programs (`music-player-release-detect.ts`,
+ `music-player-release-plan.ts`, `music-player-release-checksums.ts`, `music-player-release-attached-files.ts` and
+ `detect-release-from-cargo-version.ts`): a working folder, the runner files a step appends to, and a stand-in `git`
+ that answers from a script.
 
  The stand-in `git` is a stand-in: it prints what this fixture was told to print and records the argument vector it was
  called with, so a test can check which commands the plan step runs without a repository. Nothing here claims to be what

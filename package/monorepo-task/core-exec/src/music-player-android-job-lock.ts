@@ -16,6 +16,10 @@ import {
   highestNdkIn,
 } from './android-ndk-highest-on-github.ts';
 import {
+  CHROMAPM_ENV_DECLARATION_PATH,
+  declaredAndroidSdk,
+} from './declared-android-sdk.ts';
+import {
   annotationDataOf,
   appendToRunnerFile,
   failWith,
@@ -24,10 +28,6 @@ import {
   readJsonFile,
   refuseOnStandardOutput,
 } from './github-actions-step-support.ts';
-import {
-  CHROMAPM_ENV_DECLARATION_PATH,
-  declaredAndroidSdk,
-} from './declared-android-sdk.ts';
 import { validRustVersionPin, } from './music-player-release-action-support.ts';
 
 //region The lock's rows

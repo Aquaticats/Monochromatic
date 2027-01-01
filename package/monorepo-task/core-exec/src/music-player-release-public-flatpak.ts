@@ -27,12 +27,12 @@ import {
   stripTrailingSlashes,
   throwawayInstallation,
 } from './music-player-release-public-flatpak-repository.ts';
+import { fingerprintsOfKeyFile, } from './gpg-key-fingerprints.ts';
 import {
   FLATPAKREF_FILE,
   PUBLISHED_KEY_UNREADABLE,
   publishedFlatpakKeys,
 } from './music-player-release-public-flatpak-signing-keys.ts';
-import { fingerprintsOfKeyFile, } from './gpg-key-fingerprints.ts';
 import {
   failureRecorder,
   type ReleaseCheckFailure,

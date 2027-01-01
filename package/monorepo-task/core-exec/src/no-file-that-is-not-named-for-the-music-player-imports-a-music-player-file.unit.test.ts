@@ -69,8 +69,10 @@ function importSpecifiersOf(text: string,): readonly string[] {
    Specifiers matched by one import form at a time.
    */
   const specifiers: string[] = [];
+  /* oxlint-disable no-restricted-syntax/no-regex -- why regex: module specifiers in one whole file text, two fixed keyword leads before a quoted path; input-bound: one source file; backtracking-safety: each quantifier follows a fixed literal lead and a quote class cannot overlap it. */
   for (const match of text.matchAll(/\bfrom\s*['"]([^'"]+)['"]|\bimport\s*(?:\(\s*)?['"]([^'"]+)['"]/g,))
     specifiers.push(match[1] ?? match[2] ?? '',);
+  /* oxlint-enable no-restricted-syntax/no-regex */
   return specifiers;
 }
 
@@ -85,12 +87,17 @@ function importSpecifiersOf(text: string,): readonly string[] {
 
  @example
  ```ts
- importOffencesOf('/src', new Map()); // []
+ importOffencesOf({ folder: '/src', texts: new Map(), }); // []
  ```
  */
 function importOffencesOf(
-  folder: string,
-  texts: ReadonlyMap<string, string>,
+  {
+    folder,
+    texts,
+  }: {
+    readonly folder: string;
+    readonly texts: ReadonlyMap<string, string>;
+  },
 ): readonly string[] {
   /**
    Offending imports found so far.
@@ -179,10 +186,10 @@ await describe({
          This folder, which the test file stands in.
          */
         const folder = import.meta.dirname;
-        expect(importOffencesOf(
+        expect(importOffencesOf({
           folder,
-          await sourceTextsOf(),
-        ),).toEqual([]);
+          texts: await sourceTextsOf(),
+        },),).toEqual([]);
       },
     },),
     it({
@@ -206,20 +213,23 @@ await describe({
          One import of the offender, as text.
          */
         const offenderImport = `import { x } from '${offender}';\n`;
-        expect(importOffencesOf(folder, new Map([
-          [
-            'a-tool.ts',
-            `${offenderImport}import { y } from '${plain}';\nexport { z } from '${seam}';\nconst builtSeam = await import('${built}');\n`,
-          ],
-          [
-            'music-player-tool.ts',
-            offenderImport,
-          ],
-          [
-            'testing-music-player-tool.ts',
-            offenderImport,
-          ],
-        ],),),).toEqual([
+        expect(importOffencesOf({
+          folder,
+          texts: new Map([
+            [
+              'a-tool.ts',
+              `${offenderImport}import { y } from '${plain}';\nexport { z } from '${seam}';\nconst builtSeam = await import('${built}');\n`,
+            ],
+            [
+              'music-player-tool.ts',
+              offenderImport,
+            ],
+            [
+              'testing-music-player-tool.ts',
+              offenderImport,
+            ],
+          ],),
+        },),).toEqual([
           `a-tool.ts -> ${offender}`,
           `a-tool.ts -> ${seam}`,
         ],);
