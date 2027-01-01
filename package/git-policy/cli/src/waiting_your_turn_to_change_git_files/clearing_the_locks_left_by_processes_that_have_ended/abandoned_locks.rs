@@ -1,7 +1,8 @@
 //! What:
 //!  The pass a command makes over its repository's lock files:
-//!  every lock file of the worktree's Git directory,
-//!  of the common Git directory and of every linked worktree,
+//!  the lock files at the top level of the worktree's Git directory and of the common Git directory,
+//!  every lock below their `refs`,
+//!  and the reftable backend's list lock,
 //!  judged by one proof,
 //!  with the ones whose holder is proven gone removed.
 //! Why:
@@ -17,14 +18,14 @@
 //!  a lock it cannot prove keeps the bounded wait and the report it always had.
 //!  The walk reads directory entries by their own file type,
 //!  so a symbolic link is never followed,
-//!  and it skips the folders that hold no lock of the worktree's state:
+//!  and it reads only where Git writes a lock a person's command can meet:
+//!  the Git directory's own top level,
+//!  `refs` below it and `reftable`,
+//!  so the wrapper's own folders of records and hidden drawn copies,
 //!  the object store,
-//!  whose files are a pack writer's own,
 //!  the logs,
-//!  Git's rerere cache,
-//!  which keeps the images of a conflict's recorded resolution,
-//!  this repository's own folder of records and its queue of work,
-//!  and the common Git directory's copies of displaced Cargo locks.
+//!  Git's rerere cache and every other folder of the common directory are never read:
+//!  no lock below them can refuse the person's command.
 //!  The pass runs from the wrapper's own process before the command reaches Git,
 //!  and from the commit service before its landing waits for an index lock,
 //!  so the next command of any kind meets a clear repository.
@@ -79,80 +80,23 @@ use std::path::{
 };
 
 /// How deep below a Git directory the walk looks,
-/// which reaches every reference and every linked worktree's own directory.
+/// which reaches every reference under `refs`.
 const MOST_DEPTH: usize = 8;
 
 /// How many directory entries one walk reads,
 /// so a Git directory a program filled cannot hold a command.
 const MOST_ENTRIES: usize = 8192;
 
-/// The folders of a Git directory that hold no lock of the worktree's state:
-/// the object store,
-/// whose `*.lock` files are a pack writer's own temporary names,
-/// the logs,
-/// which hold no lock at all,
-/// Git's rerere cache,
-/// whose files are the recorded `preimage`,
-/// `postimage` and `thisimage` of a conflict and never a lock,
-/// and the wrapper's own folder of records,
-/// which holds the records of the processes started here and no lock.
-const SKIPPED_FOLDERS: &[&str] = &["objects", "logs", "rr-cache", crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::HOLDER_FOLDER];
-
-// Discarded files, ignored-file copy records and jobs are the wrapper's private data.
-use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::where_discarded_copies_live::SAVED_DIRECTORY;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
-    DATA_FOLDER,
-    WORKTREE_COPY_RECORD_FOLDER,
-};
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
-
-/// The package repair keeps copies directly under the common Git directory.
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_names::DISPLACED_DIRECTORY;
+/// The folders of a Git directory that hold a lock a person's command can meet:
+/// `refs` holds every reference lock,
+/// and `reftable` holds the lock of the reftable backend's list of tables.
+const LOCK_FOLDERS: &[&str] = &["refs", "reftable"];
 
 /// The folder of the common Git directory that holds each linked worktree's own administrative directory.
 pub(super) const LINKED_WORKTREES_FOLDER: &str = "worktrees";
 
 /// The name Git gives the index lock that a status asks for only when optional locks are enabled.
 const INDEX_LOCK_FILE: &str = "index.lock";
-
-/// Match a data path with either name of this program's folder.
-/// Both can exist at once.
-/// Looking at the spelling avoids opening either folder.
-fn is_data_path(
-    relative: &Path,
-    current: &str,
-) -> bool {
-    let path = Path::new(current);
-    if relative == path {
-        return true;
-    }
-    let (Ok(earlier), Ok(now)) = (
-        relative.strip_prefix(DATA_FOLDER.earlier),
-        path.strip_prefix(DATA_FOLDER.current),
-    ) else {
-        return false;
-    };
-    return earlier == now;
-}
-
-/// A saved file can end in `.lock` and even have a matching PID file beside it.
-/// Only the exact copy and queue roots are private.
-/// When the common directory leads through `worktrees/<id>`,
-/// the worktree's queue lives below its own Git directory.
-fn is_copy_storage_or_job_queue(relative: &Path) -> bool {
-    if relative == Path::new(WORKTREE_COPY_RECORD_FOLDER.current)
-        || relative == Path::new(WORKTREE_COPY_RECORD_FOLDER.earlier)
-        || is_data_path(relative, SAVED_DIRECTORY)
-    {
-        return true;
-    }
-    if let Ok(linked) = relative.strip_prefix(LINKED_WORKTREES_FOLDER) {
-        let mut components = linked.components();
-        let _worktree = components.next();
-        return is_data_path(components.as_path(), WORK_DIRECTORY);
-    }
-    return is_data_path(relative, WORK_DIRECTORY);
-}
 
 /// What:
 ///  What one pass removed.
@@ -235,27 +179,29 @@ pub struct Walked {
 }
 
 /// What:
-///  Search the Git directories `roots` for lock files,
+///  Search the Git directories `roots` for lock files a person's command can meet,
 ///  and say whether the search was whole.
 /// Why:
 ///  A directory at the depth bound,
 ///  one whose entries ran past the entry bound,
 ///  and one that could not be read are three ways to miss a lock,
 ///  and each leaves `complete` false.
-///  Outside `refs`,
-///  the storage folders of `SKIPPED_FOLDERS` hold no lock of the worktree's state,
-///  and a walk that descends into them pays for what a start costs.
-///  The rerere cache holds one folder per recorded conflict,
-///  and the wrapper's record folder holds a record per process a command started,
-///  so a start listed 4,094 entries under `.git/rr-cache`
-///  and 3,432 of a folder of 1,756,015 records (issue 6923).
-///  Git takes the rerere lock beside `MERGE_RR` at the top of the Git directory,
-///  which this walk reaches,
-///  and the record folder is the wrapper's and holds no lock ever.
-///  The common Git directory's `worktrees` folder holds every linked worktree's registration,
-///  and a command of the main checkout or of one linked worktree needs none of another worktree's state,
-///  so the walk skips that folder whole;
-///  a command in a linked worktree passes its own administrative directory as its own root,
+///  Git writes a lock at the top level of the Git directory (the index,
+///  `HEAD`,
+///  `packed-refs`,
+///  `config`,
+///  the shallow file and the rerere list),
+///  beside a reference under `refs`,
+///  and as `reftable/tables.list.lock` for the reftable backend;
+///  it writes none in the wrapper's own folders,
+///  so descending `lfs`,
+///  `monochromatic-git-policy-cli`,
+///  its drawn copies,
+///  logs or another worktree's registration only pays for folders whose count grows with work.
+///  The trace of one `git diff` on this repository opened about 560 such folders before the first Git program started.
+///  A branch or tag may contain any folder name,
+///  so the walk still descends every folder below `refs`.
+///  A command in a linked worktree passes its own administrative directory as its own root beside the common directory,
 ///  where its own locks are found and no sibling's (issue 7028).
 ///
 /// In TS you'd write (pseudocode):
@@ -287,21 +233,16 @@ pub fn walked(roots: &[PathBuf]) -> Walked {
                 if kind.is_dir() {
                     let name = entry.file_name();
                     let child = entry.path();
-                    // A branch or tag may contain any of these folder names.
-                    // A worktree registration under the common Git directory is another worktree's state,
-                    // which its own command meets and this walk reads none of (issue 7028).
-                    if !in_refs
-                        && (SKIPPED_FOLDERS.contains(&name.to_string_lossy().as_ref())
-                            || (depth == 0 && name == LINKED_WORKTREES_FOLDER)
-                            || child
-                                .strip_prefix(root)
-                                .is_ok_and(is_copy_storage_or_job_queue)
-                            || (depth == 0 && name == DISPLACED_DIRECTORY))
-                    {
+                    // Below `refs` every folder is read, because a branch may carry any folder name.
+                    // At the root only `refs` and `reftable` hold a lock a person's command can meet.
+                    let searched: bool = in_refs
+                        || (depth == 0 && LOCK_FOLDERS.contains(&name.to_string_lossy().as_ref()));
+                    if !searched {
                         continue;
                     }
+                    let refs_below: bool = in_refs || name == "refs";
                     if depth < MOST_DEPTH {
-                        pending.push((child, depth + 1, in_refs || name == "refs"));
+                        pending.push((child, depth + 1, refs_below));
                     } else {
                         // Deeper than this walk goes: what it holds is a lock no sweep may call litter.
                         complete = false;

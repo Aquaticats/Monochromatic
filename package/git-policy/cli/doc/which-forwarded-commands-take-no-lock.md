@@ -27,9 +27,16 @@ and one reading of its record folder (`lock_holder_record_reads.rs`,
 In this repository's main checkout the record folder held 1,756,015 records on 2026-12-05T01:08-05:00,
 the walk listed `.git/rr-cache` and every directory below `.git/worktrees`,
 and the whole pass cost about 1.2 s of every Git command (issue 6923).
-The walk no longer descends the common Git directory's `worktrees` folder (issue 7028),
-so a command in the main checkout reads no linked worktree's registration
-and a command in a linked worktree reads its own registration and no sibling's.
+The walk now reads only the Git directory's top level,
+its `refs` and its `reftable` folder,
+where Git writes the locks a person's command can meet;
+it never descends the wrapper's own record folders,
+its hidden drawn copies,
+`lfs`,
+the logs,
+the object store or the common Git directory's `worktrees` folder (issue 7028).
+A command in the main checkout reads no linked worktree's registration,
+and a command in a linked worktree reads its own administrative directory and no sibling's.
 
 `wrapper_invocation::locks_an_answer_may_take` is the one question that decides which pass runs.
 It answers `None`,
@@ -44,9 +51,9 @@ It answers `None`,
   called from inside this answer);
 - an invocation whose whole answer is one of Git's own global queries,
   or the answer of a read-only subcommand that takes no lock of the repository,
-  or `status` with optional locks disabled.
+  or `status` or `diff` with optional locks disabled.
 
-`OptionalIndexOnly` is ordinary `status` with optional locks enabled:
+`OptionalIndexOnly` is ordinary `status` or `diff` with optional locks enabled:
 it writes the process's own record and judges only its worktree's `index.lock` when it stands,
 through the same proof and bounded record window as the full pass,
 without walking references,
@@ -54,10 +61,13 @@ worktrees or the record folder and without sweeping records,
 because it has not seen every standing lock of the Git directories.
 `Required` keeps the full pass over the command's own Git directories,
 so an abandoned lock is still found by the command it would stop,
-and reads no other linked worktree's registration:
+and reads only folders where a lock can stand:
+the Git directory's top level,
+`refs` and `reftable`.
+It reads no other linked worktree's registration:
 a lock there is found by a command in that worktree.
 
-## Ordinary status asks only for the optional index lock
+## Ordinary status and diff ask only for the optional index lock
 
 In Git 2.56.1,
 `cmd_status` refreshes its in-memory index and asks for `index.lock` only when `use_optional_locks()` is true
@@ -65,10 +75,12 @@ In Git 2.56.1,
 and it calls `repo_update_index_if_able` only when it acquired a descriptor.
 So when `index.lock` cannot be taken,
 Git goes on without refreshing the index on disk and still reports the working tree.
-The wrapper therefore does not need the full walk before an ordinary `status`:
+Git's `builtin/diff.c` likewise refreshes the index through `refresh_index_quietly` only as an optional write,
+and a plain `git diff` on a stat-dirty index opened `.git/index.lock` while one with an `index.lock` standing exited 0 and left the lock.
+The wrapper therefore does not need the full walk before an ordinary `status` or `diff`:
 it remembers the repository,
 writes its own record in the holder folder
-(so a status killed while holding its optional index lock leaves a lock a later lock-taking command can prove gone),
+(so a command killed while holding its optional index lock leaves a lock a later lock-taking command can prove gone),
 checks `<git-dir>/index.lock`,
 and runs only the one-lock proof when that lock stands.
 With no index lock standing it reads no record window and lists no directory.
@@ -118,16 +130,21 @@ The second is a probe on a disposable fixture
 whose index was stat-dirty,
 run under `strace --follow-forks` with `--decode-fds=path`:
 the probe saw no `openat` create a path ending in `.lock` in the whole process tree,
-while the same probe saw `git status --short` and `git add` create `.git/index.lock`
+while the same probe saw `git status --short`,
+`git diff` and `git add` create `.git/index.lock`
 and `git commit` create `.git/index.lock`,
 `.git/HEAD.lock`,
 `.git/refs/heads/main.lock`,
 `.git/packed-refs.lock` and `.git/MERGE_RR.lock`.
 
+- `blame`:
+  reads one file's history and lines and writes no file of the repository (`builtin/blame.c`).
 - `cat-file`:
   reads one object or one object's type (`builtin/cat-file.c`).
 - `for-each-ref`:
   lists references and writes none (`builtin/for-each-ref.c`).
+- `grep`:
+  searches tracked files or objects and takes no lock of the repository (`builtin/grep.c`).
 - `log`:
   walks commits and writes no file of the repository (`builtin/log.c`).
 - `ls-tree`:
@@ -325,10 +342,10 @@ These look read-only and are not skipped,
 because a form of theirs writes,
 or because Git's library takes the lock for them:
 
-- Ordinary `status` takes only the optional `index.lock` and is handled by the optional-index pass above,
+- Ordinary `status` and `diff` take only the optional `index.lock` and are handled by the optional-index pass above,
   not by the no-lock list.
-  Its global `--no-optional-locks` option and the `GIT_OPTIONAL_LOCKS` setting have their own checks.
-- `diff` can take the index lock through `refresh_index_quietly` in `builtin/diff.c`.
+  Their global `--no-optional-locks` option and the `GIT_OPTIONAL_LOCKS` setting have their own checks.
+  `diff` takes the index lock through `refresh_index_quietly` in `builtin/diff.c`.
 - `symbolic-ref`:
   `git symbolic-ref HEAD` reads and `git symbolic-ref HEAD refs/heads/x` writes.
 - `describe`:

@@ -901,10 +901,9 @@ fn ordinary_status_and_diff_ask_only_for_the_optional_index_lock() {
         &status,
         &[
             (key.clone(), OsString::from("?")),
-            (key, OsString::from("1"))
+            (key.clone(), OsString::from("1"))
         ]
     ));
-    let key = OsString::from("GIT_OPTIONAL_LOCKS");
     assert!(the_answer_takes_only_an_optional_lock(
         &diff,
         &[
