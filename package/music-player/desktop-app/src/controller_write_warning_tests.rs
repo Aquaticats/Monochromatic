@@ -200,7 +200,7 @@ fn facts_and_listening_records(
 /// ```
 fn has_levels(
     cache_folder: &Path,
-    names: &[&str],
+    names: &[String],
 ) -> bool {
     let (facts, _listening) = facts_and_listening_records(cache_folder);
     return names.iter().all(|name| {
@@ -274,6 +274,19 @@ fn a_folder_that_refuses_the_levels_and_the_place_writes_them_when_it_takes_writ
         Some(&true),
         "the warning is shown"
     );
+    let kept_levels: Vec<String> = controller
+        .music_folder_start
+        .kept_in_private
+        .iter()
+        .map(|path| {
+            return path
+                .strip_prefix(&root)
+                .expect("a kept level lies below the library root")
+                .to_string_lossy()
+                .into_owned();
+        })
+        .collect();
+    assert!(!kept_levels.is_empty(), "a level was kept privately");
     refused.store(false, Ordering::SeqCst);
     controller.listening_test_now_ns = Some(
         START_NS.saturating_add(
@@ -295,9 +308,14 @@ fn a_folder_that_refuses_the_levels_and_the_place_writes_them_when_it_takes_writ
         Some(&false),
         "the warning is gone"
     );
+    let (facts, _listening) = facts_and_listening_records(&cache_folder);
     assert!(
-        has_levels(&cache_folder, &["a.flac", "b.wav"]),
-        "the kept levels reached the facts file"
+        has_levels(&cache_folder, &kept_levels),
+        "the kept levels reached the facts file: kept {kept_levels:?}, facts {:?}",
+        facts
+            .iter()
+            .map(|fact| return (String::from_utf8_lossy(&fact.path).into_owned(), fact.gain))
+            .collect::<Vec<_>>()
     );
     assert!(
         listening_last_is(&cache_folder, b"b.wav", 12.0),
