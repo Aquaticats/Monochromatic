@@ -219,6 +219,42 @@ fn slint_hands_accesskit_a_named_slider_with_the_time_in_the_song() {
 }
 
 /// What:
+/// `a_song_whose_length_is_not_known_yet_speaks_only_its_elapsed_time`
+/// checks the focused seek bar while a restored song stands at its place
+/// and the engine has not reported a length.
+/// Why:
+/// a screen reader must hear the same as the eye sees:
+/// the elapsed time,
+/// with no invented total beside it.
+#[test]
+fn a_song_whose_length_is_not_known_yet_speaks_only_its_elapsed_time() {
+    let (app, _host) = fresh_window_at(850.0, 900.0);
+    load_library(&app);
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::NowPlaying {
+            index: Some(1),
+            name: "Abba/02 Fernando.mp3".into(),
+            duration: 0.0,
+        },
+    );
+    apply_position(&app, 36.0);
+    tab_to_seek(&app);
+    let item = focused_item(&app);
+    assert_eq!(item.role, AccessibleRole::Slider);
+    assert_eq!(item.label.as_deref(), Some("Track position"));
+    assert_eq!(item.value.as_deref(), Some("0:36"), "no invented total is spoken");
+    let expected_description = if cfg!(target_os = "linux") { "0:36" } else { "" };
+    assert_eq!(
+        item.description.as_deref().unwrap_or_default(),
+        expected_description,
+        "the slider's accessible description"
+    );
+    assert_eq!(item.minimum, Some(0.0), "the slider's minimum");
+    assert_eq!(item.maximum, Some(0.0), "no length is known yet");
+}
+
+/// What:
 /// `a_playing_song_does_not_make_the_focused_seek_bar_change_every_second` checks that the
 /// accessible time follows the song while the keyboard is away,
 /// and stays still while it rests on the bar.

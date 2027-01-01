@@ -282,6 +282,15 @@ class TransportDeckModelTest {
         assertEquals(0f, progressFractionFor(positionSec = 10.0, durationSec = Double.NaN), 0f)
     }
 
+    /** Confirms an unknown length is spoken as the elapsed time alone, never as an invented total. */
+    @Test
+    fun seekSpeechForAnUnknownLengthSaysOnlyTheElapsedTime() {
+        assertEquals("0:36", seekStateDescription(positionSec = 36.0, durationSec = 0.0))
+        assertEquals("0:36", seekStateDescription(positionSec = 36.0, durationSec = -1.0))
+        assertEquals("0:36", seekStateDescription(positionSec = 36.0, durationSec = Double.NaN))
+        assertEquals("0:36 of 1:30", seekStateDescription(positionSec = 36.0, durationSec = 90.0))
+    }
+
     // What:     `oneLineFitsExactlyWithGapCountedOnce` checks the boundary where the row just fits.
     // Why:      100 plus 16 plus 200 is 316, so the gap must be added once to reach the exact fit.
     //
