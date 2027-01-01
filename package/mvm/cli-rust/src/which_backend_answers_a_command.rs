@@ -72,8 +72,7 @@ use crate::beam_list_answer::answer as beam_list_answer;
 
 /// Import the beam remove-template answer.
 /// What:
-///     `answer` answers `mvm --backend beam remove-template <name>` from Beam's
-///     template and machine listings,
+///     `answer` answers `mvm --backend beam remove-template <name>` from Beam's template and machine listings,
 ///     removal call and confirming listing.
 ///     Its sibling is the TypeScript command that refuses other forms in its own words.
 /// Why:

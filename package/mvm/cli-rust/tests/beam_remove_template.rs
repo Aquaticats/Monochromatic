@@ -101,8 +101,7 @@ const INVALID_TEMPLATE_NAME: &str = "wt_bad";
 const DEVTOOLS_TEMPLATE_NAME: &str = "mvm-dt-00000001-01234567";
 
 /// Shortest a removal that never answers may run before the Rust program ends it:
-/// half of today's five-minute template deadline in
-/// `package/mvm/cli/src/backend/beam/stored-image-store.ts:77`.
+/// half of today's five-minute template deadline in `package/mvm/cli/src/backend/beam/stored-image-store.ts:77`.
 const LEAST_HANGING_MILLIS: u128 = 150_000;
 
 /// Longest the Rust program may take to end a removal that never answers:
@@ -375,7 +374,12 @@ fn sorted_calls(state: &Path) -> String {
     let text: String = fs::read_to_string(state.join("calls.jsonl")).unwrap_or_default();
     // What: each finished call line.
     // Why:  sorting makes the two concurrent listing calls comparable.
-    let mut lines: Vec<&str> = text.lines().filter(|line| !line.is_empty()).collect();
+    let mut lines: Vec<&str> = Vec::new();
+    for line in text.lines() {
+        if !line.is_empty() {
+            lines.push(line);
+        }
+    }
     lines.sort();
     return lines.join("\n");
 }

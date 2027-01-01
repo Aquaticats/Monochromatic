@@ -5,8 +5,7 @@
 //!     and a second template listing that confirms the template went,
 //!     printing today's lines and exit status without starting Node.
 //! Why:
-//!     The command removes a kept Beam run-commit template only when Beam lists
-//!     the name,
+//!     The command removes a kept Beam run-commit template only when Beam lists the name,
 //!     the name is not an mvm dev-tools template,
 //!     and no listed mvm machine names it as the template it booted from.
 //!     Every other form is refused in today's words or handed over before Beam is asked.
@@ -175,8 +174,7 @@ use crate::beam_text_masking::mask_beam_text;
 use crate::gcloud_sizes_settings::SizesAnswer;
 
 /// Longest one template removal may take before mvm stops it,
-/// copied from `TEMPLATE_TIMEOUT_MS` in
-/// `package/mvm/cli/src/backend/beam/run-commit-template.ts:44`.
+/// copied from `TEMPLATE_TIMEOUT_MS` in `package/mvm/cli/src/backend/beam/run-commit-template.ts:44`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,8 +183,7 @@ use crate::gcloud_sizes_settings::SizesAnswer;
 const TEMPLATE_TIMEOUT_MS: u64 = 300_000;
 
 /// Prefix of a Beam dev-tools template name,
-/// copied from `BEAM_DEVTOOLS_TEMPLATE_PREFIX` in
-/// `package/mvm/cli/src/backend/beam/stored-image-names.ts:30`.
+/// copied from `BEAM_DEVTOOLS_TEMPLATE_PREFIX` in `package/mvm/cli/src/backend/beam/stored-image-names.ts:30`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,8 +192,7 @@ const TEMPLATE_TIMEOUT_MS: u64 = 300_000;
 const BEAM_DEVTOOLS_TEMPLATE_PREFIX: &str = "mvm-dt-";
 
 /// Longest Beam template name mvm may pass,
-/// copied from `BEAM_FULL_NAME_MAX_CHARS` in
-/// `package/mvm/cli/src/backend/machine-name-rules.ts:16`.
+/// copied from `BEAM_FULL_NAME_MAX_CHARS` in `package/mvm/cli/src/backend/machine-name-rules.ts:16`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -460,10 +456,16 @@ pub(crate) fn answer(
     // What: whether this typed name is an mvm dev-tools template name.
     // Why:  dev-tools templates are refused and removed by remove-image instead.
     let is_devtools: bool = name.starts_with(BEAM_DEVTOOLS_TEMPLATE_PREFIX);
-    if !templates
-        .iter()
-        .any(|template| template.as_str() == name.as_str())
-    {
+    // What: whether Beam's template listing names the typed template.
+    // Why:  only a template this account holds may be removed.
+    let mut listed: bool = false;
+    for template in templates.iter() {
+        if template.as_str() == name.as_str() {
+            listed = true;
+            break;
+        }
+    }
+    if !listed {
         if is_devtools {
             return refused(format!(
                 "no kept run-commit template named {name} exists on Beam: the name is an mvm dev-tools template, so nothing was removed; remove it with `mvm --backend beam remove-image {name}`"
@@ -471,10 +473,15 @@ pub(crate) fn answer(
         }
         // What: the machine standing under the typed name, if any.
         // Why:  a machine name is refused as not a template and its ending command named.
-        let standing: Option<&Machine> = machines.iter().find(|machine| {
-            machine.full_name.as_str() == prefixed_name.as_str()
+        let mut standing: Option<&Machine> = None;
+        for machine in machines.iter() {
+            if machine.full_name.as_str() == prefixed_name.as_str()
                 || machine.full_name.as_str() == name.as_str()
-        });
+            {
+                standing = Some(machine);
+                break;
+            }
+        }
         if let Some(machine) = standing {
             return refused(format!(
                 "no kept run-commit template named {name} exists on Beam: a machine named {} stands instead, not a run-commit template, so nothing was removed; end that machine with `mvm --backend beam destroy {}`",
@@ -493,20 +500,21 @@ pub(crate) fn answer(
     }
     // What: the machines that booted from this template.
     // Why:  today's program refuses to remove a template a standing machine still names.
-    let users: Vec<&Machine> = machines
-        .iter()
-        .filter(|machine| {
-            machine.template_name.as_deref() == Some(name.as_str())
-                || machine.template_name.as_deref() == Some(prefixed_name.as_str())
-        })
-        .collect();
+    let mut users: Vec<&Machine> = Vec::new();
+    for machine in machines.iter() {
+        if machine.template_name.as_deref() == Some(name.as_str())
+            || machine.template_name.as_deref() == Some(prefixed_name.as_str())
+        {
+            users.push(machine);
+        }
+    }
     if !users.is_empty() {
         // What: full names of the using machines, joined for the refusal.
         // Why:  today's sentence names every machine still using the template.
-        let full_names: Vec<String> = users
-            .iter()
-            .map(|machine| machine.full_name.clone())
-            .collect();
+        let mut full_names: Vec<String> = Vec::with_capacity(users.len());
+        for machine in users.iter() {
+            full_names.push(machine.full_name.clone());
+        }
         // What: the singular or plural word today's sentence ends with.
         // Why:  one machine reads `that machine`, several read `those machines`.
         let machines_word: &str = if users.len() == 1 {
@@ -551,10 +559,16 @@ pub(crate) fn answer(
         Ok(found) => found,
         Err(message) => return refused(message),
     };
-    if after
-        .iter()
-        .any(|template| template.as_str() == name.as_str())
-    {
+    // What: whether Beam still lists the template after the removal call.
+    // Why:  a template Beam leaves listed was not removed.
+    let mut left_listed: bool = false;
+    for template in after.iter() {
+        if template.as_str() == name.as_str() {
+            left_listed = true;
+            break;
+        }
+    }
+    if left_listed {
         return refused(format!(
             "removing the Beam run-commit template {name} left it listed by Beam"
         ));
