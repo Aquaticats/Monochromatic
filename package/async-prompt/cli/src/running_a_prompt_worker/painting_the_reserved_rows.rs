@@ -819,6 +819,41 @@ impl ReservedRowsPainter {
     }
 
     /// What:
+    /// Asks the terminal how many columns its window has now,
+    /// and gives the width the prompt appeared with when the terminal does not say.
+    /// Why:
+    /// The window can change size while a result is on its way.
+    /// A row laid out for a wider window runs on into the prompt row and overwrites the typed text.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// windowWidthNow(): number { return this.terminal?.columns || this.settings.windowWidth; }
+    /// ```
+    fn window_width_now(&self) -> usize {
+        // What:
+        // `tcgetwinsize(terminal)` reads the window's size from the open terminal;
+        // `.ok()` turns a failed read into `None`, and `.filter` drops the zero a terminal without a size gives.
+        // Why:
+        // Only a real width can lay out rows.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const columns = terminal.getWindowSize()[0];
+        // ```
+        #[cfg(target_os = "linux")]
+        if let Some(columns) = self
+            .terminal
+            .as_ref()
+            .and_then(|terminal| return rustix::termios::tcgetwinsize(terminal).ok())
+            .map(|size| return usize::from(size.ws_col))
+            .filter(|columns| return *columns > 0)
+        {
+            return columns;
+        }
+        return self.settings.window_width;
+    }
+
+    /// What:
     /// Draws the prompt as `render` would at this moment and paints its rows above the prompt row.
     /// `configuration`,
     /// `working_folder`,
@@ -883,7 +918,7 @@ impl ReservedRowsPainter {
             machine,
             state_folder,
             self.settings.shell,
-            self.settings.window_width,
+            self.window_width_now(),
             self.settings.exit_status,
             self.settings.command_started_at.as_deref(),
             // `.as_deref()` borrows the optional prompt appearance time text for this draw.

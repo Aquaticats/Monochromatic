@@ -55,6 +55,12 @@ const HEADER_PREFIX: &str = "# ";
 /// Import the header that names the current branch or its detached marker.
 const BRANCH_HEAD_HEADER: &str = "# branch.head ";
 
+/// The header that carries the id of the commit `HEAD` stands on.
+const BRANCH_COMMIT_HEADER: &str = "# branch.oid ";
+
+/// The word Git prints in place of a commit id in a repository with no commit yet.
+const NO_COMMIT_YET_WORD: &str = "(initial)";
+
 /// Import the header that names the upstream branch.
 const BRANCH_UPSTREAM_HEADER: &str = "# branch.upstream ";
 
@@ -649,6 +655,8 @@ pub fn parse_git_status_porcelain_v2(
     let mut ahead_behind: Option<GitAheadAndBehind> = None;
     // The branch head is required for an output printed with `--branch`.
     let mut branch_head: Option<GitBranchHead> = None;
+    // The commit id stays absent in a repository with no commit yet.
+    let mut commit_id: Option<String> = None;
     // A count that starts at zero is the default for a clean tree.
     let mut stash_count: usize = 0;
     // Counts start at zero for each entry kind.
@@ -664,6 +672,7 @@ pub fn parse_git_status_porcelain_v2(
         // ```
         branch: GitBranchStatus {
             head: GitBranchHead::Unknown,
+            commit_id: None,
             upstream: None,
         },
         stash_count: 0,
@@ -740,9 +749,11 @@ pub fn parse_git_status_porcelain_v2(
                 // The stash header carries one decimal count; `?` propagates a malformed count.
                 stash_count =
                     parse_count(value, line_number, "stash header count is not a number")?;
-            } else if line.starts_with("# branch.oid ") {
-                // The commit id is not one of the values the segment needs.
-                // Git prints `(initial)` here in a repository with no commits.
+            } else if let Some(value) = line.strip_prefix(BRANCH_COMMIT_HEADER) {
+                // A repository with no commit yet has no id to keep.
+                if value != NO_COMMIT_YET_WORD {
+                    commit_id = Some(String::from(value));
+                }
             } else {
                 // Porcelain v2 documents that parsers ignore headers they do not recognize.
                 // An unknown header therefore changes none of the status values.
@@ -835,6 +846,7 @@ pub fn parse_git_status_porcelain_v2(
     // Attach the branch headers and stash count to the entry counts collected above.
     status.branch = GitBranchStatus {
         head,
+        commit_id,
         upstream,
     };
     status.stash_count = stash_count;

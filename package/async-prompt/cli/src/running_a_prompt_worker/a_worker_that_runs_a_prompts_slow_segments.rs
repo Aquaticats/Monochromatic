@@ -416,6 +416,19 @@ use crate::reading_what_is_known_at_once::the_machine_the_prompt_runs_on::Machin
 /// ```
 use crate::running_a_prompt_worker::writing_a_result_and_its_last_value::write_a_result;
 
+/// Import the name of the branch segment.
+/// What:
+/// `GIT_BRANCH_SEGMENT` is the name the branch `git status` named is stored under.
+/// Why:
+/// Its result is written for this prompt only,
+/// unlike the other slow segments' results.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GIT_BRANCH_SEGMENT } from '../rendering_the_prompt/starships_look_of_each_segment.ts';
+/// ```
+use crate::rendering_the_prompt::starships_look_of_each_segment::GIT_BRANCH_SEGMENT;
+
 /// Import the reserved-row painter and its settings.
 /// What:
 /// `ReservedRowsPainter` writes the rows bash or PowerShell on Linux reserved on the prompt's terminal;
@@ -1153,7 +1166,12 @@ pub fn run_the_worker(
                     let changes_what_is_shown: bool = write_a_result(
                         results_folder.path(),
                         &working_folder,
-                        state_folder.as_deref(),
+                        // The branch is never kept for the next prompt: the owner chose to show nothing until Git names it.
+                        if segment_name == GIT_BRANCH_SEGMENT {
+                            None
+                        } else {
+                            state_folder.as_deref()
+                        },
                         &segment_name,
                         &result_text,
                     );
