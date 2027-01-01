@@ -317,3 +317,42 @@ fn exits_clean_without_node_when_nothing_is_found() {
     let said = String::from_utf8_lossy(output.stderr.as_slice());
     assert!(said.contains("branch-scan: nothing of a refusing class"), "got: {said}");
 }
+
+/// A scan that is handed no listing still hands the call over to Node,
+/// which asks the provider.
+#[test]
+fn hands_over_a_scan_with_no_listing_to_node() {
+    let trap = make_trap();
+    let repo = make_repository(&trap, false);
+    let output = run_mvm(&trap, &["scan-a-branch", "--base", "HEAD~1"], repo.path());
+    assert!(trap.marker.exists(), "a scan needing a provider listing must start Node");
+    assert_eq!(output.status.code(), Some(TRAP_EXIT_STATUS));
+}
+
+/// A Git read that fails shows Git's own words and ends with the refusal status.
+#[test]
+fn reports_gits_own_words_when_a_read_fails() {
+    let trap = make_trap();
+    let repo = make_repository(&trap, false);
+    let listing = write_listing(&repo);
+    let output = run_mvm(
+        &trap,
+        &[
+            "scan-a-branch",
+            "--base",
+            "no-such-ref",
+            "--live-listing",
+            listing.to_str().expect("the path is UTF-8"),
+        ],
+        repo.path(),
+    );
+    assert!(!trap.marker.exists(), "a failing scan must not start Node");
+    assert_eq!(output.status.code(), Some(2));
+    let said = String::from_utf8_lossy(output.stderr.as_slice());
+    assert!(
+        said.contains("Command exited with status 128: git -C "),
+        "got: {said}"
+    );
+    assert!(said.contains("no-such-ref"), "got: {said}");
+    assert!(said.contains("fatal:"), "got: {said}");
+}
