@@ -1418,6 +1418,57 @@ no timing change was made in this run.
   support or example code;
   later mends name their commits and checks under their items.
 
+## The generated template page against the old Android template page, 2027-01-01
+
+Unapproved and non-final.
+Written by Pi (model Writer) on 2027-01-01.
+Sixteen conditions were drawn:
+light and dark,
+100 and 200 percent text,
+phone (411 dp),
+narrow (320 dp),
+wide (851 dp),
+right to left,
+with a mistake in the template,
+with help shown,
+and with a template of three lines.
+The old pictures come from `bf148c7e397` with only the capture test added,
+the last commit whose hand-written page compiles.
+The new pictures come from this branch's base.
+Every pair was compared in dp:
+preview and field rows keep their heights at 100 percent text,
+field rows keep 65 dp at 100 percent and 100 dp at 200 percent,
+colors match in both schemes,
+and the text starts at 16 dp in both drawings.
+
+Mended:
+a three-line template lost its third line under the field's bottom border,
+and at 200 percent text the second line was cut,
+because the drawn field used the inherited 24 sp line height while the layout measured the font's natural line height.
+The generator now carries Slint's `line-height-factor` on a `TextInput`,
+the measurement and the drawing use that one style,
+and the factored line height snaps to a quarter unit so a line that multiplies back to 24 sp does not round to 25.
+The shared page sets the field to `Theme.body-large-line-factor`
+and the notes,
+mistake lines and help sentence to `Theme.body-small-line-factor`,
+so help lines stand 16 dp apart like the old page instead of 14 dp.
+In right to left the floating label stood at the left edge of the field;
+the shared page now takes a `right-to-left` input and the patch stands at the reading start edge.
+The scrollbar always drew its 12 dp pointer bar on Android;
+the host now writes the last-input flag from the window's input kind,
+so under touch it is the 4 dp fading bar the shared file draws.
+
+Left for the owner,
+because they come from the shared file's own look:
+the 64 px header with no divider and its title 26 dp further right,
+Reset to default in the header instead of after the field rows,
+the preview heading's new words while the typed text does not apply,
+the reserved blank line for the kept note and the 64 px room under the field,
+the field rows' insert call standing between the two left lines at 200 percent text instead of on the headline,
+and preview rows about 7 dp taller each at 200 percent text.
+The field box also keeps the shared 8 px padding where the old Material field kept 16 dp,
+so a wrapped field stands about 15 dp shorter than the old one at both text scales even though every line now fits.
+
 ## Disagreement with the brief
 
 - The brief said the generator still refuses `AppWindow` because of Slint's logo.
