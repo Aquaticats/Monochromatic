@@ -115,7 +115,10 @@ fn app_drawn_component_gets_a_state_and_an_app_interface() {
         pane.contains("val accent = Prop<Boolean>(false)"),
         "pane: {pane}"
     );
-    assert!(pane.contains("val count = Prop<Int>(0)"), "pane: {pane}");
+    assert!(
+        pane.contains("val count = Prop<Int>(0, true)"),
+        "pane: {pane}"
+    );
     assert!(
         pane.contains("val scrollY = Prop<Float>(0f)"),
         "pane: {pane}"
