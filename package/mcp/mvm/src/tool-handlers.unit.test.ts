@@ -876,19 +876,22 @@ await describe({
              */
             const prior = process.env.MVM_PROVIDER_RECORDS_DIR;
             process.env.MVM_PROVIDER_RECORDS_DIR = records;
-            try {
-              await execTool.handler({
-                name: 'dev-01',
-                command: 'id --user --name; pwd',
-                backend: FAKE_BACKEND_KIND,
-              },);
-            }
-            finally {
-              if (prior === undefined)
-                Reflect.deleteProperty(process.env, 'MVM_PROVIDER_RECORDS_DIR',);
-              else
-                process.env.MVM_PROVIDER_RECORDS_DIR = prior;
-            }
+            /**
+             Restores the records-folder variable when this scope ends.
+             */
+            using _recordsEnvironment: Disposable = {
+              [Symbol.dispose]() {
+                if (prior === undefined)
+                  Reflect.deleteProperty(process.env, 'MVM_PROVIDER_RECORDS_DIR',);
+                else
+                  process.env.MVM_PROVIDER_RECORDS_DIR = prior;
+              },
+            };
+            await execTool.handler({
+              name: 'dev-01',
+              command: 'id --user --name; pwd',
+              backend: FAKE_BACKEND_KIND,
+            },);
             expect(exec.callCount,).toBe(1,);
             const [arguments_,] = exec.firstCall.args;
             expect(arguments_.name,).toBe('dev-01',);

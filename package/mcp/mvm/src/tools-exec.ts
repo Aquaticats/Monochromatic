@@ -74,15 +74,15 @@ export const execTool: ToolEntry = defineTool({
          */
         const backend = await backendFromArgs(args,);
         /**
-         Execution result holding stdout, stderr, and exit code; formatted into the response below.
-         */
-        /**
          Words this call sends the backend, wrapped for a machine `run-commit` made.
          */
         const words = await wordsInRunCommitMachineOf({
           name,
           words: [command,],
         },);
+        /**
+         Execution result holding stdout, stderr, and exit code; formatted into the response below.
+         */
         const result = await backend.exec({
           name,
           words,
