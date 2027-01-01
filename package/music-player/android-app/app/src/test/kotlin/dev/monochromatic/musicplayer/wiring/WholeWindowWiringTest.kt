@@ -265,8 +265,8 @@ class WholeWindowWiringTest {
         assertTrue("the first song is a TalkBack stop, found stops ${stops.map { it.label }}", song >= 0)
         assertTrue("the panel's next-track control is a TalkBack stop, found stops ${stops.map { it.label }}", nextTrack >= 0)
         assertTrue("the Settings action is a TalkBack stop, found stops ${stops.map { it.label }}", settings >= 0)
-        assertTrue("songs come before the panel, found $song before $nextTrack", song < nextTrack)
-        assertTrue("the panel comes before the actions, found $nextTrack before $settings", nextTrack < settings)
+        assertTrue("songs come before the panel, found $song before $nextTrack in ${stops.map { it.label }}", song < nextTrack)
+        assertTrue("the panel comes before the actions, found $nextTrack before $settings in ${stops.map { it.label }}", nextTrack < settings)
     }
 
     /** Words a screen reader reads for [node], taking its own description or gathering its descendants' words. */
