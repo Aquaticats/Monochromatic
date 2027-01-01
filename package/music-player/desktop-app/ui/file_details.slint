@@ -43,6 +43,7 @@ component FactCellView inherits VerticalLayout {
         ? root.cell-value
         : (root.cell-value == "" ? root.cell-label : root.cell-label + ", " + root.cell-value);
     if root.cell-label != "" : label-text := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         text: root.cell-label;
         font-size: Theme.body-medium;
         color: Theme.on-surface-variant;
@@ -51,6 +52,7 @@ component FactCellView inherits VerticalLayout {
         accessible-label: "";
     }
     if root.cell-value != "" : value-text := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         text: root.cell-value;
         font-size: Theme.body-medium;
         font-weight: 600;
@@ -76,6 +78,7 @@ component FactLine inherits Rectangle {
             padding-top: 16px;
             padding-bottom: 6px;
             Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 text: root.fact.heading;
                 font-size: Theme.body-large;
                 font-weight: 700;
@@ -106,6 +109,7 @@ component FactLine inherits Rectangle {
                 ? root.fact.value
                 : (root.fact.value == "" ? root.fact.label : root.fact.label + ", " + root.fact.value);
             if root.fact.label != "" : Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 text: root.fact.label;
                 font-size: Theme.body-medium;
                 color: Theme.on-surface-variant;
@@ -117,6 +121,7 @@ component FactLine inherits Rectangle {
                 height: Theme.body-medium;
             }
             if root.fact.value != "" : Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 text: root.fact.value;
                 font-size: Theme.body-medium;
                 font-weight: root.fact.kind == 8 ? 400 : 600;
@@ -129,6 +134,7 @@ component FactLine inherits Rectangle {
         }
         // The card's group description already names the file, so the drawn file name adds no second accessible text.
         if root.fact.kind == 3 : file-name := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             text: root.fact.value;
             accessible-role: none;
             color: Theme.on-surface;
@@ -139,6 +145,7 @@ component FactLine inherits Rectangle {
         if root.fact.kind == 4 : VerticalLayout {
             padding-bottom: 8px;
             folder := Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 text: root.fact.value;
                 color: Theme.on-surface-variant;
                 font-size: Theme.body-medium;
@@ -152,6 +159,7 @@ component FactLine inherits Rectangle {
             background: Theme.outline-variant;
         }
         if root.fact.kind == 6 : Text {
+            font-variations: Theme.variations(self.font-size, 0);
             text: root.fact.value;
             color: Theme.on-surface-variant;
             font-size: Theme.body-medium;
@@ -166,6 +174,7 @@ component FactLine inherits Rectangle {
             accessible-role: text;
             accessible-label: root.fact.value == "" ? root.fact.label : root.fact.label + ", " + root.fact.value;
             chapter-label := Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 width: root.fact.label-width;
                 text: root.fact.label;
                 font-size: Theme.body-medium;
@@ -175,6 +184,7 @@ component FactLine inherits Rectangle {
                 accessible-label: "";
             }
             chapter-title := Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 width: max(0px, line.width - root.fact.label-width - 16px);
                 text: root.fact.value;
                 font-size: Theme.body-medium;
@@ -256,6 +266,7 @@ export component FileDetailsDialog inherits Rectangle {
         // Consume presses on the panel itself, including the gaps around labels.
         TouchArea { }
         header := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             x: 24px;
             y: 0px;
             width: parent.width - 2 * self.x;
@@ -324,6 +335,7 @@ export component FileDetailsDialog inherits Rectangle {
                     pressed: close-touch.pressed;
                 }
                 close-label := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     text: "Close";
                     horizontal-alignment: center;
                     vertical-alignment: center;

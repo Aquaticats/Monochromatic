@@ -10,14 +10,14 @@ import { DeckLabels } from "deck_labels.slint";
 // A headline as drawn: broken so that its lines are about equally long, or left as written in a preview without Rust.
 // The Rust side shapes the text once per change of text, room or size; nothing is measured per frame.
 export component EvenHeadline inherits Text {
+    font-variations: Theme.variations(self.font-size, 0);
     // The headline as written.
     in property <string> headline;
-    // Width the lines have, and the weight and family the text is drawn with.
+    // Width the lines have, and the weight the text is drawn with.
     in property <length> room;
     in property <int> weight: 400;
-    property <string> broken: DeckLabels.even-headline(root.headline, root.room, root.font-size, root.weight, "Inter Variable");
+    property <string> broken: DeckLabels.even-headline(root.headline, root.room, root.font-size, root.weight);
     text: root.broken == "" ? root.headline : root.broken;
-    font-family: "Inter Variable";
     font-weight: root.weight;
     wrap: word-wrap;
     accessible-role: none;
@@ -42,7 +42,7 @@ export component FirstRunWords inherits VerticalLayout {
     in property <length> place-width;
     // The inset of a track title from its pane's left edge (tracks.slint).
     out property <length> inset: 16px;
-    // Inter Variable's line height is 1.21 of its size.
+    // The headline's line height is 1.21 of its size.
     property <length> headline-line: Theme.title-large * 1.21;
     // The gap above the button, twice the gap between the headline and the sentence.
     out property <length> button-gap: 24px;
@@ -61,6 +61,7 @@ export component FirstRunWords inherits VerticalLayout {
         font-size: Theme.title-large;
     }
     body-line := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         text: root.body;
         color: Theme.on-surface-variant;
         font-size: Theme.body-large;
@@ -132,6 +133,7 @@ export component FirstRunPane inherits Rectangle {
                         padding-right: 24px;
                         alignment: center;
                         primary-label-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
                             text: root.primary-label;
                             color: Theme.on-primary;
                             font-size: Theme.label-large;

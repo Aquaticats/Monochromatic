@@ -25,6 +25,14 @@ use crate::real_fs::{
     kind_of,
     too_large,
 };
+/// Imports `BTreeMap`,
+/// `BTreeSet` from `std::collections`,
+/// a sorted map and a sorted set (TS:
+/// `Map` and `Set`).
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 /// Imports `fs` from `std`.
 use std::fs;
 /// Imports `Read` from `std::io`,
@@ -110,6 +118,48 @@ pub fn stamp_of(metadata: &fs::Metadata) -> Stamp {
         ctime_sec: metadata.ctime(),
         ctime_nsec: metadata.ctime_nsec(),
     };
+}
+
+/// What:
+///  The metadata stamp of one path,
+/// or `None` when it is missing or cannot be inspected.
+/// Why:
+///  A source saved stamp says whether a path moved since the watch last looked or read it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fileStamp(path: string): Stamp | undefined
+/// ```
+pub fn file_stamp(path: &Path) -> Option<Stamp> {
+    let metadata = std::fs::symlink_metadata(path).ok()?;
+    return Some(stamp_of(&metadata));
+}
+
+/// What:
+///  The sources whose stamp now differs from the baseline taken before the round read them.
+/// Why:
+///  A difference means the source changed without a settled event,
+///  so the round must wait for its close or the bounded wait instead of writing its bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function changedSinceBaseline(root, baselines, sources): Set<string>
+/// ```
+pub fn changed_since_baseline(
+    root: &Path,
+    baselines: &BTreeMap<String, Option<Stamp>>,
+    sources: &[String],
+) -> BTreeSet<String> {
+    let mut changed: BTreeSet<String> = BTreeSet::new();
+    for path in sources {
+        let Some(expected) = baselines.get(path) else {
+            continue;
+        };
+        if file_stamp(&root.join(path)) != *expected {
+            changed.insert(path.clone());
+        }
+    }
+    return changed;
 }
 
 /// What:

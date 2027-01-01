@@ -115,10 +115,16 @@ async function destroyMachineAndDisk({
   // A save still under way decides whether the disk is the kept template; its failure is reported by its caller.
   await Promise.allSettled([state?.saving,],);
   /**
+   Whether this run keeps no disk, so its boot disk goes with its machine and
+   the destroy asks only for the machine's delete.
+   */
+  const keepsNoDisk = state?.keepNoDisk === true;
+  /**
    Whether this run's own disk is still to be removed: it made one, and the disk
    is not the kept template.
    */
   const unclaimed = (state !== undefined)
+    && (!keepsNoDisk)
     && state.diskWasCreatedThisRun
     && ((state.templateDropped === true) || (!templateSaved));
   /**
@@ -175,7 +181,9 @@ async function destroyMachineAndDisk({
       zones: settleZones,
     },);
   }
-  if ((state !== undefined) && state.diskWasCreatedThisRun
+  if ((!keepsNoDisk)
+    && (state !== undefined)
+    && state.diskWasCreatedThisRun
     && ((state.templateDropped === true) || (!templateSaved))) {
     await removeThisRunsCandidateDisks({
       hostMark: state.hostMark,

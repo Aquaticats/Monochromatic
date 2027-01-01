@@ -167,8 +167,13 @@ and `sizes` lists and prices only the kind asked for.
 `run-commit --as-normal-user` runs the command line as an ordinary account that
 can use `sudo` without a password instead of root.
 The checkout,
-home and temporary folders of the command belong to that account,
-while mvm's own checkout,
+home and temporary folders of the command,
+the pnpm store asked of pnpm in the checkout,
+and `/opt/mvm-dev-tools` belong to that account,
+while `/etc`,
+`/usr`
+and what the image's own services use stay root's;
+mvm's own checkout,
 tool and cache steps still run as root.
 
 `create`,
@@ -185,6 +190,18 @@ a larger one is made with one line saying so,
 and an image that needs more than was asked gets what it needs.
 `mvm sizes` prints the local guest's disk and its cost lines leave cloud disks out,
 so a cloud disk is billed beside the machine.
+
+`mvm --backend gcloud run-commit --keep-no-disk` leaves no disk,
+snapshot or template of the run behind when it ends.
+It starts from a fresh disk of the day's image instead of a kept disk of the run's name,
+and no disk is saved when the command ends,
+including a machine the provider took away
+and a run ended early by a signal,
+a failed setup
+or a pull that fails.
+A provider that keeps nothing anyway accepts the option unchanged,
+and `auto` hands it on.
+It carries no number and no name.
 
 `mvm --backend gcloud run-commit --again-when-taken-away`,
 also available with `--backend auto`,
@@ -229,6 +246,10 @@ mvm spot-providers
 The log lives at `~/.local/share/mvm/spot-machine-log.jsonl`,
 beside its older rotated file `~/.local/share/mvm/spot-machine-log.1.jsonl`.
 `MVM_SPOT_MACHINE_LOG_DIR` moves both files to another folder.
+A torn or unknown line is skipped.
+For tests,
+`MVM_TEST_CLOCK_MS` fixes the moment the verdict is judged at,
+in milliseconds since 1970.
 
 ## Where a machine can run
 

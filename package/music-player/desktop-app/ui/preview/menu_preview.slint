@@ -1,4 +1,7 @@
 // Preview windows for the track menu with the six D7 actions for `Another Xronixle`.
+// Render each window from this package's folder with `cargo run --example preview -- --project-root . --component <name>`;
+// `slint-project.json` names the edition
+// and the bundled font.
 import { Theme } from "../theme.slint";
 import { TrackMenu, TrackMenuItem } from "../menu.slint";
 
@@ -8,6 +11,8 @@ import { TrackMenu, TrackMenuItem } from "../menu.slint";
 
 // Menu on the cover (start inset 0), dark.
 export component MenuCoverDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 460px;
     background: Theme.canvas;
@@ -30,6 +35,8 @@ export component MenuCoverDark inherits Window {
 
 // Menu on the cover (start inset 0), light.
 export component MenuCoverLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 460px;
     background: Theme.canvas;
@@ -52,6 +59,8 @@ export component MenuCoverLight inherits Window {
 
 // Menu on the inner panel (start inset 12), dark, on the 851 wide panel.
 export component MenuInnerDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 851px;
     height: 460px;
     background: Theme.canvas;
@@ -74,6 +83,8 @@ export component MenuInnerDark inherits Window {
 
 // Menu on the inner panel (start inset 12), light.
 export component MenuInnerLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 851px;
     height: 460px;
     background: Theme.canvas;

@@ -507,8 +507,8 @@ fn selecting_by_keyboard_changes_only_the_selection_and_shifts_nothing() {
 }
 
 #[test]
-fn the_selected_title_box_is_reserved_at_the_bold_width() {
-    // The title's width comes from the bold copy, so it is the same for a selected row and for an unselected one.
+fn the_selected_title_keeps_its_width_when_its_row_is_chosen() {
+    // The chosen row takes the font's grade, which changes no glyph's width, so selecting keeps the title's width.
     let app = open_settings_at(850.0);
     let widths_before: Vec<f32> = elements(&app, "SettingsPage::row-title")
         .iter()
@@ -812,23 +812,56 @@ fn closing_settings_saves_an_edit_made_in_the_right_pane() {
     );
 }
 
+/// Counts the lists of Settings that stand in the window,
+/// which also brings the tree up to date as a drawn frame does.
+fn settings_lists(app: &AppWindow) -> usize {
+    return ElementHandle::find_by_element_id(app, "SettingsPage::list-focus").count();
+}
+
 #[test]
-fn narrowing_the_window_clears_a_focus_left_in_the_destroyed_text_field() {
+fn narrowing_the_window_keeps_the_keyboard_in_the_template_field() {
     let app = open_settings_at(850.0);
     focus_template_field(&app);
     assert_eq!(app.global::<Focus>().get_zone(), 7);
     app.window()
         .set_size(slint::LogicalSize::new(443.0, WINDOW_HEIGHT));
     settle();
-    assert_ne!(
+    assert_eq!(
+        app.get_route(),
+        Route::TemplateEditor.to_int(),
+        "the open template continues on its narrow page"
+    );
+    assert_eq!(
         app.global::<Focus>().get_zone(),
         7,
-        "the destroyed field no longer holds the zone"
+        "the template field keeps the text-field zone"
+    );
+    assert_eq!(
+        app.global::<Focus>().get_label().as_str(),
+        "template-field",
+        "the keyboard stays in the template field"
+    );
+    // No frame is drawn in this test,
+    // and only a frame or a search of the tree takes the list down and builds it again.
+    // A list that was never taken down does not take the keyboard when it comes back.
+    assert_eq!(
+        settings_lists(&app),
+        0,
+        "the narrow editor page stands alone"
     );
     assert!(
         escape(&app),
-        "Escape on the list page closes Settings once the field is gone"
+        "Escape leaves the template field for the list"
     );
+    assert_eq!(app.get_route(), Route::Settings.to_int());
+    assert_eq!(settings_lists(&app), 1, "the list is back");
+    settle();
+    assert_eq!(
+        app.global::<Focus>().get_label().as_str(),
+        "settings-list",
+        "the list takes the keyboard, so typing no longer reaches the template"
+    );
+    assert!(escape(&app), "Escape on the list closes Settings");
     assert_eq!(app.get_route(), Route::Player.to_int());
 }
 

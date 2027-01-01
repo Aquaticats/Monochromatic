@@ -11,8 +11,12 @@
 //! function handleEventBurst(burst: EventBurst): boolean
 //! ```
 
-/// Imports `Stamp` from `crate::real_fs_stamp`.
-use crate::real_fs_stamp::Stamp;
+/// Imports `Stamp`,
+/// `file_stamp` from `crate::real_fs_stamp`.
+use crate::real_fs_stamp::{
+    Stamp,
+    file_stamp,
+};
 /// Imports `RunRequest`,
 /// `WatchPaths` from `crate::run`.
 use crate::run::{
@@ -34,19 +38,18 @@ use crate::watch_changes::{
     events_lost,
     needs_full_rescan,
 };
+/// Imports `run_cycle_after_look` from `crate::watch_cycle_guard`,
+/// which takes baselines before the look and holds raced sources like open writes.
+use crate::watch_cycle_guard::run_cycle_after_look;
 /// Imports `WatchNotifier` from `crate::watch_notification`.
 use crate::watch_notification::WatchNotifier;
 /// Imports the open-write helpers from `crate::watch_pending_writes`.
 use crate::watch_pending_writes::{
-    announce_open_writes,
-    blocked_open_writes,
-    file_stamp,
     prune_missing_pending,
     prune_pending_in_forgotten,
 };
 /// Imports the one-round helpers from `crate::watch_round`.
 use crate::watch_round::{
-    cycle,
     forget_registered_watches,
     forget_watches,
 };
@@ -242,18 +245,22 @@ pub(crate) fn handle_event_burst(burst: EventBurst<'_>) -> bool {
         }
         announced.clear();
         *catch_up_due = false;
-        let blocked = blocked_open_writes(pending, config_relative, paths);
-        if !announce_open_writes(root, sink, &blocked, announced) {
-            cycle(
-                shared,
-                sink,
-                base,
-                &BTreeSet::new(),
-                paths,
-                notifier,
-                last_written,
-                cache,
-            );
+        if run_cycle_after_look(
+            root,
+            config_relative,
+            shared,
+            sink,
+            base,
+            changed,
+            paths,
+            notifier,
+            last_written,
+            cache,
+            pending,
+            announced,
+            true,
+            false,
+        ) {
             *config_stamp = config_stamp_now(root, config_relative);
         }
         // What: In a test, pause here after a rescan dropped its changed watchers and emitted its waiting events.

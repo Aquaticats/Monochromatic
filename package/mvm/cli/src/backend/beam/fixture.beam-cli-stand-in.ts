@@ -320,6 +320,21 @@ type StandInWorld = {
     };
   };
   /**
+   Scenario whose command phase answers normally and leaves the machine gone
+   just afterwards, so the next exec of that machine fails as on a machine
+   Beam no longer names.
+   */
+  readonly machineEndsAfterCommand?: {
+    readonly whenCommandIncludes?: string;
+    readonly machineAfter: {
+      readonly remove?: boolean;
+      readonly status?: string;
+      readonly error?: string;
+      readonly stopReason?: string;
+    };
+    readonly once?: boolean;
+  };
+  /**
    Text any `beam vm exec` writes on standard error before exiting 1, for a
    CLI failure such as Beam refusing an answer larger than its gRPC message.
    */
@@ -1858,6 +1873,123 @@ async function vmExec({
       .write('! Unable to cancel process 1076: <_InactiveRpcError of RPC that terminated with:\n        status = StatusCode.DEADLINE_EXCEEDED\n        details = "Deadline Exceeded"\n>\n✗ sandbox process manager address unavailable\n',);
     process.exitCode = 1;
     return;
+  }
+  /**
+   Scenario whose command phase leaves this machine gone just after answering.
+   */
+  const machineEnds = world.machineEndsAfterCommand;
+  /**
+   Whether this very exec is the command that ends the machine.
+   */
+  const endsThisCommand = (machineEnds !== undefined)
+    && ((machineEnds.whenCommandIncludes === undefined)
+      || commandText.includes(machineEnds.whenCommandIncludes,));
+  if ((machineEnds !== undefined) && endsThisCommand) {
+    /**
+     The machine change this scenario makes.
+     */
+    const { machineAfter, } = machineEnds;
+    /**
+     Whether the scenario removes the machine from Beam's listing.
+     */
+    const removes = machineAfter.remove === true;
+    /**
+     Status the scenario leaves the machine with.
+     */
+    const statusAfter = machineAfter.status;
+    /**
+     Reason the scenario leaves on the machine record.
+     */
+    const errorAfter = machineAfter.error;
+    /**
+     Stop reason the scenario leaves on the machine record.
+     */
+    const stopReasonAfter = machineAfter.stopReason;
+    await editWorld(function changeMachineAfterCommand(current,) {
+      /**
+       Machine record the scenario changes, when the world holds it.
+       */
+      const held = current.machines[name];
+      /**
+       Machines after this change.
+       */
+      const machines = { ...current.machines, };
+      if (removes) {
+        Reflect.deleteProperty(
+          machines,
+          name,
+        );
+      }
+      else if (held !== undefined) {
+        machines[name] = {
+          ...held,
+          ...((statusAfter === undefined) ? {} : { status: statusAfter, }),
+          ...((errorAfter === undefined) ? {} : { error: errorAfter, }),
+          ...((stopReasonAfter === undefined) ? {} : { stop_reason: stopReasonAfter, }),
+        };
+      }
+      /**
+       World after this machine change, without the scenario when it answers once.
+       */
+      const next: StandInWorld = {
+        ...current,
+        machines,
+      };
+      if (machineEnds.once === true) {
+        Reflect.deleteProperty(
+          next,
+          'machineEndsAfterCommand',
+        );
+      }
+      return next;
+    },);
+    await mkdir(
+      join(
+        stateDirectory,
+        'ended-machines',
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        stateDirectory,
+        'ended-machines',
+        name,
+      ),
+      '',
+    );
+  }
+  if (!endsThisCommand) {
+    /**
+     Whether an earlier command ended this machine before this exec.
+     */
+    let ended = true;
+    try {
+      await access(join(
+        stateDirectory,
+        'ended-machines',
+        name,
+      ),);
+    }
+    catch (error: unknown) {
+      if (!(Error.isError(error,) && ('code' in error)
+        && (error.code === 'ENOENT')))
+        throw error;
+      ended = false;
+    }
+    if (ended) {
+      // Stand-in failure for an exec on a machine Beam no longer names; the
+      // words are made up for this stand-in.
+      answerJson({
+        status: 1,
+        value: {
+          exit_code: 1,
+          stderr: `Error: machine ${name} was not found\n`,
+          stdout: '',
+        },
+      },);
+      return;
+    }
   }
   /**
    Whether the scripted refusal names no command or names this one.

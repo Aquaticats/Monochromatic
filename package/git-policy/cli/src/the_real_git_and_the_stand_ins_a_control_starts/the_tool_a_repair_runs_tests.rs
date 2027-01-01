@@ -22,10 +22,10 @@ use std::process::Child;
 use std::process::Command;
 use std::process::Stdio;
 use std::time::Instant;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolCommand;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolEnd;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolLimits;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolRun;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolCommand;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolEnd;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolLimits;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolRun;
 #[cfg(test)]
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_the_childs_end::WAIT_FAILS_ONCE_THIS_FILE_EXISTS;
 #[cfg(test)]

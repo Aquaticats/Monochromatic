@@ -9,6 +9,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     `import dev.monochromatic.musicplayer.core.Session` brings the pure saved-session value.
 // Why:      the load session is built from plain saved values and sealed selection bytes.
@@ -127,7 +128,7 @@ class LibraryLoadSessionWalkPendingTest {
     private val indexed: List<Track> = listOf(otherTrack)
 
     /** Plain saved values of the load. */
-    private val plainSession: Session = Session(positionSecs = SAVED_SECOND)
+    private val plainSession: Session = playSession(positionSecs = SAVED_SECOND)
 
     /** Read carrying the sealed selection bytes. */
     private val read: StoredSessionRead = StoredSessionRead(

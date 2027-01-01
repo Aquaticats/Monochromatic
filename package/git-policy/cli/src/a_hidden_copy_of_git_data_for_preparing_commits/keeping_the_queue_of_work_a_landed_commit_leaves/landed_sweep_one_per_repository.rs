@@ -126,13 +126,12 @@ pub(crate) struct LandedSweepWaiting {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// waitingLandedSweep(id, workDir, claimsSweeps, claimedSweep) // LandedSweepWaiting | undefined
+/// waitingLandedSweep(id, workDir, claimsSweeps) // LandedSweepWaiting | undefined
 /// ```
 pub(crate) fn waiting_landed_sweep(
     id: &str,
     work_dir: &Path,
     claims_sweeps: bool,
-    claimed_sweep: bool,
 ) -> Option<LandedSweepWaiting> {
     let is_sweep: bool = claims_sweeps
         && id.starts_with(
@@ -150,7 +149,7 @@ pub(crate) fn waiting_landed_sweep(
         Some(directory) => a_landed_sweep_is_running(directory),
         None => false,
     };
-    if !running && !claimed_sweep {
+    if !running {
         return None;
     }
     return Some(LandedSweepWaiting {

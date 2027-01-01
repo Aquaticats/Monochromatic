@@ -30,7 +30,6 @@ use super::track_lines::{
     LineStyle,
     RowTextWidths,
     row_lines_from_widths,
-    text_width_for_pane,
 };
 /// Imports the plain track-list row type.
 use crate::ui_screen_rows::ListRow;
@@ -113,24 +112,18 @@ pub(crate) fn measure_visible_rows_exact(
             return None;
         }
         let end: usize = first.saturating_add(count).min(rows.len());
-        let text_width: f32 = text_width_for_pane(stored.pane_width);
+        let text_width: f32 = stored.fold_layout.text_width(stored.pane_width);
         for index in first..end {
             if stored.exact_widths.get(index).copied().unwrap_or(true) {
                 continue;
             }
             let old_widths: RowTextWidths = stored.widths[index];
-            let bold_title: Option<f32> = match stored.bold_title {
-                Some(bold) if bold.row == index && rows[index].current => Some(bold.width),
-                _ => None,
-            };
-            let old_lines: RowLines =
-                row_lines_from_widths(&rows[index], old_widths, bold_title, text_width);
+            let old_lines: RowLines = row_lines_from_widths(&rows[index], old_widths, text_width);
             let widths: RowTextWidths = {
                 let refinement = stored.refinement.as_mut()?;
                 measure_row_widths(&mut refinement.measurer, &rows[index], &metrics)
             };
-            let new_lines: RowLines =
-                row_lines_from_widths(&rows[index], widths, bold_title, text_width);
+            let new_lines: RowLines = row_lines_from_widths(&rows[index], widths, text_width);
             if old_lines.title != new_lines.title || old_lines.supporting != new_lines.supporting {
                 changed = true;
             }
@@ -228,26 +221,20 @@ fn refine_step(
             return;
         }
         let end: usize = start.saturating_add(REFINEMENT_BATCH_ROWS).min(rows.len());
-        let text_width: f32 = text_width_for_pane(stored.pane_width);
+        let text_width: f32 = stored.fold_layout.text_width(stored.pane_width);
         for index in start..end {
             if stored.exact_widths.get(index).copied().unwrap_or(true) {
                 continue;
             }
             let old_widths: RowTextWidths = stored.widths[index];
-            let bold_title: Option<f32> = match stored.bold_title {
-                Some(bold) if bold.row == index && rows[index].current => Some(bold.width),
-                _ => None,
-            };
-            let old_lines: RowLines =
-                row_lines_from_widths(&rows[index], old_widths, bold_title, text_width);
+            let old_lines: RowLines = row_lines_from_widths(&rows[index], old_widths, text_width);
             let widths: RowTextWidths = match stored.refinement.as_mut() {
                 Some(refinement) => {
                     measure_row_widths(&mut refinement.measurer, &rows[index], &metrics)
                 }
                 None => return,
             };
-            let new_lines: RowLines =
-                row_lines_from_widths(&rows[index], widths, bold_title, text_width);
+            let new_lines: RowLines = row_lines_from_widths(&rows[index], widths, text_width);
             if old_lines.title != new_lines.title || old_lines.supporting != new_lines.supporting {
                 changed = true;
             }

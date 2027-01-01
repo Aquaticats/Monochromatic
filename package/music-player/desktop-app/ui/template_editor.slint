@@ -5,7 +5,7 @@
 // target (the Settings header owns Back) and shows only the template's name as the pane title; the host fades it in
 // each time the selected template changes.
 // The template field, help signature and field insert column take the window's own font (D143): the package bundles
-// Inter Variable for the window and these three places name no family of their own.
+// Roboto Flex for the window and these three places name no family of their own.
 import { Theme } from "theme.slint";
 import { TextSize } from "text_size.slint";
 import { StateLayer } from "state_layer.slint";
@@ -71,6 +71,10 @@ export component TemplateEditor inherits Rectangle {
     }
     // True when the page sits in Settings' right pane: no header band, divider or Back, just the pane title.
     in property <bool> embedded: false;
+    // Distance the template texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> start-inset: 0px;
+    // The start inset every text uses: the ordinary 16 px, or the fold clearance when it is larger (E2).
+    property <length> text-start: max(16px, root.start-inset);
     // Opacity of the whole page, 1 at rest. The host lowers it to 0 when the selected template changes and raises it
     // back to 1 over 150 ms, which is the cross-fade between the old and the new template.
     in property <float> pane-opacity: 1;
@@ -91,6 +95,7 @@ export component TemplateEditor inherits Rectangle {
     // Natural line heights of the preview title and supporting line, so each drawn line gets the line height the
     // track row rule gives it (D205) while a preview row still grows from its wrapped lines.
     natural-preview-title := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         visible: false;
         width: 2000px;
         text: "Ag";
@@ -98,6 +103,7 @@ export component TemplateEditor inherits Rectangle {
         wrap: word-wrap;
     }
     natural-preview-supporting := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         visible: false;
         width: 2000px;
         text: "Ag";
@@ -151,6 +157,7 @@ export component TemplateEditor inherits Rectangle {
 
     // Width probe for the Reset to default label, never shown.
     reset-measure := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         visible: false;
         accessible-role: none;
         text: "Reset to default";
@@ -165,12 +172,13 @@ export component TemplateEditor inherits Rectangle {
         y: 0px;
         width: root.width;
         height: max(64px, Theme.title-large-line + 8px);
-        padding-left: 16px;
+        padding-left: root.text-start;
         padding-right: root.reset-width + 16px;
         padding-top: 4px;
         padding-bottom: 4px;
         cross-axis-alignment: center;
         embedded-title := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             min-height: Theme.title-large-line;
             text: root.title;
@@ -238,8 +246,13 @@ export component TemplateEditor inherits Rectangle {
                 width: parent.width;
                 height: parent.height;
                 activated => { root.back(); }
-                // The list that had the keyboard is gone with its page, so this page takes it, as the permissions do.
-                init => { self.focus(); }
+                // The list that had the keyboard is gone with its page, so this page takes it, as the permissions do;
+                // a template field that already has the keyboard keeps it when the wide pane becomes this page.
+                init => {
+                    if (Focus.zone != 7) {
+                        self.focus();
+                    }
+                }
             }
             FocusRing {
                 x: 0px;
@@ -251,6 +264,7 @@ export component TemplateEditor inherits Rectangle {
             }
         }
         page-title := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             min-height: Theme.title-large-line;
             text: root.title;
@@ -280,6 +294,7 @@ export component TemplateEditor inherits Rectangle {
         }
         // The Reset button speaks its own name, so the drawn label adds no accessible text.
         Text {
+            font-variations: Theme.variations(self.font-size, 0);
             x: 12px;
             width: parent.width - 24px;
             height: parent.height;
@@ -338,12 +353,13 @@ export component TemplateEditor inherits Rectangle {
 
             // Heading above the preview rows.
             VerticalLayout {
-                padding-left: 16px;
+                padding-left: root.text-start;
                 padding-right: 16px;
                 padding-top: 16px;
                 padding-bottom: 4px;
                 alignment: start;
                 Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     min-height: Theme.label-large-line;
                     // While the typed text does not apply, the rows show the last valid template, and the heading says so, in
                     // words, so a kept preview never reads as a broken one.
@@ -362,13 +378,14 @@ export component TemplateEditor inherits Rectangle {
                     x: 0px;
                     y: 0px;
                     width: parent.width;
-                    padding-left: 16px;
+                    padding-left: root.text-start;
                     padding-right: 16px;
                     padding-top: row.supporting == "" ? 16px : 8px;
                     padding-bottom: 8px;
                     spacing: 0px;
                     alignment: start;
                     title-text := Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         // Same line rule as the song list's track title (D207, D205): two lines at most, ellipsis on the
                         // second when it needs more.
                         min-height: TextSize.line-height(Theme.body-large);
@@ -381,6 +398,7 @@ export component TemplateEditor inherits Rectangle {
                         line-height-factor: root.preview-title-factor;
                     }
                     if row.supporting != "" : Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.body-small-line;
                         text: row.supporting;
                         font-size: Theme.body-small;
@@ -402,12 +420,13 @@ export component TemplateEditor inherits Rectangle {
 
             // Notes under the preview, each wrapped under the page inset with 8 px above it.
             for note in root.notes : VerticalLayout {
-                padding-left: 16px;
+                padding-left: root.text-start;
                 padding-right: 16px;
                 padding-top: 8px;
                 padding-bottom: 0px;
                 alignment: start;
                 note-text := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     text: note;
                     wrap: word-wrap;
                     font-size: Theme.body-small;
@@ -418,12 +437,13 @@ export component TemplateEditor inherits Rectangle {
             // The kept-template note. Its 24 px line is always there, empty or not, so the note appearing the moment the text stops
             // applying moves nothing: the field and everything under it used to drop by the height of a note.
             VerticalLayout {
-                padding-left: 16px;
+                padding-left: root.text-start;
                 padding-right: 16px;
                 padding-top: 8px;
                 padding-bottom: 0px;
                 alignment: start;
                 Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     min-height: Theme.body-small-line;
                     text: root.kept-note;
                     font-size: Theme.body-small;
@@ -437,11 +457,12 @@ export component TemplateEditor inherits Rectangle {
                 height: root.field-top + field-box.height + (root.supporting-height > 0px ? 4px + root.supporting-height : 0px);
 
                 // Outline of the field, 4 px corners. The mistake state draws the error role at 2 px. Focus changes nothing
-                // here: the outline keeps its width and color, and the ring below shows the focus (D117).
+                // here: the outline keeps its width and color, and the ring below shows the focus (D117). The outline starts
+                // at the same inset as its text, so a fold's clearance moves box and text together (E2).
                 field-box := Rectangle {
-                    x: 16px;
+                    x: root.text-start;
                     y: root.field-top;
-                    width: root.width - 32px;
+                    width: root.width - root.text-start - 16px;
                     height: max(56px, max(field-input.preferred-height, Theme.body-large-line) + 16px);
                     border-radius: 4px;
                     border-width: root.mistake-lines.length > 0 ? 2px : 1px;
@@ -469,6 +490,7 @@ export component TemplateEditor inherits Rectangle {
                     height: max(16px, Theme.body-small-line);
                     background: Theme.canvas;
                     template-label := Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         x: 4px;
                         y: 0px;
                         width: parent.width - 8px;
@@ -484,9 +506,10 @@ export component TemplateEditor inherits Rectangle {
                 // The template text, which takes the window's own font and wraps onto more lines when it is long. Host
                 // text is copied in here and the caret and selection are reported back to the host.
                 field-input := TextInput {
+                    font-variations: Theme.variations(self.font-size, 0);
                     x: field-box.x + 16px;
                     y: field-box.y + 8px;
-                    width: field-box.width - 32px;
+                    width: max(0px, field-box.width - 32px);
                     height: field-box.height - 16px;
                     accessible-role: text-input;
                     accessible-label: "Template";
@@ -561,6 +584,7 @@ export component TemplateEditor inherits Rectangle {
                                 fill: Theme.error;
                             }
                             line-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 x: 52px;
                                 y: 2px;
                                 width: parent.width - 52px - 16px;
@@ -581,11 +605,12 @@ export component TemplateEditor inherits Rectangle {
                         width: parent.width;
                         height: parent.height;
                         visible: root.has-help && root.mistake-lines.length == 0;
-                        padding-left: 32px;
+                        padding-left: root.text-start + 16px;
                         padding-right: 16px;
                         spacing: 0px;
                         alignment: start;
                         help-signature := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
                             min-height: Theme.body-small-line;
                             text: root.help-signature;
                             font-size: Theme.body-small;
@@ -594,6 +619,7 @@ export component TemplateEditor inherits Rectangle {
                             overflow: elide;
                         }
                         help-description := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
                             text: root.help-description;
                             wrap: word-wrap;
                             font-size: Theme.body-small;
@@ -605,12 +631,13 @@ export component TemplateEditor inherits Rectangle {
 
             // Heading above the insertable field rows.
             VerticalLayout {
-                padding-left: 16px;
+                padding-left: root.text-start;
                 padding-right: 16px;
                 padding-top: 16px;
                 padding-bottom: 4px;
                 alignment: start;
                 Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     min-height: Theme.label-large-line;
                     text: "Fields";
                     font-size: Theme.label-large;
@@ -634,7 +661,7 @@ export component TemplateEditor inherits Rectangle {
                     x: 0px;
                     y: 0px;
                     width: parent.width;
-                    padding-left: 16px;
+                    padding-left: root.text-start;
                     padding-right: 16px;
                     padding-top: 10px;
                     padding-bottom: 10px;
@@ -646,6 +673,7 @@ export component TemplateEditor inherits Rectangle {
                         spacing: 0px;
                         alignment: start;
                         headline := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
                             min-height: Theme.body-large-line;
                             text: field.label;
                             font-size: Theme.body-large;
@@ -653,6 +681,7 @@ export component TemplateEditor inherits Rectangle {
                             overflow: elide;
                         }
                         Text {
+                            font-variations: Theme.variations(self.font-size, 0);
                             min-height: Theme.body-medium-line;
                             // An empty value says the track has none, not that one is still loading (D137).
                             text: field.value == "" ? "None for this track" : field.value;
@@ -663,6 +692,7 @@ export component TemplateEditor inherits Rectangle {
                     }
                     // The field row's button is named Insert plus this call, so the drawn call adds no accessible text.
                     insert-text := Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.label-large-line;
                         text: field.insert;
                         accessible-role: none;

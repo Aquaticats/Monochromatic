@@ -7,14 +7,18 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
-// What:     `floor` cuts a number down to its whole part.
-// Why:      A position is compared and written in whole seconds, as the music folder keeps it.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const floor = Math.floor;
-// ```
-import kotlin.math.floor
+// What:     `SharedFolderPlace` is the shared UniFFI record the crate's place rule reads.
+// Why:      The local `FolderPlace` value crosses to the crate as the same four fields.
+import dev.monochromatic.musicplayer.session.FolderPlace as SharedFolderPlace
+// What:     `SharedPlaceSource` is the shared enum the crate returns.
+// Why:      The app names the same FOLDER, APP and NONE values in Kotlin.
+import dev.monochromatic.musicplayer.session.PlaceSource as SharedPlaceSource
+// What:     `SharedChoosePlace` is the crate's start-place rule.
+// Why:      The app calls one shared timestamp comparison instead of a Kotlin copy.
+import dev.monochromatic.musicplayer.session.choosePlace as sharedChoosePlace
+// What:     `sharedWholeSeconds` is the crate's whole-second cut.
+// Why:      Both apps cut a position to the whole seconds the music folder keeps.
+import dev.monochromatic.musicplayer.session.wholeSeconds as sharedWholeSeconds
 
 // What:     `const val` is a compile-time constant; the value is a made-up library name.
 // Why:      Android's media library has no tree address, and its saves still need a library of their own, or a
@@ -55,17 +59,8 @@ data class FolderPlace(
 // ```ts
 // type PlaceSource = "FOLDER" | "APP" | "NONE";
 // ```
-/** Which place a start takes. */
-enum class PlaceSource {
-    /** The music folder's file. */
-    FOLDER,
-
-    /** The app's own storage, whose track is sealed. */
-    APP,
-
-    /** No place; nothing is selected. */
-    NONE,
-}
+/** Which place a start takes, shared from the crate. */
+typealias PlaceSource = SharedPlaceSource
 
 // What:     A function whose body follows `=` returns that value. `substringBefore` cuts at the first
 //           occurrence, and the `if` is an expression like a TS ternary.
@@ -98,7 +93,7 @@ fun libraryMark(trackUri: String): String = readOnlyFolderFingerprint(libraryOfT
 // const wholeSeconds = (secs) => Math.floor(Math.max(0, secs));
 // ```
 /** A position cut to whole seconds, never negative. */
-fun wholeSeconds(positionSecs: Double): Long = floor(maxOf(positionSecs, 0.0)).toLong()
+fun wholeSeconds(positionSecs: Double): Long = sharedWholeSeconds(positionSecs)
 
 // What:     `?:` gives the right side when the left is null; `Long.MIN_VALUE` is the smallest 64-bit integer.
 // Why:      A place without a time, saved before times were kept, loses to any folder place.
@@ -115,18 +110,9 @@ fun wholeSeconds(positionSecs: Double): Long = floor(maxOf(positionSecs, 0.0)).t
  * @param appWrittenAtNanos time of the app's own save, or null when it carries none
  */
 fun choosePlace(folder: FolderPlace?, appCounts: Boolean, appWrittenAtNanos: Long?): PlaceSource {
-    // What:     An early `return` of one of two values.
-    // Why:      With nothing in the folder only the app's own place is left.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (folder === null) return appCounts ? "APP" : "NONE";
-    // ```
-    if (folder == null) {
-        return if (appCounts) PlaceSource.APP else PlaceSource.NONE
+    /** The folder's place in the shared record, or null when the folder has none. */
+    val sharedFolder: SharedFolderPlace? = folder?.let { place ->
+        SharedFolderPlace(place.trackUri, place.path, place.positionSecs, place.writtenAtNanos)
     }
-    // Equal times come from one write, and then the folder's readable path spares the key store.
-    /** Whether the app's own place was written after the folder's. */
-    val appIsNewer: Boolean = appCounts && (appWrittenAtNanos ?: Long.MIN_VALUE) > folder.writtenAtNanos
-    return if (appIsNewer) PlaceSource.APP else PlaceSource.FOLDER
+    return sharedChoosePlace(sharedFolder, appCounts, appWrittenAtNanos)
 }

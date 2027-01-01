@@ -152,17 +152,19 @@ pub(crate) fn unfinished_add_wait_in_pending(work_dir: &Path) -> Option<Duration
 
 /// What:
 ///  Claim a small batch of pending items for one look of the drain:
-/// every pending push and up to `limit` items of the priority kinds (a relink),
+/// every pending push and up to `limit` groups of the priority kinds (a relink),
 /// or,
 ///  when none of those is pending,
-///  up to `limit` items of the other kinds,
-/// taking at most one item of a kind for one worktree.
+///  up to `limit` groups of the other kinds,
+/// with every pending item of a kind for one worktree taken together.
 /// Why:
-///  A look that claims every pending item holds items no worker will begin for minutes,
+///  A look that claims every pending item of different worktrees holds items no worker will begin for minutes,
 /// so another service cannot run them.
+///  A kind's records for one worktree share their work,
+///  and what they share is read once,
+///  so taking them together lets one round work them off instead of one record per round.
 ///  A waiting kind is taken before housekeeping,
-///  and housekeeping items of one worktree keep
-/// their turn for a later batch instead of claiming items one wave will not start.
+///  and housekeeping groups keep their turn for a later batch instead of claiming items one wave will not start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,10 +188,6 @@ pub(crate) fn claim_batch_of(
     // Why:  every waiting unfinished add asks about its own claim, and a listing per question is every record times every name.
     // In TS: `const owners = new ClaimOwnersOfOneLook();`
     let mut owners: ClaimOwnersOfOneLook = ClaimOwnersOfOneLook::before_any_question();
-    // What: whether this look already claimed a landed sweep of this directory.
-    // Why:  one sweep at a time per repository, and the running registry covers sweeps another look started.
-    // In TS: `let claimedSweep = false;`
-    let mut claimed_sweep: bool = false;
     // What: the kinds in the order the look tries them: the kinds a person waits for first, then the rest.
     // Why:  a relink must not wait behind older housekeeping when both are pending.
     // In TS: `const groups = [priority, others];`
@@ -226,16 +224,13 @@ pub(crate) fn claim_batch_of(
             let Some(kind): Option<WorkKind> = found_kind else {
                 continue;
             };
-            // What: A landed sweep is left pending while another sweep of this repository runs or was claimed by this look.
+            // What: A landed sweep is left pending while another sweep of this repository runs.
             // Why:  It keeps the lane free, spends no try and no place of the wave, and the drain looks again after its own
             //  pause.
             // In TS: `if (waits) { waitingForSweep.push(waits); continue; }`
-            if let Some(waiting) = waiting_landed_sweep(
-                id.as_str(),
-                work_dir,
-                kind == WorkKind::LandedSweep,
-                claimed_sweep,
-            ) {
+            if let Some(waiting) =
+                waiting_landed_sweep(id.as_str(), work_dir, kind == WorkKind::LandedSweep)
+            {
                 waiting_for_sweep.push(waiting);
                 continue;
             }
@@ -247,16 +242,16 @@ pub(crate) fn claim_batch_of(
                 waiting_for_slot.push(String::from(id));
                 continue;
             }
-            if kind != WorkKind::Push && taken >= limit {
-                break;
-            }
+            let mut same_group: bool = false;
             if kind != WorkKind::Push {
                 let pending: PathBuf = state_directory(work_dir, PENDING).join(id.as_str());
                 if let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(pending.as_path())
                     && let Ok(item) = WorkItem::decode(text.as_str())
-                    && chosen.contains(&(kind, item.repository.clone()))
                 {
-                    continue;
+                    same_group = chosen.contains(&(kind, item.repository.clone()));
+                }
+                if !same_group && taken >= limit {
+                    break;
                 }
             }
             if let Some(taken_item) = take_entry(
@@ -267,8 +262,7 @@ pub(crate) fn claim_batch_of(
                 &ClaimTime::read(),
                 &stamp_modification_time,
             )? {
-                claimed_sweep = claimed_sweep || taken_item.item.kind == WorkKind::LandedSweep;
-                if taken_item.item.kind != WorkKind::Push {
+                if taken_item.item.kind != WorkKind::Push && !same_group {
                     taken += 1;
                     chosen.push((taken_item.item.kind, taken_item.item.repository.clone()));
                 }

@@ -8,7 +8,7 @@
 //! and `reconcile_rows` does the writing.
 //! Why:
 //! Slint's repeater drops and rebuilds every row of a list whose model instance changed:
-//! `Repeater::model` in `i-slint-core` 1.19.1 `src/model/repeater.rs` compares models by identity,
+//! `Repeater::model` in `i-slint-core` `src/model/repeater.rs` compares models by identity,
 //! and a card built again starts with no hover and no focus,
 //! so the pill would stop reporting a pointer or a focus that is still on it.
 //! Rewriting a row reaches the card already on screen instead.

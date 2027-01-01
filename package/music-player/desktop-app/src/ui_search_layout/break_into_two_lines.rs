@@ -12,15 +12,11 @@
 /// One piece of a result line,
 /// plain or emphasized.
 use crate::ui_search_model::Segment;
-/// The text layout library Slint draws with.
-use i_slint_core::textlayout::sharedparley::parley;
 
 /// The shaped clusters and cache types from the measuring file.
 use super::measured_name_clusters::{
-    BOLD_WEIGHT,
     CachedName,
     ClusterMetric,
-    NORMAL_WEIGHT,
     SearchWrapCache,
     ellipsis_width,
     is_cjk_char,
@@ -82,42 +78,6 @@ fn inside_match(
     return false;
 }
 
-/// Whether a cluster's first byte lies in an emphasized match span,
-/// its start included.
-fn start_is_inside_a_match(
-    start: usize,
-    highlights: &[(usize, usize)],
-) -> bool {
-    for (span_start, span_end) in highlights {
-        if *span_start <= start && start < *span_end {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// The advance of one shaped cluster in logical pixels.
-fn metric_advance(cluster: &ClusterMetric) -> f32 {
-    return cluster.advance;
-}
-
-/// The advance of one cluster at the weight its match state calls for.
-fn advance_of_cluster(
-    ((at, cluster), (cached, byte_ranges)): (
-        (usize, &ClusterMetric),
-        (&CachedName, &[(usize, usize)]),
-    )
-) -> f32 {
-    if start_is_inside_a_match(cluster.start, byte_ranges) {
-        return cached
-            .bold
-            .get(at)
-            .map(metric_advance)
-            .unwrap_or(cluster.advance);
-    }
-    return cluster.advance;
-}
-
 /// The last cluster at or before `last` that is not all whitespace.
 fn visible_end_before(
     name: &str,
@@ -151,25 +111,12 @@ pub(super) fn wrap_in_cache(
 ) -> WrappedName {
     let key: (String, u32) = (name.to_owned(), size_px.to_bits());
     if !cache.names.contains_key(&key) {
-        let regular: Vec<ClusterMetric> = shape_clusters(
-            &mut cache.fonts,
-            &mut cache.layouts,
-            name,
-            size_px,
-            parley::style::FontWeight::new(NORMAL_WEIGHT),
-        );
-        let bold: Vec<ClusterMetric> = shape_clusters(
-            &mut cache.fonts,
-            &mut cache.layouts,
-            name,
-            size_px,
-            parley::style::FontWeight::new(BOLD_WEIGHT),
-        );
+        let clusters: Vec<ClusterMetric> =
+            shape_clusters(&mut cache.fonts, &mut cache.layouts, name, size_px);
         cache.names.insert(
             key.clone(),
             CachedName {
-                regular,
-                bold,
+                clusters,
             },
         );
     }
@@ -200,7 +147,7 @@ pub(super) fn wrap_in_cache(
             };
         }
     };
-    let clusters: &[ClusterMetric] = &cached.regular;
+    let clusters: &[ClusterMetric] = &cached.clusters;
     if clusters.is_empty() {
         return WrappedName {
             first: pieces.to_vec(),
@@ -208,17 +155,11 @@ pub(super) fn wrap_in_cache(
             cut: false,
         };
     }
-    let bold_advances: Vec<f32> = clusters
-        .iter()
-        .enumerate()
-        .zip(std::iter::repeat((cached, byte_ranges.as_slice())))
-        .map(advance_of_cluster)
-        .collect();
     let mut prefix: Vec<f32> = Vec::with_capacity(clusters.len() + 1);
     prefix.push(0.0);
-    for advance in &bold_advances {
+    for cluster in clusters {
         let last: f32 = prefix[prefix.len() - 1];
-        prefix.push(last + advance);
+        prefix.push(last + cluster.advance);
     }
     let total: f32 = prefix[clusters.len()];
     if total <= available_width {
