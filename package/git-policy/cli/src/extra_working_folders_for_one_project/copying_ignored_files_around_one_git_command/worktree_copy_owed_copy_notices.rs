@@ -1,6 +1,5 @@
 //! What:
 //!  Every line the pass that finishes an owed worktree copy prints:
-//!  the one that names a copy owed into another worktree,
 //!  the three that say what this command's own copy is doing,
 //!  and the one that says it could not be made.
 //! Why:
@@ -11,33 +10,12 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const notice = owedInAnotherWorktreeNotice(destination);
 //! stderr.write(finishingNotice(destination, source));
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::Path;
-
-/// What:
-///  The line a command prints when it meets a copy owed into another worktree,
-/// and the worktree whose own commands fill it.
-/// Why:
-///   The work is the worktree's own,
-/// so the person learns which worktree is short of files,
-/// that no command pays for it here,
-/// and that nothing is lost while it waits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `monochromatic-git-policy-cli: the ignored-state copy an interrupted \`git worktree add\` owed ${shown} is still owed; the first command run in that worktree makes it, and this command does not wait for it.`
-/// ```
-pub fn owed_in_another_worktree_notice(destination: &Path) -> String {
-    let shown: String = quote(destination.to_string_lossy().as_ref());
-    return format!(
-        "monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed {shown} is still owed; the first command run in that worktree makes it, and this command does not wait for it."
-    );
-}
 
 /// What:
 ///  The line that says this worktree's own command is about to make the copy it owes,

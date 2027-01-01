@@ -303,19 +303,14 @@ fn recover_judged_transactions(
     }
     for journal in dead {
         // A copy into another worktree is that worktree's own work: staging or installing the source's ignored state
-        // costs what the tree costs, and a command in this worktree gains nothing from it. The journal is left whole,
-        // with no takeover, so a long-running command elsewhere never holds a registration this worktree needs, and the
-        // first command run there finishes it. A destination no registration names has no command left to run in it, so
-        // its transaction is settled here like any other.
+        // costs what the tree costs, and a command in this worktree gains nothing from it. The journal is left whole
+        // and nothing is printed here, with no takeover, so a long-running command elsewhere never holds a
+        // registration this worktree needs, and the first command run there finishes it. A destination no
+        // registration names has no command left to run in it, so its transaction is settled here like any other.
         if !finishes_destination(destinations, journal.journal.destination_root.as_path())
             && destination_registration(common_dir, journal.journal.destination_root.as_path())
                 != Registration::Unregistered
         {
-            notices.push(
-                crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_owed_copy_notices::owed_in_another_worktree_notice(
-                    journal.journal.destination_root.as_path(),
-                ),
-            );
             continue;
         }
         // `match` on the take-over: another command already took this journal, and it recovers it.
