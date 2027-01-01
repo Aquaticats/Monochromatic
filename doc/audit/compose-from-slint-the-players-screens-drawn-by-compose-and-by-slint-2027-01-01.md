@@ -4,6 +4,8 @@ Unapproved and non-final.
 Written by Pi (model Writer) on 2027-01-01.
 Updated by Claude on 2027-01-01 with the hidden-layout and assigned-width mends;
 still unapproved and non-final.
+Updated by Pi (model Writer) on 2027-01-01 with the TemplateEditor preview-line and label-patch mends;
+still unapproved and non-final.
 Decided by none;
 this is an audit record,
 not a change to the player's screens.
@@ -521,32 +523,44 @@ all row descriptions are merged.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/search-page-slint-left-compose-right.webp`.
 
-### `TemplateEditor`: almost the same picture with 1 to 2 dp vertical drift
+### `TemplateEditor`: preview lines and the label patch now match Slint
 
 Observed at 100 percent light,
-left to right.
-Preview,
-template field and fields list look the same by eye.
-Compose's body is 827 dp high instead of 844 dp.
-The note line is 1 dp shorter and 2 dp lower;
-the template field and every field row below it are 1 dp lower;
-text boxes are narrower while their left edges match.
+left to right,
+before and after the mends of 2027-01-01
+(the new picture pair beside the old one).
+Before the mends Compose cut the two lines under the preview rows off at 300 dp
+where Slint draws them to the 411 dp page edge,
+and drew the template field's frame through the label "Template"
+where Slint lays a canvas-coloured patch behind the word.
+After the mends `preview-fold` and `preview-content` are 411 dp wide,
+as tall as Slint draws them,
+both hairlines reach the page edge,
+and the label patch hides the border behind "Template".
+The shared branch's text line-height change also removed the earlier 1 to 2 dp vertical drift,
+so the notes,
+template field and every field row below stand at Slint's places.
 Verdict:
-**same** to the eye apart from the 1 to 2 dp drift;
-the screen reader gets the editable field with its name and value.
+**same** to the eye;
+28 comparison lines still fail on text boxes narrower than their cells,
+the empty `kept-note-text` collapsed to 0 by 0 dp,
+`label-layout` 1 dp narrower,
+the last field row 1 dp shorter,
+and `field-input`'s missing Compose text-input role and offered click.
 Source:
-text line-height rounding of the two systems,
-text not stretching across its cell,
-and support semantics.
-`field-input` is an editable text field with no Compose text-input role (Compose has none)
-and offers no click;
-`flick` is missing (Flickable tag);
-the scrollbar `thumb` and `zone-touch` are named now,
-with `thumb` 1 dp shorter (809 dp against 810 dp);
-`kept-note-text` is collapsed to 0 by 0 dp;
-`help-block` appears in Compose where Slint has none.
+the fixed-size read of a `width: parent.width` layout child capped its parent at the first
+unbounded width
+(the 300 dp preferred width of the whole body),
+which `ItemState.widthFillsParent`/`heightFillsParent` and the generator's mark of a
+cross-axis fill binding now prevent;
+`support/Drawing.kt` now draws a rectangle's border before its children,
+so the label patch covers the frame;
+`example/cross_fill_line.slint` with `GeneratedCrossFillLineTest` and
+`example/label_break_patch.slint` with `GeneratedLabelBreakPatchTest` check the drawn results.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/template-editor-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/template-editor-slint-left-compose-right-after-cross-axis-lines-and-label-patch.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/template-editor-slint-left-compose-right.webp`).
 
 ### `CoverTopRow`: the same picture; a path glyph and an expanded state are named differently
 
@@ -979,6 +993,23 @@ or before `init`.
     `example/rounded_corners.slint`,
     `example/centered_text.slint` and `example/scrollbar_visibility.slint`
     with `GeneratedSettingsShapesTest` in `compile-test` check the drawn pixels.
+18. **Mend `TemplateEditor`'s preview-row lines and the frame behind its label**.
+    Done in `4106e21b79f` and `f494d0ec2ae`.
+    A layout child written `width: parent.width` or `height: parent.height` was read back
+    as its fixed size from the previous assignment,
+    so the first unbounded width of the scrolled body (300 dp in the bench) capped the preview rows.
+    `support/Items.kt` now marks `widthFillsParent` and `heightFillsParent` from
+    `writing_kotlin/component/fields_and_bindings.rs`,
+    and `layoutInfoH`/`layoutInfoV` leave that binding out of fixed bounds;
+    `preview-fold` and `preview-content` are 411 dp wide like Slint.
+    `support/Drawing.kt` draws a rectangle's border before its children,
+    so the canvas-coloured `label-patch` hides the frame behind "Template".
+    `example/cross_fill_line.slint` with `GeneratedCrossFillLineTest` and
+    `example/label_break_patch.slint` with `GeneratedLabelBreakPatchTest` in `compile-test`
+    were red before and green after.
+    In the final full draw at `311f7227a15`,
+    `TemplateEditor` falls from 85 differing lines to 28,
+    and no screen gains a differing line.
 
 ## What was not done
 
