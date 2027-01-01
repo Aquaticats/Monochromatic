@@ -400,12 +400,18 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-quota-refusals.ts',
     // The refusal of an unknown backend lists every name; `podman` is one of them.
     'package/mvm/cli-rust/src/backend_refusal.rs',
-    // The dispatcher names the podman backend word and its list answer; it starts no container.
+    // The dispatcher names the podman backend word and its list and destroy answers; it starts no container.
     'package/mvm/cli-rust/src/command_line_answer.rs',
+    // The Podman destroy answer names the provider word it removes for and its record; it starts no container.
+    'package/mvm/cli-rust/src/podman_destroy_answer.rs',
+    // The Podman exec answer names the tool in its deadline sentence and hands one call to the runner; it starts no container.
+    'package/mvm/cli-rust/src/podman_exec_answer.rs',
     // The Podman list answer names the provider word it hands over and lists for; it starts no container.
     'package/mvm/cli-rust/src/podman_list_answer.rs',
-    // The command runner reads the Podman command variable and its default name; it lists containers only.
-    'package/mvm/cli-rust/src/podman_list_command.rs',
+    // The command runner reads the Podman command variable and its default name; it runs only Podman commands.
+    'package/mvm/cli-rust/src/podman_command.rs',
+    // The Podman exec tests run a stand-in and start no container.
+    'package/mvm/cli-rust/tests/podman_exec.rs',
     // Lists every provider a machine record may name; `podman` is one of them.
     'package/mvm/cli-rust/src/reading_provider_records.rs',
     // Says for each provider whether it rents by the spot or on-demand; `podman` rents nothing.

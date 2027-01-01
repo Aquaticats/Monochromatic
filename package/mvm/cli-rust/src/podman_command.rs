@@ -1,0 +1,262 @@
+//! What:
+//!     Runs Podman commands with today's words,
+//!     environment and deadlines.
+//! Why:
+//!     Podman's listing and destroy share one `podman` command with the same limit,
+//!     stream capture and command variable today's program uses.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // package/mvm/cli/src/backend/podman/runner.ts, config.ts and lifecycle.ts
+//! ```
+
+/// Import the shared program runner and its command reader.
+/// What:
+///     `run_program` starts one configured program with its words and deadline,
+///     `command_from_variable` reads the JSON array a tool variable holds,
+///     `missing_program_sentence` builds today's two-line missing-program sentence,
+///     and `ProgramAnswer` holds one run's streams and status.
+///     Their sibling is the TypeScript `PodmanAnswer` type,
+/// which also carries a signal name this crate never reads.
+/// Why:
+///     Podman's calls share the process start,
+///     deadline handling and missing-program words with Beam's and libvirt's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runPodman } from './backend/podman/runner.ts';
+/// ```
+use crate::running_a_program_with_a_deadline::{
+    ProgramAnswer,
+    command_from_variable,
+    missing_program_sentence,
+    run_program,
+};
+
+/// Import the shared streaming runner and its plain standard-error reader.
+/// What:
+///     `run_streaming` starts a program with streamed output and a deadline,
+///     `stream_stderr_plain` forwards standard error bytes unchanged,
+///     and `StreamingAnswer` carries its status and stream tails.
+///     Their sibling is the shared capture runner `run_program` above.
+/// Why:
+///     Podman's `exec` shows a command's output while it runs,
+///     and Podman has no end marker in standard error to strip.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnPodmanSending } from './backend/podman/exec.ts';
+/// ```
+use crate::running_a_program_with_streamed_output::run_streaming;
+
+/// Import the streaming answer type and the plain standard-error reader.
+/// What:
+///     `StreamingAnswer` carries the status and stream tails of one streaming call,
+///     and `stream_stderr_plain` forwards standard error bytes unchanged.
+///     Their sibling is the runner that reads them on their own threads.
+/// Why:
+///     Podman's `exec` reads its standard error without stripping any marker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnPodmanSending } from './backend/podman/exec.ts';
+/// ```
+use crate::streaming_a_programs_output::{
+    StreamingAnswer,
+    stream_stderr_plain,
+};
+
+/// Import the error kind that names a missing program.
+/// What:
+///     `ErrorKind::NotFound` is the standard library's name for a path with no entry.
+///     Its sibling `ErrorKind::PermissionDenied` names a program that exists but may not run.
+/// Why:
+///     A missing Podman program gets today's missing-program sentence,
+/// and another start failure keeps the operating system's own words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: error.code === 'ENOENT'.
+/// ```
+use std::io::ErrorKind;
+
+/// Environment variable naming the command that runs Podman,
+/// as a JSON array of non-empty strings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PODMAN_COMMAND_ENV = 'MVM_PODMAN_COMMAND';
+/// ```
+const PODMAN_COMMAND_ENV: &str = "MVM_PODMAN_COMMAND";
+
+/// Advice today's program prints when the Podman command cannot be started,
+/// copied from `PODMAN_REMEDY` in `package/mvm/cli/src/backend/podman/config.ts:27`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PODMAN_REMEDY = 'The podman route needs the Podman command (`podman`) on PATH, or MVM_PODMAN_COMMAND set to a JSON array naming it (for example ["podman"]).';
+/// ```
+const PODMAN_REMEDY: &str = "The podman route needs the Podman command (`podman`) on PATH, or MVM_PODMAN_COMMAND set to a JSON array naming it (for example [\"podman\"]).";
+
+/// Longest one Podman listing or confirmation read may take before mvm kills it,
+/// copied from `LIST_TIMEOUT_MS` in `package/mvm/cli/src/backend/podman/lifecycle.ts:55`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIST_TIMEOUT_MS = 60_000;
+/// ```
+pub(crate) const LIST_TIMEOUT_MS: u64 = 60_000;
+
+/// The command words one Podman call starts with.
+/// What:
+///     `PodmanCommand` holds the executable and its leading arguments.
+///     Its sibling is the parsed words from the stand-in command variable.
+/// Why:
+///     The runner needs both parts separately to build a `Command`,
+/// and one parse feeds every call of one command line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PodmanCommand = { executable: string; leading: string[] };
+/// ```
+pub(crate) struct PodmanCommand {
+    /// Executable name or path of Podman.
+    executable: String,
+    /// Arguments placed before today's own words.
+    leading: Vec<String>,
+}
+
+/// Read the configured Podman command once for a command that starts Podman more than once.
+/// What:
+///     `pub(crate) fn parse_podman_command() -> Option<PodmanCommand>` answers the executable
+///     and its leading arguments,
+/// or nothing when the variable is malformed.
+///     Its sibling is today's `podmanCommand`.
+/// Why:
+///     A malformed variable is handed over before anything changes,
+/// and the same words then reach every call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parsePodmanCommand(): PodmanCommand | undefined { const [executable, ...leading] = podmanCommand(); return { executable, leading }; }
+/// ```
+pub(crate) fn parse_podman_command() -> Option<PodmanCommand> {
+    // What: the configured executable and leading words, or nothing when the variable is malformed.
+    // Why:  a malformed variable is handed over to today's precise refusal.
+    let (executable, leading) = command_from_variable(PODMAN_COMMAND_ENV, "podman")?;
+    // What: the pair kept as one command for every call of this command line.
+    // Why:  the executable and its leading words are passed together to `run_with`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { executable, leading };
+    // ```
+    return Some(PodmanCommand {
+        executable,
+        leading,
+    });
+}
+
+/// Run one Podman call with a chosen deadline and answer its result or today's failure text.
+/// What:
+///     `pub(crate) fn run_with` passes the call's own words after any leading ones
+///     and hands back the answer or the sentence today's program throws when the program cannot start.
+///     Its sibling is today's `runPodman` callers.
+/// Why:
+///     A listing asks for one call,
+/// and a destroy asks for a delete and repeated confirmation reads with two deadlines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runWith(commandWords, args, deadlineMs) { return await runPodman({ args, deadlineMs }); }
+/// ```
+pub(crate) fn run_with(
+    command_words: &PodmanCommand,
+    args: &[&str],
+    deadline_ms: u64,
+) -> Result<ProgramAnswer, String> {
+    return match run_program(
+        command_words.executable.as_str(),
+        command_words.leading.as_slice(),
+        args,
+        &[],
+        Some(deadline_ms),
+    ) {
+        // Podman answered; its streams and status are ready for today's readers.
+        Ok(answer) => Ok(answer),
+        // A missing program gets today's missing-program sentence.
+        Err(error) if error.kind() == ErrorKind::NotFound => Err(missing_program_sentence(
+            command_words.executable.as_str(),
+            PODMAN_REMEDY,
+        )),
+        // Any other start failure keeps the operating system's own words.
+        Err(error) => Err(error.to_string()),
+    };
+}
+
+/// Run one Podman call with streamed output,
+/// a chosen deadline and answer its result or today's failure text.
+/// What:
+///     `pub(crate) fn run_streaming_with` passes the call's own words after any leading ones,
+///     gives the program no standard input,
+///     forwards both streams while it runs,
+///     and hands back the answer or the sentence today's program throws when the program cannot start.
+///     Its sibling is `run_with`,
+///     which captures both streams to their end.
+/// Why:
+///     Podman's `exec` passes the command's output through as it arrives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runStreamingWith(commandWords, args, deadlineMs) { return await runPodman({ args, deadlineMs, streaming: true }); }
+/// ```
+pub(crate) fn run_streaming_with(
+    command_words: &PodmanCommand,
+    args: &[String],
+    deadline_ms: u64,
+) -> Result<StreamingAnswer, String> {
+    // What: the shared streaming run of the configured Podman executable and its words.
+    // Why:  a missing program gets today's missing-program sentence and another start failure its own reason.
+    return run_streaming(
+        command_words.executable.as_str(),
+        command_words.leading.as_slice(),
+        PODMAN_REMEDY,
+        args,
+        deadline_ms,
+        stream_stderr_plain,
+    );
+}
+
+/// Run one Podman listing call,
+/// or ask for a hand-over.
+/// What:
+///     `pub(crate) fn run_listing() -> Option<ProgramAnswer>` reads the configured Podman command,
+///     starts it with today's words and deadline and answers its result.
+///     Its sibling is today's `podmanList`.
+/// Why:
+///     The dispatcher needs either one complete answer or a hand-over before Podman starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function podmanList() { const command = podmanCommand(); return runPodman(command, ['ps', '--all', '--filter', 'label=mvm=true', '--format', 'json'], 60_000); }
+/// ```
+pub(crate) fn run_listing() -> Option<ProgramAnswer> {
+    // What: the configured Podman command, or nothing when the variable is malformed.
+    // Why:  a malformed command variable is handed over to today's precise refusal.
+    let command_words: PodmanCommand = parse_podman_command()?;
+    // What: the one listing call, with any start failure handed over.
+    // Why:  today's program prints the precise refusal.
+    return run_with(
+        &command_words,
+        &[
+            "ps",
+            "--all",
+            "--filter",
+            "label=mvm=true",
+            "--format",
+            "json",
+        ],
+        LIST_TIMEOUT_MS,
+    )
+    .ok();
+}

@@ -153,6 +153,19 @@ use crate::beam_list_answer::answer as beam_list_answer;
 /// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
 /// ```
 use crate::beam_destroy_answer::answer as beam_destroy_answer;
+/// Import the podman destroy answer.
+/// What:
+///     `answer` answers `mvm --backend podman destroy <name>` from Podman's delete,
+///     confirmation reads and provider-record removal.
+///     Its sibling is the listing answer that shares the Podman command runner.
+/// Why:
+///     The plain destroy answers without Node while every other form is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanDestroy } from './backend/podman/lifecycle.ts';
+/// ```
+use crate::podman_destroy_answer::answer as podman_destroy_answer;
 
 /// Import the beam exec answer.
 /// What:
@@ -167,6 +180,19 @@ use crate::beam_destroy_answer::answer as beam_destroy_answer;
 /// import { beamExec } from './backend/beam/exec.ts';
 /// ```
 use crate::beam_exec_answer::answer as beam_exec_answer;
+/// Import the podman exec answer.
+/// What:
+///     `answer` answers `mvm --backend podman exec <name> -- <command…>` by streaming one Podman call,
+///     and its sibling is the TypeScript `podmanExec`.
+/// Why:
+///     The ordinary exec runs its command without starting Node,
+///     and every other form is handed over before Podman is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanExec } from './backend/podman/exec.ts';
+/// ```
+use crate::podman_exec_answer::answer as podman_exec_answer;
 /// Import the podman list answer.
 /// What:
 ///     `answer` answers `mvm --backend podman list` from one Podman listing call.
@@ -179,6 +205,20 @@ use crate::beam_exec_answer::answer as beam_exec_answer;
 /// import { printListing } from './list-command.ts';
 /// ```
 use crate::podman_list_answer::answer as podman_list_answer;
+
+/// Import the gcloud list answer.
+/// What:
+///     `answer` answers `mvm --backend gcloud list` from Compute Engine's HTTPS reads.
+///     Its sibling is the TypeScript listing that stays for hand-overs.
+/// Why:
+///     The command answers without Node while provider records show no ended owner,
+/// no sweep starts and the sign-in and configuration are plain.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::gcloud_list_answer::answer as gcloud_list_answer;
 
 /// Import the libvirt list answer.
 /// What:
@@ -498,6 +538,8 @@ fn command_answer_of(
             beam_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "podman" {
             podman_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "gcloud" {
+            gcloud_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
@@ -506,12 +548,16 @@ fn command_answer_of(
     } else if subcommand.0 == "destroy" || subcommand.0 == "rm" {
         if backend_word == "beam" {
             beam_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "podman" {
+            podman_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }
     } else if subcommand.0 == "exec" {
         if backend_word == "beam" {
             beam_exec_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "podman" {
+            podman_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

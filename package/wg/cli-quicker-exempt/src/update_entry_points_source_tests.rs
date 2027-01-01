@@ -9,7 +9,7 @@
 use crate::update_entry_points::{
     CHROMAPM_VERBS,
     PANTS_TARGETS,
-    TOOLCHAIN_SCRIPT_TAILS,
+    TOOLCHAIN_SCRIPT_TAIL,
 };
 /// Repository paths.
 use std::path::{
@@ -667,35 +667,12 @@ fn listed_chromapm_verbs_match_the_current_grammar() {
     }
 }
 
-/// The listed launcher exists:
-/// the source file,
-/// and for the built entry the package's `bin` map and its source entry.
+/// The listed launcher exists.
 #[test]
-fn listed_toolchain_scripts_exist() {
-    for tail in TOOLCHAIN_SCRIPT_TAILS {
-        let relative = format!("package{tail}");
-        match relative.split_once("/dist/final/node/") {
-            None => assert!(repository_root().join(&relative).is_file(), "{relative}"),
-            Some((package, built)) => {
-                let source = built.replace(".mjs", ".ts");
-                assert!(
-                    repository_root()
-                        .join(package)
-                        .join("src")
-                        .join(&source)
-                        .is_file(),
-                    "{package}/src/{source}"
-                );
-                let manifest = read_repository_file(&format!("{package}/package.json"));
-                let published = built.replace(".mjs", ".published.mjs");
-                let names_built = manifest.contains(&format!("dist/final/node/{built}"))
-                    || manifest.contains(&format!("dist/final/node/{published}"));
-                let names_source = manifest.contains(&format!("src/{source}"));
-                assert!(
-                    names_built || names_source,
-                    "{package}/package.json does not name {built} or src/{source}"
-                );
-            }
-        }
-    }
+fn listed_toolchain_script_exists() {
+    // `BUILD` declares this file for the test task,
+    // so a change to the launcher starts this test.
+    let launcher = "package/monorepo-task/core-exec/src/chromapm.ts";
+    assert!(launcher.ends_with(TOOLCHAIN_SCRIPT_TAIL), "{launcher}");
+    assert!(repository_root().join(launcher).is_file(), "{launcher}");
 }
