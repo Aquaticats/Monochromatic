@@ -212,7 +212,7 @@ private fun emptyFolderPicker(modifier: Modifier) {
 // class FolderNamesHost { cells = []; currentFolder = null; scroll = null; ... }
 // ```
 /** Host values shared between the wrapper and the generated app interface. */
-private class FolderNamesHost(
+internal class FolderNamesHost(
     initialCells: List<RailCell>,
     initialFolder: String?,
     initialCellKey: String?,
@@ -265,7 +265,7 @@ private class FolderNamesHost(
 // class GeneratedFolderNamesApp implements FolderNamesApp { FolderNames(state, modifier) { ... } }
 // ```
 /** Draws the shared folder name rows in Android's lazy list and forwards the shared list functions. */
-private class GeneratedFolderNamesApp(
+internal class GeneratedFolderNamesApp(
     /** Host values shared with the wrapper. */
     private val host: FolderNamesHost,
 ) : FolderNamesApp {

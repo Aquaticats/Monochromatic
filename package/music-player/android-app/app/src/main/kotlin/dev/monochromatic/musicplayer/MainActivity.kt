@@ -1735,25 +1735,14 @@ fun playerScreen(
 ) {
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            if (WHOLE_WINDOW_FROM_SLINT_ENABLED) {
-                wholeWindowFromSlint(
-                    controller = controller,
-                    feedback = feedback,
-                    onChooseFolder = onChooseFolder,
-                    firstRunMessage = firstRunMessage,
-                    libraryName = libraryName,
-                    folderOpen = folderOpen,
-                )
-            } else {
-                playerHost(
-                    controller = controller,
-                    feedback = feedback,
-                    onChooseFolder = onChooseFolder,
-                    firstRunMessage = firstRunMessage,
-                    libraryName = libraryName,
-                    folderOpen = folderOpen,
-                )
-            }
+            playerHost(
+                controller = controller,
+                feedback = feedback,
+                onChooseFolder = onChooseFolder,
+                firstRunMessage = firstRunMessage,
+                libraryName = libraryName,
+                folderOpen = folderOpen,
+            )
         }
     }
 }

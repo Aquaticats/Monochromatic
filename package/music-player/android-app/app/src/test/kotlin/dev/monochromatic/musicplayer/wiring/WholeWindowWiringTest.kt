@@ -40,7 +40,8 @@ import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.TemplateKind
-import dev.monochromatic.musicplayer.wholeWindowFromSlint
+import dev.monochromatic.musicplayer.playerHost
+import dev.monochromatic.musicplayer.wholeWindowFromSlintIsOn
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -100,6 +101,7 @@ class WholeWindowWiringTest {
     /** Puts the process's saved settings into the shape every case expects. */
     @Before
     fun resetProcessState() {
+        wholeWindowFromSlintIsOn = true
         /** Application context that holds the saved templates and flags. */
         val context: Context = ApplicationProvider.getApplicationContext()
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
@@ -115,6 +117,7 @@ class WholeWindowWiringTest {
     /** Closes nothing the fake controller holds beyond the case. */
     @After
     fun finish() {
+        wholeWindowFromSlintIsOn = false
         controller.searchHost?.close()
         controller.searchHost = null
     }
@@ -124,7 +127,7 @@ class WholeWindowWiringTest {
         composeTestRule.setContent {
             MaterialTheme {
                 Box(modifier = Modifier.requiredSize(width = widthDp.dp, height = 891.dp)) {
-                    wholeWindowFromSlint(
+                    playerHost(
                         controller = controller,
                         feedback = FeedbackHostState(),
                         onChooseFolder = { },
@@ -212,7 +215,7 @@ class WholeWindowWiringTest {
         restoration.setContent {
             MaterialTheme {
                 Box(modifier = Modifier.requiredSize(width = widthDp.dp, height = 891.dp)) {
-                    wholeWindowFromSlint(
+                    playerHost(
                         controller = controller,
                         feedback = FeedbackHostState(),
                         onChooseFolder = { },
@@ -378,6 +381,7 @@ class WholeWindowAndroidBackWiringTest {
     /** Puts the process's saved settings into the shape the case expects. */
     @Before
     fun resetProcessState() {
+        wholeWindowFromSlintIsOn = true
         /** Application context that holds the saved templates and flags. */
         val context: Context = ApplicationProvider.getApplicationContext()
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
@@ -395,6 +399,12 @@ class WholeWindowAndroidBackWiringTest {
                 texts.any { text -> text.contains(words) } || spoken.any { line -> line.contains(words) }
             }
 
+    /** Gives the other test classes of this process the hand-written pages back. */
+    @After
+    fun drawTheHandWrittenPagesAgain() {
+        wholeWindowFromSlintIsOn = false
+    }
+
     /** System Back on the generated Settings page returns to the player. */
     @Test(timeout = CASE_LIMIT_MS)
     fun androidBackReturnsFromSettings() {
@@ -407,7 +417,7 @@ class WholeWindowAndroidBackWiringTest {
         composeTestRule.setContent {
             MaterialTheme {
                 Box(modifier = Modifier.requiredSize(width = 411.dp, height = 891.dp)) {
-                    wholeWindowFromSlint(
+                    playerHost(
                         controller = controller,
                         feedback = FeedbackHostState(),
                         onChooseFolder = { },

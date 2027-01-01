@@ -908,6 +908,9 @@ tasks.withType<Test>().configureEach {
         .file("debug/" + System.mapLibraryName("musicplayer_native")).asFile.absolutePath)
     inputs.files(buildHeadingHost)
     systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
+    // `-PwholeWindow=true` runs the tests with the window written from the desktop's files in place of the hand-written
+    // pages (`WholeWindow.kt`).
+    providers.gradleProperty("wholeWindow").orNull?.let { systemProperty("musicplayer.wholeWindow", it) }
     // Robolectric reaches internal OpenJDK classes (for example jdk.internal.access.SharedSecrets, which the first
     // run failed on) and the JVM refuses that on Java 17 and later without these flags; the list is the one under
     // "Running with Java 17 and higher" on robolectric.org/getting-started.

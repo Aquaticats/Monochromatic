@@ -3288,15 +3288,15 @@ It still compiles in the compile-test check below so nothing in its file is lost
 the app hosts its lazy list and keyboard while its rows come from the shared `.slint` file.
 The app's own generation now names `AppWindow` and passes `--app-drawn TrackListPane`,
 so the whole window of the desktop is generated around Android's own `LazyColumn` for the songs.
-The generated window is drawn by
-[`wholeWindowFromSlint`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindowFromSlint.kt),
-which maps the app's `PlayerController`,
-route,
-saved settings and lazy song list onto the shared properties
-and callbacks.
-`WHOLE_WINDOW_FROM_SLINT_ENABLED` in that file is the one switch,
+[`PlayerHost.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerHost.kt) keeps every state and hands it to the
+window part by part;
+each part has a file of its own (`WholeWindowDeck.kt`,
+`WholeWindowFolders.kt` and so on),
+and [`WholeWindow.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/WholeWindow.kt) draws it.
+`wholeWindowFromSlintIsOn` in that file is the one switch,
 off by default,
-so the hand-written host stays on screen until the switch is turned over.
+so the hand-written pages stay on screen until the tests are green with the window;
+`-PwholeWindow=true` runs the unit tests with it on.
 The window owns what no single screen owns:
 the open route and how Back leaves it (player,
 Search,

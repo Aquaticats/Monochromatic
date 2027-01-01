@@ -2470,7 +2470,70 @@ fun playerHost(
                 }
             },
         ) {
-            when (route) {
+            // What:     The host hands its state to the generated window part by part and draws it, or draws its own pages.
+            // Why:      There is one host and one copy of every state, whichever of the two is on screen; each part of the
+            //           window has a file of its own beside this one.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return wholeWindowFromSlintIsOn ? <WholeWindowDrawing window={window} /> : pageOf(route);
+            // ```
+            if (wholeWindowFromSlintIsOn) {
+                /** The generated window, kept as long as this host stands. */
+                val window: WholeWindow = remember { WholeWindow() }
+                wholeWindowDeck(window = window, deck = model.deck, actions = deckActions)
+                wholeWindowFirstStart(window = window, message = firstRunMessage.takeIf { state.queueSize == 0 })
+                wholeWindowFolders(window = window, model = model, pickerOpen = pickerOpen, actions = playerActions)
+                wholeWindowFrame(
+                    window = window,
+                    route = route,
+                    settingsIsWide = settingsIsWide,
+                    actions = playerActions,
+                    onGo = { next -> go(next) },
+                )
+                wholeWindowMessages(window = window, feedback = feedback, onAction = { id -> startUndo(id) })
+                wholeWindowSearch(window = window, query = query, onQueryChange = { text -> query = text })
+                wholeWindowSettings(
+                    window = window,
+                    templateLines = editor.settingsLines,
+                    autoPlayOnSelect = autoPlayOnSelect,
+                    onToggleAutoPlay = { toggleAutoPlayOnSelect() },
+                    appVolumePercent = appVolumePercent,
+                    onAppVolumeChange = { percent -> changeAppVolume(percent) },
+                    onAppVolumeCommit = { commitAppVolume() },
+                    onGo = { next -> go(next) },
+                )
+                wholeWindowTextSizes(
+                    window = window,
+                    sizes = textSizes,
+                    onSizesChange = { next ->
+                        if (next != textSizes) {
+                            textSizes = next
+                            SessionStore.saveTextSizes(context, next)
+                            Log.i(LOG_TAG, "text sizes saved $next")
+                        }
+                    },
+                    onBack = { go(PlayerRoute.Settings) },
+                )
+                wholeWindowTracks(
+                    window = window,
+                    model = model,
+                    currentIndex = state.currentIndex,
+                    trackName = state.currentIndex?.let { index -> controller.uriAt(index) }.orEmpty(),
+                    actions = playerActions,
+                )
+                CompositionLocalProvider(
+                    LocalTrackRowMenuOpener provides { index, anchor -> openMenu(index, anchor) },
+                    LocalTrackRowLines provides rowLines,
+                    LocalPlayingIndex provides state.currentIndex,
+                    LocalKeptInView provides state.keptInView,
+                    LocalFirstVisibleTrack provides firstVisibleTrack,
+                    LocalVisibleTrackCount provides visibleTrackCount,
+                    LocalVisibleTrackIndices provides visibleTrackIndices,
+                ) {
+                    wholeWindowDrawing(window = window, fold = crease)
+                }
+            } else when (route) {
                 PlayerRoute.Player -> {
                     Box(modifier = Modifier.fillMaxSize()) {
                         /** What stands where the tracks would be, or null while there are tracks. */
