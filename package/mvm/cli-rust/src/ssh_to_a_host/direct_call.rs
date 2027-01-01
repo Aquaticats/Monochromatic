@@ -65,28 +65,38 @@ pub(super) fn send_over_kept(
     return run_ssh(&host.settings, args.as_slice(), deadline_ms, folder, input);
 }
 
-/// Run one direct call without a kept connection.
+/// The words and bounds one direct call uses after the reach probe.
+pub(super) struct DirectCallParts {
+    /// Address that answered during reach,
+    /// when one did.
+    pub(super) answered: Option<String>,
+    /// Milliseconds left of the bound after reaching the host.
+    pub(super) remaining_ms: u64,
+    /// Complete ssh arguments for the direct call.
+    pub(super) args: Vec<String>,
+}
+
+/// Probe the host and build the direct call's words and remaining bound.
 /// What:
-///     `fn send_directly` reaches the host,
-///     runs ssh with the direct options and the remaining bound,
-///     and answers the remote call or today's no-answer or broke sentence.
-///     Its sibling is today's `sendDirectly`.
+///     `pub(super) fn direct_call_parts` reaches the host,
+///     answers today's no-answer sentence when none answered or no time is left,
+///     and otherwise returns the answering address,
+///     the remaining bound and the direct ssh words.
+///     Its sibling is today's `sendDirectly`,
+/// which uses the same pieces.
 /// Why:
-///     When no kept connection can stand,
-/// the call still reaches the host with today's limits.
+///     Both the capturing and line-streaming callers reach the host directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function sendDirectly() { ... }
+/// async function directCallParts({ alias, words, deadlineMs }) { ... }
 /// ```
-pub(super) fn send_directly(
+pub(super) fn direct_call_parts(
     host: &mut HostSsh,
     alias: &str,
     words: &[String],
-    input: Option<&str>,
     deadline_ms: u64,
-    folder: &Path,
-) -> Result<HostCommandAnswer, HostError> {
+) -> Result<DirectCallParts, HostError> {
     let reach_started_at: Instant = Instant::now();
     let reach: HostReach = host_reach(host, alias, deadline_ms);
     if matches!(reach, HostReach::NoneAnswered) {
@@ -124,11 +134,46 @@ pub(super) fn send_directly(
     args.push(String::from("-T"));
     args.push(alias.to_owned());
     args.extend_from_slice(words);
-    let direct: HostSshAnswer =
-        run_ssh(&host.settings, args.as_slice(), remaining_ms, folder, input);
+    return Ok(DirectCallParts {
+        answered,
+        remaining_ms,
+        args,
+    });
+}
+
+/// Run one direct call without a kept connection.
+/// What:
+///     `fn send_directly` reaches the host,
+///     runs ssh with the direct options and the remaining bound,
+///     and answers the remote call or today's no-answer or broke sentence.
+///     Its sibling is today's `sendDirectly`.
+/// Why:
+///     When no kept connection can stand,
+/// the call still reaches the host with today's limits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function sendDirectly() { ... }
+/// ```
+pub(super) fn send_directly(
+    host: &mut HostSsh,
+    alias: &str,
+    words: &[String],
+    input: Option<&str>,
+    deadline_ms: u64,
+    folder: &Path,
+) -> Result<HostCommandAnswer, HostError> {
+    let parts: DirectCallParts = direct_call_parts(host, alias, words, deadline_ms)?;
+    let direct: HostSshAnswer = run_ssh(
+        &host.settings,
+        parts.args.as_slice(),
+        parts.remaining_ms,
+        folder,
+        input,
+    );
     if direct.timed_out {
         return Err(HostError {
-            message: no_answer_message(alias, answered.as_deref(), deadline_ms),
+            message: no_answer_message(alias, parts.answered.as_deref(), deadline_ms),
         });
     }
     if direct.status.is_none() || host_connection_broke(direct.messages.as_str()) {

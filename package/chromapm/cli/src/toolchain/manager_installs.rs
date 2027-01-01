@@ -110,6 +110,7 @@ pub use self::the_record::{
     Record,
     held_records,
     held_records_and_evidence,
+    held_records_for_retirement,
     physical_path,
     read_record,
     record_an_install,
