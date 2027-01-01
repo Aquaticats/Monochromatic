@@ -67,7 +67,7 @@ fn template_is_left(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function awsLaunchTemplates(region) { const answer = await readAws({ args: ['ec2','describe-launch-templates','--filters','Name=tag:mvm,Values=true'], region }); const ids = textsOfList({ field: 'LaunchTemplateId', key: 'LaunchTemplates', value: answer, what: 'ec2 describe-launch-templates' }); return textsOfList({ field: 'LaunchTemplateName', key: 'LaunchTemplates', value: answer, what: 'ec2 describe-launch-templates' }).map((name, index) => ({ id: ids[index] ?? '', name })); }
+/// async function awsLaunchTemplates(region) { const answer = await readAws({ args: ['ec2','describe-launch-templates','--filters','Name=tag:mvm,Values=true'], region }); return listAt({ key: 'LaunchTemplates', value: answer, what: 'ec2 describe-launch-templates' }).flatMap((entry) => { const id = at({ path: ['LaunchTemplateId'], value: entry }); const name = at({ path: ['LaunchTemplateName'], value: entry }); return typeof id === 'string' && id !== '' && typeof name === 'string' && name !== '' ? [{ id, name }] : []; }); }
 /// ```
 fn launch_templates(
     context: &AwsHttpContext,
