@@ -76,7 +76,8 @@ use std::path::{
 };
 /// Import the command builder of the copying library's Cargo runs.
 use std::process::Command;
-/// Import the two spans of time the tool bound uses.
+/// Import the channel and the two spans of time the notice and the tool bound use.
+use std::sync::mpsc;
 use std::time::{
     Duration,
     Instant,
@@ -84,6 +85,12 @@ use std::time::{
 
 /// The suffix of the claim file held beside a build folder while it is copied.
 pub(crate) const CLAIM_SUFFIX: &str = ".cargo-shadow-copy-claim";
+
+/// How long a copy goes before one line says what it is copying and from where.
+/// Why:
+/// The change's own brief asks for one line when the copy takes longer than about a second,
+/// and a shorter copy stays silent.
+const SLOW_COPY_NOTICE_AFTER: Duration = Duration::from_secs(1);
 
 /// The main checkout,
 /// linked worktree and own Git directory of one workspace.
@@ -406,6 +413,32 @@ fn hold_claim(
 }
 
 /// What:
+/// `fn copy_with_its_notice` runs `work` on a thread of its own and prints `notice` once
+/// when `work` has not ended after `SLOW_COPY_NOTICE_AFTER`.
+/// Why:
+/// A short copy stays silent,
+/// and a copy that takes longer says what it copies and from where in one line
+/// while the thread that does the work keeps going.
+fn copy_with_its_notice<T: Send>(
+    notice: &str,
+    say: &mut dyn FnMut(&str),
+    work: impl FnOnce() -> T + Send,
+) -> std::thread::Result<T> {
+    let (done_sender, done_receiver) = mpsc::channel::<()>();
+    return std::thread::scope(|scope| {
+        let handle = scope.spawn(move || {
+            let value: T = work();
+            let _sent = done_sender.send(());
+            return value;
+        });
+        if done_receiver.recv_timeout(SLOW_COPY_NOTICE_AFTER).is_err() {
+            say(notice);
+        }
+        return handle.join();
+    });
+}
+
+/// What:
 /// `fn fill_from_main_checkout` copies the main checkout's keyed build folder of the same workspace
 /// into a linked worktree's missing one.
 /// Why:
@@ -485,9 +518,26 @@ pub(crate) fn fill_from_main_checkout(
         members,
         staged_in: None,
     };
-    let outcome: CopyOutcome =
-        copy_build_folder(&source_manifest, &destination_manifest, &fill);
+    let notice: String = format!(
+        "cargo-shadow: copying the build folder from {} to {}",
+        source.display(),
+        destination.display()
+    );
+    let outcome: std::thread::Result<CopyOutcome> =
+        copy_with_its_notice(&notice, &mut say, move || {
+            return copy_build_folder(&source_manifest, &destination_manifest, &fill);
+        });
     drop(claim);
+    let outcome: CopyOutcome = match outcome {
+        Ok(outcome) => outcome,
+        Err(_) => {
+            eprintln!(
+                "cargo-shadow: could not copy the build folder from {}: the copy stopped unexpectedly; cargo continues without it",
+                source.display()
+            );
+            return;
+        }
+    };
     match outcome {
         CopyOutcome::Filled(_) | CopyOutcome::AlreadyThere(_) => {}
         CopyOutcome::NothingToCopy => eprintln!(
