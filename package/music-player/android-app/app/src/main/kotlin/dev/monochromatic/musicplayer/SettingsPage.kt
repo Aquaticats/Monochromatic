@@ -61,6 +61,7 @@ import dev.monochromatic.musicplayer.core.TextSizes
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.core.SettingsRowRadii
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.textSizeSpokenSummary
 import dev.monochromatic.musicplayer.core.textSizeSummary
 
 // What:     `import dev.monochromatic.musicplayer.core.TabletopRowHop` names the strip the form opens at the band.
@@ -185,6 +186,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 // What:     `import androidx.compose.ui.semantics.traversalIndex` is the reading-order number of a pane.
 // Why:      The list pane takes the lower number and the editor pane the higher one, whatever their bounds.
 //
@@ -917,6 +919,7 @@ private fun settingsListPane(
                             icon = SETTINGS_TEXT_SIZE_ICON,
                             title = TEXT_SIZE_TITLE,
                             supportingText = textSizeSummary(sizes = textSizes),
+                            spokenDescription = textSizeSpokenSummary(sizes = textSizes),
                             selected = textSizeSelected,
                             radii = settingsRowRadii(index = 1, count = 2, selected = textSizeSelected == true),
                             textEndExtra = textEndExtra,
@@ -1082,6 +1085,7 @@ internal fun settingsLinkRow(
     radii: SettingsRowRadii,
     selected: Boolean?,
     textEndExtra: Dp,
+    spokenDescription: String? = null,
     textBounds: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -1100,7 +1104,10 @@ internal fun settingsLinkRow(
             .focusRing(shape)
             .clip(shape)
             .background(if (chosen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .semantics { if (selected != null) this.selected = selected }
+            .semantics {
+                if (selected != null) this.selected = selected
+                if (spokenDescription != null) stateDescription = spokenDescription
+            }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(
                 start = SETTINGS_ROW_INNER_PADDING_DP.dp,
