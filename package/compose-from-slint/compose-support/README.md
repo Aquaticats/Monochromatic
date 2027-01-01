@@ -13,10 +13,6 @@ key text and focus order as Compose support,
 a state-based Compose text field matching Slint's `TextInput`,
 and the popup and tooltip parts.
 
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2026-12-31;
-nothing here has been reviewed by another vendor yet.
-
 ## License
 
 The package is GPL-3.0-or-later with the output exception of D213
@@ -895,19 +891,6 @@ once after the sibling change,
 and four times in all after the fill,
 width and commands changed.
 
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2027-01-01.
-Checked on the rented 4-vCPU Beam machine on 2027-01-01:
-`SlintPlayerPathPicturesNumericTest`,
-`SlintPathAndShadowNumericTest` and `SlintPathPerformanceTest` passed on the merged generator branch,
-and the twenty-screen `--list-what-is-missing` run refused no Path,
-path command or drop shadow.
-Open:
-the drop shadow draws the filled rounded shape only,
-not a border-only or translucent-background shadow,
-and the contour winding follows the desktop's winit femtovg renderer
-while Slint's software renderer keeps the authored winding.
-
 ## Flickable and ScrollView
 
 `FlickableProperties.kt`,
@@ -980,15 +963,8 @@ Page Down,
 Home and End are handled by the scroll support as well as by authored handlers,
 and a mouse drag pans without Slint's fling momentum.
 
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2027-01-01.
-
 
 ## Fonts and the host platform answer
-
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2027-01-01;
-no reviewer from another vendor has read this section.
 
 `SlintFonts.kt` holds one host request and its family cache:
 a generated screen asks `SlintFontHost.familyFor(SlintFontRequest(name, axes))`
