@@ -17,10 +17,7 @@ import {
 import type { RunCommitLockHolder, } from './run-commit-locks.ts';
 import { nameLimitsOfProvider, } from './place-name-limits.ts';
 import { runCommitExhaustedMessage, } from './run-commit-refusal-message.ts';
-import {
-  RunCommitNoMachineError,
-  runCommitRefusedForNoMachine,
-} from './no-machine-refusal.ts';
+import { RunCommitNoMachineError, } from './no-machine-error.ts';
 import type { RunCommitAttempt, } from './port.ts';
 import type { CreatedMachine, } from '../types.ts';
 
@@ -289,6 +286,13 @@ export async function chooseAttempt({
           );
           break;
         }
+        /**
+         The judgement of a refusal. It knows every provider's refusals, so it is
+         loaded only here: a command of one provider loads no other provider
+         before a create was refused.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- this refusal ends the run
+        const { runCommitRefusedForNoMachine, } = await import('./no-machine-refusal.ts');
         /**
          Whether the refusal that ends the run says no machine could be rented.
          */

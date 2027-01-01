@@ -9,10 +9,8 @@ export * from './rental-kind.ts';
 export * from './gcloud/exports-for-iap-tunnel-verification.ts';
 export { runCommitInAMachine, } from '../run-commit-command.ts';
 export { RUN_COMMIT_NO_MACHINE_EXIT_STATUS, } from './run-commit/machine-gone.ts';
-export {
-  RunCommitNoMachineError,
-  runCommitRefusedForNoMachine,
-} from './run-commit/no-machine-refusal.ts';
+export { RunCommitNoMachineError, } from './run-commit/no-machine-error.ts';
+export { runCommitRefusedForNoMachine, } from './run-commit/no-machine-refusal.ts';
 export * from './aws/exports-for-built-artifact-verification.ts';
 export * from './disk-size-providers.ts';
 export { createMachineScript, } from './hyper-v/create-scripts.ts';

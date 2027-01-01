@@ -10,7 +10,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { REFUSAL_EXIT_STATUS, } from './branch-scan-exit-status.ts';
 import { RUN_COMMIT_NO_MACHINE_EXIT_STATUS, } from './backend/run-commit/machine-gone.ts';
-import { RunCommitNoMachineError, } from './backend/run-commit/no-machine-refusal.ts';
+import { RunCommitNoMachineError, } from './backend/run-commit/no-machine-error.ts';
 
 //region Constants
 

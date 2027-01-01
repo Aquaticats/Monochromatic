@@ -31,7 +31,7 @@ import {
 } from '../provider-records.ts';
 import type { RunCommitAttempt, } from '../run-commit/port.ts';
 import type { RunCommitLockHolder, } from '../run-commit/run-commit-locks.ts';
-import { RunCommitNoMachineError, } from '../run-commit/no-machine-refusal.ts';
+import { RunCommitNoMachineError, } from '../run-commit/no-machine-error.ts';
 import { askOffers, } from './run-commit-offer-pass.ts';
 import { runCommitExhaustedMessage, } from '../run-commit/run-commit-refusal-message.ts';
 import type { CreatedMachine, } from '../types.ts';

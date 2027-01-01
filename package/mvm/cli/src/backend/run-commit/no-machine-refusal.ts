@@ -1,7 +1,6 @@
 /**
  What a `run-commit` create refusal means for a caller: whether the provider
- refused because it had no machine to rent, and the error carrying that
- knowledge out of the core.
+ refused because it had no machine to rent.
 
  @module
  */
@@ -12,38 +11,6 @@ import { kindOfBeamCreateFailure, } from '../beam/failure.ts';
 import { kindOfGcloudRunCommitFailure, } from '../gcloud/run-commit-failure.ts';
 import { isLocalCapacityFailure, } from '../local-capacity-failure.ts';
 import { ContainerRouteFailureError, } from '../route-failure.ts';
-
-//region Error
-
-/**
- A `run-commit` refusal that gave up before any machine was rented, so the
- caller's command never started and may run elsewhere.
-
- The core throws it only from the create phase, before `runOnChosenPort` starts
- the command, so no command status is ever turned into this error.
- */
-export class RunCommitNoMachineError extends Error {
-  /**
-   @param message - what refused and why, in words a person reads
-
-   @param cause - provider error the refusal was made from, when there was one
-   */
-  constructor({
-    cause,
-    message,
-  }: {
-    readonly cause?: unknown;
-    readonly message: string;
-  },) {
-    super(
-      message,
-      cause === undefined ? undefined : { cause, },
-    );
-    this.name = 'RunCommitNoMachineError';
-  }
-}
-
-//endregion Error
 
 //region Classification
 

@@ -35,7 +35,7 @@ import {
 } from '../run-report/guest-metrics.ts';
 import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
 import { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, } from './machine-gone.ts';
-import { RunCommitNoMachineError, } from './no-machine-refusal.ts';
+import { RunCommitNoMachineError, } from './no-machine-error.ts';
 import {
   LOSSES_BEFORE_NO_SPOT,
   type LostMachine,
