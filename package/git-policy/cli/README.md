@@ -2857,7 +2857,8 @@ So a removal copies the push records first,
 keeps a held commit on `refs/cli-git/kept/<batch>` of this repository,
 and the next command shows what the worktree could no longer say:
 the failed push with Git's words,
-and an unfinished push as one that may not have finished.
+and an unfinished push as one that may not have finished,
+except that a claimed push whose process still runs keeps its snapshot and is reported only once that process has ended.
 A worktree an automatic removal is about to take stays when its records could not all be copied,
 and the notice names its Git directory,
 which is where those records still are.
@@ -3620,14 +3621,20 @@ at an address named by a hash of the worktree's own Git directory (`<hash>.sock`
 The service exits only three hours after its last client,
 so the service of a worktree that was removed would run on;
 while it serves it asks once a minute whether its worktree is gone and ends when the filesystem proves it,
-even when the folder that held the repository was left empty.
+even when the folder that held the repository was left empty,
+unless a push of that worktree is still in flight:
+then it keeps serving until the push ends and ends itself after it.
 When the wrapper serves `git worktree remove <path>` (the subvolume destroy,
 Git's own removal run as a child,
 or the removal of a slot a whole managed clone is bound to),
 it reads the worktree's registration first,
 and once the removal ended well and the registration is gone it stops that worktree's socket unit and then its service
 unit through the user manager,
-never by killing a process by name.
+never by killing a process by name,
+unless the removal snapshot holds a claimed push whose process still runs:
+then it leaves the service alone,
+the next command keeps the snapshot instead of calling the push lost,
+and the service ends itself once that push ends.
 A removal Git refused leaves the units alone,
 a worktree that never committed costs the removal no question to the manager,
 and a manager that cannot be reached is logged and never fails the removal.

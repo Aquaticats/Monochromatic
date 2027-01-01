@@ -71,6 +71,25 @@ fn forget_the_programs_of(members: &[Claimed]) {
 }
 
 /// What:
+///  Clears the saved copy of a push that arrived from the removal snapshot of its worktree.
+/// Why:
+///  A push that arrived after its worktree was removed is no unfinished push to report,
+///  and the service that ran it clears its copy before it ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const member of members) forgetSnapshotOfAFinishedPush(member.item.gitDir, member.item.id());
+/// ```
+fn forget_snapshots_of_a_successful_push(members: &[Claimed]) {
+    for member in members {
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::forget_snapshot_of_a_finished_push(
+            member.item.git_dir.as_path(),
+            member.item.id().as_str(),
+        );
+    }
+}
+
+/// What:
 ///  What one push's verdict does to its records and to the retry plan.
 /// Why:
 ///   The verdicts differ only in what they leave for the person and in what the plan keeps,
@@ -104,6 +123,7 @@ pub(super) async fn settle_after_the_push(
     let settling: Vec<Claimed> = members.to_vec();
     match verdict {
         Verdict::Done | Verdict::DoneWithNote(_) => {
+            forget_snapshots_of_a_successful_push(members);
             // A push of the branch went through, so an earlier failure to push it is no longer true.
             if let Some(latest) = newest {
                 clear_push_failures_before_awaiting(
@@ -129,6 +149,7 @@ pub(super) async fn settle_after_the_push(
             commit,
             said,
         } => {
+            forget_snapshots_of_a_successful_push(members);
             // The push landed, so an earlier failure of its branch is no longer true and no retry plan is left for it. What it
             //  said is a record the next command shows, and that record goes before the items settle: an item in `done` always has
             //  its record, so a storage that refused the words leaves the item failed rather than done, and the words are said in

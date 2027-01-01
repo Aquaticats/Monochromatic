@@ -64,6 +64,7 @@ use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit
 };
 use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
+    SOCKET_DIRECTORY,
     socket_for,
     socket_path,
 };
@@ -1616,13 +1617,15 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         !after_said.contains("may exist only") && !after_said.contains("had not finished"),
         "the arrived push is not called lost by the command after it: {after_said}"
     );
-    let unit_record: PathBuf =
-        git_policy_cli::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::the_earlier_releases_unit_files_and_their_markers::runtime_unit_dir(&setup.service.runtime)
-            .join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::NOTES_FOLDER)
-            .join(format!(
-                "{instance}{}",
-                git_policy_cli::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::the_earlier_releases_unit_files_and_their_markers::LOADED_TEXTS_ENDING
-            ));
+    // The record an earlier release left of the unit texts for this instance,
+    //  at the folder and under the ending that release wrote it:
+    //  the paths are spelled out here because only this release's sweep removes them.
+    let unit_record: PathBuf = setup
+        .service
+        .runtime
+        .join("systemd/user")
+        .join(SOCKET_DIRECTORY)
+        .join(format!("{instance}.units-the-manager-read"));
     std::fs::create_dir_all(unit_record.parent().expect("unit notes folder"))
         .expect("unit notes folder");
     std::fs::write(unit_record.as_path(), b"the unit text record").expect("unit text record");
@@ -1637,11 +1640,10 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
     );
     let cleared_said: String = stderr_text(&cleared);
     assert_eq!(cleared.code, Some(0), "{cleared_said}");
-    let process_note: PathBuf =
-        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_pid_note_of_an_instance::path(
-            socket.parent().unwrap_or(setup.service.runtime.as_path()),
-            instance.as_str(),
-        );
+    let process_note: PathBuf = socket
+        .parent()
+        .unwrap_or(setup.service.runtime.as_path())
+        .join(format!("{instance}.pid"));
     for (what, path) in [
         ("socket", socket),
         ("worktree note", note_path(&setup.service.runtime, instance.as_str())),

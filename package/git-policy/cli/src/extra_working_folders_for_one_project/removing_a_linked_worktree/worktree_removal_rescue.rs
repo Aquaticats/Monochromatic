@@ -52,6 +52,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_s
     CLAIMED,
     PENDING,
     RECOVERING,
+    generation_of_claim_name,
     id_of_entry,
 };
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
@@ -63,7 +64,13 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     files_of,
     name_of,
     promote_snapshot,
+    snapshot_claimed_push_runs,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::{
+    CLAIMANTS,
+    claimant_tag_of_generation,
+};
+use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
@@ -168,13 +175,79 @@ pub(crate) fn snapshot_has_in_flight_push(
         .join(SNAPSHOT_DIRECTORY)
         .join(instance)
         .join(WORK);
-    let prefix: String = format!("{CLAIMED}-{}-", WorkKind::Push.name());
     for path in files_of(work.as_path()) {
-        if name_of(path.as_path()).starts_with(prefix.as_str()) {
+        if snapshot_claimed_push_runs(work.as_path(), name_of(path.as_path()).as_str()) {
             return true;
         }
     }
     return false;
+}
+
+/// What:
+///  Removes one push's saved record from the snapshot of its removed worktree,
+///  and the snapshot itself once it holds nothing else.
+/// Why:
+///  A push that arrived after its worktree was removed is no unfinished push to report,
+///  and the service that ran it clears its copy before it ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// forget_snapshot_of_a_finished_push(gitDir, pushId);
+/// ```
+pub(crate) fn forget_snapshot_of_a_finished_push(
+    git_dir: &Path,
+    push_id: &str,
+) {
+    // What: The common Git directory under which a linked worktree's snapshot lives.
+    // Why:  its snapshot holds the copy this push's service clears.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const worktrees = gitDir.parent(); if (worktrees?.name !== 'worktrees') return; const common = worktrees.parent();
+    // ```
+    let Some(worktrees) = git_dir.parent() else {
+        return;
+    };
+    if worktrees.file_name() != Some(OsStr::new("worktrees")) {
+        return;
+    }
+    let Some(common_dir) = worktrees.parent() else {
+        return;
+    };
+    let Ok(listing) = std::fs::read_dir(common_dir.join(SNAPSHOT_DIRECTORY)) else {
+        return;
+    };
+    for entry in listing.flatten() {
+        let snapshot: PathBuf = entry.path();
+        let Ok(recorded) =
+            read_plain_file(snapshot.join(GIT_DIR_FILE).as_path(), SMALL_FILE_LIMIT)
+        else {
+            continue;
+        };
+        let Ok(named) = String::from_utf8(recorded) else {
+            continue;
+        };
+        if named_git_dir(named.as_str()).as_deref() != Some(git_dir) {
+            continue;
+        }
+        let work: PathBuf = snapshot.join(WORK);
+        for path in files_of(work.as_path()) {
+            let name: String = name_of(path.as_path());
+            let prefix: String = format!("{CLAIMED}-");
+            let Some(claim) = name.strip_prefix(prefix.as_str()) else {
+                continue;
+            };
+            if id_of_entry(claim) != push_id {
+                continue;
+            }
+            let _removed = std::fs::remove_file(path.as_path());
+        }
+        if files_of(work.as_path()).is_empty()
+            && files_of(snapshot.join(NOTICES).as_path()).is_empty()
+        {
+            let _removed = std::fs::remove_dir_all(snapshot.as_path());
+        }
+    }
 }
 
 /// What:
@@ -341,10 +414,47 @@ pub(crate) fn snapshot_one(
                                 ),
                                 Err(error) => Err(error),
                             };
-                        if let Err(error) = copied {
-                            failures.push(format!(
+                        match copied {
+                            Ok(()) => {
+                                if state == CLAIMED {
+                                    // What: The process record this claim names, copied beside it.
+                                    // Why:  the next command and the sweep decide whether the push still runs
+                                    //       by the process the copied claim names, not by the file alone.
+                                    //
+                                    // In TS you'd write (pseudocode):
+                                    // ```ts
+                                    // const tag = claimantTagOfGeneration(generationOfClaimName(name));
+                                    // copyDir(join(workDir, 'claimants', tag), join(snapshotWork, 'claimants', tag));
+                                    // ```
+                                    let holder: Option<&str> =
+                                        generation_of_claim_name(name.as_str())
+                                            .and_then(claimant_tag_of_generation);
+                                    if let Some(tag) = holder {
+                                        let source: PathBuf =
+                                            work_directory.join(CLAIMANTS).join(tag);
+                                        let target: PathBuf = snapshot
+                                            .join(WORK)
+                                            .join(CLAIMANTS)
+                                            .join(tag);
+                                        for record in files_of(source.as_path()) {
+                                            if let Err(error) = copy_into(
+                                                target.as_path(),
+                                                name_of(record.as_path()).as_str(),
+                                                record.as_path(),
+                                            ) {
+                                                failures.push(format!(
+                                                    "the record {} of the claim's process {} could not be copied ({error})",
+                                                    name_of(record.as_path()),
+                                                    name
+                                                ));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Err(error) => failures.push(format!(
                                 "the push record {name} could not be copied ({error})"
-                            ));
+                            )),
                         }
                     }
                     Ok(None) => {}

@@ -6029,7 +6029,10 @@ Every wrapped command settles each snapshot once the command that took it has en
 a Git directory that is gone,
 and one that is still registered while its checkout is gone,
 promote the records to the notices every worktree shows,
-because a worktree without a directory can run no command that would show them;
+because a worktree without a directory can run no command that would show them,
+except a claimed push whose process the copied claim still names as running:
+that record stays in the snapshot and the snapshot is kept with it,
+and once that process has ended the push is reported as one that may not have finished;
 a checkout that is intact is a removal Git refused,
 and the snapshot is discarded;
 a command that may still be removing keeps the snapshot,
@@ -24528,8 +24531,13 @@ so a service that keeps a push waiting for a new try is asked too,
 and the pushes it kept for the gone repository end with it:
 one journal line names the branches no try will reach again,
 while a plan of a repository that is still there stays.
-It closes its own address and ends,
+While a push of the removed worktree is in flight the service keeps serving until that push ends,
+and it reports the worktree gone only once that work ended;
+then it closes its own address and ends,
 and its own files stay as the sweep finds them.
+A removal through the wrapper leaves the service alone while the removal snapshot holds a claimed push whose process still runs,
+and a sweep skips the same service;
+the next command keeps that snapshot instead of calling the push lost.
 It never removes its own journal,
 because it is still one of that journal's writers:
 its after-commit task writes the note of a repository to look at and the plan of a push to try again,
