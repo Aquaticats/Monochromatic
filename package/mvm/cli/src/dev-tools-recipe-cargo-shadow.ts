@@ -11,13 +11,8 @@
  @module
  */
 
-import {
-  access,
-  readFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
-
-import { SECONDS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
 
 import {
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
@@ -71,10 +66,11 @@ const PROFILE_SCRIPT_PATH = '/etc/profile.d/mvm-dev-tools-cargo-shadow.sh';
 const CARGO_SHADOW_REPOSITORY_URL = 'https://github.com/Aquaticats/Monochromatic.git';
 
 /**
- Folders the cargo-shadow crate needs to build from its standalone manifest.
+ Folders of cargo-shadow and the crates it uses: fetched to build it and
+ checked for the commit that decides its main build.
  */
 const CARGO_SHADOW_SOURCE_FOLDERS: readonly string[] = [
-  'package/cargo-shadow/cli',
+  'package/cargo-shadow',
   'package/cargo-build-folder-copy/core-rust',
   'package/dependency-catalog/core-native',
   'package/disposable-test-folders/core-rust',
@@ -110,11 +106,6 @@ const MAIN_BINARY = `${MAIN_DIR}/cargo-shadow`;
  Path recording the commit main was built from.
  */
 const MAIN_COMMIT = `${MAIN_DIR}/main-commit`;
-
-/**
- Path recording when main was built, in seconds.
- */
-const MAIN_COMMIT_TIME = `${MAIN_DIR}/main-commit-time`;
 
 /**
  Length of a full Git commit hash.
@@ -202,8 +193,9 @@ export async function cargoShadowReleaseInLock({
 }
 
 /**
- Reads the commit of main in the repository's checkout, or the branch word
- `main` when the folder is no Git checkout or names no `origin/main`.
+ Reads the commit of `origin/main` that last touched `package/cargo-shadow` or
+ a crate it uses, or the branch word `main` when the folder is no Git checkout
+ or names no such commit.
 
  @param root - folder holding the repository checkout
 
@@ -220,25 +212,17 @@ export async function cargoShadowMainCommitOf({
   readonly root: string;
 },): Promise<string> {
   try {
-    await access(
-      join(root, '.git',),
-    );
-  }
-  catch (error: unknown) {
-    if ((error === null) || (error === undefined))
-      return 'main';
-    return 'main';
-  }
-  try {
     /**
-     Git answer naming `origin/main`.
+     Git answer naming the last commit touching cargo-shadow or its crates.
      */
     const answer = await gitQueryOf({
       args: [
-        'rev-parse',
-        '--verify',
-        '--quiet',
+        'log',
+        '-1',
+        '--format=%H',
         'origin/main',
+        '--',
+        ...CARGO_SHADOW_SOURCE_FOLDERS,
       ],
       root,
     },);
@@ -250,10 +234,8 @@ export async function cargoShadowMainCommitOf({
     if ((answer.status === 0) && (commit.length === FULL_COMMIT_LENGTH))
       return commit;
   }
-  catch (error: unknown) {
+  catch {
     // A missing Git leaves the branch word, which the recipe fetches from the remote.
-    if ((error === null) || (error === undefined))
-      return 'main';
   }
   return 'main';
 }
@@ -376,88 +358,53 @@ export function cargoShadowBuildFromMainLinesOf({
     `mvm dev tools: cargo-shadow from main could not be built; cargo runs the released ${release.release}`,
   );
   return [
-    `echo ${shellQuotedWord(`mvm dev tools: building cargo-shadow from main for ${release.release}`,)}`,
-    `rm --recursive --force ${BUILD_SOURCE_DIR} ${BUILD_DIR}`,
-    'cargo_shadow_commit=""',
-    `if git init --quiet ${BUILD_SOURCE_DIR} 2>/dev/null \\`,
-    `  && git -C ${BUILD_SOURCE_DIR} remote add origin ${CARGO_SHADOW_REPOSITORY_URL} 2>/dev/null \\`,
-    `  && git -C ${BUILD_SOURCE_DIR} sparse-checkout init --cone 2>/dev/null \\`,
-    `  && git -C ${BUILD_SOURCE_DIR} sparse-checkout set ${CARGO_SHADOW_SOURCE_FOLDERS.join(' ',)} 2>/dev/null \\`,
-    `  && git -C ${BUILD_SOURCE_DIR} fetch --quiet --depth 1 --filter=blob:none origin ${shellQuotedWord(commit,)} 2>/dev/null \\`,
-    `  && git -C ${BUILD_SOURCE_DIR} checkout --quiet FETCH_HEAD 2>/dev/null; then`,
-    `  cargo_shadow_commit=$(git -C ${BUILD_SOURCE_DIR} rev-parse HEAD 2>/dev/null || true)`,
+    'if test -z "${MVM_DEV_TOOLS_PREPARATION:-}"; then',
+    `  echo ${shellQuotedWord(`mvm dev tools: building cargo-shadow from main for ${release.release}`,)}`,
+    `  rm --recursive --force ${BUILD_SOURCE_DIR} ${BUILD_DIR}`,
+    '  cargo_shadow_commit=""',
+    `  if git init --quiet ${BUILD_SOURCE_DIR} 2>/dev/null \\`,
+    `    && git -C ${BUILD_SOURCE_DIR} remote add origin ${CARGO_SHADOW_REPOSITORY_URL} 2>/dev/null \\`,
+    `    && git -C ${BUILD_SOURCE_DIR} sparse-checkout init --cone 2>/dev/null \\`,
+    `    && git -C ${BUILD_SOURCE_DIR} sparse-checkout set ${CARGO_SHADOW_SOURCE_FOLDERS.join(' ',)} 2>/dev/null \\`,
+    `    && git -C ${BUILD_SOURCE_DIR} fetch --quiet --depth 1 --filter=blob:none origin ${shellQuotedWord(commit,)} 2>/dev/null \\`,
+    `    && git -C ${BUILD_SOURCE_DIR} checkout --quiet FETCH_HEAD 2>/dev/null; then`,
+    `    cargo_shadow_commit=$(git -C ${BUILD_SOURCE_DIR} rev-parse HEAD 2>/dev/null || true)`,
+    '  fi',
+    `  if test -n "$cargo_shadow_commit" \\`,
+    `    && CARGO_HOME=${BUILD_DIR}/cargo-home CARGO_TARGET_DIR=${BUILD_DIR}/target RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} RUSTUP_TOOLCHAIN=${shellQuotedWord(rustRelease,)} ${toolchainBin}/cargo build --release --locked --manifest-path ${BUILD_SOURCE_DIR}/package/cargo-shadow/cli/Cargo.toml >/dev/null 2>&1 \\`,
+    `    && test -x ${BUILD_DIR}/target/release/cargo-shadow; then`,
+    `    install --directory --mode=0755 ${MAIN_DIR}`,
+    `    install --mode=0755 ${BUILD_DIR}/target/release/cargo-shadow ${MAIN_BINARY}.new`,
+    `    mv --force ${MAIN_BINARY}.new ${MAIN_BINARY}`,
+    `    printf '%s\\n' "$cargo_shadow_commit" > ${MAIN_COMMIT}`,
+    '  else',
+    `    rm --force ${MAIN_BINARY} ${MAIN_BINARY}.new ${MAIN_COMMIT}`,
+    `    printf '%s\\n' ${fallbackLine} >&2`,
+    '  fi',
+    `  rm --recursive --force ${BUILD_SOURCE_DIR} ${BUILD_DIR}`,
     'fi',
-    `if test -n "$cargo_shadow_commit" \\`,
-    `  && CARGO_HOME=${BUILD_DIR}/cargo-home CARGO_TARGET_DIR=${BUILD_DIR}/target RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} RUSTUP_TOOLCHAIN=${shellQuotedWord(rustRelease,)} ${toolchainBin}/cargo build --release --locked --manifest-path ${BUILD_SOURCE_DIR}/package/cargo-shadow/cli/Cargo.toml >/dev/null 2>&1 \\`,
-    `  && test -x ${BUILD_DIR}/target/release/cargo-shadow; then`,
-    `  install --directory --mode=0755 ${MAIN_DIR}`,
-    `  install --mode=0755 ${BUILD_DIR}/target/release/cargo-shadow ${MAIN_BINARY}.new`,
-    `  mv --force ${MAIN_BINARY}.new ${MAIN_BINARY}`,
-    `  printf '%s\\n' "$cargo_shadow_commit" > ${MAIN_COMMIT}`,
-    `  date +%s > ${MAIN_COMMIT_TIME}`,
-    'else',
-    `  rm --force ${MAIN_BINARY} ${MAIN_BINARY}.new ${MAIN_COMMIT} ${MAIN_COMMIT_TIME}`,
-    `  printf '%s\\n' ${fallbackLine} >&2`,
-    'fi',
-    `rm --recursive --force ${BUILD_SOURCE_DIR} ${BUILD_DIR}`,
   ];
 }
 
 /**
  The shell lines that point the `cargo` and `cargo-shadow` links at the main
- build when it stands and is at most a day old, and otherwise keep or restore
- the released program. A fallback writes one line when `warn` is true, naming
- the release that runs instead.
-
- @param release - locked release whose program stands in when main is absent
-
- @param warn - whether to print the one fallback line on standard error
+ build when it stands, unless the recipe runs as a preparation.
 
  @returns shell lines, in order
 
  @example
  ```ts
- cargoShadowUseMainLinesOf({ release, warn: true });
+ cargoShadowUseMainLinesOf();
  ```
  */
-export function cargoShadowUseMainLinesOf({
-  release,
-  warn,
-}: {
-  readonly release: CargoShadowRelease;
-  readonly warn: boolean;
-},): readonly string[] {
-  /**
-   One line naming the release that runs when the main build is absent.
-   */
-  const fallbackLine = shellQuotedWord(
-    `mvm dev tools: cargo-shadow from main could not be built; cargo runs the released ${release.release}`,
-  );
+export function cargoShadowUseMainLinesOf(): readonly string[] {
   return [
-    `mkdir --parents ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}`,
-    'cargo_shadow_main_fresh=0',
-    `if test -x ${MAIN_BINARY} && test -r ${MAIN_COMMIT_TIME}; then`,
-    `  cargo_shadow_built_time=$(cat ${MAIN_COMMIT_TIME} 2>/dev/null || true)`,
-    `  if test -n "$cargo_shadow_built_time" && test $(( $(date +%s) - $cargo_shadow_built_time )) -le ${String(SECONDS_PER_DAY,)}; then`,
-    '    cargo_shadow_main_fresh=1',
-    '  fi',
-    'fi',
-    `if test "$cargo_shadow_main_fresh" = 1; then`,
+    'if test -z "${MVM_DEV_TOOLS_PREPARATION:-}" \\',
+    `  && test -x ${MAIN_BINARY}; then`,
     `  ln --force --symbolic ${MAIN_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/cargo`,
     `  ln --force --symbolic ${MAIN_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_SHADOW_PROGRAM}`,
     `  ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME} ${LOCAL_SBIN_DIR}/${CARGO_LINK_NAME}`,
     `  ln --force --symbolic ${MAIN_BINARY} /usr/local/bin/${CARGO_SHADOW_PROGRAM}`,
-    'else',
-    `  rm --force ${MAIN_COMMIT} ${MAIN_COMMIT_TIME}`,
-    `  if test -x ${DEV_TOOLS_CARGO_SHADOW_BINARY}; then`,
-    `    ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/cargo`,
-    `    ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BINARY} ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_SHADOW_PROGRAM}`,
-    `    ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}/${CARGO_LINK_NAME} ${LOCAL_SBIN_DIR}/${CARGO_LINK_NAME}`,
-    `    ln --force --symbolic ${DEV_TOOLS_CARGO_SHADOW_BINARY} /usr/local/bin/${CARGO_SHADOW_PROGRAM}`,
-    `    printf '%s\\n' ${shellQuotedWord(`export PATH=${DEV_TOOLS_CARGO_SHADOW_BIN_DIR}:$PATH`,)} > ${PROFILE_SCRIPT_PATH}`,
-    `    chmod 0644 ${PROFILE_SCRIPT_PATH}`,
-    `    ${(warn) ? `printf '%s\\n' ${fallbackLine} >&2` : ':'}`,
-    '  fi',
     'fi',
   ];
 }

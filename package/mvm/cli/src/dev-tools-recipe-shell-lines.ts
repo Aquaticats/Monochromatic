@@ -27,7 +27,6 @@ import {
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
 } from './dev-tools-recipe-paths.ts';
-import { MS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
 
 import type { CompiledProgramRecipeEntries, } from './dev-tools-compiled-programs.ts';
 import {
@@ -254,20 +253,9 @@ export function devToolsRecipeTemplateOf({
           rustRelease: rust.release,
           rustTarget: rust.target,
         },),
-        ...cargoShadowUseMainLinesOf({
-          release: pins.cargoShadow,
-          warn: true,
-        },),
+        ...cargoShadowUseMainLinesOf(),
       ],
-      entries: {
-        'cargo-shadow': `${cargoShadow.release}:${
-          String(
-            Math.floor(
-              Date.now() / MS_PER_DAY,
-            ),
-          )
-        }`,
-      },
+      entries: { 'cargo-shadow': cargoShadow.release, },
       remove: [
         '/opt/mvm-dev-tools/cargo-shadow',
         '/opt/mvm-dev-tools/cargo-shadow-bin',

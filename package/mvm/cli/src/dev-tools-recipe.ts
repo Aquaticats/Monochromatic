@@ -116,7 +116,7 @@ export async function devToolsRecipeOf({
     ...((lockText === undefined) ? {} : { lockText, }),
   },);
   /**
-   Commit of main the recipe builds cargo-shadow from.
+   Commit of main that last touched cargo-shadow or a crate it uses.
    */
   const cargoShadowCommit = await cargoShadowMainCommitOf({ root, },);
   /**

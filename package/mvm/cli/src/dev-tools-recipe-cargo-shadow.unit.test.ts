@@ -17,6 +17,7 @@ import {
   mkdtemp,
   readFile,
   readlink,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -524,6 +525,7 @@ await describe({
           await mkdir(join(home, 'opt', 'cargo-shadow',), { recursive: true, },);
           await writeFile(released, '#!/bin/sh\necho from release\n', { mode: 0o755, },);
           await mkdir(join(home, 'opt', 'cargo-shadow-bin',), { recursive: true, },);
+          await symlink(released, join(home, 'opt', 'cargo-shadow-bin', 'cargo',),);
           const release = {
             release: '0.1.5-alpha.66',
             sha256: 'a'.repeat(64,),
