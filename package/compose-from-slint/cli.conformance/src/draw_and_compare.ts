@@ -32,6 +32,7 @@ import {
 } from './failure_pictures.ts';
 import {
   decodePng,
+  pictureIsOneColour,
 } from './png.ts';
 import {
   measureSlint,
@@ -102,49 +103,6 @@ export type ExampleComparison = {
  rented machine and the 600 ms settle wait the Slint side adds.
  */
 const DRAW_LIMIT_MS = 30_000;
-
-/**
- Tells whether a picture is one solid colour, which is an empty drawing.
-
- @param picture - decoded picture
-
- @returns whether every pixel has the same colour
-
- @example
- ```ts
- pictureIsOneColour(picture);
- ```
- */
-function pictureIsOneColour(picture: { readonly rgba: Buffer; }): boolean {
-  /**
-   Channels in one RGBA pixel.
-   */
-  const channels = 4;
-  /**
-   Bytes of the picture's pixel buffer.
-   */
-  const total = picture.rgba
-    .length;
-  if (total === 0) return true;
-  /**
-   First pixel's channel values, the colour every other pixel is compared with.
-   */
-  const first = picture.rgba
-    .subarray(
-    0,
-    channels,
-    );
-  for (
-    let offset = channels;
-    offset < total;
-    offset += channels
-  ) {
-    for (let channel = 0; channel < channels; channel += 1) {
-      if (picture.rgba[offset + channel] !== first[channel]) return false;
-    }
-  }
-  return true;
-}
 
 /**
  One example's drawings, comparisons and timings.
@@ -328,9 +286,9 @@ export async function drawAndCompareExample({
      */
     const failures: string[] = [];
     /**
-     The not-drawn line for a missing picture of this variant.
+     Reasons a side has no picture for this variant.
      */
-    let notDrawn: string | undefined;
+    const missingPictures: string[] = [];
     /**
      Empty measurements standing in when one side did not draw.
      */
@@ -351,7 +309,7 @@ export async function drawAndCompareExample({
       ? empty
       : slintAnswer ?? empty;
     if ((typeof slintAnswer) === 'string') {
-      notDrawn = `Slint picture not drawn: ${slintAnswer}`;
+      missingPictures.push(`Slint picture not drawn: ${slintAnswer}`,);
     }
     if (composeResult === undefined) {
       throw new Error(`Compose gave no answer for ${example.name} ${variant.name}`,);
@@ -363,14 +321,13 @@ export async function drawAndCompareExample({
      */
     const composeError = composeResult.error;
     if (composeError !== undefined) {
-      /**
-       The Compose side's reason, on the first line of its message.
-       */
-      const reason = composeError.split('\n',)[0] ?? '';
-      notDrawn = notDrawn === undefined
-        ? `Compose picture not drawn: ${reason}`
-        : `${notDrawn}; Compose picture not drawn: ${reason}`;
+      missingPictures.push(`Compose picture not drawn: ${composeError
+        .split('\n',)[0] ?? ''}`,);
     }
+    /**
+     The not-drawn line for a missing picture of this variant.
+     */
+    const notDrawn = missingPictures.length === 0 ? undefined : missingPictures.join('; ',);
     /**
      Comparison of both sides with its failure lines.
      */
@@ -486,7 +443,7 @@ export async function drawAndCompareExample({
       ...(extraFailures.get(comparison.variant,) ?? []),
     ];
     if (comparison.notDrawn !== undefined) {
-      console.log(`NOT DRAWN ${comparison.slintFile} variant=${comparison.variant}: ${comparison.notDrawn}`,);
+      console.log(`NOT DRAWN ${comparison.slintFile} element=window variant=${comparison.variant}: ${comparison.notDrawn}`,);
     }
     if (failures.length === 0 && comparison.notDrawn === undefined) {
       console.log(`PASS ${example.name} ${comparison.variant}`,);

@@ -11,6 +11,7 @@ export {
 } from './png_encode.ts';
 export {
   comparePictures,
+  pictureIsOneColour,
   type PictureDifference,
 } from './png_compare.ts';
 export type {
