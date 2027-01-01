@@ -53,7 +53,6 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::{
     OTHER_SLOW_KINDS,
-    PREWARM_KINDS,
     RELINK_KINDS,
     Wake,
 };
@@ -92,9 +91,6 @@ pub struct SlowLane {
     /// dropped with the lane,
     /// which ends the task.
     inbox: UnboundedSender<Wake>,
-    /// Where the lane takes its prewarm work,
-    /// in a task of its own so a filling starts without waiting behind it.
-    prewarm_inbox: UnboundedSender<Wake>,
     /// Where the lane takes the relink work a person waits for,
     /// in tasks of its own so no housekeeping item and no other relink stands in front of a claim.
     relink_inbox: UnboundedSender<Wake>,
@@ -168,13 +164,9 @@ impl SlowLane {
     ) -> SlowLane {
         let (inbox, taken): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
             unbounded_channel::<Wake>();
-        let (prewarm_inbox, prewarm_taken): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
-            unbounded_channel::<Wake>();
         let (relink_inbox, relink_taken): (UnboundedSender<Wake>, UnboundedReceiver<Wake>) =
             unbounded_channel::<Wake>();
         let owned: GitHandlers =
-            handlers.for_round(std::collections::HashMap::<PathBuf, ReviewKey>::new());
-        let prewarm_owned: GitHandlers =
             handlers.for_round(std::collections::HashMap::<PathBuf, ReviewKey>::new());
         let relink_owned: Arc<GitHandlers> =
             Arc::new(handlers.for_round(std::collections::HashMap::<PathBuf, ReviewKey>::new()));
@@ -187,15 +179,6 @@ impl SlowLane {
             host,
             OTHER_SLOW_KINDS,
         ));
-        let _running_prewarm: tokio::task::JoinHandle<()> = tokio::spawn(run_awaiting(
-            prewarm_taken,
-            prewarm_owned,
-            Arc::clone(&busy),
-            housekeeping,
-            lease,
-            host,
-            PREWARM_KINDS,
-        ));
         let _running_relink: tokio::task::JoinHandle<()> = tokio::spawn(run_waited(
             relink_taken,
             relink_owned,
@@ -207,7 +190,6 @@ impl SlowLane {
         ));
         return SlowLane {
             inbox,
-            prewarm_inbox,
             relink_inbox,
         };
     }
@@ -222,9 +204,7 @@ impl SlowLane {
         let _asked: Result<(), tokio::sync::mpsc::error::SendError<Wake>> =
             self.inbox.send(wake.clone());
         let _relink: Result<(), tokio::sync::mpsc::error::SendError<Wake>> =
-            self.relink_inbox.send(wake.clone());
-        let _prewarm: Result<(), tokio::sync::mpsc::error::SendError<Wake>> =
-            self.prewarm_inbox.send(wake);
+            self.relink_inbox.send(wake);
     }
 }
 

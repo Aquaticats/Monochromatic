@@ -280,7 +280,7 @@ pub(crate) fn repair_the_worktree(steps: &Steps<'_>) -> TheAddsRepair {
     // The environment this add hands its repair: the request carries it, and no file of the repair reads the
     // process's directory or names a ceiling.
     let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
-        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::the_environment_of_this_process();
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::the_environment_of_this_process();
     // What: the person's switches, read before Git is asked for the repair's manifests.
     // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
     //       and starts no process nothing reads an answer from.

@@ -1405,7 +1405,7 @@ fn claimed(
 
 /// What:
 ///  The number of batches the world below puts an item in:
-///  one prewarm and one trash,
+///  one relink and one trash,
 ///  which are two kinds and so two widths.
 /// Why:
 ///  The control asserts that the machine is read once for each of them,
@@ -1413,12 +1413,12 @@ fn claimed(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const BATCHES_THIS_WORLD_SIZES = 2; // a prewarm and a trash
+/// const BATCHES_THIS_WORLD_SIZES = 2; // a relink and a trash
 /// ```
 const BATCHES_THIS_WORLD_SIZES: usize = 2;
 
 /// What:
-///  A world holding one Prewarm record for one worktree and one Trash record for another,
+///  A world holding one Relink record for one worktree and one Trash record for another,
 ///  with a handler that runs both at once and skips nothing.
 /// Why:
 ///  Two kinds with an item each are two width decisions,
@@ -1426,7 +1426,7 @@ const BATCHES_THIS_WORLD_SIZES: usize = 2;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const world = world('where-the-host-is-read', 2); enqueue(world.work, record(world, WorkKind::Prewarm, 0, 'refs/heads/main', '1')); enqueue(world.work, record(world, WorkKind::Trash, 1, 'refs/cli-git/trash', '2'));
+/// const world = world('where-the-host-is-read', 2); enqueue(world.work, record(world, WorkKind::Relink, 0, 'refs/heads/main', '1')); enqueue(world.work, record(world, WorkKind::Trash, 1, 'refs/cli-git/trash', '2'));
 /// ```
 fn a_world_holding_two_batches(name: &str) -> World {
     let world: World = world(name, 2);
@@ -1434,13 +1434,13 @@ fn a_world_holding_two_batches(name: &str) -> World {
         world.work.as_path(),
         &record(
             &world,
-            WorkKind::Prewarm,
+            WorkKind::Relink,
             0,
             "refs/heads/main",
             "1111111111111111111111111111111111111111",
         ),
     )
-    .expect("the prewarm");
+    .expect("the relink");
     enqueue(
         world.work.as_path(),
         &record(

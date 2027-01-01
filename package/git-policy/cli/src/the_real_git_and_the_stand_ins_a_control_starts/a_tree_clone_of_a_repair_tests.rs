@@ -386,11 +386,9 @@ const A_MOMENT: Duration = Duration::from_millis(100);
 ///  The clone of a build directory takes the places slow work may take,
 ///  so one place of the process's bound stays free of it for the steps that serve a person.
 /// Why:
-///   The clone is the heaviest step of a new worktree's prewarm
-/// (111 s of one add's 160 s repair phase,
-/// `doc/planning/cli-git-worktree-add-package-repair.md`),
-/// and the prewarm is slow work nobody waits for.
-/// Prewarm waves run four wide and the service's pool has four places,
+///   The clone is the heaviest step of filling a package's build folder from its source,
+/// which `cargo-shadow` runs at the package's first build.
+/// A wave of clones runs several wide and the service's pool has four places,
 /// so a wave that took general places held every one of them
 /// and the round's own storage steps waited for the whole clone:
 /// a person's pending push was claimed only when the wave ended.
@@ -495,7 +493,7 @@ fn named_pipe_at(path: &Path) {
 /// ```
 #[test]
 fn a_named_pipe_at_the_source_is_refused_without_waiting() {
-    let root: PathBuf = fixture("prewarm-copy-pipe");
+    let root: PathBuf = fixture("tree-clone-copy-pipe");
     let source: PathBuf = root.join("a-pipe");
     let destination: PathBuf = root.join("a-copy");
     named_pipe_at(source.as_path());

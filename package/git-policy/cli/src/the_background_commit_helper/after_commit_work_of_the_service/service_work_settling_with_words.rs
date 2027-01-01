@@ -217,11 +217,6 @@ pub(crate) async fn settle_with_the_words(
                     item.item.parent
                 )
                 .as_str()),
-                "prewarm" => log(format!(
-                    "the Cargo build directory of {} was left as it is: {reason}",
-                    item.item.repository.display()
-                )
-                .as_str()),
                 "relink" => log(format!(
                     "the package state of {} was left as it is: {reason}",
                     item.item.repository.display()
@@ -332,13 +327,6 @@ fn say_it_failed(
             format!(
                 "the trash {} could not be emptied: {reason}",
                 item.item.parent
-            )
-            .as_str(),
-        ),
-        "prewarm" => warn(
-            format!(
-                "the Cargo build directory of {} could not be filled: {reason}",
-                item.item.repository.display()
             )
             .as_str(),
         ),

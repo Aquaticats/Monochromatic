@@ -369,7 +369,6 @@ impl Drop for TheLookKeepsTheServiceAlive {
 /// Why:
 ///  Upkeep returns at once,
 ///  so the repository's relink,
-///  prewarm,
 ///  sweep and trash go on
 ///  while the looks read the disk at lowered priority.
 ///

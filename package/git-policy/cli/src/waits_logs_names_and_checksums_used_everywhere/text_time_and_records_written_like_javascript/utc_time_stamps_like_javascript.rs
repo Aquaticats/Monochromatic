@@ -89,7 +89,7 @@ static LAST_MILLISECOND: std::sync::atomic::AtomicI64 = std::sync::atomic::Atomi
 /// or the one after the last stamp it wrote.
 /// Why:
 ///   A stamp can be part of what names a record
-/// (`package_repair_prewarm.rs`),
+/// (`package_repair_relink_job.rs`),
 ///   and two records asked for inside one millisecond would otherwise be named alike,
 /// so a queue that answers a name it already knows as known would drop the second one.
 ///   The stamp is a moment this process asks for and never one before it.

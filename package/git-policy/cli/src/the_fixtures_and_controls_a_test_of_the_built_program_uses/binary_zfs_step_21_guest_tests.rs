@@ -7,7 +7,7 @@
 //!  The plan's acceptance asks for "real dependency preparation after add and
 //!  after migration",
 //!  for "queued and inline repair,
-//!  Cargo prewarm and cross-filesystem lock recovery,
+//!  Cargo repair and cross-filesystem lock recovery,
 //!  mise and launcher repair,
 //!  and watch rebinding in the editor" (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 21),

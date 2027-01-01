@@ -52,7 +52,6 @@ use super::service_work_drain_housekeeping_and_upkeep::{
     leave_housekeeping_for_a_later_round,
     upkeep_the_held_items_awaiting,
 };
-use super::service_work_drain_housekeeping_may_start::may_start_now;
 use super::service_work_drain_look_again::look_again_awaiting;
 use super::service_work_drain_frees_space::free_space_awaiting;
 use super::service_work_drain_what_a_look_left::{
@@ -62,7 +61,6 @@ use super::service_work_drain_what_a_look_left::{
 };
 use super::service_work_drain_pushes_of_each_branch::push_the_branches_awaiting;
 use super::service_work_drain_waves_of_one_kind::{
-    ask_prewarm,
     ask_relink,
     ask_review,
 };
@@ -85,9 +83,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_items_side_by_side::{
     HOUSEKEEPING_ITEMS_CEILING,
-    housekeeping_items_side_by_side,
     run_and_settle_side_by_side,
-    run_and_settle_what_the_round_may_start,
     slow_items_side_by_side,
 };
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_awaited::requeue_expired_awaiting;
@@ -248,7 +244,6 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
         let ClaimsByKind {
             pushes,
             trashes,
-            prewarms,
             relinks,
             deletions,
             sweeps,
@@ -313,36 +308,6 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
             relinks_wide,
             "relink",
             ask_relink,
-        )
-        .await
-        {
-            Some(back) => held = back,
-            None => break 'round,
-        }
-        // A new worktree's Cargo build directory is filled before the left-out files are emptied: the filling is the work
-        //  the add stopped doing, and the sooner it lands the more likely the first build in the worktree finds it.
-        // The step runs in the waves the round may start, asking its bound as each item of a wave starts, and the items it
-        //  may not start are the housekeeping a later round is named.
-        let prewarmed: Vec<Claimed> =
-            match still_held_awaiting(held, work_dir.as_path(), prewarms).await {
-                Some((back, mine)) => {
-                    held = back;
-                    mine
-                }
-                None => break 'round,
-            };
-        let prewarms_wide: usize = housekeeping_items_side_by_side(prewarmed.len(), host);
-        let mut may_start_prewarm_now = may_start_now(&slice, &mut housekeeping_has_started);
-        match run_and_settle_what_the_round_may_start(
-            held,
-            work_dir.as_path(),
-            handlers,
-            prewarmed,
-            prewarms_wide,
-            "prewarm",
-            ask_prewarm,
-            &mut may_start_prewarm_now,
-            &mut left_for_a_later_round,
         )
         .await
         {

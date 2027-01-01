@@ -1,6 +1,5 @@
 //! Controls for the two looks that run beside the repository's other work:
 //! a held look lets a relink,
-//! a prewarm,
 //! a sweep and a trash finish,
 //! a stop ends a held look and the next service takes it up,
 //! and two looks of one kind for one repository never run at once.
@@ -236,8 +235,6 @@ struct UpkeepStartingLooks {
     maintenances: Arc<AtomicUsize>,
     /// Whether the relink finished.
     relinked: Arc<AtomicBool>,
-    /// Whether the prewarm finished.
-    prewarmed: Arc<AtomicBool>,
     /// Whether the sweep finished.
     swept: Arc<AtomicBool>,
     /// Whether the trash finished.
@@ -288,13 +285,6 @@ impl WorkHandlers for UpkeepStartingLooks {
         return Verdict::Done;
     }
 
-    fn prewarm_awaiting<'a>(
-        &'a self,
-        _item: &'a WorkItem,
-    ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'a>> {
-        return UpkeepStartingLooks::marking(&self.prewarmed);
-    }
-
     fn relink_awaiting<'a>(
         &'a self,
         _item: &'a WorkItem,
@@ -319,7 +309,6 @@ impl WorkHandlers for UpkeepStartingLooks {
 
 /// What:
 ///  A look held open does not keep a relink,
-///  a prewarm,
 ///  a sweep and a trash from finishing.
 /// Why:
 ///  The look can take many minutes,
@@ -329,17 +318,13 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
     let root: PathBuf = fixture("looks-beside-the-drain");
     let repository_path: PathBuf = repository(root.as_path(), "repo");
     let common: PathBuf = repository_path.join(".git");
-    let kinds: [(WorkKind, &str); 6] = [
+    let kinds: [(WorkKind, &str); 5] = [
         (
             WorkKind::Maintenance,
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         ),
         (WorkKind::Push, "ffffffffffffffffffffffffffffffffffffffff"),
         (WorkKind::Relink, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
-        (
-            WorkKind::Prewarm,
-            "cccccccccccccccccccccccccccccccccccccccc",
-        ),
         (
             WorkKind::LandedSweep,
             "dddddddddddddddddddddddddddddddddddddddd",
@@ -359,7 +344,6 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
     let (arrived, let_go, left_the_hold) = hold_the_look(point.as_str());
     let (release, released): (ReleaseTheHold, Arc<AtomicBool>) = ReleaseTheHold::keeping(let_go);
     let relinked: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
-    let prewarmed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let swept: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let trashed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let pushed: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
@@ -367,7 +351,6 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
         real: GitHandlers::new_for_a_test(git_context()),
         maintenances: Arc::new(AtomicUsize::new(0)),
         relinked: Arc::clone(&relinked),
-        prewarmed: Arc::clone(&prewarmed),
         swept: Arc::clone(&swept),
         trashed: Arc::clone(&trashed),
         pushed: Arc::clone(&pushed),
@@ -384,7 +367,6 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
     );
     let all_finished = || {
         return relinked.load(Ordering::SeqCst)
-            && prewarmed.load(Ordering::SeqCst)
             && swept.load(Ordering::SeqCst)
             && trashed.load(Ordering::SeqCst)
             && pushed.load(Ordering::SeqCst);
@@ -402,9 +384,8 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
     let _joined = runner.join();
     assert!(
         finished_while_held,
-        "a held look does not hold the relink, prewarm, sweep, trash and push back: relinked={}, prewarmed={}, swept={}, trashed={}, pushed={}",
+        "a held look does not hold the relink, sweep, trash and push back: relinked={}, swept={}, trashed={}, pushed={}",
         relinked.load(Ordering::SeqCst),
-        prewarmed.load(Ordering::SeqCst),
         swept.load(Ordering::SeqCst),
         trashed.load(Ordering::SeqCst),
         pushed.load(Ordering::SeqCst)
@@ -656,7 +637,6 @@ fn handler_counting(maintenances: &Arc<AtomicUsize>) -> UpkeepStartingLooks {
         real: GitHandlers::new_for_a_test(git_context()),
         maintenances: Arc::clone(maintenances),
         relinked: Arc::new(AtomicBool::new(false)),
-        prewarmed: Arc::new(AtomicBool::new(false)),
         swept: Arc::new(AtomicBool::new(false)),
         trashed: Arc::new(AtomicBool::new(false)),
         pushed: Arc::new(AtomicBool::new(false)),

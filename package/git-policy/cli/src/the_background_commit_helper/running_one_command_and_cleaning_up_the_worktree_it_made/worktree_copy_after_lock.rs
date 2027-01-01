@@ -100,7 +100,7 @@ fn repair_created(
     // Why:  one add repairs every worktree it created, and each is handed the one value, so the process's directory is
     //       read once per environment built here and no file of the repair reads it.
     let environment: RepairEnvironment =
-        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job::the_environment_of_this_process();
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::the_environment_of_this_process();
     for root in &after.created {
         // What: the person's switches, read before Git is asked for the repair's manifests.
         // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it

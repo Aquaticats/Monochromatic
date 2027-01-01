@@ -15,7 +15,6 @@
 //! const one = claimNextOf(workDir, now, kinds); const all = claimAllOf(workDir, kinds);
 //! ```
 
-use super::a_filling_waits_for_a_relink_of_its_worktree::filling_waits_for_relink;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::landed_sweep_one_per_repository::LandedSweepWaiting;
@@ -208,7 +207,6 @@ pub(crate) struct ClaimsOfALook {
     /// The landed sweeps it left waiting because another sweep of the repository is running.
     pub(crate) waiting_for_sweep: Vec<LandedSweepWaiting>,
     /// The filling records it left pending because a relink of their worktree is pending or claimed.
-    pub(crate) waiting_for_relink: Vec<String>,
     /// The unfinished-add upkeep records it left pending because a live command holds the slot's claim.
     pub(crate) waiting_for_slot: Vec<String>,
 }
@@ -336,10 +334,6 @@ pub(crate) fn take_entry(
     //  judged by its holder and not by its lease alone.
     if *kind == WorkKind::Push || *kind == WorkKind::Relink || *kind == WorkKind::LandedSweep {
         crate::waits_logs_names_and_checksums_used_everywhere::who_claimed_a_queued_push_and_whether_it_still_runs::claimant_record_and_its_push_programs::announce_claimant(work_dir);
-    }
-    // A filling of a worktree leaves its record pending while a relink of that worktree can still run.
-    if *kind == WorkKind::Prewarm && filling_waits_for_relink(id, work_dir) {
-        return Ok(None);
     }
     let name: String = claim_file_name(id, new_generation()?.as_str(), now);
     let staged: PathBuf = state_directory(work_dir, RECOVERING).join(name.as_str());

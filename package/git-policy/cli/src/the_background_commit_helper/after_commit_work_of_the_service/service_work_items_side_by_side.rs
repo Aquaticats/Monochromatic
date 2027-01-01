@@ -4,7 +4,7 @@
 //! and what running them at once does with their records.
 //! Why:
 //!  One repository's work directory holds the records of every worktree of that repository
-//! (a new worktree's prewarm and relink,
+//! (a new worktree's relink,
 //! a removed one's subvolume and trash),
 //! and the drain ran each kind's items one after another,
 //! so a queue of twenty two records of one repository drained one at a time
@@ -12,7 +12,7 @@
 //! (`doc/planning/git-policy-cli-push-jams-2026-11-10.md`,
 //! the queue of 22 jobs that delayed a push of `main`).
 //!  Two items of one worktree may stand in each other's way:
-//! a prewarm fills the Cargo build directories while a relink writes the package state of the same worktree,
+//! a relink writes the package state of the worktree,
 //! a trash empties the directories a snapshot left out of the same worktree,
 //! and a removal's subvolume delete takes the whole worktree away.
 //! The trash's own emptying removes the trash's parent directory when nothing else is in it
@@ -116,7 +116,7 @@ pub(crate) const HOUSEKEEPING_ITEMS_CEILING: usize = SLOW_ITEMS_CEILING - 1;
 /// (`MEASURED_REPOSITORY_PEAK` in `the_background_commit_helper/after_commit_work_of_the_service/service_round.rs`,
 /// 130,482,176 bytes rounded up to a power of two).
 /// Why:
-///   A prewarm's Cargo child and a trash's listing are inside the service's own control group when they run,
+///   A relink's install child and a trash's listing are inside the service's own control group when they run,
 /// so the peaked figure of a service unit is an upper bound of one of its items as well.
 ///
 /// In TS you'd write (pseudocode):

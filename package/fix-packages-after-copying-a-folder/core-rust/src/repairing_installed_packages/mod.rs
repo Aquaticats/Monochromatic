@@ -16,9 +16,6 @@
 //!   with how long each of them took.
 //! - `package_repair_cargo_concurrent.rs`:
 //!   the runner that does one job for every item of a list on several threads.
-//! - `package_repair_prewarm_entry.rs`:
-//!   one workspace whose build state the service fills or cleans,
-//!   and the one text a record carries its entries in.
 //! - `package_repair_start_gate.rs`:
 //!   the gate a started child waits at before its own `exec`,
 //!   its report,
@@ -51,8 +48,6 @@
 //!   the person's switches,
 //!   what the process offers,
 //!   and the request that holds both.
-//! - `package_repair_cargo_look_request.rs`:
-//!   the request a prewarm record carries when its work is a Cargo look before any filling.
 //! - `package_repair_toolchain_names_and_bounds.rs`:
 //!   the words and size bounds the toolchain repair reads,
 //! - `the_commands_a_repair_prints.rs`:
@@ -72,7 +67,6 @@
 //! - `package_repair_the_programs_own_part.rs`:
 //!   the part of a repair that only the program can do:
 //!   the commit service's hand-over of a relink record,
-//!   its hand-over of the filling of a new worktree's build directories,
 //!   and the notice a given-up relink leaves.
 //! - `package_repair_toolchain.rs`:
 //!   the toolchain repair of a new worktree:
@@ -81,9 +75,8 @@
 //!   the launcher records of a worktree's launcher directory,
 //! - `package_repair_cargo_one_workspace.rs`:
 //!   the repair of one Cargo workspace:
-//!   plan,
-//!   hand the filling over,
-//!   clean what is already here.
+//!   plan it,
+//!   then clean what is already here.
 //! - `package_repair_cargo_jobs.rs`:
 //!   the answers package repair cargo jobs holds.
 //! - `package_repair_cargo_source_failure.rs`:
@@ -91,16 +84,11 @@
 //!   pass it over from the file system's answer for the source manifest,
 //!   ask the source checkout once when that cannot be told,
 //!   and answer the notice or journal line.
-//! - `package_repair_cargo_look_split.rs`:
-//!   which manifest directories are settled before the answer and which configuration groups go to the service.
 //! - `package_repair_cargo_directories.rs`:
 //!   repairs or plans the workspaces in one list of manifest directories.
 //! - `package_repair_cargo.rs`:
 //!   the Cargo repair of a new worktree:
-//!   group the manifest directories by their ancestor Cargo configuration files,
-//!   ask Cargo about one workspace of each group,
-//!   clone external build state,
-//!   then clean the worktree's own crates.
+//!   read its workspaces and clean the worktree's own crates where the copy carried build state.
 //! - `package_repair_pnpm.rs`:
 //!   the pnpm repair of a new worktree:
 //!   relink the copied `node_modules` offline against the frozen lockfile.
@@ -133,11 +121,6 @@ pub mod package_repair_step_times;
 
 /// The runner that does one job for every item of a list on several threads.
 pub mod package_repair_cargo_concurrent;
-
-/// One workspace whose build state the service fills or cleans,
-/// and the one text a record carries its entries in.
-#[cfg(target_os = "linux")]
-pub mod package_repair_prewarm_entry;
 
 /// The gate a started child waits at before its own `exec`,
 /// its report,
@@ -190,10 +173,6 @@ pub mod package_repair_report;
 /// and the request that holds both.
 pub mod package_repair_request;
 
-/// The request a prewarm record carries when its work is a Cargo look before any filling.
-#[cfg(target_os = "linux")]
-pub mod package_repair_cargo_look_request;
-
 /// The command a person runs to finish a toolchain repair,
 /// which the repair and the notice of a relink given up on both print.
 pub mod the_commands_a_repair_prints;
@@ -209,7 +188,6 @@ pub mod package_repair_cargo_build_state_plan;
 
 /// The part of a repair that only the program can do:
 /// the commit service's hand-over of a relink record,
-/// its hand-over of the filling of a new worktree's build directories,
 /// and the notice a given-up relink leaves.
 #[cfg(target_os = "linux")]
 pub mod package_repair_the_programs_own_part;
@@ -220,9 +198,8 @@ pub mod package_repair_the_programs_own_part;
 pub mod package_repair_toolchain;
 
 /// The repair of one Cargo workspace:
-/// plan,
-/// hand the filling over,
-/// clean what is already here.
+/// plan it,
+/// then clean what is already here.
 #[cfg(target_os = "linux")]
 pub mod package_repair_cargo_one_workspace;
 
@@ -237,17 +214,13 @@ pub(crate) mod package_repair_cargo_jobs;
 #[cfg(target_os = "linux")]
 pub(super) mod package_repair_cargo_source_failure;
 
-/// Which manifest directories are settled before the answer and which configuration groups go to the service.
-#[cfg(target_os = "linux")]
-pub(crate) mod package_repair_cargo_look_split;
-
 /// The repair or plan of the workspaces in one list of manifest directories.
 #[cfg(target_os = "linux")]
 pub mod package_repair_cargo_directories;
 
 /// The Cargo repair of a new worktree:
-/// clone external build state,
-/// then clean the worktree's own crates.
+/// read its workspaces,
+/// then clean the worktree's own crates where the copy carried build state.
 #[cfg(target_os = "linux")]
 pub mod package_repair_cargo;
 

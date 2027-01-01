@@ -107,7 +107,6 @@ struct Recorder {
     verdict: Verdict,
     pushes: Mutex<Vec<Vec<String>>>,
     upkeeps: Mutex<Vec<PathBuf>>,
-    prewarms: Mutex<Vec<String>>,
     reviews: Mutex<Vec<String>>,
     trashes: Mutex<Vec<String>>,
     deletions: Mutex<Vec<String>>,
@@ -119,7 +118,6 @@ impl Recorder {
             verdict,
             pushes: Mutex::new(Vec::new()),
             upkeeps: Mutex::new(Vec::new()),
-            prewarms: Mutex::new(Vec::new()),
             reviews: Mutex::new(Vec::new()),
             trashes: Mutex::new(Vec::new()),
             deletions: Mutex::new(Vec::new()),
@@ -151,17 +149,6 @@ impl WorkHandlers for Recorder {
             .lock()
             .expect("the control's own list")
             .push(item.repository.clone());
-        return self.verdict.clone();
-    }
-
-    fn prewarm(
-        &self,
-        item: &WorkItem,
-    ) -> Verdict {
-        self.prewarms
-            .lock()
-            .expect("the control's own list")
-            .push(item.id());
         return self.verdict.clone();
     }
 
@@ -3274,8 +3261,8 @@ fn journal_of(body: impl FnOnce()) -> Vec<String> {
 fn a_round_that_has_spent_its_housekeeping_leaves_the_rest_for_a_later_round() {
     let repo: Repo = repo("work-housekeeping-left");
     let items: Vec<WorkItem> = vec![
-        item(&repo, WorkKind::Prewarm, OID, BRANCH),
-        item(&repo, WorkKind::Prewarm, OTHER_OID, BRANCH),
+        item(&repo, WorkKind::Trash, OID, BRANCH),
+        item(&repo, WorkKind::Trash, OTHER_OID, BRANCH),
     ];
     enqueue_all(&repo, &items);
     let recorder: Recorder = Recorder::answering(Verdict::Done);
@@ -3356,7 +3343,7 @@ fn a_round_that_has_spent_its_housekeeping_leaves_the_rest_for_a_later_round() {
 #[test]
 fn a_round_with_its_housekeeping_share_unspent_runs_what_it_finds() {
     let repo: Repo = repo("work-housekeeping-run");
-    let items: Vec<WorkItem> = vec![item(&repo, WorkKind::Prewarm, OID, BRANCH)];
+    let items: Vec<WorkItem> = vec![item(&repo, WorkKind::Trash, OID, BRANCH)];
     enqueue_all(&repo, &items);
     let recorder: Recorder = Recorder::answering(Verdict::Done);
     let mut replanning: Replanning = Replanning {
@@ -3518,15 +3505,15 @@ fn an_old_snapshot_ahead_record_ends_as_upkeep() {
 }
 
 /// What:
-///  A `prewarm` record an earlier release queued ends as done without starting a copy and without a failure line.
+///  A `prewarm` record an earlier release queued ends as done without starting any work and without a failure line.
 /// Why:
 ///   The new program copies no Cargo build folder for a new worktree,
 ///   and a queue on somebody's disk may still hold a `prewarm` record of the old program.
-///   Such a record is settled done without calling the filling step and without a journal line about a build directory.
+///   Such a record is settled done without starting a handler and without a journal line about a build directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await drainPlannedWithAwaiting(dir, handlers, now, lease, TIMED, retrying, SERVICE_KINDS); expect(recorder.prewarms).toEqual([]); expect(names(DONE)).toEqual([id])
+/// await drainPlannedWithAwaiting(dir, handlers, now, lease, TIMED, retrying, SERVICE_KINDS); expect(recorder.upkeeps).toEqual([]); expect(names(DONE)).toEqual([id])
 /// ```
 #[test]
 fn an_old_prewarm_record_ends_done_without_calling_the_filling() {
@@ -3552,14 +3539,6 @@ fn an_old_prewarm_record_ends_done_without_calling_the_filling() {
                 TheHostOfABatch::TheMachinesOwn,
             ));
     });
-    assert!(
-        recorder
-            .prewarms
-            .lock()
-            .expect("the control's own list")
-            .is_empty(),
-        "an old prewarm record starts no filling"
-    );
     assert!(
         recorder
             .upkeeps

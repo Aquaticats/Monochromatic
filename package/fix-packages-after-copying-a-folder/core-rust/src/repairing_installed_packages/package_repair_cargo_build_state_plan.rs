@@ -2,8 +2,7 @@
 //!  What one workspace's build state needs in the new worktree,
 //! decided from what the disk holds:
 //! nothing,
-//! a move of the state the copy carried,
-//! or a filling of it from the source checkout.
+//! or a clean of the state the copy carried.
 //! Why:
 //!  The decision is pure,
 //! so each layout is tested without Cargo,
@@ -14,18 +13,15 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type BuildStatePlan = { kind: 'nothing'; reason: string } | { kind: 'moved-aside'; to: string } | { kind: 'fill-from-the-source'; from: string; to: string };
-//! type StateFacts = { sourceHasTheWorkspace: boolean; sourceBuildExists: boolean; destinationBuildExists: boolean; destinationBuildIsInside: boolean; destinationTargetIsInside: boolean };
+//! type BuildStatePlan = { kind: 'nothing'; reason: string } | { kind: 'clean' };
+//! type StateFacts = { sourceHasTheWorkspace: boolean; destinationBuildExists: boolean; destinationBuildIsInside: boolean; destinationTargetIsInside: boolean };
 //! function planBuildState(destination: Workspace, destinationRoot: string, facts: StateFacts): BuildStatePlan;
 //! ```
 
 /// Import the Cargo workspace whose build state is planned.
 use crate::repairing_installed_packages::package_repair_cargo_workspaces::Workspace;
 /// Import the borrowed and owned filesystem paths a plan names.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 /// What:
 ///  What a workspace's build state needs in the new worktree.
 /// Why:
@@ -33,33 +29,19 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type BuildStatePlan = { kind: 'nothing'; reason: string } | { kind: 'clean-only' } | { kind: 'clone-then-clean'; from: string; to: string };
+/// type BuildStatePlan = { kind: 'nothing'; reason: string } | { kind: 'clean' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum BuildStatePlan {
-    /// Nothing is cloned or cleaned;
+    /// Nothing is cleaned;
     /// the text says why,
     /// for the log.
     Nothing(String),
     /// The worktree holds build state of its own,
     /// copied with `target/`:
-    /// the add moves it aside in one rename and the service cleans it there,
-    /// so no build can trust the copy's artifacts and the add asks Cargo nothing.
-    MovedAside {
-        /// The worktree's build directory,
-        /// which the add moves to the filling's staging name.
-        to: PathBuf,
-    },
-    /// The source's external build directory is filled into the worktree's by the commit service,
-    /// and the members are cleaned there,
-    /// so the add does not wait for the clone.
-    FillFromTheSource {
-        /// The source workspace's build directory.
-        from: PathBuf,
-        /// The worktree's build directory,
-        /// which does not exist yet.
-        to: PathBuf,
-    },
+    /// the add cleans the worktree's own crates out of it here,
+    /// so no build can trust the copy's artifacts.
+    Clean,
 }
 
 /// What:
@@ -70,7 +52,7 @@ pub enum BuildStatePlan {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type StateFacts = { sourceHasTheWorkspace: boolean; sourceBuild?: string; sourceBuildExists: boolean; destinationBuildExists: boolean; destinationBuildIsInside: boolean; destinationTargetIsInside: boolean };
+/// type StateFacts = { sourceHasTheWorkspace: boolean; destinationBuildExists: boolean; destinationBuildIsInside: boolean; destinationTargetIsInside: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StateFacts {
@@ -78,12 +60,6 @@ pub struct StateFacts {
     /// one walk of the tracked manifests answers it,
     /// without asking Cargo anything.
     pub source_has_the_workspace: bool,
-    /// The build directory of the source's counterpart workspace;
-    /// read only where the worktree's own build directory is absent,
-    /// because only a fill uses it.
-    pub source_build: Option<PathBuf>,
-    /// Whether that directory exists.
-    pub source_build_exists: bool,
     /// Whether the worktree's build directory exists.
     pub destination_build_exists: bool,
     /// Whether the worktree's build directory is still inside the worktree once its links are followed.
@@ -117,48 +93,34 @@ pub fn plan_build_state(
     destination_root: &Path,
     facts: &StateFacts,
 ) -> BuildStatePlan {
-    if destination.build_directory.starts_with(destination_root) {
-        // A copied `target/` can be a link to a directory outside the worktree, and a clean through it would delete the
-        //  files of the checkout that link names, which this repair does not serve.
-        if !facts.destination_build_is_inside || !facts.destination_target_is_inside {
-            return BuildStatePlan::Nothing(String::from(
-                "the build state is reached through a link that leaves the worktree, and a clean there would delete another directory's files",
-            ));
-        }
-        // What a clean here would remove is the copy's state for the worktree's own crates, so nothing was carried when the
-        //  source has no counterpart workspace.
-        if !facts.source_has_the_workspace {
-            return BuildStatePlan::Nothing(String::from(
-                "the source has no such workspace, so no state was carried",
-            ));
-        }
+    if !destination.build_directory.starts_with(destination_root) {
         if facts.destination_build_exists {
-            return BuildStatePlan::MovedAside {
-                to: destination.build_directory.clone(),
-            };
+            return BuildStatePlan::Nothing(String::from(
+                "the worktree's build directory already holds state of its own",
+            ));
         }
-    } else if facts.destination_build_exists {
         return BuildStatePlan::Nothing(String::from(
-            "the worktree's build directory already holds state of its own",
+            "the worktree's build directory lies outside it, so the copy carried no build state there",
         ));
     }
-    let Some(source_build) = facts.source_build.as_ref() else {
+    // A copied `target/` can be a link to a directory outside the worktree, and a clean through it would delete the
+    //  files of the checkout that link names, which this repair does not serve.
+    if !facts.destination_build_is_inside || !facts.destination_target_is_inside {
         return BuildStatePlan::Nothing(String::from(
-            "the source holds no build directory this repair could read, so there is nothing to fill",
-        ));
-    };
-    if *source_build == destination.build_directory {
-        return BuildStatePlan::Nothing(String::from(
-            "the source and the worktree share one build directory, which a clean would damage",
+            "the build state is reached through a link that leaves the worktree, and a clean there would delete another directory's files",
         ));
     }
-    if facts.source_build_exists {
-        return BuildStatePlan::FillFromTheSource {
-            from: source_build.clone(),
-            to: destination.build_directory.clone(),
-        };
+    // What a clean here would remove is the copy's state for the worktree's own crates, so nothing was carried when the
+    //  source has no counterpart workspace.
+    if !facts.source_has_the_workspace {
+        return BuildStatePlan::Nothing(String::from(
+            "the source has no such workspace, so no state was carried",
+        ));
+    }
+    if facts.destination_build_exists {
+        return BuildStatePlan::Clean;
     }
     return BuildStatePlan::Nothing(String::from(
-        "the worktree's build directory does not exist and the source holds none for it, so a clean would reach nothing a build could reuse",
+        "the worktree's build directory is absent, so the copy carried no build state to clean",
     ));
 }

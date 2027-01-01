@@ -193,7 +193,7 @@ pub fn hand_over_to_the_service(
 ///  Record the cleanup job,
 ///  run the add's package repair and then wake the service for cleanup.
 /// Why:
-///  Repair can queue a relink and a prewarm.
+///  Repair can queue a relink.
 ///  A service woken first for cleanup can start a long deletion before it sees either.
 ///  Keep the durable record first so an interrupted repair leaves the cleanup recoverable.
 ///  Another wake can find a pending job before this add sends its own wake.

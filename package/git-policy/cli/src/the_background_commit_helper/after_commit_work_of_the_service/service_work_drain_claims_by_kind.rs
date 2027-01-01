@@ -8,7 +8,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const byKind = claimsByKind(acceptable); // { pushes, trashes, prewarms, relinks, deletions, reviews, upkeep }
+//! const byKind = claimsByKind(acceptable); // { pushes, trashes, relinks, deletions, sweeps, reviews, upkeep }
 //! ```
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
@@ -20,7 +20,6 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 pub(super) struct ClaimsByKind {
     pub(super) pushes: Vec<Claimed>,
     pub(super) trashes: Vec<Claimed>,
-    pub(super) prewarms: Vec<Claimed>,
     pub(super) relinks: Vec<Claimed>,
     pub(super) deletions: Vec<Claimed>,
     pub(super) sweeps: Vec<Claimed>,
@@ -44,7 +43,6 @@ pub(super) fn claims_by_kind(acceptable: Vec<Claimed>) -> ClaimsByKind {
     let mut by_kind: ClaimsByKind = ClaimsByKind {
         pushes: Vec::new(),
         trashes: Vec::new(),
-        prewarms: Vec::new(),
         relinks: Vec::new(),
         deletions: Vec::new(),
         sweeps: Vec::new(),
@@ -55,7 +53,6 @@ pub(super) fn claims_by_kind(acceptable: Vec<Claimed>) -> ClaimsByKind {
         match item.item.kind {
             WorkKind::Push => by_kind.pushes.push(item),
             WorkKind::Trash => by_kind.trashes.push(item),
-            WorkKind::Prewarm => by_kind.prewarms.push(item),
             WorkKind::Relink => by_kind.relinks.push(item),
             WorkKind::SubvolumeDelete => by_kind.deletions.push(item),
             WorkKind::LandedSweep => by_kind.sweeps.push(item),

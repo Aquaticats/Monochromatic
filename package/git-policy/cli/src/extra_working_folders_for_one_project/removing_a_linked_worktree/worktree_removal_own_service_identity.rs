@@ -5,7 +5,7 @@
 //! Why:
 //!  A removal must tell the wrapper's own commit service's work from a foreign program
 //!  without ever matching a program's name,
-//!  and the queue says whether that work is a relink or a copy of the Cargo build folder.
+//!  and the queue says whether that work is a relink.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,7 +14,6 @@
 //! const work = ownServiceWorkInAWorktree(commonDir, target);
 //! ```
 
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::claim_expiry_and_temporary_names::TEMPORARY_SUFFIX;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
     WorkItem,
     work_directory,
@@ -29,7 +28,6 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::{
     SMALL_FILE_LIMIT,
-    open_plain_file,
     read_plain_text_at,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::identity_of_process;
@@ -43,7 +41,6 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_th
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
-    PENDING,
     RECOVERING,
     entries_oldest_first,
     state_directory,
@@ -53,9 +50,6 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_
     earlier_service_unit_instance,
     service_unit_instance,
 };
-use std::collections::HashSet;
-use std::fs::File;
-use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
     PathBuf,
@@ -66,10 +60,6 @@ use std::path::{
 pub(crate) enum OwnServiceWork {
     /// Relinking the worktree's copied package state.
     Relink,
-    /// Copying the worktree's Cargo build folder.
-    CargoBuildFolderCopy,
-    /// Both a relink and a Cargo build folder copy are claimed for this worktree.
-    RelinkAndCargoBuildFolderCopy,
     /// The service's work in the worktree is not one the queue names.
     Unknown,
 }
@@ -79,10 +69,6 @@ impl OwnServiceWork {
     pub(crate) fn words(self) -> &'static str {
         return match self {
             OwnServiceWork::Relink => "relinking the worktree's package state",
-            OwnServiceWork::CargoBuildFolderCopy => "copying the worktree's Cargo build folder",
-            OwnServiceWork::RelinkAndCargoBuildFolderCopy => {
-                "relinking the worktree's package state and copying its Cargo build folder"
-            }
             OwnServiceWork::Unknown => "still working in this worktree",
         };
     }
@@ -224,7 +210,6 @@ pub(crate) fn own_service_work_in_a_worktree(
 ) -> OwnServiceWork {
     let work_dir: PathBuf = work_directory(common_dir);
     let mut relink: bool = false;
-    let mut copy: bool = false;
     for state in [CLAIMED, RECOVERING] {
         for (name, _modified) in entries_oldest_first(work_dir.as_path(), state) {
             let path: PathBuf = state_directory(work_dir.as_path(), state).join(name.as_str());
@@ -237,106 +222,16 @@ pub(crate) fn own_service_work_in_a_worktree(
             if !same_worktree_path(item.repository.as_path(), target) {
                 continue;
             }
-            match item.kind {
-                WorkKind::Relink => relink = true,
-                WorkKind::Prewarm => copy = true,
-                _other => {}
+            if item.kind == WorkKind::Relink {
+                relink = true;
             }
         }
     }
-    return match (relink, copy) {
-        (true, true) => OwnServiceWork::RelinkAndCargoBuildFolderCopy,
-        (true, false) => OwnServiceWork::Relink,
-        (false, true) => OwnServiceWork::CargoBuildFolderCopy,
-        (false, false) => OwnServiceWork::Unknown,
+    return if relink {
+        OwnServiceWork::Relink
+    } else {
+        OwnServiceWork::Unknown
     };
-}
-
-/// What:
-///  The exclusive holds a removal keeps on the queue records of a worktree's Cargo build-folder copies,
-///  so the filling sees the removal waiting and starts no further package folder.
-/// Why:
-///  The hold is a kernel `flock` on the claimed record that the filling already checks,
-///  so it disappears with the removal's process and leaves no file behind,
-///  and the filling can go on where it paused once the removal is refused or dies.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const pause = CopyPause.holdPrewarmRecords(commonDir, target); // holds the locks until dropped
-/// ```
-pub(crate) struct CopyPause {
-    /// The records this removal holds exclusively until the removal ends.
-    _held: Vec<File>,
-}
-
-impl CopyPause {
-    /// What:
-    ///  Hold exclusively every queued or claimed Cargo build-folder copy record of `target`.
-    /// Why:
-    ///  A record waiting in `pending` is held before the service claims it,
-    ///  so the rename a claim makes keeps the hold on the same inode,
-    ///  and the filling sees the removal waiting before it starts its first folder.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// CopyPause.holdPrewarmRecords(commonDir, target)
-    /// ```
-    pub(crate) fn hold_prewarm_records(
-        common_dir: &Path,
-        target: &Path,
-    ) -> CopyPause {
-        let work_dir: PathBuf = work_directory(common_dir);
-        let mut held: Vec<File> = Vec::new();
-        let mut seen: HashSet<(u64, u64)> = HashSet::new();
-        for state in [PENDING, CLAIMED, RECOVERING] {
-            for (name, _modified) in entries_oldest_first(work_dir.as_path(), state) {
-                if name.ends_with(TEMPORARY_SUFFIX) {
-                    continue;
-                }
-                let path: PathBuf = state_directory(work_dir.as_path(), state).join(name.as_str());
-                let Ok(text) = read_plain_text_at(path.as_path(), SMALL_FILE_LIMIT) else {
-                    continue;
-                };
-                let Ok(item) = WorkItem::decode(text.as_str()) else {
-                    continue;
-                };
-                if item.kind != WorkKind::Prewarm
-                    || !same_worktree_path(item.repository.as_path(), target)
-                {
-                    continue;
-                }
-                let Ok(file) = open_plain_file(path.as_path()) else {
-                    continue;
-                };
-                let Ok(facts) = file.metadata() else {
-                    continue;
-                };
-                let identity: (u64, u64) = (facts.dev(), facts.ino());
-                if !seen.insert(identity) {
-                    continue;
-                }
-                let mut locked: bool = false;
-                for _attempt in 0..64 {
-                    match file.try_lock() {
-                        Ok(()) => {
-                            locked = true;
-                            break;
-                        }
-                        Err(std::fs::TryLockError::WouldBlock) => std::thread::yield_now(),
-                        Err(std::fs::TryLockError::Error(_)) => break,
-                    }
-                }
-                if locked {
-                    held.push(file);
-                } else {
-                    let _forgotten: bool = seen.remove(&identity);
-                }
-            }
-        }
-        return CopyPause {
-            _held: held,
-        };
-    }
 }
 
 /// Whether two paths name the same worktree directory.

@@ -98,7 +98,7 @@ pub const RUNTIME_BUILD_PATIENCE: Duration = START_CEILING;
 /// this wait is what a person waits for nothing,
 /// and the owner's rule is that no command waits on a service it does not need (`AGENTS.md`,
 /// "Agents should never wait on each other on commits or merges").
-/// A command whose next step depends on the answer (a relink or a prewarm the command must otherwise run itself)
+/// A command whose next step depends on the answer (a relink the command must otherwise run itself)
 /// keeps the longer `START_WAIT`.
 ///  Measured:
 /// the slowest of 52 cold starts greeted in 1,041 ms (`START_WAIT`),
@@ -125,25 +125,10 @@ pub(crate) const RELINK_CLAIM_WAIT: Duration = Duration::from_millis(250);
 /// Why:
 ///  A removal typed right after `git worktree add` meets the service relinking that worktree,
 ///  and the wait lets the relink finish instead of refusing the person with their own service named.
-///  A removal that finds the service copying the worktree's Cargo build folders holds the queue record of that copy,
-///  and the copy pauses between two package folders and starts no further one,
-///  so the wait covers the relink and the one package folder the copy was already filling.
-///  A removal does not wait for the whole copy of many folders,
-///  and the refusal after the bound names the copy when the queue can tell the two apart.
 /// Measured:
 ///  relinks of this repository on 2026-12-29 took 1,666,
 ///  1,681 and 2,777 ms;
-///  one package folder holding all 124,431 entries that 92 folders of one filling held together
-///  copied in 2,276 ms on a rented btrfs machine on 2026-12-29;
-///  15 seconds is 2.97 times the 5,053 ms sum of the longest relink and that folder.
-/// What it does not cover:
-///  the whole copy of a worktree's build folders,
-///  whose `worked_ms` in the service's journal took 55,604 and 46,326 ms on 2026-12-29,
-///  and the longest `worked_ms` of 38 fillings in 0.6.1-alpha.150 was 450,963 ms
-///  (`doc/which-repairs-real-use-of-0.6.1-alpha.150-has-shown-2026-12-28.md`);
-///  the copy pauses at the next folder boundary,
-///  and a copy still running after this wait gets the refusal
-///  and the same command can be typed again when it is done.
+///  15 seconds is 5.4 times the 2,777 ms longest relink.
 ///  The wait is longer than `WAITING_NOTICE_AFTER`,
 ///  so the removal says what it waits for while it waits.
 pub const OWN_SERVICE_RELINK_WAIT: Duration = Duration::from_secs(15);

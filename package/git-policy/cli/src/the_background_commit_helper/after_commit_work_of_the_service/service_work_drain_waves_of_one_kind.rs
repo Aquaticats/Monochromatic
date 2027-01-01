@@ -1,7 +1,6 @@
 //! What:
 //!  The bodies a wave of one kind asks of its handler:
 //!  the relink of a new worktree's package state,
-//!  the prewarm of its build directory,
 //!  the emptying of a trash,
 //! and the review of a landed commit.
 //! Why:
@@ -69,18 +68,6 @@ pub(super) fn ask_relink<'lent, H: WorkHandlers + Sync + ?Sized>(
             _ => {}
         }
         return verdict;
-    });
-}
-
-/// The prewarm of one item,
-/// as its wave asks it.
-pub(super) fn ask_prewarm<'lent, H: WorkHandlers + Sync + ?Sized>(
-    handlers: &'lent H,
-    item: &'lent WorkItem,
-) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'lent>> {
-    return Box::pin(async move {
-        let _turn = hold_the_worktrees_turn(item.repository.as_path()).await;
-        return handlers.prewarm_awaiting(item).await;
     });
 }
 

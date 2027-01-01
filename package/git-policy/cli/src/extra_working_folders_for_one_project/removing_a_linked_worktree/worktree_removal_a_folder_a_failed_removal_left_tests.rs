@@ -471,13 +471,13 @@ fn a_pointer_that_stands_keeps_the_record_and_says_nothing() {
 ///  a push,
 ///  a review,
 ///  a trash,
-///  a prewarm and a maintenance item,
+///  a landed sweep and a maintenance item,
 ///  and only the reference inside a `subvolume-delete-`
 ///  record separates a whole-worktree removal from a renamed subvolume's leaving).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const kind of ['relink', 'push', 'review', 'trash', 'prewarm', 'maintenance']) writeOneRecord(kind);
+/// for (const kind of ['relink', 'push', 'review', 'trash', 'landed-sweep', 'maintenance']) writeOneRecord(kind);
 /// const answered = theFoldersAFailedRemovalLeft(where.commonDir, alwaysTrue);
 /// expect(answered.read).toBe(1); expect(answered.taken).toBe(1);
 /// ```
@@ -495,7 +495,7 @@ fn a_folder_of_other_kinds_records_costs_one_read() {
         "push",
         "review",
         "trash",
-        "prewarm",
+        "landed-sweep",
         "maintenance",
     ];
     for (index, kind) in others.iter().enumerate() {

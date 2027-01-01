@@ -374,20 +374,6 @@ fn run_served(
     if let Some(refusal) = a_typed_removal_of_git_work_refused(real_git, overlay, facts) {
         return refusal;
     }
-    // What: the hold that pauses the service's copy of the worktree between its package folders.
-    // Why:  it lives until this served run returns, covering both the removal this program performs and a fallback to
-    //       Git, and the kernel drops it when the command process ends.
-    #[cfg(target_os = "linux")]
-    let _copy_pause: Option<crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause> =
-        match (facts.removal_target.as_deref(), facts.common_dir.as_deref()) {
-            (Some(target), Some(common)) => Some(
-                crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause::hold_prewarm_records(
-                    common,
-                    target,
-                ),
-            ),
-            _ => None,
-        };
     // The refusal reads the worktree the command names whatever its options, which is the target the planner took from
     // every spelling Git accepts, and the common directory the command's repository has (`SPEC.md`, "Removal of a ZFS
     // worktree clone"). The steps are handed in, so a control reaches this refusal without opening the machine's pool.

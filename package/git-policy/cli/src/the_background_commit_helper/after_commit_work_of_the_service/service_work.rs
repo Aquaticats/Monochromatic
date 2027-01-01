@@ -304,14 +304,6 @@ impl WorkHandlers for GitHandlers {
     }
 
     #[cfg(target_os = "linux")]
-    fn prewarm_awaiting<'a>(
-        &'a self,
-        item: &'a WorkItem,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
-        return super::service_work_worktree_upkeep::prewarm_awaiting(item);
-    }
-
-    #[cfg(target_os = "linux")]
     fn relink_awaiting<'a>(
         &'a self,
         item: &'a WorkItem,

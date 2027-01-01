@@ -166,8 +166,8 @@ pub(super) async fn hand_over_to_the_service_awaiting(
 ///  `hand_over_to_the_service` with the route finder and the starter injected,
 /// so a control reaches no service and no session bus.
 /// Why:
-///   The same reach a prewarm is handed over with,
-/// so a relink is queued and woken exactly as that work is,
+///   The same reach a relink is handed over with,
+/// so a relink is queued and woken through one implementation,
 /// and a hand-over that reaches nothing answers as `hand_over_to_the_service` documents.
 ///  This synchronous face waits inside the runtime,
 ///  so the wait for the claim is the runtime's timer and can be ended,

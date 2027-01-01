@@ -2,12 +2,9 @@
 //!  Repair or plan the Cargo workspaces in a given list of manifest directories on the runtime:
 //!  read each workspace with `cargo metadata`,
 //!  decide its build-state plan,
-//!  clean or move aside what the worktree holds,
-//!  and hand the fillings to the program's own part.
+//!  and clean what the worktree holds.
 //! Why:
-//!   The add calls this for the workspaces whose build directory lies inside the worktree,
-//!  and for the others when no service took the look record;
-//!  the service's look job calls it for every manifest directory its record names.
+//!   The add calls this for every manifest directory its repair reads.
 //!  Keeping it beside the public repair entry keeps each file under the line limit.
 //!
 //! In TS you'd write (pseudocode):
@@ -35,9 +32,6 @@ use crate::repairing_installed_packages::package_repair_cargo_source_failure::{
     FailedCopyRead,
     finding_of_a_failed_copy_read_awaiting,
 };
-/// Import what the commit service is asked to fill,
-/// which the library the split gives the repair owns.
-use crate::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
 /// Import what a repair reports and the line of a tool that is not there.
 use crate::repairing_installed_packages::package_repair_report::{
     Finding,
@@ -55,15 +49,12 @@ use crate::repairing_installed_packages::package_repair_cargo_jobs::{
     ReadWorkspaceJob,
     RepairWorkspaceJob,
     look_for_the_program,
-    split_workspaces_by_build_directory_outside,
 };
 /// Import the program the person's environment resolves.
 use monochromatic_cargo_build_folder_copy::copying_a_build_folder::clean_arguments::PROGRAM;
 use monochromatic_cargo_build_folder_copy::copying_a_build_folder::clean_arguments::manual_command;
 use crate::repairing_installed_packages::package_repair_cargo_one_workspace::CargoTool;
 use crate::repairing_installed_packages::package_repair_cargo_one_workspace::Done;
-/// Import the hand-over of the filling to the commit service through the value the program's own part is.
-use crate::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
 /// Import the owned,
 /// platform-native string a search path is.
 use std::ffi::OsString;
@@ -106,9 +97,7 @@ impl ItemLabel<Workspace> for RepairLabel {
 /// What:
 ///  Repair or plan the Cargo workspaces in the given manifest directories on the runtime.
 /// Why:
-///   The add calls it for the workspaces settled before the answer and for the deferred ones when
-///  no service took the look record,
-///  and the service's look job calls it for every manifest directory its record names.
+///   The add calls it for every manifest directory its repair reads.
 /// The program lookup and the worktree's real path are one job of the blocking pool,
 /// because they read the search path and resolve a link,
 /// which are storage waits.
@@ -122,7 +111,6 @@ pub async fn repair_cargo_directories_awaiting(
     directories: &[PathBuf],
     pre_read: Vec<(PathBuf, Result<Workspace, WorkspaceReadFailure>)>,
     steps: &StepTimesMeasured,
-    the_program: &Arc<dyn TheProgramsOwnPartOfARepair>,
 ) -> Vec<Finding> {
     let started: Instant = Instant::now();
     if directories.is_empty() {
@@ -197,7 +185,6 @@ pub async fn repair_cargo_directories_awaiting(
             Arc::new(ReadWorkspaceJob {
                 tool: tool.clone(),
                 steps: steps.clone(),
-                the_program: Arc::clone(the_program),
             }),
         )
         .await;
@@ -260,26 +247,7 @@ pub async fn repair_cargo_directories_awaiting(
         }
     }
     let all_workspaces: Vec<Workspace> = distinct_workspaces(found);
-    let (usable, left_alone): (Vec<Workspace>, Vec<Workspace>) =
-        if the_program.cargo_look_keeps_only_outside_workspaces() {
-            split_workspaces_by_build_directory_outside(
-                all_workspaces,
-                request.destination,
-                match &real_destination {
-                    Ok(real) => Some(real.as_path()),
-                    Err(_) => None,
-                },
-            )
-        } else {
-            (all_workspaces, Vec::new())
-        };
-    for workspace in &left_alone {
-        the_program.a_cargo_workspace_was_left_alone(
-            workspace.root.as_path(),
-            workspace.build_directory.as_path(),
-        );
-    }
-    let workspaces: Arc<[Workspace]> = Arc::from(usable);
+    let workspaces: Arc<[Workspace]> = Arc::from(all_workspaces);
     let repairer: RepairWorkspaceJob = RepairWorkspaceJob {
         tool,
         destination_root,
@@ -288,7 +256,6 @@ pub async fn repair_cargo_directories_awaiting(
         steps: steps.clone(),
         write: request.exclusive_write,
         encoded_name_of_a_path: request.encoded_name_of_a_path,
-        the_program: Arc::clone(the_program),
     };
     let repaired: Vec<Result<Done, String>> = map_concurrent_awaiting(
         Arc::clone(&workspaces),
@@ -316,7 +283,6 @@ pub async fn repair_cargo_directories_awaiting(
     }
     let mut cleaned: usize = 0;
     let mut displaced: Vec<String> = Vec::new();
-    let mut handed_over: Vec<PrewarmEntry> = Vec::new();
     for outcome in done {
         match outcome {
             Done::Skipped => {}
@@ -326,7 +292,6 @@ pub async fn repair_cargo_directories_awaiting(
                     displaced.push(line);
                 }
             }
-            Done::HandedOver(entry) => handed_over.push(entry),
             Done::Failed(finding) => findings.push(finding),
         }
     }
@@ -342,18 +307,6 @@ pub async fn repair_cargo_directories_awaiting(
             format!("; {}", displaced.join("; "))
         };
         findings.push(Finding { tool: Tool::Cargo, outcome: Outcome::Repaired { detail: format!("Cargo kept dependency builds and cleaned the worktree's own crates in {cleaned} {workspace_noun}{kept}"), millis: started.elapsed().as_millis() }, note: None });
-    }
-    if !handed_over.is_empty() {
-        findings.push(
-            the_program
-                .hand_the_cargo_filling_over(
-                    request,
-                    handed_over.as_slice(),
-                    common_dir.as_deref(),
-                    steps,
-                )
-                .await,
-        );
     }
     return findings;
 }

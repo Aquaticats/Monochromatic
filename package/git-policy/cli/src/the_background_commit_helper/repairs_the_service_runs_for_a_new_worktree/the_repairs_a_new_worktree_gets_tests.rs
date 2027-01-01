@@ -960,33 +960,6 @@ impl monochromatic_fix_packages_after_copying_a_folder::repairing_installed_pack
         return Ok(true);
     }
 
-    /// Hand no filling over,
-    /// which no control here asks for.
-    fn hand_the_cargo_filling_over<'a>(
-        &'a self,
-        _request: &'a RepairRequest<'_>,
-        _entries: &'a [monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry],
-        _common_dir: Option<&'a std::path::Path>,
-        _steps: &'a monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured,
-    ) -> std::pin::Pin<
-        Box<
-            dyn std::future::Future<
-                    Output = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Finding,
-                > + Send
-                + 'a,
-        >,
-    >{
-        return Box::pin(async move {
-            return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Finding {
-                tool: Tool::Cargo,
-                outcome: Outcome::Repaired {
-                    detail: String::from("the control hands no filling over"),
-                    millis: 0,
-                },
-                note: None,
-            };
-        });
-    }
 }
 
 /// What:
