@@ -415,9 +415,9 @@ impl FailureCode {
 
     /// Every code,
     /// so a test reaches all of them.
-    /// It is read by the controls beside this file,
-    /// so `pub(super)` is the reach it needs.
-    pub(crate) const ALL: &[Self] = &[
+    /// It is read by the program's controls,
+    /// so `pub` is the reach it needs.
+    pub const ALL: &[Self] = &[
         Self::RepositoryFull,
         Self::RepositoryReadOnly,
         Self::PermissionDenied,

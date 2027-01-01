@@ -211,7 +211,7 @@ pub const LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT: Duration = Duration::from_mil
 const CEILING_MARGIN: u32 = 5;
 
 /// The smallest whole number of minutes that is at least `wait`.
-pub(crate) const fn whole_minutes_at_least(wait: Duration) -> Duration {
+pub const fn whole_minutes_at_least(wait: Duration) -> Duration {
     const MINUTE_MILLISECONDS: u128 = 60_000;
     let minutes: u128 = wait.as_millis().div_ceil(MINUTE_MILLISECONDS);
     return Duration::from_secs((minutes * MINUTE_MILLISECONDS / 1000) as u64);

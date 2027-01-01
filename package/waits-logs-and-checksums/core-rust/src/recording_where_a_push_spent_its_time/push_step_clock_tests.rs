@@ -146,7 +146,6 @@ fn line_after<F: std::future::Future>(push: F) -> PushLine {
 /// A step's time is the time between it and the next one,
 /// a step entered twice adds up,
 /// and a step never entered is 0.
-#[cfg(test)]
 #[test]
 fn each_stretch_of_a_push_is_charged_to_the_step_that_ran() {
     const WAIT: Duration = Duration::from_millis(60);
@@ -173,7 +172,6 @@ fn each_stretch_of_a_push_is_charged_to_the_step_that_ran() {
 
 /// A scan's word counts only when `git-lfs` starts,
 /// and a decline stays on the line although a later upload found its objects.
-#[cfg(test)]
 #[test]
 fn the_word_about_git_lfs_is_the_first_decline_of_an_upload_that_ran() {
     let none: PushLine = line_after(async {
@@ -199,7 +197,6 @@ fn the_word_about_git_lfs_is_the_first_decline_of_an_upload_that_ran() {
 }
 
 /// A push nobody times runs its steps all the same.
-#[cfg(test)]
 #[test]
 fn the_marks_of_a_push_without_a_clock_do_nothing() {
     enter(PushStep::GitPush);

@@ -53,15 +53,15 @@ pub struct WrittenMarker {
     /// The inode of the file the making wrote.
     pub(crate) inode: u64,
     /// The size in bytes of the file the making wrote.
-    pub(crate) size: u64,
+    pub size: u64,
     /// The birth time in nanoseconds since the Unix epoch,
     /// where the filesystem reports one.
-    pub(crate) born_ns: Option<u128>,
+    pub born_ns: Option<u128>,
     /// The change time of the file the making wrote,
     /// in whole seconds since the Unix epoch.
     pub(crate) change_time_seconds: i64,
     /// The nanoseconds of that change time.
-    pub(crate) change_time_nanoseconds: i64,
+    pub change_time_nanoseconds: i64,
 }
 
 /// What:
