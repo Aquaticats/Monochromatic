@@ -634,6 +634,32 @@ pub(crate) fn network_option() -> Arg {
 }
 
 /// What:
+///     `fn keep_no_disk_option() -> Arg` builds `--keep-no-disk` with its sentence once,
+///     shared by nothing else today.
+/// Why:
+///     The sentence lives here beside the other `run-commit` options,
+///     so help and today's parser cannot drift apart;
+///     its sibling would repeat the same declaration in the command builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keep_no_disk_option = () => flag('--keep-no-disk', { description: message`...` });
+/// ```
+pub(crate) fn keep_no_disk_option() -> Arg {
+    // What: The command builder returns the flag this command's `.arg(...)` adds.
+    // Why:  the sentence stays in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return flag_option("keep-no-disk", "Leave no disk, snapshot or template of this run behind when it ends, including a machine taken away or a run ended early: the machine starts from a fresh disk of the day's image, and a provider that keeps nothing anyway accepts the option unchanged");
+    // ```
+    return flag_option(
+        "keep-no-disk",
+        "Leave no disk, snapshot or template of this run behind when it ends, including a machine taken away or a run ended early: the machine starts from a fresh disk of the day's image, and a provider that keeps nothing anyway accepts the option unchanged",
+    );
+}
+
+/// What:
 ///     `fn no_run_report_option() -> Arg` builds `--no-run-report` with its value name and sentence once,
 ///     shared by `run`,
 ///     `run-commit`.
