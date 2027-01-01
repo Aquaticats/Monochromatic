@@ -80,9 +80,15 @@ Working cleanly:
 `SLINT_BACKEND=software slint-viewer --screenshot probe-software.png probe.slint`
 leaves the overlap open.
 Failing against the other renderer:
-`monochromatic-nested-wayland-session --headless --gpu software --size 48x48 --scale 1 -- \
-  env SLINT_BACKEND=winit-femtovg slint-viewer probe.slint`
-with a `screenshot` control command fills the overlap.
+this command,
+with a `screenshot` control command after it,
+fills the overlap.
+
+```sh
+# run where probe.slint lies
+monochromatic-nested-wayland-session --headless --gpu software --size 48x48 --scale 1 -- \
+  env SLINT_BACKEND=winit-femtovg slint-viewer probe.slint
+```
 
 A simplified orientation probe is the player's `settings_volume_off` path
 in `package/compose-from-slint/compose-support/fixtures/player_path_pictures.slint`;
