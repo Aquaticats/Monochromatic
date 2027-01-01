@@ -14,7 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -48,7 +48,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val PAGE_WIDTH_DP: Float = 411f
-private const val PAGE_HEIGHT_DP: Float = 1400f
+private const val PAGE_HEIGHT_DP: Float = 891f
 
 @Composable
 private fun SlintTextScaleAreaAfterComposition(
@@ -61,7 +61,7 @@ private fun SlintTextScaleAreaAfterComposition(
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h1400dp-mdpi")
+@Config(qualifiers = "w411dp-h891dp-mdpi")
 class GeneratedTemplateEditorRowHeightTest {
     @get:Rule
     val rule = createComposeRule()
