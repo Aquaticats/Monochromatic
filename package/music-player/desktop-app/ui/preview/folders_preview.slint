@@ -1,6 +1,6 @@
 // Preview windows for the folder picker against the Fold captures: cover picker open in dark and light, and the inner left pane.
-// Each window is rendered by name with `slint-viewer --component`; the window sets the scheme before it draws.
-import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+// Each window is rendered by name with `slint-viewer --project-root . --component`; the window sets the scheme before it draws.
+// `slint-project.json` names the edition and the bundled font.
 import { Theme } from "../theme.slint";
 import { FolderPickerPane, FolderRailCell, FolderName, PickerLayout } from "../folders.slint";
 import { CoverTopRow, UnfoldedFoldersHeader } from "../bars.slint";
