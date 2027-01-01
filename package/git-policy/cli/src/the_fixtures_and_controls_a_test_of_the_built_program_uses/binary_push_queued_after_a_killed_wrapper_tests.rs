@@ -124,7 +124,7 @@ impl Setup {
     ///  The runtime directory the fixture's service listens in.
     /// Why:
     ///  Every command of a control meets the fixture's one service and no second one.
-    fn runtime(&self) -> PathBuf {
+    pub(super) fn runtime(&self) -> PathBuf {
         return self
             .fixture
             .service
@@ -142,7 +142,7 @@ impl Setup {
     /// Why:
     ///  A control whose record must keep waiting needs the fixture not to start a service of its own
     ///  behind the runtime directory the command is given.
-    fn stop_the_service(&self) {
+    pub(super) fn stop_the_service(&self) {
         self.fixture
             .service
             .lock()
@@ -165,7 +165,7 @@ impl Setup {
     ///  as the user manager does when a service has gone.
     /// Why:
     ///  A control that shows the restarted service runs it through the fixture's own service.
-    fn start_the_service(
+    pub(super) fn start_the_service(
         &self,
         git_dir: &Path,
     ) {
