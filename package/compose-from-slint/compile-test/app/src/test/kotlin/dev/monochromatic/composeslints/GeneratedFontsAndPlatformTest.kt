@@ -320,7 +320,7 @@ class GeneratedFontsAndPlatformTest {
                 scale.value = textScale.toFloat()
             }
             composeTestRule.waitForIdle()
-            println("DEBUG scale=$textScale requests=$requests families=$familiesMade")
+            println("DEBUG scale=$textScale requests=$requests families=$familiesMade configFontScale=${RuntimeEnvironment.getApplication().resources.configuration.fontScale}")
             for (tag in listOf("latinPlain", "latinGraded")) {
                 val results = ArrayList<TextLayoutResult>()
                 composeTestRule.runOnIdle {
@@ -330,7 +330,7 @@ class GeneratedFontsAndPlatformTest {
                         .action
                         ?.invoke(results)
                 }
-                println("DEBUG $tag scale=$textScale width=${results[0].size.width} style=${results[0].layoutInput.style}")
+                println("DEBUG $tag scale=$textScale width=${results[0].size.width} height=${results[0].size.height} density=${results[0].layoutInput.density} style=${results[0].layoutInput.style}")
             }
             for (script in scripts) {
                 // Slint's width for this name at this size.
