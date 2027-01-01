@@ -105,14 +105,6 @@ private val HYPHEN_RULE: String = "-".repeat(40)
 /** Test tag of the generated FocusStop that holds the notices and takes the keyboard when the page opens. */
 private const val TEXT_FOCUS_TAG: String = "text-focus"
 
-/** Test tags of the four generated notice block text kinds. */
-private val NOTICE_TEXT_TAGS: List<String> = listOf(
-    "section-heading",
-    "subsection-heading",
-    "prose-paragraph",
-    "lines-text",
-)
-
 /** Test tag of the generated "Notices" heading text. */
 private const val HEADING_TAG: String = "heading-text"
 
@@ -246,16 +238,25 @@ class LicensesWiringTest {
             .map { node -> node.boundsInRoot }
             .filter { rect -> rect.width > 0f && rect.height > 0f }
 
-    /** Bounds in root pixels of every drawn notice block text of the four kinds. */
-    private fun noticeTextBounds(): List<androidx.compose.ui.geometry.Rect> =
-        NOTICE_TEXT_TAGS.flatMap { tag -> taggedBounds(tag) }
+    /** Bounds in root pixels of every drawn notice block text inside the notice list's viewport. */
+    private fun noticeTextBounds(): List<androidx.compose.ui.geometry.Rect> {
+        /** Bounds of the notice list's focus region, which holds only the notice block texts. */
+        val list: androidx.compose.ui.geometry.Rect = composeTestRule.onNodeWithTag(TEXT_FOCUS_TAG, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        return composeTestRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .filter { node ->
+                val texts = node.config.getOrNull(SemanticsProperties.Text)
+                val bounds = node.boundsInRoot
+                !texts.isNullOrEmpty() && bounds.width > 0f && bounds.height > 0f &&
+                    bounds.right > list.left + 1f && bounds.left < list.right - 1f &&
+                    bounds.bottom > list.top + 1f && bounds.top < list.bottom - 1f
+            }
+            .map { node -> node.boundsInRoot }
+    }
 
-    /** Number of composed notice block texts of the four kinds. */
-    private fun noticeTextCount(): Int =
-        NOTICE_TEXT_TAGS.sumOf { tag ->
-            composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true)
-                .fetchSemanticsNodes().size
-        }
+    /** Number of composed notice block texts in the list. */
+    private fun noticeTextCount(): Int = noticeTextBounds().size
 
     /** Makes the window report [reports] from the platform layout tracker. */
     private fun reportFolds(reports: MutableStateFlow<WindowLayoutInfo>) {
