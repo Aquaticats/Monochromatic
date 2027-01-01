@@ -557,6 +557,28 @@ class GeneratedPermissionsPagePicturesTest {
         name = "permissions-rtl-light-100",
     )
 
+    /** Draws the music permission denied and the notification permission allowed, and checks the shared canvas. */
+    @Test
+    @Config(qualifiers = "w822dp-h891dp-xhdpi")
+    fun musicDeniedAtOneHundredPercent() = showSideBySide(
+        dark = false,
+        textScale = 1f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = false, notifications = true),
+        name = "permissions-music-denied-light-100",
+    )
+
+    /** Draws the notification permission denied and the music permission allowed, and checks the shared canvas. */
+    @Test
+    @Config(qualifiers = "w822dp-h891dp-xhdpi")
+    fun notificationsDeniedAtOneHundredPercent() = showSideBySide(
+        dark = false,
+        textScale = 1f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = true, notifications = false),
+        name = "permissions-notifications-denied-light-100",
+    )
+
     /** Draws both permissions denied and checks the shared canvas. */
     @Test
     @Config(qualifiers = "w822dp-h891dp-xhdpi")
