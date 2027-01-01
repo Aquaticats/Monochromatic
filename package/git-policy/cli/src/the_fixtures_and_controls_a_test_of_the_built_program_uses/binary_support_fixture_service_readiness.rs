@@ -20,7 +20,14 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::re
     ask_to_retire,
     reach,
 };
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::{
+    socket_address_of,
+    the_address_is_there,
+};
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::{
+    Bind,
+    address_text,
+};
 use std::path::PathBuf;
 
 /// How long the fixture's service may show no sign of work before the fixture fails the control,
@@ -301,21 +308,24 @@ pub fn end_what_answers(address: &Bind) {
 /// When a service still answers after the look interval.
 pub fn retire_the_services_of_this_guest(
     runtime_folders: &[PathBuf],
-    _instance: &str,
+    instance: &str,
 ) {
     let mut addresses: Vec<Bind> = Vec::new();
     for runtime in runtime_folders {
         let socket_dir: PathBuf =
             runtime.join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY);
-        let Ok(listing) = std::fs::read_dir(socket_dir.as_path()) else {
-            continue;
-        };
-        for entry in listing.flatten() {
-            if entry.path().extension().is_some_and(|found| {
-                return found == "sock";
-            }) {
-                addresses.push(Bind::Path(entry.path()));
+        if let Ok(listing) = std::fs::read_dir(socket_dir.as_path()) {
+            for entry in listing.flatten() {
+                if entry.path().extension().is_some_and(|found| {
+                    return found == "sock";
+                }) {
+                    addresses.push(Bind::Path(entry.path()));
+                }
             }
+        }
+        let own: Bind = socket_address_of(runtime.as_path(), instance);
+        if !addresses.contains(&own) {
+            addresses.push(own);
         }
     }
     for address in &addresses {
@@ -324,20 +334,16 @@ pub fn retire_the_services_of_this_guest(
     let started: std::time::Instant = std::time::Instant::now();
     let bound: std::time::Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
     while started.elapsed() < bound
-        && addresses.iter().any(|address| {
-            return git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::the_address_is_there(address);
-        })
+        && addresses
+            .iter()
+            .any(|address| return the_address_is_there(address))
     {
         std::thread::sleep(ADDRESS_LOOK_PAUSE);
     }
     let answering: Vec<String> = addresses
         .iter()
-        .filter(|address| {
-            return git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::the_address_is_there(address);
-        })
-        .map(|address| {
-            return git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::address_text(address);
-        })
+        .filter(|address| return the_address_is_there(address))
+        .map(|address| return address_text(address))
         .collect();
     assert!(
         answering.is_empty(),
