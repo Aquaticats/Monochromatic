@@ -264,6 +264,11 @@ export component NumberStepper inherits HorizontalLayout {
         }
     }
 
+    // The stepper keeps its own width in a row whose label stretches, and is at least one line tall.
+    horizontal-stretch: 0;
+    min-height: root.control-height;
+    // The buttons and cell keep their preferred widths rather than growing into spare room.
+    alignment: start;
     // The stepper row stretches its two buttons to the number cell's height as the text grows (D214).
     cross-axis-alignment: stretch;
 
