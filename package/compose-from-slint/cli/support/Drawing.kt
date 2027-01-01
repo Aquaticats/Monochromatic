@@ -43,7 +43,8 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 
 // What: `import androidx.compose.foundation.shape.RoundedCornerShape` builds a rounded rectangle shape.
 // Why: Slint's border-radius maps onto a rounded shape.
@@ -93,6 +94,7 @@ import androidx.compose.runtime.Composable
 // import { Modifier } from '@compose/ui';
 // ```
 import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
 // What: `import androidx.compose.ui.draw.alpha` applies opacity to content.
@@ -485,10 +487,13 @@ fun SlintPlace(
         else -> Modifier
     }
     // Offset the cell at its physical top-left even when it is larger than its parent.
+    // An axis without a length of its own stays bounded by the parent, as Slint fills the parent there;
+    // a scrolling child would otherwise be measured with an endless height, which Compose refuses.
     Box(
         modifier = Modifier
             .absoluteOffset(x.dp, y.dp)
-            .wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
+            .wrapContentWidth(AbsoluteAlignment.Left, unbounded = width > 0f)
+            .wrapContentHeight(Alignment.Top, unbounded = height > 0f)
             .then(sized),
     ) {
         content()
