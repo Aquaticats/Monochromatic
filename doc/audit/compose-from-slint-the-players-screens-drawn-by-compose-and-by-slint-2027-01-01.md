@@ -188,32 +188,38 @@ the generated `FeedbackOverlay.kt` and `support/AnimationSupport.kt`
 and `support/Changes.kt` were kept.
 No picture pair exists.
 
-### `TrackMenu`: the card is 111 dp taller and its rows wrap; the captured frame is transparent
+### `TrackMenu`: the card width is mended; the rewritten menu's rows are too tall
 
 Observed at 100 percent light,
 left to right.
-The Compose picture is one solid colour:
-the menu fades in from opacity 0 over 120 ms and this capture is its first frame,
-so the pair shows Slint's settled card on the left and an empty frame on the right.
-The Compose element bounds still show the layout:
-the card is 280 by 452 dp where Slint's is 298 by 341 dp,
-18 dp narrower and 111 dp taller.
-The six rows grow from 48 dp to 64 or 80 dp:
-"Start shuffle from here" and "Show in file manager" take two 32 dp lines.
-The inline value and shortcuts (`row-value`,
-`row-shortcut`) are absent from
-Compose's named tree,
-and every row folds its shortcut into the name as a description.
-Each label is a readable text node in Compose where Slint draws it inside its row button,
-so a screen reader meets the words twice.
+On the menu of the review,
+the generator now gives the card 298 by 340 dp against Slint's 298 by 341 dp
+and each row 48 dp on one line.
+The width comes from a non-layout element merging its non-positioned children's layout info
+and the row height from an unbounded preferred-height lookup.
+The remaining lines on that shape are 1 dp places,
+the missing conditional ids (`row-value`,
+`row-shortcut`,
+neighbour item 10)
+and the first transparent Compose frame (item 12).
+
+After merging `fix/music-player-desktop-app-the-song-menu-fits-every-window` on 2027-01-01,
+Slint's menu is still 298 by 341 dp with 48 dp rows.
+Compose's card is 297 by 891 dp:
+its width is one dp short of Slint's,
+and its rows are 80,
+352,
+208 and
+199 dp high,
+so the new `RowClearOfLyingFold` plus `FlexboxLayout` row shape still measures its row heights wrong in Compose.
+`rows-flick` is absent because Flickable applies no test id (item 9),
+`row-value`,
+`row-shortcut`,
+`spacer-cell` and `row-shortcut` are absent by name (item 10),
+and the Compose picture is one solid colour because the fade is captured at its first frame (item 12).
 Verdict:
-**worse** in Compose for card size,
-wrapping and doubled reading.
-Source:
-support `StyledText.kt`,
-whose text always word-wraps,
-plus the conditional-root test id and `Accessibility.kt` description mapping;
-the transparent frame comes from the animation not advancing before capture.
+**the card width is mended;
+the rewritten shape has a new row-height fault of its own** in Compose.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right.webp`.
 
@@ -689,9 +695,19 @@ or before `init`.
 5. **Find why `FeedbackOverlay` never becomes idle**.
    Place generated `FeedbackOverlay.kt`,
    support `AnimationSupport.kt` and `Changes.kt`.
-6. **Stop `StyledText` wrapping menu rows and fix the menu card width**.
-   `TrackMenu` is 18 dp narrower and 111 dp taller with rows 64 to 80 dp high;
-   place support `StyledText.kt` and the conditional root ids.
+6. **Give a non-layout container its children's layout info and a widthless preferred height its line**.
+   `TrackMenu` at the review's shape is 298 by 340 dp with 48 dp rows
+   (the card was 280 by 452 dp with 64 to 80 dp rows):
+   a non-layout element now merges its non-positioned children's layout info,
+   `StyledText` reports least width zero,
+   and a preferred-height lookup with no written width is unbounded
+   (`support/Items.kt`,
+   `fields_and_bindings.rs`,
+   `values.rs`).
+   After the merged menu rewrite the card width is 297 dp against Slint's 298 dp,
+   while the new `RowClearOfLyingFold` plus `FlexboxLayout` rows are still 80 to 352 dp high
+   and the card 891 dp high;
+   see the section above.
 7. **Leave invisible layout cells out of layout info**.
    `FileDetailsDialog` gains 49 dp of blank card height from hidden `long-fold`;
    place `compose-support/.../SlintBoxSolver.kt` `boxInfoV` and `boxInfoH`.
