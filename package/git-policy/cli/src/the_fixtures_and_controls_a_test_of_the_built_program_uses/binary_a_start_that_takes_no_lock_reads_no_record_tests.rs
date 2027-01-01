@@ -2138,6 +2138,281 @@ fn relative_and_absolute_record_names_share_the_read_and_write_counters() {
 }
 
 /// What:
+///  `#[test] fn a_reading_command_reads_no_worktree_record_or_drawn_copy_and_leaves_a_dead_reference_lock`
+///  runs `diff`,
+///  `log`,
+///  `show`,
+///  `status`,
+///  `grep` and `blame` under the trace against a small and a large fixture,
+///  and requires each to read no record window,
+///  no worktree registration,
+///  no worktree-clone record and no drawn copy,
+///  at either size,
+///  and to leave a dead holder's reference lock alone.
+/// Why:
+///  Agents run `git diff` thousands of times a day,
+///  and a reading command takes no reference lock,
+///  so looking for a leftover reference lock before it starts costs seconds and protects nothing.
+///  The large fixture holds many worktrees,
+///  many holder records,
+///  many worktree-clone records and many drawn copies;
+///  a start whose reads grow with any of them is the walk this change removes.
+///  The lock is one `git update-ref` was killed holding,
+///  with a record of its dead holder,
+///  which a reading command must leave to the command that writes a reference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const args of reading) { const small = tracedCounts(smallFixture, smallRepo, args); const large = tracedCounts(largeFixture, largeRepo, args); expect(large.gitOpens).toBe(small.gitOpens); expect(large.recordFolderListings).toBe(0); expect(deadLock).toExist(); }
+/// ```
+#[test]
+fn a_reading_command_reads_no_worktree_record_or_drawn_copy_and_leaves_a_dead_reference_lock() {
+    // The label a run without `strace` is known by, which names this control's own meaning.
+    let label: &str =
+        "a_reading_command_reads_no_worktree_record_or_drawn_copy_and_leaves_a_dead_reference_lock";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    // The two fixtures: a small repository and one with many worktrees, records and drawn copies.
+    let (small_fixture, small_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(
+            "reading-small-shape",
+            RECORDS_OF_THE_SMALL_FOLDER,
+        );
+    plant_references_and_worktrees(small_repo.as_path(), SMALL_REFERENCES, SMALL_WORKTREES);
+    plant_worktree_records_and_drawn_trees(
+        small_repo.as_path(),
+        FEW_WORKTREE_RECORDS,
+        FEW_DRAWN_TREES,
+    );
+    let (large_fixture, large_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(label, RECORDS);
+    plant_references_and_worktrees(large_repo.as_path(), SMALL_REFERENCES, LARGE_WORKTREES);
+    plant_worktree_records_and_drawn_trees(
+        large_repo.as_path(),
+        MANY_WORKTREE_RECORDS,
+        MANY_DRAWN_TREES,
+    );
+    // A tracked file whose refresh makes Git take its optional index lock, so the commands that may take one do.
+    a_tracked_file_whose_refresh_writes_the_index(&small_fixture, small_repo.as_path());
+    a_tracked_file_whose_refresh_writes_the_index(&large_fixture, large_repo.as_path());
+    // A reference lock of a dead holder at the common directory's reference, which no reading command meets.
+    let (pid, identity): (i64, String) = a_dead_holder();
+    plant_lock(
+        large_repo.as_path(),
+        "refs/heads/topic.lock",
+        pid,
+        Some(&identity),
+        "0-reading-dead-ref-lock",
+    );
+    let dead_lock: PathBuf = large_repo.join(".git/refs/heads/topic.lock");
+    // Every reading command this change names, each in a shape a person types.
+    let commands: &[&[&str]] = &[
+        &["diff"],
+        &["diff", "HEAD"],
+        &["log", "--oneline", "-1"],
+        &["show", "--stat", "HEAD"],
+        &["status", "--short"],
+        &["grep", "tracked"],
+        &["blame", "tracked.txt"],
+    ];
+    for arguments in commands {
+        let small: Counts = traced_counts(&small_fixture, small_repo.as_path(), arguments, None);
+        let large: Counts = traced_counts(&large_fixture, large_repo.as_path(), arguments, None);
+        for (name, counts) in [("small", &small), ("large", &large)] {
+            assert_eq!(
+                counts.record_folder_listings,
+                0,
+                "'git {}': {name}: no record folder listing: {counts:?}",
+                arguments.join(" ")
+            );
+            assert_eq!(
+                counts.record_reads,
+                0,
+                "'git {}': {name}: no record read: {counts:?}",
+                arguments.join(" ")
+            );
+            assert_eq!(
+                counts.rerere_listings,
+                0,
+                "'git {}': {name}: no rerere listing: {counts:?}",
+                arguments.join(" ")
+            );
+            assert_eq!(
+                counts.worktrees_listings,
+                0,
+                "'git {}': {name}: no worktrees listing: {counts:?}",
+                arguments.join(" ")
+            );
+            assert_eq!(
+                counts.worktrees_opens,
+                0,
+                "'git {}': {name}: no worktree registration open: {counts:?}",
+                arguments.join(" ")
+            );
+            assert_eq!(
+                counts.clone_record_listings,
+                0,
+                "'git {}': {name}: no worktree-clone record listing: {counts:?}",
+                arguments.join(" ")
+            );
+            assert_eq!(
+                counts.clone_record_opens,
+                0,
+                "'git {}': {name}: no worktree-clone record open: {counts:?}",
+                arguments.join(" ")
+            );
+            assert_eq!(
+                counts.drawn_listings,
+                0,
+                "'git {}': {name}: no drawn-copy listing: {counts:?}",
+                arguments.join(" ")
+            );
+            assert_eq!(
+                counts.drawn_opens,
+                0,
+                "'git {}': {name}: no drawn-copy open: {counts:?}",
+                arguments.join(" ")
+            );
+        }
+        assert_eq!(
+            large.git_opens,
+            small.git_opens,
+            "'git {}': a reading start opens the same number of paths inside the Git directory at the large shape as at the small one",
+            arguments.join(" ")
+        );
+        assert_eq!(
+            large.refs_listings,
+            small.refs_listings,
+            "'git {}': a reading start lists refs as often at the large shape as at the small one",
+            arguments.join(" ")
+        );
+        assert!(
+            dead_lock.exists(),
+            "'git {}' must leave a dead holder's reference lock to the command that writes a reference",
+            arguments.join(" ")
+        );
+    }
+    // Both fixtures go, and their records with them.
+    remove_settled(&small_fixture);
+    remove_settled(&large_fixture);
+}
+
+/// What:
+///  `#[test] fn a_reference_writing_start_reads_only_where_a_lock_can_stand` runs `git update-ref` under the trace
+///  against a small and a large fixture,
+///  and requires the walk to read no drawn copy,
+///  no worktree registration and no worktree-clone record,
+///  to keep its count of Git-directory opens the same at either size,
+///  and still to look below `refs` and clear a dead holder's reference lock there.
+/// Why:
+///  A command that writes a reference meets a lock only beside a reference or beside the file it writes at the Git
+///  directory's top level.
+///  The wrapper's record folders,
+///  its hidden drawn copies and the folders of other worktrees hold no lock that can stop the command,
+///  and walking them cost about 560 folders on this repository before the first Git program started.
+///  The large fixture holds many worktrees,
+///  many holder records,
+///  many worktree-clone records and many drawn copies;
+///  the two arms therefore have the same number of opens only when the walk reads none of those counts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const small = tracedCounts(smallFixture, smallRepo, ['update-ref', 'refs/heads/topic', 'HEAD']); const large = tracedCounts(largeFixture, largeRepo, ['update-ref', 'refs/heads/topic', 'HEAD']); expect(large.gitOpens).toBe(small.gitOpens); expect(large.recordReads).toBeGreaterThan(0); expect(large.refsListings).toBeGreaterThan(0); expect(deadLock).not.toExist();
+/// ```
+#[test]
+fn a_reference_writing_start_reads_only_where_a_lock_can_stand() {
+    // The label a run without `strace` is known by, which names this control's own meaning.
+    let label: &str = "a_reference_writing_start_reads_only_where_a_lock_can_stand";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    // The two fixtures: a small repository and one with many worktrees, records and drawn copies.
+    let (small_fixture, small_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(
+            "writer-small-shape",
+            RECORDS_OF_THE_SMALL_FOLDER,
+        );
+    plant_references_and_worktrees(small_repo.as_path(), SMALL_REFERENCES, SMALL_WORKTREES);
+    plant_worktree_records_and_drawn_trees(
+        small_repo.as_path(),
+        FEW_WORKTREE_RECORDS,
+        FEW_DRAWN_TREES,
+    );
+    let (large_fixture, large_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(label, RECORDS);
+    plant_references_and_worktrees(large_repo.as_path(), SMALL_REFERENCES, LARGE_WORKTREES);
+    plant_worktree_records_and_drawn_trees(
+        large_repo.as_path(),
+        MANY_WORKTREE_RECORDS,
+        MANY_DRAWN_TREES,
+    );
+    // A reference lock of a dead holder below `refs`, which the reference-writing command meets and clears.
+    let (pid, identity): (i64, String) = a_dead_holder();
+    plant_lock(
+        large_repo.as_path(),
+        "refs/heads/other.lock",
+        pid,
+        Some(&identity),
+        "0-writer-dead-ref-lock",
+    );
+    let dead_ref_lock: PathBuf = large_repo.join(".git/refs/heads/other.lock");
+    // One command that writes a reference and takes no other lock of the repository.
+    let command: &[&str] = &["update-ref", "refs/heads/topic", "HEAD"];
+    let small: Counts = traced_counts(&small_fixture, small_repo.as_path(), command, None);
+    let large: Counts = traced_counts(&large_fixture, large_repo.as_path(), command, None);
+    for (name, counts) in [("small", &small), ("large", &large)] {
+        assert!(
+            counts.record_folder_listings > 0 && counts.record_reads > 0,
+            "{name}: the full pass lists the record folder and reads a record: {counts:?}"
+        );
+        assert!(
+            counts.refs_listings > 0,
+            "{name}: the pass looks where a reference lock can stand: {counts:?}"
+        );
+        assert_eq!(
+            counts.drawn_listings, 0,
+            "{name}: no drawn-copy listing: {counts:?}"
+        );
+        assert_eq!(
+            counts.drawn_opens, 0,
+            "{name}: no drawn-copy open: {counts:?}"
+        );
+        assert_eq!(
+            counts.worktrees_listings, 0,
+            "{name}: no worktrees listing: {counts:?}"
+        );
+        assert_eq!(
+            counts.worktrees_opens, 0,
+            "{name}: no worktree registration open: {counts:?}"
+        );
+        assert_eq!(
+            counts.clone_record_listings, 0,
+            "{name}: no worktree-clone record listing: {counts:?}"
+        );
+        assert_eq!(
+            counts.clone_record_opens, 0,
+            "{name}: no worktree-clone record open: {counts:?}"
+        );
+    }
+    assert_eq!(
+        large.git_opens, small.git_opens,
+        "a reference-writing start opens the same number of paths inside the Git directory at the large shape as at the small one"
+    );
+    assert!(
+        !dead_ref_lock.exists(),
+        "the reference-writing start must still clear a dead holder's reference lock below refs"
+    );
+    assert!(
+        large_repo.join(".git/refs/heads/topic").is_file(),
+        "the update-ref wrote the reference it was asked to write"
+    );
+    // Both fixtures go, and their records with them.
+    remove_settled(&small_fixture);
+    remove_settled(&large_fixture);
+}
+
+/// What:
 ///  The median and the two ends of a list of measured times.
 /// Why:
 ///  One timing on this host is noise:

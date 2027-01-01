@@ -702,8 +702,10 @@ fn takes_every_answer_that_touches_no_lock() {
         // The namespace's help question behind that change, which must reach its own answer the same way.
         &["-C", "/x", COMMAND_WORD.current, "--help"],
         // Every word of the read-only list, with an argument a person would give it.
+        &["blame", "file.txt"],
         &["cat-file", "-t", "HEAD"],
         &["for-each-ref"],
+        &["grep", "needle"],
         &["log", "--oneline"],
         &["ls-tree", "HEAD"],
         &["merge-base", "HEAD", "HEAD"],
@@ -821,12 +823,12 @@ fn keeps_the_pass_for_every_answer_that_may_take_a_lock() {
 }
 
 /// What:
-///  `#[test] fn only_ordinary_status_asks_only_for_the_optional_index_lock` requires ordinary `status` to be the one
-///  invocation that asks only for Git's optional `index.lock`,
-///  with the global option or a disabling environment value making it ask for no lock at all,
+///  `#[test] fn ordinary_status_and_diff_ask_only_for_the_optional_index_lock` requires ordinary `status` and
+///  `diff` to be the invocations that ask only for Git's optional `index.lock`,
+///  with the global option or a disabling environment value making them ask for no lock at all,
 ///  and every command that must take a lock staying outside that answer.
 /// Why:
-///  A status with optional locks enabled goes on when it cannot take `index.lock`,
+///  A status or diff with optional locks enabled goes on when it cannot take `index.lock`,
 ///  so its start may judge only its own index lock,
 ///  while an option or environment value that disables the optional lock takes no lock at all,
 ///  and every other command keeps the full pass that finds the lock it would stop on.
@@ -838,8 +840,8 @@ fn keeps_the_pass_for_every_answer_that_may_take_a_lock() {
 /// expect(theAnswerTakesOnlyAnOptionalLock(['add', 'a.txt'], [])).toBe(false);
 /// ```
 #[test]
-fn only_ordinary_status_asks_only_for_the_optional_index_lock() {
-    // Ordinary status in every spelling whose global options leave its optional index lock enabled.
+fn ordinary_status_and_diff_ask_only_for_the_optional_index_lock() {
+    // Ordinary status and diff in every spelling whose global options leave their optional index lock enabled.
     for words in [
         &["status"][..],
         &["status", "--short", "--untracked-files=no"],
@@ -849,6 +851,10 @@ fn only_ordinary_status_asks_only_for_the_optional_index_lock() {
         &["--git-dir", "--no-optional-locks", "status"],
         &["status", "--", "--no-optional-locks"],
         &["-C", "--no-optional-locks", "-C", "..", "status"],
+        &["diff"],
+        &["diff", "HEAD"],
+        &["diff", "--cached"],
+        &["-C", "repo", "diff"],
     ] {
         assert!(
             the_answer_takes_only_an_optional_lock(os_arguments(words).as_slice(), &[]),
@@ -858,6 +864,7 @@ fn only_ordinary_status_asks_only_for_the_optional_index_lock() {
     // Invocations whose answer takes no lock or must take one never ask only for the optional index lock.
     for words in [
         &["--no-optional-locks", "status", "--short"][..],
+        &["--no-optional-locks", "diff"],
         &["add", "a.txt"],
         &["--no-optional-locks", "add", "a.txt"],
         &["rev-parse", "HEAD"],
@@ -870,15 +877,24 @@ fn only_ordinary_status_asks_only_for_the_optional_index_lock() {
             "{words:?} does not ask only for Git's optional index lock"
         );
     }
-    // The environment disables status's optional index lock only for one recognized false value.
+    // The environment disables status's or diff's optional index lock only for one recognized false value.
     let key = OsString::from("GIT_OPTIONAL_LOCKS");
     let status = os_arguments(&["status", "--short"]);
+    let diff = os_arguments(&["diff"]);
     assert!(the_answer_takes_only_an_optional_lock(
         &status,
         &[(key.clone(), OsString::from("1"))]
     ));
+    assert!(the_answer_takes_only_an_optional_lock(
+        &diff,
+        &[(key.clone(), OsString::from("1"))]
+    ));
     assert!(!the_answer_takes_only_an_optional_lock(
         &status,
+        &[(key.clone(), OsString::from("0"))]
+    ));
+    assert!(!the_answer_takes_only_an_optional_lock(
+        &diff,
         &[(key.clone(), OsString::from("0"))]
     ));
     assert!(the_answer_takes_only_an_optional_lock(
@@ -888,20 +904,30 @@ fn only_ordinary_status_asks_only_for_the_optional_index_lock() {
             (key, OsString::from("1"))
         ]
     ));
+    let key = OsString::from("GIT_OPTIONAL_LOCKS");
+    assert!(the_answer_takes_only_an_optional_lock(
+        &diff,
+        &[
+            (key.clone(), OsString::from("?")),
+            (key, OsString::from("1"))
+        ]
+    ));
 }
 
 /// What:
-///  Only status can use the environment to skip this pass.
+///  Only a read-only command that can take the optional index lock can use the environment to skip this pass.
 /// Why:
 ///  A background query can suppress the index refresh with a Git boolean.
 ///  Ambiguous or invalid settings must keep the pass for a possible writer.
 #[test]
-fn optional_locks_from_the_environment_only_exempt_read_only_status() {
+fn optional_locks_from_the_environment_only_exempt_a_read_only_command() {
     let key = OsString::from("GIT_OPTIONAL_LOCKS");
     let status = os_arguments(&["-C", "repo", "status", "--short"]);
+    let diff = os_arguments(&["diff"]);
     for value in ["0", "00", "0x0", "false", "NO", "oFf", ""] {
         let environment = [(key.clone(), OsString::from(value))];
         assert!(the_answer_takes_no_lock(&status, &environment), "{value:?}");
+        assert!(the_answer_takes_no_lock(&diff, &environment), "{value:?}");
         for words in [
             &["add", "file"][..],
             &["commit"],
@@ -919,14 +945,19 @@ fn optional_locks_from_the_environment_only_exempt_read_only_status() {
             !the_answer_takes_no_lock(&status, &environment),
             "{value:?}"
         );
-        let explicit = os_arguments(&["--no-optional-locks", "status"]);
-        assert!(the_answer_takes_no_lock(&explicit, &environment));
+        assert!(!the_answer_takes_no_lock(&diff, &environment), "{value:?}");
+        assert!(the_answer_takes_only_an_optional_lock(&diff, &environment));
+        let explicit_status = os_arguments(&["--no-optional-locks", "status"]);
+        assert!(the_answer_takes_no_lock(&explicit_status, &environment));
+        let explicit_diff = os_arguments(&["--no-optional-locks", "diff"]);
+        assert!(the_answer_takes_no_lock(&explicit_diff, &environment));
     }
     let other = [(
         OsString::from("GIT_OPTIONAL_LOCKS_EXTRA"),
         OsString::from("0"),
     )];
     assert!(!the_answer_takes_no_lock(&status, &other));
+    assert!(!the_answer_takes_no_lock(&diff, &other));
     let duplicate = [
         (key.clone(), OsString::from("0")),
         (key, OsString::from("1")),
