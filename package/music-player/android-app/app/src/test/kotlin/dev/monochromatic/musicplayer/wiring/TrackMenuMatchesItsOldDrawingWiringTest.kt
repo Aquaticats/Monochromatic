@@ -282,8 +282,8 @@ class TrackMenuMatchesItsOldDrawingWiringTest {
         val bounds = row.getUnclippedBoundsInRoot()
         val bitmap = popupPixels()
         val density = density()
-        // One vertical scan through the middle of the row: one line of ink has one band, a wrapped label has two.
-        val xPx = (120f * density).toInt()
+        // One vertical scan through the label's own x range: one line of ink has one band, a wrapped label has two.
+        val xPx = ((bounds.left.value + 100f) * density).toInt()
         var bands = 0
         var inBand = false
         var gapPx = 0
