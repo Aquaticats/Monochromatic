@@ -632,6 +632,31 @@ fn take_screenshot(
     return image::open(&path).with_context(|| format!("opening screenshot {name}"));
 }
 
+/// Wait until the typed text is drawn,
+/// then check that no candidate list covers it.
+///
+/// The session tells where the list stands before the client has drawn the letters it was given,
+/// so the first picture can show an empty field.
+fn wait_typed_text_visible(
+    session: &Session,
+    name: &str,
+    caret: (i32, i32, i32, i32),
+    screen_width: i32,
+    scale: f64,
+    label: &str,
+) -> Result<()> {
+    return wait_for(session, &format!("the typed text in {name}"), || {
+        let picture = take_screenshot(session, name)?;
+        let rect = typed_text_rect(caret, screen_width);
+        let (background, total) = background_pixels(&picture, rect, scale, FIELD_COLOUR);
+        if total > 0 && background == total {
+            return Ok(None);
+        }
+        assert_typed_text_visible(&picture, caret, screen_width, scale, label)?;
+        return Ok(Some(()));
+    });
+}
+
 /// Count pixels in the logical rectangle that changed between two screenshots.
 fn changed_pixels(
     before: &image::DynamicImage,
@@ -867,8 +892,7 @@ fn candidate_goes_above_when_below_has_no_room() -> Result<()> {
     if candidate.1 < 0 {
         bail!("candidate {candidate:?} starts above the screen");
     }
-    let picture = take_screenshot(&session, "above.png")?;
-    assert_typed_text_visible(&picture, caret, 640, 1.0, "above the caret")?;
+    wait_typed_text_visible(&session, "above.png", caret, 640, 1.0, "above the caret")?;
     return Ok(());
 }
 
@@ -898,8 +922,7 @@ fn candidate_moves_left_when_it_would_leave_the_screen() -> Result<()> {
     if candidate.1 != caret.1 + caret.3 {
         bail!("candidate {candidate:?} is not below caret {caret:?}");
     }
-    let picture = take_screenshot(&session, "shifted.png")?;
-    assert_typed_text_visible(&picture, caret, 640, 1.0, "shifted left")?;
+    wait_typed_text_visible(&session, "shifted.png", caret, 640, 1.0, "shifted left")?;
     return Ok(());
 }
 
@@ -932,8 +955,14 @@ fn candidate_follows_the_caret_when_it_moves() -> Result<()> {
     {
         bail!("candidate {second_candidate:?} did not follow the moved caret {second_caret:?}");
     }
-    let picture = take_screenshot(&session, "moved.png")?;
-    assert_typed_text_visible(&picture, DEFAULT_CARET, 640, 1.0, "after the caret moved")?;
+    wait_typed_text_visible(
+        &session,
+        "moved.png",
+        DEFAULT_CARET,
+        640,
+        1.0,
+        "after the caret moved",
+    )?;
     return Ok(());
 }
 
@@ -967,8 +996,14 @@ fn candidate_follows_a_wrapped_line() -> Result<()> {
     {
         bail!("candidate {wrapped_candidate:?} did not follow the wrapped caret {wrapped_caret:?}");
     }
-    let picture = take_screenshot(&session, "wrapped.png")?;
-    assert_typed_text_visible(&picture, DEFAULT_CARET, 640, 1.0, "after the line wrapped")?;
+    wait_typed_text_visible(
+        &session,
+        "wrapped.png",
+        DEFAULT_CARET,
+        640,
+        1.0,
+        "after the line wrapped",
+    )?;
     return Ok(());
 }
 
@@ -1018,8 +1053,14 @@ fn candidate_follows_the_window_when_it_is_resized() -> Result<()> {
     if candidate.1 < 0 {
         bail!("candidate {candidate:?} starts above the resized screen");
     }
-    let picture = take_screenshot(&session, "resized-after.png")?;
-    assert_typed_text_visible(&picture, caret, 400, 1.0, "after resizing")?;
+    wait_typed_text_visible(
+        &session,
+        "resized-after.png",
+        caret,
+        400,
+        1.0,
+        "after resizing",
+    )?;
     return Ok(());
 }
 
@@ -1063,8 +1104,14 @@ fn candidate_follows_the_list_when_it_changes_size() -> Result<()> {
     if wider.1 != caret.1 + caret.3 {
         bail!("wider candidate {wider:?} is not below caret {caret:?}");
     }
-    let picture = take_screenshot(&session, "wider-list.png")?;
-    assert_typed_text_visible(&picture, caret, 640, 1.0, "after the list grew")?;
+    wait_typed_text_visible(
+        &session,
+        "wider-list.png",
+        caret,
+        640,
+        1.0,
+        "after the list grew",
+    )?;
     return Ok(());
 }
 
