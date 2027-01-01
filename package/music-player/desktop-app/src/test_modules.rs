@@ -272,6 +272,15 @@ mod ui_search_restyle_tests;
 #[path = "ui_names_two_lines_window_tests.rs"]
 mod ui_names_two_lines_window_tests;
 
+/// Window tests of Search marking the track that plays now as the song changes,
+/// pauses,
+/// leaves the results,
+/// is renumbered by a rescan,
+/// and returns by Undo.
+#[cfg(test)]
+#[path = "ui_search_playback_window_tests.rs"]
+mod ui_search_playback_window_tests;
+
 /// Rendered tests of the track menu:
 /// the ring on a row (D117) and the card's color and outline (D119).
 #[cfg(test)]
