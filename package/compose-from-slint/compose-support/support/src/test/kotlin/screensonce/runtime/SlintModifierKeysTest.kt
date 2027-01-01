@@ -374,9 +374,10 @@ class SlintModifierKeysTest {
             throw AssertionError("one Shift tap cannot complete a double tap")
         }
         // A quick second clean tap completes it.
-        if (!detector.keyPressed(SlintKeyEvent(text = SlintKey.Shift), 100L) ||
-            !detector.keyReleased(SlintKeyEvent(text = SlintKey.Shift), 140L)
-        ) {
+        if (detector.keyPressed(SlintKeyEvent(text = SlintKey.Shift), 100L)) {
+            throw AssertionError("a Shift press cannot complete a double tap on its own")
+        }
+        if (!detector.keyReleased(SlintKeyEvent(text = SlintKey.Shift), 140L)) {
             throw AssertionError("a second quick Shift tap should complete a double tap")
         }
     }
