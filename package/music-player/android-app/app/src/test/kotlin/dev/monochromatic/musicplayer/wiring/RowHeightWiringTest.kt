@@ -145,9 +145,9 @@ class RowHeightWiringTest {
 
     /** Invented library of the cases: a long playing title, an unmeasured title and a title under a long subfolder. */
     private fun inventedLibrary(): List<Track> = listOf(
-        Track(uri = "content://invented/0", displayPath = "$FOLDER/$LONG_TRACK_TITLE.mp3"),
-        Track(uri = "content://invented/1", displayPath = "$FOLDER/$UNMEASURED_TITLE.mp3"),
-        Track(uri = "content://invented/2", displayPath = "$FOLDER/$LONG_HEADING/$SUBFOLDER_TITLE.mp3"),
+        Track(uri = "content://media/invented/0", displayPath = "Music/$FOLDER/$LONG_TRACK_TITLE.mp3"),
+        Track(uri = "content://media/invented/1", displayPath = "Music/$FOLDER/$UNMEASURED_TITLE.mp3"),
+        Track(uri = "content://media/invented/2", displayPath = "Music/$FOLDER/$LONG_HEADING/$SUBFOLDER_TITLE.mp3"),
     )
 
     /** Shows the real player host at [fontScale] and waits for its first frames to settle. */
