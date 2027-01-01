@@ -1,5 +1,0 @@
-# Slider: volume-slider-step-1
-# Method: one gRPC downward swipe on the focused Volume slider.
-
-1. [TYPE_WINDOW_CONTENT_CHANGED] 95%
-# end: 1 fragments

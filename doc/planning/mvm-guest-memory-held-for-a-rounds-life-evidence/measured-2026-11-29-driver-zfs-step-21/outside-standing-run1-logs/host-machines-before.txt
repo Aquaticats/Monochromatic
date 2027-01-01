@@ -1,2 +1,0 @@
-machines-listed=3
-machines-with-this-rounds-prefix=0

@@ -1,6 +1,0 @@
-prepare status=0
-CONFIG_S390=y
-[...]
-prepare status=0
-CONFIG_S390=y
-CONFIG_64BIT=y

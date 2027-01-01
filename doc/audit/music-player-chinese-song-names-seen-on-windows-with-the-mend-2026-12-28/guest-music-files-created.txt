@@ -1,8 +1,0 @@
-﻿CONTROL 牙 OK.wav	43 4f 4e 54 52 4f 4c 20 e7 89 99 20 4f 4b 2e 77 61 76
-CONTROL 𱍐 BOX.wav	43 4f 4e 54 52 4f 4c 20 f0 b1 8d 90 20 42 4f 58 2e 77 61 76
-한국어노래.wav	ed 95 9c ea b5 ad ec 96 b4 eb 85 b8 eb 9e 98 2e 77 61 76
-日本語の歌.wav	e6 97 a5 e6 9c ac e8 aa 9e e3 81 ae e6 ad 8c 2e 77 61 76
-牙医预约 日本語 한국어.wav	e7 89 99 e5 8c bb e9 a2 84 e7 ba a6 20 e6 97 a5 e6 9c ac e8 aa 9e 20 ed 95 9c ea b5 ad ec 96 b4 2e 77 61 76
-牙医预约.wav	e7 89 99 e5 8c bb e9 a2 84 e7 ba a6 2e 77 61 76
-聽話的龍.wav	e8 81 bd e8 a9 b1 e7 9a 84 e9 be 8d 2e 77 61 76
-这里说话.wav	e8 bf 99 e9 87 8c e8 af b4 e8 af 9d 2e 77 61 76

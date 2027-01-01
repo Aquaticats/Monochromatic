@@ -1,1 +1,0 @@
-pushed <scratch> -> /mnt/shared/artifacts.tar.gz in VM yd-o2

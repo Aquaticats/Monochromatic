@@ -1,8 +1,0 @@
-12-28 06:07:09.082 V/talkback: SpeechControllerImpl( 4627): Request Audio Focus.
-12-28 06:07:09.083 V/talkback: SpeechControllerImpl( 4627): Bundle contains the following sub application identifier: TALKBACK
-12-28 06:07:09.083 V/talkback: SpeechControllerImpl( 4627): Speaking fragment text="Back to Settings. Button", utteranceId=talkback_43, TtsSpan=null, locale=null, event=type:EVENT_TYPE_ACCESSIBILITY subtype:TYPE_VIEW_ACCESSIBILITY_FOCUSED displayId:0 time:3977012
-12-28 06:07:10.981 V/talkback: SpeechControllerImpl( 4627): No next item, stopping speech queue
-12-28 06:07:11.382 V/talkback: SpeechControllerImpl( 4627): Request Audio Focus.
-12-28 06:07:11.382 V/talkback: SpeechControllerImpl( 4627): Bundle contains the following sub application identifier: TALKBACK
-12-28 06:07:11.382 V/talkback: SpeechControllerImpl( 4627): Speaking fragment text="Double-tap to activate", utteranceId=talkback_44, TtsSpan=null, locale=null, event=null
-12-28 06:07:12.961 V/talkback: SpeechControllerImpl( 4627): No next item, stopping speech queue

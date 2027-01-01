@@ -1,3 +1,0 @@
-{
-  "extends": ["./package/config/dprint/index.json"]
-}

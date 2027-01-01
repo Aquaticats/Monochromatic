@@ -1,6 +1,0 @@
-#
-# configuration written to .config
-[...]
-#
-# configuration written to .config
-#

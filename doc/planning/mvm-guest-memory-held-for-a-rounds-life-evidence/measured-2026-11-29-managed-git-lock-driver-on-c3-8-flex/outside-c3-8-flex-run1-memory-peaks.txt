@@ -1,4 +1,0 @@
-samples in the whole arm 31
-peak AnonPages in the whole arm 65620 kB
-lowest MemAvailable in the whole arm 7338064 kB
-the container's own memory.peak 4414016 KiB

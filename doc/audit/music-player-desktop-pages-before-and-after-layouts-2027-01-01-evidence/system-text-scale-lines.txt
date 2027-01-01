@@ -1,2 +1,0 @@
-music_player::system_text_scale::of_this_system: the system's text scale factor=1.0 source=org.gnome.desktop.interface text-scaling-factor and org.kde.kdeglobals.General font
-music_player::system_text_scale::of_this_system: the system's text scale factor=2.0 source=org.gnome.desktop.interface text-scaling-factor and org.kde.kdeglobals.General font

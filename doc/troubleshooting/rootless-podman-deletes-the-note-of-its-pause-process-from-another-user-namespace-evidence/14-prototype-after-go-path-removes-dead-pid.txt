@@ -1,6 +1,0 @@
-== proto-stale-go
-binary: ./pause-check (in /home/user/temp/agent/page-podman-forgets-its-pause-process-deepseek-scratch/prototype-after)
-probe: TryJoinPauseProcess returned err=<nil>
-probe: FAIL pause.pid was removed
-exit 1
-pause.pid gone

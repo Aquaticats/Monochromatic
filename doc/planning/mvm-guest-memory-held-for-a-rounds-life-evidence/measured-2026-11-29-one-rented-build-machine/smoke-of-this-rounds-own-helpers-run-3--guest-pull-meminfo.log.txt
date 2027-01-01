@@ -1,2 +1,0 @@
-[//package/mvm/cli:run] $ node src/cli.ts --backend ovh pull yz-s3 /mnt/shared/guest-meminfo.log <round folder>/logs/smoke-of-this-rounds-own-helpers-run-3/guest-meminfo.log
-pulled /mnt/shared/guest-meminfo.log -> <round folder>/logs/smoke-of-this-rounds-own-helpers-run-3/guest-meminfo.log from VM yz-s3

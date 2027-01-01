@@ -1,6 +1,0 @@
-12-28 08:56:39.947 V/talkback: SpeechControllerImpl( 8338): Request Audio Focus.
-12-28 08:56:39.948 V/talkback: SpeechControllerImpl( 8338): Bundle contains the following sub application identifier: TALKBACK
-12-28 08:56:39.948 V/talkback: SpeechControllerImpl( 8338): Speaking fragment text="0:24 of 1:35", utteranceId=talkback_17, TtsSpan=null, locale=null, event=type:EVENT_TYPE_ACCESSIBILITY subtype:TYPE_WINDOW_CONTENT_CHANGED displayId:0 time:3687562
-12-28 08:56:40.117 V/talkback: SpeechControllerImpl( 8338): Queued speech item, waiting for "talkback_17"
-12-28 08:56:42.187 V/talkback: SpeechControllerImpl( 8338): Bundle contains the following sub application identifier: TALKBACK
-12-28 08:56:42.187 V/talkback: SpeechControllerImpl( 8338): Speaking fragment text="0:00 of 1:15", utteranceId=talkback_18, TtsSpan=null, locale=null, event=type:EVENT_TYPE_ACCESSIBILITY subtype:TYPE_WINDOW_CONTENT_CHANGED displayId:0 time:3687734

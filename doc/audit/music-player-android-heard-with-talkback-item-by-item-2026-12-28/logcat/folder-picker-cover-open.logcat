@@ -1,4 +1,0 @@
-12-28 06:13:48.184 V/talkback: SpeechControllerImpl( 4627): Request Audio Focus.
---------- beginning of system
-12-28 06:13:48.185 V/talkback: SpeechControllerImpl( 4627): Bundle contains the following sub application identifier: TALKBACK
-12-28 06:13:48.185 V/talkback: SpeechControllerImpl( 4627): Speaking fragment text="Show roots. Button", utteranceId=talkback_268, TtsSpan=null, locale=null, event=type:EVENT_TYPE_ACCESSIBILITY subtype:TYPE_VIEW_ACCESSIBILITY_FOCUSED displayId:0 time:4376099

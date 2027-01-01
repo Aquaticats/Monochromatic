@@ -1,7 +1,0 @@
-== proto-go-before-prepatch
-binary: ./pause-check (in /home/user/temp/agent/page-podman-forgets-its-pause-process-deepseek-scratch/prototype-before)
-time="2026-12-27T05:07:42-05:00" level=warning msg="pause.pid file refers to PID 2451097 which is not a pause process, the process may have exited and the PID been recycled. Removing /home/user/temp/agent/page-podman-forgets-its-pause-process-deepseek-scratch/proto-go-before/run/libpod/tmp/pause.pid"
-probe: TryJoinPauseProcess returned err=<nil>
-probe: pause.pid gone
-exit 1
-pause.pid gone

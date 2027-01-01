@@ -1,6 +1,0 @@
-prepare status=0
-CONFIG_64BIT=y
-[...]
-prepare status=0
-CONFIG_64BIT=y
-CONFIG_RISCV=y

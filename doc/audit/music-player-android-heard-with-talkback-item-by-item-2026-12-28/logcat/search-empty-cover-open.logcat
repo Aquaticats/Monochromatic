@@ -1,9 +1,0 @@
-12-28 06:01:36.930 V/talkback: SpeechControllerImpl( 4627): No next item, stopping speech queue
-12-28 06:01:36.931 V/talkback: SpeechControllerImpl( 4627): interruptInternal, stopTtsSpeechCompletely=false
-12-28 06:01:36.935 V/talkback: SpeechControllerImpl( 4627): No next item, stopping speech queue
-12-28 06:01:36.936 E/talkback: SpeechControllerImpl( 4627): Completed speech while already completed!
-12-28 06:01:37.190 V/talkback: SpeechControllerImpl( 4627): interruptInternal, stopTtsSpeechCompletely=false
-12-28 06:01:37.222 V/talkback: SpeechControllerImpl( 4627): Request Audio Focus.
-12-28 06:01:37.223 V/talkback: SpeechControllerImpl( 4627): Bundle contains the following sub application identifier: TALKBACK
-12-28 06:01:37.223 V/talkback: SpeechControllerImpl( 4627): Speaking fragment text="Back to player. Button", utteranceId=talkback_3, TtsSpan=null, locale=null, event=type:EVENT_TYPE_ACCESSIBILITY subtype:TYPE_VIEW_ACCESSIBILITY_FOCUSED displayId:0 time:3645144
-12-28 06:01:39.078 V/talkback: SpeechControllerImpl( 4627): No next item, stopping speech queue

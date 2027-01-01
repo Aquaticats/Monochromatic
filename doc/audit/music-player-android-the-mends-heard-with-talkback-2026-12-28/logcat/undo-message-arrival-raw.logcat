@@ -1,8 +1,0 @@
-12-28 08:52:07.435 V/talkback: SpeechControllerImpl( 8338): Request Audio Focus.
-12-28 08:52:07.435 V/talkback: SpeechControllerImpl( 8338): Bundle contains the following sub application identifier: TALKBACK
-12-28 08:52:07.435 V/talkback: SpeechControllerImpl( 8338): Speaking fragment text="Double-tap to activate", utteranceId=talkback_10, TtsSpan=null, locale=null, event=null
-12-28 08:52:07.652 V/talkback: SpeechControllerImpl( 8338): Queued speech item, waiting for "talkback_10"
-12-28 08:52:08.177 V/talkback: SpeechControllerImpl( 8338): Queued speech item, waiting for "talkback_10"
-12-28 08:52:08.228 V/talkback: SpeechControllerImpl( 8338): Queued speech item, waiting for "talkback_10"
-12-28 08:52:09.053 V/talkback: SpeechControllerImpl( 8338): Bundle contains the following sub application identifier: TALKBACK
-12-28 08:52:09.053 V/talkback: SpeechControllerImpl( 8338): Speaking fragment text="Moved 02 Cobalt Endless.flac to trash. Undo. Button. Dismiss Undo message. Button", utteranceId=talkback_11, TtsSpan=null, locale=null, event=type:EVENT_TYPE_ACCESSIBILITY subtype:TYPE_WINDOW_CONTENT_CHANGED displayId:0 time:3415256

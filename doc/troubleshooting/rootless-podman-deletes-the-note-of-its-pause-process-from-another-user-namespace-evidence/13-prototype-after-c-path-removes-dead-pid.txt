@@ -1,7 +1,0 @@
-== proto-stale-c
-binary: ./podman-pause-probe (in /home/user/temp/agent/page-podman-forgets-its-pause-process-deepseek-scratch/prototype-after)
-pause.pid file refers to PID 999999 which is not a pause process, the process may have exited and the PID been recycled. Removing /home/user/temp/agent/page-podman-forgets-its-pause-process-deepseek-scratch/proto-stale-c/run/libpod/tmp/pause.pid
-probe: TryJoinPauseProcess returned err=<nil>
-probe: FAIL pause.pid was removed
-exit 1
-pause.pid gone

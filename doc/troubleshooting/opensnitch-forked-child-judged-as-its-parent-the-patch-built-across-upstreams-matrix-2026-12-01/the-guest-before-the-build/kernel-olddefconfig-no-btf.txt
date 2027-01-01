@@ -1,9 +1,0 @@
-  HOSTCC  scripts/basic/fixdep
-#
-# configuration written to .config
-#
-[...]
-  HOSTCC  scripts/basic/fixdep
-#
-# configuration written to .config
-#

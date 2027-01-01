@@ -1,4 +1,0 @@
-12-28 05:55:13.511 V/talkback: SpeechControllerImpl( 4627): interruptInternal, stopTtsSpeechCompletely=false
-12-28 05:55:13.541 V/talkback: SpeechControllerImpl( 4627): Request Audio Focus.
-12-28 05:55:13.542 V/talkback: SpeechControllerImpl( 4627): Bundle contains the following sub application identifier: TALKBACK
-12-28 05:55:13.542 V/talkback: SpeechControllerImpl( 4627): Speaking fragment text="Invented. Heading. Out of list", utteranceId=talkback_3, TtsSpan=null, locale=null, event=type:EVENT_TYPE_ACCESSIBILITY subtype:TYPE_VIEW_ACCESSIBILITY_FOCUSED displayId:0 time:3261463

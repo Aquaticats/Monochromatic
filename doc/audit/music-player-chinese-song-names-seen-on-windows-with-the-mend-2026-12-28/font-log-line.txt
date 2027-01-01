@@ -1,1 +1,0 @@
-2026-12-28T11:04:05.864487Z  INFO music_player::main_startup_backend: added the installed Chinese fonts to Slint's fallback for Han characters families=Microsoft YaHei UI, Microsoft YaHei, Microsoft JhengHei UI, SimSun

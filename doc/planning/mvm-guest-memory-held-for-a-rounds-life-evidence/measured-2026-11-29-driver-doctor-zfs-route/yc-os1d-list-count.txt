@@ -1,2 +1,0 @@
-lines-holding-vCPUs 11
-lines-beginning-with-yc- 0

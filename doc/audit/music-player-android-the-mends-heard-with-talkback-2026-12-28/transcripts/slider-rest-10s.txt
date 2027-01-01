@@ -1,4 +1,0 @@
-# Slider: slider-rest-10s
-# Method: TalkBack rests on position slider for ten seconds while 01 Aurora Drift plays.
-
-# end: 0 fragments

@@ -1,8 +1,0 @@
-# Traversal: search-results-cover
-# Method: swipe; direction: right; presses: 5; reset_up: 0; reset_swipe_left: 0
-# Speech fragments from TYPE_VIEW_ACCESSIBILITY_FOCUSED (final announcements).
-1. Back to player. Button
-2. Editing. Aurora. Edit box. Search music
-3. Clear search. Button
-4. Current track, paused. Track. 01 Aurora Drift. Album One. Button
-# end: seen=4 same_run=1 stall=0

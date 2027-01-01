@@ -1,7 +1,0 @@
-== private runtime, no pause.pid, call from the run's user namespace
-uid map:
- 1000 1000 1
-time="2026-12-27T05:18:54-05:00" level=error msg="running `/usr/bin/newuidmap 2891109 0 1000 1 1 100000 65536`: newuidmap: write to uid_map failed: Operation not permitted\n"
-Error: cannot set up namespace using "/usr/bin/newuidmap": exit status 1
-exit 125
-pause.pid: gone

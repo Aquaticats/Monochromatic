@@ -1,6 +1,0 @@
-# Slider: slider-media-next
-# Method: adb shell input keyevent KEYCODE_MEDIA_NEXT while focus rests on position slider.
-
-1. [TYPE_WINDOW_CONTENT_CHANGED] 1:05 of 1:15
-2. [TYPE_WINDOW_CONTENT_CHANGED] 0:00 of 1:35
-# end: 2 fragments

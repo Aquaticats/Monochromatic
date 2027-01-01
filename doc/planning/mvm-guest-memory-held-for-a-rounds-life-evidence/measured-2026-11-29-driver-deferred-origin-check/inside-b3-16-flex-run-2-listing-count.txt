@@ -1,1 +1,0 @@
-listing inside-b3-16-flex run 2: lines holding vCPUs 12; lines beginning with this round prefix 0

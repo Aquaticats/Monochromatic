@@ -1,8 +1,0 @@
-release FemtoVG loaded modules under C:\Trial:
-C:\Trial\release.exe
-C:\Trial\opengl32.dll
-C:\Trial\libgallium_wgl.dll
-mend FemtoVG loaded modules under C:\Trial:
-C:\Trial\mend.exe
-C:\Trial\opengl32.dll
-C:\Trial\libgallium_wgl.dll

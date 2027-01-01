@@ -1,7 +1,0 @@
-state,arm,n,cpu_ms_per_frame_median,input_wait_p50_median,input_p50_median,animation_p50_median,traversal_p50_median,draw_main_p50_median,sync_queue_p50_median,render_sync_p50_median,render_draw_p50_median,work_to_swap_p50_median,work_to_swap_mean_median,gpu_p50_median,gpu_mean_median,display_wait_p50_median,display_wait_mean_median,total_p50_median,total_p90_median,total_p95_median,jit_count_median
-aot,generated,3,6.7,0.37,0.0,4.67,0.06,1.08,0.05,0.04,0.69,7.35,11.53,1.1,1.29,11.42,9.94,19.77,24.75,37.81,0
-aot,generated-with-keys,2,3.08,2.55,0.0,0.94,0.05,1.03,6.55,0.04,0.68,12.49,13.81,1.23,1.52,6.63,6.33,20.47,23.73,25.09,0.0
-aot,handwritten,5,1.18,0.26,0.0,0.39,0.04,0.18,0.03,0.04,0.47,1.53,1.65,0.65,0.81,0.04,0.06,2.34,3.58,4.08,0
-ordinary,generated,3,8.84,1.9,0.0,4.81,0.05,1.32,0.24,0.04,0.56,18.66,17.04,0.81,1.16,10.87,9.09,31.88,36.96,37.85,143
-ordinary,generated-with-keys,3,5.05,0.28,0.0,1.5,0.05,1.28,0.04,0.04,0.62,4.02,6.66,0.82,1.14,13.45,11.82,18.34,19.25,23.39,142
-ordinary,handwritten,5,2.77,0.27,0.0,1.33,0.05,0.44,0.04,0.04,0.49,2.74,2.9,0.6,0.83,0.03,0.04,3.71,5.7,6.28,59

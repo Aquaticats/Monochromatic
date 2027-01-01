@@ -1,2 +1,0 @@
-[tasks.lint]
-run = "print 'No lintable TypeScript sources.'"

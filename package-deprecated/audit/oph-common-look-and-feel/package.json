@@ -1,7 +1,0 @@
-{
-  "license": "LGPL-3.0-or-later",
-  "name": "@monochromatic-dev/audit-oph-common-look-and-feel",
-  "private": true,
-  "type": "module",
-  "description": "DEPRECATED. Common Look and Feel audit of ottawapublichealth.ca with design tokens, component inventory, and web component recreations. No longer maintained."
-}

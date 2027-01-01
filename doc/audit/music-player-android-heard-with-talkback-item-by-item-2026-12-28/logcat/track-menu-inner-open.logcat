@@ -1,5 +1,0 @@
-12-28 05:37:55.947 V/talkback: SpeechControllerImpl( 4627): Request Audio Focus.
---------- beginning of system
-12-28 05:37:55.949 V/talkback: SpeechControllerImpl( 4627): Bundle contains the following sub application identifier: TALKBACK
-12-28 05:37:55.949 V/talkback: SpeechControllerImpl( 4627): Speaking fragment text="01 Aurora Drift.flac", utteranceId=talkback_3, TtsSpan=null, locale=null, event=type:EVENT_TYPE_ACCESSIBILITY subtype:TYPE_VIEW_ACCESSIBILITY_FOCUSED displayId:0 time:2223855
-12-28 05:37:57.907 V/talkback: SpeechControllerImpl( 4627): No next item, stopping speech queue

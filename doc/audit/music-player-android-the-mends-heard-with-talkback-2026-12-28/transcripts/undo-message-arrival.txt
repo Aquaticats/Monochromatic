@@ -1,6 +1,0 @@
-# Message with Undo: undo-message-arrival
-# Method: activated Move to trash with TalkBack on; live announcement captured.
-
-1. [NONE] Double-tap to activate
-2. [TYPE_WINDOW_CONTENT_CHANGED] Moved 02 Cobalt Endless.flac to trash. Undo. Button. Dismiss Undo message. Button
-# end: 2 fragments

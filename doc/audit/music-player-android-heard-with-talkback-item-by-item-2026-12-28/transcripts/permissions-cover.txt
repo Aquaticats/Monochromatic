@@ -1,8 +1,0 @@
-# Traversal: permissions-cover
-# Method: swipe; direction: right; presses: 5; reset_up: 0; reset_swipe_left: 0
-# Speech fragments from TYPE_VIEW_ACCESSIBILITY_FOCUSED (final announcements).
-1. Back to Settings. Button
-2. Permissions. Heading
-3. Music on this device. Shows this device's own music library. A folder you open works without this.. Not allowed. Button
-4. Notifications. Tell you about measuring and about problems, such as a file that can't be played. The player works without them.. Allowed. Button
-# end: seen=4 same_run=1 stall=0

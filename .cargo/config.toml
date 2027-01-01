@@ -1,6 +1,0 @@
-[env]
-# Slint build scripts need this when Cargo is launched outside mise. Slint 1.19.0 reads a
-# comma-separated list of feature names and rejects any other value, '1' included; `internal-types`
-# is what the music player's `SlintInternal.accent-color` needs
-# (doc/troubleshooting/slint-lsp-experimental-features.md).
-SLINT_ENABLE_EXPERIMENTAL_FEATURES = "internal-types"

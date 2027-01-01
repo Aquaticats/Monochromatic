@@ -1,2 +1,0 @@
-the detached script ran as root on mvm-yz-s1
-DONE=3

@@ -1,8 +1,0 @@
-STEP19-MIGRATION section=Protect the covered entry step=protect-the-covered-entry
-----i----------------- ~/Monochromatic
-STEP19-MIGRATION protected=yes+ zfs unmount ~/Monochromatic
-+ chattr +i ~/Monochromatic
-+ lsattr -d ~/Monochromatic
-+ zfs mount zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout
-+ mount --make-rprivate ~/Monochromatic
-+ echo STEP19-MIGRATION protected=yes

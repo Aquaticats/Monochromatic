@@ -1,9 +1,0 @@
-round,arm,p50_generated_over_handwritten,p90_generated_over_handwritten,p95_generated_over_handwritten
-1,untouched,1.625,2.000,2.000
-1,stable-keys,1.500,2.000,2.125
-2,untouched,1.500,1.882,2.706
-2,stable-keys,1.438,1.824,1.882
-3,untouched,1.500,1.938,2.500
-3,stable-keys,1.312,1.688,1.882
-4,untouched,1.625,1.882,2.000
-4,stable-keys,1.375,1.706,2.000

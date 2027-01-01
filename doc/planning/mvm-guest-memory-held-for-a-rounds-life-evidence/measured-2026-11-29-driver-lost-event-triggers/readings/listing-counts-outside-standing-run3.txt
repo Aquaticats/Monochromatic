@@ -1,2 +1,0 @@
-before-create: 5 lines hold vCPUs, 0 begin with ye-
-after-destroy: 9 lines hold vCPUs, 0 begin with ye-

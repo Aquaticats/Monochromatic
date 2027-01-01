@@ -1,3 +1,0 @@
-ma-removal-arms          active  (2 vCPUs, 8 GiB)
-os-two-forces-origin-snapshot active  (2 vCPUs, 8 GiB)
-fm-i1                    active  (2 vCPUs, 8 GiB)

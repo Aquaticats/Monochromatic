@@ -1,8 +1,0 @@
-# Traversal: search-empty-cover
-# Method: swipe; direction: right; presses: 5; reset_up: 0; reset_swipe_left: 0
-# Speech fragments from TYPE_VIEW_ACCESSIBILITY_FOCUSED (final announcements).
-1. Back to player. Button
-2. Editing. Edit box. Search music. Search music
-3. Search your music
-4. Type a name to explore your library.
-# end: seen=4 same_run=1 stall=0

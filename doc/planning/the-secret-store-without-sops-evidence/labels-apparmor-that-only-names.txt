@@ -1,6 +1,0 @@
-abi <abi/4.0>,
-include <tunables/global>
-# Only names the program; restricts nothing.
-profile secret_app_search /opt/apps/search.py flags=(unconfined) {
-  userns,
-}

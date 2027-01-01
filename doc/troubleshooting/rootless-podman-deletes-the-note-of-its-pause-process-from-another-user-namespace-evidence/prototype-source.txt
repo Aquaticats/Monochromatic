@@ -1,7 +1,0 @@
-== clone origin and commit
-origin: https://github.com/podman-container-tools/podman.git
-HEAD: 3471162efb28760529d852706c493c29245def6d
-tag at HEAD: v6.2.1
-gofmt -l pkg/rootless output:
-== build commands
-go build ./probe-pausecheck with GOTOOLCHAIN=local GOFLAGS=-mod=vendor

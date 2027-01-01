@@ -1,4 +1,0 @@
-flag -Wno-microsoft-anon-tag status=0
-[...]
-[...]
-flag -Wno-microsoft-anon-tag status=0

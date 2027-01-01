@@ -1,8 +1,0 @@
-== proto-after2-go
-binary: ./pause-check (in /home/user/temp/agent/page-podman-forgets-its-pause-process-deepseek-scratch/prototype-after)
-time="2026-12-27T05:11:12-05:00" level=warning msg="cannot read /proc/2599134/environ to tell whether /home/user/temp/agent/page-podman-forgets-its-pause-process-deepseek-scratch/proto-after2/run/libpod/tmp/pause.pid names a pause process: open /proc/2599134/environ: permission denied; leaving it in place"
-time="2026-12-27T05:11:12-05:00" level=warning msg="cannot read /proc/2599134/environ to tell whether /home/user/temp/agent/page-podman-forgets-its-pause-process-deepseek-scratch/proto-after2/run/libpod/tmp/pause.pid names a pause process: open /proc/2599134/environ: permission denied; leaving it in place"
-probe: TryJoinPauseProcess returned err=cannot re-exec process to join the existing user namespace
-probe: OK pause.pid kept and the join failed with an error
-exit 0
-pause.pid: 2599134

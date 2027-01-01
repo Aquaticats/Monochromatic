@@ -1,7 +1,0 @@
-== proto-before-prepatch
-binary: /home/user/temp/agent/page-podman-forgets-its-pause-process-deepseek-scratch/prototype-before/podman-pause-probe
-pause.pid file refers to PID 2190729 which is not a pause process, the process may have exited and the PID been recycled. Removing /home/user/temp/agent/page-podman-forgets-its-pause-process-deepseek-scratch/proto-before/run/libpod/tmp/pause.pid
-probe: TryJoinPauseProcess returned err=<nil>
-probe: pause.pid gone
-exit 1
-pause.pid gone

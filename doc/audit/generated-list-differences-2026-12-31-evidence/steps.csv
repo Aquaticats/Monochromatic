@@ -1,7 +1,0 @@
-step,difference_taken_away,apk,generated_main_cpu_before_ms,generated_main_cpu_after_ms,delta_cpu_ms,share_of_recorded_cpu_drop,generated_main_p95_before_ms,generated_main_p95_after_ms,note
-0,"stable song keys (baseline, not a step)",v0-stable.apk,,5.14,,,,12.99,all recorded rounds had growing unit pgmajfault; not a clean round
-1,side step: window sized by row height (18 -> about 11 slots),v1-window.apk,5.14,3.76,-1.38,1.20,12.99,7.06,"recorded rounds, all round_clean=false due pgmajfault growth"
-2,side step: measure each text once and reuse,v2-text.apk,3.76,4.02,+0.26,-0.23,7.06,7.49,"recorded rounds, all round_clean=false due pgmajfault growth"
-3,side step: no Kotlin box-layout solver for the window or row,v3-solver.apk,4.02,3.35,-0.67,0.58,7.49,6.07,"recorded rounds, all round_clean=false due pgmajfault growth"
-4,side step: row element tree 12/13 -> 5,v4-elements.apk,3.35,3.40,+0.05,-0.05,6.07,6.33,"recorded rounds, all round_clean=false due pgmajfault growth"
-5,side step: baseline profile names generated screen code,v4-aot.apk,3.40,3.99,+0.59,-0.51,6.33,7.76,"recorded rounds, all round_clean=false due pgmajfault growth"

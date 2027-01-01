@@ -1,4 +1,0 @@
-- insert:
-    - id: cost-dismissal
-      name: '@monochromatic-dev/dsh-plugin-cost-dismissal'
-      config: {}

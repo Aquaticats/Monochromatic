@@ -1,4 +1,0 @@
-# filtered to the labels beginning yn-ss-: no line of any other round's machine is in this file
-
-my machines listed: 0
-every machine listed: 4
