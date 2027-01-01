@@ -69,6 +69,16 @@ fn only(
     return found.remove(0);
 }
 
+/// Gives the first element with the qualified id `id`.
+fn first(
+    app: &AppWindow,
+    id: &str,
+) -> ElementHandle {
+    return ElementHandle::find_by_element_id(app, id)
+        .next()
+        .unwrap_or_else(|| panic!("an element with id {id}"));
+}
+
 /// Gives the one mounted template editor page.
 fn only_page(app: &AppWindow) -> ElementHandle {
     return ElementHandle::find_by_element_type_name(app, "TemplateEditor")
@@ -193,18 +203,10 @@ fn a_lying_fold_moves_the_template_editor_rows_off_its_band_at_every_width_and_t
     for width in WIDTHS {
         for scale in SCALES {
             let app = editor_at(width, WINDOW_HEIGHT, scale);
-            let header_bottom = box_of(
-                ElementHandle::find_by_element_type_name(&app, "SettingsPageHeader")
-                    .next()
-                    .expect("the page header exists"),
-            )
-            .1
-            + box_of(
-                ElementHandle::find_by_element_type_name(&app, "SettingsPageHeader")
-                    .next()
-                    .expect("the page header exists"),
-            )
-            .3;
+            let header = ElementHandle::find_by_element_type_name(&app, "SettingsPageHeader")
+                .next()
+                .expect("the page header exists");
+            let header_bottom = box_of(&header).1 + box_of(&header).3;
             let before = page_text_boxes(&app);
             let target = before
                 .iter()
@@ -375,12 +377,12 @@ fn rows_and_controls_of_the_template_editor_grow_with_the_text() {
         let small = editor_at(width, WINDOW_HEIGHT, SCALES[0]);
         let large = editor_at(width, WINDOW_HEIGHT, SCALES[1]);
         let small_header = box_of(
-            ElementHandle::find_by_element_type_name(&small, "SettingsPageHeader")
+            &ElementHandle::find_by_element_type_name(&small, "SettingsPageHeader")
                 .next()
                 .expect("the page header exists"),
         );
         let large_header = box_of(
-            ElementHandle::find_by_element_type_name(&large, "SettingsPageHeader")
+            &ElementHandle::find_by_element_type_name(&large, "SettingsPageHeader")
                 .next()
                 .expect("the page header exists"),
         );
@@ -390,8 +392,8 @@ fn rows_and_controls_of_the_template_editor_grow_with_the_text() {
             small_header.3,
             large_header.3
         );
-        let small_row = box_of(&only(&small, "TemplateEditor::field-touch"));
-        let large_row = box_of(&only(&large, "TemplateEditor::field-touch"));
+        let small_row = box_of(&first(&small, "TemplateEditor::field-touch"));
+        let large_row = box_of(&first(&large, "TemplateEditor::field-touch"));
         assert!(
             large_row.3 > small_row.3 + 1.0,
             "at {width} px the first field row is {} px at 100 percent and {} px at 200 percent",
