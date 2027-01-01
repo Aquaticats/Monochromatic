@@ -124,7 +124,6 @@ use super::bodies::local_variable_name;
 use super::literals::{
     binary_operator,
     float_literal,
-    kotlin_escape,
     kotlin_string,
     unary_operator,
     variant_name,
@@ -153,18 +152,33 @@ use super::names;
 use i_slint_compiler::expression_tree::Expression;
 
 /// What:
-/// `use i_slint_compiler::expression_types::{MinMaxOp, MouseCursorInner};` imports min/max and cursor variants.
+/// `use i_slint_compiler::expression_types::{ImageReference, MinMaxOp, MouseCursorInner};` imports min/max,
+/// cursor and picture source variants.
 /// Why:
-/// `min`/`max` becomes `minOf`/`maxOf` and a mouse cursor names a support constant.
+/// `min`/`max` becomes `minOf`/`maxOf`,
+/// a mouse cursor names a support constant,
+/// and a picture source names the Kotlin `Img` constructor with its natural size.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { MinMaxOp, MouseCursorInner } from 'i-slint-compiler/expression_types';
+/// import type { ImageReference, MinMaxOp, MouseCursorInner } from 'i-slint-compiler/expression_types';
 /// ```
 use i_slint_compiler::expression_types::{
+    ImageReference,
     MinMaxOp,
     MouseCursorInner,
 };
+
+/// What:
+/// `use crate::image_source_size::natural_size;` imports the picture file header reader.
+/// Why:
+/// a generated `Img` carries the width and height Slint reads from its source before drawing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { naturalSize } from '../image_source_size';
+/// ```
+use crate::image_source_size::natural_size;
 
 /// What:
 /// `pub(crate) use self::casting::is_float_model_type;` exposes the float model check to the tree writer.
@@ -433,13 +447,39 @@ impl Writer {
                 arguments,
                 ..
             } => return self.call_expression(function, arguments, ctx),
-            // An image reference names the picture in the host's loader.
+            // An image reference names the picture and its source size for the host's loader.
             Expression::ImageReference {
                 resource_ref,
                 ..
             } => {
-                let name = format!("{resource_ref:?}");
-                return format!("Img(\"{}\")", kotlin_escape(&name));
+                // An absent picture needs no loader entry or size.
+                if matches!(resource_ref, ImageReference::None) {
+                    return "Img.NONE".to_string();
+                }
+                // A picture whose source header cannot be read has no known size.
+                let Some((width, height)) = natural_size(resource_ref) else {
+                    self.refuse(
+                        "`Image` source can't be written as Compose yet because its size can't be known without drawing it"
+                            .to_string(),
+                    );
+                    return "Img.NONE".to_string();
+                };
+                // The path text names the picture in the host's loader.
+                let name = match resource_ref {
+                    // A source file or built-in style path keeps its path text.
+                    ImageReference::Source {
+                        path,
+                        ..
+                    } => path.to_string(),
+                    // An embedded picture has no external path to name.
+                    _ => String::new(),
+                };
+                return format!(
+                    "Img({}, {}, {})",
+                    kotlin_string(&name),
+                    float_literal(width as f64),
+                    float_literal(height as f64)
+                );
             }
             // An element handed on as a value names its Kotlin state object.
             Expression::ElementReference(element) => {

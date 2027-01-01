@@ -62,6 +62,17 @@ mod children_slots;
 mod checking_expressions;
 
 /// What:
+/// `mod image_source_size;` declares the sibling module that reads a picture file's natural size.
+/// Why:
+/// the checker and the writer both ask how large a picture is before drawing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './image_source_size';
+/// ```
+mod image_source_size;
+
+/// What:
 /// `pub mod writing_kotlin;` declares the stage that turns the early document into Kotlin text.
 /// Why:
 /// one component becomes one state class and one composable.
@@ -154,6 +165,7 @@ pub const GENERATED_FILE_LICENSE_TEXT: &str = "\
 ///   outputFolder: string;
 ///   styleFolder?: string;
 ///   appDrawnComponents: string[];
+///   headingComponent?: string;
 /// };
 /// ```
 #[derive(Debug, Clone)]
@@ -173,6 +185,9 @@ pub struct GeneratorOptions {
     pub style_folder: Option<std::path::PathBuf>,
     /// Components the app draws with its own Compose part instead of the generated one.
     pub app_drawn_components: Vec<String>,
+    /// The component whose elements are written with TalkBack's heading role,
+    /// named by `--heading` when the app's `.slint` files use one.
+    pub heading_component: Option<String>,
 }
 
 /// What:

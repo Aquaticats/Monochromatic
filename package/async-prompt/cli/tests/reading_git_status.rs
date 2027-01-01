@@ -198,6 +198,7 @@ fn clean_status_with_head(head: GitBranchHead) -> GitStatus {
     return GitStatus {
         branch: GitBranchStatus {
             head,
+            commit_id: None,
             upstream: None,
         },
         stash_count: 0,
@@ -219,10 +220,10 @@ fn clean_tree_reports_branch_and_zero_counts() {
     let status = scratch
         .git_status(&repository)
         .expect("git status gives a result");
-    assert_eq!(
-        status,
-        clean_status_with_head(GitBranchHead::OnBranch(String::from("main")))
-    );
+    let mut expected: GitStatus =
+        clean_status_with_head(GitBranchHead::OnBranch(String::from("main")));
+    expected.branch.commit_id = Some(scratch.git_stdout(&repository, &["rev-parse", "HEAD"]));
+    assert_eq!(status, expected);
 }
 
 /// A staged modification counts as staged and not as an unstaged change.
@@ -499,6 +500,7 @@ fn detached_head_is_reported_as_detached() {
         status.branch,
         GitBranchStatus {
             head: GitBranchHead::Detached,
+            commit_id: Some(scratch.git_stdout(&repository, &["rev-parse", "HEAD"])),
             upstream: None,
         }
     );

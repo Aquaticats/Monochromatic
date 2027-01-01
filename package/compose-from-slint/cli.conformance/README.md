@@ -12,6 +12,11 @@ and fails with one line naming the file,
 the element,
 both places and both sizes while keeping both pictures and
 their difference beside the failure.
+A case whose side throws while drawing,
+leaves a picture of one solid colour,
+or takes more than ten seconds to draw
+fails with one line naming that side and the reason,
+and the other cases still draw.
 
 Status:
 **unapproved and non-final**.
@@ -34,6 +39,17 @@ The command inside the test is `node src/cli.ts`:
 node package/compose-from-slint/cli.conformance/src/cli.ts \
   --examples package/compose-from-slint/cli.conformance/examples \
   --fixtures package/compose-from-slint/cli.conformance/test-fixtures \
+  --output some/scratch/folder
+```
+
+The player's nineteen screens (the whole window included;
+`TrackListPane` is left out because Android draws that
+list itself) live in `examples-player` and are drawn at 411 by 891 logical pixels,
+100 percent text in light:
+
+```sh
+node package/compose-from-slint/cli.conformance/src/cli.ts \
+  --examples package/compose-from-slint/cli.conformance/examples-player \
   --output some/scratch/folder
 ```
 
@@ -101,6 +117,16 @@ Each folder under an examples root holds `case.json` and its files:
   `generateSlint` names the Slint source relative to the example (defaulting to `slint`),
   and
   `generateComponent` names the exported component (defaulting to `component`).
+  Examples whose entry shares one Kotlin package and one generator source are generated in a single generator run,
+  so screens sharing globals keep one set of generated globals.
+- `variants` lists the variant names the example draws (such as `["text-100-light-ltr"]`);
+  leaving it out draws the three text scales in light and dark,
+  and right to left too when `rtl` is true.
+- `edition` passes `--edition` to `slint-viewer`,
+  and `experimentalFeatures` sets `SLINT_ENABLE_EXPERIMENTAL_FEATURES`
+  for it,
+  so the player's markup (which needs the fork's `font-variations` and reads `SlintInternal`) compiles in a
+  viewer built from that fork.
 - Every `.slint` example declares `in property <bool> bench-dark: false`,
   `in property <float> bench-text-scale: 1.0` and `in property <bool> bench-rtl: false`.
   It imports the repository's Roboto Flex file

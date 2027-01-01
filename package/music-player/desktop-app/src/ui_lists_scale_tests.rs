@@ -61,6 +61,16 @@ fn names(count: usize) -> Vec<String> {
 /// A window showing one folder page of `count` invented songs,
 /// each with a second line.
 fn shown_window(count: usize) -> (crate::AppWindow, Vec<String>) {
+    return shown_window_at(1200.0, 800.0, count);
+}
+
+/// A window of the given size showing one folder page of `count` invented songs,
+/// each with a second line.
+fn shown_window_at(
+    width: f32,
+    height: f32,
+    count: usize,
+) -> (crate::AppWindow, Vec<String>) {
     let names: Vec<String> = names(count);
     let paths: Arc<Vec<PathBuf>> = Arc::new(
         names
@@ -68,7 +78,7 @@ fn shown_window(count: usize) -> (crate::AppWindow, Vec<String>) {
             .map(|name| return PathBuf::from("/invented-library").join(name))
             .collect(),
     );
-    let (app, _host) = fresh_window_at(1200.0, 800.0);
+    let (app, _host) = fresh_window_at(width, height);
     apply_update(&app, &Update::Library(Arc::clone(&paths)));
     update_state(|state| {
         for path in paths.iter() {
@@ -260,127 +270,65 @@ fn a_song_change_costs_the_same_in_a_list_ten_times_as_long() {
     );
 }
 
-/// What:
-/// `scroll_step_cost` sends one wheel step over the song list and counts what the window thread's property
-/// system and row pool allocate while it settles.
+/// What one pixel of scrolling inside a row asks of the allocator in a window of the given height.
 /// Why:
-/// every row in view is laid out while scrolling,
-/// so one step prices the layouts added inside each row.
-fn scroll_step_cost(app: &crate::AppWindow) -> (Cost, f32, i32, i32) {
-    let scroll_before: f32 = app.global::<crate::TrackLayout>().get_scroll_y();
-    let built_before: i32 = app.global::<crate::TrackLayout>().get_built_rows();
+/// a frame in which no new row comes into view must not pay for the rows in the pane,
+/// so a pane with a few rows and one with eighteen must cost the same for that pixel.
+fn one_pixel_scroll_cost(height: f32) -> Cost {
+    let (app, _names) = shown_window_at(1200.0, height, 1_000);
+    let position = slint::LogicalPosition::new(900.0, 80.0);
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position,
+        });
+    // Warm up the row widgets and the timers; this moves ten pixels within the first row.
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
+            position,
+            delta_x: 0.0,
+            delta_y: -10.0,
+        });
+    settle();
+    advance(400);
+    let before_scroll: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
+    let before_built: i32 = app.global::<crate::TrackLayout>().get_built_rows();
     let cost: Cost = cost_of(|| {
-        app.window()
-            .dispatch_event(slint::platform::WindowEvent::PointerMoved {
-                position: slint::LogicalPosition::new(900.0, 300.0),
-            });
         app.window()
             .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
-                position: slint::LogicalPosition::new(900.0, 300.0),
+                position,
                 delta_x: 0.0,
-                delta_y: -120.0,
+                delta_y: -1.0,
             });
         settle();
-        advance(400);
+        advance(16);
     });
-    let scroll_after: f32 = app.global::<crate::TrackLayout>().get_scroll_y();
-    let built_after: i32 = app.global::<crate::TrackLayout>().get_built_rows();
+    let after_scroll: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
+    let after_built: i32 = app.global::<crate::TrackLayout>().get_built_rows();
     assert!(
-        scroll_after < scroll_before - 1.0,
-        "one wheel step scrolled the list from {scroll_before} to {scroll_after}"
+        after_scroll > before_scroll + 0.5,
+        "one pixel of wheel scrolling moved the list from {before_scroll} to {after_scroll}"
     );
-    return (cost, scroll_after, built_before, built_after);
+    assert_eq!(
+        (before_scroll / 48.0).floor(),
+        (after_scroll / 48.0).floor(),
+        "the measured pixel stayed inside one row"
+    );
+    assert_eq!(
+        before_built, after_built,
+        "the measured pixel built no new row"
+    );
+    return cost;
 }
 
-/// One wheel step over a thousand songs counts its allocations,
-/// scroll offset and built rows.
 #[test]
-fn one_scroll_step_counts_its_allocations_and_built_rows() {
-    let (app, _names) = shown_window(1_000);
-    let (cost, scroll, built_before, built_after) = scroll_step_cost(&app);
-    println!(
-        "SCROLL property-system allocations={} scroll={scroll:.1} built-before={built_before} built-after={built_after}",
-        cost.allocations
-    );
-}
-
-/// What:
-/// `shown_rendered` builds the real window on the software renderer with a thousand invented songs and
-/// their supporting lines.
-/// Why:
-/// one scroll step must be priced with the renderer that draws every row in view.
-fn shown_rendered(count: usize) -> crate::ui_render_support::Rendered {
-    let names: Vec<String> = names(count);
-    let paths: Arc<Vec<PathBuf>> = Arc::new(
-        names
-            .iter()
-            .map(|name| return PathBuf::from("/invented-library").join(name))
-            .collect(),
-    );
-    let rendered = crate::ui_render_support::Rendered::new(1200, 800);
-    apply_update(&rendered.app, &Update::Library(Arc::clone(&paths)));
-    update_state(|state| {
-        for path in paths.iter() {
-            state.measures.insert(
-                path.as_path(),
-                TrackMeasure {
-                    duration_secs: Some(200.0),
-                    peak_dbtp: Some(-1.0),
-                    peak_exact: true,
-                },
-            );
-        }
-    });
-    let queue: music_player::queue_names::QueueNames = names.clone().into();
-    apply_update(&rendered.app, &Update::Queue(queue));
-    rendered.wait(16);
-    return rendered;
-}
-
-/// One wheel step on the software renderer counts the allocations of the frame that draws it and the pixels
-/// that changed.
-#[test]
-fn one_scroll_step_counts_its_rendered_pixels_and_allocations() {
-    let rendered = shown_rendered(1_000);
-    let before = rendered.frame();
-    let scroll_before: f32 = rendered.app.global::<crate::TrackLayout>().get_scroll_y();
-    rendered
-        .app
-        .window()
-        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
-            position: slint::LogicalPosition::new(900.0, 300.0),
-        });
-    rendered
-        .app
-        .window()
-        .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
-            position: slint::LogicalPosition::new(900.0, 300.0),
-            delta_x: 0.0,
-            delta_y: -120.0,
-        });
-    rendered.wait(16);
-    let mut drawn: bool = false;
-    let cost: Cost = cost_of(|| {
-        drawn = rendered.frame_after(16);
-    });
-    let after = rendered.frame();
-    let scroll_after: f32 = rendered.app.global::<crate::TrackLayout>().get_scroll_y();
+fn one_pixel_of_scrolling_costs_the_same_with_few_rows_and_a_full_pane() {
+    let few: Cost = one_pixel_scroll_cost(120.0);
+    let many: Cost = one_pixel_scroll_cost(800.0);
+    println!("one pixel of scrolling: {few:?} in a short pane, {many:?} in a full pane");
     assert!(
-        scroll_after < scroll_before - 1.0,
-        "one wheel step scrolled the rendered list from {scroll_before} to {scroll_after}"
-    );
-    assert!(drawn, "the scroll step asked for a frame");
-    let changed_pixels: usize = before
-        .pixels
-        .iter()
-        .zip(after.pixels.iter())
-        .filter(|(left, right)| {
-            return left.r != right.r || left.g != right.g || left.b != right.b;
-        })
-        .count();
-    assert!(changed_pixels > 0, "the scroll step changed the picture");
-    println!(
-        "SCROLL software-renderer allocations={} changed-pixels={changed_pixels} scroll={scroll_after:.1} frame-drawn={drawn}",
-        cost.allocations
+        many.allocations < few.allocations * 2 + 64,
+        "one pixel of scrolling asked {} allocations in a short pane and {} in a full pane",
+        few.allocations,
+        many.allocations
     );
 }

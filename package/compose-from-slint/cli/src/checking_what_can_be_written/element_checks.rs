@@ -118,6 +118,7 @@ use super::row_measurement::refuse_unmeasurable_dynamic_rows;
 pub(super) fn check_element(
     element: &i_slint_compiler::object_tree::Element,
     element_cell: &Rc<std::cell::RefCell<i_slint_compiler::object_tree::Element>>,
+    app_drawn_ids: &std::collections::BTreeSet<String>,
     refusals: &mut Refusals,
 ) {
     // Determine the builtin class name, or the user component's name.
@@ -311,6 +312,6 @@ pub(super) fn check_element(
         class_name.as_str(),
         "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout"
     ) {
-        refuse_unmeasurable_dynamic_rows(element, refusals);
+        refuse_unmeasurable_dynamic_rows(element, refusals, app_drawn_ids);
     }
 }

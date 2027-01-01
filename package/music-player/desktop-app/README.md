@@ -1891,7 +1891,7 @@ Window tests press,
 and expect to read,
 the chords of `src/keymap_bindings_table.rs` for the map in use
 (`press`,
-`shown` and `modifier_keys` in `src/ui_test_support.rs`).
+`shown` and `modifier_keys` in `src/ui_test_shortcuts.rs`).
 The key window tests run once for each map through `on_each_keyboard`,
 so Linux presses the Mac's keys and a Mac presses the others.
 The notices script test needs `node` on `PATH`.
@@ -2539,8 +2539,9 @@ what fits stays on one line and keeps its row.
 A name that needs more ends in an ellipsis on the second line,
 its tooltip shows the full name only while it is cut,
 and a screen reader always hears the full name.
-Android is not part of this setting:
-it follows the system font size.
+Android has the same setting on the page generated from this file (D215),
+with its own defaults,
+and the four sizes are in sp in both apps.
 `ui_text_size_window_tests.rs` checks the page in both forms,
 the typing and stepping rules,
 the saves,
@@ -3435,6 +3436,14 @@ Roboto Flex has no CJK glyphs,
 so Japanese and other scripts still fall back to a system font;
 that fallback has no grade axis and keeps its plain weight,
 as Android's fallback does.
+After the first picture the player writes down which installed fonts draw the visible names in other scripts
+(`font-families-that-draw-names.txt` in its cache folder),
+and the next start asks those first
+(`src/fallback_families_for_missing_characters.rs`).
+Without that,
+every start opens some three hundred font files to find them.
+From the first picture on the system's own order applies again,
+so a name looks the same whenever it comes into view.
 On Windows,
 the player adds the installed Chinese families Microsoft YaHei UI,
 Microsoft YaHei,
@@ -4156,7 +4165,8 @@ on the thread and server line of [the desktop notification crate](../../desktop-
 ### File details
 
 Choose **File details** in a track menu to inspect that file while playback continues.
-The [dialog](ui/file_details.slint) is at most 840 px wide with 16 px margins,
+The [dialog](ui/file_details.slint) is one card for windows with and without a fold,
+at most 840 px wide with 16 px margins,
 keeps its filename and full folder path,
 then one scrolling list of group headings and fact cells (D188).
 Each cell shows its label and its value right below it,

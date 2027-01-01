@@ -21,6 +21,7 @@
 //! - `pwsh_line_syntax.rs`
 //! - `pwsh_line_scanner.rs`
 //! - `commands_in_a_line.rs`
+//! - `shell_text_inside_a_command.rs`
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,6 +32,7 @@
 //! export * from './writing_a_quoted_word';
 //! export * from './variable_assignments';
 //! export * from './commands_in_a_line';
+//! export * from './shell_text_inside_a_command';
 //! ```
 
 /// The shells,
@@ -61,3 +63,7 @@ pub mod pwsh_line_scanner;
 /// Finds every command in a line,
 /// also those inside loops and substitutions.
 pub mod commands_in_a_line;
+
+/// Finds the text that a command hands to another shell,
+/// as `bash -c` and `eval` do.
+pub mod shell_text_inside_a_command;

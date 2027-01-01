@@ -1,0 +1,17 @@
+{
+  "component": "SettingsPageBench",
+  "width": 411,
+  "height": 891,
+  "entry": "examples.player.SettingsPageExample",
+  "slint": "settings_page_bench.slint",
+  "generateSlint": "../../../../music-player/desktop-app/ui/app_window.slint",
+  "generateComponent": "SettingsPage",
+  "generated": true,
+  "variants": [
+    "text-100-light-ltr"
+  ],
+  "edition": "1.20",
+  "experimentalFeatures": [
+    "internal-types"
+  ]
+}

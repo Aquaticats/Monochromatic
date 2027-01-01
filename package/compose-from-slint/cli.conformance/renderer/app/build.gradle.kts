@@ -75,6 +75,8 @@ val conformanceWorkDir = providers.gradleProperty("conformanceWorkDir").orNull
 
 tasks.withType<Test>().configureEach {
     outputs.cacheIf { false }
+    // The case list and the pictures it writes are inputs the task does not declare, so the test always runs.
+    outputs.upToDateWhen { false }
     dependsOn(syncRobolectricRuntime)
     systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
     systemProperty("conformance.workDir", conformanceWorkDir)

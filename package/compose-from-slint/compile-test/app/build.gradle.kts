@@ -123,6 +123,8 @@ abstract class GenerateKotlinTask @Inject constructor(
             "touch_and_callback.slint" to "*",
             "child_component.slint" to "*",
             "conditional_row.slint" to "*",
+            "picture_in_conditional.slint" to "*",
+            "list_in_conditional.slint" to "*",
             "repeated_rows.slint" to "*",
             "if_in_for.slint" to "*",
             "for_in_if.slint" to "*",
@@ -176,6 +178,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "tooltip_layout_cell.slint" to "*",
             "popup_animated_place.slint" to "*",
             "text_root_state.slint" to "*",
+            "headings.slint" to "*",
             "child_inline_props.slint" to "*",
             "repeater_item_name.slint" to "*",
             "about_slint.slint" to "*",
@@ -197,6 +200,11 @@ abstract class GenerateKotlinTask @Inject constructor(
             if (name == "app_drawn.slint") {
                 arguments.add("--app-drawn")
                 arguments.add("DrawnPane")
+            }
+            // The headings example marks its headings with its HeadingText component.
+            if (name == "headings.slint") {
+                arguments.add("--heading")
+                arguments.add("HeadingText")
             }
             execOperations.exec {
                 commandLine(arguments)
@@ -277,6 +285,10 @@ abstract class GeneratePlayerScreensTask @Inject constructor(
         arguments.add("dev.monochromatic.composeslints.player")
         arguments.add("--output-folder")
         arguments.add(output.absolutePath)
+        // What: `--heading HeadingText` makes every title wrapped in the shared heading component a TalkBack heading.
+        // Why: the player screens use the shared component for every title TalkBack announces as a heading.
+        arguments.add("--heading")
+        arguments.add("HeadingText")
         execOperations.exec {
             commandLine(arguments)
         }

@@ -134,7 +134,8 @@ export component PermissionsPage inherits Rectangle {
                         padding-right: 16px;
                         padding-top: 12px;
                         padding-bottom: 12px;
-                        spacing: 16px;
+                        // 12 px beside the circle, as in every row of Settings.
+                        spacing: 12px;
                         cross-axis-alignment: center;
                         // The 40 px circle keeps its size at every text size and is centered on the row.
                         music-disc := Rectangle {
@@ -164,7 +165,8 @@ export component PermissionsPage inherits Rectangle {
                             // for the lying fold's row hop.
                             width: max(0px, parent.width - music-content.padding-left - music-content.padding-right
                                 - music-content.spacing - music-disc.width);
-                            spacing: 4px;
+                            // The lines stand on each other, as in every row of Settings.
+                            spacing: 0px;
                             // The music row's button already speaks its title, explanation and status.
                             music-title-text := Text {
                                 font-variations: Theme.variations(self.font-size, 0);
@@ -267,7 +269,8 @@ export component PermissionsPage inherits Rectangle {
                         padding-right: 16px;
                         padding-top: 12px;
                         padding-bottom: 12px;
-                        spacing: 16px;
+                        // 12 px beside the circle, as in every row of Settings.
+                        spacing: 12px;
                         cross-axis-alignment: center;
                         // The 40 px bell disc keeps its size at every text size and is centered on the row.
                         bell-disc := Rectangle {
@@ -297,7 +300,8 @@ export component PermissionsPage inherits Rectangle {
                             // for the lying fold's row hop.
                             width: max(0px, parent.width - notice-content.padding-left - notice-content.padding-right
                                 - notice-content.spacing - bell-disc.width);
-                            spacing: 4px;
+                            // The lines stand on each other, as in every row of Settings.
+                            spacing: 0px;
                             // The notification row's button already speaks its title, explanation and status.
                             title-text := Text {
                                 font-variations: Theme.variations(self.font-size, 0);

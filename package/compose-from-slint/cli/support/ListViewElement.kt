@@ -139,6 +139,38 @@ class ListViewProperty<T>(
 // }
 // ```
 open class ListViewElementState : ItemState() {
+    // What: `override fun baseInfoH(ownHeight)` answers the list's horizontal budget from Slint's ScrollView style.
+    // Why: the list does not grow with its rows; its style gives it a least width of 50 and stretch one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // baseInfoH(ownHeight = NaN): LayoutInfo { return new LayoutInfo({ min: 50, preferred: 0, stretch: 1 }); }
+    // ```
+    override fun baseInfoH(ownHeight: Float): LayoutInfo = LayoutInfo(
+        min = 50f,
+        preferred = 0f,
+        max = Float.POSITIVE_INFINITY,
+        minPercent = 0f,
+        maxPercent = 100f,
+        stretch = 1f,
+    )
+
+    // What: `override fun baseInfoV(assignedWidth)` answers the list's vertical budget from Slint's ScrollView style.
+    // Why: its rows scroll inside the viewport, so the list asks for a least height of 50 rather than their total height.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // baseInfoV(assignedWidth): LayoutInfo { return new LayoutInfo({ min: 50, preferred: 0, stretch: 1 }); }
+    // ```
+    override fun baseInfoV(assignedWidth: Float): LayoutInfo = LayoutInfo(
+        min = 50f,
+        preferred = 0f,
+        max = Float.POSITIVE_INFINITY,
+        minPercent = 0f,
+        maxPercent = 100f,
+        stretch = 1f,
+    )
+
     // What: `internal var runtimeState` is the Compose list state the composable attached.
     // Why: property reads and scroll calls reach the list's live state through it.
     //

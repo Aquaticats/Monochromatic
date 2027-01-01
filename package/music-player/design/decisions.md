@@ -7749,8 +7749,9 @@ as the reading of it:
 - One part that cannot be written for an app keeps only itself from being written.
   The generator names the component it concerns,
   and `--app-drawn` leaves that one to the app while everything around it is written.
-  The owner's question whether it makes sense that a logo on one page holds up the whole window
-  (2027-01-01T06:59) showed that it did not work that way yet.
+  It works that way since 2027-01-01T07:40:36-05:00 (`e4f3904ed57`);
+  the owner's question whether it makes sense that a logo on one page holds up the whole window
+  (2027-01-01T06:59) showed that it had not.
 
 #### What is shared, and what a shared crate looks like (2026-12-31T16:31:00-05:00)
 
@@ -7904,6 +7905,12 @@ the shared one looks like Android's:
 the library group's blue circle with the outlined bell,
 the circle at the middle of the row,
 and the status in regular weight.
+The words stand 12 px beside the circle and their lines on each other,
+as in every row of Settings in both apps;
+the desktop's page alone had 16 and 4.
+The Android app shows it since 2027-01-01T07:51:31-05:00 (`e05c5006ac1`),
+the first of its screens that is written from the desktop's file;
+the hand-written page is gone.
 So on Windows and macOS that row changes a little.
 Android changes in two places nobody is likely to notice:
 the title stands 2 dp further right,
@@ -7928,6 +7935,15 @@ The first option was "Both apps get it".
 - The page is not written a second time in Kotlin:
   Android gets it with the Settings screens that are generated from the desktop's files (D211).
   This half is **written by Claude**.
+- The Android app has it since 2027-01-01T08:53:29-05:00 (`2f300a6e609`),
+  under Appearance in Settings.
+  Its four sizes start where the app's texts stood before,
+  22 for titles and group headings and 16 for folders and songs,
+  so nothing changes for somebody who never opens the page;
+  the desktop starts at 20 and 14.
+  While a number is being typed,
+  the system's Back puts the old one back.
+  This is **written by Claude**.
 
 Rejected:
 the page on the desktop only,
@@ -7958,7 +7974,11 @@ each is built when its screen moves,
 and not twice.
 
 - What a screen reader is told is the richer of the two:
-  headings,
+  headings
+  (a title in the shared files is a `HeadingText`,
+  which the generator writes as a heading for TalkBack;
+  Slint has no role for it,
+  so the desktop's screen readers hear a text),
   lists with their count,
   a message when Search finds nothing,
   a mistake in a template.
@@ -8366,3 +8386,44 @@ and the step named here before it.
   both stay as they were:
   a chosen memory limit above what the device has becomes Automatic on the desktop
   and the device's most on Android.
+
+### D223. When a gain in speed is worth its code (2027-01-01T07:31:28-05:00)
+
+Asked whether a start that is 20 to 57 ms faster is worth about 220 lines,
+the owner took it,
+against Claude's advice,
+and then gave the rule:
+
+"Still take small perf wins when the extra code needed would make sense
+and not fight against other stuff
+and not greatly bloat the app
+(+1k effective code not counting test/comment/blank LoC).
+Take big perf wins always."
+
+An hour before,
+about a scroll step that had become a little slower,
+the owner had said:
+"still investigate,
+but because the difference is little,
+do not greatly bloat the code just to fix it."
+The rule says how much "greatly" is.
+
+What came in with it:
+the desktop writes down which installed fonts draw the visible names in other scripts
+and asks those first at the next start
+(`src/fallback_families_for_missing_characters.rs`).
+From the first picture on the system's own order applies again
+(**written by Claude**),
+because a remembered font may also hold a sign,
+such as a star,
+that another font draws today,
+and a name must not look different from one start to the next.
+
+And the song list,
+since 2027-01-01T08:33:22-05:00 (`3e9aa8c368a`):
+the number of its first row is set when it changes
+and no longer computed from the scroll position,
+so a frame that stays within one row calculates no row.
+A slow drag takes 0.72 times as long per frame,
+for about twenty lines
+([why Slint needs it](../../../doc/troubleshooting/slint-binding-with-the-same-value-still-recalculates-its-readers.md)).

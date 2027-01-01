@@ -157,6 +157,7 @@ class ComposeBenchTest {
         val cases = readCases(workDir)
         // Compose picks a family entry by the text's weight; one entry would draw weight 500 text at weight 400.
         val fontFile = File(cases.first().font)
+        benchFontFile = fontFile
         val fontFamily = FontFamily(
             listOf(
                 FontWeight.Normal,
@@ -207,40 +208,56 @@ class ComposeBenchTest {
         }
         for (benchCase in cases) {
             val startedAt = System.nanoTime()
-            composeTestRule.runOnIdle { current.value = benchCase }
-            composeTestRule.waitForIdle()
-            val kind = benchCase.stateKind
-            val element = benchCase.stateElement
-            if (kind != null && element != null) {
-                val node = composeTestRule.onNodeWithTag(element, useUnmergedTree = true)
-                if (kind == "hovered") {
-                    node.performMouseInput { moveTo(center) }
-                } else if (kind == "pressed") {
-                    node.performMouseInput { moveTo(center); press() }
-                } else if (kind == "focused") {
-                    node.performSemanticsAction(SemanticsActions.RequestFocus)
-                }
+            var error: String? = null
+            var bitmap: Bitmap? = null
+            val elements = JSONArray()
+            try {
+                composeTestRule.runOnIdle { current.value = benchCase }
                 composeTestRule.waitForIdle()
+                val kind = benchCase.stateKind
+                val element = benchCase.stateElement
+                if (kind != null && element != null) {
+                    val node = composeTestRule.onNodeWithTag(element, useUnmergedTree = true)
+                    if (kind == "hovered") {
+                        node.performMouseInput { moveTo(center) }
+                    } else if (kind == "pressed") {
+                        node.performMouseInput { moveTo(center); press() }
+                    } else if (kind == "focused") {
+                        node.performSemanticsAction(SemanticsActions.RequestFocus)
+                    }
+                    composeTestRule.waitForIdle()
+                }
+                val rootNode = composeTestRule.onNodeWithTag("bench-root", useUnmergedTree = true).fetchSemanticsNode()
+                val capture = try {
+                    composeTestRule.onNodeWithTag("bench-root", useUnmergedTree = true).captureToImage()
+                } catch (captureError: Throwable) {
+                    throw IllegalStateException(
+                        "capture failed: bounds=${rootNode.boundsInRoot} placed=${rootNode.layoutInfo.isPlaced} size=${rootNode.size} children=${rootNode.children.size} nodeCount=${rootNode.layoutInfo.getModifierInfo().size}",
+                        captureError,
+                    )
+                }
+                bitmap = capture.asAndroidBitmap()
+                dumpElements(rootNode, elements, true, rootNode.boundsInRoot)
+            } catch (throwable: Throwable) {
+                error = throwable.stackTraceToString()
             }
-            val capture = composeTestRule.onNodeWithTag("bench-root", useUnmergedTree = true).captureToImage()
+            val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
             val folder = File(outDir, "${benchCase.example}/${benchCase.variant}")
             folder.mkdirs()
-            val bitmap = capture.asAndroidBitmap()
-            val pngFile = File(folder, "compose.png")
-            FileOutputStream(pngFile).use { stream ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+            if (bitmap != null) {
+                val pngFile = File(folder, "compose.png")
+                FileOutputStream(pngFile).use { stream ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
+                }
             }
-            val elements = JSONArray()
-            val rootNode = composeTestRule.onNodeWithTag("bench-root", useUnmergedTree = true).fetchSemanticsNode()
-            dumpElements(rootNode, elements, true, rootNode.boundsInRoot)
-            val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
             val result = JSONObject()
             result.put("example", benchCase.example)
             result.put("variant", benchCase.variant)
-            result.put("width", bitmap.width)
-            result.put("height", bitmap.height)
+            result.put("width", bitmap?.width ?: benchCase.width)
+            result.put("height", bitmap?.height ?: benchCase.height)
             result.put("elements", elements)
             result.put("elapsedMs", elapsedMs)
+            if (error != null) result.put("error", error)
             File(folder, "compose.json").writeText(result.toString(2))
         }
     }

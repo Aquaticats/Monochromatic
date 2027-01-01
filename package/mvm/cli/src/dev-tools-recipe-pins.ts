@@ -215,6 +215,7 @@ export type DevToolsRecipePins = {
   readonly gitManpages: DevToolsRelease;
   readonly gitLfs: DevToolsRelease;
   readonly openssh: DevToolsRelease;
+  readonly pwsh: DevToolsRelease;
   readonly rust: {
     readonly release: string;
     readonly components: readonly string[];
@@ -321,6 +322,11 @@ export async function devToolsPinsOf({
    Linter release of the chosen architecture.
    */
   const linter = (architecture === 'x64') ? pins.linter : lockReleaseOf('cargo:monochromatic-lint',);
+  /**
+   PowerShell 7 release and archive of the chosen architecture, from the lock's
+   `pwsh` row, so the daily lock renewal moves it like Node and pnpm.
+   */
+  const pwsh = lockReleaseOf('pwsh',);
   return {
     architecture,
     cargoShadow,
@@ -354,6 +360,7 @@ export async function devToolsPinsOf({
       url: (architecture === 'arm64') ? PODMAN_ARM64_TARBALL_URL : PODMAN_TARBALL_URL,
     },
     pnpm,
+    pwsh,
     rust: {
       components: pins.rust
         .components,

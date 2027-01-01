@@ -43,6 +43,9 @@ Open:
 - The first crates.io release.
   The owner chose "After some days of use" on 2026-12-17,
   so faults go into further alphas until the owner says that 0.1.0 may come.
+  Asked again on 2027-01-01,
+  after 0.1.0-alpha.17 had brought the check of commands that programs run,
+  the owner chose "Wait for more days of use".
   It needs the owner once
   (`doc/runbook/publish-crate-first-time.md`).
 Prior art and measurements:
@@ -193,6 +196,148 @@ Offered and not chosen:
 
 - Captures such as `${file}` in `warn`.
 - A short `label` beside a choice in the question instead of the name of its rule.
+
+### Commands run without a prompt
+
+Recorded 2027-01-01T06:56:21-05:00.
+An agent's test command changed the scale of the owner's desktop
+([what happened](../troubleshooting/a-test-kwin-writes-its-scale-into-the-desktops-settings-and-steam-opens-small.md)),
+and the owner chose how before-enter is to stop such a command.
+Asked for a refusal in the agents' guardrail plugins,
+the owner wrote:
+"Use before-enter instead to do 1."
+On which rules then apply:
+"All rules".
+On an option for agents:
+"I don't believe --for-agent is the right way to go about it?
+Surely there is a way to make before-enter auto do it and also not be aware of agents?"
+On which programs are checked,
+between chosen programs and every program:
+"2,
+if a program wants to run rm with a var or wildcard with bash -c,
+they're fundamentally wrong.
+This is also a nice way to catch badly written programs."
+
+What follows from that:
+
+- before-enter checks the command of every shell that is started to run one command (`bash -c`),
+  and has no notion of which program asked.
+- bash reads the file that `BASH_ENV` names before it runs such a command,
+  and has the command in `BASH_EXECUTION_STRING` by then.
+  The hook for these shells goes into that file,
+  and `before-enter init` sets the variable for the whole login.
+- There is nobody to ask,
+  so a held line does not run.
+- All rules apply,
+  also to a `bash -c` that a script or a build starts.
+
+Tried on 2027-01-01 with a stand-in for the program and a scratch home:
+
+- A held command did not start,
+  also behind `timeout` inside a `bash -c`,
+  and the shell ended with 126.
+- A script file,
+  `sh -c` and a bash started with an emptied environment were not checked.
+- Claude Code hands bash its command as quoted text behind `eval`,
+  where a rule for commands does not see it yet.
+- zsh has the command in `ZSH_EXECUTION_STRING` when it reads `.zshenv`,
+  and fish reads `config.fish` for `fish -c` too.
+  Holding a line there was not tried then;
+  "The same in every shell" says what came of it.
+
+The owner on putting the variable into the login settings:
+"Be careful with environment.d",
+and 2027-01-01T07:12:59-05:00:
+"yes you can edit environment.d .
+It's just that sometimes some vars aren't really applied.
+I believe we already have troubleshooting docs on this.
+But with a little bit of care you can make sure you do what you think you do."
+
+What care means here:
+
+- Plasma keeps the value of the login when the login already has a variable of that name,
+  which is how `PATH` from `environment.d` is lost
+  ([record](../troubleshooting/plasma-overwrites-environment-d-path.md)).
+  No login set `BASH_ENV` on 2027-01-01,
+  and four variables that only `environment.d` sets were in the user manager,
+  Plasma Shell,
+  OdyTTY,
+  Claude Code and kded.
+- The hook finds before-enter without `PATH`.
+- A process that runs already never gets the variable.
+  `systemctl --user set-environment` gives it to services that start before the next login.
+- It counts as applied only when it is in `/proc/<process>/environ` of those programs after a new login,
+  and a held command from each of them did not run.
+- When before-enter is missing,
+  fails or takes too long,
+  the command runs as it was given.
+
+#### The same in every shell
+
+The owner asked on 2027-01-01 for before-enter to be finished:
+"Can we say before-enter is finished now?
+If not,
+finish it and release new alpha and remove the "unfinished" warning."
+And on the check of the login:
+"No need to verify my login.
+You can use a container/vm."
+
+**Written by Claude**;
+the owner has not read these choices:
+
+- zsh gets a line in `.zshenv`,
+  fish in `config.fish` and PowerShell in its profile,
+  each in front of the line for Enter.
+- fish and PowerShell keep the command in no variable,
+  so their hooks read the words that the shell was started with.
+- `exit` in a start file ends bash and zsh.
+  fish 4.10 and PowerShell 7.7 pass over it and run the command,
+  so the fish hook replaces itself with a program that ends with 126,
+  and the PowerShell hook ends the process.
+- A changed command makes the same shell start again with the new text in place of the old one.
+  Before,
+  bash ran it from inside the start file,
+  where `-e` is off and the rest of the start files is not read yet.
+- A shell that was checked keeps its own process number in a variable,
+  and passes it on only to the shell that takes its place.
+  Without that,
+  a command that reads `~/.bashrc` itself was checked again and again without end
+  when a rule changed it
+  (reproduced on 2027-01-01 in a scratch home),
+  and `bash -lc` told each warning twice.
+- `sh -c` stays unchecked:
+  a shell started under that name reads no file before the command.
+
+Checked on 2027-01-01 in a virtual machine with Fedora 43 and Plasma,
+by logging in three times without a person:
+
+- Before `init --every-shell`,
+  a program on Node that the desktop started at the login ran a stand-in for a test KWin
+  with `bash -c`,
+  `zsh -c` and `fish -c`.
+- After it and a new login,
+  `BASH_ENV` was in KWin,
+  Plasma Shell,
+  ksmserver and kded6,
+  the program was told 126 by bash and zsh,
+  and the record named it as `node`.
+  The user manager itself does not show the variable in `/proc`,
+  because it reads the setting after it has started.
+- After `init --no-shell` and another login the variable was gone and the stand-in ran again.
+- fish 4.2 of that system could not read the fish hook as it was then
+  (`command substitutions not allowed in command position`),
+  which the fish 4.10 of the owner's computer takes.
+  The mended hook was tried with fish 4.2.0,
+  and with 4.0.2 in a Debian container.
+- The released 0.1.0-alpha.17,
+  downloaded from GitHub and installed there as the README says,
+  stopped the stand-in in bash,
+  zsh and fish after the next login.
+
+Suggested by Claude and not decided by the owner:
+each refusal names the program that ran the command and the rule,
+in a place that can be read later,
+because the error output of a program is often thrown away.
 
 ## Rule files
 
@@ -417,6 +562,9 @@ where `gio trash` refuses.
 by the owner's "Cover sudo rm and warn with where the trash lands."
 The question names the place,
 because root has a trash of its own.
+Both rules say once more how to undo it after the question is gone,
+in the key `afterwards`.
+The owner chose "Both rm rules (Recommended)" with the texts in front of them on 2027-01-01.
 `trash-put` as root moved files from `/var/tmp` to `/root/.local/share/Trash`,
 from `/home` to `/home/.Trash-0`
 and from `/tmp` to `/tmp/.Trash-0` (tried on 2026-12-17):
@@ -433,6 +581,25 @@ because the files would go to the trash of another account.
 
 The rules are in [the copies the tests use](../../package/before-enter/cli/tests/fixtures/owner-rules).
 
+Added 2027-01-01 because the owner asked "Make before-enter map tsc to tsrs":
+`tsc` runs as `tsrs`.
+`tsc --help`,
+`-h` and `--all` stay,
+because tsrs points at `tsc --help` for its options.
+`tsc --init` becomes `tsrs --init`,
+which tsrs refuses.
+The owner wrote:
+"Do we even ever need --init?
+I believe not.
+If not,
+ban --init."
+Its message gives the text to write instead,
+because the owner asked for that:
+"You gotta always give good specific messages.
+That's part of the reason we just built more message emitting stuff into before-enter.
+The --init one should get a specific message."
+`tsrs` was installed with `pnpm add --global tsrs`,
+because it was on `PATH` only inside this repository.
 
 ### A string
 
@@ -585,7 +752,10 @@ and the line is held.
   so the program removes them itself.
 - Commands inside `$(...)`,
   loops and conditions count as commands too.
-  Text in a here-document or a quoted string is not a command.
+  Text in a here-document or a quoted string is not a command,
+  unless a shell runs it:
+  the text of `bash -c` and of `eval` with one argument is read as a line of its own,
+  and a changed one is written back with new quotes.
 - Nothing is expanded:
   aliases,
   variables and `!!` are seen as typed.
@@ -639,6 +809,9 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   "the best result is both the original line and the rewritten line are displayed."
   When it runs without a question,
   the names of the rules that changed it and have no `warn` stand behind the typed line in parentheses.
+  bash takes the line off the screen before it calls a hook,
+  so there the program draws the prompt and the line above its question and takes both away with it
+  ([issue 7212](https://github.com/Aquaticats/Monochromatic/issues/7212)).
 - A rule with `notify` also posts a desktop notification through `package/desktop-notification/core-rust`,
   from a second process of the program,
   and the check does not wait for it.

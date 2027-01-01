@@ -46,6 +46,7 @@ fn options_for(file: PathBuf) -> GeneratorOptions {
         kotlin_package: "test.screens".to_string(),
         output_folder: PathBuf::from("unused"),
         style_folder: None,
+        heading_component: None,
         app_drawn_components: vec!["DrawnPane".to_string()],
     };
 }
@@ -217,4 +218,89 @@ fn app_drawn_component_body_is_not_checked() {
     let missing =
         list_what_is_missing(&listed_options).expect("the app-drawn example lists no gaps");
     assert!(missing.is_empty(), "missing: {missing:?}");
+}
+
+// What: `drawn_page_fixture()` writes a component the app draws with a picture in a conditional layout child,
+// standing as an `if` child of a layout in the window.
+// Why: the row measurement walk must end at an app-drawn component's wrapper instead of visiting its unwritten body.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function drawnPageFixture(): string { writeFileSync(fixture, source); return fixture; }
+// ```
+fn drawn_page_fixture() -> (tempfile::TempDir, PathBuf) {
+    // A disposable folder for the fixture.
+    let folder = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("a disposable folder");
+    // Path of the fixture file inside the folder.
+    let fixture = folder.path().join("drawn_page.slint");
+    // The app-drawn component stands in an `if` child of a layout and its body has an unreadable picture in one.
+    let source = "export component DrawnPage inherits Rectangle {\n    preferred-width: 60px;\n    min-height: 30px;\n    in property <bool> show: true;\n    VerticalLayout {\n        if root.show : Image { source: @image-url(\"absent.png\"); }\n    }\n}\n\nexport component WindowWithDrawnPage inherits Window {\n    width: 160px;\n    height: 120px;\n    in property <bool> show: true;\n    VerticalLayout {\n        if root.show : page := DrawnPage { }\n        after := Rectangle { height: 20px; }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Keep the folder alive beside the path it holds.
+    return (folder, fixture);
+}
+
+// What: `app_drawn_component_in_a_conditional_layout_child_is_not_walked` checks the walker stops at the wrapper.
+// Why: a picture in a page the app draws itself must not keep the whole window from being written.
+#[test]
+fn app_drawn_component_in_a_conditional_layout_child_is_not_walked() {
+    // A disposable folder and the fixture path it holds.
+    let (_folder, fixture) = drawn_page_fixture();
+    // The fixture with DrawnPage left to the app.
+    let options = GeneratorOptions {
+        slint_file: fixture,
+        components: vec!["*".to_string()],
+        kotlin_package: "test.screens".to_string(),
+        output_folder: PathBuf::from("unused"),
+        style_folder: None,
+        heading_component: None,
+        app_drawn_components: vec!["DrawnPage".to_string()],
+    };
+    // The generator writes the window without walking the app-drawn body.
+    let files = match window_to_kotlin(&options) {
+        // Success: the generated files.
+        Ok(files) => files,
+        // Failure: the refusal should have ended at the app-drawn component.
+        Err(refusal) => panic!("the app-drawn page still refused the window:\n{refusal}"),
+    };
+    // The app-drawn component's body is not written, but its state is.
+    let page = file_named(&files, "DrawnPage.kt");
+    assert!(page.contains("open class DrawnPageState"), "page: {page}");
+    assert!(!page.contains("Image("), "page: {page}");
+    // The window around it is written and places the wrapper.
+    let window = file_named(&files, "WindowWithDrawnPage.kt");
+    assert!(window.contains("DrawnPage("), "window: {window}");
+}
+
+// What: `unmeasurable_row_refusal_names_the_component_and_way_out` checks the refusal names what can't be written.
+// Why: a line in a library file tells nobody which page failed or that `--app-drawn` leaves that page to the app.
+#[test]
+fn unmeasurable_row_refusal_names_the_component_and_way_out() {
+    // A disposable folder and the fixture path it holds.
+    let (_folder, fixture) = drawn_page_fixture();
+    // The same fixture without the app-drawn option.
+    let options = GeneratorOptions {
+        slint_file: fixture,
+        components: vec!["*".to_string()],
+        kotlin_package: "test.screens".to_string(),
+        output_folder: PathBuf::from("unused"),
+        style_folder: None,
+        heading_component: None,
+        app_drawn_components: Vec::new(),
+    };
+    // The generator refuses the unreadable picture inside the layout's conditional child.
+    let refusal = match window_to_kotlin(&options) {
+        // Success would hide the refusal this test names.
+        Ok(_files) => panic!("the unreadable picture must be refused"),
+        // Failure: its text names the component and the way out.
+        Err(refusal) => refusal,
+    };
+    // The refusal names the component that can't be written, that the rest can be, and the option that leaves it to the app.
+    assert!(refusal.contains("DrawnPage"), "refusal: {refusal}");
+    assert!(
+        refusal.contains("--app-drawn DrawnPage"),
+        "refusal: {refusal}"
+    );
+    assert!(refusal.contains("around it"), "refusal: {refusal}");
 }

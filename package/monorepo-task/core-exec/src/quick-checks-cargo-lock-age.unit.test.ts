@@ -157,9 +157,17 @@ function changeOf(paths: readonly string[],): Change {
 //region A stand-in program on PATH
 
 /**
- The stand-in `git` program: it lists the lock path the check compares.
+ The stand-in `git` program: it lists the lock path the check compares, and one the change deleted unless deleted
+ files are left out.
  */
-const STAND_IN_GIT = '#!/bin/sh\nprintf "%s\\n" "package/a/b/Cargo.lock"\n';
+const STAND_IN_GIT = `${[
+  '#!/bin/sh',
+  'case " $* " in',
+  '  *" --diff-filter=d "*) ;;',
+  String.raw`  *) printf "%s\n" "package/deleted/package/Cargo.lock" ;;`,
+  'esac',
+  String.raw`printf "%s\n" "package/a/b/Cargo.lock"`,
+].join('\n',)}\n`;
 
 /**
  The stand-in `cargo-shadow` program: it answers the environment's text and status and records its arguments, folder
@@ -436,7 +444,7 @@ await describe({
       name: 'the started quick-check program',
       children: [
         it({
-          name: 'prints cargo-shadow\'s refusal in front of the lock path and ends 1',
+          name: 'asks about the changed lock and not the deleted one, prints the refusal in front of its path and ends 1',
           fn: async () => {
             await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-cargo-lock-refusal-',),);
             const run = await runCheck({

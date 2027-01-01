@@ -75,7 +75,63 @@ export type ExampleComparison = {
    Compose's measurement.
    */
   readonly compose: SideMeasurement;
+  /**
+   Why Slint did not draw this variant, when it threw or never answered.
+   */
+  readonly slintError?: string;
+  /**
+   Why Compose did not draw this variant, when it threw.
+   */
+  readonly composeError?: string;
 };
+
+/**
+ Longest a side may take to draw one variant before the screen counts as not drawing.
+ */
+const DRAW_LIMIT_MS = 10_000;
+
+/**
+ Tells whether a picture is one solid colour, which is an empty drawing.
+
+ @param picture - decoded picture
+
+ @returns whether every pixel has the same colour
+
+ @example
+ ```ts
+ pictureIsOneColour(picture);
+ ```
+ */
+function pictureIsOneColour(picture: { readonly rgba: Buffer; }): boolean {
+  /**
+   Channels in one RGBA pixel.
+   */
+  const channels = 4;
+  /**
+   Bytes of the picture's pixel buffer.
+   */
+  const total = picture.rgba
+    .length;
+  if (total === 0) return true;
+  /**
+   First pixel's channel values, the colour every other pixel is compared with.
+   */
+  const first = picture.rgba
+    .subarray(
+    0,
+    channels,
+    );
+  for (
+    let offset = channels;
+    offset < total;
+    offset += channels
+  ) {
+    for (let channel = 0; channel < channels; channel += 1) {
+      if (picture.rgba[offset + channel] !== first[channel]) return false;
+    }
+  }
+  return true;
+}
 
 /**
  One example's drawings, comparisons and timings.
@@ -138,7 +194,7 @@ export async function drawAndCompareExample({
    */
   const slintStarted = performance.now();
   /**
-   Slint measurements for this example's variants.
+   Slint measurements for this example's variants, or the reason a variant could not be drawn.
    */
   const slintResults = await mapWithConcurrency({
     items: variants,
@@ -157,23 +213,35 @@ export async function drawAndCompareExample({
         dirname(picturePath,),
         { recursive: true, },
       );
-      return await measureSlint({
-        example: example.name,
-        slintFile: example.slintPath,
-        component: example.caseFile
-          .component,
-        width: example.caseFile
-          .width,
-        height: example.caseFile
-          .height,
-        variant,
-        workDir: options.output,
-        picturePath,
-        ...(example.caseFile
-          .state
-          === undefined ? {} : { state: example.caseFile
-            .state, }),
-      },);
+      try {
+        return await measureSlint({
+          example: example.name,
+          slintFile: example.slintPath,
+          component: example.caseFile
+            .component,
+          width: example.caseFile
+            .width,
+          height: example.caseFile
+            .height,
+          variant,
+          workDir: options.output,
+          picturePath,
+          ...(example.caseFile
+            .edition
+            === undefined ? {} : { edition: example.caseFile
+              .edition, }),
+          ...(example.caseFile
+            .experimentalFeatures
+            === undefined ? {} : { experimentalFeatures: example.caseFile
+              .experimentalFeatures, }),
+          ...(example.caseFile
+            .state
+            === undefined ? {} : { state: example.caseFile
+              .state, }),
+        },);
+      } catch (error) {
+        return String(error,);
+      }
     },
   },);
   /**
@@ -200,81 +268,144 @@ export async function drawAndCompareExample({
     const variant = variants[index];
     if (variant === undefined) throw new Error(`no variant at index ${String(index)}`,);
     /**
-     Slint's measurement for this variant.
-     */
-    const slint = slintResults[index];
-    if (slint === undefined) throw new Error(`Slint gave no answer for ${example.name} ${variant.name}`,);
-    /**
      Compose's result for this variant.
      */
     const composeResult = compose.results
       .get(`${example.name}/${variant.name}`,);
+    /**
+     Slint's measurement for this variant, or the reason it could not be drawn.
+     */
+    const slintAnswer = slintResults[index];
+    /**
+     Reason Slint gave no measurement for this variant.
+     */
+    const slintError = ((typeof slintAnswer) === 'string') ? slintAnswer : undefined;
+    /**
+     Failure lines collected for this variant, including picture differences.
+     */
+    const failures: string[] = [];
+    /**
+     Empty measurements standing in when one side did not draw.
+     */
+    const empty = {
+      example: example.name,
+      variant: variant.name,
+      width: example.caseFile
+        .width,
+      height: example.caseFile
+        .height,
+      elements: [],
+      elapsedMs: 0,
+    };
+    /**
+     Slint's measurement for this variant.
+     */
+    const slint: SideMeasurement = ((typeof slintAnswer) === 'string')
+      ? empty
+      : slintAnswer ?? empty;
+    if ((typeof slintAnswer) === 'string') {
+      failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint did not draw: ${slintAnswer}`);
+    }
     if (composeResult === undefined) {
       throw new Error(`Compose gave no answer for ${example.name} ${variant.name}`,);
     }
     composeTime.totalMs += composeResult.measurement
       .elapsedMs;
     /**
+     Reason Compose gave no drawing for this variant.
+     */
+    const composeError = composeResult.error;
+    if (composeError !== undefined) {
+      failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Compose did not draw: ${composeError
+        .split('\n',)[0]}`);
+    }
+    /**
      Comparison of both sides with its failure lines.
      */
-    const comparison = compareVariant({
-      slint,
-      compose: composeResult.measurement,
-      slintFile: example.slintDisplayPath,
-    },);
-    /**
-     Picture path for this variant's Slint drawing.
-     */
-    const slintPicturePath = join(
-      options.output,
-      'slint',
-      example.name,
-      `${variant.name}.png`,
-    );
-    /**
-     Failure lines collected for this variant, including picture differences.
-     */
-    const failures = [...comparison.failures,];
-    /**
-     Slint's picture bytes.
-     */
-    const slintPng = await readFile(slintPicturePath,);
-    /**
-     Compose's picture bytes.
-     */
-    const composePng = await readFile(composeResult.picturePath,);
-    /**
-     Decoded Slint picture.
-     */
-    const slintPicture = await decodePng(slintPng,);
-    /**
-     Decoded Compose picture.
-     */
-    const composePicture = await decodePng(composePng,);
-    if ((slintPicture.width !== composePicture.width) || (slintPicture.height !== composePicture.height)) {
-      failures.push(
-        `FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint picture is ${String(slintPicture.width)}x${String(slintPicture.height)}; Compose picture is ${String(composePicture.width)}x${String(composePicture.height)}; picture sizes differ`,
+    const comparison = (slintError !== undefined) || (composeError !== undefined)
+      ? {
+        example: example.name,
+        slintFile: example.slintDisplayPath,
+        variant: variant.name,
+        failures: [],
+        passed: false,
+        slint,
+        compose: composeResult.measurement,
+      }
+      : compareVariant({
+        slint,
+        compose: composeResult.measurement,
+        slintFile: example.slintDisplayPath,
+      },);
+    if ((slintError === undefined) && (composeError === undefined)) {
+      failures.push(...comparison.failures,);
+      if (slint.elapsedMs > DRAW_LIMIT_MS) {
+        failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint took ${String(Math.round(slint.elapsedMs,))} ms to draw, more than ${String(DRAW_LIMIT_MS)} ms`);
+      }
+      /**
+       Compose's drawing time of this variant.
+       */
+      const composeElapsedMs = composeResult.measurement
+        .elapsedMs;
+      if (composeElapsedMs > DRAW_LIMIT_MS) {
+        failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Compose took ${String(Math.round(composeElapsedMs,))} ms to draw, more than ${String(DRAW_LIMIT_MS)} ms`);
+      }
+      /**
+       Picture path for this variant's Slint drawing.
+       */
+      const slintPicturePath = join(
+        options.output,
+        'slint',
+        example.name,
+        `${variant.name}.png`,
       );
+      /**
+       Slint's picture bytes.
+       */
+      const slintPng = await readFile(slintPicturePath,);
+      /**
+       Compose's picture bytes.
+       */
+      const composePng = await readFile(composeResult.picturePath,);
+      /**
+       Decoded Slint picture.
+       */
+      const slintPicture = await decodePng(slintPng,);
+      /**
+       Decoded Compose picture.
+       */
+      const composePicture = await decodePng(composePng,);
+      if (pictureIsOneColour(slintPicture,)) failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint picture is one solid colour, an empty drawing`);
+      if (pictureIsOneColour(composePicture,)) failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Compose picture is one solid colour, an empty drawing`);
+      if ((slintPicture.width !== composePicture.width) || (slintPicture.height !== composePicture.height)) {
+        failures.push(
+          `FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint picture is ${String(slintPicture.width)}x${String(slintPicture.height)}; Compose picture is ${String(composePicture.width)}x${String(composePicture.height)}; picture sizes differ`,
+        );
+      }
+      if (failures.length > 0) {
+        await writeFailurePictures({
+          output: options.output,
+          example: example.name,
+          variant: variant.name,
+          slintPicturePath,
+          composePicturePath: composeResult.picturePath,
+          slintPng,
+          slintPicture,
+          composePicture,
+        },);
+      }
     }
     if (failures.length === 0) {
       console.log(`PASS ${example.name} ${variant.name}`,);
     } else {
       for (const line of failures) console.log(line,);
-      await writeFailurePictures({
-        output: options.output,
-        example: example.name,
-        variant: variant.name,
-        slintPicturePath,
-        composePicturePath: composeResult.picturePath,
-        slintPng,
-        slintPicture,
-        composePicture,
-      },);
     }
     comparisons.push({
       ...comparison,
       failures,
       passed: failures.length === 0,
+      ...(slintError === undefined ? {} : { slintError, }),
+      ...(composeError === undefined ? {} : { composeError, }),
     },);
   }
   /* oxlint-enable eslint/no-await-in-loop */

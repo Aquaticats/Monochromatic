@@ -99,6 +99,15 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
+// What: `import androidx.compose.ui.semantics.SemanticsPropertyReceiver` names the receiver of a semantics block.
+// Why: the text view takes optional extra semantics, such as the heading role, as a lambda on that receiver.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SemanticsPropertyReceiver } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+
 // What: `import androidx.compose.ui.draw.alpha` applies opacity to content.
 // Why: an element's `opacity` property dims it and its children.
 //
@@ -517,17 +526,23 @@ internal fun verticalAlignmentOf(alignment: VerticalAlignment): Alignment.Vertic
     VerticalAlignment.Bottom -> Alignment.Bottom
 }
 
-// What: `@Composable fun Text(state)` draws a text element with its font, colour, alignment and wrap.
-// Why: a text's properties come from the `.slint` file; an explicit `accessible-role: none` speaks nothing.
+// What: `@Composable fun Text(state, modifier, extraSemantics)` draws a text element with its font, colour, alignment and wrap.
+// Why: a text's properties come from the `.slint` file; an explicit `accessible-role: none` speaks nothing, and extra semantics adds a role such as a heading.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function Text(state: TextState) {
+// @Composable function Text(state: TextState, modifier?: Modifier, extraSemantics?: (receiver: SemanticsPropertyReceiver) => void) {
 //   MaterialText(text = state.text.value, modifier = ..., fontSize = ..., ...)
 // }
 // ```
 @Composable
-fun Text(state: TextState) {
+fun Text(
+    state: TextState,
+    // The caller's placement and size configuration.
+    modifier: Modifier = Modifier,
+    // Extra semantics, such as the heading role, applied inside the text's semantics node.
+    extraSemantics: (SemanticsPropertyReceiver.() -> Unit)? = null,
+) {
     // A hidden text draws nothing.
     if (!state.visible.value) {
         return
@@ -541,7 +556,7 @@ fun Text(state: TextState) {
         HorizontalAlignment.Right -> TextAlign.Right
     }
     // An explicit none clears the text's own semantics; authored labels replace its drawn characters once.
-    val semantics = Modifier.slintTextSemantics(state)
+    val semantics = Modifier.slintTextSemantics(state, extraSemantics)
     // Use the authored colour, or Material 3's on-surface colour when none is set.
     val color = (state.color.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Wrapping follows Slint's wrap mode, whose default is no-wrap.
@@ -588,13 +603,15 @@ fun Text(state: TextState) {
             color = color,
             softWrap = wraps,
             maxLines = state.maxLines.value,
+            modifier = modifier,
+            extraSemantics = extraSemantics,
         )
         return
     }
     // Draw the characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics).slintAssignedSize(state).slintTestTag(state)
+        modifier = modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics).slintAssignedSize(state).slintTestTag(state)
             // Fill the layout cell's height, then place the text's own line box at Slint's vertical alignment inside it.
             .fillMaxHeight()
             .wrapContentHeight(verticalAlignmentOf(state.verticalAlignment.value)),
@@ -624,8 +641,8 @@ fun Image(state: ImageState) {
     if (!state.visible.value) {
         return
     }
-    // Placeholder box keeps the picture's cell in the tree until a host loader is wired in.
-    Box(modifier = Modifier.slintAssignedSize(state).slintSemantics(state).slintTestTag(state))
+    // Placeholder box fills the picture's solved cell so its drawn and spoken bounds are Slint's.
+    Box(modifier = Modifier.fillMaxSize().slintAssignedSize(state).slintSemantics(state).slintTestTag(state))
 }
 
 // What: `@Composable fun Empty(state, content)` draws nothing and holds its children.

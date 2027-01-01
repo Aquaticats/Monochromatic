@@ -178,27 +178,62 @@ export function compareVariant({
    */
   const failures: string[] = [];
   /**
-   Compose's elements by name, for lookup.
+   Names of the generated component roots, which the generator does not tag on nested components and which
+   Slint repeats for every component instance.
    */
-  const composeByName = new Map(compose.elements
-    .map(function entry(element,) {
-      return [
-        element.name,
-        element,
-      ] as const;
-    },),);
+  const ROOT_ELEMENT_NAME = 'root';
   /**
-   Slint's elements by name, so extra Compose elements can be reported.
+   Slint's comparable elements in tree order, leaving out the generated component roots.
    */
-  const slintNames = new Set(slint.elements
-    .map(function nameOf(element,) {
-      return element.name;
-    },),);
-  for (const slintElement of slint.elements) {
+  const slintElements = slint.elements
+    .filter(function isNotRoot(element,) {
+      return element.name !== ROOT_ELEMENT_NAME;
+    },);
+  /**
+   Compose's comparable elements in tree order, leaving out the generated component roots.
+   */
+  const composeElements = compose.elements
+    .filter(function isNotRoot(element,) {
+      return element.name !== ROOT_ELEMENT_NAME;
+    },);
+  /**
+   Compose's elements by name, in tree order, so repeated written ids pair by occurrence.
+   */
+  const composeByName = new Map<string, ElementMeasurement[]>();
+  for (const element of composeElements) {
     /**
-     Compose's element with the same name, when present.
+     Occurrences of this name already collected.
      */
-    const composeElement = composeByName.get(slintElement.name,);
+    const occurrences = composeByName.get(element.name,)
+      ?? [];
+    occurrences.push(element,);
+    composeByName.set(
+      element.name,
+      occurrences,
+    );
+  }
+  /**
+   How many occurrences of each name have been paired so far.
+   */
+  const pairedByName = new Map<string, number>();
+  /**
+   Compose elements already paired with a Slint element.
+   */
+  const pairedCompose = new Set<ElementMeasurement>();
+  for (const slintElement of slintElements) {
+    /**
+     Index of this occurrence among Slint's elements of the same name.
+     */
+    const occurrenceIndex = pairedByName.get(slintElement.name,)
+      ?? 0;
+    pairedByName.set(
+      slintElement.name,
+      occurrenceIndex + 1,
+    );
+    /**
+     Compose's element with the same name and occurrence, when present.
+     */
+    const composeElement = composeByName.get(slintElement.name,)?.[occurrenceIndex];
     if (composeElement === undefined) {
       failures.push(failureLine({
         slintFile,
@@ -209,6 +244,7 @@ export function compareVariant({
       },),);
       continue;
     }
+    pairedCompose.add(composeElement,);
     /**
      Everything that differs for this element, geometry first.
      */
@@ -273,8 +309,8 @@ export function compareVariant({
       },),);
     }
   }
-  for (const composeElement of compose.elements) {
-    if (!slintNames.has(composeElement.name,)) {
+  for (const composeElement of composeElements) {
+    if (!pairedCompose.has(composeElement,)) {
       failures.push(failureLine({
         slintFile,
         element: composeElement.name,
@@ -287,7 +323,7 @@ export function compareVariant({
   /**
    Slint's element names in tree order.
    */
-  const slintOrder = slint.elements
+  const slintOrder = slintElements
     .map(function nameOf(element,) {
       return element.name;
     },)
@@ -295,7 +331,7 @@ export function compareVariant({
   /**
    Compose's element names in tree order.
    */
-  const composeOrder = compose.elements
+  const composeOrder = composeElements
     .map(function nameOf(element,) {
       return element.name;
     },)

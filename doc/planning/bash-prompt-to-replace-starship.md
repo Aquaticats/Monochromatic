@@ -632,8 +632,7 @@ and the candidates named are unvetted:
 
 ## Next step
 
-Write the design of `async-prompt` from what is chosen,
-have it reviewed,
-and put it to the owner for acceptance before anything is built.
-Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
-Open work is in [the handover](../handover/bash-prompt-to-replace-starship.md).
+None:
+[`async-prompt`](../../package/async-prompt/cli/README.md) is built,
+and the owner had it finished on 2027-01-01
+([decision](../decision/async-prompt-is-finished-and-bash-keeps-readline.md)).

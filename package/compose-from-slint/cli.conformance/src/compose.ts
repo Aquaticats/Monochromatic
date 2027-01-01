@@ -1,33 +1,28 @@
 /**
  The Compose side of the bench: one Gradle build and one Robolectric test draw every requested case, write
  every picture and every element measurement, and the command reads them back. Gradle runs once for all cases,
- however many examples the corpus holds.
+ however many examples the corpus holds, and once more for the cases after one that threw while composing,
+ because a broken composition fails every later case's picture capture.
  */
 
 import {
-  spawn,
-} from 'node:child_process';
-import {
   cp,
   mkdir,
-  readFile,
   writeFile,
 } from 'node:fs/promises';
-import { once, } from 'node:events';
 import {
-  dirname,
   join,
   parse,
 } from 'node:path';
-import { fileURLToPath, } from 'node:url';
 
 import {
-  elementFromJson,
-  type RawElement,
-} from './compose_json.ts';
+  composeOutputName,
+  drawComposeBatch,
+  readComposeResult,
+} from './compose_batch.ts';
 import {
   type GeneratedCase,
-  prepareGeneratedKotlinSource,
+  prepareGeneratedKotlinSources,
 } from './generated_kotlin_sources.ts';
 import type {
   SideMeasurement,
@@ -35,18 +30,6 @@ import type {
 import type {
   Variant,
 } from './variants.ts';
-
-/**
- Package folder holding `renderer/` and the examples.
- */
-const PACKAGE_ROOT = dirname(
-  import.meta.dirname,
-);
-
-/**
- Characters of Gradle output kept in a failure message.
- */
-const GRADLE_OUTPUT_TAIL_LENGTH = 4_000;
 
 /**
  One case requested from the Compose renderer.
@@ -101,31 +84,11 @@ export type ComposeResult = {
    Where the picture was written.
    */
   readonly picturePath: string;
+  /**
+   Why Compose could not draw the case, when it threw.
+   */
+  readonly error?: string;
 };
-
-/**
- Picks the Kotlin property name of one case's output folder from its example and variant.
-
- @param example - example name
-
- @param variant - variant name
-
- @returns the folder name under `compose/`
-
- @example
- ```ts
- composeOutputName('right', 'text-100-light-ltr'); // 'right/text-100-light-ltr'
- ```
- */
-function composeOutputName({
-  example,
-  variant,
-}: {
-  readonly example: string;
-  readonly variant: string;
-},): string {
-  return `${example}/${variant}`;
-}
 
 /**
  Runs one Gradle build and one Robolectric test that draws every case.
@@ -183,21 +146,21 @@ export async function runCompose({
    */
   const entries = new Set<string>();
   /**
-   Generated source folders already produced, keyed by generator inputs.
+   Generated cases whose Kotlin the generator writes before Gradle starts.
    */
-  const generated = new Map<string, string>();
+  const generatedCases: GeneratedCase[] = [];
+  for (const benchCase of cases) {
+    if (benchCase.generated !== undefined) generatedCases.push(benchCase.generated,);
+  }
+  await prepareGeneratedKotlinSources({
+    generator,
+    workDir,
+    kotlinDir,
+    generatedCases,
+  },);
   /* oxlint-disable eslint/no-await-in-loop -- each example is copied once in case order before Gradle starts. */
   for (const benchCase of cases) {
     entries.add(benchCase.entry,);
-    if (benchCase.generated !== undefined) {
-      await prepareGeneratedKotlinSource({
-        generator,
-        generated,
-        workDir,
-        kotlinDir,
-        generatedCase: benchCase.generated,
-      },);
-    }
     if (copied.has(benchCase.example,)) continue;
     copied.add(benchCase.example,);
     await cp(
@@ -225,214 +188,66 @@ export async function runCompose({
     'utf8',
   );
   /**
-   Case list handed to the Robolectric test.
-   */
-  const casesJson = cases.map(function toJson(benchCase,) {
-    return {
-      id: composeOutputName({
-        example: benchCase.example,
-        variant: benchCase.variant
-          .name,
-      },),
-      example: benchCase.example,
-      variant: benchCase.variant
-        .name,
-      entry: benchCase.entry,
-      textScale: benchCase.variant
-        .textScale,
-      dark: benchCase.variant
-        .dark,
-      rtl: benchCase.variant
-        .rtl,
-      width: benchCase.width,
-      height: benchCase.height,
-      font: fontPath,
-      ...(benchCase.state === undefined ? {} : {
-        stateKind: benchCase.state
-          .kind,
-        stateElement: benchCase.state
-          .element,
-      }),
-    };
-  },);
-  await writeFile(
-    join(
-      workDir,
-      'cases.json',
-    ),
-    JSON.stringify(casesJson,),
-    'utf8',
-  );
-  /**
-   Gradle project folder holding the renderer.
-   */
-  const renderer = join(
-    PACKAGE_ROOT,
-    'renderer',
-  );
-  /**
-   Arguments to the Android app's Gradle wrapper for this bench run.
-   */
-  const args = [
-    ':app:testDebugUnitTest',
-    '--tests',
-    'dev.monochromatic.conformance.ComposeBenchTest',
-    '--no-daemon',
-    '--console=plain',
-    `-PconformanceWorkDir=${workDir}`,
-    `-PconformanceKotlinDir=${kotlinDir}`,
-    ...(offline ? ['--offline',] : []),
-  ];
-  /**
-   When the Gradle build started.
-   */
-  const startedAt = performance.now();
-  // The Android app's wrapper jar is one of the repository's three allowed Java archives; its wrapper starts Gradle
-  // with this folder as the project, so the bench keeps no fourth jar.
-  /**
-   Gradle wrapper script in the Android app package.
-   */
-  const gradlew = join(
-    PACKAGE_ROOT,
-    '..',
-    '..',
-    'music-player',
-    'android-app',
-    'gradlew',
-  );
-  /**
-   The Gradle process drawing every case.
-   */
-  const gradle = spawn(
-    gradlew,
-    args,
-    {
-      cwd: renderer,
-      env: process.env,
-      stdio: [
-        'ignore',
-        'pipe',
-        'pipe',
-      ],
-    },
-  );
-  /**
-   Collected Gradle output for error messages.
-   */
-  const output = { text: '', };
-  /**
-   Collects one stdout chunk of Gradle's output.
-
-   @param chunk - one stdout chunk
-   */
-  function collectStdout(chunk: Buffer,): void {
-    output.text += chunk.toString();
-  }
-  /**
-   Collects one stderr chunk of Gradle's output.
-
-   @param chunk - one stderr chunk
-   */
-  function collectStderr(chunk: Buffer,): void {
-    output.text += chunk.toString();
-  }
-  gradle.stdout
-    .on(
-    'data',
-    collectStdout,
-    );
-  gradle.stderr
-    .on(
-    'data',
-    collectStderr,
-    );
-  /**
-   Arguments of Node's ChildProcess close event.
-   */
-  const closed = await once(
-    gradle,
-    'close',
-  );
-  /* oxlint-disable typescript/no-unsafe-type-assertion, no-restricted-syntax/no-nullish-union -- Node's ChildProcess close event reports a null code when the process ended on a signal; once() returns any[]. */
-  /**
-   Exit status of the Gradle process, null when it ended on a signal.
-   */
-  const code = closed[0] as number | null;
-  /* oxlint-enable typescript/no-unsafe-type-assertion, no-restricted-syntax/no-nullish-union */
-  /**
-   How long Gradle took.
-   */
-  const gradleMs = performance.now() - startedAt;
-  if (code !== 0) {
-    throw new Error(`Gradle Compose renderer failed with status ${String(code)}:\n${output.text
-      .slice(-GRADLE_OUTPUT_TAIL_LENGTH,)}`,);
-  }
-  /**
    Results keyed by example and variant, ready for comparison.
    */
   const results = new Map<string, ComposeResult>();
-  /* oxlint-disable eslint/no-await-in-loop -- each case is read in case order so failures name the first missing one. */
-  for (const benchCase of cases) {
+  /**
+   Cases still to draw; a case that threw while composing is recorded and the cases after it run in a fresh
+   Gradle test, because a broken composition fails every later case's picture capture.
+   */
+  const pending = [...cases,];
+  /**
+   Total Gradle wall time over every batch.
+   */
+  const gradleTime = { totalMs: 0, };
+  /* oxlint-disable eslint/no-await-in-loop -- batches run one after another so each starts only after the previous crash. */
+  while (pending.length > 0) {
     /**
-     Output folder Compose wrote for this case.
+     Time spent in this batch's Gradle run.
      */
-    const folder = join(
+    const batchMs = await drawComposeBatch({
+      cases: pending,
       workDir,
-      'compose',
-      composeOutputName({
-        example: benchCase.example,
-        variant: benchCase.variant
-          .name,
-      },),
-    );
-    /* oxlint-disable typescript/no-unsafe-type-assertion -- JSON.parse returns any; compose.json is written by the bench's own Kotlin test. */
+      kotlinDir,
+      offline,
+      fontPath,
+    },);
+    gradleTime.totalMs += batchMs;
     /**
-     Compose's written measurement.
+     Index of the first case in this batch that did not draw, or -1 when every case drew.
      */
-    const raw = JSON.parse(await readFile(
-      join(
-        folder,
-        'compose.json',
-      ),
-      'utf8',
-    ),) as {
-      readonly example: string;
-      readonly variant: string;
-      readonly width: number;
-      readonly height: number;
-      readonly elapsedMs: number;
-      readonly elements: readonly RawElement[];
-    };
-    /* oxlint-enable typescript/no-unsafe-type-assertion */
-    results.set(
-      composeOutputName({
-        example: benchCase.example,
-        variant: benchCase.variant
-          .name,
-      },),
-      {
-        measurement: {
-          example: raw.example,
-          variant: raw.variant,
-          width: raw.width,
-          height: raw.height,
-          elements: raw.elements
-            .map(function fromRaw(element,) {
-              return elementFromJson(element,);
-            },),
-          elapsedMs: raw.elapsedMs,
-        },
-        picturePath: join(
-          folder,
-          'compose.png',
-        ),
-      },
+    let failedAt = -1;
+    for (const [index, benchCase,] of pending.entries()) {
+      /**
+       Compose's result for this case.
+       */
+      const result = await readComposeResult({
+        benchCase,
+        workDir,
+      },);
+      results.set(
+        composeOutputName({
+          example: benchCase.example,
+          variant: benchCase.variant
+            .name,
+        },),
+        result,
+      );
+      if (result.error !== undefined) {
+        failedAt = index;
+        break;
+      }
+    }
+    if (failedAt === (-1)) break;
+    pending.splice(
+      0,
+      failedAt + 1,
     );
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return {
     results,
-    gradleMs,
+    gradleMs: gradleTime.totalMs,
   };
 }
 

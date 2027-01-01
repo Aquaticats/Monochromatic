@@ -11,12 +11,12 @@
  `--fix-dangerously`), the wrapper loops oxlint until the codebase reaches a
  fixpoint (see {@link fixUntilStable}) instead of running a single pass, so
  overlapping autofixes that oxlint defers to a later pass fully converge in
- one `task-oxlint` invocation.
+ one invocation of this wrapper.
  
  @example
  ```bash
- task-oxlint
- task-oxlint --fix
+ node package/monorepo-task/core-exec/src/oxlint-wrapper.ts
+ node package/monorepo-task/core-exec/src/oxlint-wrapper.ts --fix
  ```
  */
 
