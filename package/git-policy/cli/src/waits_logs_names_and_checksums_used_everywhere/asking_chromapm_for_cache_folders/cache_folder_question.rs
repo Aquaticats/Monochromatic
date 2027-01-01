@@ -1,6 +1,6 @@
 //! What:
-//!  The one question `chromapm cache-folders --folder <folder>` and the reading of its answer
-//!  into the owner,
+//!  The one question `chromapm cache-folders --folder <folder>`
+//!  and the reading of its answer into the owner,
 //!  kind and path of each folder.
 //! Why:
 //!  The worktree guard and the doctor both read chromapm's cache-folder answer,
@@ -163,11 +163,11 @@ fn folders_from_answer(
     answer: &[u8],
 ) -> Result<Vec<CacheFolder>, String> {
     let mut folders: Vec<CacheFolder> = Vec::new();
-    for line in answer.split(|byte| return *byte == b'\n') {
+    for line in answer.split(is_line_feed) {
         if line.is_empty() {
             continue;
         }
-        let mut fields = line.split(|byte| return *byte == b'\t');
+        let mut fields = line.split(is_tab);
         let (Some(owner), Some(kind), Some(encoded), None) =
             (fields.next(), fields.next(), fields.next(), fields.next())
         else {
@@ -176,12 +176,15 @@ fn folders_from_answer(
                 folder.display()
             ));
         };
-        let decoded: Vec<u8> = percent_decoded(encoded).map_err(|reason| {
-            return format!(
-                "chromapm cache-folders --folder {} answered {reason}",
-                folder.display()
-            );
-        })?;
+        let decoded: Vec<u8> = match percent_decoded(encoded) {
+            Ok(found) => found,
+            Err(reason) => {
+                return Err(format!(
+                    "chromapm cache-folders --folder {} answered {reason}",
+                    folder.display()
+                ));
+            }
+        };
         folders.push(CacheFolder {
             owner: String::from_utf8_lossy(owner).into_owned(),
             kind: String::from_utf8_lossy(kind).into_owned(),
@@ -189,6 +192,33 @@ fn folders_from_answer(
         });
     }
     return Ok(folders);
+}
+
+/// What:
+///  Whether one byte ends a line of chromapm's answer.
+/// Why:
+///  The answer is one tab-separated line for each folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isLineFeed = (byte: number): boolean => byte === 0x0a;
+/// ```
+fn is_line_feed(byte: &u8) -> bool {
+    return *byte == b'\n';
+}
+
+/// What:
+///  Whether one byte separates the fields of one answer line.
+/// Why:
+///  Chromapm puts the owner,
+///  kind and path in three tab-separated fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isTab = (byte: number): boolean => byte === 0x09;
+/// ```
+fn is_tab(byte: &u8) -> bool {
+    return *byte == b'\t';
 }
 
 /// What:

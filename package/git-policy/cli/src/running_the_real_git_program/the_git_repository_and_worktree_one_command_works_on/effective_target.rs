@@ -50,7 +50,7 @@ use std::os::unix::fs::OpenOptionsExt;
 /// The tag every diagnostic line of this module carries.
 const TAG: &str = "worktreeGuardCacheFolders";
 
-/// The file that marks a directory as a cache (https://bford.info/cachedir/).
+/// The file that marks a directory as a cache (<https://bford.info/cachedir/>).
 const CACHEDIR_TAG_NAME: &str = "CACHEDIR.TAG";
 
 /// The first and only bytes a cache directory marker must carry.
@@ -215,9 +215,13 @@ impl AllowedWorktreeDirs {
         }
         if let Some(question) = self.question.take() {
             // A bare repository has no worktree root, and its common directory is the folder chromapm answers for.
-            let folder: Option<PathBuf> = worktree_root(identity)
-                .or_else(|| common_directory(identity))
-                .map(|found| return found.to_path_buf());
+            let folder: Option<PathBuf> = match worktree_root(identity) {
+                Some(found) => Some(found.to_path_buf()),
+                None => match common_directory(identity) {
+                    Some(found) => Some(found.to_path_buf()),
+                    None => None,
+                },
+            };
             let search_path: Option<OsString> =
                 environment_value(question.environment.as_slice(), "PATH");
             let start_outcome: Result<PathBuf, String> =
@@ -232,15 +236,7 @@ impl AllowedWorktreeDirs {
             };
             match answer {
                 Ok(folders) => {
-                    self.directories = folders
-                        .into_iter()
-                        .map(|folder| {
-                            return ToolCacheDirectory {
-                                path: folder.path,
-                                named_by: format!("{} {}", folder.owner, folder.kind),
-                            };
-                        })
-                        .collect();
+                    self.directories = folders.into_iter().map(tool_cache_directory).collect();
                 }
                 Err(line) => {
                     warn(
@@ -262,6 +258,22 @@ impl AllowedWorktreeDirs {
         }
         return self.directories.as_slice();
     }
+}
+
+/// What:
+///  One chromapm answer entry as the guard keeps it.
+/// Why:
+///  The guard uses each folder's path and names it by chromapm's owner and kind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const toolCacheDirectory = (folder: CacheFolder): ToolCacheDirectory => ({ path: folder.path, namedBy: `${folder.owner} ${folder.kind}` });
+/// ```
+fn tool_cache_directory(folder: CacheFolder) -> ToolCacheDirectory {
+    return ToolCacheDirectory {
+        path: folder.path,
+        named_by: format!("{} {}", folder.owner, folder.kind),
+    };
 }
 
 /// What:

@@ -47,7 +47,7 @@ use std::path::{
     PathBuf,
 };
 
-/// The 43 bytes a CACHEDIR.TAG file must start with (https://bford.info/cachedir/).
+/// The 43 bytes a CACHEDIR.TAG file must start with (<https://bford.info/cachedir/>).
 const CACHEDIR_TAG_SIGNATURE: &str = "Signature: 8a477f597d28d172789f06886806bc55";
 
 /// Write a valid CACHEDIR.TAG into `folder`.

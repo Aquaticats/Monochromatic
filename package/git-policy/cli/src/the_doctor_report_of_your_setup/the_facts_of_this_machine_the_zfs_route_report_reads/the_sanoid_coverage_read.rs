@@ -250,8 +250,14 @@ fn package_store_folder(
     search_path: Option<&OsStr>,
     start_directory: &Result<PathBuf, String>,
 ) -> Result<PathBuf, String> {
-    let folders: Vec<CacheFolder> = cache_folders(folder, search_path, start_directory)
-        .map_err(|reason| return format!("{reason}; the package store coverage was not checked"))?;
+    let folders: Vec<CacheFolder> = match cache_folders(folder, search_path, start_directory) {
+        Ok(found) => found,
+        Err(reason) => {
+            return Err(format!(
+                "{reason}; the package store coverage was not checked"
+            ));
+        }
+    };
     let mut stores: Vec<PathBuf> = Vec::new();
     for named in folders {
         if named.kind == "store" {
