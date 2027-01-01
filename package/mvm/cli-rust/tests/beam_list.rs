@@ -39,6 +39,13 @@ use std::process::{
     Output,
     Stdio,
 };
+/// Import the clock that times the hanging listing.
+/// What:
+///     `Instant` is a monotonic moment on this process's clock.
+///     Its sibling `SystemTime` is wall-clock time and can step.
+/// Why:
+///     The hanging case measures how long the Rust program waits before ending Beam.
+use std::time::Instant;
 
 /// Import the JSON value type that writes the stand-in's world.
 use serde_json::Value;
@@ -54,6 +61,17 @@ const BIN: &str = env!("CARGO_BIN_EXE_mvm");
 /// The trap `node` script's exit status,
 /// chosen so only the trap can have produced it.
 const TRAP_NODE_STATUS: i32 = 23;
+
+/// Shortest a listing that never answers may run before the Rust program ends it:
+/// half of today's sixty-second deadline in
+/// `package/mvm/cli/src/backend/beam/machine-presence.ts:46`,
+/// chosen to catch a deadline shortened to a second or so.
+const LEAST_HANGING_MILLIS: u128 = 30_000;
+
+/// Longest the Rust program may take to end a listing that never answers:
+/// twice today's sixty-second deadline,
+/// chosen to catch a deadline widened or missing while keeping the case bounded.
+const MOST_HANGING_MILLIS: u128 = 120_000;
 
 /// One case's disposable folder,
 /// its world and the trap `node`.
@@ -535,6 +553,25 @@ fn answers_a_failing_command() {
     );
 }
 
+/// A failing listing whose words hold a provider identifier and an address masks them as today does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('masks identifiers and addresses in a failing listing words', () => { checkBoth('masked failure words', ['list'], withField(world([]), 'listFails', 'refused vm-0123456789abcdef at 203.0.113.7')); });
+/// ```
+#[test]
+fn masks_identifiers_and_addresses_in_a_failing_listings_words() {
+    check_both(
+        "a failing command whose words hold an identifier and an address",
+        &["list"],
+        with_field(
+            world(Vec::new()),
+            "listFails",
+            Value::from("refused vm-0123456789abcdef at 203.0.113.7"),
+        ),
+    );
+}
+
 /// A listing command that never answers is ended at its deadline with today's words.
 ///
 /// In TS you'd write (pseudocode):
@@ -559,8 +596,9 @@ fn answers_a_listing_that_never_answers() {
         "mvm-beam-list-hang-",
         with_field(world(Vec::new()), "listHangs", Value::from(true)),
     );
-    // What: start both programs before waiting on either.
-    // Why:  their deadlines run at the same time, so the case takes one deadline.
+    // What: start both programs before waiting on either, timing the Rust one.
+    // Why:  their deadlines run at the same time, and the Rust program must keep today's sixty seconds.
+    let rust_started: Instant = Instant::now();
     let rust_child = program_command(Path::new(BIN), &[], &["list"], &sandbox, node.as_path())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -582,12 +620,19 @@ fn answers_a_listing_that_never_answers() {
     let rust_output: Output = rust_child
         .wait_with_output()
         .expect("the Rust program must finish");
+    // What: how long the Rust program took to end its hanging listing.
+    // Why:  a deadline shortened or widened must turn this case red.
+    let rust_elapsed: u128 = rust_started.elapsed().as_millis();
     let ts_output: Output = ts_child
         .wait_with_output()
         .expect("the TypeScript program must finish");
     assert!(
         !sandbox.node_marker.exists(),
         "the Rust program must answer a hanging listing without starting Node"
+    );
+    assert!(
+        (LEAST_HANGING_MILLIS..=MOST_HANGING_MILLIS).contains(&rust_elapsed),
+        "the Rust program must end a hanging listing at today's deadline, but took {rust_elapsed} ms"
     );
     assert_eq!(
         (
