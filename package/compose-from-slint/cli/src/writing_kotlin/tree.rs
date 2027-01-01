@@ -122,7 +122,7 @@ impl Writer {
                     .find(|scope_index| {
                         return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
                     });
-            let mut text = if let Some(scope_index) = nested {
+            let text = if let Some(scope_index) = nested {
                 self.render_nested_scope(scope_index, ctx, false)
             } else {
                 let Some(field) = ctx.lookup(&child).cloned() else {
@@ -133,17 +133,17 @@ impl Writer {
                 if !rendered.is_empty()
                     && is_implicit_size_element(&child)
                     && !has_place_bindings(&child)
-                    && let Some(parent_field) = parent_field.as_ref()
+                    && let Some(owner_field) = parent_field.as_ref()
                 {
-                    let parent_width = if parent_field.is_root {
+                    let parent_width = if owner_field.is_root {
                         "state.assignedWidth".to_string()
                     } else {
-                        format!("state.{}.width.value", parent_field.field)
+                        format!("state.{}.width.value", owner_field.field)
                     };
-                    let parent_height = if parent_field.is_root {
+                    let parent_height = if owner_field.is_root {
                         "state.assignedHeight".to_string()
                     } else {
-                        format!("state.{}.height.value", parent_field.field)
+                        format!("state.{}.height.value", owner_field.field)
                     };
                     let child_width = format!("state.{}.infoH().preferred", field.field);
                     let child_height =

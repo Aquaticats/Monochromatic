@@ -209,8 +209,8 @@ pub fn write(
         ),
         current_scope: 0,
         in_composable: false,
-        root_component: components.first().map_or(None, |component| {
-            return Some(Rc::as_ptr(component) as usize);
+        root_component: components.first().map(|component| {
+            return Rc::as_ptr(component) as usize;
         }),
     };
     // Record the Kotlin object name of every selected global before rendering any expression.

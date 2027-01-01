@@ -194,13 +194,12 @@ impl Writer {
         let text_fields: Vec<String> = ctx.scopes[0]
             .fields
             .iter()
-            .filter(|field| field.state_class == "TextState")
+            .filter(|field| return field.state_class == "TextState")
             .map(|field| {
                 if field.is_root {
-                    "state".to_string()
-                } else {
-                    format!("state.{}", field.field)
+                    return "state".to_string();
                 }
+                return format!("state.{}", field.field);
             })
             .collect();
         if !text_fields.is_empty() {
@@ -337,13 +336,12 @@ impl Writer {
         let text_fields: Vec<String> = ctx.scopes[scope_index]
             .fields
             .iter()
-            .filter(|field| field.state_class == "TextState")
+            .filter(|field| return field.state_class == "TextState")
             .map(|field| {
                 if field.is_root {
-                    "state".to_string()
-                } else {
-                    format!("state.{}", field.field)
+                    return "state".to_string();
                 }
+                return format!("state.{}", field.field);
             })
             .collect();
         if !text_fields.is_empty() {

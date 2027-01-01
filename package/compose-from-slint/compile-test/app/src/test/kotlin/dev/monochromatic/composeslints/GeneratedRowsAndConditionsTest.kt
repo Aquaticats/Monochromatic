@@ -82,6 +82,16 @@ class GeneratedRowsAndConditionsTest {
         assertEquals("$name height", height.toDouble(), (bounds.height / density).toDouble(), tolerance.toDouble())
     }
 
+    // What: `assertTopLeft` checks one node's logical top-left against Slint's place.
+    // Why: a stretched text cell's own bounds stay the text's size while its place is the solved cell's.
+    private fun assertTopLeft(node: SemanticsNode, x: Float, y: Float, name: String) {
+        val density = composeTestRule.density.density
+        val bounds = node.boundsInRoot
+        val tolerance = 0.75
+        assertEquals("$name x", x.toDouble(), (bounds.left / density).toDouble(), tolerance)
+        assertEquals("$name y", y.toDouble(), (bounds.top / density).toDouble(), tolerance)
+    }
+
     // What: `conditionalRowKeepsItsNeighboursPlacesWhenSwitchedOnAndOff` toggles the `if` row.
     // Why: Slint's absent cell contributes no place and no spacing, so the last text moves up and back.
     //
@@ -98,10 +108,10 @@ class GeneratedRowsAndConditionsTest {
             ConditionalRow(state)
         }
         composeTestRule.waitForIdle()
-        // Slint's numbers for the three stretched cells at 200 by 200 with 4 px spacing.
-        assertPlace(composeTestRule.onNodeWithText("first").fetchSemanticsNode(), 0f, 0f, 200f, 64f, "first")
-        assertPlace(composeTestRule.onNodeWithText("middle").fetchSemanticsNode(), 0f, 68f, 200f, 64f, "middle")
-        assertPlace(composeTestRule.onNodeWithText("last").fetchSemanticsNode(), 0f, 136f, 200f, 64f, "last")
+        // Slint's numbers for the three stretched 64 px cells at 200 by 200 with 4 px spacing.
+        assertTopLeft(composeTestRule.onNodeWithText("first").fetchSemanticsNode(), 0f, 0f, "first")
+        assertTopLeft(composeTestRule.onNodeWithText("middle").fetchSemanticsNode(), 0f, 68f, "middle")
+        assertTopLeft(composeTestRule.onNodeWithText("last").fetchSemanticsNode(), 0f, 136f, "last")
         // Switch the `if` row off.
         composeTestRule.runOnIdle {
             state.show.set(false)
@@ -110,8 +120,8 @@ class GeneratedRowsAndConditionsTest {
         // The middle text is gone and no gap remains: Slint stretches the remaining two texts to 98 px,
         // putting the last one at y 102 rather than leaving the middle cell's place or spacing.
         composeTestRule.onNodeWithText("middle").assertDoesNotExist()
-        assertPlace(composeTestRule.onNodeWithText("first").fetchSemanticsNode(), 0f, 0f, 200f, 98f, "first hidden")
-        assertPlace(composeTestRule.onNodeWithText("last").fetchSemanticsNode(), 0f, 102f, 200f, 98f, "last hidden")
+        assertTopLeft(composeTestRule.onNodeWithText("first").fetchSemanticsNode(), 0f, 0f, "first hidden")
+        assertTopLeft(composeTestRule.onNodeWithText("last").fetchSemanticsNode(), 0f, 102f, "last hidden")
         // Switch the `if` row back on.
         composeTestRule.runOnIdle {
             state.show.set(true)
@@ -119,7 +129,7 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.waitForIdle()
         // The middle text is back at its own place and the last text moved down again.
         composeTestRule.onNodeWithText("middle").assertExists()
-        assertPlace(composeTestRule.onNodeWithText("last").fetchSemanticsNode(), 0f, 136f, 200f, 64f, "last back")
+        assertTopLeft(composeTestRule.onNodeWithText("last").fetchSemanticsNode(), 0f, 136f, "last back")
     }
 
     // What: `repeatedRowsKeepSwappedRowsStateAndChangeOneRowAlone` drives clicks and list updates.
