@@ -849,6 +849,20 @@ mod gcloud_logger_warning;
 mod gcloud_list_answer;
 
 /// What:
+///     Shares Amazon's sign-in,
+///     signed requests,
+///     XML and JSON answers,
+///     pages,
+///     fallback reads and local records between `list` and `destroy`.
+/// Why:
+///     Both commands ask Amazon and read the same local files the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as aws from './backend/aws/index.ts';
+/// ```
+mod aws_requests;
+
 ///     Sends the Compute Engine writes a destroy needs over HTTPS.
 /// Why:
 ///     A delete waits for its operation and retries only where today's program retries.
@@ -946,6 +960,20 @@ mod gcloud_destroy_answer;
 /// ```
 #[cfg(unix)]
 mod aws_list_answer;
+
+/// What:
+///     Answers `mvm --backend aws destroy <name>` from Amazon EC2's signed requests,
+///     the schedule and launch template removals,
+///     the local records and the host folder.
+/// Why:
+///     The plain destroy prints today's lines and exits with today's status without starting Node,
+///     and every other form is handed over before anything changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { awsDestroy } from './backend/aws/destroy.ts';
+/// ```
+mod aws_destroy_answer;
 
 /// What:
 ///     Builds and orders the candidate machine types a Google Cloud sizes listing chooses from.

@@ -288,6 +288,19 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   If it was refused,
   the tests ran on GitHub's machines instead.
 
+- The step that ends the archive machine of a cancelled ZFS run can end red,
+  because `mvm --backend gcloud destroy --by run-name` reads every operation Google ever did for us and has 60 seconds for it
+  (run 53189163048).
+  The guests are ended all the same,
+  and Google ends a missed machine at the job's time limit.
+  Asked of the session that works on `mvm`.
+
+- The fault of Pants that restarts builds when an ignored folder is made has no answer yet on a report to its project.
+  The work around it is in `pants.toml`
+  ([record](../troubleshooting/pants-starts-its-builds-again-when-an-ignored-folder-is-made.md)).
+  A tested fix for Pants and the six questions are being worked on,
+  on the branch `docs/troubleshooting-pants-restarts-its-builds-the-upstream-part`.
+
 - Most packages that `npm-publish.yml` offers cannot publish yet.
   It offers every public package,
   40 on 2026-12-27,
