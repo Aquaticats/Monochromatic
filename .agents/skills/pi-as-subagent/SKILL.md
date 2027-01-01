@@ -220,7 +220,7 @@ Both commands and their options are in `package/pi-shared/subagent-driver/README
 A run sitting in one tool call past the limit its own driver computes is named by that driver with no watch running,
 because every start prints what every run going holds open and `check-in-on-pi-runs` prints it too.
 Read that run's folder with `check-in-on-pi-runs`,
-drop a message in its `inbox/`,
+send it a message as step 5 of "Start a run" says,
 and end the hung process by process number.
 A quiet feed is usually a long test run.
 A message in `inbox/` reaches Pi only between tool calls,
@@ -469,9 +469,13 @@ which `pants --no-pantsd run //:chromapm.install` makes.
     one that fires on a working run costs a resume and leaves its work uncommitted.
 5.  Read progress from `<run>/feed.jsonl` when asked.
     To steer,
-    write a text file under a name starting with a dot in `<run>/inbox/`,
-    then rename it to one without the dot,
-    because the driver reads any other name at once.
+    write the message to a file and send it with
+    `node package/pi-shared/subagent-driver/src/send-a-note-to-each-run-named.ts --name=<one word>.txt --text=<file> --run-folder=<run>`,
+    never by writing into `<run>/inbox/` by hand:
+    the command refuses a run that has not started,
+    where a file put there by hand makes the folder,
+    the run then starts under the next number and never reads it.
+    `list-the-notes-a-run-was-sent-and-whether-pi-took-each` says whether Pi took it.
     Pi gets it as a steer while it runs and as a new prompt while it is idle,
     and `--idle-seconds` is how long the driver stays up for one after Pi settles.
     It defaults to 0,

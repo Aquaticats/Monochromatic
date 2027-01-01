@@ -28,10 +28,10 @@ use super::utm_end::{
     assert_attempt_folder,
     remove_machine_key_folder,
 };
-/// Import the UTM settings reader.
-use super::utm_settings::UtmSettings;
 /// Import the host caller.
 use crate::ssh_to_a_host::HostSsh;
+/// Import the UTM settings reader.
+use crate::utm_on_a_mac::UtmSettings;
 
 /// End one starter machine a note names and prove its folder and starter gone.
 /// What:
