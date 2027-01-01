@@ -435,8 +435,8 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
     // Path of the output folder the listing mode must not create.
     let output = folder.path().join("out");
     // Shared is inherited by both exported screens, so the Path refusal is reached more than once.
-    // Second also carries Timer, a function declaration and a call the writer alone refuses.
-    let source = "component Shared inherits Rectangle {\n    Path { }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    Timer { interval: 100ms; }\n    function helper() { }\n    TouchArea { clicked => { root.helper(); } }\n}\n";
+    // Second also carries Timer and a function on a child element that the writer alone refuses.
+    let source = "component Shared inherits Rectangle {\n    Path { }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    Timer { interval: 100ms; }\n    TouchArea {\n        function helper() { }\n        clicked => { self.helper(); }\n    }\n}\n";
     // Write the fixture.
     std::fs::write(&fixture, source).expect("writing the fixture");
     // Run the real command a person runs, with the listing flag.
@@ -484,15 +484,8 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
     // The writer's own gaps appear even though the checker already refused the file.
     assert!(
         listed.lines().any(|line| {
-            return line.contains("missing.slint:10") && line.contains("function `helper`");
+            return line.contains("missing.slint:11") && line.contains("function `helper`");
         }),
-        "listing: {listed}"
-    );
-    assert!(
-        listed
-            .lines()
-            .any(|line| return line.contains("missing.slint:11")
-                && line.contains("user function call")),
         "listing: {listed}"
     );
 }

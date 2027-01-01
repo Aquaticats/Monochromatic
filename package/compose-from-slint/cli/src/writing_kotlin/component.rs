@@ -436,6 +436,13 @@ impl Writer {
                 )
             };
             if is_declared_function {
+                // A function on a child element has no generated state class of its own to hold a method.
+                if !field.is_root {
+                    self.current_location = location_of_binding(&binding, &element.borrow());
+                    self.refuse(format!(
+                        "function `{name}` on a child element can't be written as Compose yet"
+                    ));
+                }
                 continue;
             }
             // An `init` callback runs in the state's init block after the bindings, not here.
