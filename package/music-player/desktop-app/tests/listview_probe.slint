@@ -9,7 +9,7 @@ export component JumpProbe inherits Window {
     in property <int> pattern: 0;
     out property <length> content-y <=> list.content-y;
     out property <length> content-height <=> list.content-height;
-    out property <int> clicked: -1;
+    in-out property <int> clicked: -1;
 
     public function jump(row: int) {
         list.ensure-row-visible(row, ScrollBehavior.instant);
@@ -46,7 +46,7 @@ export component ModelProbe inherits Window {
     in property <length> pane-width: 600px;
     out property <length> content-y <=> list.content-y;
     out property <length> content-height <=> list.content-height;
-    out property <int> clicked: -1;
+    in-out property <int> clicked: -1;
     out property <int> built: 0;
 
     public function jump(row: int) {
