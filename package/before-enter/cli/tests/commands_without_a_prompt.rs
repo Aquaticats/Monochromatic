@@ -169,3 +169,82 @@ fn a_script_file_is_not_checked() {
     assert_eq!(common::stdout_text(&output), "started --held\n");
     assert_eq!(output.status.code(), Some(0));
 }
+
+/// The command stays out of the record,
+/// because it can hold a password.
+#[test]
+fn a_stopped_command_is_recorded_with_its_program_and_rule() {
+    let (home, _rules) = common::home_with_rules(&[("r.jsonc", RULES)]);
+    let hook: Output = common::run_cli(&["init", "bash", "--without-a-prompt"], "", &[], &[]);
+    fs::write(home.path().join("hook.bash"), &hook.stdout).expect("write the hook");
+    let binary = std::path::PathBuf::from(env!("CARGO_BIN_EXE_before-enter"));
+    let output: Output = Command::new("bash")
+        .args(["-c", "stand-in --held my-password"])
+        .env("HOME", home.path())
+        .env("XDG_CONFIG_HOME", home.path().join("config"))
+        .env("XDG_STATE_HOME", home.path().join("state"))
+        .env(
+            "PATH",
+            format!("{}:/usr/bin:/bin", binary.parent().expect("its folder").display()),
+        )
+        .env("BASH_ENV", home.path().join("hook.bash"))
+        .env_remove("BEFORE_ENTER")
+        .output()
+        .expect("start bash");
+    assert_eq!(output.status.code(), Some(126));
+    let record: String =
+        fs::read_to_string(home.path().join("state/monochromatic-dev/before-enter/stopped-commands.log"))
+            .expect("read the record");
+    assert_eq!(record.lines().count(), 1, "{record}");
+    assert!(record.contains(&format!("(process {})", std::process::id())), "{record}");
+    assert!(record.ends_with("; rule \"held\": this is held\n"), "{record}");
+    assert!(!record.contains("my-password"), "{record}");
+}
+
+/// A login can lose the folders a person added to `PATH`,
+/// and a missing program must not stop anything.
+#[test]
+fn the_program_is_found_without_the_search_path_and_may_be_missing() {
+    for (is_there, code) in [(true, 126), (false, 127)] {
+        let (home, _rules) = common::home_with_rules(&[("r.jsonc", RULES)]);
+        let hook: Output = common::run_cli(&["init", "bash", "--without-a-prompt"], "", &[], &[]);
+        fs::write(home.path().join("hook.bash"), &hook.stdout).expect("write the hook");
+        let usual = home.path().join(".local/bin");
+        fs::create_dir_all(&usual).expect("make the usual folder");
+        if is_there {
+            std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_before-enter"), usual.join("before-enter"))
+                .expect("put the program there");
+        }
+        let output: Output = Command::new("bash")
+            .args(["-c", "stand-in --held"])
+            .env("HOME", home.path())
+            .env("XDG_CONFIG_HOME", home.path().join("config"))
+            .env("XDG_STATE_HOME", home.path().join("state"))
+            .env("PATH", "/usr/bin:/bin")
+            .env("BASH_ENV", home.path().join("hook.bash"))
+            .env_remove("BEFORE_ENTER")
+            .output()
+            .expect("start bash");
+        // 127 is the code for a command that bash looked for and did not find, so it was run.
+        assert_eq!(output.status.code(), Some(code), "{}", common::stderr_text(&output));
+    }
+}
+
+/// Its input never ends here,
+/// which is a check that hangs.
+#[test]
+fn a_check_that_hangs_ends_by_itself() {
+    let began = std::time::Instant::now();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_before-enter"))
+        .args(["check", "--shell=bash", "--nobody-to-ask"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("start before-enter");
+    let input = child.stdin.take();
+    let ended = child.wait().expect("wait for before-enter");
+    drop(input);
+    assert_eq!(ended.code(), Some(1));
+    assert!(began.elapsed() >= std::time::Duration::from_secs(2));
+}

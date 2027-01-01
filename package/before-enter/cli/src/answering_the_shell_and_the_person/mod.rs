@@ -22,6 +22,7 @@
 //! - `hook_text_for_each_shell.rs`
 //! - `telling_where_the_rules_are.rs`
 //! - `telling_how_a_rule_acted.rs`
+//! - `checking_commands_without_a_prompt.rs`
 //! - `offering_the_start_line.rs`
 //! - `checking_and_explaining_a_line.rs`
 //! - `running_the_command_line.rs`
@@ -41,6 +42,7 @@
 //! export * from './hook_text_for_each_shell';
 //! export * from './telling_where_the_rules_are';
 //! export * from './telling_how_a_rule_acted';
+//! export * from './checking_commands_without_a_prompt';
 //! export * from './offering_the_start_line';
 //! export * from './checking_and_explaining_a_line';
 //! export * from './running_the_command_line';
@@ -82,6 +84,9 @@ pub mod telling_where_the_rules_are;
 /// Words what one rule looked at and did,
 /// for `explain`.
 pub mod telling_how_a_rule_acted;
+
+/// Switches the check on and off for commands that run without a prompt.
+pub mod checking_commands_without_a_prompt;
 
 /// Offers the start line and changes the start files of the shells.
 pub mod offering_the_start_line;

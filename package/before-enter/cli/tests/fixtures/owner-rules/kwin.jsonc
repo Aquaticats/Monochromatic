@@ -8,7 +8,15 @@
       "when": {
         "all": [
           "^(?:(?:\\S*/)?(?:env|timeout|nice|nohup|setsid|strace|systemd-run|dbus-run-session)\\s(?:.*\\s)?)?(?:\\S*/)?kwin_wayland(?:_wrapper)?\\s(?:.*\\s)?--(?:virtual|socket|wayland-display|x11-display|xwayland|drm|replace|exit-with-session)(?:[=\\s]|$)",
-          { "not": { "any": [{ "env": "XDG_CONFIG_HOME" }, "\\sXDG_CONFIG_HOME="] } },
+          {
+            "not": {
+              "any": [
+                // The desktop's own folder under its full name is no folder of its own.
+                { "all": [{ "env": "XDG_CONFIG_HOME" }, { "not": { "env": "XDG_CONFIG_HOME", "matches": "/\\.config/?$" } }] },
+                "\\sXDG_CONFIG_HOME=",
+              ],
+            },
+          },
         ],
       },
       "warn": "This KWin would write its own scale into your desktop's kwinrc. Put XDG_CONFIG_HOME, HOME and XDG_RUNTIME_DIR in front of it, each with an empty scratch folder.",

@@ -10,16 +10,46 @@ use monochromatic_empty_home as _;
 mod common;
 
 /// What:
-/// The shells.
+/// Files,
+/// text for a program and programs to start.
 /// Why:
-/// A line is always read as one of them.
-use before_enter::reading_shell_text::shell_names::Shell;
+/// The rule asks for a variable,
+/// and the tests have one of that name set for themselves,
+/// so the program runs with no variables but those given here.
+use std::{
+    fs,
+    io::Write,
+    process::{
+        Command,
+        Stdio,
+    },
+};
 
 /// The rule as it stands in the owner's folder.
 const RULE: &str = include_str!("fixtures/owner-rules/kwin.jsonc");
 
 fn is_held(line: &str) -> bool {
-    return common::evaluate_inline(&[("kwin.jsonc", RULE)], line, Shell::Bash, None).hold;
+    let home = common::scratch();
+    let rules = home.path().join(".config/monochromatic-dev/before-enter");
+    fs::create_dir_all(&rules).expect("make the rule folder");
+    fs::write(rules.join("kwin.jsonc"), RULE).expect("write the rule");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_before-enter"))
+        .args(["check", "--shell=bash", "--nobody-to-ask"])
+        .env_clear()
+        .env("HOME", home.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("start before-enter");
+    child
+        .stdin
+        .take()
+        .expect("its input")
+        .write_all(line.as_bytes())
+        .expect("hand over the line");
+    let output = child.wait_with_output().expect("wait for before-enter");
+    assert_eq!(output.status.code(), Some(0), "{line}");
+    return common::stdout_text(&output).starts_with("stop ");
 }
 
 /// The first two are the commands themselves,
@@ -37,6 +67,7 @@ fn a_test_kwin_with_the_desktops_settings_is_held() {
         "kwin_wayland --virtual",
         "/usr/bin/kwin_wayland --socket=x",
         "eval 'kwin_wayland --virtual --socket x' < /dev/null",
+        "XDG_CONFIG_HOME=/home/me/.config kwin_wayland --virtual",
     ] {
         assert!(is_held(line), "{line}");
     }

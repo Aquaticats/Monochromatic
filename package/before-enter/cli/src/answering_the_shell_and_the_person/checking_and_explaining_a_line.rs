@@ -217,6 +217,16 @@ use crate::answering_the_shell_and_the_person::asking_about_a_held_line::ask_abo
 use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_mark;
 
 /// What:
+/// The longest a check may take when nobody can be asked.
+/// Why:
+/// A program waits for its command,
+/// and a check that hangs must not hold it:
+/// the hook runs the command when this program fails.
+/// On a computer under full load a check took 3 to 6 thousandths of a second (2027-01-01),
+/// so a check that takes this long will not end.
+const LONGEST_CHECK_WITHOUT_A_PERSON: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// What:
 /// Where a line was typed.
 /// Why:
 /// The line itself comes in on standard input,
@@ -326,6 +336,13 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
     // ```ts
     // const line = readTypedLine(); // a throw would pass through
     // ```
+    if typed.nobody_to_ask {
+        std::thread::spawn(|| {
+            std::thread::sleep(LONGEST_CHECK_WITHOUT_A_PERSON);
+            say("before-enter: the check took too long");
+            std::process::exit(1);
+        });
+    }
     let line: String = read_typed_line()?;
     if is_switched_off() {
         return Ok(answer_text(AnswerWord::Run, &[], &line));
