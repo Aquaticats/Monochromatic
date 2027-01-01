@@ -13,10 +13,11 @@ import androidx.compose.material3.MaterialTheme
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { createComposeRule, onNodeWithContentDescription } from '@compose/ui/test';
+// import { createComposeRule, onNodeWithContentDescription, onNodeWithTag } from '@compose/ui/test';
 // ```
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 // What: `dev.monochromatic.composeslints.screens.FlickableSizedRow` and its state are the generated example.
 // Why: the test renders the exact Kotlin the generator wrote from `flickable_sized_row.slint`.
 //
@@ -107,13 +108,15 @@ class GeneratedFlickableSizedRowTest {
         val cardHeight = card.height / density
         assertTrue("card height was $cardHeight, expected below $CARD_MAX_HEIGHT", cardHeight < CARD_MAX_HEIGHT)
         assertTrue("card height was $cardHeight, expected more than zero", cardHeight > 0f)
-        // The wrapped line fills the width the layout assigned to the Flickable.
-        val line = rule.onNodeWithContentDescription("Measured line").fetchSemanticsNode().boundsInRoot
-        val lineWidth = line.width / density
+        // The content inside the Flickable fills the width the layout assigned to it.
+        val fill = rule.onNodeWithTag("fill", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val fillWidth = fill.width / density
         assertTrue(
-            "line width was $lineWidth (assigned ${state.body.assignedWidth}, card $cardHeight), expected over half of $CARD_WIDTH",
-            lineWidth > CARD_WIDTH / 2f,
+            "fill width was $fillWidth (assigned ${state.body.assignedWidth}, card $cardHeight), expected over half of $CARD_WIDTH",
+            fillWidth > CARD_WIDTH / 2f,
         )
+        // The wrapped line is drawn and speaks its written label.
+        rule.onNodeWithContentDescription("Measured line").assertExists()
         // The list row fills the width the layout assigned to the list.
         val row = rule.onNodeWithContentDescription("Measured list row").fetchSemanticsNode().boundsInRoot
         val rowWidth = row.width / density

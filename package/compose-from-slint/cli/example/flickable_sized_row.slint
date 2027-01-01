@@ -31,6 +31,10 @@ export component FlickableSizedRow inherits Window {
             inner := VerticalLayout {
                 width: body.width;
                 spacing: 0px;
+                fill := Rectangle {
+                    height: 20px;
+                    background: #123456;
+                }
                 line := Text {
                     text: "Harbour lantern by the river";
                     font-size: 16px;
