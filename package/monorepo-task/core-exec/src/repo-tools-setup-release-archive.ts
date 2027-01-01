@@ -7,7 +7,7 @@
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { loadDownloadRetry, } from './load-download-retry.ts';
+import { curlDownloadRetryFlags, } from './load-download-retry.ts';
 import {
   jsonAt,
   rawJsonTextOrEmpty,
@@ -52,10 +52,6 @@ export async function download(
     readonly output: string;
   },
 ): Promise<void> {
-  /**
-   The shared download retry policy.
-   */
-  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
   await runProgramOrEnd({
     file: 'curl',
     args: [
