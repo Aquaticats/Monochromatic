@@ -3215,7 +3215,7 @@ fn the_landing_ceiling_follows_the_longest_measured_foreign_wait() {
 fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {
     let (root, index) = index_in("index-lock-pipe");
     let lock_path: PathBuf = lock_path_of(&index);
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         lock_path.as_path(),
         0o600,
     )

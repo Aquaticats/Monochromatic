@@ -9,7 +9,7 @@ use super::push_step_clock::{
     git_lfs_started,
     scan_said,
 };
-use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it;
 use std::time::Duration;
 
 /// What:

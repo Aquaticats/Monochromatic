@@ -176,6 +176,8 @@ mod fetch_scheduling;
 mod fetch_worker;
 /// Starts the fetch worker as a detached process.
 mod start_the_fetch_worker;
+/// The `.modules.yaml` virtual store check of a copied folder.
+mod the_virtual_store_a_copied_folder_names;
 
 /// The per-tree launcher for repository-published tools.
 pub mod launcher;
@@ -420,6 +422,13 @@ pub mod the_current_link_beside_versions;
 /// Why:
 /// The Git wrapper calls `chromapm leaves-out` on the add's waiting path.
 pub mod leaves_out;
+
+/// What:
+/// The package links one folder gives another,
+/// for a merge build folder.
+/// Why:
+/// The Git program asks chromapm for them instead of knowing a package manager.
+pub mod package_links;
 
 /// The `install` command.
 pub mod sync;

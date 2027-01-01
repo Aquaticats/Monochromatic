@@ -3159,6 +3159,24 @@ A crate's window test runs in the Rust tests check instead.
   a manifest it cannot read,
   or a changed `package.json` whose `exports`,
   dependencies or `scripts` changed (`src/ci-push-checks-package-tests-import-selection.ts`).
+- A selected package runs every unit test file for a change outside its `src/` folder,
+  except a changed documentation page of a package (a `.md` file anywhere in that package),
+  and for files the commit no longer holds or imports the graph cannot trust.
+  A changed documentation page selects only the unit test files that can reach it:
+  a test that names the page by path or file name,
+  directly or through an imported module,
+  or that reads pages without naming one,
+  by walking folders for Markdown files,
+  listing tracked files with Git,
+  or matching a Markdown pattern,
+  and tests that mention a bare page name such as `README.md` select every package's page with that name.
+  When nothing mentions the page,
+  none of the package's unit test files runs,
+  while its type check and lint tasks still run;
+  a changed page does not select its dependent packages' test files unless they mention it,
+  and a package whose page reading the scan cannot place keeps starting all its unit test files for a changed page.
+  The rules are in the top comment of `src/ci-push-checks-package-tests-file-selection.ts`
+  and the reading scan in `src/ci-push-checks-package-tests-documentation-page-readers.ts`.
 - Every package whose test or type check declares that it reads a changed file,
   the root `BUILD`'s `external_inputs_package_<path with / as _>` target,
   and the `sources` and `workspace_invalidation_sources` of those targets and of every target they run after,

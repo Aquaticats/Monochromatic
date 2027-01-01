@@ -1143,6 +1143,130 @@ parts 9,
 10 and 11 once those parts land.
 Release:
 wrapper.
+Checked by Claude,
+unapproved and non-final,
+on 2027-01-01T12:07:51-05:00:
+no code changed,
+because two cases would leave a new worktree worse than today.
+The old add relinks pnpm whenever the worktree has `pnpm-lock.yaml` and a root `node_modules` inside it:
+see `package_repair_pnpm.rs:237-278`
+in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/`,
+and `package_repair_relink_here.rs:318-326` beside it.
+Chromapm queues a relink only when a symbolic link directly under `node_modules` leaves the folder and pnpm's store
+(`package/chromapm/cli/src/toolchain/background_package_relink.rs:153-211`).
+1.
+A module below the root keeps its stale links.
+`repair_pnpm` runs one `pnpm install` in the root and rewrites every package's `node_modules`,
+but `a_link_leaves_the_folder` reads only the direct entries of `<folder>/node_modules`
+(`background_package_relink.rs:163-185`).
+A probe with `node_modules/dep -> .pnpm/dep` inside the folder and
+`package/one/node_modules/dep -> ../../../../outside/node_modules/dep` outside it
+gave no `relinking packages` line and ran no stand-in pnpm.
+2.
+A copy on a filesystem other than ZFS keeps a stale `.modules.yaml`.
+The copy rewrites a link leaving the source tree to its absolute target:
+see `worktree_copy_symlink_target.rs:189-199` in
+`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/`.
+Thus links from the main checkout's `node_modules` to `<HOME>/.local/share/pnpm/store` become absolute store links.
+Chromapm treats a target under pnpm's home as not leaving the folder
+(`background_package_relink.rs:162,178-181`),
+so it queues no relink,
+while the copied `.modules.yaml` still names the main checkout's relative `virtualStoreDir`
+(`node_modules/.modules.yaml:175` in the main checkout reads `../../.local/share/pnpm/store/v11/links`,
+and in the relinked worktree `../../../../../.local/share/pnpm/store/v11/links`).
+The planning record measured that copy failing `pnpm run` with `ERR_PNPM_UNEXPECTED_VIRTUAL_STORE`
+until `pnpm install --offline --frozen-lockfile` repairs it
+(`doc/planning/cli-git-main-worktree-ignored-copy.md:2753-2755`).
+A probe with a root `node_modules` link to pnpm's store gave no `relinking packages` line and ran no stand-in pnpm.
+A link directly under the root that leads into another checkout does queue a relink:
+the probe printed `relinking packages in the background` and ran pnpm once.
+The chromapm tests show a killed worker is finished by the next `chromapm install`
+(`package/chromapm/cli/tests/background_package_relink.rs`),
+though only that next install retries it.
+A removal still waits only for the wrapper's own commit service:
+see `worktree_removal_own_service_work.rs:59-108` in
+`package/git-policy/cli/src/extra_working_folders_for_one_project/removing_a_linked_worktree/`.
+The chromapm worker is a detached process outside that service
+(`package/chromapm/cli/src/toolchain/start_the_fetch_worker.rs:1-16`),
+so calling chromapm for the add needs the requested bounded wait through `chromapm fetch status --folder <folder>`.
+Left:
+the wrapper's call to `chromapm install --background`,
+the removal wait for chromapm's worker,
+and the tests planned for this part.
+No test ran and no rented machine was used.
+Closed by Claude,
+unapproved and non-final,
+on 2027-01-01T12:59:32-05:00:
+the two missed cases above are seen now.
+`the_folder_needs_relinking`
+in `package/chromapm/cli/src/toolchain/background_package_relink.rs`
+asks
+`the_copy_names_a_moved_virtual_store`
+in `package/chromapm/cli/src/toolchain/the_virtual_store_a_copied_folder_names.rs`,
+which reads `node_modules/.modules.yaml`,
+resolves `virtualStoreDir` from `node_modules` as pnpm reads it,
+and asks for the relink when that path leaves the folder,
+leaves pnpm's store,
+and names no directory that stands there.
+It lists no folder below the root and starts no program;
+the relink itself stays the repair library's `pnpm install --offline --frozen-lockfile`.
+The reading follows pnpm 12.31.0:
+`pnpm/crates/modules-yaml/src/lib.rs` writes `virtualStoreDir` relative to `node_modules`
+with `pathdiff::diff_paths` on non-Windows and keeps an absolute value on Windows,
+reads an empty value as `node_modules/.pnpm`,
+an absolute value as it stands,
+and a relative value joined onto `node_modules` and lexically normalized;
+`pnpm/crates/config/src/layout.rs` puts the virtual store at `<store_dir>/v11/links` under the global store
+and at `<modules_dir>/.pnpm` by default otherwise;
+`pnpm/crates/package-manager/src/install/modules_state/settings_diff.rs` raises
+`ERR_PNPM_UNEXPECTED_VIRTUAL_STORE` when the recorded value disagrees with the current config.
+A probe with pnpm 12.31.0 and `nodeLinker: hoisted` wrote `virtualStoreDir: .pnpm`
+inside `node_modules`,
+and a virtual store inside the folder moves with the copy at any depth.
+Copies the look does not see:
+one whose `.modules.yaml` is missing,
+unreadable,
+unparsable,
+or holds no value,
+which keeps the old direct-link check alone and never refuses the install;
+one whose stale path names another existing directory outside the folder and store;
+and one whose `.modules.yaml` already resolves right while a link below the root still leaves the folder,
+which pnpm's own install does not leave because it rewrites both in one pass.
+An absolute `virtualStoreDir` is read as it stands,
+so an absolute path to an existing outside directory is left alone.
+An install with nothing to do made 5 more calls after the change than before:
+`strace -f -c` in a private PID namespace gave 551 calls before (old source at `4c80f098c95`)
+and 556 after (`ad94c42dd22`),
+differing by one `openat`,
+two `read`,
+one `statx` and one `close` of the one file.
+The two new tests are:
+- `a_background_install_relinks_a_copy_whose_modules_file_names_an_old_virtual_store`
+- `a_background_install_relinks_a_copy_whose_links_only_below_the_root_leave_it`
+They stand in `package/chromapm/cli/tests/background_package_relink.rs`.
+Both failed on `4c80f098c95` and passed on `9f6fc5e283a`,
+and the first also checks that the relinked copy schedules no second relink,
+that an unparsable file is no refusal,
+and that an existing outside directory is only read.
+A real locked pnpm 12.31.0 probe on a two-package workspace with `virtualStoreType: global`
+and `verifyDepsBeforeRun: error`,
+below scratch with its own home and data folder,
+found `pnpm --dir <copy> run hello` failing before the install
+with `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN: The workspace structure has changed since last install`
+and printing `42` after `chromapm install --frozen-lockfile --background` ran its relink
+and rewrote `.modules.yaml` from `../../data/pnpm/store/v11/links` to `../../../data/pnpm/store/v11/links`.
+Without `verifyDepsBeforeRun: error`,
+pnpm 12.31.0 warned
+`The modules directory ... has to be recreated. Unexpected virtual store location`
+and recreated it itself.
+The crate suite on a rented machine ran 1819 tests:
+1815 passed,
+4 failed,
+7 skipped;
+the 4 failures are in `init_puts_its_hook_into_every_shell` and name no file this change touches.
+Remaining for this part:
+the wrapper's call to `chromapm install --background`,
+and the removal wait for chromapm's worker.
 
 ### Part 9: the guard asks chromapm for cache folders
 
@@ -1210,6 +1334,490 @@ parts 9,
 10 and 11 once those parts land.
 Release:
 chromapm and wrapper.
+
+#### Design of part 12: the merge build folder asks chromapm for links
+
+**Written by Claude**,
+unapproved and non-final,
+on 2027-01-01T12:06:17-05:00.
+What was done and checked:
+read the merge build folder and chromapm at `0.3.0-alpha.25`,
+ran `leaves-out`,
+`install --background`,
+the copied-folder relink and `install --same-allowance-as` on throwaway fixtures under my own scratch,
+each with its own `HOME`,
+data,
+state and config folders,
+and counted this checkout's dependency entries.
+No code changed,
+no GitHub workflow started and no machine rented.
+What is open:
+the new verb does not exist yet,
+and the wrapper change waits for it.
+
+##### What the build folder is
+
+- The folder holds:
+  a checkout of the merge tree in `built-files-<uuid>`,
+  with `built-files-<uuid>.index` and `built-files-<uuid>-build-state` beside it,
+  all under the per-user scratch directory
+  (`package/git-policy/cli/src/merging_without_touching_your_files/`
+  `reading_the_checkout_where_a_merge_or_pull_would_write/` `built_files_in_conflict_folder.rs:323-328`).
+  `checkout_tree` writes the tree from Git objects into the root
+  (`built_files_in_conflict_folder.rs:337-344`,
+  `built_files_in_conflict_folder_checkout.rs:226-238,274-309`),
+  and `copy_node_modules` then copies the main checkout's dependencies into it
+  (`built_files_in_conflict_folder.rs:351-359`).
+- `copy_node_modules` copies the root `node_modules`
+  and every `package/*/*/node_modules`
+  (`built_files_in_conflict_folder.rs:206-268`).
+  `copy_dependencies` walks each tree and copies folders,
+  regular files with their modes,
+  and symbolic links
+  (`built_files_in_conflict_folder.rs:154-203`).
+  It skips `.cache` and `.monochromatic` at any depth
+  (`built_files_in_conflict_folder.rs:142-150,178-180`).
+- The link kinds and why each kind is copied:
+  a link whose target resolves inside the main checkout is rewritten to the build folder's matching path,
+  so a workspace package link makes the build read the merged tree,
+  not the main checkout
+  (`built_files_in_conflict_folder.rs:102-122,126-140`);
+  a link whose target resolves outside the main checkout,
+  such as a pnpm store link,
+  keeps its resolved target and stays shared
+  (`built_files_in_conflict_folder.rs:118-121`).
+  Regular files are copied for the small launcher and `.bin` entries.
+- Who makes it:
+  `resolve_built_file_conflicts` calls `materialize_build_folder` once per merge
+  (`built_files_in_conflict.rs:179`),
+  then runs the configured task once per matched entry,
+  looping over entries and not over conflicts
+  (`built_files_in_conflict.rs:206`).
+  It is called from the merge tree conflict branch
+  (`merge_isolation_merge_tree.rs:212-221`) and from merge recovery
+  (`package/git-policy/cli/src/merging_without_touching_your_files/`
+  `finishing_or_saving_a_merge_another_command_left/` `merge_isolation_recovery_the_merge_tree_made_again.rs:109-117`).
+  One merge folder therefore serves one conflicted built file and ten alike.
+- What a build reads and writes:
+  `task_command` runs `pants --no-pantsd export-codegen <task>` with the build folder as its current directory
+  (`built_files_in_conflict_task.rs:253-265`).
+  The task reads the checked-out merge tree and the copied dependency entries,
+  and writes its built files under the root;
+  its time,
+  memory and process bounds are 120 s,
+  4 GiB and 64 processes
+  (`built_files_in_conflict_task.rs:104-108`).
+  The snapshot before and after the task skips every folder named `node_modules`
+  (`built_files_in_conflict_snapshot.rs:145-177`),
+  so a write under `node_modules` is not judged,
+  while any other write outside the configured pattern fails the rebuild
+  (`built_files_in_conflict_selection.rs:118-145`,
+  `built_files_in_conflict.rs:247-266`).
+- How long it lives and what removes it:
+  it lives from `materialize_build_folder` until `tree_with_files` succeeds,
+  when `remove_root_now` removes the tree before the resolved tree is returned
+  (`built_files_in_conflict.rs:312-324`,
+  `built_files_in_conflict_folder.rs:67-86`).
+  Any failure or early return drops `BuildFolder`,
+  whose `Drop` removes the root,
+  index and state
+  (`built_files_in_conflict_folder.rs:89-96`).
+  A killed program leaves the entries for the next `prepare_user_scratch`,
+  which sweeps entries older than a day
+  (`private_scratch_places.rs:159-192`,
+  `a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs:104`).
+- What happens today when a package is missing:
+  no package manager runs in the build folder;
+  `copy_node_modules` only copies what the main checkout has
+  (`built_files_in_conflict_folder.rs:206-268`).
+  A missing package or a link that cannot be resolved therefore reaches the task,
+  which fails under its bounds,
+  returns `BuiltFilesOutcome::Failed` with one `git merge: rebuilding built files failed:` line,
+  and leaves the merge on its ordinary conflict path
+  (`built_files_in_conflict.rs:123-127,226-228`,
+  `merge_isolation_merge_tree.rs:222-228`).
+  A dangling link takes `link_destination`'s `read_link` branch and keeps its raw target,
+  which can point elsewhere at the build folder's depth
+  (`built_files_in_conflict_folder.rs:107-121`).
+- Measured on 2027-01-01 by a Node walk of this checkout's root `node_modules`
+  and every `package/*/*/node_modules`,
+  skipping `.cache` and `.monochromatic`:
+  249 roots,
+  1,313 symbolic links,
+  175 regular files,
+  408 folders,
+  1,796,887 bytes.
+  An existing merge checkout also starts `git read-tree`,
+  `git ls-tree`
+  and up to four `git checkout-index` workers
+  (`built_files_in_conflict_folder_checkout.rs:43,226-238,300-309`),
+  and one `pants` per matched task;
+  the costs under each way are what the way adds to those.
+
+##### What chromapm already does on such a folder
+
+Each try used the installed `chromapm 0.3.0-alpha.25`,
+with `HOME`,
+`XDG_DATA_HOME`,
+`XDG_STATE_HOME` and `XDG_CONFIG_HOME` pointing at folders of my own under my scratch.
+Paths in the quoted lines are shortened to `<fixture>`.
+The no-tool fixtures wrote an empty plan and lock through `chromapm install --lockfile-only --folder <folder>`.
+
+- `leaves-out`:
+  `chromapm leaves-out --folder <folder> --tracked-paths <file>` on a fixture holding `.pnpm-store`,
+  `node_modules/.cache`,
+  `node_modules/.monochromatic`,
+  `target/debug/incremental`,
+  and package-level `node_modules` links exited 0 and printed the NUL-separated paths `.pnpm-store`,
+  `node_modules/.cache` and `target/debug/incremental`.
+  It named neither `node_modules` itself nor `node_modules/.monochromatic`.
+  This matches the cache rule (`leaves_out/shared.rs:23,158-166`)
+  and the walk that emits each match (`leaves_out.rs:234-235`).
+- `install --background`:
+  `chromapm install --background --frozen-lockfile --folder <fixture>` on a folder with a plan and lock,
+  a `pnpm-lock.yaml`,
+  and a root `node_modules` link pointing at the source folder exited 0 and printed
+  `chromapm install: relinking packages in the background; status: chromapm fetch status --folder <fixture>`
+  and `chromapm install: wrote the folders list <fixture>/.chromapm/environment.list`.
+  A stand-in `pnpm` on `PATH`,
+  labelled a stand-in and not the real program,
+  recorded one call in that folder with `install --offline --frozen-lockfile`,
+  and rewrote the link to point inside the fixture.
+  After the detached worker ended,
+  `<data>/monochromatic-dev/chromapm/fetches` was empty:
+  the worker removes its record,
+  log and lock only when every item is done
+  (`fetch_worker.rs:245-267`).
+  The install also wrote an installed-folder entry,
+  the allowed-list copy,
+  the store marker and the in-folder list
+  (`the_install_verb.rs:323-380`).
+  When links already point inside the folder,
+  `a_link_leaves_the_folder` is false
+  and no worker starts (`background_package_relink.rs:153-210`).
+- The relink of a copied folder:
+  the same run's worker called `relink_the_copied_packages`
+  (`fetch_worker.rs:216-241`),
+  which asks the repair library for pnpm
+  (`background_package_relink.rs:229-240`) when the folder has `pnpm-lock.yaml`,
+  `node_modules` and pnpm on `PATH`
+  (`package/fix-packages-after-copying-a-folder/core-rust/src/`
+  `repairing_installed_packages/package_repair_pnpm.rs:237-280`).
+  The check that queues it reads only the root `node_modules` for links that leave the folder
+  (`background_package_relink.rs:153-186`).
+  The build task starts immediately and does not wait for this worker.
+- `install --same-allowance-as`:
+  `chromapm install --frozen-lockfile --folder <fixture> --same-allowance-as <source>`,
+  where the source was already allowed,
+  exited 0 and wrote `<state>/monochromatic-dev/allowed-lists/<physical fixture path>/list`
+  and `same-allowance-as` holding the source's physical path.
+  It also wrote the fixture's installed-folder entry.
+  It refuses a donor whose own list is not allowed
+  (`the_borrowed_allowance_of_a_folder.rs:259-280`),
+  and writes the record with mode 0600 (`the_borrowed_allowance_of_a_folder.rs:310-325`).
+- What a short-lived folder leaves and who takes it away:
+  the install writes an entry at `<data>/monochromatic-dev/chromapm/installed-folders/<physical path>.json`
+  holding its folder,
+  parent device,
+  parent inode and lock tools
+  (`installed_folders.rs:405-417`),
+  the allowed copy and optional `same-allowance-as` record under the state home,
+  and the store marker `<data>/monochromatic-dev/toolchain/an-install-finished`
+  (`the_marker_an_install_leaves.rs:102-146`).
+  The in-folder files it writes go with the folder when `BuildFolder` removes it
+  (`built_files_in_conflict_folder.rs:89-96`).
+  A relink record stays only when its worker did not finish
+  (`fetch_worker.rs:134-150,245-267`).
+  After I removed a fixture folder without `forget`,
+  another install in the source left both its entry and its allowance files in place.
+  `chromapm forget <fixture>` after the folder was gone exited 0,
+  printed `chromapm forget: forgot <fixture>; removed its allowance`,
+  and removed the entry and both allowance files
+  (`the_forget_verb.rs:93-118`,
+  `installed_folders.rs:434-449`,
+  `the_lists_a_person_allowed.rs:339-412`).
+  Without `forget`,
+  a later prune with `evidence_of(..., true)` removes only a provably deleted entry
+  (`installed_folders/the_entries_it_reads.rs:502-527`,
+  `installed_folders/the_entry_provably_deleted.rs:48-91`,
+  `prune_cargo/the_prune_itself.rs:325-326`),
+  and the marker goes only when a cleanup pass removes it
+  (`the_marker_an_install_leaves.rs:164-185`).
+
+##### Ways to get the links
+
+##### Way 1: no change, because the folder is no package folder of a person
+
+- Stores and changes:
+  nothing outside the build folder.
+  The wrapper keeps `copy_node_modules` and chromapm gains no verb.
+  The build folder is a short-lived scratch checkout with no person running installs in it,
+  so chromapm keeps no record or allowance for it.
+- Gives up:
+  the owner's binding sentence "The wrapper should have no knowledge of any pm other than chromapm",
+  and part 12's result that `copy_node_modules` is gone.
+  The wrapper keeps the `.cache` and `.monochromatic` names and the link rewrite.
+- Cost in a merge:
+  with one conflicted built file and with ten alike,
+  this adds 0 process starts and copies the measured 1,313 links and 175 files
+  (the folder is made once per merge).
+- Absent or old chromapm:
+  works unchanged,
+  because no chromapm command is called.
+
+##### Way 2: a new small verb of chromapm, `package-links`
+
+- Stores and changes:
+  chromapm gains one folder verb that writes only inside its destination:
+  `chromapm package-links --folder <destination> --from <source> --leave-out <relative>`.
+  It needs no plan or lock,
+  reads no Git and writes no record,
+  no allowed list,
+  no marker and no fetch record,
+  so a short-lived folder leaves nothing in the account's state.
+  It copies the same dependency roots the wrapper copies now,
+  rewrites links inside the source to the destination tree,
+  keeps store links pointing at the store,
+  copies regular files with their modes,
+  and skips its leave-out rules plus the repeatable `--leave-out` paths.
+  The wrapper passes only its own run-record path `node_modules/.monochromatic`.
+- Gives up:
+  still copies the same 1,313 links and 175 files per merge,
+  still needs a new chromapm release before the wrapper drops its copy,
+  and a merge whose chromapm is absent or old cannot rebuild its built-file conflict.
+- Cost in a merge:
+  with one conflicted built file and with ten alike,
+  this adds 1 chromapm process start and copies the measured 1,313 links and 175 files
+  (one build folder per merge).
+  If the verb itself applies the package leave-out rules,
+  no separate `leaves-out` start is needed.
+- Absent or old chromapm:
+  the wrapper prints one line naming chromapm and the verb,
+  returns a failed rebuild before starting the task,
+  parks the merge on its ordinary conflict path,
+  removes the build folder,
+  and leaves the main checkout unchanged.
+
+##### Way 3: ask for a way to build without copying links at all
+
+- Stores and changes:
+  nothing in the wrapper or chromapm yet.
+  The build task or its package manager would gain a supported way
+  to resolve dependencies from the main checkout's store or dependency folder
+  without writing `node_modules` in the build folder.
+  This needs a change outside part 12's two programs and a proof
+  that workspace packages still resolve to the build folder's merged source.
+- Gives up:
+  the current working rebuild when the build task has no such way,
+  the one-to-two-hour build this part plans,
+  and any guarantee that a path-based answer does not read the main checkout's packages.
+  It creates no account state and copies no links.
+- Cost in a merge:
+  with one conflicted built file and with ten alike,
+  this adds 0 process starts and 0 copied links and files.
+- Absent or old chromapm:
+  no change,
+  because no chromapm command is involved;
+  the new build-tool capability decides whether a rebuild can run.
+
+##### Way 4: use the existing `install --background --same-allowance-as` in the build folder
+
+- Stores and changes:
+  the wrapper still copies the links,
+  then calls the existing install,
+  which writes the installed-folder entry,
+  allowed list,
+  borrowed record,
+  in-folder list and store marker,
+  and starts a detached worker and pnpm when a root link leaves the folder.
+  The wrapper must remember to call `forget` after deleting the folder,
+  and a worker still running when the folder goes can leave a failed fetch record.
+- Gives up:
+  `copy_node_modules` stays in the wrapper,
+  the short-lived folder writes records into the person's account state,
+  and the relink runs in the background while the task starts at once on the copied links.
+  The relink check reads only the root `node_modules`,
+  not package-level links.
+- Cost in a merge:
+  with one conflicted built file and with ten alike,
+  this adds 1 install start,
+  plus 1 worker start and 1 pnpm start when a relink is queued,
+  and copies the measured 1,313 links and 175 files.
+- Absent or old chromapm:
+  an absent chromapm leaves the wrapper's copied links but adds no records or relink;
+  an old chromapm without `--folder`,
+  `--background` or `--same-allowance-as` refuses the command,
+  so the folder gets no record and no relink.
+
+##### Ranking
+
+Ranking:
+Way 2 > Way 3 > Way 1 > Way 4.
+
+- Way 2 over Way 3:
+  Way 2 is buildable now as one small folder verb and keeps the current dependency layout;
+  Way 3 has no known mechanism and needs an external build-tool change,
+  so it cannot land part 12's result in an hour or two.
+- Way 3 over Way 1:
+  Way 3 keeps the wrapper free of package-manager knowledge and copies no links;
+  Way 1 works today but keeps `copy_node_modules` in the wrapper,
+  against the owner's sentence and part 12's result.
+- Way 1 over Way 4:
+  Way 1 writes no account state and works with any chromapm;
+  Way 4 still keeps the wrapper copy,
+  writes per-folder records for a scratch folder,
+  needs `forget`,
+  and races the task with a background relink.
+
+##### What one person builds for Way 2
+
+1. Add the `package-links` subcommand to chromapm's grammar next to `leaves-out` in
+   `package/chromapm/cli/src/toolchain/verb_grammar_of_questions_other_programs_ask.rs`,
+   with required `--folder <FOLDER>` and `--from <SOURCE>`
+   and repeatable `--leave-out <RELATIVE>`.
+   Dispatch it with the other folder questions in `package/chromapm/cli/src/toolchain/commands.rs:159-160`,
+   so it reads no plan or lock and resolves no checkout scope.
+   Reject a missing destination or source and a leave-out path that climbs out,
+   with one `chromapm package-links: <reason>` line on standard error and exit 1.
+2. Implement its tree copy by moving the logic in
+   `built_files_in_conflict_folder.rs:99-268` into a new chromapm module,
+   keeping the same source roots,
+   skip rules,
+   link rewrite and file copy,
+   and using chromapm's cache names from `package/chromapm/cli/src/toolchain/leaves_out/shared.rs:23,158-166`
+   instead of spelling any package-manager name in the wrapper.
+   It writes only inside `--folder`,
+   calls no Git,
+   opens no connection,
+   and prints nothing on success.
+3. In the wrapper's `materialize_build_folder`
+   (`built_files_in_conflict_folder.rs:298-361`),
+   replace the `copy_node_modules` call with one run of `chromapm package-links`,
+   finding and bounding the program the way `leaves-out` already does
+   (`worktree_copy_chromapm_question.rs:99-145`).
+   Pass `--folder <build folder> --from <main checkout>`
+   and `--leave-out node_modules/.monochromatic`.
+   On success continue as today;
+   on a missing,
+   old or failing chromapm print one line and return an error from `materialize_build_folder`,
+   so `resolve_built_file_conflicts` returns `Failed` and the merge takes its ordinary conflict path.
+4. Delete `copy_node_modules`,
+   `copy_dependencies`,
+   `copy_one_link`,
+   `link_destination` and `skipped_dependency_name` from the wrapper
+   (`built_files_in_conflict_folder.rs:99-268`),
+   update its tests (`built_files_in_conflict_folder_tests.rs:70-137`) to call chromapm's verb or a stand-in chromapm,
+   and add a proof that a conflict fixture builds its file with links from chromapm
+   and that `rg 'copy_node_modules' package/git-policy/cli/src` finds nothing.
+
+##### What is done
+
+**Written by Claude**,
+on 2027-01-01T13:15:00-05:00,
+unapproved and non-final.
+The owner's answer of 2026-12-31 at 13:28,
+"Build it like this (Recommended)",
+accepted Way 2.
+This revision of the chromapm half is Claude's and has no owner acceptance of its own.
+
+- The verb `chromapm package-links --folder <destination> --from <source> [--leave-out <relative>]...`
+  exists in `package/chromapm/cli` on branch
+  `feat/chromapm-cli-package-links-gives-a-folder-the-links-of-another`
+  in commits `a0ccb719d2e` to `39e19281ab2`.
+  Its code is in `package/chromapm/cli/src/toolchain/package_links.rs`,
+  `package/chromapm/cli/src/toolchain/package_links/the_package_folders.rs`,
+  `package/chromapm/cli/src/toolchain/package_links/the_copy_of_dependency_trees.rs`
+  and `package/chromapm/cli/src/toolchain/commands/the_package_links_verb.rs`.
+  The package folder question is `WorkspaceCatalog::directory_reach` in
+  `package/catalog-specifier/core-rust/src/workspace/the_reach.rs`,
+  with compiled prefixes in `package/catalog-specifier/core-rust/src/workspace/the_patterns.rs`.
+- Its controls are `package/chromapm/cli/tests/package_links.rs` with its module files.
+  They were red on commit `a0ccb719d2e` before the verb existed:
+  every control failed with `unrecognized subcommand 'package-links'`.
+  On commit `0d9e7bd3903` the new controls were red:
+  15 tests ran,
+  13 passed and 2 failed.
+  The failure control reported `nothing was left` missing and listed every entry;
+  the unreachable folder control saw 430 strace lines against 170.
+  They passed on commit `210c41cf3e0`:
+  15 tests ran,
+  15 passed.
+  The controls show:
+  inside links rewritten to the destination tree,
+  outside links keeping their target,
+  a dangling link keeping its text on one line,
+  file modes kept,
+  the cache list shared with `leaves-out` and every `--leave-out`,
+  package folders read from `pnpm-workspace.yaml` at any depth,
+  only folders a positive pattern can reach opened,
+  `**` opening below its fixed beginning and negated patterns opening nothing,
+  a source with 20 unreachable folders adding no strace line,
+  refusals for a destination equal to or inside the source,
+  a missing folder,
+  a climbing leave-out and a destination holding `node_modules`,
+  no write through a link leaving the destination,
+  a failure halfway removing the folders it filled and saying nothing was left,
+  the whole account folder unchanged,
+  no program started and no connection opened under `strace`,
+  the help naming the verb in two lines,
+  and twice as many packages giving twice the entries and calls and no more.
+- The cache rule is shared:
+  `package/chromapm/cli/src/toolchain/leaves_out/shared.rs` exposes
+  `matches_cache_rule` as `pub(crate)`,
+  and `package/chromapm/cli/src/toolchain/leaves_out.rs` re-exports it.
+- For this repository today's fixed `package/*/*` matched 248 package `node_modules` folders.
+  `pnpm-workspace.yaml` lines 535 and 539 also name `package/ssg/aquati.cat/fastly-serve`,
+  which has a `node_modules` folder,
+  so the result differs at that one folder,
+  which the old copy missed.
+  Root `node_modules` is copied as before.
+  Measured with `find package -name node_modules -type d` and `pnpm-workspace.yaml:535,539`.
+- `package/wg/cli-quicker-exempt/src/update_entry_points_source_tests.rs`
+  lists `package-links` among the offline verbs,
+  and `package/chromapm/cli/README.md` documents the verb and its exit code.
+- On commit `39e19281ab2` on one rented Beam machine as the normal user (prefix `lk-final2`),
+  `cargo fmt --check` and
+  `cargo clippy --all-targets --all-features -- -D warnings` answered 0
+  for both `package/chromapm/cli` and `package/catalog-specifier/core-rust`.
+  The whole chromapm suite ran 1836 tests:
+  1832 passed,
+  4 failed and 7 skipped.
+  The 4 failures are in `init_puts_its_hook_into_every_shell`
+  and also failed on base commit `4a651d27336` on the same image;
+  their message is
+  `chromapm: /root/mvm-run-commit/repository: no allowed folders list applies here`.
+  The catalog-specifier suite ran 37 tests:
+  37 passed.
+  The wg update-entry-point tests ran 20 tests:
+  20 passed,
+  and `cargo fmt --check` there answered 0.
+- `monochromatic-lint` over the changed files had 0 errors.
+  `quick-checks-before-main.ts` passed every check it chose,
+  and `pants --no-pantsd export-codegen //:check.files` answered 0
+  with `check: every committed generated file is up to date`.
+
+What is open:
+
+- The Git program is not changed in this branch:
+  `package/git-policy/cli/src/merging_without_touching_your_files/`
+  `reading_the_checkout_where_a_merge_or_pull_would_write/built_files_in_conflict_folder.rs`
+  still calls `copy_node_modules`,
+  and that replacement and its deletion are the next task.
+- The installed wrapper `0.6.1-alpha.154` was not run here with this chromapm;
+  the flow it calls (`chromapm install --frozen-lockfile`) is unchanged
+  and its tests passed in the suite above.
+
+##### Does the choice need the owner
+
+No question is needed to build Way 2.
+The owner's words already rule out Way 1 and Way 4,
+because both keep package-manager knowledge in the wrapper,
+and the same words allow chromapm to do more than it does now.
+"chromapm should not know worktrees" fixes its arguments as folders,
+with no worktree word or Git call.
+Part 12's result already asks chromapm for links and leave-outs,
+so Way 2 is the settled direction;
+Way 3 remains a later saving that needs its own mechanism.
 
 Parts 1,
 2,

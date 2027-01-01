@@ -59,7 +59,7 @@ fn several_merge_heads_are_left_to_native_git() {
 #[test]
 fn a_fetched_head_that_is_a_named_pipe_goes_to_native_git_at_once() {
     let root: PathBuf = fixture("isolation-fetch-head-named-pipe");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         root.join("FETCH_HEAD").as_path(),
         0o600,
     )
