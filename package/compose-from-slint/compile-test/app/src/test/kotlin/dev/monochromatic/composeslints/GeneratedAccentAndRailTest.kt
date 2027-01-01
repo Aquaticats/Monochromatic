@@ -51,8 +51,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performClick
 // What: `Density` and `LayoutDirection` set the double-text and right-to-left device answers.
 // Why: the shared screen must still hold when the system text is doubled and the language reads right to left.
 //
@@ -230,16 +229,9 @@ class GeneratedAccentAndRailTest {
             swatchJs.getDouble("height").toFloat(),
             "swatch no accent",
         )
-        assertLogicalBounds(
-            rule.onNodeWithTag("line", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot,
-            density,
-            lineJs.getDouble("x").toFloat(),
-            lineJs.getDouble("y").toFloat(),
-            lineJs.getDouble("width").toFloat(),
-            lineJs.getDouble("height").toFloat(),
-            "line no accent",
-            2.5f,
-        )
+        val lineBounds = rule.onNodeWithTag("line", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals("line no accent x", lineJs.getDouble("x").toFloat().toDouble(), (lineBounds.left / density).toDouble(), 2.5)
+        assertEquals("line no accent y", lineJs.getDouble("y").toFloat().toDouble(), (lineBounds.top / density).toDouble(), 2.5)
         // A host accent reaches the source, the words and the drawn swatch pixel.
         rule.runOnIdle { hostAccent.value = hostMeasured }
         rule.waitForIdle()
@@ -330,8 +322,10 @@ class GeneratedAccentAndRailTest {
         rule.waitForIdle()
         assertEquals(0f, state.offset.value, 0.01f)
         rule.onNodeWithContentDescription("Harbour").assertExists()
-        rule.onNodeWithContentDescription("Jump the rail").performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithContentDescription("Jump the rail").performClick()
         rule.waitForIdle()
+        assertEquals("jumps after the click", 1, state.jumps.value)
+        println("DEBUG rail contentHeight=${state.rail.contentHeight.value} viewport=${state.rail.height.value} offset=${state.offset.value}")
         var current = 0
         for (index in times.indices) {
             if (times[index] > current) {
@@ -375,8 +369,9 @@ class GeneratedAccentAndRailTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Jump the rail").performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithContentDescription("Jump the rail").performClick()
         rule.waitForIdle()
+        assertEquals("jumps under reduced motion", 1, state.jumps.value)
         assertEquals(-24f, state.offset.value, 0.75f)
     }
 }

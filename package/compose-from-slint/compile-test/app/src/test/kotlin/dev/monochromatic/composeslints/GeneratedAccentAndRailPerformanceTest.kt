@@ -45,10 +45,9 @@ import androidx.compose.ui.layout.layout
 // ```ts
 // import { createComposeRule, onNodeWithContentDescription, performSemanticsAction } from '@compose/ui/test';
 // ```
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performClick
 // What: the generated states, windows and host-answer types.
 // Why: the counts are taken on the exact Kotlin the generator wrote.
 import dev.monochromatic.composeslints.screens.AccentColorProbe
@@ -172,7 +171,7 @@ class GeneratedAccentAndRailPerformanceTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Jump the rail").performSemanticsAction(SemanticsActions.OnClick)
+        rule.onNodeWithContentDescription("Jump the rail").performClick()
         rule.waitForIdle()
         screenCompositions = 0
         measures[0] = 0
