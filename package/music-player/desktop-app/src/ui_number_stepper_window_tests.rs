@@ -118,7 +118,7 @@ fn memory_stepper() -> NumberStepperWindow {
     stepper.set_increase_description("Larger, to 524288 megabytes".into());
     stepper
         .window()
-        .set_size(slint::LogicalSize::new(200.0, 48.0));
+        .set_size(slint::LogicalSize::new(200.0, 200.0));
     stepper
         .show()
         .expect("the stepper shows on the testing backend");
