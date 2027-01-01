@@ -14,9 +14,12 @@
 //! the system `SystemUi` list holds up to hundreds of families and the first row with Chinese,
 //! Japanese or Arabic characters opens every face of every earlier family until one covers the
 //! character.
-//! Trying the remembered families first gives the same fonts by construction while skipping that
-//! walk,
+//! Trying the remembered families first gives the same fonts while skipping that walk,
 //! and recording after the first picture keeps the walk out of the start.
+//! They stand first for the first picture only:
+//! a remembered family also holds signs that an earlier family draws today,
+//! such as a star,
+//! and a name seen later must look as it always did.
 
 /// Import the generic family,
 /// family identifier,
@@ -88,20 +91,12 @@ const REMEMBERED_FILE_NAME: &str = "font-families-that-draw-names.txt";
 
 thread_local! {
     /// What:
-    /// the family names the last call of `put_remembered_families_first` read from the file.
+    /// whether remembered families stand at the head of `SystemUi` now.
     /// Why:
-    /// a call that finds the same file content skips replacing the generic families and the
-    /// layout invalidation that follows a collection change.
-    static APPLIED_NAMES: std::cell::RefCell<Option<Vec<String>>> =
-        const { std::cell::RefCell::new(None) };
-    /// What:
-    /// the family identifiers that call put at the head of `SystemUi`.
-    /// Why:
-    /// the recording walk needs today's system order,
-    /// which is the generic list after this
-    /// prefix.
-    static APPLIED_FAMILIES: std::cell::RefCell<Vec<FamilyId>> =
-        const { std::cell::RefCell::new(Vec::new()) };
+    /// the first walk takes them away again,
+    /// and every later one finds today's order already there.
+    static REMEMBERED_FAMILIES_STAND_FIRST: std::cell::Cell<bool> =
+        const { std::cell::Cell::new(false) };
 }
 
 /// What:
@@ -228,54 +223,40 @@ fn write_remembered_names(names: &[String]) {
 /// `put_remembered_families_first` puts the installed remembered families at the head of
 /// Slint's `SystemUi` generic family before names are measured.
 /// Why:
-/// a later start then tries the families today's system order chose for the last visible names
+/// the first picture then tries the families today's system order chose for the last visible names
 /// before it walks every installed family.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function putRememberedFamiliesFirst(): void {
-///   const names = readRememberedNames();
-///   if (unchanged(names)) return;
 ///   const collection = sharedCollection();
-///   const ids = names.map(n => collection.familyId(n)).filter(id => id !== undefined).filter(unique);
+///   const ids = unique(readRememberedNames().map(n => collection.familyId(n)).filter(id => id !== undefined));
+///   if (ids.length === 0) return;
 ///   collection.setGenericFamilies(GenericFamily.SystemUi, ids);
-///   appliedFamilies = ids;
+///   rememberedFamiliesStandFirst = true;
 /// }
 /// ```
 pub fn put_remembered_families_first() {
-    // What:     `wanted_names` are the family names the last start wrote.
-    // Why:      only those may stand at the head.
-    let wanted_names: Vec<String> = read_remembered_names();
-    // What:     `unchanged` is true when this thread already applied the same file content.
-    // Why:      putting the same families again would invalidate Slint's font layout for nothing.
-    let unchanged: bool = APPLIED_NAMES.with(|slot| {
-        return slot.borrow().as_ref() == Some(&wanted_names);
-    });
-    if unchanged {
-        return;
-    }
     // What:     `collection` is a shared clone of the collection the window draws with.
     // Why:      `set_generic_families` through the clone changes Slint's measuring and drawing.
     let mut collection = slint::fontique_013::shared_collection();
     // What:     `ids` holds each installed family identifier once, in remembered order.
     // Why:      a family gone from the machine is left out, and a duplicate adds nothing.
     let mut ids: Vec<FamilyId> = Vec::new();
-    for name in &wanted_names {
+    for name in read_remembered_names() {
         // What:     `family_id` is the installed family's identifier, if the collection has it.
         // Why:      only installed families can be put into the generic list.
-        if let Some(family_id) = collection.family_id(name)
+        if let Some(family_id) = collection.family_id(&name)
             && !ids.contains(&family_id)
         {
             ids.push(family_id);
         }
     }
-    collection.set_generic_families(GenericFamily::SystemUi, ids.clone().into_iter());
-    APPLIED_NAMES.with(|slot| {
-        *slot.borrow_mut() = Some(wanted_names);
-    });
-    APPLIED_FAMILIES.with(|slot| {
-        *slot.borrow_mut() = ids;
-    });
+    if ids.is_empty() {
+        return;
+    }
+    collection.set_generic_families(GenericFamily::SystemUi, ids.into_iter());
+    REMEMBERED_FAMILIES_STAND_FIRST.set(true);
 }
 
 /// What:
@@ -291,8 +272,12 @@ pub fn put_remembered_families_first() {
 /// function rememberFamiliesThatDrawTexts(texts: Iterable<string>): void {
 ///   withExistingContext(context => {
 ///     const fontContext = context.fontContext();
+///     if (rememberedFamiliesStandFirst) {
+///       collection.setGenericFamilies(GenericFamily.SystemUi, []);
+///       rememberedFamiliesStandFirst = false;
+///     }
 ///     const missing = charactersNotDrawnByBundled(texts, fontContext);
-///     const today = systemUiFamilies().slice(appliedFamilies.length);
+///     const today = systemUiFamilies();
 ///     const chosen = firstFamilyDrawingEach(today, missing, fontContext);
 ///     writeRememberedNames(chosen.map(id => collection.familyName(id)!));
 ///   });
@@ -334,6 +319,18 @@ fn remember_in_font_context<'a>(
         collection,
         source_cache,
     } = font_context;
+    // What:     `.replace(false)` answers whether remembered families stood first and says they no longer do;
+    //           an empty list for `SystemUi` leaves the system's own.
+    // Why:      they have served the first picture. A sign they also hold, such as a star, is drawn by an earlier
+    //           family today, and a name that is scrolled into view must look as it always did.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (rememberedFamiliesStandFirst) { collection.setGenericFamilies(GenericFamily.SystemUi, []); rememberedFamiliesStandFirst = false; }
+    // ```
+    if REMEMBERED_FAMILIES_STAND_FIRST.replace(false) {
+        collection.set_generic_families(GenericFamily::SystemUi, std::iter::empty());
+    }
     // What:     `bundled_id` is the identifier of the bundled Roboto Flex family.
     // Why:      its character map is what decides a character is missing.
     let Some(bundled_id): Option<FamilyId> = collection.family_id(BUNDLED_FAMILY) else {
@@ -387,23 +384,11 @@ fn remember_in_font_context<'a>(
     if missing.is_empty() {
         return;
     }
-    // What:     `all_families` is the whole SystemUi list: our head families then the system list.
-    // Why:      today's order is the system part after the remembered head.
-    let all_families: Vec<FamilyId> = collection
+    // What:     `today` is the system's own order of the families behind `SystemUi`.
+    // Why:      the walk must ask the families in the order the window asks them.
+    let today: Vec<FamilyId> = collection
         .generic_families(GenericFamily::SystemUi)
         .collect();
-    // What:     `head_count` is how many families this thread put at the head.
-    // Why:      removing that prefix gives today's system order.
-    let head_count: usize = APPLIED_FAMILIES.with(|slot| {
-        return slot.borrow().len();
-    });
-    // What:     `today` is today's system order, or the whole list when no head was inserted.
-    // Why:      the walk must ask the families the system order holds today.
-    let today: Vec<FamilyId> = if head_count <= all_families.len() {
-        all_families[head_count..].to_vec()
-    } else {
-        all_families
-    };
     // What:     `remaining` is the missing characters no family has drawn yet.
     // Why:      each family is tried only until every character has a family.
     let mut remaining: Vec<char> = missing;

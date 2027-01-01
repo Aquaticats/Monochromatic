@@ -150,20 +150,16 @@ fn wheel_at(
 
 /// What:
 /// `expected_names_for` asks the window's font collection which family today's system order
-/// first draws each character the bundled font lacks with,
-/// after skipping `head_count` families.
+/// first draws each character the bundled font lacks with.
 /// Why:
 /// the remembered file must name exactly the families today's order chooses,
 /// by construction.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function expectedNamesFor(texts: string[], headCount: number): string[] { ... }
+/// function expectedNamesFor(texts: string[]): string[] { ... }
 /// ```
-fn expected_names_for(
-    texts: &[&str],
-    head_count: usize,
-) -> Vec<String> {
+fn expected_names_for(texts: &[&str]) -> Vec<String> {
     let result = i_slint_core::context::with_existing_context(|context| {
         let mut guard = context.font_context().borrow_mut();
         let parley_context = &mut guard.inner;
@@ -204,12 +200,10 @@ fn expected_names_for(
                 }
             }
         }
-        let all_families: Vec<slint::fontique_013::fontique::FamilyId> = fontique_context
+        let today: Vec<slint::fontique_013::fontique::FamilyId> = fontique_context
             .collection
             .generic_families(GenericFamily::SystemUi)
             .collect();
-        let today: Vec<slint::fontique_013::fontique::FamilyId> =
-            all_families.into_iter().skip(head_count).collect();
         let mut remaining = missing;
         let mut selected: Vec<slint::fontique_013::fontique::FamilyId> = Vec::new();
         {
@@ -257,6 +251,33 @@ fn expected_names_for(
 }
 
 /// What:
+/// `system_ui_names` lists the families behind `SystemUi` in the order the window asks them now.
+/// Why:
+/// what stands first there decides which font draws a name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function systemUiNames(): string[] { return collection.genericFamilies("SystemUi").map(id => collection.familyName(id)); }
+/// ```
+fn system_ui_names() -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    let result = i_slint_core::context::with_existing_context(|context| {
+        let mut guard = context.font_context().borrow_mut();
+        let collection = &mut guard.inner.collection;
+        let families: Vec<slint::fontique_013::fontique::FamilyId> = collection
+            .generic_families(GenericFamily::SystemUi)
+            .collect();
+        for family_id in families {
+            if let Some(name) = collection.family_name(family_id) {
+                names.push(name.to_owned());
+            }
+        }
+    });
+    result.expect("the testing platform exists");
+    return names;
+}
+
+/// What:
 /// `cache_lines` reads the remembered family names from this thread's cache file.
 /// Why:
 /// a missing file holds no names.
@@ -299,7 +320,7 @@ fn no_cache_file_yet_writes_the_families_that_draw_the_visible_names() {
     load_names(&app, &names);
     advance(200);
     let written = cache_lines(&path);
-    let expected = expected_names_for(&[CHINESE_NAME, ARABIC_NAME, JAPANESE_NAME], 0);
+    let expected = expected_names_for(&[CHINESE_NAME, ARABIC_NAME, JAPANESE_NAME]);
     assert_eq!(
         written, expected,
         "the cache names the families today's system order draws the visible names with"
@@ -319,7 +340,7 @@ fn seven_scripts_are_remembered_as_the_families_today_s_order_first_draws_them()
     load_names(&app, &names);
     advance(200);
     let written = cache_lines(&path);
-    let expected = expected_names_for(&SEVEN_SCRIPT_NAMES, 0);
+    let expected = expected_names_for(&SEVEN_SCRIPT_NAMES);
     assert_eq!(
         written, expected,
         "the cache names the family today's system order chooses for each of the seven scripts"
@@ -338,7 +359,7 @@ fn a_broken_cache_file_is_replaced_after_the_first_picture() {
     load_names(&app, &names);
     advance(200);
     let written = cache_lines(&path);
-    let expected = expected_names_for(&[CHINESE_NAME], 0);
+    let expected = expected_names_for(&[CHINESE_NAME]);
     assert_eq!(
         written, expected,
         "the broken file is replaced by the families of the visible name"
@@ -359,7 +380,7 @@ fn a_remembered_family_that_is_gone_is_left_out_and_the_cache_is_rewritten() {
     load_names(&app, &names);
     advance(200);
     let written = cache_lines(&path);
-    let expected = expected_names_for(&[CHINESE_NAME], 0);
+    let expected = expected_names_for(&[CHINESE_NAME]);
     assert_eq!(
         written, expected,
         "a gone family leaves the cache and the installed family stands"
@@ -387,27 +408,12 @@ fn a_stale_remembered_family_is_corrected_after_the_first_picture_and_the_next_s
     // the expected family's walk reads the bundled font's character map before this test writes the stale file.
     let (_probe_app, _probe_host) = fresh_window_at(WIDE_WINDOW.0, WIDE_WINDOW.1);
     let names: Vec<String> = vec![format!("Aster Vale/{CHINESE_NAME}.flac")];
-    let expected = expected_names_for(&[CHINESE_NAME], 0);
+    let expected = expected_names_for(&[CHINESE_NAME]);
     if expected.is_empty() {
         return;
     }
     let first_expected = expected[0].clone();
-    let mut system_families: Vec<String> = Vec::new();
-    {
-        let result = i_slint_core::context::with_existing_context(|context| {
-            let mut guard = context.font_context().borrow_mut();
-            let collection = &mut guard.inner.collection;
-            let families: Vec<slint::fontique_013::fontique::FamilyId> = collection
-                .generic_families(GenericFamily::SystemUi)
-                .collect();
-            for family_id in families {
-                if let Some(name) = collection.family_name(family_id) {
-                    system_families.push(name.to_owned());
-                }
-            }
-        });
-        result.expect("the testing platform exists");
-    }
+    let system_families: Vec<String> = system_ui_names();
     let stale = system_families
         .iter()
         .rev()
@@ -424,22 +430,40 @@ fn a_stale_remembered_family_is_corrected_after_the_first_picture_and_the_next_s
     );
     // The next start reads the corrected cache and puts its family at the head.
     let (_next_app, _next_host) = fresh_window_at(WIDE_WINDOW.0, WIDE_WINDOW.1);
-    let next_head = {
-        let result = i_slint_core::context::with_existing_context(|context| {
-            let mut guard = context.font_context().borrow_mut();
-            let collection = &mut guard.inner.collection;
-            let first = collection
-                .generic_families(GenericFamily::SystemUi)
-                .next()
-                .expect("a SystemUi family stands at the head");
-            return collection.family_name(first).map(str::to_owned);
-        });
-        result.expect("the testing platform exists")
-    };
+    let next_order: Vec<String> = system_ui_names();
     assert_eq!(
-        next_head.as_deref(),
-        Some(first_expected.as_str()),
+        next_order.first(),
+        Some(&first_expected),
         "the next start puts the corrected family at the head of SystemUi"
+    );
+}
+
+/// A remembered family stands first for the first picture only:
+/// it may also hold signs that an earlier family draws,
+/// and a name seen later looks as it always did.
+#[test]
+fn today_s_order_applies_again_once_the_first_picture_has_settled() {
+    let path = cache_file();
+    std::fs::create_dir_all(path.parent().expect("the cache file has a folder"))
+        .expect("make the test cache folder");
+    // A window without a cache file shows today's order.
+    let (_probe_app, _probe_host) = fresh_window_at(WIDE_WINDOW.0, WIDE_WINDOW.1);
+    let todays_order: Vec<String> = system_ui_names();
+    let last: &String = todays_order.last().expect("a family behind SystemUi");
+    std::fs::write(&path, format!("{last}\n")).expect("write the remembered family");
+    let (app, _host) = fresh_window_at(WIDE_WINDOW.0, WIDE_WINDOW.1);
+    assert_eq!(
+        system_ui_names().first(),
+        Some(last),
+        "the remembered family stands first when the window is made"
+    );
+    // Latin names alone are enough: what is scrolled into view later can be in any script.
+    load_names(&app, &[String::from("Aster Vale/Still Water.flac")]);
+    advance(200);
+    assert_eq!(
+        system_ui_names(),
+        todays_order,
+        "the order the system gives applies to every name after the first picture"
     );
 }
 
@@ -461,12 +485,12 @@ fn a_script_first_seen_while_scrolling_is_remembered_and_its_row_is_built() {
     );
     wheel_at(&app, 900.0, 300.0, -200000.0);
     let written = cache_lines(&path);
-    let expected = expected_names_for(&[KOREAN_NAME], 0);
+    let expected = expected_names_for(&[KOREAN_NAME]);
     assert_eq!(
         written, expected,
         "the Korean row first scrolled into view is remembered"
     );
-    let labels: Vec<String> = ElementHandle::find_by_element_id(&app, "TrackListPane::row-touch")
+    let labels: Vec<String> = ElementHandle::find_by_element_id(&app, "SongRow::row-touch")
         .filter_map(|row| return row.accessible_label())
         .map(|label| return label.to_string())
         .collect();
