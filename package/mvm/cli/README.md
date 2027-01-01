@@ -175,12 +175,10 @@ a backend that rents nothing refuses the option when named alone,
 and `sizes` lists and prices only the kind asked for.
 
 Before a `run-commit` machine is rented,
-`mvm` prints one line on standard error
-naming in plain words what the machine will carry for the command:
+`mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
 rust (Rust and a C compiler),
 npm (the repository's npm packages),
-android (the Android SDK and Java)
-and pinned-tools (the repository's pinned build tools),
+android (the Android SDK and Java) and pinned-tools (the repository's pinned build tools),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.

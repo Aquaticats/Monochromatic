@@ -367,12 +367,10 @@ The guest command's global Git configuration is an empty file under `/root/.mvm/
 which `git config --global` may write,
 not `/dev/null`.
 Before a machine is rented,
-`mvm` prints one line on standard error
-naming in plain words what the machine will carry for the command:
+`mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
 rust (Rust and a C compiler),
 npm (the repository's npm packages),
-android (the Android SDK and Java)
-and pinned-tools (the repository's pinned build tools),
+android (the Android SDK and Java) and pinned-tools (the repository's pinned build tools),
 with the word of the command,
 the package folder it names,
 or the `--needs` value that asked for each one.
