@@ -50,6 +50,7 @@ use super::{
 use crate::checking_what_can_be_written::{
     location_of_binding,
     location_of_element,
+    location_of_property_declaration,
 };
 
 // What: `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
@@ -339,8 +340,8 @@ impl Writer {
             if name.contains("layoutinfo") || name.contains("layout-info") {
                 continue;
             }
-            // Set the refusal location to the element's written line.
-            self.current_location = location_of_element(element);
+            // Set the refusal location to the declared member's written line.
+            self.current_location = location_of_property_declaration(&declaration, element);
             // Kotlin field name of this written member.
             let field = names::property_field(&name);
             match &declaration.property_type {

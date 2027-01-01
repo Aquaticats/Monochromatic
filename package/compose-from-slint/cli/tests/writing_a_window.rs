@@ -483,9 +483,9 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
     );
     // The writer's own gaps appear even though the checker already refused the file.
     assert!(
-        listed
-            .lines()
-            .any(|line| return line.contains("function `helper`")),
+        listed.lines().any(|line| {
+            return line.contains("missing.slint:10") && line.contains("function `helper`");
+        }),
         "listing: {listed}"
     );
     assert!(

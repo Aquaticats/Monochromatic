@@ -447,6 +447,28 @@ pub fn location_of_element(element: &i_slint_compiler::object_tree::Element) -> 
     }
 }
 
+// What: `location_of_property_declaration(declaration, element)` formats the declaration's own span, or the element's line when absent.
+// Why: a refused function or property declaration must name the line where it is written, not the component's first line.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function locationOfPropertyDeclaration(declaration: PropertyDeclaration, element: Element): string {
+//   return declaration.node ? formatLocation(declaration.node.toSourceLocation()) : locationOfElement(element);
+// }
+// ```
+pub fn location_of_property_declaration(
+    declaration: &i_slint_compiler::object_tree::PropertyDeclaration,
+    element: &i_slint_compiler::object_tree::Element,
+) -> String {
+    // Use the declaration's own syntax node when the compiler recorded one.
+    match declaration.node.as_ref() {
+        // This node carries the written declaration line.
+        Some(node) => return format_location(&node.to_source_location()),
+        // Without a node the element's line stands in.
+        None => return location_of_element(element),
+    }
+}
+
 // What: `location_of_binding(binding, element)` formats the binding's own span, or the element's line when absent.
 // Why: a property refusal should point at the written property, not the whole element.
 //
