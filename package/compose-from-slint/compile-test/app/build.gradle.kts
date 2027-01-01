@@ -154,6 +154,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "text_input.slint" to "*",
             "text_room.slint" to "*",
             "line_height.slint" to "*",
+            "preferred_height_row.slint" to "*",
             "focus_row.slint" to "*",
             "focus_list.slint" to "*",
             "root_key_scope.slint" to "*",

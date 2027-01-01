@@ -1,0 +1,20 @@
+// A row whose height follows its content while the content fills the row's height, with an invented word.
+export component PreferredHeightRow inherits Window {
+    width: 200px;
+    height: 100px;
+
+    row := Rectangle {
+        width: 200px;
+        height: max(24px, row-content.preferred-height);
+
+        row-content := HorizontalLayout {
+            width: 200px;
+            height: parent.height;
+
+            word := Text {
+                text: "Lantern";
+                font-size: 16px;
+            }
+        }
+    }
+}
