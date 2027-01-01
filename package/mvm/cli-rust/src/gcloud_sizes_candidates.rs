@@ -496,10 +496,11 @@ pub(crate) fn compare_candidates(
             .partial_cmp(&right.memory_gib)
             .unwrap_or(Ordering::Equal);
     }
-    match left.machine_type.cmp(&right.machine_type) {
+    let order: Ordering = match left.machine_type.cmp(&right.machine_type) {
         // Equal machine types are told apart by their zone.
-        Ordering::Equal => return left.zone.cmp(&right.zone),
+        Ordering::Equal => left.zone.cmp(&right.zone),
         // Different machine types are ordered by their names.
-        other => return other,
-    }
+        other => other,
+    };
+    return order;
 }

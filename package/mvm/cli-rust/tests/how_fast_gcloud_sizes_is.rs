@@ -183,10 +183,13 @@ impl TimeASide for Programs {
             direct.args(["--backend", "gcloud", "sizes"]);
             direct
         };
-        command.env_clear();
         command.env("HOME", self.home.as_os_str());
         command.env("MVM_GCLOUD_PROJECT", PROJECT);
         command.env("MVM_GCLOUD_ZONES", ZONE);
+        command.env_remove("MVM_GCLOUD_MACHINE_TYPE");
+        command.env_remove("MVM_PRICE_LISTS_DIR");
+        command.env_remove("XDG_CACHE_HOME");
+        command.env_remove("CLOUDSDK_CONFIG");
         let output = command.output().expect("the timed program must start");
         let elapsed: Duration = started.elapsed();
         let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
