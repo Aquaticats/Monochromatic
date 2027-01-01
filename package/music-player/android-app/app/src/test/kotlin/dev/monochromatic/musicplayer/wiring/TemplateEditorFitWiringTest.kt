@@ -20,6 +20,9 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -29,6 +32,8 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNode
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -36,6 +41,7 @@ import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.core.TemplateEditorEdit
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.templateEditor
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -79,6 +85,17 @@ private const val HELP_TEMPLATE: String = "\$tf(mi(len), m:ss)\$"
 
 /** Caret position inside the format argument of [HELP_TEMPLATE], between the colon and the s. */
 private const val HELP_CARET: Int = 15
+
+/** A template that fills three lines of the field on the phone. */
+private const val THREE_LINE_TEMPLATE: String =
+    "A template that takes three lines: \$mi(title)\$ then \$mi(file)\$ then \$mi(folder)\$ and more words to reach " +
+        "the third line."
+
+/** Width in dp of a phone window, used by the three-line field case. */
+private const val PHONE_PANE_WIDTH_DP: Float = 411f
+
+/** Line height in dp of a body-large line at ordinary text scale, Android's Material role. */
+private const val BODY_LARGE_LINE_DP: Float = 24f
 
 /** Empty editor actions: the rendered cases only read the layout. */
 private val NO_ACTIONS: TemplateEditorActions = TemplateEditorActions(
@@ -136,6 +153,17 @@ class TemplateEditorFitWiringTest {
     /** Bounds in dp of the first node matching [matcher]. */
     private fun boundsOf(matcher: SemanticsMatcher, useUnmergedTree: Boolean = true): DpRect =
         composeTestRule.onAllNodes(matcher, useUnmergedTree = useUnmergedTree)[0].getUnclippedBoundsInRoot()
+
+    /** Drawn text layout of [node], read through its semantics action. */
+    private fun layoutOf(node: SemanticsNode): TextLayoutResult {
+        /** Layout results the action fills. */
+        val results: MutableList<TextLayoutResult> = mutableListOf()
+        /** Text layout action of the node, or null when it draws no text. */
+        val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            ?: error("node has no text layout result action")
+        require(action.invoke(results)) { "text layout result action refused" }
+        return results.single()
+    }
 
     /** Asserts [bounds] lies inside the pane of [widthDp] horizontally. */
     private fun assertInsidePane(bounds: DpRect, widthDp: Float, label: String, context: String) {
@@ -246,6 +274,61 @@ class TemplateEditorFitWiringTest {
             assertTrue("the Fields heading stays below the help ending at ${description.bottom.value} ($context)",
                 heading.top.value >= description.bottom.value - FIT_SLACK_DP)
         }
+    }
+
+    /** A three-line template keeps all three lines inside the field box. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aThreeLineTemplateFitsInsideTheFieldBox() {
+        /** The state whose template takes three lines at the phone width. */
+        val state = stateWith(THREE_LINE_TEMPLATE, THREE_LINE_TEMPLATE.length)
+        showScene(state, PHONE_PANE_WIDTH_DP, ORDINARY_TEXT_SCALE)
+        /** Bounds of the box that outlines the template field. */
+        val box = composeTestRule.onAllNodes(hasTestTag("field-box"), useUnmergedTree = true)[0]
+            .getUnclippedBoundsInRoot()
+        /** The draggable text field node. */
+        val fieldNode = composeTestRule.onNode(hasSetTextAction())
+        /** Drawn text layout of the template field. */
+        val layout = layoutOf(fieldNode.fetchSemanticsNode())
+        assertEquals("the template takes three lines", 3, layout.lineCount)
+        /** Bounds of the text field inside the outline. */
+        val field = fieldNode.getUnclippedBoundsInRoot()
+        /** Height of the drawn text block in dp. */
+        val textDp = layout.size.height / composeTestRule.density.density
+        /** Height of the field box in dp. */
+        val boxHeight = box.bottom.value - box.top.value
+        assertTrue(
+            "the three lines ($textDp dp) stay inside the field ($boxHeight dp)",
+            textDp <= field.bottom.value - field.top.value + FIT_SLACK_DP,
+        )
+    }
+
+    /** The help sentence lines use Android's body-small line height, not the font's natural one. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theHelpSentenceKeepsItsBodySmallLineHeight() {
+        /** The focused state whose caret sits inside tf(. */
+        val state = stateWith(HELP_TEMPLATE, HELP_CARET, focused = true)
+        showScene(state, PHONE_PANE_WIDTH_DP, ORDINARY_TEXT_SCALE)
+        /** Drawn layout of the help sentence. */
+        val layout = layoutOf(
+            composeTestRule.onNode(hasText(state.help?.description ?: ""), useUnmergedTree = true).fetchSemanticsNode(),
+        )
+        /** One line's drawn height in dp. */
+        val lineHeightDp = layout.size.height.toFloat() / layout.lineCount / composeTestRule.density.density
+        assertEquals("help sentence line height", 16f, lineHeightDp, FIT_SLACK_DP)
+    }
+
+    /** The drawn text block uses Android's body-large line height. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theTemplateFieldKeepsItsBodyLargeLineHeight() {
+        /** The state whose template takes three lines at the phone width. */
+        val state = stateWith(THREE_LINE_TEMPLATE, THREE_LINE_TEMPLATE.length)
+        showScene(state, PHONE_PANE_WIDTH_DP, ORDINARY_TEXT_SCALE)
+        /** Drawn text layout of the template field. */
+        val layout = layoutOf(composeTestRule.onNode(hasSetTextAction()).fetchSemanticsNode())
+        assertEquals("the template takes three lines", 3, layout.lineCount)
+        /** One line's drawn height in dp. */
+        val lineHeightDp = layout.size.height.toFloat() / layout.lineCount / composeTestRule.density.density
+        assertEquals("field line height", BODY_LARGE_LINE_DP, lineHeightDp, FIT_SLACK_DP)
     }
 
     /** Every field row stays in the pane and its insert call keeps clear of the label. */
