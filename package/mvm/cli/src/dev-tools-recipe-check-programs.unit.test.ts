@@ -75,7 +75,7 @@ const LEFT_OUT_PROGRAMS: Readonly<Record<string, string>> = {
   'tsrs': 'installed by the workspace pnpm install, not by the dev-tools image',
   'unshare': 'provided by the base Ubuntu and CachyOS system images',
   'uv': 'installed by chromapm from its lock row on the owner\'s checkout, not by the dev-tools image',
-  'xdg-user-dir': 'a desktop tool, not installed by the dev-tools image',
+  'xdg-user-dir': 'provided by the base Ubuntu and CachyOS system images',
 };
 
 /**
