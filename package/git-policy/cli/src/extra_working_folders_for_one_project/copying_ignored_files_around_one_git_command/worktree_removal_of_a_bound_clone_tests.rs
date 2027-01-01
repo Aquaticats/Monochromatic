@@ -4410,9 +4410,8 @@ fn a_mounted_bound_copy_with_a_missing_tracked_file_is_refused_by_its_proof() {
             "a mounted bound copy is no half-removed plain worktree: {said}"
         );
     }
-    let answer: Option<BoundSlotRemovalAnswer> = bound;
     let answer: BoundSlotRemovalAnswer =
-        answer.expect("a mounted bound copy is the bound route's answer");
+        bound.expect("a mounted bound copy is the bound route's answer");
     assert_eq!(
         answer.code,
         crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE,
