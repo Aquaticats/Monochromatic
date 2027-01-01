@@ -43,7 +43,9 @@ function __before_enter_command_of_this_shell
     end
   end
   set -gx __before_enter_checked $fish_pid
-  exec $(status fish-path) $options --command=$new -- $argv
+  # fish 4.2 takes no command substitution in the place of a program.
+  set -l itself (status fish-path)
+  exec $itself $options --command=$new -- $argv
 end
 if test "$__before_enter_checked" != "$fish_pid"
   __before_enter_command_of_this_shell

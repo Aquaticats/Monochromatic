@@ -172,8 +172,9 @@ pub fn offer_to_every_shell() -> Result<i32, String> {
 pub fn every_shell() -> Result<i32, String> {
     let home: PathBuf = home()?;
     let code: i32 = package::every_shell(&tool(), &home, &variable)?;
-    let installed = files_of_installed_shells(&tool(), &home, &variable)
-        .map_err(|problem| return format!("the start file of a shell cannot be found: {problem}"))?;
+    let installed = files_of_installed_shells(&tool(), &home, &variable).map_err(|problem| {
+        return format!("the start file of a shell cannot be found: {problem}");
+    })?;
     check_commands_without_a_prompt(&installed, &home)?;
     return Ok(code);
 }

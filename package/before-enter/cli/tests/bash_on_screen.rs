@@ -99,11 +99,20 @@ fn start(
     let binary = std::path::Path::new(env!("CARGO_BIN_EXE_before-enter"));
     let environment: BTreeMap<OsString, OsString> = [
         ("HOME", home.path().display().to_string()),
-        ("XDG_CONFIG_HOME", home.path().join("config").display().to_string()),
-        ("XDG_STATE_HOME", home.path().join("state").display().to_string()),
+        (
+            "XDG_CONFIG_HOME",
+            home.path().join("config").display().to_string(),
+        ),
+        (
+            "XDG_STATE_HOME",
+            home.path().join("state").display().to_string(),
+        ),
         (
             "PATH",
-            format!("{}:/usr/bin:/bin", binary.parent().expect("its folder").display()),
+            format!(
+                "{}:/usr/bin:/bin",
+                binary.parent().expect("its folder").display()
+            ),
         ),
         ("TERM", String::from("xterm-256color")),
         ("LANG", String::from("C.UTF-8")),
@@ -169,9 +178,11 @@ fn the_typed_line_stands_above_the_question() {
         return;
     };
     shown.session.send("(exit 3)\r");
-    shown.session.wait_for_screen("the code of the last command", WAIT_LIMIT, |screen| {
-        return screen.rows[screen.cursor_row].starts_with("ps> 3");
-    });
+    shown
+        .session
+        .wait_for_screen("the code of the last command", WAIT_LIMIT, |screen| {
+            return screen.rows[screen.cursor_row].starts_with("ps> 3");
+        });
     shown.session.send("touch typed\r");
     let asked: Vec<String> = rows_in_use(&question(&mut shown.session));
     assert_eq!(
@@ -187,12 +198,23 @@ fn the_typed_line_stands_above_the_question() {
         "{asked:#?}"
     );
     shown.session.send("\r");
-    let after: ScreenSnapshot = shown.session.wait_for_screen("the next prompt", WAIT_LIMIT, |screen| {
-        return !screen.text().contains(KEYS) && screen.rows[screen.cursor_row].starts_with("ps> 0");
-    });
+    let after: ScreenSnapshot =
+        shown
+            .session
+            .wait_for_screen("the next prompt", WAIT_LIMIT, |screen| {
+                return !screen.text().contains(KEYS)
+                    && screen.rows[screen.cursor_row].starts_with("ps> 0");
+            });
     assert_eq!(
         rows_in_use(&after),
-        ["top row", "ps> 0 (exit 3)", "top row", "ps> 3 touch changed", "top row", "ps> 0"]
+        [
+            "top row",
+            "ps> 0 (exit 3)",
+            "top row",
+            "ps> 3 touch changed",
+            "top row",
+            "ps> 0"
+        ]
     );
     assert!(shown.home.path().join("changed").exists());
     let _ = shown.session.finish();
@@ -213,9 +235,12 @@ fn the_line_goes_with_the_question_when_it_is_dropped_or_edited() {
     shown.session.send("touch typed\r");
     question(&mut shown.session);
     shown.session.send("\t");
-    let edited: ScreenSnapshot = shown.session.wait_for_screen("the line to edit", WAIT_LIMIT, |screen| {
-        return !screen.text().contains(KEYS) && screen.text().contains("touch changed");
-    });
+    let edited: ScreenSnapshot =
+        shown
+            .session
+            .wait_for_screen("the line to edit", WAIT_LIMIT, |screen| {
+                return !screen.text().contains(KEYS) && screen.text().contains("touch changed");
+            });
     assert_eq!(rows_in_use(&edited), ["ps> touch changed"]);
     let _ = shown.session.finish();
 }
@@ -242,9 +267,18 @@ fn a_long_line_at_the_bottom_of_the_screen_is_drawn_and_taken_away_whole() {
     );
     shown.session.send("\u{1b}");
     let after: Vec<String> = rows_in_use(&prompt_again(&mut shown.session));
-    assert_eq!(after.iter().filter(|row| return row.contains("touch")).count(), 0, "{after:#?}");
+    assert_eq!(
+        after
+            .iter()
+            .filter(|row| return row.contains("touch"))
+            .count(),
+        0,
+        "{after:#?}"
+    );
     assert!(
-        after[..after.len() - 1].iter().all(|row| return row == "fill"),
+        after[..after.len() - 1]
+            .iter()
+            .all(|row| return row == "fill"),
         "{after:#?}"
     );
     let _ = shown.session.finish();
@@ -259,12 +293,18 @@ fn an_unfinished_command_is_drawn_behind_its_own_prompt() {
         return;
     };
     shown.session.send("for i in 1; do\r");
-    shown.session.wait_for_screen("the other prompt", WAIT_LIMIT, |screen| {
-        return screen.rows[screen.cursor_row].starts_with("more>");
-    });
+    shown
+        .session
+        .wait_for_screen("the other prompt", WAIT_LIMIT, |screen| {
+            return screen.rows[screen.cursor_row].starts_with("more>");
+        });
     shown.session.send("touch typed\r");
     let asked: Vec<String> = rows_in_use(&question(&mut shown.session));
-    assert_eq!(asked[..2], ["ps> for i in 1; do", "more> touch typed"], "{asked:#?}");
+    assert_eq!(
+        asked[..2],
+        ["ps> for i in 1; do", "more> touch typed"],
+        "{asked:#?}"
+    );
     shown.session.send("\u{3}");
     let _ = shown.session.finish();
 }

@@ -101,7 +101,12 @@ impl Home {
             folder,
         };
         let done: Output = home.init("--every-shell");
-        assert_eq!(done.status.code(), Some(0), "{}", common::stderr_text(&done));
+        assert_eq!(
+            done.status.code(),
+            Some(0),
+            "{}",
+            common::stderr_text(&done)
+        );
         return home;
     }
 
@@ -133,7 +138,10 @@ impl Home {
         return format!(
             "{}:{}:{}:/usr/bin:/bin",
             self.path().join("bin").display(),
-            binary.parent().expect("the folder of before-enter").display(),
+            binary
+                .parent()
+                .expect("the folder of before-enter")
+                .display(),
             pwsh.display()
         );
     }
@@ -199,7 +207,11 @@ fn installed(
 
 /// The option with which each shell takes one command.
 fn option_of(shell: Shell) -> &'static str {
-    return if shell == Shell::Pwsh { "-Command" } else { "-c" };
+    return if shell == Shell::Pwsh {
+        "-Command"
+    } else {
+        "-c"
+    };
 }
 
 /// This is what the hooks are for.
@@ -216,7 +228,11 @@ fn a_held_command_runs_in_no_shell() {
     // The same commands without the hooks show that the rule is what stopped them.
     for (shell, path) in installed(&EVERY_SHELL, "a_held_command_runs_in_no_shell") {
         let output: Output = home.run(&path, &[option_of(shell), "stand-in --held"]);
-        assert_eq!(common::stdout_text(&output), "stand-in ran: --held\n", "{shell:?}");
+        assert_eq!(
+            common::stdout_text(&output),
+            "stand-in ran: --held\n",
+            "{shell:?}"
+        );
     }
 }
 
@@ -233,8 +249,15 @@ fn login_and_interactive_shells_check_a_command_once() {
             assert_eq!(common::stdout_text(&held), "", "{shell:?} {option}");
             let told: Output = home.run(&path, &[option, "told x"]);
             let messages: String = common::stderr_text(&told);
-            assert_eq!(messages.matches("only telling").count(), 1, "{shell:?} {option}: {messages}");
-            assert!(common::stdout_text(&told).contains("told ran: x"), "{shell:?} {option}");
+            assert_eq!(
+                messages.matches("only telling").count(),
+                1,
+                "{shell:?} {option}: {messages}"
+            );
+            assert!(
+                common::stdout_text(&told).contains("told ran: x"),
+                "{shell:?} {option}"
+            );
         }
     }
 }
@@ -248,17 +271,36 @@ fn a_changed_command_keeps_arguments_options_and_exit_code() {
     for (shell, path) in installed(&EVERY_SHELL, case) {
         let (words, expected): (Vec<&str>, &str) = match shell {
             Shell::Bash | Shell::Zsh => (
-                vec!["-ec", "old \"$1\" \"$0\"; sh -c 'exit 7'; echo not reached", "name", "one  two"],
+                vec![
+                    "-ec",
+                    "old \"$1\" \"$0\"; sh -c 'exit 7'; echo not reached",
+                    "name",
+                    "one  two",
+                ],
                 "new ran: one  two name\n",
             ),
-            Shell::Fish => (vec!["-c", "old $argv; exit 7", "one  two", "three"], "new ran: one  two three\n"),
-            Shell::Pwsh => (vec!["-NoLogo", "-Command", "old one two; exit 7"], "new ran: one two\n"),
+            Shell::Fish => (
+                vec!["-c", "old $argv; exit 7", "one  two", "three"],
+                "new ran: one  two three\n",
+            ),
+            Shell::Pwsh => (
+                vec!["-NoLogo", "-Command", "old one two; exit 7"],
+                "new ran: one two\n",
+            ),
         };
         let output: Output = home.run(&path, &words);
         let messages: String = common::stderr_text(&output);
-        assert_eq!(common::stdout_text(&output), expected, "{shell:?}: {messages}");
+        assert_eq!(
+            common::stdout_text(&output),
+            expected,
+            "{shell:?}: {messages}"
+        );
         assert_eq!(output.status.code(), Some(7), "{shell:?}: {messages}");
-        assert_eq!(messages.matches("changed this command: old").count(), 1, "{shell:?}: {messages}");
+        assert_eq!(
+            messages.matches("changed this command: old").count(),
+            1,
+            "{shell:?}: {messages}"
+        );
     }
     for (shell, path) in installed(&[Shell::Bash, Shell::Zsh, Shell::Fish], case) {
         let question: &str = match shell {
@@ -267,7 +309,11 @@ fn a_changed_command_keeps_arguments_options_and_exit_code() {
             Shell::Fish | Shell::Pwsh => "old x; status is-login; and echo login",
         };
         let output: Output = home.run(&path, &["-lc", question]);
-        assert_eq!(common::stdout_text(&output), "new ran: x\nlogin\n", "{shell:?}");
+        assert_eq!(
+            common::stdout_text(&output),
+            "new ran: x\nlogin\n",
+            "{shell:?}"
+        );
     }
 }
 
@@ -284,9 +330,15 @@ fn a_command_that_reads_the_start_file_itself_is_checked_once() {
             Shell::Pwsh => ". $PROFILE",
         };
         for (program, answer) in [("old", "new ran: x\n"), ("told", "told ran: x\n")] {
-            let output: Output = home.run(&path, &[option_of(shell), &format!("{read}; {program} x")]);
+            let output: Output =
+                home.run(&path, &[option_of(shell), &format!("{read}; {program} x")]);
             assert_eq!(common::stdout_text(&output), answer, "{shell:?}");
-            assert_eq!(common::stderr_text(&output).lines().count(), 1, "{shell:?}: {}", common::stderr_text(&output));
+            assert_eq!(
+                common::stderr_text(&output).lines().count(),
+                1,
+                "{shell:?}: {}",
+                common::stderr_text(&output)
+            );
         }
     }
 }
@@ -299,12 +351,21 @@ fn a_shell_that_takes_the_place_of_a_checked_one_is_checked_too() {
     let case: &str = "a_shell_that_takes_the_place_of_a_checked_one_is_checked_too";
     for (shell, path) in installed(&[Shell::Bash, Shell::Zsh, Shell::Fish], case) {
         // The name is put together at run time, so the check of the first shell does not see it.
-        let name: &str = path.file_name().and_then(|name| return name.to_str()).expect("a name");
+        let name: &str = path
+            .file_name()
+            .and_then(|name| return name.to_str())
+            .expect("a name");
         let output: Output = home.run(
             &path,
-            &["-c", &format!("old x; exec env {name} -c \"$HELD\" stand-in")],
+            &[
+                "-c",
+                &format!("old x; exec env {name} -c \"$HELD\" stand-in"),
+            ],
         );
-        assert!(common::stdout_text(&output).starts_with("new ran: x\n"), "{shell:?}");
+        assert!(
+            common::stdout_text(&output).starts_with("new ran: x\n"),
+            "{shell:?}"
+        );
         let inner: Output = Command::new(&path)
             .args(["-c", &format!("old x; exec {name} -c \"$HELD\"")])
             .current_dir(home.path())
@@ -365,7 +426,11 @@ fn a_command_that_no_rule_matches_runs_as_without_the_hooks() {
                     .replace(&home.path().display().to_string(), "HOME")
                     .replace(&bare.path().display().to_string(), "HOME");
             };
-            assert_eq!(with.status.code(), without.status.code(), "{shell:?} {words:?}");
+            assert_eq!(
+                with.status.code(),
+                without.status.code(),
+                "{shell:?} {words:?}"
+            );
             assert_eq!(
                 plain(common::stdout_text(&with)),
                 plain(common::stdout_text(&without)),
@@ -388,9 +453,17 @@ fn a_script_file_is_not_checked_in_any_shell() {
     for (shell, path) in installed(&EVERY_SHELL, "a_script_file_is_not_checked_in_any_shell") {
         let script: PathBuf = home.path().join("script.ps1");
         fs::write(&script, "stand-in --held\n").expect("write a script");
-        let words: Vec<&str> = vec![script.to_str().expect("a plain path"), "-c", "stand-in --held"];
+        let words: Vec<&str> = vec![
+            script.to_str().expect("a plain path"),
+            "-c",
+            "stand-in --held",
+        ];
         let output: Output = home.run(&path, &words);
-        assert_eq!(common::stdout_text(&output), "stand-in ran: --held\n", "{shell:?}");
+        assert_eq!(
+            common::stdout_text(&output),
+            "stand-in ran: --held\n",
+            "{shell:?}"
+        );
     }
 }
 
@@ -399,7 +472,13 @@ fn a_script_file_is_not_checked_in_any_shell() {
 #[test]
 fn zsh_is_checked_with_and_without_a_folder_of_its_own() {
     let Some(path) = shell_path(Shell::Zsh) else {
-        println!("{}", skip_message(Shell::Zsh, "zsh_is_checked_with_and_without_a_folder_of_its_own"));
+        println!(
+            "{}",
+            skip_message(
+                Shell::Zsh,
+                "zsh_is_checked_with_and_without_a_folder_of_its_own"
+            )
+        );
         return;
     };
     let home: Home = Home::new();
@@ -412,7 +491,12 @@ fn zsh_is_checked_with_and_without_a_folder_of_its_own() {
         home.path(),
         &[("PATH", &home.search_path()), ("ZDOTDIR", moved)],
     );
-    assert_eq!(done.status.code(), Some(0), "{}", common::stderr_text(&done));
+    assert_eq!(
+        done.status.code(),
+        Some(0),
+        "{}",
+        common::stderr_text(&done)
+    );
     for variable in [None, Some(moved)] {
         let mut command = Command::new(&path);
         command
@@ -437,12 +521,22 @@ fn zsh_is_checked_with_and_without_a_folder_of_its_own() {
 fn no_shell_leaves_nothing_behind() {
     let home: Home = Home::new();
     let gone: Output = home.init("--no-shell");
-    assert_eq!(gone.status.code(), Some(0), "{}", common::stderr_text(&gone));
+    assert_eq!(
+        gone.status.code(),
+        Some(0),
+        "{}",
+        common::stderr_text(&gone)
+    );
     for ending in ["bash", "zsh", "fish", "ps1"] {
         assert!(!home.hook(ending).exists(), "{ending}");
     }
     assert!(!home.path().join(".zshenv").exists());
-    assert!(!home.path().join("config/environment.d/60-monochromatic-before-enter.conf").exists());
+    assert!(
+        !home
+            .path()
+            .join("config/environment.d/60-monochromatic-before-enter.conf")
+            .exists()
+    );
     let again: Output = home.init("--no-shell");
     assert_eq!(common::stdout_text(&again), "");
 }
@@ -461,11 +555,20 @@ fn init_names_every_file_it_changed() {
     let text: String = fs::read_to_string(&start_file).expect("read the start file");
     let without: String = text
         .lines()
-        .filter(|line| return !line.contains("before-a-command-without-a-prompt") && !line.contains("bash -c"))
+        .filter(|line| {
+            return !line.contains("before-a-command-without-a-prompt")
+                && !line.contains("bash -c");
+        })
         .map(|line| return format!("{line}\n"))
         .collect();
     fs::write(&start_file, without).expect("take the line out by hand");
     let told: String = common::stdout_text(&home.init("--every-shell"));
-    assert!(told.contains(".bashrc: commands that programs run with bash -c are checked too."), "{told}");
-    assert_eq!(fs::read_to_string(&start_file).expect("read the start file"), text);
+    assert!(
+        told.contains(".bashrc: commands that programs run with bash -c are checked too."),
+        "{told}"
+    );
+    assert_eq!(
+        fs::read_to_string(&start_file).expect("read the start file"),
+        text
+    );
 }

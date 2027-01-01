@@ -305,6 +305,28 @@ the owner has not read these choices:
 - `sh -c` stays unchecked:
   a shell started under that name reads no file before the command.
 
+Checked on 2027-01-01 in a virtual machine with Fedora 43 and Plasma,
+by logging in three times without a person:
+
+- Before `init --every-shell`,
+  a program on Node that the desktop started at the login ran a stand-in for a test KWin
+  with `bash -c`,
+  `zsh -c` and `fish -c`.
+- After it and a new login,
+  `BASH_ENV` was in KWin,
+  Plasma Shell,
+  ksmserver and kded6,
+  the program was told 126 by bash and zsh,
+  and the record named it as `node`.
+  The user manager itself does not show the variable in `/proc`,
+  because it reads the setting after it has started.
+- After `init --no-shell` and another login the variable was gone and the stand-in ran again.
+- fish 4.2 of that system could not read the fish hook as it was then
+  (`command substitutions not allowed in command position`),
+  which the fish 4.10 of the owner's computer takes.
+  The mended hook was tried with fish 4.2.0,
+  and with 4.0.2 in a Debian container.
+
 Suggested by Claude and not decided by the owner:
 each refusal names the program that ran the command and the rule,
 in a place that can be read later,

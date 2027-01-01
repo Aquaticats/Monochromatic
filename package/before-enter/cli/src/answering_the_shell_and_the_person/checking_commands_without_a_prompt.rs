@@ -314,7 +314,10 @@ fn hook_file(
     return folder("XDG_DATA_HOME", home.join(".local").join("share"))
         .join("monochromatic-dev")
         .join("before-enter")
-        .join(format!("before-a-command-without-a-prompt.{}", words.ending));
+        .join(format!(
+            "before-a-command-without-a-prompt.{}",
+            words.ending
+        ));
 }
 
 /// What:
@@ -341,7 +344,10 @@ fn files_read_without_a_prompt(
         .start_file(home, variable)
         .map(|path| return vec![path])
         .map_err(|problem| {
-            return format!("the start file of {} cannot be found: {problem}", shell.name());
+            return format!(
+                "the start file of {} cannot be found: {problem}",
+                shell.name()
+            );
         });
 }
 
@@ -389,10 +395,14 @@ fn start_file_block(
     let path: &str = plain_path(hook)?;
     let line: String = match shell {
         ShellWithAHook::Bash => {
-            format!("if [[ -n ${{BASH_EXECUTION_STRING+x}} && -r \"{path}\" ]]; then . \"{path}\"; fi")
+            format!(
+                "if [[ -n ${{BASH_EXECUTION_STRING+x}} && -r \"{path}\" ]]; then . \"{path}\"; fi"
+            )
         }
         ShellWithAHook::Zsh => {
-            format!("if [[ -n ${{ZSH_EXECUTION_STRING+x}} && -r \"{path}\" ]]; then . \"{path}\"; fi")
+            format!(
+                "if [[ -n ${{ZSH_EXECUTION_STRING+x}} && -r \"{path}\" ]]; then . \"{path}\"; fi"
+            )
         }
         ShellWithAHook::Fish => format!("test -r \"{path}\"; and source \"{path}\""),
         ShellWithAHook::Pwsh => {
@@ -494,7 +504,9 @@ fn replace_start_file(
     text: &str,
 ) -> Result<(), String> {
     let real: PathBuf = fs::canonicalize(path).unwrap_or_else(|_| return path.to_path_buf());
-    let rights = fs::metadata(&real).map(|found| return found.permissions()).ok();
+    let rights = fs::metadata(&real)
+        .map(|found| return found.permissions())
+        .ok();
     let failed = |problem: std::io::Error| -> String {
         return format!("cannot write {}: {problem}", real.display());
     };
@@ -532,7 +544,9 @@ fn other_file_with_the_variable(settings: &Path) -> Result<Option<PathBuf>, Stri
         let path: PathBuf = entry
             .map_err(|problem| return format!("cannot read {}: {problem}", settings.display()))?
             .path();
-        let is_setting: bool = path.extension().is_some_and(|ending| return ending == "conf");
+        let is_setting: bool = path
+            .extension()
+            .is_some_and(|ending| return ending == "conf");
         if !is_setting || path.ends_with(SETTING_NAME) {
             continue;
         }

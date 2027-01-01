@@ -465,7 +465,9 @@ impl Drop for Terminal {
         // The shell draws its line anew from here,
         // so the one that was drawn for the question goes.
         if let Some(rows) = self.rows_above {
-            let _ = self.file.write_all(format!("{}\r\x1b[J", up(rows)).as_bytes());
+            let _ = self
+                .file
+                .write_all(format!("{}\r\x1b[J", up(rows)).as_bytes());
         }
         let _ = self.file.flush();
         let _ = tcsetattr(&self.file, OptionalActions::Drain, &self.before);

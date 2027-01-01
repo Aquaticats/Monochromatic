@@ -111,11 +111,10 @@ fn starter_of(shell_process: Option<u32>) -> String {
     let Some(process) = shell_process.and_then(starter_process) else {
         return String::from("an unknown program");
     };
-    let name: String = fs::read_to_string(format!("/proc/{process}/comm"))
-        .map_or_else(
-            |_| return String::from("a program that is gone"),
-            |text| return text.trim_end().to_string(),
-        );
+    let name: String = fs::read_to_string(format!("/proc/{process}/comm")).map_or_else(
+        |_| return String::from("a program that is gone"),
+        |text| return text.trim_end().to_string(),
+    );
     return format!("{name} (process {process})");
 }
 
