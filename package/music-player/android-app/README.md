@@ -3267,7 +3267,9 @@ which the track menu shows,
 `FirstRunPane`,
 which the player without tracks shows,
 and `FeedbackOverlay`,
-the transient messages.
+the transient messages,
+and `FolderPickerPane` with its `FolderNameLine` and `FolderNameHeading` rows,
+which the folder picker shows.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3280,6 +3282,8 @@ Gradle tracks the list and every output file as the task's inputs and output fol
 the app draws the list itself with the shared row in it,
 so a whole-window generation names it with the generator's `--app-drawn` option.
 It still compiles in the compile-test check below so nothing in its file is lost unseen.
+`FolderNames` is app-drawn on Android for the same reason:
+the app hosts its lazy list and keyboard while its rows come from the shared `.slint` file.
 Every generated screen is wrapped in
 [`generatedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),
 the one place that answers what it asks its host for:
