@@ -718,6 +718,7 @@ fn command_answer_of(
             return None;
         }
     } else if subcommand.0 == "exec" {
+        crate::run_commit_exec_record::no_run_commit_record(subcommand.1)?;
         if backend_word == "beam" {
             beam_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "podman" {

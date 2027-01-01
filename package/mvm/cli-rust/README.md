@@ -125,6 +125,7 @@ A gone machine ends with today's status and sentence after one listing call,
 an output larger than Beam passes on prints today's masked sentence,
 a command stopped at the deadline prints today's sentence,
 and a gone standard-output reader ends Beam and exits 1.
+It is also handed over before Beam is asked when this computer's record names a run-commit command account.
 Before Beam is asked,
 the call is handed over for `--stdin`,
 an invalid name,
@@ -192,6 +193,7 @@ with an empty standard input,
 and exits with the container command's own status;
 a container that is gone keeps Podman's own error words and status,
 and a command Podman could not start prints today's two-line sentence and exits 1.
+It is also handed over before Podman is asked when this computer's record names a run-commit command account.
 Before Podman is asked,
 the call is handed over for `--stdin`,
 an invalid machine name,
@@ -222,6 +224,7 @@ a malformed virsh or qemu-img command variable,
 a `meta.json` record that cannot be read or does not pass today's checks,
 a Windows or ReactOS machine,
 or a call when no session daemon answers the daemon question.
+It is also handed over before libvirt is asked when this computer's record names a run-commit command account.
 Today's logger warning line for a discarded result is not printed;
 the failure sentence under it is today's.
 A session daemon that leaves between the launch and a status request prints today's session-unavailable sentence here,
@@ -308,6 +311,7 @@ a relay or guest ssh connection that breaks in the middle,
 a machine whose VM is off,
 a name no ready note records,
 and a malformed marker.
+It is also handed over before any host is asked when this computer's record names a run-commit command account.
 The call is handed over whole before any host is asked when the call is verbose,
 the command is empty,
 the host,
