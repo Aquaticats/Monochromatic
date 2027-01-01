@@ -203,6 +203,7 @@ core_exec_test_reads = [
     "../../../.idea/scopes/Bench.xml",
     "../../../.idea/vcs.xml",
     "../../../.lfsconfig",
+    "../../**/Cargo.toml",
     "../../../.pnpmfile.mjs",
     "../../../.pnpmfile.policies.json",
     "../../../AGENTS.md",

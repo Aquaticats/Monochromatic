@@ -93,11 +93,13 @@ export type CutOffCreateOutcome = {
  */
 export function cutOffCreateCleanUpScript({
   folder,
+  leaveFoundMachines = false,
   machineId,
   settleMilliseconds = DEFAULT_SETTLE_MILLISECONDS,
   waitMilliseconds = DEFAULT_MAKER_WAIT_MILLISECONDS,
 }: {
   readonly folder: string;
+  readonly leaveFoundMachines?: boolean;
   readonly machineId?: string;
   readonly settleMilliseconds?: number;
   readonly waitMilliseconds?: number;
@@ -116,6 +118,41 @@ export function cutOffCreateCleanUpScript({
       ? []
       : [`  $mvmRound += Get-VM | Where-Object { $_.Id.ToString() -eq ${powerShellSingleQuoted(machineId,)} }`,]),
   ];
+  if (leaveFoundMachines) {
+    return [
+      '$mvmRound = @()',
+      ...findMachines,
+      '  $mvmRound = @($mvmRound | Sort-Object Id -Unique)',
+      'if ($mvmRound.Count -gt 0) {',
+      '  foreach ($mvmMachine in $mvmRound) { Write-Output ("MACHINE " + $mvmMachine.Id.ToString()) }',
+      "  Write-Output 'FOLDER_LEFT'",
+      '  exit 0',
+      '}',
+      endMakerProcessScript({
+        folder,
+        waitMilliseconds,
+      },),
+      '$mvmQuiet = $false',
+      `$mvmDeadline = (Get-Date).AddMilliseconds(${String(waitMilliseconds + (settleMilliseconds * SETTLE_GAP_ALLOWANCE),)})`,
+      'while ((Get-Date) -lt $mvmDeadline) {',
+      '  $mvmRound = @()',
+      ...findMachines,
+      '  $mvmRound = @($mvmRound | Sort-Object Id -Unique)',
+      '  if ($mvmRound.Count -eq 0) {',
+      '    if ($mvmQuiet) { break }',
+      '    $mvmQuiet = $true',
+      '  } else {',
+      '    foreach ($mvmMachine in $mvmRound) { Write-Output ("MACHINE " + $mvmMachine.Id.ToString()) }',
+      "    Write-Output 'FOLDER_LEFT'",
+      '    exit 0',
+      '  }',
+      `  Start-Sleep -Milliseconds ${String(settleMilliseconds,)}`,
+      '}',
+      `if (Test-Path -LiteralPath ${quotedFolder}) { Remove-Item -LiteralPath ${quotedFolder} -Recurse -Force -ErrorAction SilentlyContinue }`,
+      `if (Test-Path -LiteralPath ${quotedFolder}) { Write-Output 'FOLDER_LEFT' } else { Write-Output 'FOLDER_GONE' }`,
+    ]
+      .join('\n',);
+  }
   return [
     endMakerProcessScript({
       folder,
