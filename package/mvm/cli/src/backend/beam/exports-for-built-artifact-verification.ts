@@ -110,6 +110,12 @@ export {
   beamLeftovers,
   beamList,
 } from './destroy-and-list.ts';
+/**
+ The short machine question, exposed for built-artifact verification.
+
+ @internal
+ */
+export { askBeamMachine, } from './beam-machine-question.ts';
 export {
   destroyNotConfirmedMessage,
   discardBeamMachine,

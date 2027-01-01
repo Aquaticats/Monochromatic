@@ -93,6 +93,7 @@ export function recordedRunCommitPort({
        Creating record written before the provider is asked.
        */
       const creating = await newRecord({
+        ...(request.commandUser === undefined ? {} : { commandUser: request.commandUser, }),
         ctx,
         name: request.name,
         owner: 'run',

@@ -19,6 +19,7 @@ import {
   screenOnACloneMessage,
   type ScreenMode,
   VIRTUAL_MACHINE_NEEDS,
+  wordsInRunCommitMachineOf,
 } from '@monochromatic-dev/mvm-cli/ts';
 
 import {
@@ -75,11 +76,16 @@ export const execTool: ToolEntry = defineTool({
         /**
          Execution result holding stdout, stderr, and exit code; formatted into the response below.
          */
+        /**
+         Words this call sends the backend, wrapped for a machine `run-commit` made.
+         */
+        const words = await wordsInRunCommitMachineOf({
+          name,
+          words: [command,],
+        },);
         const result = await backend.exec({
           name,
-          // The tool takes one string, and one word is the whole shell line the
-          // guest's shell reads, so what this tool sends is unchanged.
-          words: [command,],
+          words,
         },);
         return textResponse(formatExecResult(result,),);
       }
