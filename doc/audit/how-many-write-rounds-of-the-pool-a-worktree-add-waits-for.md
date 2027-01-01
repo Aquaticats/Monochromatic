@@ -103,10 +103,12 @@ another thread's traced syscall split one `ioctl` line and the first parser skip
 The committed test uses `strace --output-separately`,
 one trace file per process or thread,
 so a tracee's line cannot be split by another tracee;
-`native.rented.try compile` on `60831e70d08` was green with `FMT 0` and `CLIPPY 0`,
-and the guest was not run again after that parser change because both allowed workflow runs were spent.
-So the round counts are the source's and the guest's,
-and the final parser is untested in the guest rather than proven a matter of luck.
+`native.rented.try compile` on `60831e70d08` was green with `FMT 0` and `CLIPPY 0` and that build's test passed in run `53117986120`;
+the `--output-separately` parser was added after that compile,
+was formatted and linted with zero findings,
+and was neither compiled on a rented machine nor run in the guest,
+because both allowed workflow runs were spent,
+so the final parser is not verified in the guest and this page does not call it a matter of luck.
 
 The guest template runs OpenZFS `2.4.4-1`
 (`package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts:24`,
@@ -878,5 +880,5 @@ The seven finished groups of the host window are not attributed to individual re
 because the host `txgs` file has no request start and end times;
 the guest test gives the per-request counts.
 The kernel tracepoint probe for the `EAGAIN` retry and the lock-hold distinction was not run for this page.
-The final `--output-separately` parser was compiled on a rented machine and linted,
-and not rerun in the ZFS guest because the two allowed workflow runs were spent by runs `53117986120` and `53118978477`.
+The final `--output-separately` parser was formatted and linted,
+and was not compiled on a rented machine nor rerun in the ZFS guest because the two allowed workflow runs were spent by runs `53117986120` and `53118978477`.
