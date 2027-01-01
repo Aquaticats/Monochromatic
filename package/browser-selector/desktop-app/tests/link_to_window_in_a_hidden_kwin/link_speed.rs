@@ -14,17 +14,6 @@
 /// import { CLOSING } from './main.ts';
 /// ```
 use crate::CLOSING;
-/// Whether the control draws on a graphics card.
-/// What:
-///     `control_draws_on_a_graphics_card` of the file beside this one.
-/// Why:
-///     The bound was measured where the control draws with Mesa's software renderer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { controlDrawsOnAGraphicsCard } from './empty_slint_window.ts';
-/// ```
-use crate::empty_slint_window::control_draws_on_a_graphics_card;
 /// One turn of the control.
 /// What:
 ///     `processor_time_of_an_empty_slint_window` of the file beside this one.
@@ -215,8 +204,6 @@ const MOST_CONTROL_SPREAD: f64 = 1.25;
 ///     where the test runs.
 ///     Five measurements of the same code on a rented Google Cloud n4-highcpu-4 (4 vCPUs,
 ///     8 GiB) in asia-east2-a gave 0.317 to 0.325 on 2026-12-26.
-///     The bound speaks about machines where the control draws with Mesa's software renderer;
-///     a machine with a graphics card is not judged.
 /// Why:
 ///     Half as much again as the highest measured ratio leaves room for a shared machine,
 ///     and a doubled cost still fails.
@@ -233,8 +220,6 @@ const MOST_TIMES_FIRST_LINK: f64 = 0.5115;
 ///     the ratio on GitHub's machine (run 51885606682),
 ///     where the test runs.
 ///     Five measurements of the same code on the same Google Cloud n4-highcpu-4 gave 0.044 to 0.053 on 2026-12-26.
-///     The bound speaks about machines where the control draws with Mesa's software renderer;
-///     a machine with a graphics card is not judged.
 /// Why:
 ///     Half as much again as the highest measured ratio leaves room for a shared machine,
 ///     and a doubled cost still fails.
@@ -496,24 +481,6 @@ fn a_link_is_answered_within_times_of_an_empty_window() {
     // ```
     let mut session = PickerSession::start("a-link-answered-within-times-of-an-empty-window");
     session.hold_the_keyboard();
-    // What:     `control_draws_on_a_graphics_card(&session, &control, 0)` starts one control window and reads
-    //           whether it drew into a graphics buffer; when it did, the test prints why and returns unjudged.
-    // Why:      The bound speaks about a control drawn in software; a graphics card makes that control much
-    //           cheaper, so judging the picker against it would blame the picker for the machine.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (controlDrawsOnAGraphicsCard(session, control, 0)) {
-    //   console.log('NOT JUDGED | ...');
-    //   return;
-    // }
-    // ```
-    if control_draws_on_a_graphics_card(&session, &control, 0) {
-        println!(
-            "NOT JUDGED | the empty Slint window drew with a graphics card's dmabuf buffer, not Mesa's software renderer; the bound was measured where the control window draws in software, so this machine says nothing about the picker"
-        );
-        return;
-    }
     // The first link that starts a server, against the control.
     judge_case(
         &session,
