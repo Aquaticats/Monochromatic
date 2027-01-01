@@ -1066,8 +1066,14 @@ fn path_example_writes_commands_children_and_stroke() {
     // Generated window text for both Path elements.
     let (text, _support, _name) = generate("path.slint");
     // A component inheriting Path extends the Path state and draws through the support Path view.
-    assert!(text.contains("open class ChipGlyphState : PathState()"), "text: {text}");
-    assert!(text.contains("fun ChipGlyph(state: ChipGlyphState"), "text: {text}");
+    assert!(
+        text.contains("open class ChipGlyphState : PathState()"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("fun ChipGlyph(state: ChipGlyphState"),
+        "text: {text}"
+    );
     assert!(text.contains("Path(state, modifier)"), "text: {text}");
     // Each Path keeps its written element id and draws through its component or the support Path view.
     assert!(text.contains("val mark = ChipGlyphState()"), "text: {text}");
@@ -1076,23 +1082,15 @@ fn path_example_writes_commands_children_and_stroke() {
     assert!(text.contains("Path(state.outline)"), "text: {text}");
     // The commands string, fill, fill rule and viewbox bind on the state class.
     assert!(
-        text.contains(
-            "commands.bind { \"M4 4 L20 4 L20 20 L4 20 Z M8 8 L16 8 L16 16 L8 16 Z\" }"
-        ),
+        text.contains("commands.bind { \"M4 4 L20 4 L20 20 L4 20 Z M8 8 L16 8 L16 16 L8 16 Z\" }"),
         "text: {text}"
     );
     assert!(
         text.contains("fillRule.bind { FillRule.Evenodd }"),
         "text: {text}"
     );
-    assert!(
-        text.contains("viewboxWidth.bind { 24f }"),
-        "text: {text}"
-    );
-    assert!(
-        text.contains("viewboxHeight.bind { 24f }"),
-        "text: {text}"
-    );
+    assert!(text.contains("viewboxWidth.bind { 24f }"), "text: {text}");
+    assert!(text.contains("viewboxHeight.bind { 24f }"), "text: {text}");
     // The child command grammar becomes one list of path commands with its bound coordinates.
     assert!(
         text.contains("outline.elements.bind { listOf("),
