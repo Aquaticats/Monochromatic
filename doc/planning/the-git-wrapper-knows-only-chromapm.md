@@ -1143,6 +1143,130 @@ parts 9,
 10 and 11 once those parts land.
 Release:
 wrapper.
+Checked by Claude,
+unapproved and non-final,
+on 2027-01-01T12:07:51-05:00:
+no code changed,
+because two cases would leave a new worktree worse than today.
+The old add relinks pnpm whenever the worktree has `pnpm-lock.yaml` and a root `node_modules` inside it:
+see `package_repair_pnpm.rs:237-278`
+in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/`,
+and `package_repair_relink_here.rs:318-326` beside it.
+Chromapm queues a relink only when a symbolic link directly under `node_modules` leaves the folder and pnpm's store
+(`package/chromapm/cli/src/toolchain/background_package_relink.rs:153-211`).
+1.
+A module below the root keeps its stale links.
+`repair_pnpm` runs one `pnpm install` in the root and rewrites every package's `node_modules`,
+but `a_link_leaves_the_folder` reads only the direct entries of `<folder>/node_modules`
+(`background_package_relink.rs:163-185`).
+A probe with `node_modules/dep -> .pnpm/dep` inside the folder and
+`package/one/node_modules/dep -> ../../../../outside/node_modules/dep` outside it
+gave no `relinking packages` line and ran no stand-in pnpm.
+2.
+A copy on a filesystem other than ZFS keeps a stale `.modules.yaml`.
+The copy rewrites a link leaving the source tree to its absolute target:
+see `worktree_copy_symlink_target.rs:189-199` in
+`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/`.
+Thus links from the main checkout's `node_modules` to `<HOME>/.local/share/pnpm/store` become absolute store links.
+Chromapm treats a target under pnpm's home as not leaving the folder
+(`background_package_relink.rs:162,178-181`),
+so it queues no relink,
+while the copied `.modules.yaml` still names the main checkout's relative `virtualStoreDir`
+(`node_modules/.modules.yaml:175` in the main checkout reads `../../.local/share/pnpm/store/v11/links`,
+and in the relinked worktree `../../../../../.local/share/pnpm/store/v11/links`).
+The planning record measured that copy failing `pnpm run` with `ERR_PNPM_UNEXPECTED_VIRTUAL_STORE`
+until `pnpm install --offline --frozen-lockfile` repairs it
+(`doc/planning/cli-git-main-worktree-ignored-copy.md:2753-2755`).
+A probe with a root `node_modules` link to pnpm's store gave no `relinking packages` line and ran no stand-in pnpm.
+A link directly under the root that leads into another checkout does queue a relink:
+the probe printed `relinking packages in the background` and ran pnpm once.
+The chromapm tests show a killed worker is finished by the next `chromapm install`
+(`package/chromapm/cli/tests/background_package_relink.rs`),
+though only that next install retries it.
+A removal still waits only for the wrapper's own commit service:
+see `worktree_removal_own_service_work.rs:59-108` in
+`package/git-policy/cli/src/extra_working_folders_for_one_project/removing_a_linked_worktree/`.
+The chromapm worker is a detached process outside that service
+(`package/chromapm/cli/src/toolchain/start_the_fetch_worker.rs:1-16`),
+so calling chromapm for the add needs the requested bounded wait through `chromapm fetch status --folder <folder>`.
+Left:
+the wrapper's call to `chromapm install --background`,
+the removal wait for chromapm's worker,
+and the tests planned for this part.
+No test ran and no rented machine was used.
+Closed by Claude,
+unapproved and non-final,
+on 2027-01-01T12:59:32-05:00:
+the two missed cases above are seen now.
+`the_folder_needs_relinking`
+in `package/chromapm/cli/src/toolchain/background_package_relink.rs`
+asks
+`the_copy_names_a_moved_virtual_store`
+in `package/chromapm/cli/src/toolchain/the_virtual_store_a_copied_folder_names.rs`,
+which reads `node_modules/.modules.yaml`,
+resolves `virtualStoreDir` from `node_modules` as pnpm reads it,
+and asks for the relink when that path leaves the folder,
+leaves pnpm's store,
+and names no directory that stands there.
+It lists no folder below the root and starts no program;
+the relink itself stays the repair library's `pnpm install --offline --frozen-lockfile`.
+The reading follows pnpm 12.31.0:
+`pnpm/crates/modules-yaml/src/lib.rs` writes `virtualStoreDir` relative to `node_modules`
+with `pathdiff::diff_paths` on non-Windows and keeps an absolute value on Windows,
+reads an empty value as `node_modules/.pnpm`,
+an absolute value as it stands,
+and a relative value joined onto `node_modules` and lexically normalized;
+`pnpm/crates/config/src/layout.rs` puts the virtual store at `<store_dir>/v11/links` under the global store
+and at `<modules_dir>/.pnpm` by default otherwise;
+`pnpm/crates/package-manager/src/install/modules_state/settings_diff.rs` raises
+`ERR_PNPM_UNEXPECTED_VIRTUAL_STORE` when the recorded value disagrees with the current config.
+A probe with pnpm 12.31.0 and `nodeLinker: hoisted` wrote `virtualStoreDir: .pnpm`
+inside `node_modules`,
+and a virtual store inside the folder moves with the copy at any depth.
+Copies the look does not see:
+one whose `.modules.yaml` is missing,
+unreadable,
+unparsable,
+or holds no value,
+which keeps the old direct-link check alone and never refuses the install;
+one whose stale path names another existing directory outside the folder and store;
+and one whose `.modules.yaml` already resolves right while a link below the root still leaves the folder,
+which pnpm's own install does not leave because it rewrites both in one pass.
+An absolute `virtualStoreDir` is read as it stands,
+so an absolute path to an existing outside directory is left alone.
+An install with nothing to do made 5 more calls after the change than before:
+`strace -f -c` in a private PID namespace gave 551 calls before (old source at `4c80f098c95`)
+and 556 after (`ad94c42dd22`),
+differing by one `openat`,
+two `read`,
+one `statx` and one `close` of the one file.
+The two new tests are:
+- `a_background_install_relinks_a_copy_whose_modules_file_names_an_old_virtual_store`
+- `a_background_install_relinks_a_copy_whose_links_only_below_the_root_leave_it`
+They stand in `package/chromapm/cli/tests/background_package_relink.rs`.
+Both failed on `4c80f098c95` and passed on `9f6fc5e283a`,
+and the first also checks that the relinked copy schedules no second relink,
+that an unparsable file is no refusal,
+and that an existing outside directory is only read.
+A real locked pnpm 12.31.0 probe on a two-package workspace with `virtualStoreType: global`
+and `verifyDepsBeforeRun: error`,
+below scratch with its own home and data folder,
+found `pnpm --dir <copy> run hello` failing before the install
+with `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN: The workspace structure has changed since last install`
+and printing `42` after `chromapm install --frozen-lockfile --background` ran its relink
+and rewrote `.modules.yaml` from `../../data/pnpm/store/v11/links` to `../../../data/pnpm/store/v11/links`.
+Without `verifyDepsBeforeRun: error`,
+pnpm 12.31.0 warned
+`The modules directory ... has to be recreated. Unexpected virtual store location`
+and recreated it itself.
+The crate suite on a rented machine ran 1819 tests:
+1815 passed,
+4 failed,
+7 skipped;
+the 4 failures are in `init_puts_its_hook_into_every_shell` and name no file this change touches.
+Remaining for this part:
+the wrapper's call to `chromapm install --background`,
+and the removal wait for chromapm's worker.
 
 ### Part 9: the guard asks chromapm for cache folders
 

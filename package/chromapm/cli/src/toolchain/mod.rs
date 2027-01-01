@@ -176,6 +176,8 @@ mod fetch_scheduling;
 mod fetch_worker;
 /// Starts the fetch worker as a detached process.
 mod start_the_fetch_worker;
+/// The `.modules.yaml` virtual store check of a copied folder.
+mod the_virtual_store_a_copied_folder_names;
 
 /// The per-tree launcher for repository-published tools.
 pub mod launcher;
