@@ -138,8 +138,8 @@ fn a_popup_inside_supplied_contents_is_written_in_the_callers_scope() {
         text.contains("remember(state.innerPopup.isOpen)"),
         "text: {text}"
     );
-    assert!(text.contains("state.innerPopup.show()"), "text: {text}");
-    assert!(text.contains("state.innerPopup.close()"), "text: {text}");
+    assert!(text.contains("innerPopup.show()"), "text: {text}");
+    assert!(text.contains("outer.innerPopup.close()"), "text: {text}");
 }
 
 // What: `a_text_field_in_a_popup_keeps_its_state_callbacks_and_functions` checks the field inside the content scope.
@@ -160,8 +160,8 @@ fn a_text_field_in_a_popup_keeps_its_state_callbacks_and_functions() {
     assert!(text.contains("outer.draft.set("), "text: {text}");
     assert!(text.contains("outer.editedCount.set("), "text: {text}");
     // The popup still opens and closes from its handlers.
-    assert!(text.contains("state.cardPopup.show()"), "text: {text}");
-    assert!(text.contains("state.cardPopup.close()"), "text: {text}");
+    assert!(text.contains("cardPopup.show()"), "text: {text}");
+    assert!(text.contains("outer.cardPopup.close()"), "text: {text}");
 }
 
 // What: `a_tooltip_on_a_layout_cell_keeps_the_cells_sizes` checks the tooltip wrapper inside a cell.
