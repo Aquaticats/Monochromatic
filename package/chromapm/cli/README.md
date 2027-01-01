@@ -2822,6 +2822,9 @@ or `failed` followed by the cause,
 and one line `chromapm fetch: relinking packages: waiting|running|done|failed` when the record carries a relink,
 with its cause after `failed`,
 or `the worker ended before it was done; the next chromapm install tries again` when no worker holds it.
+When the record exists it ends with `chromapm fetch: worker is running` while the worker holds the record,
+or `chromapm fetch: no worker is running` once the worker has ended,
+so a caller reads a running worker from an ended failed or killed one.
 A failed or offline fetch is not retried by a loop that runs on.
 The next `chromapm install` tries again;
 `fetch status` only tells and starts nothing.
@@ -4280,6 +4283,13 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   The kernel resolves a symlink chain to its final file,
   so a hard link per tree is what lets the running process learn which tree's link started it
   (`/proc/self/exe`).
+  The record also names the device,
+  inode,
+  size and modification time of the program the launcher was made from
+  and of the launcher file it became.
+  An install leaves a launcher and its record alone when those fields still agree,
+  so an unchanged launcher is neither copied nor renamed,
+  and one program copy in a launcher folder serves its other launchers as hard links.
 - Started under that path,
   `chromapm` reads the record and the lock.
   A matching version string in a generated lock rules out a warning.

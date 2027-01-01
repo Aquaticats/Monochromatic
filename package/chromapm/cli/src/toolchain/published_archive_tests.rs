@@ -719,6 +719,8 @@ fn record_below_current(
         lock_file: directory.join("chromapm.lock.json"),
         real: real.join(BIN),
         scope: ScopeKind::Repo,
+        source: None,
+        placed: None,
     };
 }
 
@@ -763,6 +765,8 @@ fn the_launcher_finds_the_version_of_a_release_archive_below_any_number_of_folde
             .join("folder")
             .join(BIN),
         scope: ScopeKind::Repo,
+        source: None,
+        placed: None,
     };
     assert_eq!(
         prepare_launch(&unlinked, Some(&lock_text("0.1.0"))).warning,
@@ -783,6 +787,8 @@ fn an_archive_folder_named_current_does_not_hide_the_link_that_names_the_version
         lock_file: rig._directory.path().join("chromapm.lock.json"),
         real: tool_dir.join("current").join("current").join(BIN),
         scope: ScopeKind::Repo,
+        source: None,
+        placed: None,
     };
     let launch = prepare_launch(&record, Some(&lock_text("0.2.0")));
     assert_eq!(
