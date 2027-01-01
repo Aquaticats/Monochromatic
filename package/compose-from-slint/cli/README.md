@@ -359,7 +359,9 @@ cd ../compile-test
 
 ## Animations, states and timers
 
-`animate` blocks become `bindAnimated` on the written property with a `SlintAnimationSpec` built from the
+`animate` blocks become `bindAnimated` on the written property,
+or `animate` on a Flickable's live offset when no binding is written,
+with a `SlintAnimationSpec` built from the
 evaluated `duration`,
 `delay`,
 `easing`,
@@ -897,3 +899,83 @@ in `compose-support/fixtures/slint_font_variations_measurements.json`;
 a scroll and a scroll offset make no new font family,
 the host's OS answer changes the drawn description,
 and the icon window draws its label.
+
+## Host accent and an animated Flickable offset
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01;
+no reviewer from another vendor has read this section.
+
+`SlintInternal.accent-color` becomes `SlintHostAnswers.accentColor` read from one support file,
+`support/SlintHostAnswers.kt`.
+`HostAnswers.accentColor` is the app's answer and defaults to `Color.Transparent`.
+Slint's testing backend and runtime keep the accent in a `Property<Color>` initialized to `Color::default()`
+(`internal/core/context.rs` and `graphics/color.rs` on the fork),
+so transparent means no accent and a read re-evaluates when `set_accent_color` runs.
+The root `SlintComponent` mirrors the answer into Compose state once,
+so a changed system accent redraws the bindings and changed handlers that read it without subscribing every nested
+component.
+
+**What the Android app has to hand over** (D108,
+A3;
+read from `PlayerTheme.kt`,
+not edited here):
+on API 31 and later it gives the opaque colour of `android.R.color.system_accent1_500`,
+re-read when a configuration change arrives,
+as `systemAccentRoot` does there today.
+Below API 31,
+or where no accent palette exists,
+it gives `Color.Transparent`,
+never the Fold baseline hex:
+the shared screen and the Rust role derivation treat transparent as "use the baseline" (D108).
+The answer must be backed by Compose state (for example a `mutableStateOf` updated with the configuration),
+so a
+changed accent reaches `SlintHostAnswersHost` while the screen is composed.
+
+`ui/folders.slint` writes `animate content-y` on its rail `Flickable` with no `content-y:` binding.
+At the early document the compiler stores that block on an `Invalid` placeholder binding
+(`BindingExpression` with an animation in `object_tree/members.rs`'s `add_property_animations`),
+and later keeps the animation on the property while skipping the missing expression.
+The generator treats that `Invalid` with an animation as "animate this property's default or live value":
+a plain property still gets `bindAnimated` over its default,
+and a Flickable's live offset gets `rail.contentY.animate { SlintAnimationSpec(...) }`.
+`FlickableLiveProperty` then animates each assignment to the offset through `SlintAnimationState` and
+`SlintMotionRuntime`,
+honoring duration,
+delay,
+easing,
+iteration count,
+direction and reduced motion,
+while a live drag or wheel move still clears the written binding.
+A written binding with an `animate` block on a Flickable live offset,
+a state transition on one,
+and an animation on a `ListView` live offset are refused by name and line,
+because Slint allows them and this piece does not write those forms.
+
+`example/accent_color.slint` is cut from the player's `theme.slint` with invented words;
+`example/flickable_animated_content_y.slint` is cut from the rail in `folders.slint` with invented words.
+`compose-support/fixtures/slint_accent_and_rail_measurements.json` holds
+the probe bounds and colour snapshots drawn by `slint-viewer 1.19.1` in the repository's nested headless session
+on 2027-01-01 (the session's host accent answered `#6060c0ff`;
+an override of `#336699ff` won),
+and the rail's static bounds and final `-24` offset from the same viewer.
+The rail offset samples at 0,
+256,
+512,
+768 and 1024 ms are Slint's measured ease-out progress from
+`slint_motion_frame_measurements.json` (`motion_easing.slint`:
+1.000,
+0.614,
+0.303,
+0.082,
+0.000) scaled to the `-24` target.
+`tests/writing_accent_and_the_last_place.rs` checks the written accent answer,
+the `.animate` offset and the named refusals.
+`compile-test`'s `GeneratedAccentAndRailTest` draws the examples under Robolectric:
+the transparent fallback and the host accent's drawn swatch pixels follow a changed answer and an override,
+the probe still speaks and mirrors at 200 percent text and right to left,
+the rail's offset follows Slint's times,
+the drawn rows move and the click jumps at once under reduced motion.
+`GeneratedAccentAndRailPerformanceTest` reports one accent change at zero screen compositions,
+zero unrelated reader compositions and zero window measures,
+and one rail animation at zero screen compositions and zero window measures.

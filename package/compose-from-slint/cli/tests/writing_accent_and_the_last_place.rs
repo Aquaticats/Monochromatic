@@ -168,3 +168,29 @@ fn a_written_binding_animated_on_a_flickable_offset_is_refused_by_name() {
     );
     assert!(refusal.contains("content-y"), "refusal: {refusal}");
 }
+
+// What: `an_animated_list_offset_is_refused_by_name` checks a ListView offset animation is named.
+// Why: Slint allows `animate content-y` on a ListView, while this piece animates only a Flickable offset;
+// a named refusal keeps the list animation visibly open instead of emitting an absent method.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test('refuses an animated ListView offset by name', () => { ... });
+// ```
+#[test]
+fn an_animated_list_offset_is_refused_by_name() {
+    // A disposable folder for one fixture.
+    let folder = fixture_folder();
+    // Path of the fixture.
+    let fixture = folder.path().join("animated_list.slint");
+    // A ListView that animates content-y.
+    let source = "import { ListView } from \"std-widgets.slint\";\nexport component AnimatedList inherits Window {\n    width: 120px;\n    height: 80px;\n    view := ListView {\n        width: 120px;\n        height: 80px;\n        animate content-y { duration: 100ms; }\n        for item in 3 : Rectangle { height: 30px; }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let refusal = window_to_kotlin(&options_for(fixture))
+        .expect_err("an animated list offset must be refused");
+    // The refusal names the list and the property.
+    assert!(refusal.contains("ListView"), "refusal: {refusal}");
+    assert!(refusal.contains("content-y"), "refusal: {refusal}");
+}

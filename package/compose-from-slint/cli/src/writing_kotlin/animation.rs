@@ -318,12 +318,14 @@ impl Writer {
         }
         // A Flickable's live offsets and sizes are not plain Prop fields, so their animation form differs.
         let live_flickable = is_live_flickable_property(element, name);
+        // A ListView's live offsets are list projections, which this piece does not animate.
+        let live_list_view = is_live_list_view_property(element, name);
         // Emit an animated binding when either animation source exists.
         if let Some(selected_transitions) = transitions.filter(|entries| return !entries.is_empty())
         {
-            if live_flickable {
+            if live_flickable || live_list_view {
                 self.refuse(format!(
-                    "animating `{name}` of a Flickable by a state transition can't be written as Compose yet"
+                    "animating `{name}` of a Flickable or list by a state transition can't be written as Compose yet"
                 ));
                 return;
             }
@@ -341,6 +343,12 @@ impl Writer {
             return;
         }
         if let Some(animation) = static_animation {
+            if live_list_view {
+                self.refuse(format!(
+                    "animating `{name}` of a `ListView` can't be written as Compose yet"
+                ));
+                return;
+            }
             if live_flickable {
                 if !animation_only {
                     self.refuse(format!(
@@ -702,6 +710,36 @@ fn is_live_flickable_property(
         }
         _ => false,
     };
+}
+
+// What: `fn is_live_list_view_property(element, name)` says whether a property is one of a ListView's live projections.
+// Why: those fields are list projections without an animation method, so animating them is refused by name.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isLiveListViewProperty(element: ElementRc, name: string): boolean { ... }
+// ```
+fn is_live_list_view_property(
+    element: &ElementRc,
+    name: &str,
+) -> bool {
+    // Only the list's content and viewport projections animate in Slint.
+    if !matches!(
+        name,
+        "content-x"
+            | "content-y"
+            | "content-width"
+            | "content-height"
+            | "viewport-x"
+            | "viewport-y"
+            | "viewport-width"
+            | "viewport-height"
+    ) {
+        return false;
+    }
+    // The element is a ListView when one of its children carries ListViewInfo.
+    let borrowed = element.borrow();
+    return crate::checking_what_can_be_written::list_view_delegate(&borrowed).is_some();
 }
 
 // What: `pub(super) fn component_has_animation(component)` says whether any binding or state in the component animates.

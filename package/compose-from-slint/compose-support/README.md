@@ -954,7 +954,9 @@ on the rented 4-vCPU Beam machine on 2027-01-01.
 The listing run of the merged generator over the player's twenty screens
 on the fix branch player tree refuses no `Flickable` or `ScrollView` place.
 The `Flickable.scroll-to` function is refused by name and line.
-`scroll-event` on `TouchArea` and `animate content-y` are written by the touch-events and animations pieces.
+`scroll-event` on `TouchArea` is written by the touch-events piece,
+and an animation on a Flickable's live
+`content-y` with no written binding is written by the Flickable animation support described at the end.
 
 Some behavior differs from Slint on purpose:
 ScrollView bars use Material 3 colors and overlay the viewport,
@@ -996,3 +998,26 @@ no `font-variations`,
 `default-font-family`,
 `default-font-variations`,
 window `icon` or `Platform.os`.
+
+## Animated Flickable offsets
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01;
+no reviewer from another vendor has read this section.
+
+`FlickableLiveProperty.animate { spec }` installs an `animate` block on a live offset with no written binding,
+which is how the player's `folders.slint` `animate content-y` reaches the support.
+An assignment then animates from the shown offset to the new offset through `SlintAnimationState` and
+`SlintMotionRuntime`,
+with the evaluated duration,
+delay,
+easing,
+iteration count,
+direction and reduced-motion switch,
+and each frame snaps the Compose `ScrollState` straight to the frame's offset without a coroutine.
+A user drag or wheel move clears the binding and stops the animation.
+The support keeps no written-binding animation on these fields;
+the generator refuses a written binding with `animate`,
+a state transition and a `ListView` live-offset animation by name and line.
+`compose-support/fixtures/slint_accent_and_rail_measurements.json` holds the measured `-24` final offset and
+Slint's frame-aligned ease-out samples used by `compile-test`.
