@@ -1,5 +1,8 @@
-//! Read the lockfiles for exactly the roots that still need verification.
+//! Read the lockfiles of the verification base for the roots a comparison needs.
 //!
+//! A reader that can list the base revision's lockfiles names every crate root it holds.
+//! A comparison then trusts versions any lockfile at the base held,
+//! even when only one crate folder was named.
 //! The reader supplies an answer for each root in order.
 //! Both kinds of install and an update use the same distinction between an absent lockfile and an unreadable one.
 //! A lockfile the batch answered `missing` for is proved absent by one `git ls-tree` over every such path,
@@ -426,6 +429,8 @@ fn is_nul(byte: &u8) -> bool {
 }
 
 /// Collect every failed root before declining the entire comparison.
+/// Uses every root the reader lists for the base revision,
+/// or the named roots when a callback reader cannot list the base.
 /// No part of a partial baseline may select registry versions or authorize a lockfile write.
 pub(crate) fn base_lockfile_texts(
     reader: &dyn ReadBaseLockfiles,
