@@ -147,7 +147,10 @@ fn children_slots_write_content_parameters_and_layout_cells() {
     assert!(!text.contains("key("), "text: {text}");
     // The inherited stop's caller supplies its TouchArea child as the content lambda.
     assert!(text.contains("SlotStop(state.stop) {"), "text: {text}");
-    assert!(text.contains("TouchArea(state.inside)"), "text: {text}");
+    assert!(
+        text.contains("SlintTouchAreaElement(state.inside)"),
+        "text: {text}"
+    );
 }
 
 // What: a two-way binding links a property to a child's property, across a component boundary and to a global.

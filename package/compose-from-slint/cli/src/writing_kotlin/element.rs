@@ -236,6 +236,14 @@ impl ComponentCtx {
             ElementType::Component(parent) => names::state_class(&parent.id),
             // A component whose root is a Path extends the Path state class.
             ElementType::Builtin(builtin) if builtin.name == "Path" => "PathState".to_string(),
+            // A component inheriting FocusScope extends the real focus scope wrapper state.
+            ElementType::Builtin(builtin) if builtin.name == "FocusScope" => {
+                "SlintFocusScopeElementState".to_string()
+            }
+            // A component inheriting TouchArea extends the real touch wrapper state.
+            ElementType::Builtin(builtin) if builtin.name == "TouchArea" => {
+                "SlintTouchAreaElementState".to_string()
+            }
             // Any other component inherits the root state properties.
             _ => "SlintRootState".to_string(),
         };
@@ -810,8 +818,10 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         "StyledText" => return Some("StyledTextState"),
         // Pictures.
         "Image" | "ImageItem" => return Some("ImageState"),
-        // Touch areas.
-        "TouchArea" => return Some("TouchAreaState"),
+        // Touch areas use the real touch support wrapper state.
+        "TouchArea" => return Some("SlintTouchAreaElementState"),
+        // Focus scopes use the real focus support wrapper state.
+        "FocusScope" => return Some("SlintFocusScopeElementState"),
         // Empty placeholders.
         "Empty" => return Some("EmptyState"),
         // Box layouts are written by the layout support package.

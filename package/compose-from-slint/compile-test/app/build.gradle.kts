@@ -105,6 +105,11 @@ abstract class GenerateKotlinTask @Inject constructor(
             "layout_constraints.slint" to "*",
             "text_input.slint" to "*",
             "text_room.slint" to "*",
+            "focus_row.slint" to "*",
+            "focus_list.slint" to "*",
+            "root_key_scope.slint" to "*",
+            "touch_events.slint" to "*",
+            "touch_long_press.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {

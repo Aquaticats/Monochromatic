@@ -15,6 +15,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+// What: `androidx.compose.foundation.focusable` makes the host's hidden sink a Compose focus target.
+// Why: clearing focus moves Compose focus to that sink so the Android view keeps focus and does not restore the first stop.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { focusable } from '@compose/foundation';
+// ```
+import androidx.compose.foundation.focusable
 // What: `androidx.compose.foundation.layout.Box` wraps the host content and carries its key preview handler.
 // Why: key events pass through an ancestor before the focused node.
 //
@@ -23,6 +31,14 @@ import androidx.compose.runtime.remember
 // import { Box } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
+// What: `androidx.compose.foundation.layout.size` gives the clear-focus sink zero size.
+// Why: the sink takes no space and draws nothing while it keeps Compose focus inside the window.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { size } from '@compose/foundation/layout';
+// ```
+import androidx.compose.foundation.layout.size
 // What: `androidx.compose.ui.Modifier` configures the host wrapper.
 // Why: a caller may attach a tag or placement to the host.
 //
@@ -31,6 +47,32 @@ import androidx.compose.foundation.layout.Box
 // import { Modifier } from '@compose/ui';
 // ```
 import androidx.compose.ui.Modifier
+// What: `androidx.compose.ui.focus` supplies the requester, properties and requester modifier of the hidden sink.
+// Why: the host asks the sink to take Compose focus when a scope calls clear-focus or refuses focus.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FocusRequester, focusProperties, focusRequester } from '@compose/ui/focus';
+// ```
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+// What: `androidx.compose.ui.semantics.clearAndSetSemantics` hides the sink from accessibility services.
+// Why: a zero-size hidden focus target must not appear as an empty stop to TalkBack.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { clearAndSetSemantics } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.clearAndSetSemantics
+// What: `androidx.compose.ui.unit.dp` gives the zero size of the hidden focus sink.
+// Why: the sink takes no layout space at all.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { dp } from '@compose/ui/unit';
+// ```
+import androidx.compose.ui.unit.dp
 // What: `androidx.compose.ui.input.key` supplies `Key`, `KeyEvent`, `KeyEventType`, `isShiftPressed`, `key`, `type` and `onPreviewKeyEvent`.
 // Why: the host reads each real key event's type and key and walks the scopes itself.
 //
@@ -81,6 +123,8 @@ class SlintFocusHostState {
     private val scopes = ArrayList<SlintFocusScopeState>()
     // The next declaration-order number given to a scope.
     private var nextOrder: Int = 0
+    // The requester attached to the hidden focus sink that takes Compose focus when no Slint scope holds it.
+    internal val focusSinkRequester: FocusRequester = FocusRequester()
     // The scope that currently holds focus, or null.
     internal var focused: SlintFocusScopeState? = null
     // The reason of the last focus request, used by focus-gained and focus-lost callbacks.
@@ -161,6 +205,17 @@ class SlintFocusHostState {
         currentReason = reason
     }
 
+    // What: `clearComposeFocus()` moves Compose focus from the current scope to the host's hidden sink.
+    // Why: `FocusManager.clearFocus` clears the Android view focus too, so Compose then focuses the first stop again; the sink keeps focus in the tree with no Slint scope focused.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // clearComposeFocus() { this.focusSinkRequester.requestFocus(); }
+    // ```
+    internal fun clearComposeFocus() {
+        focusSinkRequester.requestFocus()
+    }
+
     // What: `handleKeyEvent(event)` runs Slint's key delivery: capture top-down, then bubble bottom-up, then Tab walk.
     // Why: the focused scope and its ancestors see keys in Slint's exact order, and an accepted key stops delivery.
     //
@@ -179,7 +234,7 @@ class SlintFocusHostState {
             return false
         }
         // The scope that holds focus, or null when no element does.
-        val current = focused ?: return false
+        val current = focused
         // Slint's key event for this Compose event.
         val keyEvent = slintKeyEventOf(event)
         // A key with no Slint text (such as a bare modifier key this mapper leaves empty) is not delivered.
@@ -243,24 +298,64 @@ class SlintFocusHostState {
     // ```ts
     // tabEligibleScopes() { return this.scopes.filter((s) => s.enabled && s.focusOnTabNavigation && s.forwardFocus == null).sort((a, b) => a.order - b.order); }
     // ```
+    // What: `orderKey(scope)` gives the declaration-order key of one scope.
+    // Why: a generated path compares across components, if branches and rows, while older callers keep the allocated number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function orderKey(scope: SlintFocusScopeState): number[] { return scope.orderPath ?? [scope.order]; }
+    // ```
+    private fun orderKey(scope: SlintFocusScopeState): List<Int> = scope.orderPath ?: listOf(scope.order)
+
+    // What: `compareOrderKeys(left, right)` compares two declaration-order paths segment by segment.
+    // Why: a shorter prefix sorts before its children, and an if branch or row keeps its place in the file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function compareOrderKeys(left: number[], right: number[]): number { for (let i = 0; i < Math.min(left.length, right.length); i++) { if (left[i] !== right[i]) return left[i] - right[i]; } return left.length - right.length; }
+    // ```
+    private fun compareOrderKeys(
+        left: List<Int>,
+        right: List<Int>,
+    ): Int {
+        // Walk the shared prefix of both paths.
+        val shared = minOf(left.size, right.size)
+        for (index in 0 until shared) {
+            if (left[index] != right[index]) {
+                return left[index].compareTo(right[index])
+            }
+        }
+        // One path that is a prefix of the other comes first.
+        return left.size.compareTo(right.size)
+    }
+
+    // What: `tabEligibleScopes()` lists the scopes Tab may visit in declaration order.
+    // Why: both Tab walking and the walk after a refused focus visit the same tab-eligible scopes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tabEligibleScopes() { return this.scopes.filter((s) => s.enabled && s.focusOnTabNavigation && s.forwardFocus == null).sort((a, b) => compareOrderKeys(orderKey(a), orderKey(b))); }
+    // ```
     private fun tabEligibleScopes(): List<SlintFocusScopeState> = scopes
         .filter { scope -> scope.enabled && scope.focusOnTabNavigation && scope.forwardFocus == null }
-        .sortedBy { scope -> scope.order }
+        .sortedWith { left, right -> compareOrderKeys(orderKey(left), orderKey(right)) }
 
-    // What: `nextTabScopeAfter(order)` finds the tab-eligible scope after one declaration-order number, wrapping.
+    // What: `nextTabScopeAfter(scope)` finds the tab-eligible scope after one declaration-order scope, wrapping.
     // Why: Slint's refused focus clears the current focus and moves to the next focusable scope with TabNavigation.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // nextTabScopeAfter(order) { const eligible = tabEligibleScopes(); if (!eligible.length) return null; return eligible.find((s) => s.order > order) ?? eligible[0]; }
+    // nextTabScopeAfter(scope) { const eligible = tabEligibleScopes(); if (!eligible.length) return null; const key = orderKey(scope); return eligible.find((s) => compareOrderKeys(orderKey(s), key) > 0) ?? eligible[0]; }
     // ```
-    internal fun nextTabScopeAfter(order: Int): SlintFocusScopeState? {
+    internal fun nextTabScopeAfter(scope: SlintFocusScopeState): SlintFocusScopeState? {
         // The scopes Tab may visit, in declaration order.
         val eligible = tabEligibleScopes()
         if (eligible.isEmpty()) {
             return null
         }
-        return eligible.firstOrNull { scope -> scope.order > order } ?: eligible.first()
+        // The refused scope's place in that order.
+        val key = orderKey(scope)
+        return eligible.firstOrNull { candidate -> compareOrderKeys(orderKey(candidate), key) > 0 } ?: eligible.first()
     }
 
     // What: `walkTab(backward)` moves focus to the next or previous tab-eligible scope in declaration order.
@@ -282,9 +377,13 @@ class SlintFocusHostState {
         val target: SlintFocusScopeState = if (current == null) {
             if (backward) eligible.last() else eligible.first()
         } else if (backward) {
-            eligible.lastOrNull { scope -> scope.order < current.order } ?: eligible.last()
+            // The current scope's place in declaration order.
+            val currentKey = orderKey(current)
+            eligible.lastOrNull { scope -> compareOrderKeys(orderKey(scope), currentKey) < 0 } ?: eligible.last()
         } else {
-            eligible.firstOrNull { scope -> scope.order > current.order } ?: eligible.first()
+            // The current scope's place in declaration order.
+            val currentKey = orderKey(current)
+            eligible.firstOrNull { scope -> compareOrderKeys(orderKey(scope), currentKey) > 0 } ?: eligible.first()
         }
         // A forward-focus scope is not in the eligible list; walk its target with the same reason.
         target.focus(SlintFocusReason.TabNavigation)
@@ -301,6 +400,27 @@ class SlintFocusHostState {
 @Composable
 fun rememberSlintFocusHost(): SlintFocusHostState = remember { SlintFocusHostState() }
 
+// What: `SlintFocusSink(state)` is the hidden zero-size focus target that holds Compose focus while no Slint scope does.
+// Why: a clear-focus or refused focus moves focus here instead of clearing the Android view focus, which would make Compose focus the first stop again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable fun SlintFocusSink(state) {
+//   Box(Modifier.size(0.dp).focusRequester(state.focusSinkRequester).focusProperties{canFocus = true}.clearAndSetSemantics{}.focusable()) {}
+// }
+// ```
+@Composable
+internal fun SlintFocusSink(state: SlintFocusHostState) {
+    Box(
+        modifier = Modifier
+            .size(0.dp)
+            .focusRequester(state.focusSinkRequester)
+            .focusProperties { canFocus = true }
+            .clearAndSetSemantics { }
+            .focusable(),
+    ) { }
+}
+
 // What: `SlintFocusHost(state, modifier, content)` supplies a focus host around a screen's FocusScopes.
 // Why: a screen whose FocusScopes are siblings under a plain container shares one host and Slint key delivery.
 //
@@ -308,7 +428,7 @@ fun rememberSlintFocusHost(): SlintFocusHostState = remember { SlintFocusHostSta
 // ```ts
 // @Composable fun SlintFocusHost(state, modifier = Modifier, content) {
 //   CompositionLocalProvider(LocalSlintFocusHost provides state, LocalSlintFocusParent provides null) {
-//     Box(modifier.onPreviewKeyEvent { state.handleKeyEvent(it) }) { content() }
+//     Box(modifier.onPreviewKeyEvent { state.handleKeyEvent(it) }) { SlintFocusSink(state); content() }
 //   }
 // }
 // ```
@@ -330,6 +450,7 @@ fun SlintFocusHost(
                 state.handleKeyEvent(event)
             },
         ) {
+            SlintFocusSink(state)
             content()
         }
     }

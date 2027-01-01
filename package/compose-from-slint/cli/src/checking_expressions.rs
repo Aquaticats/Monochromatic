@@ -97,9 +97,6 @@ pub(crate) fn check_expression(
             | Expression::StoreLocalVariable {
                 ..
             }
-            | Expression::StructFieldAccess {
-                ..
-            }
             | Expression::ArrayIndex {
                 ..
             }
@@ -142,6 +139,27 @@ pub(crate) fn check_expression(
                 if target_is_text_input && has_name(UNSUPPORTED_TEXT_INPUT_PROPERTIES, &name) {
                     refusals.push(format!(
                         "{location}: property `{name}` of `TextInput` can't be written as Compose yet"
+                    ));
+                }
+            }
+            // A struct field is checked when it names a field the support event class does not carry.
+            Expression::StructFieldAccess {
+                base,
+                name,
+            } => {
+                // Slint's PointerEvent carries modifiers, while the touch support event carries the local pointer
+                // place and no modifier flags; reading modifiers is refused by name at this line.
+                let pointer_event = matches!(
+                    base.ty(),
+                    Type::Struct(structure)
+                        if structure
+                            .name
+                            .slint_name()
+                            .is_some_and(|struct_name| return struct_name == "PointerEvent")
+                );
+                if pointer_event && name.as_str() == "modifiers" {
+                    refusals.push(format!(
+                        "{location}: property `modifiers` of `PointerEvent` can't be written as Compose yet"
                     ));
                 }
             }
@@ -261,8 +279,6 @@ fn check_builtin_function_name(
 fn feature_behind_function(name: &str) -> Option<&'static str> {
     // Match the function names whose feature is left out for now.
     match name {
-        // Focus moves keyboard selection.
-        "SetFocusItem" | "ClearFocusItem" => return Some("keyboard focus"),
         // Popups and menus are windows of their own.
         "ShowPopupWindow"
         | "ClosePopupWindow"

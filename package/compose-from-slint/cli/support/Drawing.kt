@@ -18,15 +18,6 @@ import androidx.compose.foundation.background
 // ```
 import androidx.compose.foundation.border
 
-// What: `import androidx.compose.foundation.gestures.detectTapGestures` recognizes taps and presses.
-// Why: a touch area answers taps and presses through Compose's pointer input.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { detectTapGestures } from '@compose/foundation';
-// ```
-import androidx.compose.foundation.gestures.detectTapGestures
-
 // What: `import androidx.compose.foundation.layout.*` brings Box and the size and offset modifiers.
 // Why: every element is placed in a Box at Slint's logical pixel bounds.
 //
@@ -180,14 +171,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 // ```
 import androidx.compose.ui.geometry.CornerRadius
 
-// What: `import androidx.compose.ui.input.pointer.pointerInput` attaches a pointer-input handler.
-// Why: a touch area listens for taps on its box.
+// What: `import androidx.compose.ui.layout.onGloballyPositioned` reports a node's place in the window.
+// Why: Slint's `absolute-position` reads the root's place for a menu that opens at a control.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { pointerInput } from '@compose/ui';
+// import { onGloballyPositioned } from '@compose/ui/layout';
 // ```
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+// What: `import androidx.compose.ui.layout.positionInRoot` reads the node's offset inside the activity window.
+// Why: Slint's `absolute-position` is measured from the window's top left corner.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { positionInRoot } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.positionInRoot
 
 // What: `import androidx.compose.ui.layout.onSizeChanged` reports the size Compose assigned to a box.
 // Why: generated bindings read the size's root was given as assignedWidth and assignedHeight.
@@ -376,6 +375,12 @@ fun SlintComponent(
         state.assignedWidth = measured.width / density.density
         state.assignedHeight = measured.height / density.density
     }
+    // Record the root's place in the window so a written `absolute-position` reads it.
+    base = base.onGloballyPositioned { coordinates ->
+        val place = coordinates.positionInRoot()
+        state.absoluteX.set(place.x / density.density)
+        state.absoluteY.set(place.y / density.density)
+    }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
     // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
@@ -509,53 +514,6 @@ fun Text(state: TextState) {
             ComposeTextOverflow.Clip
         },
         style = style,
-    )
-}
-
-// What: `@Composable fun TouchArea(state)` answers taps and presses.
-// Why: a touch area draws nothing; taps call its callback and presses update `pressed`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// @Composable function TouchArea(state: TouchAreaState) { Box(Modifier.pointerInput { detectTapGestures(...) }) }
-// ```
-@Composable
-fun TouchArea(state: TouchAreaState) {
-    // A hidden touch area answers nothing.
-    if (!state.visible.value) {
-        return
-    }
-    // Authored semantics when the source gave this touch area a role, name, state or action.
-    val semantics = if (state.hasAccessibleSemantics()) {
-        Modifier.slintSemantics(state, fallbackAction = { state.clicked.f?.invoke() })
-    } else {
-        Modifier
-    }
-    // Fill the parent, listen for taps and apply semantics.
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(state.enabled.value) {
-                detectTapGestures(
-                    onPress = {
-                        if (state.enabled.value) {
-                            state.pressed.set(true)
-                            state.pressedCallback.f?.invoke()
-                            tryAwaitRelease()
-                            state.pressed.set(false)
-                            state.releasedCallback.f?.invoke()
-                        }
-                    },
-                    onTap = {
-                        if (state.enabled.value) {
-                            state.clicked.f?.invoke()
-                        }
-                    },
-                )
-            }
-            .then(semantics)
-            .slintAssignedSize(state)
-            .slintTestTag(state),
     )
 }
 

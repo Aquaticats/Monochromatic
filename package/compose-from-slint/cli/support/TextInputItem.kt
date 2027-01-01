@@ -338,16 +338,16 @@ open class TextInputState : ItemState() {
         field.paste()
     }
 
-    // What: `fun focus()` asks the field for keyboard focus.
+    // What: `override fun focus()` asks the field for keyboard focus.
     // Why: Slint's `focus()` on a TextInput maps to the field support's own focus request until the keyboard
     // focus piece owns focus across elements.
-    fun focus() {
+    override fun focus() {
         field.focus()
     }
 
-    // What: `fun clearFocus()` removes keyboard focus when the field holds it.
+    // What: `override fun clearFocus()` removes keyboard focus when the field holds it.
     // Why: Slint's `clear-focus()` on a TextInput uses the field support's own focus manager.
-    fun clearFocus() {
+    override fun clearFocus() {
         field.clearFocus()
     }
 }
