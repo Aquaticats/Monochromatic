@@ -148,7 +148,7 @@ export async function holdTheAddSuiteStoredModuleClaims({
       },)
       && everyGuestScriptHolds({
         answer: otherKernelRun,
-        text: `building OpenZFS 2.4.4 in the guest for kernel ${OTHER_KERNEL}`,
+        text: `building OpenZFS ${PINNED_OPENZFS_RELEASE} in the guest for kernel ${OTHER_KERNEL}`,
       },),
   },);
   /**
@@ -177,7 +177,7 @@ export async function holdTheAddSuiteStoredModuleClaims({
       },)
       && everyGuestScriptHolds({
         answer: failedBuildRun,
-        text: `building OpenZFS 2.4.4 in the guest for kernel ${STAND_IN_KERNEL}`,
+        text: `building OpenZFS ${PINNED_OPENZFS_RELEASE} in the guest for kernel ${STAND_IN_KERNEL}`,
       },),
   },);
   /**

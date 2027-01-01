@@ -233,7 +233,7 @@ export function everyGuestBuildsWithReason({
 },): boolean {
   return everyGuestScriptHolds({
     answer,
-    text: 'building OpenZFS 2.4.4 in the guest',
+    text: `building OpenZFS ${OPENZFS_RELEASE} in the guest`,
   },)
     && everyGuestScriptHolds({
       answer,
