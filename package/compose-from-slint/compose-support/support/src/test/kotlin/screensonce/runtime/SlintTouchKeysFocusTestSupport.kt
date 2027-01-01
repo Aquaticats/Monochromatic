@@ -353,14 +353,14 @@ internal fun composeKeyEvent(
     return ComposeKeyEvent(native)
 }
 
-// What: `assertClose(label, actual, expected, tolerance)` checks a measured coordinate against Slint's number.
+// What: `assertTouchKeysClose(label, actual, expected, tolerance)` checks a measured coordinate against Slint's number.
 // Why: a failure names the label and both values.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function assertClose(label: string, actual: number, expected: number, tolerance = 0.5): void { ... }
+// function assertTouchKeysClose(label: string, actual: number, expected: number, tolerance = 0.5): void { ... }
 // ```
-internal fun assertClose(
+internal fun assertTouchKeysClose(
     label: String,
     actual: Float,
     expected: Float,

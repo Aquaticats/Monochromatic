@@ -102,7 +102,7 @@ class SlintTouchInputNumericTest {
     ) {
         // The value slint-viewer measured for this snapshot property.
         val expected = fixture.snapshots.getValue(snapshotName).number(name)
-        assertClose("touch $snapshotName.$name", actual, expected, tolerance)
+        assertTouchKeysClose("touch $snapshotName.$name", actual, expected, tolerance)
     }
 
     // What: `assertText(snapshotName, fixture, name, actual)` checks one measured log or owner string.
@@ -148,16 +148,16 @@ class SlintTouchInputNumericTest {
             val expected = fixture.elements.getValue(tag)
             // Compose's drawn bounds for the same element.
             val bounds = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            assertClose("touch $tag x", bounds.left, expected.x)
-            assertClose("touch $tag y", bounds.top, expected.y)
-            assertClose("touch $tag width", bounds.width, expected.width)
-            assertClose("touch $tag height", bounds.height, expected.height)
+            assertTouchKeysClose("touch $tag x", bounds.left, expected.x)
+            assertTouchKeysClose("touch $tag y", bounds.top, expected.y)
+            assertTouchKeysClose("touch $tag width", bounds.width, expected.width)
+            assertTouchKeysClose("touch $tag height", bounds.height, expected.height)
         }
         // The touch area over the 32 px picture has a target of at least 48 dp centered on the picture.
         val picture = fixture.elements.getValue("picture")
         val smallTarget = rule.onNodeWithTag("small-touch", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertClose("small target center x", smallTarget.left + smallTarget.width / 2f, picture.x + picture.width / 2f)
-        assertClose("small target center y", smallTarget.top + smallTarget.height / 2f, picture.y + picture.height / 2f)
+        assertTouchKeysClose("small target center x", smallTarget.left + smallTarget.width / 2f, picture.x + picture.width / 2f)
+        assertTouchKeysClose("small target center y", smallTarget.top + smallTarget.height / 2f, picture.y + picture.height / 2f)
         if (smallTarget.width < 48f || smallTarget.height < 48f) {
             throw AssertionError("small target must be at least 48 dp, was ${smallTarget.width} x ${smallTarget.height}")
         }
@@ -169,8 +169,8 @@ class SlintTouchInputNumericTest {
         rule.waitForIdle()
         assertNumber("after_small_click", fixture, "small-clicks", state.smallClicks.toFloat())
         val pictureAfter = rule.onNodeWithTag("picture", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertClose("picture width after click", pictureAfter.width, picture.width)
-        assertClose("picture height after click", pictureAfter.height, picture.height)
+        assertTouchKeysClose("picture width after click", pictureAfter.width, picture.width)
+        assertTouchKeysClose("picture height after click", pictureAfter.height, picture.height)
 
         // A left click on the probe fires down, clicked and then up, and records the local pointer.
         rule.onNodeWithTag("probe-touch", useUnmergedTree = true).performMouseInput {
@@ -378,16 +378,16 @@ class SlintTouchInputNumericTest {
         val root = rule.onNodeWithTag("touch-target-root", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         // The picture stays 32 px at its physical place.
         val picture = rule.onNodeWithTag("picture", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertClose("picture x", picture.left - root.left, 48f)
-        assertClose("picture y", picture.top - root.top, 48f)
-        assertClose("picture width", picture.width, 32f)
-        assertClose("picture height", picture.height, 32f)
+        assertTouchKeysClose("picture x", picture.left - root.left, 48f)
+        assertTouchKeysClose("picture y", picture.top - root.top, 48f)
+        assertTouchKeysClose("picture width", picture.width, 32f)
+        assertTouchKeysClose("picture height", picture.height, 32f)
         // The touch target is 48 dp and centered on that picture.
         val target = rule.onNodeWithTag("small-touch", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertClose("target width", target.width, 48f)
-        assertClose("target height", target.height, 48f)
-        assertClose("target center x", target.left - root.left + target.width / 2f, 64f)
-        assertClose("target center y", target.top - root.top + target.height / 2f, 64f)
+        assertTouchKeysClose("target width", target.width, 48f)
+        assertTouchKeysClose("target height", target.height, 48f)
+        assertTouchKeysClose("target center x", target.left - root.left + target.width / 2f, 64f)
+        assertTouchKeysClose("target center y", target.top - root.top + target.height / 2f, 64f)
         // A touch at the target's top-left corner hits outside the picture and still clicks.
         rule.onNodeWithTag("small-touch", useUnmergedTree = true).performTouchInput {
             click(Offset(2f, 2f))

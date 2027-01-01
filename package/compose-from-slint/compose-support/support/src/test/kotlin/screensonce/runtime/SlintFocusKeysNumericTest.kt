@@ -42,12 +42,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { assertIsFocused, keyDown, keyUp, onNodeWithTag, onRoot, performClick, performKeyInput, performSemanticsAction, pressKey, withKeyDown } from '@compose/ui-test';
+// import { assertIsFocused, onNodeWithTag, onRoot, performClick, performKeyInput, performSemanticsAction, pressKey, withKeyDown } from '@compose/ui-test';
 // ```
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.keyDown
-import androidx.compose.ui.test.keyUp
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -121,8 +119,8 @@ class SlintFocusKeysNumericTest {
                 "focus $snapshotName.last-reason: Slint says [${expected.text("last-reason")}], Compose measured [${state.lastReason}]",
             )
         }
-        assertClose("focus $snapshotName.accepted", state.accepted.toFloat(), expected.number("accepted"))
-        assertClose(
+        assertTouchKeysClose("focus $snapshotName.accepted", state.accepted.toFloat(), expected.number("accepted"))
+        assertTouchKeysClose(
             "focus $snapshotName.focus-changes",
             state.focusChanges.toFloat(),
             expected.number("focus-changes"),
@@ -207,10 +205,10 @@ class SlintFocusKeysNumericTest {
             val expected = fixture.elements.getValue(tag)
             // Compose's drawn bounds for the same scope.
             val bounds = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            assertClose("focus $tag x", bounds.left, expected.x)
-            assertClose("focus $tag y", bounds.top, expected.y)
-            assertClose("focus $tag width", bounds.width, expected.width)
-            assertClose("focus $tag height", bounds.height, expected.height)
+            assertTouchKeysClose("focus $tag x", bounds.left, expected.x)
+            assertTouchKeysClose("focus $tag y", bounds.top, expected.y)
+            assertTouchKeysClose("focus $tag width", bounds.width, expected.width)
+            assertTouchKeysClose("focus $tag height", bounds.height, expected.height)
         }
         assertFocusSnapshot("initial", fixture, state)
 
