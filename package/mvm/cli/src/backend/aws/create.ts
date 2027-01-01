@@ -29,7 +29,6 @@ import {
   type Progress,
 } from './create-ask-for-one.ts';
 import {
-  mayStand,
   removeTemplates,
   scheduleTheEnd,
 } from './create-ending-what-was-made.ts';
@@ -45,7 +44,6 @@ import {
 } from './kept-on-this-computer.ts';
 import {
   awsUserData,
-  deleteEndSchedule,
   durationSeconds,
 } from './machine-end.ts';
 import { validateAwsName, } from './machine-name.ts';
@@ -53,13 +51,17 @@ import {
   AWS_DEFAULT_DELETE_AFTER,
   awsDiskGiB,
 } from './machine-settings.ts';
-import { terminateAwsMachines, } from './machines-found.ts';
 import { AwsCreateFailureError, } from './refusal-kinds.ts';
 import {
   reachAwsMachine,
 } from './ssh-through-session.ts';
 import type { AwsMarket, } from './sizes-candidates.ts';
 import { requireSessionPlugin, } from './session-manager-connection.ts';
+import {
+  awsCreatedMachineOf,
+  awsSizeLineOf,
+} from './aws-create-machine-result.ts';
+import { endAwsMachineAfterFailedCreate, } from './aws-create-failed-ending.ts';
 import { awsUbuntuDevToolsDigestOf, } from './stored-image-choice.ts';
 import { startAwsDevToolsImageBake, } from './start-stored-image-bake.ts';
 
@@ -239,7 +241,10 @@ export async function awsCreate({
    Region and whether the stored dev-tools image choice booted one, as the
    region's launch template reported it.
    */
-  const storedChoice: { region?: string; startBake?: boolean; used?: boolean } = {};
+  const storedChoice: {
+    region?: string;
+    startBake?: boolean;
+  } = {};
 
   /**
    Records which image one region's launch template booted and tells a caller
@@ -254,7 +259,6 @@ export async function awsCreate({
   },): void {
     storedChoice.region = choice.region;
     storedChoice.startBake = choice.startBake;
-    storedChoice.used = choice.used;
     onStoredImageChoice?.(choice,);
   }
   try {
@@ -359,11 +363,12 @@ export async function awsCreate({
       /**
        The machine's type, market, zone, price and end, in one line.
        */
-      const sizeLine = `${offer.name} ${offer.market} in ${(zone === '') ? region : zone} (${String(offer.vcpus,)} vCPUs, ${String(offer.memoryGiB,)} GiB), ${
-        (offer.usdPerHour === undefined)
-          ? 'no price read for it'
-          : `${String(offer.usdPerHour,)} USD per hour by the price read at this create`
-      }, set to end itself at ${endsAt}`;
+      const sizeLine = awsSizeLineOf({
+        endsAt,
+        offer,
+        region,
+        zone,
+      },);
       l.info(`made ${VM_PREFIX}${name} as ${sizeLine}`,);
       l.info(readyLine({
         backend: 'aws',
@@ -381,58 +386,23 @@ export async function awsCreate({
           rl: l,
         },);
       }
-      return {
-        machineKind: 'virtual-machine',
-        osFamily: 'linux',
-        provider: 'aws',
-        providerName: `${VM_PREFIX}${name}`,
-        rental: (offer.market === 'spot') ? 'spot' : 'on-demand',
-        size: {
-          ...((offer.usdPerHour === undefined) ? {} : { hourlyPrice: {
-            amount: offer.usdPerHour,
-            currency: 'USD',
-          }, }),
-          memoryGiB: offer.memoryGiB,
-          name: offer.name,
-          vcpus: offer.vcpus,
-        },
+      return awsCreatedMachineOf({
+        name,
+        offer,
         sizeLine,
         zone,
-      };
+      },);
     }
     catch (error: unknown) {
       l.warn(`ending ${VM_PREFIX}${name}, whose create failed: ${caughtValueText(error,)}`,);
-      try {
-        await terminateAwsMachines({
-          ids: [instanceId,],
-          region,
-        },);
-        if (progress.record
-          .scheduleName
-          !== undefined) {
-          await deleteEndSchedule({
-            region,
-            schedule: progress.record
-              .scheduleName,
-          },);
-        }
-        progress.mayStand = false;
-      }
-      catch (endingError: unknown) {
-        throw new AwsCreateFailureError({
-          cause: error,
-          kind: interrupted() ? 'interrupted' : 'outage',
-          message: mayStand({
-            endsAt,
-            name,
-            why: endingError,
-          },),
-        },);
-      }
-      throw new AwsCreateFailureError({
-        cause: error,
-        kind: interrupted() ? 'interrupted' : 'outage',
-        message: `creating ${VM_PREFIX}${name} at AWS failed and the machine was ended: ${caughtValueText(error,)}`,
+      return await endAwsMachineAfterFailedCreate({
+        endsAt,
+        error,
+        instanceId,
+        interrupted,
+        name,
+        progress,
+        region,
       },);
     }
   }

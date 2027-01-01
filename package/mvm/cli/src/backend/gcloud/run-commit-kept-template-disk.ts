@@ -67,17 +67,13 @@ export async function chooseGcloudRunCommitKeptDisk({
   /**
    The kept template disk when the worktree already has one that still stands.
    */
-  let foundDisk = (templatePresent)
+  const foundDisk = (templatePresent)
     ? findRunCommitTemplateDiskAmong({
       disks,
       templateName,
       zones,
     },)
     : NO_RUN_COMMIT_TEMPLATE_DISK;
-  /**
-   Whether a kept template disk was removed because it was smaller than asked.
-   */
-  let foundTooSmall = false;
   if ((foundDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
     && (diskGiB !== undefined)
     && (foundDisk.sizeGb !== undefined)
@@ -96,12 +92,14 @@ export async function chooseGcloudRunCommitKeptDisk({
       zone: foundDisk.zone,
       zones,
     },);
-    foundTooSmall = true;
-    foundDisk = NO_RUN_COMMIT_TEMPLATE_DISK;
+    return {
+      keptDisk: NO_RUN_COMMIT_TEMPLATE_DISK,
+      keptDiskTooSmall: true,
+    };
   }
   return {
     keptDisk: foundDisk,
-    keptDiskTooSmall: foundTooSmall,
+    keptDiskTooSmall: false,
   };
 }
 
