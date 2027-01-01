@@ -43,17 +43,21 @@ use std::os::raw::c_void;
 ///  e.g. PCM float),
 ///  `AudioPerformanceMode` (latency-vs-power hint),
 ///           `AudioStream` (an open stream handle),
-///  and `AudioStreamBuilder` (the builder used to configure and open a stream).
+///  `AudioStreamBuilder` (the builder used to configure and open a stream),
+///  and `AudioStreamState` (the stream's current state,
+///  which tells a running stream from one that already rests).
 /// Why:
 ///       We build,
 ///  configure,
 ///  open,
+///  start,
+///  pause,
 ///  and run an AAudio output stream below,
 ///  which needs all of these types.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AudioCallbackResult, AudioDirection, AudioFormat, AudioPerformanceMode, AudioStream, AudioStreamBuilder } from "ndk-audio";
+/// import { AudioCallbackResult, AudioDirection, AudioFormat, AudioPerformanceMode, AudioStream, AudioStreamBuilder, AudioStreamState } from "ndk-audio";
 /// ```
 use ndk::audio::{
     AudioCallbackResult,

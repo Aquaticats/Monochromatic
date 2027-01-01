@@ -60,7 +60,7 @@
 use std::sync::atomic::Ordering;
 
 /// What:
-///      `use std::sync::mpsc::{Receiver, TryRecvError};`.
+///      `use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};`.
 ///  `mpsc` is "multi-producer,
 ///           single-consumer":
 ///  a thread-safe channel/queue for passing values between threads.
@@ -68,6 +68,8 @@ use std::sync::atomic::Ordering;
 ///  `TryRecvError` is the error type returned when a NON-blocking receive cannot produce a value,
 ///  with two cases:
 ///  `Empty` (no message right now) and `Disconnected` (every sender is gone).
+///  `RecvTimeoutError` is the same pair for a wait that has a deadline:
+///  `Timeout` (nothing came in time) or `Disconnected`.
 ///  Sibling you might expect:
 ///  `Sender<T>`,
 ///  the WRITE end,
@@ -128,8 +130,9 @@ use std::sync::atomic::AtomicBool;
 ///  We import the MODULE here (and write `thread::sleep` below),
 ///  not a specific item.
 /// Why:
-///       The worker naps with `thread::sleep` when there is no work,
-///  to top the ring up without burning a CPU core.
+///       The worker naps with `thread::sleep` when there is no work while playing,
+///  to top the ring up without burning a CPU core;
+///  while resting it waits on its command channel instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -146,8 +149,8 @@ use std::thread;
 ///  `Instant`,
 ///  a point in time.
 /// Why:
-///       We build a fixed 5-millisecond `Duration` (the idle nap) as a named const
-///           below and pass it to `thread::sleep`.
+///       We build a fixed 5-millisecond `Duration` (the playing idle nap)
+///           and a one-second resting wait as named constants below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -483,7 +486,9 @@ use self::engine_worker_state::WorkerState;
 ///       This runs on the dedicated worker thread:
 ///  it drains commands,
 ///  decodes audio into the ring,
-///  and naps when idle.
+///  starts and pauses the stream to match the play wish,
+///  naps when playing and idle,
+///  and waits on its command channel when resting.
 ///  Returning ends the thread and drops the AAudio stream (stopping audio).
 ///
 /// In TS you'd write (pseudocode):
@@ -745,7 +750,8 @@ pub(crate) fn worker_run<O: AudioOutput>(
 ///      and starting gain to the shared load order,
 ///  which closes the old output,
 ///  stores the starting gain,
-///  opens the new decoder and starts its output.
+///  opens the new decoder and opens its output,
+///  starting it when the player is to play.
 ///  Any failure leaves the engine idle (no source,
 ///  silent).
 ///

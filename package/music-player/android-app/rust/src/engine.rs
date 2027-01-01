@@ -964,7 +964,9 @@ impl Engine {
     ///  a `&mut self` control method returning nothing.
     /// Why:
     ///       Pause:
-    ///  the callback emits silence on its next buffer while KEEPING the audio already buffered (so resume is instant).
+    ///  the worker pauses the AAudio stream on its own thread,
+    ///      keeping the audio already buffered,
+    ///  so the device rests and resume goes on with the next sample.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
