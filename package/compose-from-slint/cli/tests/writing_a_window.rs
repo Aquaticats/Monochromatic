@@ -642,7 +642,8 @@ fn repeated_rows_are_written_with_row_state_at_their_place() {
     // Generated window text.
     let (text, _support, _name) = generate("repeated_rows.slint");
     // The array property is a Kotlin List the holder syncs before the tree walks its row instances.
-    assert!(text.contains("syncList(rows.value,"), "text: {text}");
+    assert!(text.contains("= rows.value"), "text: {text}");
+    assert!(text.contains("syncList(slintModel"), "text: {text}");
     assert!(text.contains(".instances().forEachIndexed"), "text: {text}");
     // Slint rows carry no keys, so the generated loop writes none.
     assert!(!text.contains("key("), "text: {text}");
@@ -786,8 +787,9 @@ fn a_timer_without_an_interval_is_refused() {
 fn nested_conditionals_and_repeaters_are_written() {
     // The `if` inside the repeated row draws each row's note conditionally.
     let (if_in_for, _support_if, _name_if) = generate("if_in_for.slint");
+    assert!(if_in_for.contains("= lines.value"), "text: {if_in_for}");
     assert!(
-        if_in_for.contains("syncList(lines.value,"),
+        if_in_for.contains("syncList(slintModel"),
         "text: {if_in_for}"
     );
     assert!(
@@ -804,7 +806,11 @@ fn nested_conditionals_and_repeaters_are_written() {
     let (for_in_if, _support_for, _name_for) = generate("for_in_if.slint");
     assert!(for_in_if.contains("if ("), "text: {for_in_if}");
     assert!(
-        for_in_if.contains("syncList(outer.names.value,"),
+        for_in_if.contains("= outer.names.value"),
+        "text: {for_in_if}"
+    );
+    assert!(
+        for_in_if.contains("syncList(slintModel"),
         "text: {for_in_if}"
     );
     assert!(
@@ -824,7 +830,8 @@ fn repeated_sources_are_written() {
     assert!(text.contains("syncCount("), "text: {text}");
     // The array literal and array property become lists the holder syncs before walking their row instances.
     assert!(text.contains("listOf("), "text: {text}");
-    assert!(text.contains("syncList(words.value,"), "text: {text}");
+    assert!(text.contains("= words.value"), "text: {text}");
+    assert!(text.contains("syncList(slintModel"), "text: {text}");
     assert!(text.contains(".instances().forEachIndexed"), "text: {text}");
 }
 
