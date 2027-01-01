@@ -458,6 +458,12 @@ mod ui_picker_rail_follow_tests;
 #[path = "flatpak_patch_of_zbus_tests.rs"]
 mod flatpak_patch_of_zbus_tests;
 
+/// Window tests of a fold the system reports,
+/// shown with a made-up fold.
+#[cfg(test)]
+#[path = "ui_fold_window_tests.rs"]
+mod ui_fold_window_tests;
+
 /// Window tests of the shared text scale table and the texts that follow it.
 #[cfg(test)]
 #[path = "ui_text_scale_tests.rs"]

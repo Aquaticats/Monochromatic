@@ -104,6 +104,47 @@ fn resize_step_cost(count: usize) -> Cost {
     return cost;
 }
 
+/// What one upright fold move of the window asks of the allocator.
+fn fold_move_step_cost(count: usize) -> Cost {
+    let (app, _names) = shown_window(count);
+    let generation_before: i32 = app.global::<crate::TrackLayout>().get_generation();
+    let fold = music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: 350.0,
+            top: 0.0,
+            right: 450.0,
+            bottom: 800.0,
+        },
+        orientation: music_player::fold::FoldOrientation::Upright,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+    let cost: Cost = cost_of(|| {
+        crate::ui_fold::apply_answer(&app, &fold);
+        settle();
+        advance(16);
+    });
+    let generation_after: i32 = app.global::<crate::TrackLayout>().get_generation();
+    assert!(
+        generation_after > generation_before,
+        "the fold move reached the track layout"
+    );
+    return cost;
+}
+
+#[test]
+fn one_fold_move_costs_the_same_at_a_thousand_and_a_hundred_thousand_songs() {
+    let few: Cost = fold_move_step_cost(1_000);
+    let many: Cost = fold_move_step_cost(100_000);
+    println!("fold move: {few:?} at 1,000 songs, {many:?} at 100,000");
+    assert!(
+        many.allocations < few.allocations * 2 + 64,
+        "one fold move: {} allocations at 1,000 songs, {} at 100,000",
+        few.allocations,
+        many.allocations
+    );
+}
+
 #[test]
 fn one_resize_step_costs_the_same_at_a_thousand_and_a_hundred_thousand_songs() {
     let few: Cost = resize_step_cost(1_000);

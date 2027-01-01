@@ -15,6 +15,11 @@ use slint::ComponentHandle;
 /// Imports the single-threaded cell that holds the published layout.
 use std::cell::RefCell;
 
+/// Imports the fold's text insets and lying band.
+use super::track_layout_fold::{
+    FoldLayout,
+    row_text_bounds,
+};
 /// Imports the width measurement,
 /// line comparison and cut-flag helpers.
 use super::track_line_measurer::{
@@ -31,7 +36,6 @@ use super::track_lines::{
     current_row_position,
     estimate_row_widths,
     row_lines_from_widths,
-    text_width_for_pane,
 };
 /// Imports the window whose layout global the callbacks are installed on.
 use crate::AppWindow;
@@ -104,6 +108,8 @@ pub(crate) struct Published {
     pub(crate) heights: Vec<f32>,
     /// The pane width in logical pixels the geometry was measured at.
     pub(crate) pane_width: f32,
+    /// The fold's text insets and lying band the geometry was computed with.
+    pub(crate) fold_layout: FoldLayout,
     /// The text sizes the stored widths were measured at,
     /// or None before any measurement.
     pub(crate) style: Option<LineStyle>,
@@ -147,6 +153,7 @@ thread_local! {
         tops: Vec::new(),
         heights: Vec::new(),
         pane_width: 0.0,
+        fold_layout: FoldLayout::default(),
         style: None,
         factors: DEFAULT_ROW_LINE_FACTORS,
         widths: Vec::new(),
@@ -243,12 +250,21 @@ pub(crate) fn recompute_geometry(
     rows: &[ListRow],
     metrics: &TrackTextMetrics,
 ) {
-    let text_width: f32 = text_width_for_pane(stored.pane_width);
+    let text_width: f32 = stored.fold_layout.text_width(stored.pane_width);
     stored.heights.clear();
     stored.tops.clear();
     stored.tops.reserve(rows.len() + 1);
     let mut top: f32 = 0.0;
     stored.tops.push(top);
+    // What:
+    // `texts` holds each row's text top and bottom while a lying band needs the rows that touch it.
+    // Why:
+    // the hop measures glyphs,
+    // and moving rows without reshaping names keeps a fold that moves cheap on a long list.
+    let mut texts: Option<Vec<(f32, f32)>> = stored
+        .fold_layout
+        .band
+        .map(|_| return Vec::with_capacity(rows.len()));
     for (index, row) in rows.iter().enumerate() {
         let widths: RowTextWidths = stored.widths[index];
         let bold_title: Option<f32> = match stored.bold_title {
@@ -257,9 +273,19 @@ pub(crate) fn recompute_geometry(
         };
         let lines: RowLines = row_lines_from_widths(row, widths, bold_title, text_width);
         let height: f32 = row_height_with_lines(row, lines, metrics);
+        if let Some(bounds) = texts.as_mut() {
+            bounds.push(row_text_bounds(row, lines, metrics, height, top));
+        }
         top += height;
         stored.heights.push(height);
         stored.tops.push(top);
+    }
+    if let (Some(band), Some(bounds)) = (stored.fold_layout.band, texts)
+        && let Some((insert_before, height)) = music_player::fold::tabletop_row_hop(&bounds, band)
+    {
+        for row_top in stored.tops.iter_mut().skip(insert_before) {
+            *row_top += height;
+        }
     }
 }
 

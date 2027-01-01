@@ -2232,15 +2232,23 @@ From 600 px Settings is two panes.
 The list pane takes the default split ratio 0.3636 of the window width,
 rounded to a pixel,
 and the editor pane takes the rest,
-with only the ordinary 16 px insets.
-A PC can have a screen that folds,
-but no desktop system tells the player where the fold is yet;
-the player is to keep its text out of the fold as soon as one does (D210).
+with only the ordinary 16 px insets when no upright fold crosses the window.
+When an upright fold crosses the window,
+the split goes to the fold's centre,
+and each pane's text and buttons keep the clearance Android keeps from the fold (E2,
+D210),
+as does the template field's outline.
+The Settings list's scrollbar stands at the pane's end edge,
+or half a hiding hinge's width left of it so no part of the bar lies under the hinge,
+and the list rows keep clear of the bar as well as the fold clearance.
+No desktop system tells the player where the fold is yet;
+Windows,
+macOS and Wayland each have one adapter file that will ask when one does,
+and today each answers that no fold is known (D210).
 The left pane is the list above,
 and the right pane shows the selected row's editor in place,
 so selecting never navigates and nothing moves:
 the selected row is a filled pill in the secondary container role with a bold title (two channels),
-the title's box is sized by a hidden bold copy,
 and the new content fades in over 150 ms.
 It is a small animation,
 so it stays when the system asks for less motion (see "Less motion").

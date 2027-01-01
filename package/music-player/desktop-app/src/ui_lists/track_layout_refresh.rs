@@ -31,7 +31,6 @@ use super::track_lines::{
     LineStyle,
     RowTextWidths,
     row_lines_from_widths,
-    text_width_for_pane,
 };
 /// Imports the plain track-list row type.
 use crate::ui_screen_rows::ListRow;
@@ -78,7 +77,7 @@ pub(crate) fn refresh_visible_rows(
         if stored.style != Some(style) || stored.widths.len() != rows.len() {
             return;
         }
-        let text_width: f32 = text_width_for_pane(stored.pane_width);
+        let text_width: f32 = stored.fold_layout.text_width(stored.pane_width);
         for (index, row) in rows.iter().enumerate().take(end).skip(start) {
             let widths: RowTextWidths = stored.widths[index];
             let bold_title: Option<f32> = match stored.bold_title {

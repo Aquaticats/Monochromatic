@@ -117,6 +117,8 @@ export component FolderPickerPane inherits Rectangle {
     // Extra scroll room below the last name, so it can be scrolled clear of the round button that floats over the list's
     // foot in a short window (D162).
     in property <length> bottom-inset: 0px;
+    // Distance folder names keep from the pane's end edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> end-clearance: 0px;
     // True when the list should take keyboard focus: when it is created and each time `focus-tick` changes.
     in property <bool> wants-focus: false;
     // Changes when the Rust side asks for focus (Alt+1).
@@ -156,8 +158,9 @@ export component FolderPickerPane inherits Rectangle {
         root.reveal-tick += 1;
     }
 
-    // Width of the lines of names: the names column, 12 px in from the left and 16 px from the right.
-    property <length> line-width: max(0px, names-flick.width - 28px);
+    // Width of the lines of names: the names column, 12 px in from the left and at least 16 px from the right, or the
+    // fold clearance when it is larger (E2).
+    property <length> line-width: max(0px, names-flick.width - 12px - max(16px, root.end-clearance));
     // Height of a heading line without the gap above it. 38 px at the default letter size (8 px above the letter and
     // 30 px for it), and it grows with a larger letter so the letter never runs into the first name of its cell.
     // 1.5 is the tallest line of the heading's fallback fonts (Japanese heading letters are taller than Inter).

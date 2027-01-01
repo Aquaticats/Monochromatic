@@ -128,12 +128,23 @@ fn search_segment(piece: &crate::ui_search_model::Segment) -> SearchSegment {
 /// the line break is measured against the same content width `search.slint` gives the title and folder.
 fn search_text_width(window: &AppWindow) -> f32 {
     let logical_width: f32 = window.window().size().width as f32 / window.window().scale_factor();
+    let logical_height: f32 = window.window().size().height as f32 / window.window().scale_factor();
+    let answer = crate::ui_fold::answer_of(window);
+    let split: f32 = music_player::fold::pane_split_x(
+        &answer,
+        logical_width,
+        logical_height,
+        logical_width / 2.0,
+    );
+    let clearance: f32 = music_player::fold::upright_crease(&answer, logical_width, logical_height)
+        .map(|fold| return music_player::fold::crease_half_clearance(&fold))
+        .unwrap_or(0.0);
     let page_width: f32 = if window.get_unfolded() {
-        logical_width / 2.0
+        logical_width - split
     } else {
         logical_width
     };
-    return (page_width - 16.0 - 48.0 - 16.0).max(1.0);
+    return (page_width - clearance.max(16.0) - 48.0 - 16.0).max(1.0);
 }
 
 /// What:

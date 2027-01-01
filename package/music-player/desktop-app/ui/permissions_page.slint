@@ -14,6 +14,8 @@ export component PermissionsPage inherits Rectangle {
 
     // True when the page sits in Settings' right pane: no Back target, just the pane title.
     in property <bool> embedded: false;
+    // Distance the page texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> start-inset: 0px;
     // Fires when the Back target in the header is tapped or pressed from the keyboard.
     callback back();
     // True on macOS and Windows, where the row for notifications is shown.
@@ -44,7 +46,7 @@ export component PermissionsPage inherits Rectangle {
         y: 0px;
         width: root.width;
         height: max(64px, Theme.title-large-line + 8px);
-        padding-left: root.embedded ? root.text-inset : 16px;
+        padding-left: max(root.embedded ? root.text-inset : 16px, root.start-inset);
         padding-right: 16px;
         padding-top: 4px;
         padding-bottom: 4px;
@@ -122,9 +124,9 @@ export component PermissionsPage inherits Rectangle {
     }
 
     if root.notifications-row : notifications := Rectangle {
-        x: 16px;
+        x: max(16px, root.start-inset - 16px);
         y: header.height;
-        width: root.width - 32px;
+        width: root.width - self.x - 16px;
         height: max(72px, notice-content.preferred-height);
 
         StateLayer {

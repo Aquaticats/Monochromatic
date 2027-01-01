@@ -4,14 +4,19 @@
 //!
 //! What:
 //! `publish_track_layout` keeps one width per text beside the rows,
-//! turns those widths into each row's lines and heights at the pane width,
+//! turns those widths into each row's lines and heights at the pane width and fold clearance,
 //! gives Slint the line-height factors they are drawn at,
 //! and stores the row tops and heights the two layout callbacks answer from.
 //! Why:
 //! the list can hold a whole library's worth of rows while the pane builds a screenful,
-//! so a resize compares stored widths and adds heights instead of shaping every name again,
+//! so a resize or a moved fold compares stored widths and adds heights instead of shaping every name again,
 //! and the probes cost no copy of the list.
 
+/// Imports the fold layout the window's fold answer gives the list.
+use super::track_layout_fold::{
+    UNFOLD_WIDTH_PX,
+    fold_layout_for,
+};
 /// Imports the published state and geometry helpers.
 use super::track_layout_state::{
     REFINEMENT_FIRST_DELAY_MS,
@@ -29,7 +34,6 @@ use super::track_lines::{
     LineStyle,
     RowTextWidths,
     row_lines_from_widths,
-    text_width_for_pane,
 };
 /// Imports the window.
 use crate::AppWindow;
@@ -44,36 +48,42 @@ use crate::ui_screen_scroll::{
 /// Imports the component handle that reaches the window.
 use slint::ComponentHandle;
 
-/// Width of the window at and above which the unfolded two-pane layout is used,
-/// matching `unfold-width` in `ui/app_window.slint`.
-const UNFOLD_WIDTH_PX: f32 = 600.0;
-
 /// What:
 /// `active_pane_width` gives the logical width of the track pane that is on screen.
 /// Why:
 /// the folded layout gives the list the whole window,
-/// while the unfolded right pane takes half of it,
+/// while the unfolded right pane takes the rest of the upright fold split,
 /// and a name's line count depends on which width it is drawn at.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const activePaneWidth = (window: AppWindow): number => {
 ///   const logical = window.size().width / window.scaleFactor();
-///   return logical >= 600 ? logical / 2 : logical;
+///   const height = window.size().height / window.scaleFactor();
+///   const split = paneSplitX(answerOf(window), logical, height, logical / 2);
+///   return logical >= 600 ? logical - split : logical;
 /// };
 /// ```
 pub(crate) fn active_pane_width(window: &AppWindow) -> f32 {
-    let logical: f32 = window.window().size().width as f32 / window.window().scale_factor();
-    return if logical >= UNFOLD_WIDTH_PX {
-        logical / 2.0
+    let logical_width: f32 = window.window().size().width as f32 / window.window().scale_factor();
+    let logical_height: f32 = window.window().size().height as f32 / window.window().scale_factor();
+    let answer = crate::ui_fold::answer_of(window);
+    let split: f32 = music_player::fold::pane_split_x(
+        &answer,
+        logical_width,
+        logical_height,
+        logical_width / 2.0,
+    );
+    return if logical_width >= UNFOLD_WIDTH_PX {
+        logical_width - split
     } else {
-        logical
+        logical_width
     };
 }
 
 /// What:
 /// `publish_track_layout` measures any new name widths,
-/// computes every row's lines and heights at `pane_width`,
+/// computes every row's lines and heights at `pane_width` and the fold's clearance,
 /// and gives the geometry and line-height factors to the window.
 /// Why:
 /// the pane builds only the rows that are on screen,
@@ -94,6 +104,7 @@ pub(crate) fn publish_track_layout(
     pane_width: f32,
 ) -> Vec<RowLines> {
     let metrics: TrackTextMetrics = track_text_metrics();
+    let fold_layout = fold_layout_for(window);
     let mut measurer_slot: Option<TrackLineMeasurer> = None;
     let mut lines: Vec<RowLines> = Vec::with_capacity(rows.len());
     {
@@ -106,8 +117,9 @@ pub(crate) fn publish_track_layout(
             &mut measurer_slot,
         );
         stored.pane_width = pane_width;
+        stored.fold_layout = fold_layout;
         recompute_geometry(&mut stored, rows, &metrics);
-        let text_width: f32 = text_width_for_pane(pane_width);
+        let text_width: f32 = stored.fold_layout.text_width(pane_width);
         for (index, row) in rows.iter().enumerate() {
             let widths: RowTextWidths = stored.widths[index];
             let bold_title: Option<f32> = match stored.bold_title {
@@ -132,9 +144,9 @@ pub(crate) fn publish_track_layout(
 }
 
 /// What:
-/// `republish_layout_for_width` recomputes heights and tops at a new pane width from the stored widths.
+/// `republish_layout_for_width` recomputes heights and tops at a new pane width or fold from the stored widths.
 /// Why:
-/// a resize changes no text and no text size,
+/// a resize or a moved fold changes no text and no text size,
 /// so it compares numbers and adds heights and shapes nothing for the whole list.
 pub(crate) fn republish_layout_for_width(
     window: &AppWindow,
@@ -142,6 +154,7 @@ pub(crate) fn republish_layout_for_width(
     pane_width: f32,
 ) {
     let metrics: TrackTextMetrics = track_text_metrics();
+    let fold_layout = fold_layout_for(window);
     let needs_measurement: bool = {
         let stored = published().borrow();
         stored.style != Some(LineStyle::of(&metrics)) || stored.widths.len() != rows.len()
@@ -153,6 +166,7 @@ pub(crate) fn republish_layout_for_width(
     {
         let mut stored = published().borrow_mut();
         stored.pane_width = pane_width;
+        stored.fold_layout = fold_layout;
         recompute_geometry(&mut stored, rows, &metrics);
     }
     write_layout_to_window(window);

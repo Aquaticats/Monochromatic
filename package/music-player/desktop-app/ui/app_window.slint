@@ -7,6 +7,7 @@
 import "fonts/InterVariable.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
+import { Fold } from "fold.slint";
 import { TextSize } from "text_size.slint";
 import { TransportDeck } from "deck.slint";
 import { DeckAsAButton } from "deck_as_a_button.slint";
@@ -54,6 +55,12 @@ export component AppWindow inherits Window {
     // Width at and above which the unfolded two-pane layout is used.
     property <length> unfold-width: 600px;
     out property <bool> unfolded: root.width >= root.unfold-width;
+    // X where the two panes meet: the centre of an upright fold crossing the window, or half the window today (D210).
+    out property <length> pane-split-x: Fold.split-x(root.width, root.height, root.width / 2);
+    // Distance each pane keeps from the fold centre (E2); zero when no upright fold crosses the window.
+    out property <length> pane-clearance: Fold.crease-half(root.width, root.height);
+    // Top edge of the track list pane in window coordinates, so the song list's tabletop band is measured from the window.
+    out property <length> track-pane-top: root.unfolded ? root.top-row-height : folded-header.height;
     // Reports a change of the unfolded flag, so the host can fold a template editor page that a widening window
     // would otherwise leave full width (the two-pane Settings shows that editor in its right pane instead).
     callback layout-changed(bool);
@@ -65,7 +72,7 @@ export component AppWindow inherits Window {
             key-scope.focus();
         }
         // The list measures its names at the width of the pane that is now on screen.
-        TrackLayout.pane-width-changed(root.unfolded ? root.width / 2 : root.width);
+        TrackLayout.pane-width-changed(root.unfolded ? root.width - root.pane-split-x : root.width);
     }
     // A width change keeps the folded and the unfolded list wrapped at their own widths (D207), and tells an open
     // File details dialog so it lays out again.
@@ -74,15 +81,24 @@ export component AppWindow inherits Window {
         if (root.route == 1) {
             root.search-width-changed();
         }
-        TrackLayout.pane-width-changed(root.unfolded ? root.width / 2 : root.width);
+        TrackLayout.pane-width-changed(root.unfolded ? root.width - root.pane-split-x : root.width);
         if (root.details-open) {
             root.details-layout-changed();
         }
     }
+    // A fold that moves or arrives changes the right pane's width, so the song list measures its names again.
+    changed pane-split-x => {
+        if (root.unfolded) {
+            TrackLayout.pane-width-changed(root.width - root.pane-split-x);
+        }
+        if (root.route == 1) {
+            root.search-width-changed();
+        }
+    }
 
-    // Settings on a wide window (D110): the list pane takes the default split ratio 0.3636 of the window width, rounded
-    // to a whole pixel, and the editor pane takes the rest. The app is not told of a crease on a desktop yet (D210), so no band is cleared between them.
-    property <length> settings-list-width: root.unfolded ? Math.round(root.width / 1px * 0.3636) * 1px : root.width;
+    // Settings on a wide window (D110): the list pane takes the centre of an upright fold crossing the window, or the
+    // default split ratio 0.3636 when no upright fold crosses it, rounded to a whole pixel; the editor takes the rest.
+    property <length> settings-list-width: root.unfolded ? Fold.split-x(root.width, root.height, Math.round(root.width / 1px * 0.3636) * 1px) : root.width;
 
     // The bundled family every text without one of its own draws in.
     default-font-family: "Inter Variable";
@@ -699,9 +715,9 @@ export component AppWindow inherits Window {
         }
     }
 
-    // Unfolded layout: the left half has the folder header, the folder picker and the transport deck; the right half has the
-    // track header and the track list.
-    // Every element is placed at exactly half the window, from the half width and the heights below, and declared in the
+    // Unfolded layout: the left pane, up to the pane split, has the folder header, the folder picker and the transport deck;
+    // the right pane has the track header and the track list.
+    // Every element is placed from root.pane-split-x and the heights below, and declared in the
     // order Tab follows (D106): the Open pill, the folder picker, the track list, the deck, then the search and settings
     // buttons after this block. A horizontal layout would hand out the space beyond each pane's preferred width, and the
     // left pane's preferred width follows its folder names, so the split (and the Open pill with it) moved whenever the
@@ -711,14 +727,16 @@ export component AppWindow inherits Window {
         unfolded-folders-header := UnfoldedFoldersHeader {
             x: 0px;
             y: 0px;
-            width: root.width / 2;
+            width: root.pane-split-x;
             title: root.library-name;
+            end-inset: root.pane-clearance;
             open => { root.open-files(); }
         }
         FolderPickerPane {
             x: 0px;
             y: root.top-row-height;
-            width: root.width / 2;
+            width: root.pane-split-x;
+            end-clearance: root.pane-clearance;
             height: max(0px, root.height - root.top-row-height - (root.deck-short ? 0px : side-deck.full-height));
             bottom-inset: root.under-button;
             cells: root.rail-cells;
@@ -737,16 +755,17 @@ export component AppWindow inherits Window {
             focused => { root.list-focused(1); }
         }
         unfolded-track-header := UnfoldedTrackHeader {
-            x: root.width / 2;
+            x: root.pane-split-x;
             y: 0px;
-            width: root.width / 2;
+            width: root.width - root.pane-split-x;
             folder-title: root.folder-title;
             show-search: root.library-available;
+            start-inset: root.pane-clearance;
         }
         if root.first-run-state != 0 : FirstRunPane {
-            x: root.width / 2;
+            x: root.pane-split-x;
             y: root.top-row-height;
-            width: root.width / 2;
+            width: root.width - root.pane-split-x;
             height: max(0px, root.height - root.top-row-height);
             state: root.first-run-state;
             title: root.first-run-title;
@@ -755,10 +774,11 @@ export component AppWindow inherits Window {
             primary => { root.first-run-primary(); }
         }
         if root.first-run-state == 0 : TrackListPane {
-            x: root.width / 2;
+            x: root.pane-split-x;
             y: root.top-row-height;
-            width: root.width / 2;
+            width: root.width - root.pane-split-x;
             height: max(0px, root.height - root.top-row-height);
+            start-clearance: root.pane-clearance;
             rows: root.track-rows;
             scroll-offset: root.scroll-offset;
             scroll-tick: root.scroll-tick;
@@ -782,7 +802,8 @@ export component AppWindow inherits Window {
             visible: root.deck-in-place;
             x: 0px;
             y: root.height - self.full-height;
-            width: root.width / 2;
+            width: root.pane-split-x;
+            end-clearance: root.pane-clearance;
             title: root.deck-title;
             folder: root.deck-folder;
             subtitle: root.deck-subtitle;
@@ -824,11 +845,12 @@ export component AppWindow inherits Window {
     // folder picker and the deck on the left stay visible and usable; folded, it covers the whole window.
     if root.route == 1 : SearchPage {
         opacity: root.page-enter;
-        x: root.unfolded ? root.width / 2 : 0px;
+        x: root.unfolded ? root.pane-split-x : 0px;
         y: 0px;
-        width: root.unfolded ? root.width / 2 : root.width;
+        width: root.unfolded ? root.width - root.pane-split-x : root.width;
         height: root.height;
         compact: !root.unfolded;
+        content-start-x: root.unfolded ? max(16px, root.pane-clearance) : 16px;
         rows: root.search-rows;
         query: root.search-query;
         status-title: root.search-status-title;
@@ -854,7 +876,7 @@ export component AppWindow inherits Window {
         visible: (root.route == 0 || (root.route == 1 && root.unfolded)) && !root.deck-in-place;
         open: root.deck-short ? root.deck-open : true;
         reduced-motion: root.reduced-motion;
-        deck-width: root.unfolded ? root.width / 2 : root.width;
+        deck-width: root.unfolded ? root.pane-split-x : root.width;
         kept-above: root.top-row-height;
         album: root.deck-folder;
         track: root.deck-title;
@@ -921,6 +943,7 @@ export component AppWindow inherits Window {
         y: 0px;
         width: root.settings-list-width;
         height: root.height;
+        end-clearance: root.unfolded ? root.pane-clearance : 0px;
         rows: root.settings-rows;
         wants-focus: root.focus-request == 3;
         focus-tick: root.focus-tick;
@@ -1004,6 +1027,7 @@ export component AppWindow inherits Window {
         y: 0px;
         width: root.width - self.x;
         height: root.height;
+        start-inset: root.unfolded ? root.pane-clearance : 0px;
         lines: root.licenses-lines;
         back => { root.licenses-back(); }
     }
@@ -1017,6 +1041,7 @@ export component AppWindow inherits Window {
         width: root.width - self.x;
         height: root.height;
         embedded: root.unfolded;
+        start-inset: root.unfolded ? root.pane-clearance : 0px;
         text-sizes-default: root.text-sizes-default;
         number-editing <=> root.number-editing;
         leave-tick: root.number-page-leave-tick;
@@ -1035,6 +1060,7 @@ export component AppWindow inherits Window {
         width: root.width - self.x;
         height: root.height;
         embedded: root.unfolded;
+        start-inset: root.unfolded ? root.pane-clearance : 0px;
         label: root.memory-label;
         value: root.memory-value;
         minimum: root.memory-minimum;
@@ -1063,6 +1089,7 @@ export component AppWindow inherits Window {
         width: root.width - self.x;
         height: root.height;
         embedded: root.unfolded;
+        start-inset: root.unfolded ? root.pane-clearance : 0px;
         back => { root.permissions-back(); }
         notifications-row: root.notifications-row;
         notifications-status: root.notifications-status;
@@ -1078,6 +1105,7 @@ export component AppWindow inherits Window {
         width: root.width - root.settings-list-width;
         height: root.height;
         embedded: true;
+        start-inset: root.pane-clearance;
         pane-opacity: root.settings-pane-opacity * root.page-enter;
         title: root.editor-title;
         text: root.editor-text;
@@ -1131,7 +1159,7 @@ export component AppWindow inherits Window {
     // On the unfolded layout the messages stay over the track pane, so a long message never crosses the pane divider or
     // covers the transport of the left pane.
     FeedbackOverlay {
-        x: root.unfolded ? root.width / 2 + 12px : 12px;
+        x: root.unfolded ? root.pane-split-x + 12px : 12px;
         // In the smallest window the deck leaves no room above itself, so a message stops just under the window's top
         // edge and lies over the header and the deck's title lines, above the playback buttons.
         y: max(8px, (!root.deck-short ? (root.unfolded ? root.height : deck.y)
@@ -1139,8 +1167,8 @@ export component AppWindow inherits Window {
                 : root.deck-open && !root.unfolded ? deck-button.card-y
                 : root.unfolded ? root.height : root.height - deck-button.button-room)
             - self.preferred-height - Theme.feedback-owner-separation);
-        width: (root.unfolded ? root.width / 2 : root.width) - 24px;
-        available-width: (root.unfolded ? root.width / 2 : root.width) - 24px;
+        width: (root.unfolded ? root.width - root.pane-split-x : root.width) - 24px;
+        available-width: (root.unfolded ? root.width - root.pane-split-x : root.width) - 24px;
         items: root.feedback-items;
         dismiss(id) => { root.feedback-dismiss(id); }
         action(id) => { root.feedback-action(id); }

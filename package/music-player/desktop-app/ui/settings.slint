@@ -2,6 +2,7 @@
 // Playback and Appearance switches toggle in place. Text size opens its own page and marks its row as selected.
 // The leading icon pairs are fixed by group. Selection adds the theme's container fill and a bold label.
 import { Theme } from "theme.slint";
+import { Fold } from "fold.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
@@ -121,6 +122,8 @@ component SettingsSwitchRow inherits Rectangle {
     in property <int> item-index: 0;
     in property <int> item-count: 0;
     in property <length> bottom-radius: root.group-radius;
+    // Distance the switch and its text keep from the row's end edge, raised for the fold clearance when one crosses here.
+    in property <length> end-padding: 16px;
     callback touched();
     callback toggle();
     callback reveal();
@@ -163,7 +166,7 @@ component SettingsSwitchRow inherits Rectangle {
         alignment: stretch;
         cross-axis-alignment: stretch;
         padding-left: root.icon-x;
-        padding-right: 16px;
+        padding-right: root.end-padding;
         padding-top: 12px;
         padding-bottom: 12px;
         spacing-horizontal: 12px;
@@ -427,6 +430,14 @@ export component SettingsPage inherits Rectangle {
     in property <[SettingsTemplateRow]> rows: [];
     // True in the two-pane form: the selected row is drawn as a pill with a bold title (two channels, not color alone).
     in property <bool> wide: false;
+    // Distance row text and controls keep from the pane's end edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> end-clearance: 0px;
+    // Distance an occluding hinge hides at the pane's end edge: half the reported fold width when it hides, zero otherwise.
+    property <length> hinge-half: root.end-clearance > 0px && Fold.occluding ? max(0px, Fold.right - Fold.left) / 2 : 0px;
+    // Width of the scrollbar's grab zone (D22), reserved beside a hiding hinge.
+    property <length> bar-zone: 12px;
+    // Distance row content keeps from the pane's end edge: the fold clearance, and room for the bar beside a hiding hinge.
+    property <length> content-end: max(root.end-clearance, root.hinge-half + root.bar-zone);
     // Index of the selected row in the two-pane form; ignored in the single form.
     in property <int> selected-index: 0;
     in property <bool> licenses-selected: false;
@@ -548,6 +559,14 @@ export component SettingsPage inherits Rectangle {
     property <length> volume-row-height: 114px;
     property <length> row-gap: 2px;
     property <length> side-margin: 16px;
+    // Distance row boxes keep from the pane's end edge: the side margin, or the start of the bar beside a hiding hinge.
+    property <length> row-box-end: max(root.side-margin, root.hinge-half + root.bar-zone);
+    // End padding of a row's content inside the row box, raised so text and controls keep the fold clearance (E2) and the bar.
+    property <length> row-end-padding: max(16px, root.content-end - root.row-box-end);
+    // End padding of a full-width header, kept at least 16 px or at the content end inset.
+    property <length> full-end-padding: max(16px, root.content-end);
+    // End padding of a section heading, kept at least 24 px or at the content end inset.
+    property <length> heading-end-padding: max(24px, root.content-end);
     property <length> icon-circle: 40px;
     property <length> icon-x: 16px;
     property <length> title-x: 68px;
@@ -556,8 +575,7 @@ export component SettingsPage inherits Rectangle {
     property <length> joint-radius: 2px;
     // Corner radius of the selected row's pill: 21 px, inside the stock 21 to 22 dp.
     property <length> pill-radius: 21px;
-    // Bold weight of a selected title. The title's box is sized by a hidden copy at this weight, so selecting never
-    // changes the box (the same device as the Folders panel).
+    // Bold weight of a selected title, the second channel beside the selected row's pill.
     property <int> bold-weight: 700;
 
     // The list has no hidden stops: each row is one stop.
@@ -691,7 +709,7 @@ export component SettingsPage inherits Rectangle {
         width: root.width;
         height: max(64px, Theme.title-large-line + 8px);
         padding-left: 16px;
-        padding-right: 16px;
+        padding-right: root.full-end-padding;
         padding-top: 4px;
         padding-bottom: 4px;
         spacing: 26px;
@@ -849,7 +867,7 @@ export component SettingsPage inherits Rectangle {
                 // glyph and its text, so the state shows by shape and colour rather than colour alone.
                 if root.keystore-notice != "" || root.keyring-waiting-line != "" : VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     padding-top: 16px;
                     keystore-notice-card := Rectangle {
                         height: max(48px, notice-content.preferred-height);
@@ -857,7 +875,7 @@ export component SettingsPage inherits Rectangle {
                         background: Theme.secondary-container;
                         notice-content := HorizontalLayout {
                             padding-left: 16px;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 12px;
                             padding-bottom: 12px;
                             spacing: 12px;
@@ -941,7 +959,7 @@ export component SettingsPage inherits Rectangle {
                 // Section heading: 16 px above, the 14 px primary label, then 8 px before the group.
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
@@ -957,7 +975,7 @@ export component SettingsPage inherits Rectangle {
                 // One group of template rows, 16 px in from each window edge, 2 px apart.
                 group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     // One template row: icon circle, the template's name on top and the line it yields below.
@@ -998,7 +1016,7 @@ export component SettingsPage inherits Rectangle {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1075,7 +1093,7 @@ row-title := Text {
                 // 16 px above is the gap between two groups (D109).
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
@@ -1093,7 +1111,7 @@ row-title := Text {
                 // a selection: neither has a pill, so the selected template and the editor beside it stay as they are.
                 switch-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     switch-row := SettingsSwitchRow {
@@ -1108,6 +1126,7 @@ row-title := Text {
                         item-count: root.stop-count;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
+                        end-padding: root.row-end-padding;
                         group-radius: root.group-radius;
                         bottom-radius: root.joint-radius;
                         reveal => { root.reveal(switch-group.y + self.y, self.height); }
@@ -1146,7 +1165,7 @@ row-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 8px;
                             spacing: 12px;
@@ -1211,7 +1230,7 @@ row-title := Text {
 
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
@@ -1229,7 +1248,7 @@ row-title := Text {
                 // a selection, so the selected template and the editor beside it stay as they are.
                 sizes-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     invert-row := SettingsSwitchRow {
@@ -1244,6 +1263,7 @@ row-title := Text {
                         item-count: root.stop-count;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
+                        end-padding: root.row-end-padding;
                         group-radius: root.group-radius;
                         bottom-radius: root.joint-radius;
                         reveal => { root.reveal(sizes-group.y + self.y, self.height); }
@@ -1286,7 +1306,7 @@ row-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1359,7 +1379,7 @@ size-title := Text {
                 // Section heading of the Memory group, the same 44 px as the other groups.
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
@@ -1376,7 +1396,7 @@ size-title := Text {
                 // when wide and keeps the editor beside it as it was.
                 memory-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
 
                     memory-row := Rectangle {
                         property <bool> selected: root.wide && root.memory-selected;
@@ -1410,7 +1430,7 @@ size-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1488,7 +1508,7 @@ memory-title := Text {
                 // Section heading of the About group, the same 44 px as the other groups.
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
@@ -1504,7 +1524,7 @@ memory-title := Text {
                 // Licenses selects the other pane when both the list and details fit.
                 about-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     // The Permissions row opens its page in both forms (D152) and is a selection when wide, like Licenses.
@@ -1540,7 +1560,7 @@ memory-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1645,7 +1665,7 @@ permissions-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1724,7 +1744,8 @@ licenses-title := Text {
     // Scrollbar (D22): always visible and draggable for the pointer, a fading non-interactive bar for touch. It is after the
     // rows, so it is above them, and a touch area ignores the wheel, so the wheel still scrolls the list below it.
     Scrollbar {
-        x: root.width - self.width;
+        // At the pane's end edge, moved left by half a hiding hinge's width so no part of the bar lies under it.
+        x: root.width - root.hinge-half - self.width;
         y: body-flick.y;
         height: body-flick.height;
         content-y: body-flick.content-y;

@@ -82,12 +82,18 @@ impl LineStyle {
 }
 
 /// What:
-/// `text_width_for_pane` gives the width a drawn row's text box gets inside the row's horizontal padding.
+/// `text_width_for_pane` gives the width a drawn row's text box gets inside the row's horizontal padding
+/// and the clearance an upright fold adds at either side (E2).
 /// Why:
 /// line breaks depend on this width,
-/// not the whole pane width.
-pub(crate) fn text_width_for_pane(pane_width: f32) -> f32 {
-    return (pane_width - 2.0 * TEXT_INSET_PX).max(0.0);
+/// not the whole pane width,
+/// and a fold crossing the pane narrows the room a name may take.
+pub(crate) fn text_width_for_pane(
+    pane_width: f32,
+    start_inset: f32,
+    end_inset: f32,
+) -> f32 {
+    return (pane_width - start_inset.max(TEXT_INSET_PX) - end_inset.max(TEXT_INSET_PX)).max(0.0);
 }
 
 /// What:

@@ -119,6 +119,9 @@ export component TrackListPane inherits Rectangle {
     // Extra scroll room below the last row, so a row can be scrolled clear of a notice that floats over the end of
     // the list (placement 2). Zero when no notice covers the list.
     in property <length> bottom-inset: 0px;
+    // Distances row text keeps from the pane's start and end edges: the fold clearance when an upright fold crosses here (E2).
+    in property <length> start-clearance: 0px;
+    in property <length> end-clearance: 0px;
     // The title size the rows draw with, the caption size of the second line and the label size of a subfolder header.
     property <length> title-size: Sp.of(TextSize.track-title / 1px);
     property <length> title-font: Sp.of(TextSize.track-title / 1px);
@@ -163,6 +166,9 @@ export component TrackListPane inherits Rectangle {
     property <length> header-height: max(58px, 16px + root.label-line + 2px + root.small-line + 4px);
     // Horizontal inset of the row text from the pane edges, which keeps text clear of the current-row highlight.
     property <length> text-inset: 16px;
+    // The text inset on each side, raised to the fold clearance when one crosses the window (D130, E2).
+    property <length> text-start: max(root.text-inset, root.start-clearance);
+    property <length> text-end: max(root.text-inset, root.end-clearance);
     // Hold time before a press opens the track menu.
     property <duration> long-press-time: 500ms;
     // Width of the scrollbar's grab zone (D22). Row text already stays 16 px from the pane edge, so it never reaches the bar.
@@ -477,14 +483,14 @@ export component TrackListPane inherits Rectangle {
                         active: entry.kind == 0 && entry.index == root.ring-index && list-stop.ring;
                     }
 
-                    // Track rows: title and optional second line, both inset by the row padding.
+                    // Track rows: title and optional second line, both inset by the row padding or the fold clearance.
                     if entry.kind == 0 : VerticalLayout {
                         x: 0px;
                         y: 0px;
                         width: parent.width;
                         height: parent.height;
-                        padding-left: root.text-inset;
-                        padding-right: root.text-inset;
+                        padding-left: root.text-start;
+                        padding-right: root.text-end;
                         // 12 px above and below the text, as Android's track rows, so a wrapped name keeps room below its last line.
                         padding-top: 12px;
                         padding-bottom: 12px;
@@ -539,8 +545,8 @@ export component TrackListPane inherits Rectangle {
                         y: 0px;
                         width: parent.width;
                         height: parent.height;
-                        padding-left: root.text-inset;
-                        padding-right: root.text-inset;
+                        padding-left: root.text-start;
+                        padding-right: root.text-end;
                         padding-top: 16px;
                         padding-bottom: 4px;
                         spacing: 2px;

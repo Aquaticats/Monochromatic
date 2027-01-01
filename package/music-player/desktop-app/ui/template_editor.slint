@@ -71,6 +71,10 @@ export component TemplateEditor inherits Rectangle {
     }
     // True when the page sits in Settings' right pane: no header band, divider or Back, just the pane title.
     in property <bool> embedded: false;
+    // Distance the template texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> start-inset: 0px;
+    // The start inset every text uses: the ordinary 16 px, or the fold clearance when it is larger (E2).
+    property <length> text-start: max(16px, root.start-inset);
     // Opacity of the whole page, 1 at rest. The host lowers it to 0 when the selected template changes and raises it
     // back to 1 over 150 ms, which is the cross-fade between the old and the new template.
     in property <float> pane-opacity: 1;
@@ -165,7 +169,7 @@ export component TemplateEditor inherits Rectangle {
         y: 0px;
         width: root.width;
         height: max(64px, Theme.title-large-line + 8px);
-        padding-left: 16px;
+        padding-left: root.text-start;
         padding-right: root.reset-width + 16px;
         padding-top: 4px;
         padding-bottom: 4px;
@@ -338,7 +342,7 @@ export component TemplateEditor inherits Rectangle {
 
             // Heading above the preview rows.
             VerticalLayout {
-                padding-left: 16px;
+                padding-left: root.text-start;
                 padding-right: 16px;
                 padding-top: 16px;
                 padding-bottom: 4px;
@@ -362,7 +366,7 @@ export component TemplateEditor inherits Rectangle {
                     x: 0px;
                     y: 0px;
                     width: parent.width;
-                    padding-left: 16px;
+                    padding-left: root.text-start;
                     padding-right: 16px;
                     padding-top: row.supporting == "" ? 16px : 8px;
                     padding-bottom: 8px;
@@ -402,7 +406,7 @@ export component TemplateEditor inherits Rectangle {
 
             // Notes under the preview, each wrapped under the page inset with 8 px above it.
             for note in root.notes : VerticalLayout {
-                padding-left: 16px;
+                padding-left: root.text-start;
                 padding-right: 16px;
                 padding-top: 8px;
                 padding-bottom: 0px;
@@ -418,7 +422,7 @@ export component TemplateEditor inherits Rectangle {
             // The kept-template note. Its 24 px line is always there, empty or not, so the note appearing the moment the text stops
             // applying moves nothing: the field and everything under it used to drop by the height of a note.
             VerticalLayout {
-                padding-left: 16px;
+                padding-left: root.text-start;
                 padding-right: 16px;
                 padding-top: 8px;
                 padding-bottom: 0px;
@@ -437,11 +441,12 @@ export component TemplateEditor inherits Rectangle {
                 height: root.field-top + field-box.height + (root.supporting-height > 0px ? 4px + root.supporting-height : 0px);
 
                 // Outline of the field, 4 px corners. The mistake state draws the error role at 2 px. Focus changes nothing
-                // here: the outline keeps its width and color, and the ring below shows the focus (D117).
+                // here: the outline keeps its width and color, and the ring below shows the focus (D117). The outline starts
+                // at the same inset as its text, so a fold's clearance moves box and text together (E2).
                 field-box := Rectangle {
-                    x: 16px;
+                    x: root.text-start;
                     y: root.field-top;
-                    width: root.width - 32px;
+                    width: root.width - root.text-start - 16px;
                     height: max(56px, max(field-input.preferred-height, Theme.body-large-line) + 16px);
                     border-radius: 4px;
                     border-width: root.mistake-lines.length > 0 ? 2px : 1px;
@@ -486,7 +491,7 @@ export component TemplateEditor inherits Rectangle {
                 field-input := TextInput {
                     x: field-box.x + 16px;
                     y: field-box.y + 8px;
-                    width: field-box.width - 32px;
+                    width: max(0px, field-box.width - 32px);
                     height: field-box.height - 16px;
                     accessible-role: text-input;
                     accessible-label: "Template";
@@ -581,7 +586,7 @@ export component TemplateEditor inherits Rectangle {
                         width: parent.width;
                         height: parent.height;
                         visible: root.has-help && root.mistake-lines.length == 0;
-                        padding-left: 32px;
+                        padding-left: root.text-start + 16px;
                         padding-right: 16px;
                         spacing: 0px;
                         alignment: start;
@@ -605,7 +610,7 @@ export component TemplateEditor inherits Rectangle {
 
             // Heading above the insertable field rows.
             VerticalLayout {
-                padding-left: 16px;
+                padding-left: root.text-start;
                 padding-right: 16px;
                 padding-top: 16px;
                 padding-bottom: 4px;
@@ -634,7 +639,7 @@ export component TemplateEditor inherits Rectangle {
                     x: 0px;
                     y: 0px;
                     width: parent.width;
-                    padding-left: 16px;
+                    padding-left: root.text-start;
                     padding-right: 16px;
                     padding-top: 10px;
                     padding-bottom: 10px;

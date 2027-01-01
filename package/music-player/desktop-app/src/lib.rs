@@ -1358,6 +1358,18 @@ pub(crate) use monochromatic_desktop_notification::linux::recording_server as un
 pub mod settings_layout;
 
 /// What:
+/// `pub mod fold;` is the one fold answer type and its placement rules (D210).
+/// Why:
+/// the window uses the answer and each system adapter answers it.
+pub mod fold;
+
+/// What:
+/// `pub mod system_fold;` asks the system for the window's fold and tells changes (D210).
+/// Why:
+/// the window follows one function whatever system it runs on.
+pub mod system_fold;
+
+/// What:
 ///      `pub mod row_activation;` the rule for a click,
 /// Enter or Search result on a track (`src/row_activation.rs`).
 /// Why:

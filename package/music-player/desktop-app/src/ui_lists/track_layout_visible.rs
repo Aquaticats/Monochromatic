@@ -30,7 +30,6 @@ use super::track_lines::{
     LineStyle,
     RowTextWidths,
     row_lines_from_widths,
-    text_width_for_pane,
 };
 /// Imports the plain track-list row type.
 use crate::ui_screen_rows::ListRow;
@@ -113,7 +112,7 @@ pub(crate) fn measure_visible_rows_exact(
             return None;
         }
         let end: usize = first.saturating_add(count).min(rows.len());
-        let text_width: f32 = text_width_for_pane(stored.pane_width);
+        let text_width: f32 = stored.fold_layout.text_width(stored.pane_width);
         for index in first..end {
             if stored.exact_widths.get(index).copied().unwrap_or(true) {
                 continue;
@@ -228,7 +227,7 @@ fn refine_step(
             return;
         }
         let end: usize = start.saturating_add(REFINEMENT_BATCH_ROWS).min(rows.len());
-        let text_width: f32 = text_width_for_pane(stored.pane_width);
+        let text_width: f32 = stored.fold_layout.text_width(stored.pane_width);
         for index in start..end {
             if stored.exact_widths.get(index).copied().unwrap_or(true) {
                 continue;
