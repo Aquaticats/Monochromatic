@@ -31,6 +31,16 @@ Differences of 1 dp are the two systems rounding text line heights;
 they are named where they change a measurement,
 not as separate tasks.
 
+Mended on 2027-01-01 by Pi (model Writer):
+the bench now waits for each side's animations to end,
+draws every screen at 100 and 200 percent text in light and dark,
+checks on each side that the variants change the measured text size and the background corner colour,
+and allows a side 30 s to draw.
+The player's screens were then drawn in all four variants
+(76 variants,
+4 passed and 72 failed);
+the four pictures this mends changed in this record are new pairs from that run.
+
 ## What a person meets, worst first
 
 ### `AppWindow`: the folded layout and the settled deck both draw now
@@ -73,9 +83,13 @@ Source:
 the hidden layout check in
 `package/compose-from-slint/cli/support/LayoutStates.kt`
 (`a1832b3e707`),
+which returns before drawing a hidden `VerticalLayout`,
+`HorizontalLayout` or `FlexboxLayout` (`a1832b3e707`),
 the motion-host mend in `SlintMotion.kt` (`1859d4d4874`,
 `073d323b3e1`),
 and the shared support faults below.
+With the bench's 30 second draw limit and the 600 ms settle wait,
+Slint drew this window in 2,225 ms.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`
 (before:
@@ -257,6 +271,11 @@ whose text always word-wraps;
 the motion-host mend in `SlintMotion.kt` (`1859d4d4874`,
 `073d323b3e1`),
 with `example/init_fade.slint` and `GeneratedInitFadeTest` in `compile-test` checking the host orders and drawn pixel.
+With the bench's manual test clock and 600 ms settle wait,
+the picture is captured after the 120 ms fade,
+so the card is drawn;
+the card size,
+wrapping and screen-reader faults remain.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right-after-motion-host-keeps-init-animations.webp`
 (before:
@@ -391,7 +410,12 @@ Slint's `album-line` and `track-line` in the hidden measure are 0 by 19 dp at
 None is visible.
 The earlier record's StackOverflow is gone:
 the merged preferred-height fix `781a3e70d09` lets the screen draw.
-Picture:
+Mended on 2027-01-01:
+the example now gives DeckAsAButton a TransportDeck body on both sides,
+so the card has height and Slint also draws the 56 by 56 dp round face at (339, 819) dp;
+the 79 lines at 100 percent light mostly repeat the deck body's own text and layout differences,
+beside the screen-reader difference named above.
+Picture (new pair):
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/deck-as-a-button-slint-left-compose-right.webp`.
 
 ### `TransportDeck`: the same picture now, while the screen reader still misses roles
@@ -662,36 +686,21 @@ Verdict:
 
 ## What the 200 percent and dark runs showed
 
-The five screens a person meets most,
-`SettingsPage`,
-`FolderPickerPane`,
-`SearchPage`,
-`TransportDeck` and `TrackMenu`,
-were drawn at `text-200-light-ltr` and `text-100-dark-ltr`.
-All ten variants drew on both sides,
-but the measurements do not show what their names say:
-
-- Text sizes in the 200 percent pictures are the same as at 100 percent on both sides.
-  Every player example declares `bench-text-scale` but never writes the
-  `Sp.to` table from it;
-  the Compose wrappers also force `LocalDensity(density, 1f)` and never set
-  `Sp.to`,
-  whose generated default is the identity table.
-  So 200 percent text could not be measured.
-- In the dark variants Compose draws its dark palette,
-  while Slint stays light.
-  Each example sets `Theme.scheme-override` in `init` from `root.bench-dark`,
-  and the viewer's `--load-data` sets `bench-dark` after `init`,
-  so the Slint
-  side keeps the light override.
-  No dark pair was valid.
-
-Task:
-wire the variants in the example wrappers under
-`package/compose-from-slint/cli.conformance/examples-player/`,
-setting `Sp.to` from `bench-text-scale` on both sides
-and applying `bench-dark` to `Theme.scheme-override` in a `changed` handler
-or before `init`.
+Mended on 2027-01-01:
+every player example wrapper now sets `Sp.to` from `bench-text-scale`
+in its `init` and `changed` handler,
+sets `Theme.scheme-override` from `bench-dark` in a `changed` handler,
+and leaves the Compose side's `LocalDensity` at the variant's font scale,
+where Compose's `sp` table matches Slint's `Sp.of`;
+each player case now lists `text-100-light-ltr`,
+`text-200-light-ltr`,
+`text-100-dark-ltr` and `text-200-dark-ltr`.
+The bench checks each side separately that a dark picture's top-left corner colour differs from its light
+partner's and that a larger text-scale picture changes a text element's measured size;
+`HeaderActions` has no text and `DeckAsAButton` shows no text element with positive size,
+so those two skip the text check.
+The full run had 4 passing variants and 72 failing,
+with `HeaderActions` passing all four of its variants.
 
 ## What the review of 2026-12-31 claimed, checked in today's code
 
@@ -1054,9 +1063,6 @@ or before `init`.
     and keeps `root` for the selected window root only;
     `GeneratedWrittenIdsTest` finds `shown` and both `row` roots under their ids and no `root` tag.
 11. **Give an empty `Text` its line height**.
-    `LicensesPage` loses its blank notice line and shifts the next line 17 dp;
-    place `support/SlintTextInfo.kt` `textInfoV` and
-    `RowClearOfLyingFold` min-height handling.
     Mended:
     an empty `Text` and `TextInput` keep one space's width and one ceiled natural line height with and without wrap,
     an empty `StyledText` stays 0 by 0,
@@ -1078,22 +1084,30 @@ or before `init`.
     and a screen removed and shown again,
     by value and drawn pixel;
     the red test failed before the mend and passes after it.
-13. **Wire the bench variants in the example wrappers**.
-    `bench-text-scale` and `bench-dark` change no drawing today;
-    place the wrappers under
-    `package/compose-from-slint/cli.conformance/examples-player/`,
-    setting `Sp.to` and applying `Theme.scheme-override` after data load.
-14. **Add the `testable` feature for `AppWindow` and allow its draw time**.
-    The Slint viewer rejects `song_row.slint:81` without it,
-    and the full window took 15810 ms against the 10000 ms cap;
-    place `examples-player/app_window/case.json` and the bench draw limit.
+    The bench's Compose test turns the test clock's automatic advance off and advances it three fixed 1,000 ms steps
+    after each case;
+    `slint.ts` waits 600 ms after the state is applied and gives each session a private
+    `XDG_RUNTIME_DIR`;
+    `never_rests` shows a screen that never idles no longer blocks the screen after it.
+13. **Wire the bench variants** (done 2027-01-01).
+    Every wrapper under `package/compose-from-slint/cli.conformance/examples-player/` sets `Sp.to` and applies
+    `Theme.scheme-override` in `changed` handlers,
+    the Compose wrappers pass `textScale` to `LocalDensity`,
+    and
+    `variant_check.ts` checks on both sides that dark changes the background corner colour and larger text changes a
+    measured text size.
+14. **Allow the whole window's draw time** (done 2027-01-01).
+    `examples-player/app_window/case.json` already lists the `testable` feature (commit `9256002582d`);
+    `DRAW_LIMIT_MS` in `src/draw_and_compare.ts` is 30,000 ms,
+    measured against the earlier 15,810 ms Slint draw.
 15. **Decide what `AboutSlint` draws for Android**.
     The band keeps 112 dp of blank space;
     place `writing_kotlin/tree/views.rs:132-133` and
     `writing_kotlin/element/collecting_scope_names.rs:433-434`.
-16. **Give the `DeckAsAButton` example real deck content or settle zero-height clipping**.
-    Slint clips the face away while Compose draws it;
-    place `examples-player/deck_as_a_button/` and support `Drawing.kt`.
+16. **Give the `DeckAsAButton` example real deck content** (done 2027-01-01).
+    `examples-player/deck_as_a_button/` wraps the button with a `TransportDeck` body on both sides in its own
+    generated Kotlin package;
+    both draw the closed round face.
 17. **Round each rectangle corner on its own,
     center an unplaced text,
     and measure hidden roots and Flickables**.
@@ -1164,12 +1178,20 @@ or before `init`.
   right-to-left text,
   or a real device;
   adb was not used on a phone or tablet.
-- The 200 percent and dark measurements are not valid because the example wrappers
-  do not apply them;
-  only the checks above were made.
-- `AppWindow` was drawn only in its default folded route at 411 by 891 dp;
-  its Slint side needed a guest-only `testable` feature addition and exceeded
-  the bench's time limit even though its picture was written.
+- `FeedbackOverlay` still never idles in Compose and throws `StackOverflowError`
+  instead of drawing;
+  after the bench mend it no longer blocks the screens after it.
+- `AppWindow` was drawn only in its default folded route at 411 by 891 dp.
+  Its Slint side needed a guest-only `testable` feature addition before the bench
+  committed that feature to `examples-player/app_window/case.json`.
+- The full `all` run at the base commit failed in Compose's test with `InterruptedException`
+  after 17m25s because `FeedbackOverlay` never rested;
+  no report.json was written,
+  so per-screen before counts were not obtained.
+  After the mend the full run had 4 passing
+  variants and 72 failing;
+  `HeaderActions` passed all four variants and the other screens
+  still fail on the differences listed above.
 - The original audit changed no generator,
   support or example code;
   later mends name their commits and checks under their items.
@@ -1187,9 +1209,10 @@ or before `init`.
   so it was measured in the first attempt of portion A and left out of the four-screen rerun.
   `AppWindow` ran as its own last portion.
 - The brief asked for the same screens at 200 percent and dark.
-  The wrappers do not wire those variants,
-  so the record states that gap
-  instead of treating the unchanged pictures as measurements.
+  The original run did not wire those variants;
+  the bench branch then wired them in the wrappers and checked them
+  (`package/compose-from-slint/cli.conformance/README.md`,
+  mends item 13).
 
 ## One sentence a listener would understand
 
