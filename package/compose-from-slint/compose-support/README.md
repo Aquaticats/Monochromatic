@@ -251,4 +251,54 @@ Kotlin 2.5.0,
 Compose BOM 2026.12.00 and Robolectric 4.18.1,
 the versions the music player's Android app uses.
 
+## The popup and the tooltip
+
+`SlintPopupWindow.kt` draws Slint's `PopupWindow` as a Compose `Popup`.
+`SlintPopupWindowState` holds Slint's `is-open` output and its `show()` and `close()` functions.
+`SlintPopupWindow(...)` takes the authored `x`,
+`y`,
+`width`,
+`height` and `close-policy`,
+the window size,
+system insets and a fold band.
+
+- Slint 1.19.1's viewer clamps a popup inside its window.
+  The measured fixtures are in `fixtures/slint_popup_measurements.json`,
+  read from `slint-viewer 1.19.1` screenshots inside
+  `monochromatic-nested-wayland-session --headless`.
+  A popup at 100 by 80 stays there,
+  one at 350 by 250 in a 400 by 300 window is pulled to 220 by 180,
+  one at -40 by -30 stops at 0 by 0,
+  and one 500 by 400 fills 0 by 0 at 400 by 300.
+- Android additionally clamps the popup inside the safe area left by system insets
+  and keeps it on the side of a fold band it opened on.
+  A popup taller than the screen or the chosen side of the fold is capped there and scrolls inside itself.
+- The three `close-policy` values follow Slint's builtin documentation and runtime.
+  The viewer measured the default `close-on-click` closing after a click inside (the row's click ran first)
+  and after a click outside,
+  and `no-auto-close` staying open after an outside click.
+  `close-on-click` closes on a click inside,
+  on a click outside and on Escape.
+  `close-on-click-outside` keeps inside clicks open and closes on outside clicks or Escape.
+  `no-auto-close` leaves clicks and Escape open until `close()` is called.
+  Android's back gesture closes under the same policies as Escape.
+- Focus moves to the popup when it opens and returns to the `returnFocus` element when it closes,
+  the round trip the Slint viewer measured.
+- `SlintTooltip.kt` draws the authored Tip after a hover of 500 ms,
+  8 px from the pointer and inside the window.
+  With `hasHover = false` it draws no tip and leaves the target's bounds and semantics unchanged.
+  The 500 ms delay and 8 px offset are Slint TooltipArea's builtin defaults;
+  the viewer showed its tooltip absent after 300 ms and present after 700 ms of hover.
+
+`SlintPopupLayoutNumericTest` holds the four popup fixtures against Slint's numbers.
+`SlintPopupBehaviorTest` exercises the close policies,
+Escape,
+Android's back gesture and focus round trip with real clicks and keys.
+`SlintPopupPlayerMenuTest` holds the player song menu at system insets,
+a fold,
+200 percent text and right to left,
+and checks its TalkBack group name and the Tab order inside it.
+`SlintPopupPerformanceTest` changes one menu row and counts its composition and measures.
+`SlintTooltipTest` checks both the no-hover and hovering device answers.
+
 [slint-list-offset]: ../../../doc/troubleshooting/slint-listview-random-seek-offset.md

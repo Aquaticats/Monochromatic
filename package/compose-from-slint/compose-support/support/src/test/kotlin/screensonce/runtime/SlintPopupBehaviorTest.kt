@@ -224,7 +224,7 @@ class SlintPopupBehaviorTest {
         rule.onNodeWithTag("status").assertTextEquals("OPEN")
         rule.onNodeWithTag("popup").assertIsFocused()
         // A click inside runs the row and closes the popup.
-        rule.onNodeWithTag("row0").performClick()
+        rule.onNodeWithTag("row0").performTouchInput { click() }
         rule.waitForIdle()
         if (!behavior.rowClicked) throw AssertionError("the row click did not run")
         rule.onNodeWithTag("status").assertTextEquals("CLOSED")
@@ -256,7 +256,7 @@ class SlintPopupBehaviorTest {
         val behavior = setBehaviorScreen(SlintPopupClosePolicy.CloseOnClickOutside)
         rule.onNodeWithTag("trigger").performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("row0").performClick()
+        rule.onNodeWithTag("row0").performTouchInput { click() }
         rule.waitForIdle()
         if (!behavior.rowClicked) throw AssertionError("the row click did not run")
         rule.onNodeWithTag("status").assertTextEquals("OPEN")
@@ -283,7 +283,7 @@ class SlintPopupBehaviorTest {
         val behavior = setBehaviorScreen(SlintPopupClosePolicy.NoAutoClose)
         rule.onNodeWithTag("trigger").performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("row0").performClick()
+        rule.onNodeWithTag("row0").performTouchInput { click() }
         rule.waitForIdle()
         if (!behavior.rowClicked) throw AssertionError("the row click did not run")
         rule.onNodeWithTag("status").assertTextEquals("OPEN")
