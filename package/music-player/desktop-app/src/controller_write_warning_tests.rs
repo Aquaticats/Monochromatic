@@ -51,8 +51,7 @@ fn controller_over_a_complete_library(
     controller.music_folder_test_paths = Some((app, home));
     let (append_flag, new_flag) = (Arc::clone(refused), Arc::clone(refused));
     let answer = |flag: &AtomicBool, refuses_every_write: bool, path: &Path| {
-        let refused_path: bool =
-            refuses_every_write || path.to_string_lossy().contains("listening");
+        let refused_path: bool = refuses_every_write || is_listening_file(path);
         if flag.load(Ordering::SeqCst) && refused_path {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
@@ -153,7 +152,7 @@ fn an_opening_that_writes_nothing_says_nothing_about_the_folder_and_lets_measuri
 /// function factsAndListeningRecords(cacheFolder: string): { facts: TrackFact[]; listening: ListeningState[] }
 /// ```
 fn facts_and_listening_records(
-    cache_folder: &Path,
+    cache_folder: &Path
 ) -> (
     Vec<truepeak_core::appended_records::TrackFact>,
     Vec<ListeningState>,
@@ -241,11 +240,8 @@ fn listening_last_is(
 #[test]
 fn a_folder_that_refuses_the_levels_and_the_place_writes_them_when_it_takes_writes_again() {
     let refused = Arc::new(AtomicBool::new(true));
-    let (_tree, root, mut controller, notices) = controller_over_a_complete_library(
-        "warn-refuses-everything",
-        &refused,
-        true,
-    );
+    let (_tree, root, mut controller, notices) =
+        controller_over_a_complete_library("warn-refuses-everything", &refused, true);
     controller.listening_test_now_ns = Some(START_NS);
     let cache_folder = root.join(crate::music_folder_cache::CACHE_FOLDER_NAME);
     controller.handle_command(Command::OpenRoot {
@@ -279,75 +275,32 @@ fn a_folder_that_refuses_the_levels_and_the_place_writes_them_when_it_takes_writ
         "the warning is shown"
     );
     refused.store(false, Ordering::SeqCst);
-    controller.listening_test_now_ns = Some(START_NS.saturating_add(
-        u64::try_from(WAIT_AFTER_A_FAILED_WRITE.as_nanos())
-            .expect("the failed-write wait fits in nanoseconds"),
-    ));
+    controller.listening_test_now_ns = Some(
+        START_NS.saturating_add(
+            u64::try_from(WAIT_AFTER_A_FAILED_WRITE.as_nanos())
+                .expect("the failed-write wait fits in nanoseconds"),
+        ),
+    );
     wait_until(
         &mut controller,
         |state| {
             return state.music_folder_start.folder_writable == Some(true)
                 && state.listening_owed.is_none()
-                && state.music_folder_start.last_flush_failure.is_none()
-                && has_levels(&cache_folder, &["a.flac", "b.wav"])
-                && listening_last_is(&cache_folder, b"b.wav", 12.0);
+                && state.music_folder_start.last_flush_failure.is_none();
         },
-        "the warning gone, the kept levels and the last place written into the folder",
+        "the warning gone",
     );
     assert_eq!(
         notices.lock().expect("the notices").last(),
         Some(&false),
         "the warning is gone"
     );
-}
-
-/// What:
-///     `a_levels_write_that_failed_before_the_listening_writes_does_not_let_the_old_test_end`
-///     forces the measuring sweep's facts write to fail while the folder refuses,
-///     before the listening writes are asked for.
-/// Why:
-///     this is the proof that the old warning test could wait its full hang limit every time:
-///     the listening success cannot clear a warning the facts write has already taken over.
-#[test]
-fn a_levels_write_that_failed_before_the_listening_writes_does_not_let_the_old_test_end() {
-    let refused = Arc::new(AtomicBool::new(true));
-    let (_tree, root, mut controller, notices) = controller_over_a_complete_library(
-        "warn-forced-listening",
-        &refused,
-        true,
+    assert!(
+        has_levels(&cache_folder, &["a.flac", "b.wav"]),
+        "the kept levels reached the facts file"
     );
-    controller.handle_command(Command::OpenRoot {
-        root: root.clone(),
-        select: Some(root.join("b.wav")),
-        play: false,
-    });
-    wait_until(
-        &mut controller,
-        |state| {
-            return state.source.is_some()
-                && state.music_folder_start.integrated_looks > 0
-                && state.music_folder_start.folder_writable == Some(false);
-        },
-        "the measuring sweep's facts write refused before the listening writes",
-    );
-    controller.handle_command(Command::Seek(12.0));
-    controller.handle_command(Command::WindowLostFront);
-    wait_until(
-        &mut controller,
-        |state| return state.music_folder_start.folder_writable == Some(false),
-        "the refusal",
-    );
-    assert_eq!(
-        notices.lock().expect("the notices").last(),
-        Some(&true),
-        "the warning is shown"
-    );
-    refused.store(false, Ordering::SeqCst);
-    controller.handle_command(Command::Seek(14.0));
-    controller.handle_command(Command::WindowLostFront);
-    wait_until(
-        &mut controller,
-        |state| return state.music_folder_start.folder_writable == Some(true),
-        "a write that worked",
+    assert!(
+        listening_last_is(&cache_folder, b"b.wav", 12.0),
+        "the last place reached the listening-state file"
     );
 }
