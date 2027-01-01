@@ -90,7 +90,6 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
 use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt as _;
 use std::sync::Arc;
 
 /// What:
@@ -193,7 +192,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     let capture_is_the_snapshot: bool = input.capture.source.as_slice()
         == origin_snapshot_mount_path(input.nonce.as_str())
             .as_os_str()
-            .as_bytes();
+            .as_encoded_bytes();
     let mut leave_outs_beside_proof: Option<Arc<PackageLeaveOuts>> = None;
     if !already_exchanged && !proved {
         if !capture_is_the_snapshot {
@@ -245,7 +244,6 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 "the proof's marker cannot be published ({error})"
             )));
         }
-        input.nonce.as_str();
     }
     input
         .stops

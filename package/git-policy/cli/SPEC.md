@@ -7041,8 +7041,7 @@ and every step reads the state a kill at the step before it leaves:
   the mount the caller sees is the fact.
   The phase becomes `mounted`.
 - An add whose capture was read from the live checkout runs the frozen proof:
-  it compares the clone's copied index with the capture and every
-  tracked path's own facts with the captured ones,
+  it compares the clone's copied index and every tracked path's own facts with the captured ones,
   before any byte of the clone is written.
   A capture read from the origin snapshot describes the blocks the clone holds,
   so the fill does not run that proof for it;
