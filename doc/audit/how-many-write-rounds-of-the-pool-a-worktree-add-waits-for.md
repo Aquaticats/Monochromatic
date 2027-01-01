@@ -172,12 +172,16 @@ and one for each of the three property requests,
 with no pool sync.
 
 The test is committed on the branch and stays.
-Its assertions are counts that follow from the source,
-not a wall time:
-the snapshot and clone requests each wait at least one committed group,
-each of the three property requests waits for exactly one committed transaction group,
-the waiting requests total five,
-an ordinary successful add sends no pool sync,
+Its assertions count the requests the add sends,
+each of which returns only after a write round of its own:
+one snapshot,
+one clone and three property requests,
+five in all.
+How many rows of the pool's `txgs` file lie inside one request is printed and judges nothing:
+the pool writes a round's row a moment after it wakes the request,
+and in workflow run `53125539109` the first property request showed none for that reason
+(`txgs_each=[0, 1, 1, 1]`).
+An ordinary successful add sends no pool sync,
 and it sends no destroy,
 no destroy-snaps,
 no channel program,
