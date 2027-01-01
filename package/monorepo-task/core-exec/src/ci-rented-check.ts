@@ -21,6 +21,7 @@ import { join, } from 'node:path';
 import {
   isSafeInACommandLine,
   machineFor,
+  NO_MACHINE_STATUS,
   valuesOfRunnerFile,
   withoutAResult,
 } from './ci-rented-machine-rules.ts';
@@ -51,6 +52,12 @@ const OUTPUTS_ON_THE_MACHINE = '.cache/ci-runner-temp/GITHUB_OUTPUT';
  2027-01-01, and each leg says at its end what it used.
  */
 const DISK_GIBIBYTES = '100';
+
+/**
+ How long a run waits for room at Google before its check goes back to GitHub's own machine. How long Google stays full is
+ not measured yet; on 2027-01-01 it was full for at least four minutes.
+ */
+const QUOTA_WAIT_SECONDS = '300';
 
 /**
  The output that says which crates are red.
@@ -188,15 +195,23 @@ async function checkOnARentedMachine(): Promise<void> {
       '--disk-gib',
       DISK_GIBIBYTES,
       '--quota-wait-seconds',
-      '120',
+      QUOTA_WAIT_SECONDS,
       '--pull',
       OUTPUTS_ON_THE_MACHINE,
       command,
     ],
     cwd: process.cwd(),
   },);
+  if (status === NO_MACHINE_STATUS) {
+    say(`::notice::No machine could be rented at Google just now, so nothing ran there. The job of the check does it on its own machine, which takes longer.`,);
+    await appendToRunnerFile({
+      variable: 'GITHUB_OUTPUT',
+      text: 'no-machine=true\n',
+    },);
+    return;
+  }
   /**
-   Whether the tests ran to their end.
+   Whether the check ran to its end.
    */
   const tested = await takeOverTheOutputs();
   if (status === 0) return;

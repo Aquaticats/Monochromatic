@@ -15,6 +15,11 @@ import { cratesAtOnceOf, } from './ci-push-checks-rust-crates-at-once.ts';
 export const PREPARATION_FAILED_STATUS = 90;
 
 /**
+ What `mvm run-commit` ends with when no machine could be rented, so the command never started.
+ */
+export const NO_MACHINE_STATUS = 122;
+
+/**
  What a package list or shard may hold, since both go into a command line.
  */
 const SAFE_CHARACTERS: ReadonlySet<string> = new Set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./ -',);

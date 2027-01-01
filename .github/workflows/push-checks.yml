@@ -1321,9 +1321,12 @@ jobs:
 # MOST_NAMESPACE_LEGS Namespace legs (ci-push-checks-where-the-rust-jobs-run.ts); GitHub legs use the job conclusion.
       rust-lint-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.rust-lint.outcome || '' }}
       rust-lint-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.rust-lint.outcome || '' }}
+    env:
+# This job does the check itself, unless a machine was rented for it. Where no provider had one, it does it after all.
+      RUNS_HERE: ${{ matrix.rented != true || needs.rust-lint-rented-run.outputs.no-machine == 'true' }}
     steps:
       - name: Take the stored copy of the repository
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: .git
@@ -1340,32 +1343,32 @@ jobs:
           caches: 'true'
           containers: 'true'
       - name: Resolve the Ubuntu libraries and repository tools the selected crates need
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         id: rust-lint-libraries
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-lint-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-libraries.ts
       - name: Install the system libraries the selected crates need
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         env:
           LIBRARIES: ${{ steps.rust-lint-libraries.outputs.libraries }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
       - name: Install the pinned Rust toolchain with Clippy, rustfmt and what the closure rule's library reads
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: clippy rustfmt rustc-dev llvm-tools
       - name: Set up node, pnpm and Pants
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools the selected crates need
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: zig dylint-link cargo-about ${{ steps.rust-lint-libraries.outputs.tools }}
       - name: Make the locked toolchain the one the Pants tasks run, with the targets the Clippy commands name
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-lint-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
@@ -1378,7 +1381,7 @@ jobs:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-lint-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '65'
-          RENTED: ${{ matrix.rented == true }}
+          RENTED: ${{ env.RUNS_HERE != 'true' }}
           RENTED_RESULT: ${{ needs.rust-lint-rented-run.result }}
           RENTED_RECORD_STATE: ${{ needs.rust-lint-rented-run.outputs.record-state }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-changed.ts
@@ -1580,9 +1583,11 @@ jobs:
 # Neither a hosted runner nor a Namespace machine has `io.weight` for the job's account, so a container started with a
 # disk weight is refused.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+# This job does the check itself, unless a machine was rented for it. Where no provider had one, it does it after all.
+      RUNS_HERE: ${{ matrix.rented != true || needs.rust-tests-rented-run.outputs.no-machine == 'true' }}
     steps:
       - name: Take the stored copy of the repository
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: .git
@@ -1600,10 +1605,10 @@ jobs:
           containers: 'true'
           control-group: 'true'
       - name: Set up node, pnpm and the task CLI
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/pants-setup
       - name: Name the Git package cache this leg may reuse
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         id: git-packages-key
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
@@ -1627,7 +1632,7 @@ jobs:
           restore-keys: |
             ${{ steps.git-packages-key.outputs.prefix }}
       - name: Say what this leg's crates need of the runner
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         id: needs
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
@@ -1641,24 +1646,24 @@ jobs:
           path: .cache/git-apt-packages
           key: ${{ steps.git-packages-key.outputs.key }}
       - name: Install the system libraries this leg's crates need
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
 # The step bounds the whole APT download and switches the runner's mirror list when the bound is reached.
         env:
           LIBRARIES: ${{ steps.needs.outputs.libraries }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
       - name: Install the pinned Rust toolchain and the components the crate tests read
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: rust-src clippy rustfmt rustc-dev llvm-tools
       - name: Install the repository tools this leg's tests run
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: ${{ steps.needs.outputs.tools }}
       - name: Restore the nested compositor build
         id: compositor-cache-restore
-        if: ${{ !cancelled() && matrix.rented != true && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
+        if: ${{ !cancelled() && env.RUNS_HERE == 'true' && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
 # The key hashes the compositor's own source and build, its lock file, the locked toolchain and the Cargo config the build
 # reads, so a changed part never matches an older build (doc/decision/ci-caching.md). Linked libraries are left out: a binary
 # whose libraries are missing does not start, and the window tests check that before use. The only path dependency is a
@@ -1677,7 +1682,7 @@ jobs:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '50'
-          RENTED: ${{ matrix.rented == true }}
+          RENTED: ${{ env.RUNS_HERE != 'true' }}
           RENTED_RESULT: ${{ needs.rust-tests-rented-run.result }}
           RENTED_RECORD_STATE: ${{ needs.rust-tests-rented-run.outputs.record-state }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-changed.ts

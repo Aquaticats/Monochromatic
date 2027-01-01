@@ -21,6 +21,9 @@ on:
       record-state:
         description: Which crates were red, as the record of the commit carries it. Empty when the check did not get to them.
         value: ${{ jobs.check.outputs.record-state }}
+      no-machine:
+        description: Is true when no machine could be rented, so nothing ran and the check's own job does it after all.
+        value: ${{ jobs.check.outputs.no-machine }}
     secrets:
       GOOGLE_PROJECT:
         required: true
@@ -46,6 +49,7 @@ jobs:
       id-token: write
     outputs:
       record-state: ${{ steps.check.outputs.record-state }}
+      no-machine: ${{ steps.check.outputs.no-machine }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
