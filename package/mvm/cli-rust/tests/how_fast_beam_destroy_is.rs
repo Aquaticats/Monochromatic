@@ -163,6 +163,9 @@ fn world() -> Value {
 struct Programs {
     /// Today's TypeScript program's absolute path.
     script_path: PathBuf,
+    /// Node's absolute path,
+    /// used by the control arm without a PATH.
+    node_path: PathBuf,
     /// The `MVM_BEAM_COMMAND` value naming Node and the stand-in.
     beam_command: String,
     /// The folder holding both programs' home.
@@ -200,7 +203,7 @@ impl TimeASide for Programs {
         let mut command: Command = if side == Side::Subject {
             Command::new(BIN)
         } else {
-            Command::new("node")
+            Command::new(self.node_path.as_path())
         };
         if side == Side::Control {
             command.arg(self.script_path.as_path());
@@ -284,6 +287,7 @@ fn beam_destroy_costs_at_most_a_quarter_over_running_todays_program_directly() {
     // Why:  the shared comparison takes turns over this value.
     let mut programs: Programs = Programs {
         script_path,
+        node_path: node,
         beam_command,
         home,
         state,
