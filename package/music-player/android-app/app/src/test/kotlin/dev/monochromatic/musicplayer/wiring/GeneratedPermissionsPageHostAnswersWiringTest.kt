@@ -240,6 +240,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 // import { onNodeWithTag } from '@compose/ui/test';
 // ```
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 
 // What:     `import androidx.compose.ui.test.performClick` clicks the theme-inversion control.
 // Why:      a real click changes the inverted theme while the page stands.
@@ -865,6 +867,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
             }
         }
         composeTestRule.waitForIdle()
+        println("HOST_TREE_BEGIN\n" + composeTestRule.onRoot(useUnmergedTree = true).printToString() + "\nHOST_TREE_END")
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.onNodeWithTag(NOTIFICATIONS_TOUCH_TAG, useUnmergedTree = true).performTouchInput { down(center) }
         composeTestRule.mainClock.advanceTimeByFrame()

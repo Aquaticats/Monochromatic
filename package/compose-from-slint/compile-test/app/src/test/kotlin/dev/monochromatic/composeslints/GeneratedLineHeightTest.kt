@@ -14,9 +14,12 @@ import androidx.compose.material3.MaterialTheme
 // What: `CompositionLocalProvider` supplies the test's text style.
 // Why: generated text inherits the font family from `LocalTextStyle`.
 import androidx.compose.runtime.CompositionLocalProvider
-// What: `LocalDensity` converts drawn pixels to Slint's logical pixels.
-// Why: Slint reports logical pixels and Compose bounds are in device pixels.
+// What: `LocalDensity` converts drawn pixels to Slint's logical pixels and sets the text scale.
+// Why: Slint reports logical pixels and Compose bounds are in device pixels, and the 200 percent check doubles only the font scale.
 import androidx.compose.ui.platform.LocalDensity
+// What: `Density` builds the 200 percent text scale around the test display density.
+// Why: only the font scale changes so places stay in the same logical pixel grid.
+import androidx.compose.ui.unit.Density
 // What: `SemanticsNode` and `boundsInRoot` give one node's drawn place and size.
 // Why: the test reads the drawn probes and texts, not the state behind them.
 import androidx.compose.ui.semantics.SemanticsNode
@@ -160,5 +163,40 @@ class GeneratedLineHeightTest {
         if (failures.isNotEmpty()) {
             throw AssertionError(failures.joinToString("\n"))
         }
+    }
+
+    // What: `lineHeightFactorStillScalesAtTwoHundredPercentText` draws the fixture at 200 percent text scale.
+    // Why: a factor taller than the font's natural line height must stay taller when the system text size doubles.
+    @Test
+    fun lineHeightFactorStillScalesAtTwoHundredPercentText() {
+        // The generated state the test draws.
+        val state = LineHeightState()
+        // The shared Inter family the fixture names.
+        val inter = sharedLineHeightInter()
+        // Draw the generated window at double the system text scale.
+        rule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalTextStyle provides TextStyle(
+                        fontFamily = inter,
+                        letterSpacing = 0.sp,
+                        lineHeight = TextUnit.Unspecified,
+                        textMotion = TextMotion.Animated,
+                    ),
+                    LocalDensity provides Density(rule.density.density, 2f),
+                ) {
+                    LineHeight(state)
+                }
+            }
+        }
+        rule.waitForIdle()
+        // The drawn heights of the natural and tall texts at 200 percent.
+        val natural = logicalBounds(rule.onNodeWithTag("natural-text", useUnmergedTree = true).fetchSemanticsNode())[3]
+        val middle = logicalBounds(rule.onNodeWithTag("middle-text", useUnmergedTree = true).fetchSemanticsNode())[3]
+        val tall = logicalBounds(rule.onNodeWithTag("tall-text", useUnmergedTree = true).fetchSemanticsNode())[3]
+        println("LINE_HEIGHT_200 natural=$natural middle=$middle tall=$tall")
+        // A taller factor must draw a taller block than the natural line height.
+        assertEquals("tall text $tall must be taller than natural text $natural", true, tall > natural)
+        assertEquals("middle text $middle must be taller than natural text $natural", true, middle > natural)
     }
 }

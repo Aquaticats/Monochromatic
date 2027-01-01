@@ -150,10 +150,20 @@ class GeneratedPermissionsPageGeometryTest {
             composeTestRule.onNodeWithTag(GENERATED_PAGE_TAG, useUnmergedTree = false).fetchSemanticsNode(),
             density,
         )
-        // Print the generated explanation's drawn line height and font size for the measurement record.
+        // Print the generated title's drawn line height and font size for the measurement record.
+        println(
+            String.format(
+                java.util.Locale.ROOT,
+                "GEOMETRY_STATE scale=%.2f bodyMediumFont=%.2f bodyMediumFactor=%.4f titleFactor=%.4f",
+                textScale,
+                state.musicExplanationText.fontSize.value,
+                state.musicExplanationText.lineHeightFactor.value,
+                dev.monochromatic.musicplayer.generated.Theme.titleLargeLineFactor.value,
+            ),
+        )
         val results = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
         composeTestRule.runOnIdle {
-            composeTestRule.onNodeWithTag("music-explanation-text", useUnmergedTree = true)
+            composeTestRule.onNodeWithTag("title", useUnmergedTree = true)
                 .fetchSemanticsNode()
                 .config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
                 ?.action?.invoke(results)
