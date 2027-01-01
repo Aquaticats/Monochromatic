@@ -60,10 +60,6 @@ serde_json = { workspace = true }
 # Reads the crates.io sparse index and web API for release age and publisher history.
 ureq = { workspace = true, default-features = false, features = ["rustls"] }
 
-# Copies one package's build folder from the main checkout at its first build in a linked worktree:
-# the clone, its leave-outs, the clean and the publish, the same door the Git program's service calls.
-monochromatic-cargo-build-folder-copy = { path = "../../cargo-build-folder-copy/core-rust", version = "=0.1.0-alpha.1" }
-
 # What this program and `podman-shadow lean` both need: the deadline, the free room and its bound, the process
 # table, time stamps and the rule for a wall clock set forward.
 monochromatic-old-leftover-removal = { path = "../../old-leftover-removal/core-rust", version = "=0.1.0-alpha.1" }
@@ -117,6 +113,11 @@ rusqlite = { workspace = true, default-features = false, features = ["bundled"] 
 
 # A private compiler cache scoped to a frozen install, and disposable test fixtures.
 tempfile = { workspace = true }
+
+# Copies one package's build folder from the main checkout at its first build in a linked worktree:
+# the clone, its leave-outs, the clean and the publish, the same door the Git program's service calls.
+[target.'cfg(unix)'.dependencies]
+monochromatic-cargo-build-folder-copy = { path = "../../cargo-build-folder-copy/core-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
 # The one proof that a control starting this test program again ran the test it names: a name that matches no test makes

@@ -2958,6 +2958,37 @@ The mechanisms
   In the last case it records whose the folder Cargo will name is
   (see mechanism C).
   A ledger file `.cargo-shadow-workspace` in the folder names the workspace.
+  Before Cargo's first build of a package in a linked worktree,
+  an empty keyed build folder is filled from the main checkout's folder of the same workspace
+  (`doc/decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md`):
+  the copy clones the main checkout's folder,
+  leaves out its incremental state and its local package units,
+  cleans the worktree's own crates out of the copy,
+  and publishes it by a rename that never replaces.
+  It runs only for a command that may compile;
+  `metadata`,
+  `fetch`,
+  `clean`,
+  `fmt`,
+  `--version`,
+  `locate-project` and help requests copy nothing.
+  The main checkout is found from the worktree's `.git` file and the `commondir` it names,
+  by reads alone with no Git program started;
+  the main checkout itself,
+  an ordinary repository and a folder outside one copy nothing.
+  A missing source folder,
+  a failed copy or a full disk prints one plain line on standard error
+  and Cargo runs as it would have.
+  A claim file beside the build folder holds an exclusive `flock` while one command copies;
+  a second command waits for it and says so in one line,
+  the claim ends with its holder even when the holder is killed,
+  and a filling killed half done leaves its staging copy and marker,
+  never the build folder itself.
+  A copy that takes longer than about a second prints one line naming the source and destination;
+  a shorter copy is silent.
+  Files are cloned where the filesystem allows and read through the page cache otherwise,
+  so a file written through a shared memory map arrives whole without a sync.
+  An ordinary cargo call with the folder already there adds one look at the folder.
   Runs that bypass the shadow (an IDE starting cargo itself) and container builds keep their own location
   and are reached by B to F.
   The IDE and nested-wayland container images set `CARGO_BUILD_BUILD_DIR=/cargo/build` into their Cargo volume,

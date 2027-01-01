@@ -14,14 +14,16 @@
 //! test('a dependency built in the main checkout is not compiled again in the worktree', () => {});
 //! ```
 
+#![cfg(unix)]
+
 use cargo_shadow::lean_keyed_folder::keyed_build_dir;
-use monochromatic_empty_home as _;
 use monochromatic_cargo_build_folder_copy::copying_a_build_folder::the_names_a_filling_works_in::{
     MARKER_TEXT,
     marker_of,
     staging_of,
     target_of,
 };
+use monochromatic_empty_home as _;
 use std::fs;
 use std::io::{
     BufRead,
@@ -97,7 +99,7 @@ fn path_with(world: &FakeWorld) -> String {
 /// Make the fixture directories,
 /// mirrors and Cargo configuration of one world.
 fn fixture_folders(
-    root: &Path,
+    root: &Path
 ) -> (
     PathBuf,
     PathBuf,
@@ -151,8 +153,11 @@ fn write_workspace(workspace: &Path) {
         "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[workspace]\n",
     )
     .expect("manifest");
-    fs::write(workspace.join("src/lib.rs"), "pub fn answer() -> u32 { 42 }\n")
-        .expect("source");
+    fs::write(
+        workspace.join("src/lib.rs"),
+        "pub fn answer() -> u32 { 42 }\n",
+    )
+    .expect("source");
 }
 
 /// Make a fake Cargo that answers metadata and records every call.
@@ -177,15 +182,8 @@ exit \"${FAKE_CARGO_EXIT:-0}\"\n",
 fn fake_world() -> FakeWorld {
     let guard: tempfile::TempDir = tempfile::tempdir_in(scratch_root()).expect("scratch");
     let root: PathBuf = fs::canonicalize(guard.path()).expect("canonical scratch");
-    let (
-        main,
-        worktree,
-        base,
-        cargo_home,
-        state_home,
-        shadow_directory,
-        fake_directory,
-    ) = fixture_folders(&root);
+    let (main, worktree, base, cargo_home, state_home, shadow_directory, fake_directory) =
+        fixture_folders(&root);
     write_workspace(&main);
     write_workspace(&worktree);
     let own_git: PathBuf = main.join(".git/worktrees/linked");
@@ -255,7 +253,10 @@ fn keyed_folder(
 
 /// Write one file,
 /// making its folder first.
-fn put(path: &Path, bytes: &[u8]) {
+fn put(
+    path: &Path,
+    bytes: &[u8],
+) {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).expect("file parent");
     }
@@ -420,7 +421,11 @@ fn a_dependency_built_in_the_main_checkout_is_not_compiled_again_in_the_worktree
         main_stderr.contains("Compiling shared-dep"),
         "the main build did not compile the dependency first: {main_stderr}"
     );
-    assert!(source.is_dir(), "the main build folder {}", source.display());
+    assert!(
+        source.is_dir(),
+        "the main build folder {}",
+        source.display()
+    );
     git(&world.main, &["add", "Cargo.lock"]);
     git(&world.main, &["commit", "-q", "-m", "lock"]);
     git(
@@ -461,7 +466,9 @@ fn a_file_written_through_a_shared_memory_map_arrives_whole_in_the_copy() {
     let destination: PathBuf = keyed_folder(&world, &world.worktree);
     let file: PathBuf = source.join("debug/deps/mapped.bin");
     fs::create_dir_all(file.parent().expect("parent")).expect("source folders");
-    let bytes: Vec<u8> = (0..65_536).map(|index| (index % 251) as u8 ^ 0x5a).collect();
+    let bytes: Vec<u8> = (0..65_536)
+        .map(|index| return (index % 251) as u8 ^ 0x5a)
+        .collect();
     let mapped: fs::File = fs::OpenOptions::new()
         .create(true)
         .truncate(true)
@@ -470,7 +477,16 @@ fn a_file_written_through_a_shared_memory_map_arrives_whole_in_the_copy() {
         .open(&file)
         .expect("mapped file");
     mapped.set_len(bytes.len() as u64).expect("length");
-    let address: *mut libc::c_void = unsafe { libc::mmap(std::ptr::null_mut(), bytes.len(), libc::PROT_READ | libc::PROT_WRITE, libc::MAP_SHARED, mapped.as_raw_fd(), 0) };
+    let address: *mut libc::c_void = unsafe {
+        libc::mmap(
+            std::ptr::null_mut(),
+            bytes.len(),
+            libc::PROT_READ | libc::PROT_WRITE,
+            libc::MAP_SHARED,
+            mapped.as_raw_fd(),
+            0,
+        )
+    };
     assert_ne!(address, libc::MAP_FAILED, "mmap");
     unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), address.cast::<u8>(), bytes.len()) };
     assert_eq!(unsafe { libc::munmap(address, bytes.len()) }, 0, "munmap");
@@ -478,8 +494,8 @@ fn a_file_written_through_a_shared_memory_map_arrives_whole_in_the_copy() {
     let output: Output = run_shadow(&world, &world.worktree, &["build"]);
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert!(output.status.success(), "the shadow failed: {stderr}");
-    let copied: Vec<u8> = fs::read(destination.join("debug/deps/mapped.bin"))
-        .expect("the copied file");
+    let copied: Vec<u8> =
+        fs::read(destination.join("debug/deps/mapped.bin")).expect("the copied file");
     assert_eq!(copied, bytes);
 }
 
@@ -490,7 +506,9 @@ fn a_missing_source_folder_says_so_and_cargo_runs() {
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert!(output.status.success(), "the shadow failed: {stderr}");
     assert!(
-        stderr.lines().any(|line| line.contains("not copying a build folder")),
+        stderr
+            .lines()
+            .any(|line| return line.contains("not copying a build folder")),
         "the shadow did not say that it had no source folder: {stderr}"
     );
     assert!(
@@ -505,21 +523,23 @@ fn a_failed_copy_says_so_and_cargo_runs() {
     let source: PathBuf = keyed_folder(&world, &world.main);
     put(&source.join("debug/deps/libdep.rlib"), b"dependency");
     let destination: PathBuf = keyed_folder(&world, &world.worktree);
-    let claim: PathBuf = PathBuf::from(format!(
-        "{}{CLAIM_SUFFIX}",
-        destination.display()
-    ));
+    let claim: PathBuf = PathBuf::from(format!("{}{CLAIM_SUFFIX}", destination.display()));
     fs::create_dir_all(claim.parent().expect("claim parent")).expect("shard folder");
     fs::create_dir(&claim).expect("block the claim name");
     let output: Output = run_shadow(&world, &world.worktree, &["build"]);
     let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert!(output.status.success(), "the shadow failed: {stderr}");
     assert!(
-        stderr.lines().any(|line| line.contains("could not copy the build folder")),
+        stderr
+            .lines()
+            .any(|line| return line.contains("could not copy the build folder")),
         "the shadow did not say that the copy failed: {stderr}"
     );
     assert_eq!(
-        stderr.lines().filter(|line| line.contains("build folder")).count(),
+        stderr
+            .lines()
+            .filter(|line| return line.contains("build folder"))
+            .count(),
         1,
         "more than one line about the copy: {stderr}"
     );
@@ -535,10 +555,7 @@ fn a_second_copy_waits_for_the_claim_and_says_so_in_one_line() {
     let source: PathBuf = keyed_folder(&world, &world.main);
     put(&source.join("debug/deps/libdep.rlib"), b"dependency");
     let destination: PathBuf = keyed_folder(&world, &world.worktree);
-    let claim: PathBuf = PathBuf::from(format!(
-        "{}{CLAIM_SUFFIX}",
-        destination.display()
-    ));
+    let claim: PathBuf = PathBuf::from(format!("{}{CLAIM_SUFFIX}", destination.display()));
     fs::create_dir_all(claim.parent().expect("claim parent")).expect("shard folder");
     let held: fs::File = fs::OpenOptions::new()
         .create(true)

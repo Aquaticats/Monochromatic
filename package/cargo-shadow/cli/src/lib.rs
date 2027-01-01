@@ -713,6 +713,7 @@ mod lean_sweep_tests;
 pub mod lean_keyed_folder;
 
 /// Copies a linked worktree's missing keyed build folder from the main checkout at its first build.
+#[cfg(unix)]
 pub(crate) mod copying_the_build_folder;
 
 /// The trees of a host build base.

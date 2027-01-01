@@ -639,6 +639,7 @@ pub fn apply_keyed_build_dir(
     let folder: PathBuf = keyed_build_dir(&base, &toolchain, &root);
     // A linked worktree's missing build folder is filled from the main checkout before Cargo runs,
     // for a command that builds only; one look at the folder is what an ordinary call costs.
+    #[cfg(unix)]
     if may_compile(arguments) && !folder.exists() {
         crate::copying_the_build_folder::fill_from_main_checkout(
             cargo_program,

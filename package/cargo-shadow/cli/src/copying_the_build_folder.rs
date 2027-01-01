@@ -123,33 +123,33 @@ fn main_checkout_of_linked_worktree(start: &Path) -> Option<MainCheckout> {
         return None;
     }
     let text: String = read_regular_text(&dot_git).ok()?;
-    let own: PathBuf = PathBuf::from(text.trim().strip_prefix("gitdir:")?.trim());
-    let own: PathBuf = if own.is_absolute() {
-        own
+    let own_path: PathBuf = PathBuf::from(text.trim().strip_prefix("gitdir:")?.trim());
+    let own_joined: PathBuf = if own_path.is_absolute() {
+        own_path
     } else {
-        worktree.join(own)
+        worktree.join(own_path)
     };
-    let own: PathBuf = fs::canonicalize(own).ok()?;
-    let common_text: String = read_regular_text(&own.join("commondir")).ok()?;
-    let common: PathBuf = PathBuf::from(common_text.trim());
-    let common: PathBuf = if common.is_absolute() {
-        common
+    let own_canonical: PathBuf = fs::canonicalize(own_joined).ok()?;
+    let common_text: String = read_regular_text(&own_canonical.join("commondir")).ok()?;
+    let common_path: PathBuf = PathBuf::from(common_text.trim());
+    let common_joined: PathBuf = if common_path.is_absolute() {
+        common_path
     } else {
-        own.join(common)
+        own_canonical.join(common_path)
     };
-    let common: PathBuf = fs::canonicalize(common).ok()?;
-    let worktrees: &Path = own.parent()?;
-    if name_of(worktrees) != "worktrees" || worktrees.parent()? != common.as_path() {
+    let common_canonical: PathBuf = fs::canonicalize(common_joined).ok()?;
+    let worktrees: &Path = own_canonical.parent()?;
+    if name_of(worktrees) != "worktrees" || worktrees.parent()? != common_canonical.as_path() {
         return None;
     }
-    if name_of(common.as_path()) != ".git" {
+    if name_of(common_canonical.as_path()) != ".git" {
         return None;
     }
-    let main: PathBuf = common.parent()?.to_path_buf();
+    let main: PathBuf = common_canonical.parent()?.to_path_buf();
     return Some(MainCheckout {
         worktree,
         main,
-        git_dir: own,
+        git_dir: own_canonical,
     });
 }
 
@@ -189,7 +189,9 @@ fn run_tool(
 ) -> ToolRun {
     let started: Instant = Instant::now();
     let mut running: Command = Command::new(program);
-    running.args(&command.arguments).current_dir(&command.directory);
+    running
+        .args(&command.arguments)
+        .current_dir(&command.directory);
     for (name, value) in &command.set {
         running.env(name, value);
     }
@@ -324,10 +326,16 @@ fn workspace_members(
     root: &Path,
     limits: ToolLimits,
 ) -> Vec<String> {
-    let arguments: Vec<OsString> = ["metadata", "--offline", "--no-deps", "--format-version", "1"]
-        .iter()
-        .map(OsString::from)
-        .collect();
+    let arguments: Vec<OsString> = [
+        "metadata",
+        "--offline",
+        "--no-deps",
+        "--format-version",
+        "1",
+    ]
+    .iter()
+    .map(OsString::from)
+    .collect();
     let command: ToolCommand = ToolCommand {
         arguments,
         directory: root.to_path_buf(),
@@ -405,9 +413,9 @@ fn hold_claim(
         if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } == 0 {
             return Ok(file);
         }
-        let error: io::Error = io::Error::last_os_error();
-        if error.kind() != io::ErrorKind::Interrupted {
-            return Err(error);
+        let again: io::Error = io::Error::last_os_error();
+        if again.kind() != io::ErrorKind::Interrupted {
+            return Err(again);
         }
     }
 }
@@ -475,7 +483,8 @@ pub(crate) fn fill_from_main_checkout(
             return;
         }
     };
-    let source: PathBuf = crate::lean_keyed_folder::keyed_build_dir(base, toolchain, &main_workspace);
+    let source: PathBuf =
+        crate::lean_keyed_folder::keyed_build_dir(base, toolchain, &main_workspace);
     if !source.is_dir() {
         eprintln!(
             "cargo-shadow: not copying a build folder: none was built yet at {}",
@@ -523,12 +532,12 @@ pub(crate) fn fill_from_main_checkout(
         source.display(),
         destination.display()
     );
-    let outcome: std::thread::Result<CopyOutcome> =
+    let copied: std::thread::Result<CopyOutcome> =
         copy_with_its_notice(&notice, &mut say, move || {
             return copy_build_folder(&source_manifest, &destination_manifest, &fill);
         });
     drop(claim);
-    let outcome: CopyOutcome = match outcome {
+    let outcome: CopyOutcome = match copied {
         Ok(outcome) => outcome,
         Err(_) => {
             eprintln!(
