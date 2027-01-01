@@ -661,6 +661,32 @@ or before `init`.
   the first `AppWindow` run missed `testable`.
   They cost time,
   not measurements.
+- After the mend:
+  `AccessibilitySemanticsTest` passed all its cases
+  (six of eight failed at `92fe1bf8ae4`),
+  and the neighbour compile-test cases passed too.
+- `draw-pairs` over the eighteen drawable screens (all but `FeedbackOverlay`,
+  whose Compose frame still never rests) before and after the mend
+  gave the same number of differing lines per screen:
+  `AppWindow` 143 and 143,
+  `CoverTopRow` 3 and 3,
+  `DeckAsAButton` 13 and 13,
+  `FileDetailsDialog` 25 and 25,
+  `FirstRunPane` 9 and 9,
+  `FolderPickerPane` 34 and 34,
+  `HeaderActions` 0 and 0,
+  `LicensesPage` 25 and 25,
+  `MemoryPage` 9 and 9,
+  `PermissionsPage` 13 and 13,
+  `SearchPage` 56 and 56,
+  `SettingsPage` 117 and 117,
+  `TemplateEditor` 91 and 91,
+  `TextSizePage` 17 and 17,
+  `TrackMenu` 35 and 35,
+  `TransportDeck` 28 and 28,
+  `UnfoldedFoldersHeader` 3 and 3 and
+  `UnfoldedTrackHeader` 1 and 1.
+  The Compose pictures were byte-identical before and after.
 
 ## Mends in order, one task each
 
@@ -693,7 +719,7 @@ or before `init`.
    `FileDetailsDialog` gains 49 dp of blank card height from hidden `long-fold`;
    place `compose-support/.../SlintBoxSolver.kt` `boxInfoV` and `boxInfoH`.
 8. **Give screen-reader roles and states as the hand-written app does**.
-   Done in `5fa4716f849`.
+   Done in `5fa4716f849` and `3d6c5c2343a`.
    `package/compose-from-slint/cli/support/Accessibility.kt` gives `list-item` the button role
    and `spinbox` the value picker role,
    maps a radio button's authored checked flag to `selected` instead of `toggleableState`,
@@ -791,7 +817,8 @@ and loses its deck,
 SearchPage puts its header halfway down the page,
 SettingsPage loses its first template row and shifts up 108 dp,
 FirstRunPane loses its headline and TrackMenu's card grows and wraps,
-while several screens read roles and descriptions differently to a screen reader
+while the screen reader now gets the roles,
+names and states that the hand-written app gives it,
 and CoverTopRow,
 HeaderActions,
 FolderPickerPane,
