@@ -320,9 +320,13 @@ fun SlintComponent(
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
-    // Hold one focus group around the screen so a popup can restore the child that had focus.
-    val rootFocus = remember { FocusRequester() }
-    base = base.focusRequester(rootFocus).focusGroup()
+    // Hold one focus group around the outermost screen so a popup can restore the child that had focus.
+    val inheritedFocus = LocalSlintRootFocus.current
+    val createdFocus = remember { FocusRequester() }
+    val rootFocus = inheritedFocus ?: createdFocus
+    if (inheritedFocus == null) {
+        base = base.focusRequester(rootFocus).focusGroup()
+    }
     // Draw the root and its written children at Slint's physical top left, with the root focus local.
     CompositionLocalProvider(LocalSlintRootFocus provides rootFocus) {
         Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
