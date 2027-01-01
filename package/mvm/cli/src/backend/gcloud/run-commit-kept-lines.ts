@@ -25,7 +25,7 @@ import type { GcloudRunCommitMachineState, } from './run-commit-machine-state.ts
  ```
  */
 function keptTemplateLifetimeOf(templateName: string,): string {
-  return `the kept disk is removed 24 hours after it was made, or sooner with \`mvm --backend gcloud remove-template ${templateName}\``;
+  return `the disk expires 24 hours after it was made, or remove it sooner with \`mvm --backend gcloud remove-template ${templateName}\``;
 }
 
 /**
@@ -50,7 +50,7 @@ export function gcloudRunCommitKeptLines({
     templateNotKeptReason: function templateNotKeptReason(machineName,): { readonly reason?: string } {
       return (((machines.get(machineName,)
         ?.templateDropped) === true))
-        ? { reason: 'this region has less than one disk of disk-quota room left', }
+        ? { reason: 'this region has less disk quota left than one disk of this size needs', }
         : {};
     },
   };

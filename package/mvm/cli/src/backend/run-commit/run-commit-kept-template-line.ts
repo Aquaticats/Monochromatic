@@ -48,11 +48,14 @@ export function runCommitStartLine({
   readonly templatePresent: boolean;
 },): string {
   if (templatePresent) {
-    return `mvm: starts from what was kept for ${templateName} on the ${port.kind} provider; ${
-      port.keptTemplateLifetimeOf?.(templateName,) ?? `remove it with \`mvm --backend ${port.kind} remove-template ${templateName}\``
+    return `mvm: starts from the prepared machine kept for ${templateName} on the ${port.kind} provider; ${
+      port.keptTemplateLifetimeOf?.(templateName,)
+        ?? `it stays until you remove it with \`mvm --backend ${port.kind} remove-template ${templateName}\``
     }`;
   }
-  return `mvm: starts from nothing, because ${port.noKeptTemplateReason ?? 'no kept template for this name stands at this provider yet'}`;
+  return `mvm: starts from nothing on the ${port.kind} provider, because ${
+    port.noKeptTemplateReason ?? 'no template for this name is kept there yet'
+  }`;
 }
 
 /**
@@ -82,13 +85,14 @@ export function runCommitEndLine({
   readonly templateState: RunCommitTemplateState;
 },): string {
   if (templateState.saved) {
-    return `mvm: kept the template ${templateName} on the ${port.kind} provider for the next run of this name; ${
-      port.keptTemplateLifetimeOf?.(templateName,) ?? `remove it with \`mvm --backend ${port.kind} remove-template ${templateName}\``
+    return `mvm: kept the template ${templateName} on the ${port.kind} provider for the next run of this name; it holds the machine as this command left it, and the next run resets the checkout to the pushed commit; ${
+      port.keptTemplateLifetimeOf?.(templateName,)
+        ?? `it stays until you remove it with \`mvm --backend ${port.kind} remove-template ${templateName}\``
     }`;
   }
   return `mvm: kept nothing from this run on the ${port.kind} provider, because ${templateState.noKeepReason
     ?? port.noKeptTemplateReason
-    ?? 'it ended before it saved a template'}`;
+    ?? 'the run ended before it could save a template'}`;
 }
 
 //endregion Lines

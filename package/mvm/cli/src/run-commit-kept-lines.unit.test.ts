@@ -114,16 +114,16 @@ await describe({
         const first = await gcloudRun({ prepared, sandbox, });
         expect(first.exitCode,).toBe(0,);
         expect(first.stderr,).toContain(
-          'starts from nothing, because no kept template for this name stands at this provider yet',
+          'starts from nothing on the gcloud provider, because no template for this name is kept there yet',
         );
         expect(first.stderr,).toContain(
-          `kept the template ${ENDED_RUN_NAME} on the gcloud provider for the next run of this name; the kept disk is removed 24 hours after it was made`,
+          `kept the template ${ENDED_RUN_NAME} on the gcloud provider for the next run of this name; it holds the machine as this command left it, and the next run resets the checkout to the pushed commit; the disk expires 24 hours after it was made`,
         );
         expect((await readGcloudWorld({ state: prepared.state, })).disks ?? [],).toHaveLength(1,);
         const second = await gcloudRun({ prepared, sandbox, });
         expect(second.exitCode,).toBe(0,);
         expect(second.stderr,).toContain(
-          `starts from what was kept for ${ENDED_RUN_NAME} on the gcloud provider`,
+          `starts from the prepared machine kept for ${ENDED_RUN_NAME} on the gcloud provider`,
         );
         expect(second.stderr,).toContain(
           `kept the template ${ENDED_RUN_NAME} on the gcloud provider for the next run of this name`,
@@ -151,7 +151,7 @@ await describe({
         expect((await readGcloudWorld({ state: prepared.state, })).disks ?? [],).toHaveLength(1,);
         const second = await gcloudRun({ prepared, sandbox, });
         expect(second.stderr,).toContain(
-          `starts from what was kept for ${ENDED_RUN_NAME} on the gcloud provider`,
+          `starts from the prepared machine kept for ${ENDED_RUN_NAME} on the gcloud provider`,
         );
       },
     },),
@@ -167,7 +167,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toContain(
-          'starts from nothing, because --keep-no-disk was asked for',
+          'starts from nothing on the gcloud provider, because --keep-no-disk was asked for',
         );
         expect(result.stderr,).toContain(
           'kept nothing from this run on the gcloud provider, because --keep-no-disk was asked for',
@@ -219,7 +219,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toContain(
-          'kept nothing from this run on the gcloud provider, because this region has less than one disk of disk-quota room left',
+          'kept nothing from this run on the gcloud provider, because this region has less disk quota left than one disk of this size needs',
         );
         expect((await readGcloudWorld({ state: prepared.state, })).disks ?? [],).toEqual([]);
       },
@@ -251,13 +251,13 @@ await describe({
         }
         const first = await beamRun();
         expect(first.exitCode,).toBe(0,);
-        expect(first.stderr,).toContain('starts from nothing, because no kept template for this name stands at this provider yet',);
+        expect(first.stderr,).toContain('starts from nothing on the beam provider, because no template for this name is kept there yet',);
         expect(first.stderr,).toContain('kept the template',);
-        expect(first.stderr,).toContain('on the beam provider for the next run of this name; remove it with `mvm --backend beam remove-template ');
+        expect(first.stderr,).toContain('on the beam provider for the next run of this name; it holds the machine as this command left it, and the next run resets the checkout to the pushed commit; it stays until you remove it with `mvm --backend beam remove-template ');
         expect(Object.keys((await readBeamWorld({ state, })).templates ?? {},),).toHaveLength(1,);
         const second = await beamRun();
         expect(second.exitCode,).toBe(0,);
-        expect(second.stderr,).toContain('starts from what was kept for',);
+        expect(second.stderr,).toContain('starts from the prepared machine kept for',);
       },
     },),
     it({
@@ -278,10 +278,10 @@ await describe({
         ],);
         expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toContain(
-          'starts from nothing, because this provider keeps no new template for this run',
+          'starts from nothing on the aws provider, because it keeps no template between runs',
         );
         expect(result.stderr,).toContain(
-          'kept nothing from this run on the aws provider, because this provider keeps no new template for this run',
+          'kept nothing from this run on the aws provider, because it keeps no template between runs',
         );
       },
     },),

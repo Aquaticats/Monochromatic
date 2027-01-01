@@ -63,7 +63,7 @@ export function createAwsRunCommitPort(): RunCommitPort {
   return {
     kind: 'aws',
     keepsNoNewTemplate: true,
-    noKeptTemplateReason: 'this provider keeps no new template for this run',
+    noKeptTemplateReason: 'it keeps no template between runs',
     runsCommandsAsRoot: true,
     async createMachine(request,): Promise<CreatedMachine> {
       return await awsCreate({

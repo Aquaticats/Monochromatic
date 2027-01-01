@@ -79,6 +79,15 @@ const l = tagged({ tag: 'mvm', },);
 //region Port
 
 /**
+ Full Google Cloud name of one unprefixed name.
+ @param name - unprefixed machine name
+ @returns the full machine name
+ */
+function fullNameOf(name: string,): string {
+  return `${VM_PREFIX}${name}`;
+}
+
+/**
  Builds one Google Cloud `run-commit` port with its own machine state map.
 
  @param ioWeightAvailable - whether a fresh guest offers `io.weight`, defaulting to the probe's answer
@@ -191,7 +200,7 @@ export function createGcloudRunCommitPort({
         },);
       }
     },
-    fullNameOf: function fullNameOf(name: string,): string { return `${VM_PREFIX}${name}`; },
+    fullNameOf,
     ...gcloudRunCommitKeptLines({ machines, }),
     isRecoverableCreateFailure(error: unknown,): boolean {
       /**

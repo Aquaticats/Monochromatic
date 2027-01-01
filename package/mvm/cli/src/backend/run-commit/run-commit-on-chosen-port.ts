@@ -280,7 +280,7 @@ export async function runOnChosenPort({
     templateState.saved = false;
     templateState.noKeepReason ??= (goneAfterPull === undefined)
       ? 'the connection to the machine was lost before the command ended'
-      : 'the machine went away before its named result file came back';
+      : 'the machine went away before the files named with --pull came back';
   }
   else {
     await saveRunCommitTemplateAfterCommand({
