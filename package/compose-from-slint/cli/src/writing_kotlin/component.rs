@@ -38,6 +38,7 @@ use super::element::{
 // ```
 use super::{
     Writer,
+    cell_constraint_arguments,
     element_ptr,
     literals::kotlin_string,
     names,
@@ -701,6 +702,16 @@ impl Writer {
                 .expect("writing into a String cannot fail");
         }
         out.push_str("}\n\n");
+        // A layout child's Cell wrapper is its own composable, so unchanged rows are skipped when one row changes.
+        if !is_popup_window(&owner) && !scope.is_list_view_delegate {
+            let cell_view_name = format!("{view_name}_LayoutCell");
+            let constraints = cell_constraint_arguments("state", &owner);
+            writeln!(
+                out,
+                "@Composable\nprivate fun {cell_view_name}(state: {state_class}, focusOrder: List<Int>) {{\n    Cell(source = state, visible = state.visible.value, layoutOrder = state.layoutOrder.value, {constraints}) {{\n        {view_name}(state, focusOrder)\n    }}\n}}\n"
+            )
+            .expect("writing into a String cannot fail");
+        }
         // Return to the component root scope for any further emission.
         self.current_scope = 0;
     }

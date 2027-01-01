@@ -224,10 +224,7 @@ impl Writer {
                 return call;
             }
             if in_layout {
-                let constraints = cell_constraint_arguments(&state_var, &owner);
-                return format!(
-                    "Cell(source = {state_var}, visible = {state_var}.visible.value, layoutOrder = {state_var}.layoutOrder.value, {constraints}) {{\n{call}\n}}"
-                );
+                return format!("{view_name}_LayoutCell({state_var}, {view_path})");
             }
             if has_place_bindings(&owner) {
                 if deferred {
