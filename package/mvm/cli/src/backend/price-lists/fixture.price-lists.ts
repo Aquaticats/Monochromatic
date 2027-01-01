@@ -22,18 +22,22 @@ import { join, } from 'node:path';
 import {
   BEAM_PRICE_LIST_NAME,
   BEAM_PRICE_LIST_URL,
-  CLOUDRUN_BILLING_CATALOG_URL,
-  CLOUDRUN_PRICE_LIST_NAME,
-  GCLOUD_BILLING_CATALOG_URL,
-  GCLOUD_PRICE_LIST_NAME,
   type BeamPriceListRead,
   type BeamTierRatesMap,
+} from './beam-price-list.ts';
+import {
+  CLOUDRUN_BILLING_CATALOG_URL,
+  CLOUDRUN_PRICE_LIST_NAME,
   type CloudRunPriceEntries,
   type CloudRunPriceListRead,
+} from './cloudrun-price-list.ts';
+import {
+  GCLOUD_BILLING_CATALOG_URL,
+  GCLOUD_PRICE_LIST_NAME,
   type GcloudPriceEntries,
   type GcloudPriceListRead,
-  type PriceListStatus,
-} from '../../../dist/final/node/index.mjs';
+} from './gcloud-price-list-types.ts';
+import type { PriceListStatus, } from './price-list-types.ts';
 
 //region Fixtures
 
