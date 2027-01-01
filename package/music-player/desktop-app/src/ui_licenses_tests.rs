@@ -39,20 +39,24 @@ fn the_model_yields_the_split_blocks() {
 // Why:      The ListView must never read a row that is not there.
 #[test]
 fn row_past_the_end_is_none() {
-    let blocks = NoticeBlocks::new("a\nb\n");
+    let blocks = NoticeBlocks::new(
+        "========================================\nTitle\n========================================\n\nlibrary.one:first:1.0\n",
+    );
     assert_eq!(blocks.row_count(), 2);
     assert!(blocks.row_data(2).is_none());
 }
 
-// What:     The embedded notice text splits into blocks with titles and bounded size.
-// Why:      The page must read the same text `--licenses` prints, in whichever build embedded it.
+// What:     The embedded notice text splits into non-empty blocks.
+// Why:      The page must read the same text `--licenses` prints, in whichever build embedded it;
+//           a development build embeds one short prose note and a release build the full notices.
 #[test]
 fn embedded_notices_split_into_blocks() {
     let blocks = NoticeBlocks::new(NOTICES);
-    assert!(blocks.row_count() > 1);
-    assert!(blocks.row_data(0).is_some());
-    let block = blocks.row_data(0).expect("a first block");
-    assert_eq!(block.kind, LicenseBlockKind::Section);
+    assert!(blocks.row_count() >= 1);
+    for row in 0..blocks.row_count() {
+        let block = blocks.row_data(row).expect("a block in range");
+        assert!(!block.text.trim().is_empty(), "block {row} has words");
+    }
 }
 
 // What:     A sink that keeps the address of the one slice written to it.

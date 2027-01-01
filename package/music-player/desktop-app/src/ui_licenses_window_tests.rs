@@ -421,11 +421,11 @@ fn the_page_gives_the_list_the_notice_lines_and_releases_them_on_close() {
     );
     open_licenses_by_keyboard(&app);
     let expected = NoticeBlocks::new(music_player::licenses::NOTICES).row_count();
-    assert!(expected > 1);
+    assert!(expected >= 1);
     assert_eq!(
         app.get_licenses_blocks().row_count(),
         expected,
-        "every line of the embedded notices"
+        "every block of the embedded notices"
     );
     assert!(escape(&app));
     assert_eq!(
