@@ -394,11 +394,9 @@ thread_local! {
 /// export const keepCacheIn = (folder: string) => { cacheFolderForTests = folder; };
 /// ```
 pub fn keep_cache_in(folder: PathBuf) {
-    // What:     `slot.replace(Some(folder))` stores the owned path in this thread's cell.
+    // What:     `.set(Some(folder))` stores the owned path in this thread's cell.
     // Why:      the recording and the next window of the test read the same folder.
-    CACHE_FOLDER_FOR_TESTS.with(|slot| {
-        *slot.borrow_mut() = Some(folder);
-    });
+    CACHE_FOLDER_FOR_TESTS.set(Some(folder));
 }
 
 /// What:
@@ -415,9 +413,9 @@ pub fn keep_cache_in(folder: PathBuf) {
 ///   cacheFolderForTests ?? projectDirs(CONFIG_QUALIFIER, CONFIG_ORGANIZATION, CONFIG_APPLICATION)?.cacheDir;
 /// ```
 pub fn cache_folder() -> Option<PathBuf> {
-    // What:     `CACHE_FOLDER_FOR_TESTS.with` reads this thread's cell and clones its optional path.
+    // What:     `.with_borrow(Option::clone)` copies the optional path out of this thread's cell.
     // Why:      a test names its folder, and the program sees no such name.
-    if let Some(folder) = CACHE_FOLDER_FOR_TESTS.with(|slot| return slot.borrow().clone()) {
+    if let Some(folder) = CACHE_FOLDER_FOR_TESTS.with_borrow(Option::clone) {
         return Some(folder);
     }
     #[cfg(test)]
