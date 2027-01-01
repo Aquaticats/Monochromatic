@@ -294,14 +294,14 @@ object SlintPropEvaluations {
     // ```
     fun total(): Long = counts.values.sum()
 
-    // What: `fun of(property)` returns one property's counted binding evaluations.
+    // What: `fun of(owner)` returns one property's counted binding evaluations.
     // Why: a binding whose inputs stay still must show zero evaluations.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function of(property) { return counts.get(property) ?? 0; }
+    // function of(owner) { return counts.get(owner) ?? 0; }
     // ```
-    fun of(property: Prop<*>): Long = counts[property] ?: 0L
+    fun of(owner: Any?): Long = counts[owner] ?: 0L
 
     // What: `internal fun record(owner)` adds one evaluation to its owner's count.
     // Why: every binding runs through `Prop.value`, which calls this while enabled.
