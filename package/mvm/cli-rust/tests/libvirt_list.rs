@@ -578,7 +578,9 @@ fn answers_a_listing_that_never_answers() {
     );
     let counts: PathBuf = sandbox._root.path().join("counts");
     fs::create_dir_all(counts.as_path()).expect("the count folder must be creatable");
-    let script: PathBuf = sandbox.bin.join("virsh-hangs");
+    // What: the hanging stand-in script's path with a `.cjs` name.
+    // Why:  Node reads an extensionless script under this checkout's `type: module` package as ESM, where `require` fails.
+    let script: PathBuf = sandbox.bin.join("virsh-hangs.cjs");
     fs::write(
         script.as_path(),
         [
