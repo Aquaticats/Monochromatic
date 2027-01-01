@@ -367,3 +367,8 @@ pub(super) fn install_verb(
         Err(error) => report(&error),
     };
 }
+
+/// The unit tests of this verb.
+#[cfg(test)]
+#[path = "the_install_verb_tests.rs"]
+mod the_install_verb_tests;
