@@ -231,26 +231,28 @@ async function sendDeleteOrPatch({
   if ('answer' in sent)
     return sent.answer;
   if (answerWhenAccepted === true) {
-    if ((!isRecord(sent.value,))
-      || ((typeof sent.value.name) !== 'string')
-      || (sent.value.name === '')) {
+    const operation: unknown = sent.value;
+    if ((!isRecord(operation,))
+      || ((typeof operation.name) !== 'string')
+      || (operation.name === '')) {
       return unusableAnswer({
         context,
         label,
         said: 'the Google Cloud delete answered no operation record',
       },);
     }
-    if (isRecord(sent.value.error)) {
+    const error: unknown = operation.error;
+    if (isRecord(error,)) {
       return operationErrorAnswer({
         context,
-        error: sent.value.error,
+        error,
         label,
       },);
     }
     return {
       status: 0,
       stderr: '',
-      stdout: JSON.stringify(sent.value,),
+      stdout: JSON.stringify(operation,),
       timedOut: false,
     };
   }

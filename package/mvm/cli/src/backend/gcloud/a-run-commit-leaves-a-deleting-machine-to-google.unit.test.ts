@@ -337,9 +337,10 @@ await describe({
          Whether the run ended before it said it waits.
          */
         const endedNow = { ended: false, };
-        void run.ended.then(function markEnded() {
+        void (async function watchEnd() {
+          await run.ended;
           endedNow.ended = true;
-        },);
+        })();
         /**
          Sentence the run says while it waits for the stopping machine.
          */
