@@ -443,13 +443,14 @@ Settings shows a preview of each template.
 The list opens with the notice that the player reads Android's media library,
 with its **Learn more** action.
 Playback holds **Auto-play on select** and the **Volume** slider,
-Appearance holds **Invert theme** and Memory holds **Memory for track levels**.
+Appearance holds **Invert theme** and **Text size**,
+and Memory holds **Memory for track levels**.
 The Memory row shows Automatic and its limit in MB,
 with minus,
 the chosen number,
 plus and **Reset to Automatic** in the row itself.
 About holds **Permissions** above **Licenses**.
-Android uses the phone's text size.
+The sizes under **Text size** come on top of the phone's own text size.
 
 Tap **Permissions** under About to see what the app may do.
 Each entry says what the permission is for,
