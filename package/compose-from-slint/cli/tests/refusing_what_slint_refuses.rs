@@ -129,7 +129,7 @@ fn run_generator(
 }
 
 /// What:
-/// `fn assert_refused(fixture_name, line, message)` runs the generator on one fixture and checks its refusal.
+/// `fn assert_refused_with_message_at(fixture_name, expected)` runs the generator on one fixture and checks its refusal.
 /// Why:
 /// a refused file must end nonzero,
 /// print Slint's own message with the fixture's file and line,
@@ -137,20 +137,18 @@ fn run_generator(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function assertRefused(fixtureName: string, line: number, message: string) {
+/// function assertRefusedWithMessageAt(fixtureName: string, expected: string) {
 ///   const folder = fixtureFolder();
 ///   const output = path.join(folder.path, 'out');
 ///   const result = runGenerator(path.join(fixturesFolder(), fixtureName), output);
 ///   assert(!result.status);
-///   assert(result.stderr.includes(message));
-///   assert(result.stderr.includes(`${fixtureName}:${line}:`));
+///   assert(result.stderr.includes(expected));
 ///   assert(!existsSync(output));
 /// }
 /// ```
-fn assert_refused(
+fn assert_refused_with_message_at(
     fixture_name: &str,
-    line: usize,
-    message: &str,
+    expected: &str,
 ) {
     // Disposable folder holding the output folder that must stay absent.
     let folder = fixture_folder();
@@ -166,11 +164,8 @@ fn assert_refused(
     );
     // The refusal is on standard error, where the command line prints it.
     let refusal = String::from_utf8(result.stderr).expect("UTF-8 refusal");
-    // Slint's own wording must reach the person unchanged.
-    assert!(refusal.contains(message), "refusal: {refusal}");
-    // The refusal names the fixture file and line Slint reported.
-    let place = format!("{fixture_name}:{line}:");
-    assert!(refusal.contains(&place), "refusal: {refusal}");
+    // Slint's own wording and file-and-line place must reach the person unchanged.
+    assert!(refusal.contains(expected), "refusal: {refusal}");
     // Nothing may be written when the generation is refused.
     assert!(!output.exists(), "a refused generation wrote an output folder");
 }
@@ -225,10 +220,9 @@ fn assert_written(
 #[test]
 fn a_role_chosen_at_run_time_is_refused_with_slints_message() {
     // Slint's own accessible-role error is printed with the binding's line.
-    assert_refused(
+    assert_refused_with_message_at(
         "role_choice.slint",
-        9,
-        "The `accessible-role` property must be a constant expression",
+        "role_choice.slint:9:69: The `accessible-role` property must be a constant expression",
     );
 }
 
@@ -244,7 +238,10 @@ fn a_role_chosen_at_run_time_is_refused_with_slints_message() {
 #[test]
 fn a_parent_sized_child_in_a_content_width_card_is_refused_as_a_loop() {
     // Slint names the looping property and its binding loop message.
-    assert_refused("parent_width_card.slint", 12, "binding loop");
+    assert_refused_with_message_at(
+        "parent_width_card.slint",
+        "parent_width_card.slint:12:41: The binding for the property 'fixed-width' is part of a binding loop",
+    );
 }
 
 /// What:
@@ -259,7 +256,10 @@ fn a_parent_sized_child_in_a_content_width_card_is_refused_as_a_loop() {
 #[test]
 fn a_row_reading_its_window_place_for_its_height_is_refused_as_a_loop() {
     // Slint names the looping property and its binding loop message.
-    assert_refused("absolute_place_row.slint", 10, "binding loop");
+    assert_refused_with_message_at(
+        "absolute_place_row.slint",
+        "absolute_place_row.slint:10:71: The binding for the property 'fixed-height' is part of a binding loop",
+    );
 }
 
 /// What:

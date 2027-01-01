@@ -8,7 +8,7 @@ export component AbsolutePlaceRow inherits VerticalLayout {
     in property <bool> at-layout-place: true;
     in property <bool> strip-taken: false;
     property <length> layout-row-top: root.at-layout-place ? root.absolute-position.y : 0px;
-    out property <length> strip-taken-after: root.strip-taken || root.opens;
+    out property <bool> strip-taken-after: root.strip-taken || root.opens;
     out property <length> shift: root.opens ? max(0px, root.band-bottom - root.text-top) : 0px;
     out property <length> next-row-top: root.layout-row-top + root.row-height;
     property <length> text-top: root.layout-row-top + root.text-inset;
