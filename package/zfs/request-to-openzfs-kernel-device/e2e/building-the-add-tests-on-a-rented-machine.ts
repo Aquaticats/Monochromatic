@@ -61,9 +61,16 @@ import {
 /**
  Virtual CPUs the rented archive machine is asked for, a size of its own instead of the guests' `--vcpus`.
 
- Chosen from two measured builds of the archive part on Google Cloud spot machines on 2027-01-01, with one waiting
- agent counted at 5 USD an hour (`WAITING_AGENT_USD_PER_HOUR`): 16 processors with 32 GiB and 32 processors with 64 GiB
- (see `doc/archive-machine-size-measured-2027-01-01.md`, the measurement beside this constant).
+ Measured on Google Cloud spot machines on 2027-01-01, each running only the archive part (the same
+ `mvm run-commit` script, including the OpenZFS module built beside it), with one waiting agent at
+ {@link WAITING_AGENT_USD_PER_HOUR}:
+
+ - 16 processors, 32 GiB asked: ran on n2-standard-16 (16 vCPUs, 64 GiB) at 0.07696 USD an hour; setup 93.19 s,
+   command 221.96 s, wall 335 s; machine cost 0.006771 USD and waiting agent 0.4653 USD (0.4721 USD together).
+ - 32 processors, 64 GiB asked: ran on n2-standard-32 (32 vCPUs, 128 GiB) at 0.15392 USD an hour; setup 94.94 s,
+   command 263.95 s, wall 381 s; machine cost 0.0154 USD and waiting agent 0.5292 USD (0.5446 USD together).
+
+ The 32-processor machine was not faster (its command took 42 s longer), and cost more; the smaller size is taken.
  */
 export const ARCHIVE_MACHINE_VCPUS = '16';
 

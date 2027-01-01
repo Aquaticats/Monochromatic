@@ -220,6 +220,12 @@ which `prepare` still installs and builds against;
 which `prepare` only asserts;
 `--vcpus <count>` and `--memory <gib>` are the two floors `mvm create` takes,
 forwarded for a backend that has no named catalogue size.
+`zfs-add-suite` keeps those two words for its guests;
+its archive machine takes its own measured size,
+`ARCHIVE_MACHINE_VCPUS` and `ARCHIVE_MACHINE_MEMORY_GIB` in
+[`building-the-add-tests-on-a-rented-machine.ts`](building-the-add-tests-on-a-rented-machine.ts),
+chosen from two measured builds of the archive part with one waiting agent at 5 USD an hour
+(the measurement is beside the constant).
 `--delete-after <duration>` is forwarded to `mvm create`,
 which has Google Cloud delete the machine after that time and refuses it on other providers.
 `zfs-add-suite` gives each of its guests at Google Cloud such an end by itself,
@@ -1318,10 +1324,17 @@ The archive holds the `native_binary` add tests and the removal-lineage library 
 and its list names
 every selected module's tests.
 It waits until the archive's machine stands,
-reads the archive's list when the build ends,
-and only then starts one guest
-for every share of the plan the workflow makes,
-so a suite that waits for its archive holds no guest.
+then starts guest creates for the measured plan
+([`prewarming-add-suite-guests.ts`](prewarming-add-suite-guests.ts)) while the archive builds:
+a guest needs neither the archive nor the stored OpenZFS module until it has been made,
+and `prepare` waits for the archive's list and module.
+When the archive's list arrives it computes the plan the workflow makes,
+reuses the precreated guest of every matching share name,
+starts any missing share's guest,
+and destroys every prewarmed guest the plan does not use;
+an archive that fails,
+a guest that cannot be made,
+and an interrupted suite also destroy every prewarmed machine they remember.
 The plan comes from [`the-add-suite-share-plan.ts`](the-add-suite-share-plan.ts),
 the same plan the workflow uses:
 the add family split by the measured times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first
