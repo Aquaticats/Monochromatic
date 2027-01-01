@@ -134,6 +134,8 @@ abstract class GenerateKotlinTask @Inject constructor(
             "timer_restart.slint" to "*",
             "flex_rows.slint" to "*",
             "flickable.slint" to "FlickablePane",
+            "flickable_sized_row.slint" to "*",
+            "hidden_layout.slint" to "*",
             "scroll_view.slint" to "ScrollViewPane",
             "accessibility.slint" to "*",
             "functions.slint" to "*",

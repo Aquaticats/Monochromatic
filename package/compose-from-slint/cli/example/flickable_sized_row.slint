@@ -1,0 +1,57 @@
+// Shows a card whose height follows a Flickable's wrapped content at the width its layout assigns, and a list
+// row that fills the width its layout assigns, so a mapped element that never records its assigned width fails.
+import { ListView } from "std-widgets.slint";
+
+export component FlickableSizedRow inherits Window {
+    width: 240px;
+    height: 240px;
+    background: white;
+
+    content := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 240px;
+        height: 240px;
+        padding-left: 20px;
+        padding-right: 20px;
+        spacing: 0px;
+        alignment: start;
+        card := Rectangle {
+            width: 200px;
+            height: min(100px, body.preferred-height);
+            background: #EEEEEE;
+            accessible-role: groupbox;
+            accessible-label: "Measured card";
+        }
+        body := Flickable {
+            preferred-height: inner.preferred-height;
+            min-height: 0px;
+            content-width: self.width;
+            content-height: inner.preferred-height;
+            inner := VerticalLayout {
+                width: body.width;
+                spacing: 0px;
+                line := Text {
+                    text: "Harbour lantern by the river";
+                    font-size: 16px;
+                    wrap: word-wrap;
+                    accessible-role: text;
+                    accessible-label: "Measured line";
+                }
+            }
+        }
+        list := ListView {
+            preferred-height: 48px;
+            min-height: 0px;
+            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            for i in 1 : Rectangle {
+                width: list.width;
+                height: 48px;
+                background: #DDEEFF;
+                accessible-role: list-item;
+                accessible-label: "Measured list row";
+            }
+        }
+    }
+}
