@@ -165,6 +165,9 @@ class FolderRailFollowsNamesWiringTest {
                 .any { node ->
                     /** Drawn bounds of the heading text. */
                     val textRect: Rect = node.boundsInRoot
+                    if (textRect.height <= 0f) {
+                        return@any false
+                    }
                     /** Bounds of the heading row that the rail rule measures. */
                     val rowRect: Rect = Rect(
                         left = textRect.left,
@@ -181,6 +184,9 @@ class FolderRailFollowsNamesWiringTest {
                 .any { node ->
                     /** Drawn bounds of the folder name text. */
                     val textRect: Rect = node.boundsInRoot
+                    if (textRect.height <= 0f) {
+                        return@any false
+                    }
                     /** Height of the target that centers the drawn text. */
                     val targetPx: Float = maxOf(nameTargetPx, textRect.height)
                     /** Vertical center of the drawn text and its target. */
