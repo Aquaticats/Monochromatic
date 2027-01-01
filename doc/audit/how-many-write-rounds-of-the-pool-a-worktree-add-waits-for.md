@@ -27,6 +27,12 @@ both branches landed in one add,
 so the ordinary add sends no pool sync,
 makes three property requests,
 and waits for five committed transaction groups.
+Updated by Claude on 2027-01-01T06:45:00-05:00 on branch
+`perf/git-policy-cli-the-origin-snapshot-is-unmounted-while-the-fill-writes`:
+change 4 landed,
+so a capture read from the snapshot starts the origin snapshot unmount on a scoped thread beside the fill,
+the finish waits for its answer,
+and the ordinary add still sends three property requests and waits for five committed transaction groups.
 OpenZFS lines are from tag `zfs-2.4.5`,
 the release this host reports as `zfs-2.4.5-1` and `zfs-kmod-2.4.5-1`
 (`zfs version` at 2027-01-01T03:18-05:00).
@@ -193,11 +199,14 @@ An earlier run on commit `60831e70d08` failed at the then four-property assertio
 (workflow run `53118978477`):
 with a single `strace` output file,
 another thread's traced syscall split one `ioctl` line and the first parser skipped its resumed line.
-The committed test uses `strace --output-separately`,
-one trace file per process or thread,
-so a tracee's line cannot be split by another tracee;
-that parser was compiled and run in the red and green workflow runs `53121681987` and `53122643044`,
+The later separate-file parser was compiled and run in the red and green workflow runs `53121681987` and `53122643044`,
 and in workflow run `53123096049` above.
+Change 4's counting test reads one trace file again,
+with the parser joining each unfinished line to its resumed line by pid,
+and uses the line order of that one file to assert that the three property requests,
+the origin snapshot unmount request among them,
+start before the restore writes its first file,
+without comparing a time.
 
 The stop-point guest tests ran green in workflow run `53122798481` on commit `ca0a651b49a`
 (`gh workflow run git-wrapper-zfs-worktree-tests.yml --repo Aquaticats/Monochromatic --ref perf/git-policy-cli-two-settings-of-a-new-clone-share-one-write-round --field commit=ca0a651b49aec47f29d4437e3adcd8d08d230de5 --field suite-only=a_kill_at_each`),
@@ -1023,6 +1032,8 @@ the unmount request among them,
 start before the restore writes its first file,
 from the order of the lines of one trace and never from a time;
 the count of five waiting requests stays.
+The new stop `origin-snapshot-unmount-request` after the property write is covered by
+`a_kill_at_each_new_step_then_the_same_add_leaves_a_good_worktree_and_no_leftover`.
 Rounds saved: 1.
 
 ### 5. Send the clone's properties in the clone request
