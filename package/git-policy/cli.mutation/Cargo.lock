@@ -1479,7 +1479,6 @@ dependencies = [
  "rustix",
  "serde_json",
  "tokio",
- "toml",
  "tracing",
 ]
 

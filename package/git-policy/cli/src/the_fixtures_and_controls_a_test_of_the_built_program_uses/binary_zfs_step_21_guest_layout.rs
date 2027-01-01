@@ -230,12 +230,3 @@ pub(super) fn mounted_at(folder: &Path) -> bool {
         .lines()
         .any(|line| return line.split(' ').nth(4) == Some(wanted.as_str()));
 }
-
-/// The device a folder lives on,
-/// which is the number that decides whether a rename can exchange two files.
-pub(super) fn device_of(folder: &Path) -> u64 {
-    use std::os::unix::fs::MetadataExt as _;
-    return std::fs::metadata(folder)
-        .expect("the folder's own metadata")
-        .dev();
-}
