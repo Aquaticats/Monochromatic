@@ -183,3 +183,18 @@ pub(super) fn fetch_command() -> Command {
                 ),
         );
 }
+
+/// The `bin` verb:
+/// the exposure directory,
+/// or the JSON document for the IDE launcher.
+pub(super) fn bin_command() -> Command {
+    return Command::new("bin")
+        .about("Print the directory the toolchain's executables are linked into (read-only, offline)")
+        .arg(
+            Arg::new("json")
+                .long("json")
+                .action(ArgAction::SetTrue)
+                .help("Print the program directories and exposed binaries as JSON instead (for the IDE launcher)"),
+        )
+        .arg(global_flag());
+}
