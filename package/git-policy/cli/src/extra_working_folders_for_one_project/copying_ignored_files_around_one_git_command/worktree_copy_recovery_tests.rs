@@ -1644,12 +1644,14 @@ fn a_registration_under_a_path_that_is_not_text_is_read() {
 }
 
 /// A journal is one worktree's unfinished copy,
-/// so a command in another linked worktree of the repository leaves it whole and says whose command resumes it,
+/// so a command in another linked worktree of the repository leaves it whole and says nothing about it,
 /// and the worktree's own command resumes it.
 /// Why:
 /// Resuming installs the source's ignored state,
 /// which costs minutes for a large checkout;
 /// a command in another worktree paid for it silently before this (`doc/planning/cli-git-owed-copy-off-other-commands-path.md`).
+/// The worktree fills itself at its first command,
+/// so a line in another worktree asks for nothing.
 #[cfg(unix)]
 #[test]
 fn a_command_in_another_worktree_leaves_a_killed_copys_journal_to_the_worktree_it_fills() {
@@ -1682,11 +1684,9 @@ fn a_command_in_another_worktree_leaves_a_killed_copys_journal_to_the_worktree_i
         !topic.join("cache/data").exists(),
         "no command in another worktree installs into a worktree it does not run in"
     );
-    assert!(
-        told.contains(
-            "the first command run in that worktree makes it, and this command does not wait for it"
-        ),
-        "{told}"
+    assert_eq!(
+        told, "",
+        "a command in another worktree says nothing of the killed copy's journal: {told}"
     );
     assert_eq!(
         read_pending_journals(common.as_path())
@@ -2370,19 +2370,20 @@ fn the_owed_line_stops_for_a_claim_whose_worktree_is_gone() {
 }
 
 /// What:
-///  A dead add's claim whose worktree still stands is named by the command that does not make its copy,
-///  so the control above cannot pass by printing nothing.
+///  A dead add's claim whose worktree still stands says nothing in another worktree,
+///  and the claim stays for the worktree's first command.
 /// Why:
-///  The line is what tells a person which worktree is missing ignored files and which command makes them;
-///  a change that stopped it for every worktree would leave the state issue 6557 is about unreported there too.
+///  The worktree fills itself at its first command,
+///  so a command elsewhere can do nothing and needs to do nothing;
+///  the claim is what that command reads to make the copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// claimStageForAddAsOwing(...); expect(told(common, other)).toContain('is still owed');
+/// claimStageForAddAsOwing(...); expect(told(common, other)).toBe(''); expect(claimsExist(common)).toBe(true);
 /// ```
 #[cfg(unix)]
 #[test]
-fn the_owed_line_still_names_a_claim_whose_worktree_stands() {
+fn a_claim_whose_worktree_stands_says_nothing_in_another_worktree() {
     let root: PathBuf = fixture("recovery-owed-line-of-a-standing-worktree");
     let (source, topic) = linked_source(root.as_path());
     let other: PathBuf = a_second_worktree(root.as_path(), source.as_path());
@@ -2407,8 +2408,8 @@ fn the_owed_line_still_names_a_claim_whose_worktree_stands() {
     let told: String = String::from_utf8_lossy(said.as_slice()).into_owned();
     let shown: String = quote(topic.to_string_lossy().as_ref());
     assert!(
-        told.contains("is still owed") && told.contains(shown.as_str()),
-        "the worktree that stands is named as the one whose copy is owed: {told}"
+        !told.contains("is still owed") && !told.contains(shown.as_str()),
+        "a command in another worktree says nothing of the copy owed there: {told}"
     );
     assert!(
         stage_claims_exist(common.as_path()).expect("claims"),
@@ -2422,20 +2423,19 @@ fn the_owed_line_still_names_a_claim_whose_worktree_stands() {
 }
 
 /// What:
-///  One command in which the owed pass and the journal pass would both name one worktree says the line once.
+///  One command in which the owed pass and the journal pass read one worktree's claim and journal says nothing about them.
 /// Why:
-///  A kill during the installation leaves the add's claim and the copy's journal for one destination,
-///  and both passes name it;
-///  the person reads one line per worktree,
-///  not the same line twice.
+///  A kill during the installation leaves the add's claim and the copy's journal for one destination;
+///  both belong to the worktree that fills itself,
+///  and neither asks a command in another worktree for anything.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// claimStageForAddAsOwing(...); createJournalFor(...); expect(count(told, 'is still owed')).toEqual(1);
+/// claimStageForAddAsOwing(...); createJournalFor(...); expect(told).toBe('');
 /// ```
 #[cfg(unix)]
 #[test]
-fn the_owed_line_is_said_once_for_a_worktree_a_claim_and_a_journal_both_name() {
+fn a_claim_and_a_journal_for_one_worktree_say_nothing_in_another_worktree() {
     let root: PathBuf = fixture("recovery-owed-line-of-a-claim-and-a-journal");
     let (source, topic) = linked_source(root.as_path());
     let other: PathBuf = a_second_worktree(root.as_path(), source.as_path());
@@ -2460,15 +2460,20 @@ fn the_owed_line_is_said_once_for_a_worktree_a_claim_and_a_journal_both_name() {
     )
     .expect("the pass");
     let told: String = String::from_utf8_lossy(said.as_slice()).into_owned();
-    let shown: String = quote(topic.to_string_lossy().as_ref());
+    assert_eq!(
+        told, "",
+        "a command in another worktree says nothing of the claim or the journal: {told}"
+    );
     assert!(
-        told.contains(shown.as_str()),
-        "the line names the worktree both records speak of: {told}"
+        stage_claims_exist(common.as_path()).expect("claims"),
+        "the claim stays for the worktree's first command: {told}"
     );
     assert_eq!(
-        told.matches("is still owed").count(),
+        read_pending_journals(common.as_path())
+            .expect("pending")
+            .len(),
         1,
-        "one command says the line once for one worktree: {told}"
+        "the journal stays for the worktree's first command: {told}"
     );
     remove(root.as_path());
 }

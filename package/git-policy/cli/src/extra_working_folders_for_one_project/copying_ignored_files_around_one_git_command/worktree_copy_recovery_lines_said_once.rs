@@ -3,9 +3,7 @@
 //!  each said once.
 //! Why:
 //!  One kill can leave one worktree named by two records of one copy,
-//!  and the passes that read them build the same line twice:
-//!  the pass that finishes an owed copy names the worktree it did not fill,
-//!  and the pass that reads a dead copy's journal names it too.
+//!  and the passes that read them build the same line twice.
 //!  The person reads one line about a folder,
 //!  and which pass built the line does not change what it says.
 //!
