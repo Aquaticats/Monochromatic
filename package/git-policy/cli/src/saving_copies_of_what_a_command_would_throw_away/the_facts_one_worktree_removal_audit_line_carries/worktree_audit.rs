@@ -56,6 +56,14 @@ use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_
 /// import { commonDirectory } from './worktree-identity';
 /// ```
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_named_by;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    home_folder,
+    slot_of,
+};
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_readings::{
+    BindingReading,
+    read_binding_reading,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 // What:
@@ -318,6 +326,29 @@ fn is_entry(line: &&[u8]) -> bool {
 }
 
 /// What:
+///  Whether the worktree at  has a binding record under its slot name in its repository.
+/// Why:
+///  A mounted bound clone asks about its files in its own proof before it unmounts,
+///  and the audit status would walk them again.
+fn has_a_binding_record(target: &Path) -> bool {
+    let Some(directory): Option<PathBuf> = worktree_git_directory(target) else {
+        return false;
+    };
+    let common: PathBuf = match common_directory_named_by(directory.as_path()) {
+        Some(found) => found,
+        None => directory,
+    };
+    let Ok(slot): Result<String, String> = slot_of(target) else {
+        return false;
+    };
+    let home: PathBuf = home_folder(common.as_path());
+    return !matches!(
+        read_binding_reading(home.as_path(), slot.as_str()),
+        BindingReading::Absent
+    );
+}
+
+/// What:
 ///  The facts one record of a removed worktree carries,
 /// best effort:
 ///  a fact Git could not answer is left out rather than reported as an answer.
@@ -343,10 +374,12 @@ pub fn removal_facts(
     if let Some(head) = worktree_head(target) {
         facts.push(AuditFact::Text("head", head));
     }
-    if let Some(changed) = changed_paths(context, target) {
-        facts.push(AuditFact::Text("changed", changed.to_string()));
+    if !has_a_binding_record(target) {
+        if let Some(changed) = changed_paths(context, target) {
+            facts.push(AuditFact::Text("changed", changed.to_string()));
+        }
+        facts.push(AuditFact::Text("counted", COUNTED_TRACKED_ONLY.to_string()));
     }
-    facts.push(AuditFact::Text("counted", COUNTED_TRACKED_ONLY.to_string()));
     return facts;
 }
 

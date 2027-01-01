@@ -4337,9 +4337,9 @@ fn a_mounted_clean_clone_removal_asks_about_its_files_once() {
     if listing_starts != 1 {
         wrong.push(format!("the proof must start git ls-files once for the untracked question, and started it {listing_starts} times:\n{starts_text}"));
     }
-    if total_starts != 0 {
+    if total_starts != 6 {
         wrong.push(format!(
-            "the removal started {total_starts} Git programs in all:\n{starts_text}"
+            "the removal started {total_starts} Git programs in all, not 6:\n{starts_text}"
         ));
     }
     for name in ["counted-one.txt", "counted-two.txt"] {
