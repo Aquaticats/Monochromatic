@@ -261,6 +261,40 @@ pub(super) fn run_injected_with_environment(
     };
 }
 
+/// Run the supplied arguments with the fault injected,
+/// and read what was printed until every program that can still print has ended.
+/// `run_to_end` reads once,
+/// when the wrapper has ended;
+/// a Git the wrapper could not wait for may print after that.
+/// The traced command's own line bounds the wrapper,
+/// and the caller runs a Git command that ends by itself.
+pub(super) fn run_injected_until_nothing_prints(
+    fixture: &Fixture,
+    repo: &Path,
+    label: &str,
+    arguments: &[&str],
+    fault: &Injection,
+) -> Ran {
+    let trace: PathBuf = fixture.root.join(format!("trace-{label}.txt"));
+    let output: Output = traced(
+        fixture,
+        repo,
+        arguments,
+        fault.syscall,
+        Some(fault),
+        fault.follow_forks,
+        trace.as_path(),
+    )
+    .stdin(Stdio::null())
+    .output()
+    .expect("the traced command starts");
+    let log: String = std::fs::read_to_string(&trace).unwrap_or_default();
+    return Ran {
+        output,
+        trace: log,
+    };
+}
+
 /// Whether a panic payload is a message,
 /// and the message.
 ///  The reader of both spellings a `panic!` leaves,

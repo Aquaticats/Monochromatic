@@ -28,6 +28,7 @@ use super::fault::{
     Injection,
     Ran,
     When,
+    run_injected_until_nothing_prints,
     run_injected_with_environment,
     staged_repository,
     verify_recovery_with_the_packs_before,
@@ -47,7 +48,8 @@ use std::path::PathBuf;
 /// What:
 /// Run the version query with the selected operation refused in the wrapper.
 /// Why:
-/// The real Git writes its version before the wrapper can report the result.
+/// The real Git writes its version whether or not the wrapper can wait for it,
+/// at times after the wrapper has ended.
 /// A failed wait must preserve that evidence and a refused start must not invent it.
 ///
 /// In TS you'd write (pseudocode):
@@ -65,13 +67,12 @@ fn version_with_a_refusal(
         when: When::FromNth(1),
         follow_forks: false,
     };
-    let ran: Ran = run_injected_with_environment(
+    let ran: Ran = run_injected_until_nothing_prints(
         fixture,
         fixture.root.as_path(),
         error,
         &["--version"],
         &fault,
-        &[],
     );
     assert!(
         ran.injected(),
