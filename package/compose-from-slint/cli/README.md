@@ -724,9 +724,9 @@ A `width` or `height` written as a percentage,
 including `100%`,
 becomes `widthPercent` or `heightPercent` on the cell,
 and a percent width in a preferred-height lookup resolves against the size the parent assigned.
-A preferred-height lookup on an element with no written width measures at an unbounded width,
-as Slint reads its content's one-line preferred height,
-so a row whose height follows its content and whose width its parent layout assigns does not wrap at width zero.
+A preferred-height lookup on an element with no written width measures at the width Compose assigned it,
+as Slint reads the element's own width when its vertical layout info is asked without a width constraint,
+so a row whose height follows its content wraps at the width its parent gives it.
 An element's `width` or `height` read by a child resolves to the length Compose assigned
 when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
