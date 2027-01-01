@@ -367,7 +367,7 @@ await describe({
          */
         const journal = world.logs.join('\n',);
         expect(journal,).toContain(
-          `package ${BROKEN} (rust-lint) was found red in run 2 at ${UPDATED} and passed in newer run 1 at ${LATER}, so no issue is opened.`,
+          `package ${BROKEN} (rust-lint): red at ${UPDATED}, green again at ${LATER}, so no issue is opened.`,
         );
         expect(result.checks.newlyRed,).toEqual([],);
         expect(waitingOf(world.checkState,),).toEqual([],);
@@ -401,6 +401,7 @@ await describe({
         const bodies = createdBodies(world.ghCalls,);
         expect(bodies.length,).toBe(1,);
         expect(bodies[0],).toContain(BROKEN,);
+        expect(bodies[0],).not.toContain('No later finished run on `main`',);
         expect(world.notifications[0]?.body,).toContain('could not be read',);
       },
     },),
@@ -446,6 +447,8 @@ await describe({
         const comment = world.ghCalls.find(call => call.args[1] === 'comment',);
         expect(comment?.args,).toEqual(['issue', 'comment', '42', '--body-file', '-',],);
         expect(comment?.stdin,).toContain('turned red again after a daily update',);
+        expect(comment?.stdin,).toContain('No later finished run on `main` recorded this check for this package',);
+        expect(comment?.stdin,).toContain(rerunCommand({ check: 'rust-lint', package: BROKEN, },),);
         expect(createdBodies(world.ghCalls,),).toEqual([],);
       },
     },),
