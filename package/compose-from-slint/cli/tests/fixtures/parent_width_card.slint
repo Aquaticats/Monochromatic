@@ -1,0 +1,19 @@
+// A row sized from the card it widens makes the card's own width depend on itself.
+export component ParentWidthCard inherits Rectangle {
+    width: max(160px, row.preferred-width);
+    height: 80px;
+    background: white;
+
+    row := VerticalLayout {
+        width: root.width;
+        height: row.preferred-height;
+
+        inner := HorizontalLayout {
+            width: parent.width;
+
+            Text {
+                text: "Widened by its row";
+            }
+        }
+    }
+}

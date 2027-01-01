@@ -1,0 +1,13 @@
+// A root visible binding makes Slint warn, and the file still compiles.
+export component WarningAcceptedWindow inherits Window {
+    width: 120px;
+    height: 80px;
+    background: white;
+    visible: false;
+
+    Rectangle {
+        width: 40px;
+        height: 30px;
+        background: red;
+    }
+}
