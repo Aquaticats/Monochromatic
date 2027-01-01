@@ -312,7 +312,7 @@ fn touch_area_binds_clicks_and_accessibility() {
     assert!(text.contains("text.text.bind { (\"clicks: \" + textOf(clicks.value)) }"));
     // The public callback and property are exposed on the state class under their written names.
     assert!(text.contains("val chosen = Cb<(Int) -> Unit>()"));
-    assert!(text.contains("val clicks = Prop<Int>(0)"));
+    assert!(text.contains("val clicks = Prop<Int>(0, true)"));
     // What a screen reader hears: the touch area is a button named "Count me".
     assert!(text.contains("ta.accessibleRole.init(AccessibleRole.Button)"));
     assert!(text.contains("ta.accessibleLabel.init(\"Count me\")"));
@@ -666,11 +666,11 @@ fn repeated_rows_are_written_with_row_state_at_their_place() {
     );
     // The written item and index names become ordinary Prop fields of the row state.
     assert!(
-        text.contains("val row = Prop<S_RowItem>(initialRow)"),
+        text.contains("val row = Prop<S_RowItem>(initialRow, true)"),
         "text: {text}"
     );
     assert!(
-        text.contains("val index = Prop<Int>(initialIndex)"),
+        text.contains("val index = Prop<Int>(initialIndex, true)"),
         "text: {text}"
     );
     // Use-site bindings in the row read those row state fields, never a binding installed by compose.
