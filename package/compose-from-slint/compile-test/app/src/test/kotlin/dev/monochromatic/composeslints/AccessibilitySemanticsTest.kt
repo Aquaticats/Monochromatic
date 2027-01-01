@@ -170,11 +170,12 @@ class AccessibilitySemanticsTest {
         val button = nodeWithLabel("Open folder")
         // The role is a button.
         assertEquals(Role.Button, button.config.getOrNull(SemanticsProperties.Role))
-        // Name and description both reach TalkBack, each once.
+        // The name and the description reach TalkBack separately, each once.
         assertEquals(
-            listOf("Open folder", "Shows the chosen folder"),
+            listOf("Open folder"),
             button.config.getOrNull(SemanticsProperties.ContentDescription),
         )
+        assertEquals("Shows the chosen folder", button.config.getOrNull(SemanticsProperties.StateDescription))
         // A real click runs the authored click handler.
         composeTestRule.onNodeWithContentDescription("Open folder").performClick()
         composeTestRule.waitForIdle()
@@ -202,11 +203,12 @@ class AccessibilitySemanticsTest {
         val switch = nodeWithLabel("Play on select")
         // The switch role is a switch.
         assertEquals(Role.Switch, switch.config.getOrNull(SemanticsProperties.Role))
-        // The label and its supporting description both read.
+        // A switch keeps its supporting text beside its name so its On or Off state stays the state.
         assertEquals(
             listOf("Play on select", "Starts the chosen song"),
             switch.config.getOrNull(SemanticsProperties.ContentDescription),
         )
+        assertNull(switch.config.getOrNull(SemanticsProperties.StateDescription))
         // It starts off.
         assertEquals(
             ToggleableState.Off,
@@ -221,19 +223,21 @@ class AccessibilitySemanticsTest {
             ToggleableState.On,
             nodeWithLabel("Play on select").config.getOrNull(SemanticsProperties.ToggleableState),
         )
-        // The radio buttons say their role and checked state too.
+        // A radio button reports selected or not selected, never checked or not checked.
         val repeat = nodeWithLabel("Repeat")
         assertEquals(Role.RadioButton, repeat.config.getOrNull(SemanticsProperties.Role))
-        assertEquals(ToggleableState.On, repeat.config.getOrNull(SemanticsProperties.ToggleableState))
+        assertEquals(true, repeat.config.getOrNull(SemanticsProperties.Selected))
+        assertNull(repeat.config.getOrNull(SemanticsProperties.ToggleableState))
         val shuffle = nodeWithLabel("Shuffle all")
         assertEquals(Role.RadioButton, shuffle.config.getOrNull(SemanticsProperties.Role))
-        assertEquals(ToggleableState.Off, shuffle.config.getOrNull(SemanticsProperties.ToggleableState))
-        // Selecting the other radio button changes both checked states.
+        assertEquals(false, shuffle.config.getOrNull(SemanticsProperties.Selected))
+        assertNull(shuffle.config.getOrNull(SemanticsProperties.ToggleableState))
+        // Selecting the other radio button changes both selected states.
         composeTestRule.onNodeWithContentDescription("Shuffle all").performClick()
         composeTestRule.waitForIdle()
         assertEquals(1, state.modeIndex.value)
-        assertEquals(ToggleableState.Off, nodeWithLabel("Repeat").config.getOrNull(SemanticsProperties.ToggleableState))
-        assertEquals(ToggleableState.On, nodeWithLabel("Shuffle all").config.getOrNull(SemanticsProperties.ToggleableState))
+        assertEquals(false, nodeWithLabel("Repeat").config.getOrNull(SemanticsProperties.Selected))
+        assertEquals(true, nodeWithLabel("Shuffle all").config.getOrNull(SemanticsProperties.Selected))
     }
 
     // What: `listAnnouncesItsCountAndEachRowItsPlaceAndSelection` checks list and list-item semantics.
@@ -253,24 +257,30 @@ class AccessibilitySemanticsTest {
         state.rowPicked.f = { picked = it }
         // The list container.
         val list = nodeWithLabel("Folders")
-        // The list says two rows in one column.
+        // The list has no Compose role, only its collection count, and offers no click.
+        assertNull(list.config.getOrNull(SemanticsProperties.Role))
         assertEquals(CollectionInfo(2, 1), list.config.getOrNull(SemanticsProperties.CollectionInfo))
-        // The selected row carries its folder name and description.
+        assertFalse(list.config.contains(SemanticsActions.OnClick))
+        // The selected row carries its folder name and its description separately.
         val selectedRow = nodeWithLabel("Beta")
         assertEquals(
-            listOf("Beta", "Current folder"),
+            listOf("Beta"),
             selectedRow.config.getOrNull(SemanticsProperties.ContentDescription),
         )
+        assertEquals("Current folder", selectedRow.config.getOrNull(SemanticsProperties.StateDescription))
+        assertEquals(Role.Button, selectedRow.config.getOrNull(SemanticsProperties.Role))
         // Its place in the list and the whole count reach TalkBack.
         val item = selectedRow.config.getOrNull(SemanticsProperties.CollectionItemInfo)
         assertEquals(1, item?.rowIndex ?: -1)
         assertEquals(1, item?.rowSpan ?: -1)
         assertEquals(0, item?.columnIndex ?: -1)
         assertEquals(1, item?.columnSpan ?: -1)
-        // It says it is selected.
+        // It says it is selected, not checked.
         assertEquals(true, selectedRow.config.getOrNull(SemanticsProperties.Selected))
-        // The first row is not selected.
+        assertNull(selectedRow.config.getOrNull(SemanticsProperties.ToggleableState))
+        // The first row is not selected and has no state description.
         assertEquals(false, nodeWithLabel("Alpha").config.getOrNull(SemanticsProperties.Selected))
+        assertNull(nodeWithLabel("Alpha").config.getOrNull(SemanticsProperties.StateDescription))
         // The first row is at place zero.
         val first = nodeWithLabel("Alpha").config.getOrNull(SemanticsProperties.CollectionItemInfo)
         assertEquals(0, first?.rowIndex ?: -1)
@@ -281,10 +291,12 @@ class AccessibilitySemanticsTest {
         composeTestRule.onNodeWithContentDescription("Alpha").performClick()
         composeTestRule.waitForIdle()
         assertEquals(0, picked)
-        // The radio group says its item count and is a selectable group.
+        // The radio group says its item count and is a selectable group, with no click of its own.
         val group = nodeWithLabel("Play order")
+        assertNull(group.config.getOrNull(SemanticsProperties.Role))
         assertEquals(CollectionInfo(2, 1), group.config.getOrNull(SemanticsProperties.CollectionInfo))
         assertTrue(group.config.contains(SemanticsProperties.SelectableGroup))
+        assertFalse(group.config.contains(SemanticsActions.OnClick))
     }
 
     // What: `sliderAndSpinboxSpeakRangeStateAndActions` checks the value controls and their actions.
@@ -306,15 +318,17 @@ class AccessibilitySemanticsTest {
         state.valueSet.f = { setValue = it }
         // Record the step action's argument.
         state.stepped.f = { stepped = it }
-        // The volume slider.
+        // The volume slider has no Compose role and offers no click.
         val slider = nodeWithLabel("Volume")
-        // Name and description both read.
+        assertNull(slider.config.getOrNull(SemanticsProperties.Role))
+        assertFalse(slider.config.contains(SemanticsActions.OnClick))
+        // Name and description read separately.
         assertEquals(
-            listOf("Volume", "Speaker level"),
+            listOf("Volume"),
             slider.config.getOrNull(SemanticsProperties.ContentDescription),
         )
-        // The value reads as the state description.
-        assertEquals("25", slider.config.getOrNull(SemanticsProperties.StateDescription))
+        // The value and description share the state description.
+        assertEquals("25, Speaker level", slider.config.getOrNull(SemanticsProperties.StateDescription))
         // The range and step size reach the screen reader.
         val range = slider.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
         assertEquals(25f, range?.current ?: Float.NaN)
@@ -334,12 +348,15 @@ class AccessibilitySemanticsTest {
         assertTrue(custom.first { action -> action.label == "Decrease" }.action())
         composeTestRule.waitForIdle()
         assertEquals(-1, stepped)
-        // The number stepper reads its value and range too.
+        // The number stepper is a value picker with its value, range and click.
         val spinbox = nodeWithLabel("Track size")
+        assertEquals(Role.ValuePicker, spinbox.config.getOrNull(SemanticsProperties.Role))
         assertEquals("14", spinbox.config.getOrNull(SemanticsProperties.StateDescription))
+        assertTrue(spinbox.config.contains(SemanticsActions.OnClick))
         val spinRange = spinbox.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
         assertEquals(14f, spinRange?.current ?: Float.NaN)
         assertEquals(8f..32f, spinRange?.range)
+        assertEquals(11, spinRange?.steps ?: -1)
         // It starts enabled and becomes disabled when its written enabled binding turns false.
         assertFalse(spinbox.config.contains(SemanticsProperties.Disabled))
         composeTestRule.runOnIdle {
@@ -428,8 +445,10 @@ class AccessibilitySemanticsTest {
     fun textInputWrapperSpeaksLabelValuePlaceholderAndReadOnly() {
         // The generated screen.
         show()
-        // The template field wrapper.
+        // The template field wrapper has no Compose role and offers no click.
         val field = nodeWithLabel("Template")
+        assertNull(field.config.getOrNull(SemanticsProperties.Role))
+        assertFalse(field.config.contains(SemanticsActions.OnClick))
         // Its label is its name.
         assertEquals(listOf("Template"), field.config.getOrNull(SemanticsProperties.ContentDescription))
         // Its value is its state description.
@@ -438,10 +457,18 @@ class AccessibilitySemanticsTest {
         assertEquals("Type a template", field.config.getOrNull(SemanticsProperties.HintText))
         // Read-only means not editable.
         assertEquals(false, field.config.getOrNull(SemanticsProperties.IsEditable))
-        // The group box keeps its name and description, and the hidden text is not a stop of its own.
+        // The group box is a named traversal group with its description separate and no click.
+        val groupBox = nodeWithLabel("Folder controls")
+        assertNull(groupBox.config.getOrNull(SemanticsProperties.Role))
+        assertEquals(true, groupBox.config.getOrNull(SemanticsProperties.IsTraversalGroup))
+        assertFalse(groupBox.config.contains(SemanticsActions.OnClick))
         assertEquals(
-            listOf("Folder controls", "Actions for the chosen folder"),
-            nodeWithLabel("Folder controls").config.getOrNull(SemanticsProperties.ContentDescription),
+            listOf("Folder controls"),
+            groupBox.config.getOrNull(SemanticsProperties.ContentDescription),
+        )
+        assertEquals(
+            "Actions for the chosen folder",
+            groupBox.config.getOrNull(SemanticsProperties.StateDescription),
         )
         composeTestRule.onAllNodesWithText("Nothing extra").assertCountEquals(0)
         composeTestRule.onNodeWithContentDescription("Nothing extra").assertDoesNotExist()
@@ -474,18 +501,24 @@ class AccessibilitySemanticsTest {
         }
         // Wait for layout at the new density and direction.
         composeTestRule.waitForIdle()
-        // The button keeps its role and name.
+        // The button keeps its role, name and separate description.
         val button = nodeWithLabel("Open folder")
         assertEquals(Role.Button, button.config.getOrNull(SemanticsProperties.Role))
         assertEquals(
-            listOf("Open folder", "Shows the chosen folder"),
+            listOf("Open folder"),
             button.config.getOrNull(SemanticsProperties.ContentDescription),
         )
-        // The switch keeps its role and state.
+        assertEquals("Shows the chosen folder", button.config.getOrNull(SemanticsProperties.StateDescription))
+        // The switch keeps its role, its On or Off state and its supporting text beside its name.
         val switch = nodeWithLabel("Play on select")
         assertEquals(Role.Switch, switch.config.getOrNull(SemanticsProperties.Role))
         assertEquals(ToggleableState.Off, switch.config.getOrNull(SemanticsProperties.ToggleableState))
-        // The list keeps its count and each row keeps its place.
+        assertEquals(
+            listOf("Play on select", "Starts the chosen song"),
+            switch.config.getOrNull(SemanticsProperties.ContentDescription),
+        )
+        assertNull(switch.config.getOrNull(SemanticsProperties.StateDescription))
+        // The list keeps its count and each row keeps its place and separate description.
         assertEquals(
             CollectionInfo(2, 1),
             nodeWithLabel("Folders").config.getOrNull(SemanticsProperties.CollectionInfo),
@@ -493,6 +526,7 @@ class AccessibilitySemanticsTest {
         val row = nodeWithLabel("Beta").config.getOrNull(SemanticsProperties.CollectionItemInfo)
         assertEquals(1, row?.rowIndex ?: -1)
         assertEquals(1, row?.rowSpan ?: -1)
+        assertEquals("Current folder", nodeWithLabel("Beta").config.getOrNull(SemanticsProperties.StateDescription))
         // A click still changes the written state in that direction and scale.
         composeTestRule.onNodeWithContentDescription("Play on select").performClick()
         composeTestRule.waitForIdle()
