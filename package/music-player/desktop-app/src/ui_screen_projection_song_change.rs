@@ -207,7 +207,7 @@ pub(crate) fn project_song_change(
             let place_line: String = subtitle_for(Some(track_ordinal), page_track_count);
             let subtitle: String = match playing_subtitle(
                 template,
-                &playing_track(name, track_ordinal + 1, page_track_count, measure),
+                &playing_track(name, track_ordinal + 1, page_track_count, measure.as_ref()),
             ) {
                 Some(line) => line,
                 None => place_line,
