@@ -1,6 +1,7 @@
 // Folder picker pane: a one-column letter rail beside plain-text folder names, per D17, D28 and D31.
 // Ports FolderPickerPane.kt. Sizes are the Android logical-pixel values from the same file.
 import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { LastInput } from "scrollbar.slint";
@@ -644,7 +645,7 @@ export component FolderPickerPane inherits Rectangle {
                     padding-left: root.name-text-inset;
                     padding-top: name-row.section-gap + root.heading-top;
                     alignment: start;
-                    heading-label := Text {
+                    heading-label := HeadingText {
                         font-variations: Theme.variations(self.font-size, 0);
                         text: entry.heading;
                         font-size: Sp.of(TextSize.group-heading / 1px);
