@@ -22,7 +22,7 @@
 //! expect(linesOf(text, '[Unit]')).toContain('Before=umount.target');
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     InstalledUnitFile,

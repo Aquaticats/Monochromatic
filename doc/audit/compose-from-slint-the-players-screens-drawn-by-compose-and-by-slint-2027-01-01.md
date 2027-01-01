@@ -2,6 +2,8 @@
 
 Unapproved and non-final.
 Written by Pi (model Writer) on 2027-01-01.
+Updated by Claude on 2027-01-01 with the hidden-layout and assigned-width mends;
+still unapproved and non-final.
 Decided by none;
 this is an audit record,
 not a change to the player's screens.
@@ -29,113 +31,93 @@ not as separate tasks.
 
 ## What a person meets, worst first
 
-### `AppWindow`: the folded and unfolded layouts draw on top of each other and the deck is gone
+### `AppWindow`: the folded layout draws alone now, and the deck is still gone at the captured frame
 
 Observed at 100 percent light,
-left to right.
-The Compose picture draws both layouts at once:
-the folded header and both unfolded pane headers overlap in the top 56 dp,
-the folded list and the unfolded folder and track panes all appear,
-and the bottom 287 dp where Slint puts the deck is blank.
-Compose has 148 named elements against Slint's 159;
-143 comparison lines fail.
-The folded list stop is 510 dp high where Slint's is 548 dp,
-and title texts are 25 dp high where Slint's are 24 dp.
-The unfolded headers and rail column,
-and the whole unfolded track list,
-are extra in Compose's tree because the hidden layout still drew.
-The deck is hidden at the captured frame because its `deck-in-place`
+left to right,
+before and after the mend of 2027-01-01
+(the new picture pair beside the old one).
+Before the mend Compose drew both layouts at once:
+the folded header and both unfolded pane headers overlapped in the top 56 dp,
+the folded list and the unfolded folder and track panes all appeared,
+and the bottom 287 dp where Slint puts the deck was blank.
+Compose had 148 named elements against Slint's 159,
+and 142 comparison lines failed.
+After the mend Compose draws only the folded layout:
+the unfolded headers,
+rail column and track list are gone from its tree,
+and the comparison lines fell from 142 to 109.
+The top 56 dp,
+the folded list rows and their wording match Slint.
+The deck is still hidden at the captured frame because its `deck-in-place`
 follows the 333 ms travel animation,
-which is still at 0;
-the deck button's card is likewise at its first frame.
-Everything is the same beneath that:
-the deck and controls,
-when visible,
-carry the TransportDeck differences below,
-and the list and headers carry the CoverTopRow and FolderPickerPane differences.
-Verdict:
-**much worse** in Compose;
-the window is not a usable screen in this drawing.
+which is still at 0,
+so the bottom 287 dp is blank and the deck button's round face stands instead,
+and the folded list stop is still 510 dp high where Slint's is 548 dp.
+Everything else that still differs sits beneath that:
+the shared text line-height rounding,
+the screen-reader roles,
+descriptions and states,
+and the missing test tags of Paths,
+Flickables and lists.
 Source:
-support `LayoutStates.kt`,
-where `SlintVerticalLayout`,
-`SlintHorizontalLayout` and `SlintFlexboxLayout` never check `state.visible`,
-so every direct child layout of the root draws even when its written `visible`
-is false;
-plus the animation capture gap and the shared support faults below.
+the hidden layout check now in
+`package/compose-from-slint/cli/support/LayoutStates.kt`
+(`a1832b3e707`),
+which returns before drawing a hidden `VerticalLayout`,
+`HorizontalLayout` or `FlexboxLayout`;
+the remaining deck capture gap and the shared support faults below.
 Slint took 15810 ms to draw this window,
 more than the bench's 10000 ms limit,
 so the screen is also marked as taking too long.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right-after-hidden-layouts-hide.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right.webp`).
 
-### `SearchPage`: the header takes half the page and the results sit at the foot
-
-Observed at 100 percent light,
-left to right.
-Compose's `header-fold` and `header-row` are 481 dp high instead of 72 dp,
-so Back,
-the query field and Clear stand at y 217 dp instead of 12 dp,
-the divider is at y 481 dp instead of 72 dp,
-and `body-area` is 409 dp high from y 482 dp instead of 818 dp from y 73 dp.
-The three result rows move from y 73,
-145 and 217 dp to 687,
-759 and 831 dp.
-The third row is 60 dp high instead of 72 dp.
-Verdict:
-**much worse** in Compose;
-the header and results are in the wrong places and most of the page is blank.
-Source:
-support layout info.
-`page-content` is a VerticalLayout with `body-area` stretched 1 and `header-fold`
-not written with stretch,
-but `SlintBoxSolver.kt` `boxInfoV` gives a layout the sum of its children's default
-stretch,
-so `header-fold` receives half of the 817 dp of extra room.
-`results`,
-`flickable`,
-`fold-row` and `row-glyph` are missing from the named tree
-because ListView and Flickable do not apply `slintTestTag`,
-repeated root ids become `root`,
-and Paths carry no tag.
-Screen reader:
-`row-touch` loses role listitem and gains a click action and selected false;
-the current row folds "Current track,
-playing" into its name;
-the field loses role textinput;
-all row descriptions are merged.
-Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/search-page-slint-left-compose-right.webp`.
-
-### `SettingsPage`: the Templates heading and first template row are missing and the page shifts up 108 dp
+### `SettingsPage`: the Templates heading and first template row stand as Slint places them
 
 Observed at 100 percent light,
 left to right.
-Compose draws no "Templates" heading and no first template row ("Track rows").
-The Templates group is 82 dp high instead of 146 dp:
-its first row is 8 dp high where Slint's is 72 dp,
-and its second row ("Playing track") is 72 dp high at y 74 dp instead of 182 dp.
-Everything below moves up 108 dp:
-Playback starts at 146 dp instead of 254 dp,
-Appearance at 378 instead of 486,
-Memory at 568 instead of 676,
-About at 684 instead of 792,
-and the body is 827 dp high instead of 936 dp.
-The first row's icon,
-texts and touch target are 0 by 0 dp.
+Compose draws the "Templates" heading at y 64 dp,
+44 dp high,
+and the two template rows at y 108 and 182 dp,
+each 72 dp high,
+2 dp apart.
+Playback starts at 254 dp,
+Appearance at 486,
+Memory at 676 and About at 792,
+and the body is 936 dp high in Slint's tree.
+Before the mend the whole page was scrolled down 108 dp,
+so the heading and first row sat above the 827 dp viewport and Compose reported them 0 and 8 dp high;
+the cause was Compose focusing the 936 dp tall `list-focus` stop inside the viewport,
+whose bottom `SlintFlickableState.bringRectIntoView` scrolled into view.
+`FlickableState.kt` now keeps the top edge of a focused rectangle at least as tall as the viewport,
+fixed in `f38622592ff`.
 Verdict:
-**worse** in Compose;
-most of Settings is in the wrong place and one row is absent.
+**same** for the heading and the first two rows' places and sizes;
+remaining differences are text box widths,
+missing `body-flick`,
+`volume-path`,
+`thumb` and `zone-touch` tags,
+and the Permissions row at 55 dp instead of 72 dp.
 Source:
-generated `SettingsPage.kt` and the layout measurement of `templatesHeading`
-and the first `Scope_SettingsPage_templateFoldState`;
-their own layout info comes out 0 and 8 dp where the Slint states give 44 and 72 dp.
+`compose-support/.../FlickableState.kt` `bringRectIntoView`,
+with the drawn check in `compile-test` `GeneratedSettingsPageTest`.
+The three settings shapes were mended in `e47b418a31f` and `0f35e40a47a`:
+per-corner radii in `support/Drawing.kt` with missing corners bound from `border-radius`,
+conditional implicit-size centering in `writing_kotlin/tree/mod.rs`,
+and assigned size on hidden roots and Flickables in `Drawing.kt` and `FlickableView.kt`;
+the scroll bar's vertical offset remains because a layout child's `y` still reads 0.
 Screen reader:
-`list-focus` loses role list and gains a click action;
-the volume slider loses role slider and gains a click action;
-every switch row folds its explanation into the name and reports checked false
-where Slint reports none;
-all row descriptions are merged into their names;
+`list-focus` has no Compose list role (Compose has none) and offers no click;
+the volume slider has no Compose slider role and offers no click,
+with its range,
+progress action and percentage state description;
+switch rows keep their explanations beside their names as the hand-written rows do,
+with On or Off as their state;
+row descriptions are state descriptions instead of names;
+the scroll bar's `thumb` and `zone-touch` are named now;
 `body-flick` is missing (Flickable tag),
 `volume-path` is missing (Path tag),
 and section headings named by label in Slint are untagged in Compose.
@@ -169,24 +151,53 @@ but has no arm for `Text`,
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/first-run-pane-slint-left-compose-right.webp`.
 
-### `FeedbackOverlay`: Compose never settles, so no pair is drawn
+### `FeedbackOverlay`: the same picture; only repeated card names are missing
 
-Observed in portion A:
-Compose threw `androidx.test.espresso.AppNotIdleException` after 60 seconds
-with 7.5 million attempts;
-it wrote no picture and no elements,
-and its never-idle frame loop made every later case in the same Gradle run
-time out until the test ended with a `StackOverflowError`
-in its cleanup.
-Slint was not drawn for it in that run.
+Observed at 100 percent light,
+left to right.
+Compose now settles in 129 ms and draws the 23 named elements;
+Slint draws the 33 named elements.
+Both messages stand in the same places and sizes:
+the notice pill at (0, 0) dp,
+307 by 48 dp,
+with its Undo and dismiss controls,
+and the error card at (0, 64) dp,
+411 by 48 dp,
+with its warning glyph,
+two wrapped lines,
+and its dismiss control.
+Three comparison lines fail:
+the repeated row root's written `card` id is absent twice,
+and the order line follows it,
+because the repeated root is named `root` instead of `card`;
+that is the written-id task below.
 Verdict:
-**worse** in Compose;
-the screen does not come to rest.
+**same** for a person;
+**worse** only in the named tree for the repeated `card` id.
 Source:
-not yet found;
-the generated `FeedbackOverlay.kt` and `support/AnimationSupport.kt`
-and `support/Changes.kt` were kept.
-No picture pair exists.
+the earlier never-idle was a binding cycle,
+not an animation:
+support `Items.kt` `intrinsicInfoH` and `intrinsicInfoV` read the element's
+own `horizontal-stretch` and `vertical-stretch` while computing its preferred size,
+and `FeedbackOverlay`'s `controls.horizontal-stretch` asks `controls-below`,
+which asks `controls.preferred-width`,
+so the preferred-width read called itself and the Compose frame never reached idle.
+Commit `389a4938cf0` leaves stretch out of the intrinsic size reads;
+`example/layout_stretch_from_preferred.slint` and `GeneratedLayoutStretchTest`
+guard the same shape for any screen,
+and `GeneratedFeedbackOverlayTest` checks the drawn message,
+no frames at rest,
+the hover and focus hold and release,
+the action and dismiss clicks,
+and the message leaving when the caller drops it.
+The bench's wrapper sets `animate-enter: false`,
+so the pair draws the settled cards;
+with the fade on,
+the rows start it before `SlintMotionHost` resets the frame clock
+and the card stays at its first frame,
+which is the animation capture task below.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-compose-right.webp`.
 
 ### `TrackMenu`: the card is 111 dp taller and its rows wrap; the captured frame is transparent
 
@@ -203,7 +214,8 @@ The six rows grow from 48 dp to 64 or 80 dp:
 The inline value and shortcuts (`row-value`,
 `row-shortcut`) are absent from
 Compose's named tree,
-and every row folds its shortcut into the name as a description.
+and every row keeps its shortcut as its state description instead of its name;
+the card is a named traversal group.
 Each label is a readable text node in Compose where Slint draws it inside its row button,
 so a screen reader meets the words twice.
 Verdict:
@@ -212,35 +224,29 @@ wrapping and doubled reading.
 Source:
 support `StyledText.kt`,
 whose text always word-wraps,
-plus the conditional-root test id and `Accessibility.kt` description mapping;
+plus the conditional-root test id;
 the transparent frame comes from the animation not advancing before capture.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right.webp`.
 
-### `FileDetailsDialog`: the card is 48 dp too tall and a screen reader hears another grouping
+### `FileDetailsDialog`: the card is 6 dp short now, and a screen reader hears another grouping
 
 Observed at 100 percent light,
-left to right.
-The Compose card is 405 dp high from y 243 to 648 dp;
-Slint's is 357 dp high from y 267 to 624 dp.
-The top is 24 dp higher and the bottom 24 dp lower.
-Rows inside sit at almost the same places,
-but about 49 dp of blank space appears below the facts and above Close,
-and Close is 24 dp lower.
-Verdict:
-**worse** in Compose.
-Source:
-support code.
-The hidden `long-fold` cell,
-whose ListView has a 50 dp minimum,
-is counted by the layout info solver although it is `visible: false`;
-`SlintBoxSolver.kt` `boxInfoV` and `boxInfoH` sum every cell
-without checking `SlintBoxCell.visible`.
-The card's screen-reader facts also differ:
-Slint gives role groupbox,
-name "File details" and description "Bright Tide.flac";
-Compose gives no role and folds both into one name with no description
-(support `Accessibility.kt`).
+left to right,
+before and after the mend of 2027-01-01
+(the new picture pair beside the old one).
+Before the mend the Compose card was 405 dp high from y 243 to 648 dp;
+after the mend it is 351 dp high from y 270 to 621 dp against Slint's 357 dp from y 267 to 624 dp:
+3 dp lower at the top and 6 dp shorter overall,
+and the 49 dp blank space below the facts and above Close is gone.
+The remaining 6 dp is the shared text line-height rounding across the header and fact rows.
+The failing comparison lines stayed 25:
+the screen-reader grouping and the missing tags are as before,
+and the card and footer differences are now these 3 to 6 dp line-height shifts.
+The screen-reader facts still differ as before:
+the group has no Compose role (Compose has no groupbox role),
+so it is a named traversal group with content description "File details"
+and state description "Bright Tide.flac" support `Accessibility.kt`.
 `short-body` is missing from the Compose named tree because Flickable applies no test id.
 Labels named by their spoken text in Slint (File,
 Audio,
@@ -249,8 +255,22 @@ FLAC and FactLine texts)
 are drawn in Compose but untagged because they have no written id;
 that is a limit of the comparison,
 not something a person sees.
+Verdict:
+**same** to the eye apart from the 3 to 6 dp vertical shift;
+**worse** to a screen reader for the grouping and tags.
+Source:
+the hidden `long-fold` cell was not the cause:
+Slint keeps a hidden cell's place and spacing,
+and both drawers give that hidden list 0 height for its `min-height: 0`.
+The 49 dp came from the visible `short-body` Flickable never recording the width its layout assigned,
+so `short-content.width` and `short-body.contentWidth` read 0 and the facts measured too tall;
+`FlickableView.kt` and `ListViewElement.kt` now record their assigned width and height through
+`slintAssignedSize`
+(`a1832b3e707`).
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/file-details-dialog-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/file-details-dialog-slint-left-compose-right-after-assigned-width.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/file-details-dialog-slint-left-compose-right.webp`).
 
 ### `LicensesPage`: the Slint mark is gone and a blank notice line collapses
 
@@ -282,7 +302,8 @@ empty-text measurement in `support/SlintTextInfo.kt`
 (`textInfoV` returns 0 for empty text),
 and line-height rounding of the two systems.
 Screen reader:
-`text-focus` loses role groupbox and gains a click action;
+`text-focus` has no Compose groupbox role (Compose has none);
+it is a named traversal group and offers no click;
 `notice-list` and `flickable` are missing from the named tree
 because `support/Accessibility.kt` `slintSemantics` returns without `slintTestTag`;
 the repeated `fold-line` id is written as test id `root` by
@@ -313,15 +334,13 @@ and the example wrapper `deck_as_a_button_bench.slint`.
 Screen reader:
 `button-stop` stands at the same 56 by 56 dp at (339,
 819),
-but Compose speaks "Opens the playback controls" inside the name
-instead of as a description:
-Slint name "Playback controls.
+with the name "Playback controls.
 Playing:
 Lantern Harbour,
 Bright Tide.
 Play in order."
-with description "Opens the playback controls",
-Compose one name with both and no description (support `Accessibility.kt`).
+and the description "Opens the playback controls" as its state description
+(support `Accessibility.kt`).
 Hidden measurement children (`holder`,
 `measure`,
 repeated `album-line`,
@@ -350,10 +369,12 @@ the mark is also missing from Compose's named tree because Paths carry no test i
 The elapsed time reads 1:00 in both pictures,
 but `seek-stop` says "0:00 of 3:35" in Slint and "1:00 of 3:35" in Compose;
 that is **better** in Compose.
-`seek-stop` loses role slider and gains a click action,
-`mode-control` loses role radiogroup,
-each segment reports checked false where Slint reports none and gains a click action,
-the folder and title touches fold their descriptions into their names,
+`seek-stop` has no Compose slider role (Compose has none),
+keeps its range and progress action,
+and offers no click;
+`mode-control` has no Compose radiogroup role and is a selectable group;
+each segment reports selected or not selected instead of checked and keeps its click;
+the folder and title touches keep their descriptions as state descriptions,
 and `glyph` is missing from the named tree (Path tag).
 Mode labels are 1 dp lower and 1 dp shorter (line-height rounding).
 Verdict:
@@ -370,16 +391,14 @@ Compose's notification row is 75 dp high from y 64 dp where Slint's is 77 dp,
 and its status line is at y 111 dp instead of 112 dp.
 Pictures otherwise match.
 Verdict:
-**same** to the eye apart from the 2 dp row height,
-**worse** to a screen reader for the merged description.
-Source:
-text line-height rounding (16 dp lines in Compose against 17 dp in Slint),
-and support `Accessibility.kt` merging the description:
-Slint name "Notifications" and description
+**same** to the eye apart from the 2 dp row height;
+the screen reader gets the name "Notifications" and the description
 "For measuring and problems.
 Optional.
-Allowed",
-Compose one name with both.
+Allowed" separately.
+Source:
+text line-height rounding (16 dp lines in Compose against 17 dp in Slint);
+support `Accessibility.kt` puts the description in the state description.
 `body-flick` and the conditional `fold-notifications-row` are missing from the named tree
 (Flickable without `slintTestTag`,
 and generated `root` id).
@@ -393,14 +412,11 @@ left to right.
 The two pictures look the same.
 Verdict:
 **same** to the eye,
-**worse** to a screen reader.
-Each of the four `number-stop` steppers has role none in Compose where Slint gives
-role spinbox,
-and gains a click action;
-the reset control's name absorbs its description
-("Reset text sizes All four are at their default sizes" against the name and
-description separate),
-and Compose reports the reset disabled while Slint reports it enabled.
+the screen reader gets the spinbox roles and separate descriptions.
+Each of the four `number-stop` steppers is a value picker with its value and range,
+and keeps the click that starts editing;
+the reset control keeps "All four are at their default sizes" as its state description,
+and Compose still reports the reset disabled while the Slint viewer reports it enabled.
 Source:
 support `Accessibility.kt` role,
 description and enabled mapping.
@@ -416,25 +432,25 @@ Observed at 100 percent light,
 left to right.
 The two pictures look the same.
 Verdict:
-**same** to the eye,
-**worse** to a screen reader.
-`list-stop` has role none in Compose where Slint gives role list,
-each `name-touch` has role none where Slint gives role listitem,
-the selected folder's description "Current folder" is folded into the name
-"Lantern Harbour Current folder" with no separate description,
-and each name gains a click action Slint does not list.
-The rail's `cell-touch` radio buttons gain a click action and report checked false
-where Slint reports none for unselected cells.
+**same** to the eye;
+the screen reader gets the list count,
+the item places and the selected state.
+`list-stop` has no Compose list role (Compose has none) and carries the list count
+without a click;
+each `name-touch` is a button with its place in the list and its selection,
+and the selected folder's "Current folder" is its state description instead of part of its name;
+the rail's `cell-touch` radio buttons report selected or not selected instead of checked
+and keep their click.
 Source:
-support `Accessibility.kt` (`slintRole` has no list or listitem mapping,
-and description joins the content description) plus the bench's action table.
+support `Accessibility.kt` plus the bench's action table.
 `rail` and `names-flick` are Flickables without `slintTestTag`;
 `rail-row`,
 `name-row` and `selection-bar` are repeated or conditional roots
 whose written id the generator replaces with `root`.
 `heading-label` and `name-label` boxes are 332 to 341 dp narrower in Compose
-because text does not stretch across its cell;
-the words are drawn at the same left edge.
+because left-aligned text does not stretch across its cell;
+the words are drawn at the same left edge,
+while the centered rail letters now fill their cells and center as Slint draws them.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/folder-picker-pane-slint-left-compose-right.webp`.
 
@@ -445,19 +461,60 @@ left to right.
 The two pictures look the same.
 Verdict:
 **same** to the eye,
-**worse** to a screen reader.
-`number-stop` has role none in Compose where Slint gives role spinbox,
-and a click action Slint does not list;
-`reset-stop` loses its description "Reset to Automatic"
-(its name still carries the words).
+the screen reader gets the value-picker role and the separate reset description.
+`number-stop` is a value picker with its value and range and keeps its click;
+`reset-stop` keeps "Reset to Automatic" as its state description.
 Source:
-support `Accessibility.kt` (no spinbox mapping and description folded into name).
+support `Accessibility.kt`.
 `body-flick` is missing (Flickable tag) and conditional `value-text` is missing
 (generated `root` id);
 title,
 label and reset text boxes are narrower but drawn at the same left edge.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/memory-page-slint-left-compose-right.webp`.
+
+### `SearchPage`: the header and rows stand as in Slint; the named tree and screen reader still differ
+
+Observed at 100 percent light,
+left to right.
+Compose's `header-fold` and `header-row` are 411 by 72 dp as Slint draws them,
+Back,
+the query field and Clear stand at y 12 dp,
+the divider is at y 72 dp,
+and `body-area` is 818 dp high from y 73 dp.
+The three result rows stand at y 73,
+145 and 217 dp,
+each 72 dp high.
+The words and pictures match;
+result row text boxes are 1 dp lower and 1 dp shorter in the second and third rows,
+the `title-text` segment boxes are 3 to 25 dp narrower at the same left edge,
+and `field-area` loses role textinput.
+Verdict:
+**same** to the eye;
+**worse** to a screen reader and to the named tree.
+Source:
+the first reading blamed `SlintBoxSolver.kt` `boxInfoV` and `boxInfoH` for summing and taking the minimum of their children's stretch;
+measured in Slint 1.19.1,
+a box's main-axis stretch is the sum and its cross-axis stretch the minimum of its cells,
+as the solver already did.
+The fault was that a non-layout element did not merge the layout info of its unplaced children,
+so `back-target` and `clear-target` (Rectangles whose Path content caps them at 48 dp) reported an unbounded maximum,
+and `header-fold` kept stretch 1 and shared the page's extra room with `body-area`.
+The generator and support now merge child layout info into non-layout elements.
+`results`,
+`flickable`,
+`fold-row`,
+`row-glyph` and `current-bar` are missing from the named tree
+because ListView and Flickable do not apply `slintTestTag`,
+repeated root ids become `root`,
+and Paths carry no tag.
+Screen reader:
+`row-touch` loses role listitem and gains a click action and selected false;
+the current row folds "Current track,
+playing" into its name;
+all row descriptions are merged.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/search-page-slint-left-compose-right.webp`.
 
 ### `TemplateEditor`: almost the same picture with 1 to 2 dp vertical drift
 
@@ -470,14 +527,17 @@ The note line is 1 dp shorter and 2 dp lower;
 the template field and every field row below it are 1 dp lower;
 text boxes are narrower while their left edges match.
 Verdict:
-**same** to the eye apart from the 1 to 2 dp drift,
-**worse** to a screen reader.
+**same** to the eye apart from the 1 to 2 dp drift;
+the screen reader gets the editable field with its name and value.
 Source:
 text line-height rounding of the two systems,
 text not stretching across its cell,
 and support semantics.
-`field-input` loses role textinput and gains a click action;
-`flick` and the scrollbar `thumb` and `zone-touch` are missing from the named tree;
+`field-input` is an editable text field with no Compose text-input role (Compose has none)
+and offers no click;
+`flick` is missing (Flickable tag);
+the scrollbar `thumb` and `zone-touch` are named now,
+with `thumb` 1 dp shorter (809 dp against 810 dp);
 `kept-note-text` is collapsed to 0 by 0 dp;
 `help-block` appears in Compose where Slint has none.
 Picture:
@@ -585,8 +645,11 @@ or before `init`.
   mended by `781a3e70d09`;
   it drew in Compose in 138 ms in portion A and in `AppWindow`.
 - "Drawn Path elements lose their written ids":
-  still true at
-  `package/compose-from-slint/cli/support/Paths.kt:160-162`.
+  mended in this branch:
+  `Path` now applies `slintTestTag`,
+  and `ListView`,
+  `Flickable`,
+  `ScrollView` and the root of an `if` or `for` element carry their written id too.
 - "`accessible-expanded` adds a value difference":
   still true at
   `package/compose-from-slint/cli/support/Accessibility.kt:221-226`.
@@ -664,66 +727,205 @@ or before `init`.
   the first `AppWindow` run missed `testable`.
   They cost time,
   not measurements.
+- After the mend:
+  `AccessibilitySemanticsTest` passed all its cases
+  (six of eight failed at `92fe1bf8ae4`),
+  and the neighbour compile-test cases passed too.
+- `draw-pairs` over the eighteen drawable screens (all but `FeedbackOverlay`,
+  whose Compose frame still never rests) before and after the mend
+  gave the same number of differing lines per screen:
+  `AppWindow` 143 and 143,
+  `CoverTopRow` 3 and 3,
+  `DeckAsAButton` 13 and 13,
+  `FileDetailsDialog` 25 and 25,
+  `FirstRunPane` 9 and 9,
+  `FolderPickerPane` 34 and 34,
+  `HeaderActions` 0 and 0,
+  `LicensesPage` 25 and 25,
+  `MemoryPage` 9 and 9,
+  `PermissionsPage` 13 and 13,
+  `SearchPage` 56 and 56,
+  `SettingsPage` 117 and 117,
+  `TemplateEditor` 91 and 91,
+  `TextSizePage` 17 and 17,
+  `TrackMenu` 35 and 35,
+  `TransportDeck` 28 and 28,
+  `UnfoldedFoldersHeader` 3 and 3 and
+  `UnfoldedTrackHeader` 1 and 1.
+  The Compose pictures were byte-identical before and after.
+- After the hidden-layout and assigned-width mend (`a1832b3e707`):
+  `GeneratedHiddenLayoutTest` and `GeneratedFlickableSizedRowTest` failed before it
+  (the hidden FlexboxLayout's action was still in the screen-reader tree;
+  the Flickable recorded 0 dp assigned width and its content drew 28 dp wide against 200 dp assigned)
+  and passed after it,
+  as did `FlickableTest`,
+  `GeneratedListViewTest`,
+  `GeneratedRowsAndConditionsTest`,
+  `GeneratedAppDrawnTest`,
+  `AccessibilitySemanticsTest`,
+  the targeted `compose-support` Flickable/ListView/box tests,
+  and all 97 `compose-from-slint` Rust tests.
+- `draw-pairs` over the eighteen drawable screens (all but `FeedbackOverlay`,
+  whose Compose frame still never rests and hung past a 15 minute bound)
+  before `735b025674a` and after the mend gave these differing line counts (before and after):
+  `AppWindow` 142 and 109,
+  `CoverTopRow` 3 and 3,
+  `DeckAsAButton` 13 and 12,
+  `FileDetailsDialog` 25 and 25,
+  `FirstRunPane` 9 and 9,
+  `FolderPickerPane` 34 and 34,
+  `HeaderActions` 0 and 0,
+  `LicensesPage` 25 and 25,
+  `MemoryPage` 9 and 9,
+  `PermissionsPage` 13 and 13,
+  `SearchPage` 56 and 56,
+  `SettingsPage` 117 and 117,
+  `TemplateEditor` 91 and 88,
+  `TextSizePage` 17 and 17,
+  `TrackMenu` 59 and 59,
+  `TransportDeck` 28 and 28,
+  `UnfoldedFoldersHeader` 3 and 3 and
+  `UnfoldedTrackHeader` 1 and 1.
+  No screen gained a failing element;
+  `DeckAsAButton` and `TemplateEditor` each lost hidden-tree entries
+  (`holder`,
+  `help-block`,
+  `help-description`,
+  `help-signature`) that Slint lacks,
+  and their order lines moved closer to Slint's.
+- For the Settings row mend,
+  the same eighteen screens were drawn at `735b025674a` before `f38622592ff` and after it with the shared branch merged;
+  `SettingsPage` fell from 117 differing lines to 52,
+  every other screen kept its number of differing lines
+  (`AppWindow` 142,
+  `CoverTopRow` 3,
+  `DeckAsAButton` 13,
+  `FileDetailsDialog` 25,
+  `FirstRunPane` 9,
+  `FolderPickerPane` 34,
+  `HeaderActions` 0,
+  `LicensesPage` 25,
+  `MemoryPage` 9,
+  `PermissionsPage` 13,
+  `SearchPage` 56,
+  `TemplateEditor` 91,
+  `TextSizePage` 17,
+  `TrackMenu` 59,
+  `TransportDeck` 28,
+  `UnfoldedFoldersHeader` 3 and `UnfoldedTrackHeader` 1),
+  and the new `settings-page-slint-left-compose-right.webp` pair shows the heading and both rows at Slint's places.
+  The red unit check `aFocusedChildTallerThanTheViewportKeepsTheTopVisible` measured `content-y` -300 dp before the fix and 0 after;
+  the red drawn check `GeneratedSettingsPageTest` measured heading height 0 dp before the fix and 44 after.
+- `draw-pairs` over the eighteen drawable screens at base `860cee0b505` and after our mends at `dea88f0111d`:
+  `SettingsPage` fell from 122 to 117 differing lines,
+  `TemplateEditor` from 92 to 90,
+  `AppWindow` from 143 to 142,
+  and every other screen stayed equal except `TrackMenu`,
+  which rose from 35 to 59 because the merged shared branch changed `menu.slint` and not this mend;
+  `FeedbackOverlay` still never rests,
+  so no pair was drawn for it.
 
 ## Mends in order, one task each
 
 1. **Honor `visible` on layout states**.
-   `AppWindow` draws folded and unfolded layouts together;
-   place support `LayoutStates.kt` (`SlintVerticalLayout`,
-   `SlintHorizontalLayout`,
-   `SlintFlexboxLayout` and `layoutModifier`)
-   or gate direct child layouts in generated component roots.
-2. **Give a layout its own stretch factor in layout info**.
-   `SearchPage` gives half the page to `header-fold`;
-   place `compose-support/.../SlintBoxSolver.kt` `boxInfoV` and `boxInfoH`,
-   where a box's stretch comes from the sum or minimum of its children.
-3. **Find why the Templates heading and first template row collapse**.
-   `SettingsPage` gets 0 and 8 dp instead of 44 and 72 dp and shifts the page 108 dp;
-   place generated `SettingsPage.kt` (`templatesHeading`,
-   `Scope_SettingsPage_templateFoldState`) and the layout state reading their info.
+   Done in `a1832b3e707`.
+   `AppWindow` drew folded and unfolded layouts together;
+   `package/compose-from-slint/cli/support/LayoutStates.kt` now returns before drawing a
+   `VerticalLayout`,
+   `HorizontalLayout` or `FlexboxLayout` whose `visible` is false,
+   and `Empty` does the same in `Drawing.kt`.
+   A hidden layout inside a layout still keeps its place and spacing as Slint does,
+   because its cell still reports its layout info.
+   `GeneratedHiddenLayoutTest` in `compile-test` checks the hidden direct layouts draw nothing,
+   take no press and no Tab stop,
+   and the hidden layout inside a row keeps blue at x 70 dp.
+2. **Mended:
+   give a non-layout element the layout info of its unplaced children**.
+   `SearchPage` now draws `header-fold` and `header-row` at 72 dp and `body-area` at 818 dp from y 73 dp;
+   the cause was not `SlintBoxSolver.kt` `boxInfoV` and `boxInfoH`,
+   whose box stretch sum on the main axis and minimum on the cross axis match Slint's measured layouts,
+   but that a `Rectangle` with children did not merge its unplaced children's layout info,
+   so the Path-filled side controls' 48 dp maximum never capped the header.
+   The generator and support now merge that child info in `support/Items.kt`,
+   `writing_kotlin/element_sizes_and_addresses.rs` and `writing_kotlin/scope_instances/mod.rs`,
+   with `LayoutInfo.mergeLayoutInfo`,
+   and `example/nested_header_share.slint` with `GeneratedNestedHeaderShareTest` draws it.
+3. **Keep a focused rectangle taller than the viewport at its top**.
+   Done in `f38622592ff`.
+   `SettingsPage` got a heading 0 dp and first row 8 dp high and shifted up 108 dp because
+   Compose focused the 936 dp tall `list-focus` stop inside the 827 dp viewport,
+   and `SlintFlickableState.bringRectIntoView` scrolled its bottom into view;
+   `compose-support/.../FlickableState.kt` now aligns a focused rectangle at least as tall as the viewport
+   to its top edge and one at least as wide to its start edge instead.
+   `SlintFlickableNumericTest.aFocusedChildTallerThanTheViewportKeepsTheTopVisible` checks it in `compose-support`,
+   and `GeneratedSettingsPageTest` draws the Settings heading and rows at Slint's places.
 4. **Draw components that inherit `Text`,
    `StyledText` or `Image`**.
    `FirstRunPane` loses its headline;
    place `package/compose-from-slint/cli/src/writing_kotlin/component/mod.rs`,
    where the builtin-root match has no arm for those types.
-5. **Find why `FeedbackOverlay` never becomes idle**.
-   Place generated `FeedbackOverlay.kt`,
-   support `AnimationSupport.kt` and `Changes.kt`.
+5. **Stop `FeedbackOverlay` asking for frames when nothing moves**.
+   Done in `389a4938cf0`.
+   The screen never came to rest because support `Items.kt` `intrinsicInfoH` and `intrinsicInfoV`
+   read the element's own stretch while computing its preferred size,
+   and the overlay's `controls.horizontal-stretch` asks its own `preferred-width`.
+   The intrinsic reads now leave stretch out;
+   `example/layout_stretch_from_preferred.slint` and `GeneratedLayoutStretchTest` hold it,
+   and `GeneratedFeedbackOverlayTest` checks the message draws,
+   settles,
+   holds on hover and focus,
+   runs its controls and leaves.
+   The pair matches Slint;
+   only the repeated `card` root id stays missing,
+   which is task 10.
 6. **Stop `StyledText` wrapping menu rows and fix the menu card width**.
    `TrackMenu` is 18 dp narrower and 111 dp taller with rows 64 to 80 dp high;
    place support `StyledText.kt` and the conditional root ids.
-7. **Leave invisible layout cells out of layout info**.
-   `FileDetailsDialog` gains 49 dp of blank card height from hidden `long-fold`;
-   place `compose-support/.../SlintBoxSolver.kt` `boxInfoV` and `boxInfoH`.
-8. **Map the remaining Slint roles and keep descriptions separate**.
-   Groupbox,
-   list,
-   listitem,
-   spinbox,
-   radiogroup,
-   textinput and slider lose their roles,
-   descriptions fold into names,
-   and click,
-   checked and selected states are added;
-   place `package/compose-from-slint/cli/support/Accessibility.kt`
-   (`slintRole` and `applySlintAccessibility`).
+7. **Make mapped scrollables keep the width their layout assigns**.
+   Done in `a1832b3e707`.
+   `FileDetailsDialog` gained 49 dp of blank card height before;
+   the cause was not the hidden `long-fold` cell
+   (Slint keeps hidden layout cells' place and spacing,
+   and both drawers give that hidden list 0 height),
+   but the visible `short-body` Flickable never recording its assigned width,
+   so the facts measured at width 0.
+   `FlickableView.kt` and `ListViewElement.kt` now record their assigned width and height;
+   `GeneratedFlickableSizedRowTest` in `compile-test` checks the drawn fill width and list row width.
+   `FileDetailsDialog`'s card fell from 48 dp too tall to 6 dp shorter from text line-height rounding.
+8. **Give screen-reader roles and states as the hand-written app does**.
+   Done in `5fa4716f849` and `3d6c5c2343a`.
+   `package/compose-from-slint/cli/support/Accessibility.kt` gives `list-item` the button role
+   and `spinbox` the value picker role,
+   maps a radio button's authored checked flag to `selected` instead of `toggleableState`,
+   makes a `groupbox` a named traversal group,
+   gives a `list-item` its description as its state ("Current track"),
+   as the hand-written app does,
+   and lets TalkBack say every other description after the name
+   (at `21ad8b43993`,
+   where the sections of the screens describe it,
+   every description was a state,
+   which TalkBack says before the name;
+   changed by Claude on 2027-01-01),
+   and adds the default click action only for roles that offer one;
+   lists,
+   list items,
+   radio groups and sliders keep their collection,
+   range and selection semantics.
+   `AccessibilitySemanticsTest` in `compile-test` checks all of it at 200 percent text and right to left;
+   `example/accessibility.slint` carries the roles and actions the player uses.
 9. **Tag drawn `Path`,
-   `Flickable` and `ListView` elements with their written ids**.
-   Names such as `open-glyph`,
-   `short-body`,
-   `body-flick`,
-   `results` and `glyph`
-   are missing from Compose's tree;
-   place `support/Accessibility.kt` `slintSemantics`,
+   `Flickable` and `ListView` elements with their written ids** (mended).
    `support/Paths.kt`,
-   `support/ListViewElement.kt` and `compose-support/.../FlickableView.kt`.
-10. **Use the written id for repeated and conditional element roots**.
-    `rail-row`,
-    `name-row`,
-    `selection-bar`,
-    `fold-line` and `value-text`
-    become test id `root`;
-    place `writing_kotlin/component/fields_and_bindings.rs:396-415`.
+   `support/ListViewElement.kt` and
+   `compose-support/.../FlickableView.kt` now apply `slintTestTag`,
+   and `GeneratedWrittenIdsTest` finds `mark`,
+   `outline`,
+   `flick`,
+   `view` and `results` in the drawn tree.
+10. **Use the written id for repeated and conditional element roots** (mended).
+    `writing_kotlin/component/fields_and_bindings.rs` now writes the written id on a nested scope root
+    and keeps `root` for the selected window root only;
+    `GeneratedWrittenIdsTest` finds `shown` and both `row` roots under their ids and no `root` tag.
 11. **Give an empty `Text` its line height**.
     `LicensesPage` loses its blank notice line and shifts the next line 17 dp;
     place `support/SlintTextInfo.kt` `textInfoV` and
@@ -749,6 +951,23 @@ or before `init`.
 16. **Give the `DeckAsAButton` example real deck content or settle zero-height clipping**.
     Slint clips the face away while Compose draws it;
     place `examples-player/deck_as_a_button/` and support `Drawing.kt`.
+17. **Round each rectangle corner on its own,
+    center an unplaced text,
+    and measure hidden roots and Flickables**.
+    Done in `860cee0b505`,
+    `e47b418a31f`,
+    `0f35e40a47a` and `d18eb64c06b`.
+    The volume track's outer ends round and its inner ends stay square,
+    "Aa" centers in its icon circle,
+    and the scroll bar draws on `SettingsPage` and `TemplateEditor`.
+    `support/Drawing.kt` draws four physical corner radii with `AbsoluteRoundedCornerShape` and a per-corner path,
+    `writing_kotlin/component/fields_and_bindings.rs` binds a missing corner to `border-radius`,
+    implicit-size centering covers conditional and repeated elements in `writing_kotlin/tree/mod.rs`,
+    hidden roots record their assigned size in `SlintComponent`,
+    and `FlickableView.kt` records a Flickable's assigned size.
+    `example/rounded_corners.slint`,
+    `example/centered_text.slint` and `example/scrollbar_visibility.slint`
+    with `GeneratedSettingsShapesTest` in `compile-test` check the drawn pixels.
 
 ## What was not done
 
@@ -763,9 +982,9 @@ or before `init`.
 - `AppWindow` was drawn only in its default folded route at 411 by 891 dp;
   its Slint side needed a guest-only `testable` feature addition and exceeded
   the bench's time limit even though its picture was written.
-- No generator,
-  support or example code was changed in this branch;
-  every difference above is kept for its own task.
+- The original audit changed no generator,
+  support or example code;
+  later mends name their commits and checks under their items.
 
 ## Disagreement with the brief
 
@@ -788,10 +1007,11 @@ or before `init`.
 
 On Compose the whole window draws its folded and unfolded parts on top of each other
 and loses its deck,
-SearchPage puts its header halfway down the page,
-SettingsPage loses its first template row and shifts up 108 dp,
+SearchPage now puts its header and result rows where Slint draws them while its named tree and screen reader still differ,
+SettingsPage keeps its Templates heading and two template rows at Slint's places,
 FirstRunPane loses its headline and TrackMenu's card grows and wraps,
-while several screens read roles and descriptions differently to a screen reader
+while the screen reader now gets the roles,
+names and states that the hand-written app gives it,
 and CoverTopRow,
 HeaderActions,
 FolderPickerPane,

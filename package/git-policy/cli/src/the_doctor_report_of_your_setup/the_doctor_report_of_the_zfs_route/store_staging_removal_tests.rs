@@ -35,7 +35,7 @@ use std::path::{
 /// both staging forms and one dot name nobody accounts for.
 fn planted_store(name: &str) -> (PathBuf, Vec<u8>, Vec<u8>) {
     use std::io::Write as _;
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name);
     let store_path: PathBuf = root.join("store");
     std::fs::create_dir(&store_path).expect("store folder");
     let identity: CloneFolderIdentity = CloneFolderIdentity {
@@ -151,7 +151,7 @@ fn the_parent_record_and_every_slot_record_keep_their_bytes() {
 #[test]
 fn a_store_without_staging_forms_loses_nothing() {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("doctor-staging-removal-none");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("doctor-staging-removal-none");
     let store_path: PathBuf = root.join("store");
     std::fs::create_dir(&store_path).expect("store folder");
     let identity: CloneFolderIdentity = CloneFolderIdentity {

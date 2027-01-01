@@ -1466,6 +1466,7 @@ dependencies = [
  "monochromatic-disposable-test-folders",
  "monochromatic-empty-home",
  "monochromatic-fix-packages-after-copying-a-folder",
+ "monochromatic-git-policy-test-fixtures",
  "monochromatic-javascript-text",
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
@@ -1485,6 +1486,14 @@ dependencies = [
  "tracing",
  "webpki-roots",
  "zbus",
+]
+
+[[package]]
+name = "monochromatic-git-policy-test-fixtures"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "libc",
+ "monochromatic-disposable-test-folders",
 ]
 
 [[package]]

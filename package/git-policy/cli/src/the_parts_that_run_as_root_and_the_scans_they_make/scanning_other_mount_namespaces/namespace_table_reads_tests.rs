@@ -17,7 +17,7 @@
 //! expect(readOneNamespace(group, readersRoot).attempts.map((a) => a.kind)).toEqual(['ended', 'read']);
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     MOUNT_TABLE_LIMIT,
     NamespaceTableRead,
@@ -30,7 +30,7 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mo
     RootIdentity,
     ThreadAt,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::path::{
     Path,
     PathBuf,

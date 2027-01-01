@@ -70,14 +70,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-// What: `layoutRowsAllocatedBytes()` reads the test thread's allocated byte count from the JVM bean.
+// What: `allocatedBytes()` reads the test thread's allocated byte count from the JVM bean.
 // Why: one added row's allocation cost must not grow with the existing rows.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function allocatedBytes(): number { return ManagementFactory.getThreadMXBean().getThreadAllocatedBytes(Thread.currentThread().id); }
 // ```
-private fun layoutRowsAllocatedBytes(): Long {
+private fun allocatedBytes(): Long {
     val bean = ManagementFactory.getThreadMXBean() as ThreadMXBean
     return bean.getThreadAllocatedBytes(Thread.currentThread().threadId())
 }
@@ -138,12 +138,12 @@ class GeneratedLayoutRowsPerformanceTest {
         rowStatesMade = 0
         screenCompositions = 0
         measures[0] = 0
-        val allocatedBefore = layoutRowsAllocatedBytes()
+        val allocatedBefore = allocatedBytes()
         rule.runOnIdle {
             state.rows.set(grownRows)
         }
         rule.waitForIdle()
-        val allocatedPerAddedRow = layoutRowsAllocatedBytes() - allocatedBefore
+        val allocatedPerAddedRow = allocatedBytes() - allocatedBefore
         val heightAfter = state.rowsHeight.value
         println(
             "PERF generated-rows existing=$existingRows rowStatesMade=$rowStatesMade screenCompositions=$screenCompositions " +

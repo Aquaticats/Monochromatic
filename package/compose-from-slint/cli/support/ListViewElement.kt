@@ -26,15 +26,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 // ```
 import androidx.compose.ui.Modifier
 
-// What: `import androidx.compose.ui.semantics.clearAndSetSemantics` hides a list whose role is none.
-// Why: search.slint sets accessible-role: none on its result list so it adds no list semantics node.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { clearAndSetSemantics } from '@compose/ui/semantics';
-// ```
-import androidx.compose.ui.semantics.clearAndSetSemantics
-
 // What: `class ListViewProperty<T>` is one ListView property that reads and writes the live list state.
 // Why: content-y, viewport-y and visible-height are projections of the Compose lazy list, not stored values.
 //
@@ -409,14 +400,11 @@ fun SlintListViewElement(
     if (runtime == null) {
         return
     }
-    // The list fills its written box before authored semantics or an explicit none apply.
-    val sizedModifier = modifier.fillMaxSize()
-    // An explicit accessible-role: none removes the list's semantics; otherwise authored semantics apply.
-    val semanticsModifier = if (element.accessibleRole.value == AccessibleRole.None) {
-        sizedModifier.clearAndSetSemantics { }
-    } else {
-        sizedModifier.slintSemantics(element)
-    }
+    // The list fills its written box before authored semantics, an explicit none and the written test tag apply.
+    // Record the assigned width and height so a row or binding reading list.width sees the layout's size.
+    val sizedModifier = modifier.fillMaxSize().slintAssignedSize(element)
+    // Authored semantics, an explicit none and the written test tag share the same list node.
+    val semanticsModifier = sizedModifier.slintSemantics(element).slintTestTag(element)
     // Draw the lazy list with the written scroll bar policies and no row keys, as Slint rows have none.
     SlintListView(
         state = runtime,

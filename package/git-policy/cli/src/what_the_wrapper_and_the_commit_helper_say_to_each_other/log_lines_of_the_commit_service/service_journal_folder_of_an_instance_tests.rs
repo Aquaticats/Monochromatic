@@ -3,7 +3,7 @@
 //! and a journal folder read back names the state folder that holds it.
 
 use super::*;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 
 /// What:
 ///  The folder the unit gives an instance is the folder the wrapper's state folder holds.

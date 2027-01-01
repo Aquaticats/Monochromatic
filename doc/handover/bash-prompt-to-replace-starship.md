@@ -26,8 +26,3 @@ Where to look for what this page held:
   [what a bare guest needs](../troubleshooting/rust-tests-on-a-bare-windows-guest-need-dlltool-and-the-visual-cpp-runtime.md).
   The workflow `.github/workflows/push-checks.yml` runs them on every change,
   in its job "Windows crate tests".
-
-One part of a wider task touches this package:
-[issue 7146](https://github.com/Aquaticats/Monochromatic/issues/7146) moves its copy of the rule for Windows folders
-onto the shared package.
-The folders themselves are already right.

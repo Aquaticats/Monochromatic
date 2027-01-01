@@ -100,6 +100,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.flow.first
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -192,8 +193,10 @@ private val ROW_MIN_HEIGHT: Dp = 48.dp
  */
 @Composable
 internal fun usualTrackRowHeightPx(): Int {
+    /** Style of a title at the chosen track-title size. */
+    val titleStyle: TextStyle = listNameStyle(sizeSp = LocalAppTextSizes.current.trackTitleSp)
     /** Line height of a title. */
-    val title: TextUnit = MaterialTheme.typography.bodyLarge.lineHeight
+    val title: TextUnit = titleStyle.lineHeight
     /** Line height of the line under it. */
     val supporting: TextUnit = MaterialTheme.typography.bodySmall.lineHeight
     // What:     `with(density) { }` lets `dp` and `sp` values turn themselves into pixels of this screen.

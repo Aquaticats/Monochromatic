@@ -2,7 +2,7 @@
 
 files(
     name="sources",
-    sources=["**/*", "!**/build/**", "!**/.gradle/**"],
+    sources=["**/*", "!**/build/**", "!**/.gradle/**", "!**/.kotlin/**"],
 )
 
 # task //package/compose-from-slint/compose-support:test
@@ -16,6 +16,9 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=[
+        "../../ide/app/asset/font/InterVariable.ttf",
+    ],
     extra_env_vars=[
         "PATH",
         "HOME",

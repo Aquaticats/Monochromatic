@@ -1,9 +1,8 @@
 //! What:
-//! Checks whether a path is absolute on one operating system,
-//! and joins folder names under a base the way that system writes a path.
+//! Checks whether a path is absolute on one operating system.
 //! Why:
 //! Tests run on Linux,
-//! so the Windows absoluteness and backslash spelling are worked out from the given values.
+//! so whether a Windows path is absolute is worked out from the given value.
 
 /// Import the operating system's borrowed text.
 /// What:
@@ -20,20 +19,6 @@
 /// // Built in, so there is nothing to import: environment values are plain strings in TS.
 /// ```
 use std::ffi::OsStr;
-
-/// Import the owned path type.
-/// What:
-/// `PathBuf` owns a file path's text and can grow;
-/// its sibling `Path` only borrows one.
-/// Why:
-/// Joining folder names builds a new path the caller keeps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join } from 'node:path';
-/// // A path is a plain string in TS.
-/// ```
-use std::path::PathBuf;
 
 /// What:
 /// Import the operating system choice.
@@ -359,92 +344,4 @@ fn has_unc_server_and_share(bytes: &[u8]) -> bool {
         return !after_server.is_empty();
     };
     return share_end > 0;
-}
-
-/// What:
-/// Joins folder names under a base path the way the given operating system writes it.
-/// `PathBuf` owns the returned path and can grow;
-/// its sibling `Path` only borrows one,
-/// and `String` would lose the path type's methods.
-/// Why:
-/// Linux tests must see a Windows path with backslashes,
-/// which `PathBuf::join` on Linux would spell with slashes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function folderUnder(operatingSystem: OperatingSystem, base: string, folderNames: string[]): string {
-///   if (operatingSystem === 'unix') return [base, ...folderNames].join('/');
-///   const trimmed = base.replace(/[\\/]+$/, '');
-///   return [trimmed, ...folderNames].join('\\');
-/// }
-/// ```
-pub fn folder_under(
-    operating_system: OperatingSystem,
-    base: &OsStr,
-    folder_names: &[&str],
-) -> PathBuf {
-    // `match` picks the path spelling of the given operating system.
-    match operating_system {
-        OperatingSystem::Unix => {
-            // What:
-            // `PathBuf::from(base)` makes an owned path from the borrowed operating system text.
-            // `mut` marks the binding as changeable because the loop adds folders to it.
-            // Why:
-            // The Unix rule adds one folder at a time with `/`,
-            // exactly as the callers did before.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // let path = base;
-            // ```
-            let mut path: PathBuf = PathBuf::from(base);
-            for folder_name in folder_names {
-                // What:
-                // `*folder_name` borrows the borrowed `&str` out of the reference the loop hands over,
-                // and `.push(...)` adds that one folder name to the owned path.
-                // Why:
-                // Each configured part of the folder path is one push.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // path = join(path, folderName);
-                // ```
-                path.push(*folder_name);
-            }
-            return path;
-        }
-        OperatingSystem::Windows => {
-            // What:
-            // `.trim_end_matches(['\\', '/'])` removes trailing Windows or Unix separators from the borrowed text,
-            // `.to_string()` copies the remaining borrowed text into an owned `String`,
-            // and `String` owns its growable bytes while its sibling `&str` only borrows them.
-            // Why:
-            // A base already ending in a separator must not gain a second one,
-            // and the joined path is built by appending to an owned text.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // let joined = base.replace(/[\\/]+$/, '');
-            // ```
-            let mut joined: String = base
-                .to_string_lossy()
-                .trim_end_matches(['\\', '/'])
-                .to_string();
-            for folder_name in folder_names {
-                // What:
-                // `.push('\\')` appends one backslash character to the owned text,
-                // and `.push_str(*folder_name)` appends the borrowed folder name.
-                // Why:
-                // Windows spells each level with a backslash.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // joined += '\\' + folderName;
-                // ```
-                joined.push('\\');
-                joined.push_str(*folder_name);
-            }
-            return PathBuf::from(joined);
-        }
-    }
 }

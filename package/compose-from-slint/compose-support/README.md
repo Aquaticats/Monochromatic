@@ -26,7 +26,9 @@ All public names live in package `screensonce.runtime`,
 the same package the generator copies its
 other support files into.
 
-- `LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)` holds Slint's six layout fields.
+- `LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)` holds Slint's six layout fields,
+  and `mergeLayoutInfo(first, second)` merges two budgets field by field
+  as Slint merges an element with a child it sizes from.
 - `BoxAlignment` (`Start`,
   `Center`,
   `End`,
@@ -273,6 +275,9 @@ beside the three runs of about 53 kB recorded above.
 pants --no-pantsd export-codegen //package/compose-from-slint/compose-support:test
 pants --no-pantsd export-codegen //package/compose-from-slint/compose-support:lint
 ```
+
+The push check `compose-from-slint-kotlin-tests` runs the `test` task of this package beside that of `compile-test`,
+in the Android app's job.
 
 The module builds with AGP 9.5.3,
 Kotlin 2.5.0,
@@ -954,6 +959,7 @@ Page Up,
 Page Down,
 Home and End scroll a focused view,
 a focused child scrolls into view,
+a focused child at least as tall as the viewport keeps its top edge visible instead of scrolling its bottom into view,
 and TalkBack receives a scroll range and a scroll action.
 ScrollView draws Material 3 colored bars and lets a pointer drag and page them.
 
@@ -968,6 +974,7 @@ and checks content writes and clamping,
 a finger swipe's fling and `flicked` callback,
 wheel scrolling with `interactive: false`,
 page keys and focus reveal,
+a tall focused child keeping its top edge visible,
 the screen-reader scroll range and action,
 ScrollView bar drawing and dragging,
 mouse drag panning only while `mouse-drag-pan-enabled` is true,

@@ -1,6 +1,7 @@
 // Top bars for the player screens: the folded cover row, the unfolded Folders header, and the unfolded track header.
 // Ports PlayerTopBars.kt. Glyph path data is copied from PlayerIcons.kt on a 24 by 24 grid.
 import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { TextSize } from "text_size.slint";
@@ -586,7 +587,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
             cross-axis-alignment: center;
             // The title of the pane: a person who goes through the window piece by piece hears here which pane begins. The row of
             // the open folder can be out of view, so it does not stand in for this.
-            title-text := Text {
+            title-text := HeadingText {
                 font-variations: Theme.variations(self.font-size, 0);
                 horizontal-stretch: 1;
                 min-width: 0px;
@@ -663,7 +664,7 @@ export component UnfoldedTrackHeader inherits Rectangle {
             cross-axis-alignment: center;
             // The title of the pane: a person who goes through the window piece by piece hears here which pane begins. The row of
             // the open folder can be out of view, so it does not stand in for this.
-            pane-title := Text {
+            pane-title := HeadingText {
                 font-variations: Theme.variations(self.font-size, 0);
                 horizontal-stretch: 1;
                 min-width: 0px;

@@ -153,6 +153,20 @@ use crate::beam_list_answer::answer as beam_list_answer;
 /// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
 /// ```
 use crate::beam_destroy_answer::answer as beam_destroy_answer;
+
+/// Import the beam exec answer.
+/// What:
+///     `answer` answers `mvm --backend beam exec <name> -- <command…>` by streaming one Beam call,
+///     and its sibling is the TypeScript `beamExec` and `runExecCommand` pair.
+/// Why:
+///     The ordinary exec runs its command without starting Node,
+///     and every other form is handed over before Beam is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamExec } from './backend/beam/exec.ts';
+/// ```
+use crate::beam_exec_answer::answer as beam_exec_answer;
 /// Import the podman list answer.
 /// What:
 ///     `answer` answers `mvm --backend podman list` from one Podman listing call.
@@ -165,6 +179,21 @@ use crate::beam_destroy_answer::answer as beam_destroy_answer;
 /// import { printListing } from './list-command.ts';
 /// ```
 use crate::podman_list_answer::answer as podman_list_answer;
+
+/// Import the libvirt list answer.
+/// What:
+///     `answer` answers `mvm --backend libvirt list` from one libvirt listing call.
+///     Its sibling is the TypeScript report that stays for provider-record reads,
+/// daemon starts and failures it cannot print.
+/// Why:
+///     The command answers without Node while no provider record,
+/// daemon start or other read stands in its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::libvirt_list_answer::answer as libvirt_list_answer;
 
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
@@ -469,12 +498,20 @@ fn command_answer_of(
             beam_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "podman" {
             podman_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "libvirt" {
+            libvirt_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }
     } else if subcommand.0 == "destroy" || subcommand.0 == "rm" {
         if backend_word == "beam" {
             beam_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else {
+            return None;
+        }
+    } else if subcommand.0 == "exec" {
+        if backend_word == "beam" {
+            beam_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

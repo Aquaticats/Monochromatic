@@ -358,6 +358,7 @@ fn without_what_the_family_draws(
 /// function rememberFamiliesThatDrawTexts(texts: string[]): void {
 ///   if (rememberedFamiliesStandFirst) { collection.setGenericFamilies(GenericFamily.SystemUi, []); rememberedFamiliesStandFirst = false; }
 ///   let missing = withoutWhatTheFamilyDraws(bundledFamily, sourceCache, charactersOf(texts));
+///   const isAsked = missing.length > 0;
 ///   const names: string[] = [];
 ///   for (const family of collection.genericFamilies(GenericFamily.SystemUi)) {
 ///     if (missing.length === 0) break;
@@ -365,7 +366,7 @@ fn without_what_the_family_draws(
 ///     if (left.length < missing.length) names.push(family.name);
 ///     missing = left;
 ///   }
-///   writeRememberedNames(names);
+///   if (isAsked) writeRememberedNames(names);
 /// }
 /// ```
 pub fn remember_families_that_draw_texts(texts: &[&str]) {
@@ -409,6 +410,9 @@ pub fn remember_families_that_draw_texts(texts: &[&str]) {
     if let Some(bundled) = collection.family_by_name(BUNDLED_FAMILY) {
         missing = without_what_the_family_draws(&bundled, source_cache, missing);
     }
+    // What:     `is_asked` is true when a visible name has a character the bundled font lacks.
+    // Why:      names it draws alone say nothing about other scripts, so what was remembered stays.
+    let is_asked: bool = !missing.is_empty();
     // What:     `order` is the system's own order of the families behind `SystemUi`.
     // Why:      the window asks them in this order, and the first that has a character draws it.
     let order: Vec<FamilyId> = collection
@@ -428,7 +432,9 @@ pub fn remember_families_that_draw_texts(texts: &[&str]) {
             names.push(family.name().to_owned());
         }
     }
-    if !names.is_empty() {
+    // An empty answer is written as well: on Windows and macOS the system finds such fonts on another way, and a family
+    // that is gone must not be remembered for ever.
+    if is_asked {
         write_remembered_names(&names);
     }
 }

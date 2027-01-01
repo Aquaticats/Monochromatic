@@ -2539,8 +2539,9 @@ what fits stays on one line and keeps its row.
 A name that needs more ends in an ellipsis on the second line,
 its tooltip shows the full name only while it is cut,
 and a screen reader always hears the full name.
-Android is not part of this setting:
-it follows the system font size.
+Android has the same setting on the page generated from this file (D215),
+with its own defaults,
+and the four sizes are in sp in both apps.
 `ui_text_size_window_tests.rs` checks the page in both forms,
 the typing and stepping rules,
 the saves,
@@ -3370,17 +3371,30 @@ Run it alone.
 The runner itself is the `package/music-player/desktop-e2e` package (see its `README.md`);
 the task only builds the release binary and calls that package's command from this directory.
 
-### Hidden-KWin window test
+### Hidden-KWin window tests
 
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:test.wayland` builds the debug binary
-and runs the ignored `a_new_window_fits_the_screen` test in a hidden KWin session.
-The compositor's screen runs once at 100 % and once at 150 %,
-with `SLINT_SCALE_FACTOR` unset,
-and the test checks that the window's visible size fits the compositor's free area at 150 %
-and stays its preferred 480 by 600 on the roomy screen.
-The test needs `kwin_wayland`,
-`dbus-daemon` and `fc-cache`,
-and is left out of an ordinary `nextest` run.
+and runs the ignored tests in a hidden KWin session.
+`a_new_window_fits_the_screen` checks that the window's visible size fits the compositor's free area at 150 %
+and stays its preferred 480 by 600 on the roomy screen;
+its screen runs once at 100 % and once at 150 %,
+with `SLINT_SCALE_FACTOR` unset.
+`a_song_menu_takes_the_keyboard_in_a_hidden_kwin` opens the song menu with the Menu key and with a right click,
+checks that the popup asks KWin for the keyboard with `xdg_popup.grab` and a valid input serial,
+takes Down,
+Up,
+Enter,
+Escape and the access letter D,
+dismisses with a click outside,
+leaves Shift+F10 unbound (D114),
+and checks that the main window gets the keyboard back after each menu closes.
+The tests need `kwin_wayland`,
+`dbus-daemon`,
+`fc-cache`
+and,
+for the song-menu test,
+`gdbus`,
+and are left out of an ordinary `nextest` run.
 
 ## Environment overrides
 

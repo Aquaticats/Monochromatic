@@ -43,7 +43,7 @@ use std::path::{
 
 /// Create one empty fixture directory owned by this test process and test name.
 fn fixture(name: &str) -> PathBuf {
-    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix("native-kept-names", name);
+    return monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix("native-kept-names", name);
 }
 
 /// What:
@@ -64,7 +64,7 @@ fn settle_within(
     common_dir: &Path,
 ) {
     // The fixture root holds only directories named after tests, so it is a process table that lists no process.
-    let proc_root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root();
+    let proc_root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root();
     let surroundings: FoldSurroundings = FoldSurroundings {
         earlier_journals_folder: None,
         proc_root,

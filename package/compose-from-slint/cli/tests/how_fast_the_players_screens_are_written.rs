@@ -381,6 +381,9 @@ impl PlayerScreens {
             output_folder: folder.path().join("output"),
             style_folder: None,
             app_drawn_components: vec![APP_DRAWN_SCREEN.to_string()],
+            // What:     `heading_component: None` names no component whose text carries heading semantics.
+            // Why:      the speed run measures writing the twenty screens and marks no title as a heading.
+            heading_component: None,
         };
         // What:     `reading_a_slint_file::read(&options)` reads the window and its imports into the early document.
         // Why:      the selected components live in the documents this loader returns.

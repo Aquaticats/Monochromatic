@@ -12,7 +12,7 @@
 //! expect(verdictLine({ kind: 'failed', step: 'move' })).toContain('move');
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     refusal_sentence,
     refusal_word,
@@ -78,7 +78,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
     assert_eq!(refusal_word(&ProbeReport::new()), None);
 
     let fixture: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("probe-refusal-sentence");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("probe-refusal-sentence");
     let missing: std::path::PathBuf = fixture.join("nothing.jsonc");
     let rows: Vec<String> = vec![
         crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::row(

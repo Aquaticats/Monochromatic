@@ -44,29 +44,6 @@ use crate::lean_text::{
     read_regular_text,
     read_small_text,
 };
-/// Import the call that sets a file's times.
-/// What:
-///     `rustix` is a library of safe wrappers around the system calls of Unix.
-///     `utimensat` sets the times of the file a path names,
-///     `Timestamps` and `Timespec` carry them,
-///     `UTIME_NOW` asks for the kernel's present time,
-///     `CWD` and `AtFlags` say how the path is read.
-/// Why:
-///     The mark of a build takes the kernel's own time,
-///     which is the clock every other file time comes from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { utimesSync } from 'node:fs';
-/// ```
-use rustix::fs::{
-    AtFlags,
-    CWD,
-    Timespec,
-    Timestamps,
-    UTIME_NOW,
-    utimensat,
-};
 /// The digest that keys a workspace.
 use sha2::{
     Digest,
@@ -557,98 +534,78 @@ pub fn mark_built(
     folder: &Path,
     arguments: &[OsString],
 ) {
-    // A command that compiles nothing is no build of the folder.
-    if !may_compile(arguments) {
-        return;
-    }
-    let ledger: PathBuf = folder.join(LEDGER_FILE);
-    // What: `utimensat` is the system call that sets a file's access and modification times.
-    // `UTIME_NOW` in the nanosecond field asks the kernel to write its own present time,
-    // `SYMLINK_NOFOLLOW` never follows a link,
-    // `CWD` is where a relative path would start,
-    // and `let _ =` drops the answer.
-    // Why: Cargo writes nothing when a build finds everything fresh,
-    // so this is the mark the cleanup reads to see that the folder was built today.
-    // A folder whose mark cannot be set is judged by its other times.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { utimesSync(ledger, 'now', 'now') } catch {}
-    // ```
-    let now: Timespec = Timespec {
-        tv_sec: 0,
-        tv_nsec: UTIME_NOW,
-    };
-    let _ = utimensat(
-        CWD,
-        &ledger,
-        &Timestamps {
-            last_access: now,
-            last_modification: now,
-        },
-        AtFlags::SYMLINK_NOFOLLOW,
-    );
+    crate::lean_cargo_folder::mark_file(&folder.join(LEDGER_FILE), arguments);
 }
 
 /// What:
-/// `pub fn apply_keyed_build_dir(command: &mut Command, arguments: &[OsString], working_directory: &Path)` sets the keyed build
-/// folder in the environment of the child cargo when every condition holds,
-/// and leaves the ledger.
+/// `pub fn apply_keyed_build_dir(command, arguments, working_directory, cargo_program) -> Result<(), String>` sets the
+/// keyed build folder in the environment of the child cargo when every condition holds,
+/// leaves the ledger,
+/// and stops with the message of a clean whose folder could not be taken away.
 /// Why:
-/// It is the only change the shadow makes to the child's environment for mechanism A.
+/// It is the only change the shadow makes to the child's environment for mechanism A;
+/// a folder that cannot be cleaned or taken away must stop Cargo before it starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function applyKeyedBuildDir(command: Command, args: string[], cwd: string): void
+/// export function applyKeyedBuildDir(command: Command, args: string[], cwd: string): Result<void, string>
 /// ```
 pub fn apply_keyed_build_dir(
     command: &mut Command,
     arguments: &[OsString],
     working_directory: &Path,
     cargo_program: &Path,
-) {
+) -> Result<(), String> {
     if std::env::var_os(BUILD_DIR_VARIABLE).is_some() {
-        return;
+        return Ok(());
     }
     let cargo_home: PathBuf = match std::env::var_os("CARGO_HOME") {
         Some(home) => PathBuf::from(home),
         None => match std::env::var_os("HOME") {
             Some(home) => PathBuf::from(home).join(".cargo"),
-            None => return,
+            None => return Ok(()),
         },
     };
     let Some(base) = configured_base(&cargo_home) else {
-        return;
+        return Ok(());
     };
     let variable: Option<String> = std::env::var("RUSTUP_TOOLCHAIN").ok();
     let Some(toolchain) = toolchain_of(arguments, variable.as_deref()) else {
-        // With no toolchain Cargo names the folder itself, and the shadow only records whose it is.
-        crate::lean_cargo_folder::note_cargo_folder(&base, arguments, working_directory);
-        return;
+        // With no toolchain Cargo names the folder itself, and the shadow prepares that folder.
+        return crate::lean_cargo_folder::prepare_cargo_named_folder(
+            cargo_program,
+            arguments,
+            working_directory,
+            &base,
+        );
     };
     let start: PathBuf = crate::shadow_step::start_dir(arguments, working_directory);
     let Some(found) = crate::workspace::find_cargo_root(&start) else {
-        return;
+        return Ok(());
     };
     let Ok(root) = fs::canonicalize(found) else {
-        return;
+        return Ok(());
     };
     let folder: PathBuf = keyed_build_dir(&base, &toolchain, &root);
     // A linked worktree's missing build folder is filled from the main checkout before Cargo runs,
-    // for a command that builds only; one look at the folder is what an ordinary call costs.
+    // and a folder a newer worktree found at its reused path has the workspace's own crates cleaned out,
+    // for a command that builds only; one look at the folder plus one at the worktree and its ledger is what an
+    // ordinary call costs.
     #[cfg(target_os = "linux")]
-    if may_compile(arguments) && !folder.exists() {
-        crate::copying_the_build_folder::fill_from_main_checkout(
+    if may_compile(arguments) {
+        crate::copying_the_build_folder::prepare_for_a_build(
             cargo_program,
             &root,
             &base,
             &toolchain,
             &folder,
-        );
+            arguments,
+        )?;
     }
     leave_ledger(&folder, &root);
     mark_built(&folder, arguments);
     command.env(BUILD_DIR_VARIABLE, &folder);
+    return Ok(());
 }
 
 /// The tests of the toolchain-keyed build folder.

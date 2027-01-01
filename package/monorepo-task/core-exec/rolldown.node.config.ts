@@ -6,7 +6,7 @@ import {
 /**
  Node-side rolldown build for `monorepo-task-core-exec`.
  
- Its entries are the command-line programs (oxlint-wrapper, tsrs-filter,
+ Its entries are the command-line programs (oxlint-wrapper,
  playwright-image, chromapm, daily-update, daily-update-status,
  daily-update-timer-install, take-plugin-bundles), the internal testing seams
  and the other programs the tasks run. The second seam
@@ -34,7 +34,6 @@ import {
 const config: NodeFlavorConfig = nodeConfig({
   input: [
     './src/oxlint-wrapper.ts',
-    './src/tsrs-filter.ts',
     './src/playwright-image.ts',
     './src/chromapm.ts',
     './src/daily-update.ts',

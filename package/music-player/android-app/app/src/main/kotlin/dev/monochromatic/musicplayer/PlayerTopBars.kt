@@ -587,7 +587,10 @@ fun unfoldedFoldersHeader(title: String, onOpen: () -> Unit, modifier: Modifier 
             Text(
                 text = title,
                 modifier = Modifier.clearAndSetSemantics { },
-                style = MaterialTheme.typography.titleLarge,
+                style = scaledTextStyle(
+                    base = MaterialTheme.typography.titleLarge,
+                    sizeSp = LocalAppTextSizes.current.paneTitleSp,
+                ),
                 maxLines = 1,
             )
         }.first().measure(Constraints()).width
@@ -610,7 +613,10 @@ fun unfoldedFoldersHeader(title: String, onOpen: () -> Unit, modifier: Modifier 
                     modifier = Modifier
                         .weight(1f)
                         .semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
+                    style = scaledTextStyle(
+                        base = MaterialTheme.typography.titleLarge,
+                        sizeSp = LocalAppTextSizes.current.paneTitleSp,
+                    ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -690,7 +696,10 @@ fun unfoldedTrackHeader(
                 modifier = Modifier
                     .weight(1f)
                     .semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
+                style = scaledTextStyle(
+                    base = MaterialTheme.typography.titleLarge,
+                    sizeSp = LocalAppTextSizes.current.paneTitleSp,
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

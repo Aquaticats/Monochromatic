@@ -43,6 +43,8 @@ mod member_sync;
 use super::element::{
     ComponentCtx,
     ScopeKind,
+    is_popup_window,
+    is_tooltip,
 };
 
 /// What:
@@ -57,6 +59,8 @@ use super::element::{
 /// ```
 use super::element_sizes_and_addresses::{
     cell_constraint_arguments,
+    element_contributes_layout_info,
+    element_has_explicit_position,
     element_ptr,
     layout_cell,
 };
@@ -189,7 +193,7 @@ impl Writer {
     }
 
     /// What:
-    /// `layout_cells_lambda_body(ctx, scope_index, children, slot_insertion)` builds the `.cells` lambda body.
+    /// `layout_cells_lambda_body(ctx, scope_index, parent, children, slot_insertion)` builds the `.cells` lambda body.
     /// Why:
     /// a layout's pure info and its drawn cells must count static children,
     /// repeated rows and present conditionals
@@ -203,6 +207,7 @@ impl Writer {
         &self,
         ctx: &ComponentCtx,
         scope_index: usize,
+        parent: &ElementRc,
         children: &[ElementRc],
         slot_insertion: Option<usize>,
     ) -> String {
@@ -233,7 +238,7 @@ impl Writer {
                 if child_scope.kind == ScopeKind::Conditional {
                     let field = format!("{}State", child_scope.state_var);
                     let local = format!("slintConditional{child_index}");
-                    let cell = layout_cell(&local, &child_scope.owner_element);
+                    let cell = layout_cell(&local, &child_scope.owner_element, Some(parent));
                     statements.push(format!("val {local} = {field}"));
                     statements.push(format!(
                         "if ({local} != null) {{\n        add({cell})\n    }}"
@@ -241,11 +246,14 @@ impl Writer {
                 } else {
                     let field = format!("{}Rows", child_scope.state_var);
                     // Reuse one cell per row and refresh its constraints, so a size read allocates no row cells.
-                    let constraint_assignments: Vec<String> =
-                        cell_constraint_arguments("slintRow", &child_scope.owner_element)
-                            .split(", ")
-                            .map(|part| return format!("slintRowCell.{part}"))
-                            .collect();
+                    let constraint_assignments: Vec<String> = cell_constraint_arguments(
+                        "slintRow",
+                        &child_scope.owner_element,
+                        Some(parent),
+                    )
+                    .split(", ")
+                    .map(|part| return format!("slintRowCell.{part}"))
+                    .collect();
                     statements.push(format!(
                         "addAll({field}.cells(\n        create = {{ slintRow -> SlintBoxCell(source = slintRow) }},\n        update = {{ slintRowCell, slintRow ->\n            {}\n        }},\n    ))",
                         constraint_assignments.join("\n            ")
@@ -263,7 +271,7 @@ impl Writer {
             if field.field.is_empty() {
                 continue;
             }
-            let cell = layout_cell(&field.field, &field.element);
+            let cell = layout_cell(&field.field, &field.element, Some(parent));
             statements.push(format!("add({cell})"));
         }
         // A slot at the end of the children comes after them all.
@@ -285,5 +293,110 @@ impl Writer {
         }
         body.push_str("    }");
         return body;
+    }
+
+    /// What:
+    /// `layout_children_lambda_body(ctx, scopeIndex, parent, horizontal)` builds one child-budget supplier lambda body.
+    /// Why:
+    /// a non-layout element merges the unplaced children that contribute on one axis,
+    /// including present
+    /// conditionals and the row states of a repeated child,
+    /// as Slint's layout info does.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// layoutChildrenLambdaBody(ctx, scopeIndex, parent, horizontal): string | undefined
+    /// ```
+    pub(crate) fn layout_children_lambda_body(
+        &self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+        parent: &ElementRc,
+        horizontal: bool,
+    ) -> Option<String> {
+        // Children are read before the walk borrows anything else.
+        let children = parent.borrow().children.clone();
+        // Statements inside the buildList call, in declaration order.
+        let mut statements: Vec<String> = Vec::new();
+        // Whether any dynamic child starts a nested scope and needs the sync call first.
+        let mut has_dynamic = false;
+        for (child_index, child) in children.iter().enumerate() {
+            let child_ptr = element_ptr(child);
+            let nested_scope = ctx.scopes[scope_index]
+                .nested
+                .iter()
+                .copied()
+                .find(|nested| {
+                    return element_ptr(&ctx.scopes[*nested].owner_element) == child_ptr;
+                });
+            if let Some(nested_index) = nested_scope {
+                let child_scope = &ctx.scopes[nested_index];
+                // ListView delegates are drawn and sized by the lazy list, not as ordinary layout content.
+                if child_scope.is_list_view_delegate {
+                    continue;
+                }
+                let owner = &child_scope.owner_element;
+                if is_popup_window(owner) || is_tooltip(owner) {
+                    continue;
+                }
+                if element_has_explicit_position(owner) {
+                    continue;
+                }
+                has_dynamic = true;
+                if child_scope.kind == ScopeKind::Conditional {
+                    let field = format!("{}State", child_scope.state_var);
+                    let local = format!("slintLayoutChild{child_index}");
+                    statements.push(format!(
+                        "val {local} = {field}\nif ({local} != null) {{\n    add({local})\n}}"
+                    ));
+                } else {
+                    let field = format!("{}Rows", child_scope.state_var);
+                    statements.push(format!("addAll({field}.instances())"));
+                }
+                continue;
+            }
+            // A static child contributes through the field holding its state.
+            let Some(index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr) else {
+                continue;
+            };
+            let Some(field) = ctx.scopes[scope_index].fields.get(*index) else {
+                continue;
+            };
+            if field.field.is_empty() {
+                continue;
+            }
+            if field.state_class == "TimerState"
+                || field.state_class == "PopupWindowState"
+                || is_popup_window(&field.element)
+                || is_tooltip(&field.element)
+            {
+                continue;
+            }
+            if element_has_explicit_position(&field.element) {
+                continue;
+            }
+            if !element_contributes_layout_info(&field.element, horizontal) {
+                continue;
+            }
+            statements.push(format!("add({})", field.field));
+        }
+        if statements.is_empty() {
+            return None;
+        }
+        // Build the lambda body with the sync call before the list when needed.
+        let mut body = String::new();
+        if has_dynamic {
+            body.push_str("syncSlintScopes()\n    ");
+        }
+        body.push_str("buildList<ItemState> {\n");
+        for statement in statements {
+            // Each nested line of a generated statement carries the buildList indentation.
+            let indented = statement.replace('\n', "\n        ");
+            body.push_str("        ");
+            body.push_str(&indented);
+            body.push('\n');
+        }
+        body.push_str("    }");
+        return Some(body);
     }
 }
