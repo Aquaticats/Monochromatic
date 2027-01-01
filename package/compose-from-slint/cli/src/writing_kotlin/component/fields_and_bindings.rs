@@ -519,7 +519,7 @@ impl Writer {
             // A child with a written x or y stands at its own place instead of sharing the container's box.
             let placed = {
                 let borrowed = child.borrow();
-                borrowed.bindings.contains_key("x") || borrowed.bindings.contains_key("y")
+                borrowed.bindings.get("x").is_some() || borrowed.bindings.get("y").is_some()
             };
             if placed {
                 continue;
@@ -599,7 +599,8 @@ fn element_child_info_is_owned_by_cells(
             return true;
         }
         // Inspect the current element's base kind.
-        match current.borrow().base_type.clone() {
+        let base_type = current.borrow().base_type.clone();
+        match base_type {
             // A component instance inherits its root element's layout behaviour.
             ElementType::Component(component) => {
                 current = component.root_element.clone();

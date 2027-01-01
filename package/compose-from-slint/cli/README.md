@@ -501,6 +501,11 @@ and `slider` and `spinbox` ranges to `ProgressBarRangeInfo`.
 and `-expand` becomes the expand or collapse action.
 An element with `accessible-role: none` clears its semantics and its children,
 and a text with an authored label replaces its drawn characters so a listener hears it once.
+Slint gives `Text`,
+`TextInput` and `Image` a default accessibility role,
+while `StyledText` is read only when the source gives it one;
+a `StyledText` without authored accessibility clears its semantics,
+so a row button that names its label is not read twice.
 
 The compile test draws `example/accessibility.slint` under Robolectric and checks
 roles,
@@ -658,9 +663,21 @@ A `width` or `height` written as a percentage,
 including `100%`,
 becomes `widthPercent` or `heightPercent` on the cell,
 and a percent width in a preferred-height lookup resolves against the size the parent assigned.
+A preferred-height lookup on an element with no written width measures at the width Compose assigned the element,
+so wrapped text in a row reports the height of the lines it draws at the row's width.
 An element's `width` or `height` read by a child resolves to the length Compose assigned
 when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
+A non-layout element with non-positioned children,
+such as a `Rectangle`,
+`Empty`,
+`TouchArea`,
+`FocusScope` or a component with children,
+merges each child's layout info into its own:
+the largest minimum and preferred size,
+the smallest maximum and stretch,
+and the overlapping percent bounds,
+as Slint's implicit layout info does.
 
 Slint also allows a percentage `preferred-width` or `preferred-height`;
 the generator refuses it by property name and line because the layout support has only absolute preferred overrides.
@@ -676,6 +693,11 @@ while that content fills the row's height without a binding loop.
 with the numbers `slint-viewer` 1.19.1 drew in the repository's nested session,
 then checks double text and right-to-left placement and the screen-reader names.
 `GeneratedPreferredHeightTest` draws the preferred-height row.
+`example/menu_card_children.slint` shows a card sized by its row,
+a row whose height follows its one-line label,
+hidden text measuring whole lines,
+and a label spoken once on its button;
+`GeneratedMenuCardChildrenTest` draws it under Robolectric and checks its bounds and spoken words.
 
 ## Text input
 
