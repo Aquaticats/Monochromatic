@@ -1208,7 +1208,6 @@
     "src/playwright-image-version.unit.test.ts": 1000,
     "src/playwright-image.unit.test.ts": 2000,
     "src/prepare-rust-closure-packages.unit.test.ts": 1000,
-    "src/process-ids-by-cmdline.unit.test.ts": 1000,
     "src/processor-allowance.unit.test.ts": 1000,
     "src/product-release-tests-packages.unit.test.ts": 2000,
     "src/product-release-tests.unit.test.ts": 1000,
