@@ -39,6 +39,7 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { installUbuntuPackages, } from './namespace-machine-setup-machine.ts';
 
 /**
  Where the steps keep what a runner keeps, from the root of the checkout. `mvm` brings a file back from there.
@@ -51,9 +52,30 @@ const TEMPORARY = '.cache/ci-runner-temp';
 const PREPARED_TOOLS = '/opt/mvm-dev-tools';
 
 /**
- Where `mvm` keeps the npm packages it installed for the checkout. The checkout only links to them.
+ The programs `rustup` stands in for. Called through it, a program learns its toolchain from `RUSTUP_TOOLCHAIN`, which
+ the driver of the closure rule cannot be built without; `mvm` links the toolchain's own programs.
  */
-const PREPARED_PACKAGES = '/root/.local/share/pnpm';
+const RUSTUP_PROGRAMS = [
+  'cargo',
+  'cargo-clippy',
+  'cargo-fmt',
+  'clippy-driver',
+  'rustc',
+  'rustdoc',
+  'rustfmt',
+  'rustup',
+] as const;
+
+/**
+ The system's own folders of programs. They come first, as on a machine of GitHub, because tests name programs such as
+ `/usr/bin/git`; the folders `mvm` adds bring a Git and a Podman of their own.
+ */
+const SYSTEM_PROGRAMS = [
+  '/usr/sbin',
+  '/usr/bin',
+  '/sbin',
+  '/bin',
+] as const;
 
 /**
  Folder of the step programs, from the root of the checkout.
@@ -165,10 +187,14 @@ function firstEnvironment(temporary: string,): Variables {
     CONTAINER_LIMIT_DISK_WEIGHT: 'off',
     GITHUB_ACTIONS: 'true',
     GITHUB_WORKSPACE: process.cwd(),
-    PATH: `${join(
-      cargoHome,
-      'bin',
-    )}${delimiter}${requiredEnvironment('PATH',)}`,
+    PATH: [
+      join(
+        cargoHome,
+        'bin',
+      ),
+      ...SYSTEM_PROGRAMS,
+      requiredEnvironment('PATH',),
+    ].join(delimiter,),
     RUNNER_ARCH: 'X64',
     RUNNER_OS: 'Linux',
     RUNNER_PLATFORM: 'Linux-X64',
@@ -295,6 +321,73 @@ async function runOneStep({
 }
 
 /**
+ Puts `rustup` where a machine of GitHub has it: its stand-ins in `~/.cargo/bin`, its toolchains under `~/.rustup`. A task
+ hands on only the variables it names, so the folder has to be where `rustup` looks without one.
+
+ @example
+ ```ts
+ await offerCargoThroughRustup();
+ ```
+ */
+async function offerCargoThroughRustup(): Promise<void> {
+  /**
+   Where the stand-ins go.
+   */
+  const programs = join(
+    homedir(),
+    '.cargo',
+    'bin',
+  );
+  await mkdir(
+    programs,
+    { recursive: true, },
+  );
+  /**
+   Each link, as what it names and where it stands.
+   */
+  const links = [
+    ...RUSTUP_PROGRAMS.map(function standIn(program,) {
+      return {
+        target: join(
+          PREPARED_TOOLS,
+          'bin/rustup',
+        ),
+        path: join(
+          programs,
+          program,
+        ),
+      };
+    },),
+    {
+      target: join(
+        PREPARED_TOOLS,
+        'rustup',
+      ),
+      path: join(
+        homedir(),
+        '.rustup',
+      ),
+    },
+  ];
+  await Promise.all(links.map(async function linked({
+    target,
+    path,
+  },) {
+    await runProgramOrEnd({
+      file: 'ln',
+      args: [
+        '--symbolic',
+        '--force',
+        '--no-dereference',
+        target,
+        path,
+      ],
+      cwd: process.cwd(),
+    },);
+  },),);
+}
+
+/**
  Runs the steps one after another, each seeing what the ones before it gave the runner.
 
  @example
@@ -315,35 +408,10 @@ async function runLeg(): Promise<void> {
     temporary,
     { recursive: true, },
   );
-  /**
-   Number of the user this runs as.
-   */
-  const { uid, } = userInfo();
-  // The Rust step adds to the toolchains `mvm` prepared, and Electron unpacks itself into its package. Both belong to
-  // `root`.
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'chown',
-      '--recursive',
-      String(uid,),
-      PREPARED_TOOLS,
-      PREPARED_PACKAGES,
-    ],
-    cwd: process.cwd(),
-  },);
-  // A stopgap: the folder for the system settings of `mvm`'s own Git is missing, and Ubuntu's git-lfs writes there while
-  // it is installed. Goes away when `mvm` makes the folder itself.
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'mkdir',
-      '--parents',
-      join(
-        PREPARED_TOOLS,
-        'git/etc',
-      ),
-    ],
+  await offerCargoThroughRustup();
+  // What a GitHub machine has on board, as a Namespace machine gets it too.
+  await installUbuntuPackages({
+    containers: true,
     cwd: process.cwd(),
   },);
   // One after another: each step needs what the one before it left on the machine.

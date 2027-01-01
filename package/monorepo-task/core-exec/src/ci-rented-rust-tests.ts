@@ -46,7 +46,13 @@ const MVM = 'package/mvm/cli/src/cli.ts';
 const OUTPUTS_ON_THE_MACHINE = '.cache/ci-runner-temp/GITHUB_OUTPUT';
 
 /**
- The disk of the machine, as large as the volume this check has on Namespace. The leg says at its end what it used.
+ The memory of the machine. All 107 crates together, six at once, used at most 44 GiB on 2027-01-01.
+ */
+const MEMORY_GIBIBYTES = '64';
+
+/**
+ The disk of the machine, as large as the volume this check has on Namespace. All 107 crates together used 61 GB on
+ 2027-01-01, and each leg says at its end what it used.
  */
 const DISK_GIBIBYTES = '100';
 
@@ -184,7 +190,7 @@ async function testOnARentedMachine(): Promise<void> {
       '--vcpus',
       '16',
       '--memory',
-      '32',
+      MEMORY_GIBIBYTES,
       '--disk-gib',
       DISK_GIBIBYTES,
       '--quota-wait-seconds',
