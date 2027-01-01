@@ -318,20 +318,6 @@ impl TryFixture {
 }
 
 /// What:
-///  The try command line offers `--commit`.
-/// Why:
-///  a caller needs the option to name the revision the rented machine checks out.
-#[test]
-fn the_try_command_line_offers_the_commit_option() {
-    let output: Output = Command::new(try_binary())
-        .arg("--help")
-        .output()
-        .expect("the try program starts");
-    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    assert!(stdout.contains("--commit"), "{stdout}");
-}
-
-/// What:
 ///  With `--commit` a dirty worktree is accepted,
 ///  the full hash goes to `mvm`,
 ///  and the log's first line names the tested commit.

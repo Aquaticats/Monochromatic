@@ -51,7 +51,7 @@ impl GitQueries for FixedGit {
                 let spec: &str = args.get(2).copied().unwrap_or_default();
                 let relative: &str = spec
                     .split_once(':')
-                    .map(|(_commit, path)| path)
+                    .map(|(_commit, path)| return path)
                     .unwrap_or_default();
                 let exists: bool = Path::new(root).join(relative).is_file();
                 return outcome_of(if exists { 0 } else { 1 }, "");
@@ -306,6 +306,7 @@ fn a_changed_wrapper_file_names_only_the_wrapper_package() {
     let git: FixedGit = git_with_changed_paths(&[PHASE_SOURCE]);
     let packages: Vec<String> = crate::remote_try_changed_source_files::changed_packages_of(
         &git,
+        root.as_str(),
         root.as_str(),
         "the-commit",
     )
