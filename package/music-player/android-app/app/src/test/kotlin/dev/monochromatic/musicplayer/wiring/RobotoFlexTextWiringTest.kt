@@ -129,7 +129,7 @@ private const val GREEK_NAME: String = "Νέο Γάμμα Λόγος"
 private const val JAPANESE_NAME: String = "夜明けの向こう側 曲名"
 
 /** Invented template whose help signature holds the arguments whose bold span moves with the caret. */
-private const val HELP_TEMPLATE_TEXT: String = "$tf(mi(len), m:ss)$"
+private const val HELP_TEMPLATE_TEXT: String = "\$tf(mi(len), m:ss)\$"
 
 /** Signature the editor draws for [HELP_TEMPLATE_TEXT], with the current argument set bold. */
 private const val HELP_SIGNATURE_TEXT: String = "tf(seconds, [format])"
