@@ -59,7 +59,7 @@ use std::path::{
 /// Bake the checkout's source digest into the compiled program and tell Cargo what to watch.
 /// What:
 ///     `fn main()` reads `CARGO_MANIFEST_DIR`,
-/// moves two folders up to the checkout root,
+/// moves three folders up to the checkout root,
 ///     computes the digest and prints Cargo's two directives,
 /// `cargo:rustc-env` and `cargo:rerun-if-changed`.
 ///     Its sibling is doing this in the running program,
@@ -69,7 +69,7 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const root = resolve(process.env.CARGO_MANIFEST_DIR, '../..');
+/// const root = resolve(process.env.CARGO_MANIFEST_DIR, '../../..');
 /// console.log(`cargo:rustc-env=MVM_BUILT_SOURCE_DIGEST=${digestOfCheckout(root)}`);
 /// for (const path of [...SOURCE_FILES, ...SOURCE_FOLDERS]) console.log(`cargo:rerun-if-changed=${resolve(root, path)}`);
 /// ```
@@ -90,7 +90,10 @@ fn main() {
     // ```ts
     // const root = join(manifestDir, '..', '..');
     // ```
-    let root: PathBuf = PathBuf::from(manifest_dir.as_str()).join("..").join("..");
+    let root: PathBuf = PathBuf::from(manifest_dir.as_str())
+        .join("..")
+        .join("..")
+        .join("..");
     // What: the checkout root with `..` resolved, as the running program spells it.
     // Why:  both sides must name the same paths.
     //
