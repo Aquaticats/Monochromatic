@@ -1685,7 +1685,7 @@ and the form that is cloned.
 An add typed in a linked worktree whose destination is a slot under the main checkout's `.claude/worktrees`
 and that the main checkout would serve as a ZFS clone writes one note at the start on standard error:
 that this add copies the ignored files of the linked worktree one by one,
-that the same command for the main checkout clones in seconds with its ignored files and build folders,
+that the same command for the main checkout clones in seconds with its ignored files,
 and the ready-to-paste command `git -C <main checkout> worktree add <the same words>`,
 with every word shell-quoted,
 the destination made absolute so the command names the same place,
@@ -1702,11 +1702,8 @@ The note is absent for a quiet add,
 a destination elsewhere,
 and a computer where the main checkout has no ZFS route.
 The copy of a plain add is the same selection the clone way gives:
-ignored build folders are copied
-(owner's decision of 2026-11-02,
-"Builds must be copied",
-`doc/planning/cli-git-main-worktree-ignored-copy.md`),
-without caches and run records,
+Cargo build folders are left out whole unless a tracked file stands below one,
+and other ignored files are copied without caches and run records,
 whichever worktree the source is.
 A refusal of a bound slot's removal or move is not the ladder:
 those read the global options Git's own table lists,

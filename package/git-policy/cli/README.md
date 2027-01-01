@@ -1165,8 +1165,8 @@ run the real Git unchanged.
   in plain words,
   and what makes the next add quick (each step leaves a line in the diagnostic log,
   `MONOCHROMATIC_VERBOSE=true`):
-  An add that is not served is plain Git's checkout followed by a copy of the ignored files,
-  build folders included,
+  An add that is not served is plain Git's checkout followed by a copy of its ignored files,
+  with each Cargo build folder left out whole unless a tracked file stands below it,
   and unless `--quiet` it first says why,
   how much will be copied and which form is cloned.
   On a checkout that is the mount of the ZFS dataset named `monochromatic-git-checkout`,
