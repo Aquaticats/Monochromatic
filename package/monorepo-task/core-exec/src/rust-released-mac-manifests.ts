@@ -228,6 +228,8 @@ export function releasedMacClosureOfManifests({
         continue;
       }
       if (!active) continue;
+      // An optional dependency is only reached when a feature turns it on, which a manifest alone does not say.
+      if (trimmed.replaceAll(' ', '') === 'optional=true' || trimmed.replaceAll(' ', '').includes(',optional=true',)) continue;
       /**
        The path this line declares, or an empty string.
        */

@@ -4064,6 +4064,13 @@ Clippy links nothing,
 so no Windows or macOS machine is needed,
 unless a dependency's build script compiles C for that system.
 
+A crate also gets the macOS run when a released Mac program reaches it,
+whether or not its sources hold a `cfg`:
+`releasable-crates.json` names the programs whose `githubRelease.builds` has an Apple target,
+and `cargo metadata --filter-platform aarch64-apple-darwin` names each path crate they reach
+through edges that are not only tests.
+The run prints the program and the way from it to the crate.
+
 A crate gets no such run for a system when one of these holds:
 
 - its own Clippy targets name a compiler target of that system,
@@ -4071,6 +4078,15 @@ A crate gets no such run for a system when one of these holds:
 - `unit_test_exempt_packages.json` holds `rust-windows-clippy` or `rust-macos-clippy` for it,
   with why.
   The run prints the reason each time it passes the crate over.
+
+An excuse frees a crate a released Mac program reaches only when it says a C library cannot be built for the Mac
+from Linux,
+which keeps `package/chromapm/cli` itself excused.
+Any other excuse of a reached crate is refused with the program,
+the way to the crate,
+and both ways out:
+move the dependency under `[target.'cfg(target_os = "linux")'.dependencies]`,
+or make the crate compile for the Mac.
 
 `package-test-kinds.ts` refuses an entry that no longer leaves anything out,
 and a changed entry lints its crate again.
@@ -4097,6 +4113,11 @@ so not covered:
   A red crate the tree no longer holds is let go,
   because its step could only fail on it for ever.
 - A crate whose `rust-windows-clippy` or `rust-macos-clippy` entry changed.
+- Every path crate a released Mac program reaches,
+  read from the crates' `Cargo.toml` paths that hold for the Mac,
+  when
+  the push selects a crate or changes a `Cargo.toml` or `Cargo.lock`.
+  A crate already selected is linted once.
 - One crate for each way the job treats crates when its own program,
   a composite action it uses,
   or the lines of its job in `push-checks.yml` changed:
@@ -4111,7 +4132,7 @@ so not covered:
   the root `.cargo/config.toml`,
   `clippy.toml` or `rustfmt.toml`,
   the Rust toolchain action and `rust-toolchain-setup.ts`,
-  the programs that decide which code other systems get,
+  the release registry and the programs that decide which code other systems get or which crates they reach,
   the `rust` or `zig` row of `chromapm.lock.json`,
   and the lists read by their entries
   (`ci-push-checks-rust-lint-inputs.data.ts`,

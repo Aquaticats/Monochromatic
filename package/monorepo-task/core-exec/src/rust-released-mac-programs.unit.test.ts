@@ -19,6 +19,7 @@ import {
   crateLintTargetsOf,
   lintCrates,
   otherSystemLintsOf,
+  releasedMacClosureOfManifests,
   releasedMacReachOf,
   releasedProgramFoldersOf,
   RELEASE_REGISTRY_PATH,
@@ -303,6 +304,48 @@ await describe({
       ],
     },),
     describe({
+      name: releasedMacClosureOfManifests.name,
+      children: [
+        it({
+          name: 'follows runtime and build dependencies active for the Mac, and leaves out test-only, Linux-only and optional ones',
+          fn: async () => {
+            const manifests = [
+              {
+                path: `${PROGRAM}/Cargo.toml`,
+                text: `[dependencies]
+lib = { path = "../../lib/a" }
+`,},
+              {
+                path: `${LIBRARY}/Cargo.toml`,
+                text: `[dependencies]
+deep = { path = "../b" }
+[dev-dependencies]
+testonly = { path = "../../other/core" }
+[target.'cfg(target_os = "linux")'.dependencies]
+linuxonly = { path = "../../linux/core" }
+[target.'cfg(unix)'.build-dependencies]
+unixbuild = { path = "../../unix/core" }
+[build-dependencies]
+optionalone = { path = "../../optional/core", optional = true }
+`,},
+              { path: `${DEEP}/Cargo.toml`, text: '[package]\nname = "deep"\n', },
+              { path: `${OTHER}/Cargo.toml`, text: '[package]\nname = "other"\n', },
+              { path: 'package/linux/core/Cargo.toml', text: '[package]\nname = "linux"\n', },
+              { path: 'package/unix/core/Cargo.toml', text: '[package]\nname = "unix"\n', },
+              { path: 'package/optional/core/Cargo.toml', text: '[package]\nname = "optional"\n', },
+            ];
+            const reach = releasedMacClosureOfManifests({ registryText: REGISTRY, manifests, },);
+            expect([...reach.keys(),].toSorted(),).toStrictEqual([
+              DEEP,
+              LIBRARY,
+              PROGRAM,
+              'package/unix/core',
+            ].toSorted(),);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: otherSystemLintsOf.name,
       children: [
         it({
@@ -469,7 +512,10 @@ await describe({
                   target_vendor: 'apple',
                 },
               },
-              reach: REACH.get(LIBRARY,),
+              reach: {
+                program: PROGRAM,
+                way: [PROGRAM, LIBRARY,],
+              },
               problem: `macOS refusal naming ${PROGRAM}`,
             };
             const [outcome,] = await lintCrates({
