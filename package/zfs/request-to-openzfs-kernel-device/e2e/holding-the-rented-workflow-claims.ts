@@ -37,6 +37,13 @@ import {
   SUITE_PLAN_FILE,
 } from './the-add-suite-on-this-machine.ts';
 import {
+  parseQuotaWaitSeconds,
+  parseRentalKind,
+} from './the-options-a-guest-run-names.ts';
+import {
+  runCommitLogSaysNoMachine,
+} from './reading-the-add-tests-archive-command-result.ts';
+import {
   hold,
 } from './the-claims-a-check-holds.ts';
 
@@ -119,8 +126,46 @@ export async function holdTheRentedWorkflowClaims({
    */
   const guestCreates = rentalRun.calls
     .filter(function isGuestCreate(call: string,): boolean {
-      return call.includes(' create ',) && (!call.includes(' run-commit ',));
+      return call.split(' ',)[2] === 'create';
     },);
+  /**
+   Whether a call refuses by throwing.
+
+   @param call - the call expected to refuse
+
+   @returns whether it threw
+   */
+  function didRefuse(call: () => unknown,): boolean {
+    try {
+      call();
+      return false;
+    }
+    catch (error) {
+      return ((typeof error) === 'object');
+    }
+  }
+  hold({
+    claim: '--rental accepts only spot and on-demand and --quota-wait-seconds only a non-negative whole number',
+    holds: (parseRentalKind('spot',) === 'spot')
+      && (parseRentalKind('on-demand',) === 'on-demand')
+      && didRefuse(function rentFree(): unknown {
+        return parseRentalKind('free',);
+      },)
+      && (parseQuotaWaitSeconds('300',) === '300')
+      && (parseQuotaWaitSeconds('0',) === '0')
+      && didRefuse(function waitNegative(): unknown {
+        return parseQuotaWaitSeconds('-1',);
+      },)
+      && didRefuse(function waitWord(): unknown {
+        return parseQuotaWaitSeconds('soon',);
+      },),
+  },);
+  hold({
+    claim: 'only mvm\'s no-machine refusal sentence beside status 120 is read as no machine rented, not any status 120',
+    holds: runCommitLogSaysNoMachine('mvm: mvm run-commit could not create mvm-x on any provider: quota refused\n',)
+      && runCommitLogSaysNoMachine('mvm: creating mvm-x failed in zone on STANDARD: no room\n',)
+      && (!runCommitLogSaysNoMachine('mvm: mvm run-commit: the command ended with status 120\n',)),
+  },);
   hold({
     claim: 'the suite forwards --rental and --quota-wait-seconds to its archive run-commit and every guest create',
     holds: (rentalRun.status === '0')
@@ -150,7 +195,7 @@ export async function holdTheRentedWorkflowClaims({
     claim: 'an archive run-commit that ends 120 because no machine could be rented ends the suite with 120 and starts no guest',
     holds: (noMachineRun.status === '120')
       && (!noMachineRun.calls.some(function isGuestCreate(call: string,): boolean {
-        return call.includes(' create ',) && (!call.includes(' run-commit ',));
+        return call.split(' ',)[2] === 'create';
       },)),
   },);
   /**

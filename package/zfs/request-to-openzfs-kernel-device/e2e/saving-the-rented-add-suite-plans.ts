@@ -7,6 +7,7 @@
 //        per program; the two selections are the plan the workflow's job selection makes.
 
 import {
+  mkdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -89,6 +90,10 @@ async function writeSavedPlan({
   readonly buildDirectory: string;
   readonly saved: SavedSuitePlan;
 },): Promise<string> {
+  await mkdir(
+    buildDirectory,
+    { recursive: true, },
+  );
   /**
    Path of the saved plan under its build folder.
    */

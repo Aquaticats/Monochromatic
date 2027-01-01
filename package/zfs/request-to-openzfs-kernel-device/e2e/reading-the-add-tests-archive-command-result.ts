@@ -114,7 +114,8 @@ export function runCommitLogSaysNoMachine(logText: string,): boolean {
         || trimmed.startsWith('mvm: mvm run-commit: no provider offer can run this job',)
         || trimmed.startsWith('mvm: creating ',)
         || trimmed.startsWith('mvm: no Google Cloud zone ',)
-        || trimmed.startsWith('mvm: Google Cloud answered ',);
+        || trimmed.startsWith('mvm: Google Cloud answered ',)
+        || trimmed.startsWith('mvm: Google Cloud\'s project quota refused ',);
     },);
 }
 
