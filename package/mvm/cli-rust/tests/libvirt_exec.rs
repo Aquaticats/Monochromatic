@@ -148,8 +148,7 @@ fn node_on_path() -> PathBuf {
 ///     emulates the guest agent's `guest-exec` and `guest-exec-status`,
 ///     and answers `domstate` from the test's scenario.
 ///     Its failures' texts are written to libvirt's shape:
-/// some copied from
-///     `package/mvm/cli/src/fixture.fake-virsh.ts` and one from
+///     some copied from `package/mvm/cli/src/fixture.fake-virsh.ts` and one from
 ///     `package/mvm/cli/src/a-plain-bake-waits-as-long-as-its-guest-works.unit.test.ts`,
 ///     and this test's own where marked beside the case.
 /// Why:

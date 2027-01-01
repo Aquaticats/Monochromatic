@@ -185,6 +185,23 @@ use crate::beam_list_command::{
 /// ```
 use crate::destroy_text::refused;
 
+/// Whether one character may follow the first character of a guest name.
+/// What:
+///     `fn is_guest_name_char` answers whether `character` is an ASCII letter,
+///     digit,
+///     underscore or hyphen.
+///     Its sibling is today's `isVmNameChar`.
+/// Why:
+///     Today's name rule checks every character after the first against this set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isVmNameChar = (c) => isAlphaNum(c) || c === '_' || c === '-';
+/// ```
+fn is_guest_name_char(character: char) -> bool {
+    return character.is_ascii_alphanumeric() || character == '_' || character == '-';
+}
+
 /// Whether today's guest name rule accepts one name.
 /// What:
 ///     `fn valid_guest_name` answers whether the first character is an ASCII letter or digit
@@ -211,9 +228,7 @@ fn valid_guest_name(name: &str) -> bool {
     if !first.is_ascii_alphanumeric() {
         return false;
     }
-    return characters.all(|character| {
-        return character.is_ascii_alphanumeric() || character == '_' || character == '-';
-    });
+    return characters.all(is_guest_name_char);
 }
 
 /// Read one optional whole number of at least one from a metadata record.
