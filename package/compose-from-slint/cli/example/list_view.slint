@@ -1,4 +1,6 @@
 // Shows a song list as a keyed ListView with invented songs, a heading row, a playing row and a tap that plays.
+import { ListView } from "std-widgets.slint";
+
 export struct SongRow {
     kind: int,
     title: string,
@@ -13,10 +15,10 @@ export component ListViewExample inherits Window {
         { kind: 0, title: "Paper Harbour", supporting: "2:10", current: true, index: 4 },
         { kind: 0, title: "Moss and Lantern", supporting: "3:45", current: false, index: 5 },
     ];
-    in-out property <length> top-offset: 0px;
-    in-out property <length> total-height: 0px;
-    in-out property <length> list-width: 0px;
-    in-out property <length> shown-height: 0px;
+    out property <length> top-offset: -results.content-y;
+    out property <length> total-height: results.content-height;
+    out property <length> list-width: results.viewport-width;
+    out property <length> shown-height: results.visible-height;
     in-out property <int> reveal-row: 2;
     callback played(int);
     width: 320px;
@@ -66,12 +68,6 @@ export component ListViewExample inherits Window {
             }
         }
     }
-
-    // Reads content-y, content-height, viewport-width and visible-height through bindings.
-    top-offset: -results.content-y;
-    total-height: results.content-height;
-    list-width: results.viewport-width;
-    shown-height: results.visible-height;
 
     // Reads and writes viewport-y and reveals a row by its index.
     TouchArea {

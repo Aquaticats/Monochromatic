@@ -725,12 +725,6 @@ fun SlintListView(
     val listModifier = modifier.semantics {
         collectionInfo = CollectionInfo(rowCount = count, columnCount = 1)
     }
-    // Show the vertical bar when the policy asks for it or when a needed bar can scroll.
-    val showVerticalBar = when (verticalScrollbarPolicy) {
-        ScrollBarPolicy.AlwaysOff -> false
-        ScrollBarPolicy.AlwaysOn -> true
-        ScrollBarPolicy.AsNeeded -> state.contentHeight > state.viewportHeight + 0.5f
-    }
     // The horizontal policy stays in the signature so generated lists pass what Slint declares;
     // a vertical list never scrolls sideways, so it shows no horizontal bar.
     Box(modifier = Modifier) {
@@ -746,14 +740,44 @@ fun SlintListView(
                 row(index)
             }
         }
-        if (showVerticalBar) {
-            SlintScrollbar(
-                state = state,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(14.dp)
-                    .fillMaxHeight(),
-            )
-        }
+        SlintListVerticalBar(
+            state = state,
+            policy = verticalScrollbarPolicy,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .width(14.dp)
+                .fillMaxHeight(),
+        )
     }
+}
+
+// What: `@Composable fun SlintListVerticalBar` draws the list's own vertical bar when its policy asks for it.
+// Why: reading content height in its own composable recomposes only the bar on scroll, never the rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function SlintListVerticalBar(state, policy, modifier) {
+//   const show = policy === AlwaysOn || (policy === AsNeeded && state.contentHeight > state.viewportHeight + 0.5);
+//   if (show) SlintScrollbar(state, modifier);
+// }
+// ```
+@Composable
+private fun SlintListVerticalBar(
+    // The list state whose scroll range decides whether an as-needed bar shows.
+    state: SlintListViewState,
+    // Slint's vertical-scrollbar-policy.
+    policy: ScrollBarPolicy,
+    // The bar's place at the list's end edge.
+    modifier: Modifier,
+) {
+    // Show an always-on bar, an as-needed bar only when the rows overflow, and never an always-off bar.
+    val show = when (policy) {
+        ScrollBarPolicy.AlwaysOff -> false
+        ScrollBarPolicy.AlwaysOn -> true
+        ScrollBarPolicy.AsNeeded -> state.contentHeight > state.viewportHeight + 0.5f
+    }
+    if (!show) {
+        return
+    }
+    SlintScrollbar(state = state, modifier = modifier)
 }

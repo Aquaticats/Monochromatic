@@ -372,8 +372,8 @@ fn an_explicit_list_content_size_is_refused_by_line() {
     let folder = fixture_folder();
     // Path of the fixture.
     let fixture = folder.path().join("explicit.slint");
-    // The ListView writes content-height on line 5.
-    let source = "export component ExplicitList inherits Window {\n    width: 100px;\n    height: 100px;\n    ListView {\n        content-height: 200px;\n        for item in 2 : Rectangle { height: 20px; }\n    }\n}\n";
+    // The ListView writes content-height on line 6.
+    let source = "import { ListView } from \"std-widgets.slint\";\n\nexport component ExplicitList inherits Window {\n    width: 100px;\n    height: 100px;\n    ListView {\n        content-height: 200px;\n        for item in 2 : Rectangle { height: 20px; }\n    }\n}\n";
     // Write the fixture.
     std::fs::write(&fixture, source).expect("writing the fixture");
     // Ask the generator for it.
@@ -381,7 +381,7 @@ fn an_explicit_list_content_size_is_refused_by_line() {
     // It must be refused at the content-height line.
     let refusal = result.expect_err("an explicit content-height must be refused");
     assert!(refusal.contains("content-height"), "refusal: {refusal}");
-    assert!(refusal.contains("explicit.slint:5"), "refusal: {refusal}");
+    assert!(refusal.contains("explicit.slint:7"), "refusal: {refusal}");
 }
 
 // What: an `if` row writes a scope state created near its condition, and its absence leaves no cell.
