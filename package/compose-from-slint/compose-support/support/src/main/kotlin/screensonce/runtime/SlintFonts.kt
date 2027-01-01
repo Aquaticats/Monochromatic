@@ -42,6 +42,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 // ```ts
 // import type { FontFamily } from '@compose/ui/text';
 // ```
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 
 // What: `data class SlintFontAxis` is one OpenType axis tag and its numeric value.
@@ -132,18 +133,21 @@ class SlintFontFamilyCache(
     // The host whose answer each distinct request asks for once.
     private val host: SlintFontHost,
 ) {
-    // Families made so far, keyed by the exact family name and axis values.
-    private val families = HashMap<SlintFontRequest, FontFamily>()
+    // Families made so far, keyed by the request and the font scale that resolves its sp axes.
+    private val families = HashMap<Pair<SlintFontRequest, Float>, FontFamily>()
 
-    // What: `fun familyFor(request)` returns the cached family or asks the host once.
-    // Why: a repeated request must not rebuild the variable font family.
+    // What: `fun familyFor(request, fontScale)` returns the cached family or asks the host once.
+    // Why: a repeated request at the same font scale must not rebuild the variable font family, while
+    // a changed font scale resolves its optical size axis to a different value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // familyFor(request) { return this.families.get(request) ?? this.families.set(request, this.host.familyFor(request)).get(request); }
+    // familyFor(request, fontScale) { const key = [request, fontScale]; return this.families.get(key) ?? this.families.set(key, this.host.familyFor(request)).get(key); }
     // ```
-    fun familyFor(request: SlintFontRequest): FontFamily =
-        families.getOrPut(request) { host.familyFor(request) }
+    fun familyFor(
+        request: SlintFontRequest,
+        fontScale: Float,
+    ): FontFamily = families.getOrPut(request to fontScale) { host.familyFor(request) }
 }
 
 // What: `val LocalSlintFontFamilyCache` shares one cache across the screen's composables.
@@ -292,6 +296,8 @@ fun rememberSlintFontFamily(
     val ownCache = remember(host) { SlintFontFamilyCache(host) }
     // The cache asked for this family.
     val cache = inheritedCache ?: ownCache
-    // Keep the made family while the request equals the last one.
-    return remember(cache, request) { cache.familyFor(request) }
+    // The text scale whose sp resolves the optical size axis.
+    val fontScale = LocalDensity.current.fontScale
+    // Keep the made family while the request and resolved scale stay the same.
+    return remember(cache, request, fontScale) { cache.familyFor(request, fontScale) }
 }

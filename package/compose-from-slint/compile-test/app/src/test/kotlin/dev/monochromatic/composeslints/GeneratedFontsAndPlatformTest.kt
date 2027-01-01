@@ -1,5 +1,13 @@
 package dev.monochromatic.composeslints
 
+// What: `android.content.res.Configuration` carries Android's font scale beside the display metrics.
+// Why: the font file loader reads the context configuration's font scale when it resolves an sp optical size.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Android Configuration carries fontScale
+// ```
+import android.content.res.Configuration
 // What: `androidx.compose.material3.MaterialTheme` gives the generated screens their Material defaults.
 // Why: the windows draw inside the same theme the app supplies.
 //
@@ -142,6 +150,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -281,6 +290,14 @@ class GeneratedFontsAndPlatformTest {
         val state = FontVariationsState()
         // The text scale drawn now: 1 is 100 percent and 2 is 200 percent.
         val scale = mutableStateOf(1f)
+        // Update Android's own font scale so the file font loader resolves an sp optical size at that scale.
+        fun setFontScale(value: Float) {
+            val application = RuntimeEnvironment.getApplication()
+            val config = Configuration(application.resources.configuration)
+            config.fontScale = value
+            application.resources.updateConfiguration(config, application.resources.displayMetrics)
+        }
+        setFontScale(1f)
         // Draw the generated window at the selected text scale.
         composeTestRule.setContent {
             val inherited = LocalDensity.current
@@ -298,7 +315,10 @@ class GeneratedFontsAndPlatformTest {
         val scripts = listOf("latin", "cyrillic", "greek")
         for (textScale in listOf(1, 2)) {
             // Select 100 or 200 percent text and let the window settle.
-            composeTestRule.runOnIdle { scale.value = textScale.toFloat() }
+            composeTestRule.runOnIdle {
+                setFontScale(textScale.toFloat())
+                scale.value = textScale.toFloat()
+            }
             composeTestRule.waitForIdle()
             for (script in scripts) {
                 // Slint's width for this name at this size.
@@ -322,8 +342,8 @@ class GeneratedFontsAndPlatformTest {
             assertTrue(request.axes.any { axis -> axis.tag == "opsz" })
             assertTrue(request.axes.any { axis -> axis.tag == "GRAD" })
         }
-        // Six texts share four requests (three scripts at two grades), and changing the text scale keeps them.
-        assertEquals("families made", 2, familiesMade)
+        // At each text scale the three scripts at two grades share two families, so both scales make four in all.
+        assertEquals("families made", 4, familiesMade)
     }
 
     // What: `scrollingTheFontListCreatesNoFamilyTwice` scrolls the generated list and counts host answers.
