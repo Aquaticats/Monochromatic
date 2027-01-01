@@ -3,6 +3,28 @@
 use monochromatic_empty_home as _;
 
 /// What:
+///  ErrorKind names the `WouldBlock` answer of a nonblocking socket.
+/// Why:
+///  The decoy X11 listener is checked without waiting,
+///  so no connection is `WouldBlock`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ErrorKind } from 'node:os';
+/// ```
+use std::io::ErrorKind;
+/// What:
+///  TcpListener owns a local listening socket.
+/// Why:
+///  Bind a TCP port where an X11 server would listen,
+///  to prove the program does not connect.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createServer } from 'node:net';
+/// ```
+use std::net::TcpListener;
+/// What:
 ///  Command launches the compiled fixture and Output owns its exit/stdio.
 /// Why:
 ///  Parser-only tests cannot prove main treats help as a successful exit.
@@ -11,8 +33,6 @@ use monochromatic_empty_home as _;
 /// ```ts
 /// import { spawnSync } from 'node:child_process';
 /// ```
-use std::io::ErrorKind;
-use std::net::TcpListener;
 use std::process::{
     Command,
     Output,
