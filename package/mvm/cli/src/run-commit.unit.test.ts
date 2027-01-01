@@ -70,6 +70,7 @@ import {
   RUN_COMMIT_FETCH_LOW_SPEED_TIME_ENV,
   RUN_COMMIT_REPOSITORY_DIR,
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  RUN_COMMIT_NO_MACHINE_EXIT_STATUS,
   runCommitNeedsOf,
   runCommitPreparationScriptOf,
   runCommitScriptOf,
@@ -2209,7 +2210,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
-            expect(second.exitCode,).not.toBe(0,);
+            expect(second.exitCode,).toBe(1,);
             expect(second.stderr,).toContain('already running another command',);
             expect(second.stderr,).toContain('wait for that command to finish',);
             expect(second.stderr,).toContain('another `--name`',);
@@ -2588,7 +2589,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
-            expect(result.exitCode,).not.toBe(0,);
+            expect(result.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
             expect(result.stderr,).toContain('the account\'s processors are all in use',);
             /**
              Calls the stand-in recorded.
@@ -2614,6 +2615,39 @@ await describe({
               return (subcommandOf(call,)[0] === 'rm')
                 && (subcommandOf(call,)[1] === machineName);
             },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'ends with the no-machine status when a Beam create is refused for capacity',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             State directory whose create answers the capacity refusal Beam's
+             own client words use (`beam-failure.ts` names `beta9/channel.py`).
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                newEndsInError: { message: 'Error: code="CAPACITY"', },
+              },
+            },);
+            /**
+             Fixture whose commit is pushed.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             What the refused run-commit printed and returned.
+             */
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
+            expect(result.stderr,).toContain('CAPACITY',);
           },
         },),
         it({
@@ -3629,7 +3663,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
-            expect(result.exitCode,).not.toBe(0,);
+            expect(result.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
             expect(result.stderr,).toContain('no priced option is left in this pass',);
             expect(result.stderr,).not.toContain('trying the next priced option',);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
@@ -3659,7 +3693,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
-            expect(result.exitCode,).not.toBe(0,);
+            expect(result.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(2,);
             expect(creates.at(0,)?.join(' ',),).toContain('--machine-type=c3-highcpu-22',);
@@ -4170,7 +4204,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
-            expect(result.exitCode,).not.toBe(0,);
+            expect(result.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
             expect(result.stderr,).toContain("Google Cloud's project quota refused the request",);
             expect(result.stderr,).toContain("Quota 'C3_CPUS' exceeded",);
             expect(result.stderr,).toContain('The wait was zero seconds',);
@@ -4206,7 +4240,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
-            expect(result.exitCode,).not.toBe(0,);
+            expect(result.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
             expect(result.stderr,).not.toContain('waiting for room on Google Cloud',);
             const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
             expect(creates,).toHaveLength(2,);
@@ -4287,6 +4321,30 @@ await describe({
           },
         },),
         it({
+          name: 'returns the command\'s own status 120 as it is',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                sshExitCode: RUN_COMMIT_NO_MACHINE_EXIT_STATUS,
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
+            expect(result.stderr,).not.toContain('could not create',);
+          },
+        },),
+        it({
           name: 'removes the instance and the unclaimed first-run disk when SIGTERM ends a running run-commit',
           fn: async () => {
             await using sandbox = await createSandbox({},);
@@ -4341,7 +4399,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
-            expect(result.exitCode,).not.toBe(0,);
+            expect(result.exitCode,).toBe(1,);
             expect(result.stderr,).toContain('already running another command',);
             expect(await gcloudCalls({ state, },),).toEqual([],);
           },
@@ -4366,7 +4424,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
-            expect(result.exitCode,).not.toBe(0,);
+            expect(result.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
             expect(result.stderr,).toContain('Google Cloud\'s project quota refused the request',);
             expect(result.stderr,).toContain('The wait was zero seconds',);
             const world = await readGcloudWorld({ state, },);
@@ -4460,7 +4518,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
-            expect(result.exitCode,).not.toBe(0,);
+            expect(result.exitCode,).toBe(1,);
             expect(result.stderr,).toContain('refused the SSH readiness probe',);
             expect(result.stderr,).toContain('Permission denied',);
             const world = await readGcloudWorld({ state, },);
@@ -4497,7 +4555,7 @@ await describe({
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
-            expect(result.exitCode,).not.toBe(0,);
+            expect(result.exitCode,).toBe(1,);
             expect(result.stderr,).toContain('busy',);
             const world = await readGcloudWorld({ state, },);
             expect(world.disks ?? [],).toHaveLength(1,);

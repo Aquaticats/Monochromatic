@@ -11,12 +11,14 @@
 //! the words of one Git step,
 //! the hidden Git folder a request runs in and the Git folder a worktree shares,
 //! one read of a test-only switch,
-//! the values both ends of the commit protocol check,
+//! the values both ends of the commit protocol check and the review credential they hide,
 //! what a start carries so the wrapper cannot start itself,
+//! the folders chromapm names for the environment,
 //! and the other small things every other entry may use.
 
 pub mod adding_the_lines_of_an_earlier_log_to_the_current_log;
 pub mod answering_the_byte_questions_a_scan_of_git_output_asks;
+pub mod asking_chromapm_for_cache_folders;
 pub mod environment_variables_for_git_children;
 pub mod every_name_this_program_answers_to_and_keeps_on_disk;
 pub mod how_long_the_program_waits_for_git_steps;
@@ -46,6 +48,7 @@ pub mod the_largest_fixed_file_the_wrapper_accepts;
 pub mod the_one_read_every_test_only_switch_of_the_program_goes_through;
 pub mod the_proof_that_says_which_process_holds_a_lock;
 pub mod the_record_limits_and_printed_words_of_a_judged_lock;
+pub mod the_review_credential_that_hides_its_value;
 pub mod what_a_commondir_file_says_and_a_ref_name_as_git_printed_it;
 pub mod what_a_wait_for_the_index_lock_found_and_where_its_time_went;
 pub mod which_release_is_newer_and_whether_a_writer_holds_a_file_open;

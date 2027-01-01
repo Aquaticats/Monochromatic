@@ -582,6 +582,7 @@ files(
         "package/installing-a-user-unit/core-rust/**",
         "package/old-leftover-removal/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
+        "package/quoting-a-word-for-every-shell/core-rust/**",
     ],
 )
 
@@ -5868,6 +5869,11 @@ files(
         "package/chromapm/cli/tests/what_other_programs_read/**",
         "package/test-fixture/toml-edit/**",
     ],
+)
+
+files(
+    name="external_inputs_package_git-policy_cli.container-tests",
+    sources=["package/chromapm/cli/tests/what_other_programs_read/**"],
 )
 
 files(name="external_inputs_package_ide_app", sources=["rustfmt.toml"])

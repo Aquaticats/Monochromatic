@@ -73,6 +73,8 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 ///  the context a step runs in,
 ///  the request it is asked with,
 ///  and the start that requires success.
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
@@ -145,14 +147,13 @@ pub(crate) fn stage_into_the_private_index(
             // pathspec is `:/`, one the wrapper wrote, so every pathspec mode the caller set is removed from this start:
             // literal mode would read it as a file name and stage nothing, and two glob modes at once make Git refuse it
             // and fail the commit.
-            let staged: GitRequest = indexed_request(
+            let staged: GitRequest = own_pathspecs(indexed_request(
                 context,
                 cwd,
                 &["add", "--update", "--", ":/"],
                 Some(indexes.commit_index.as_path()),
                 Some(indexes.object_directory.as_path()),
-            )
-            .own_pathspecs();
+            ));
             run_git_checked(context, &staged)?;
         }
         if !selection.stage_into_index {

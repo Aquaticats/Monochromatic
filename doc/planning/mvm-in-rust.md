@@ -160,6 +160,12 @@ because it meets real jobs early.
     holds,
     the reading of this computer's load,
     SSH connections.
+    Amazon's `sizes` is not part of this step:
+    it asks Amazon for the enabled regions at every call,
+    because that also says whether the sign-in still stands
+    (`package/mvm/cli/src/backend/aws/reads.ts`,
+    `readRegions`),
+    so it comes with Amazon itself.
 4.  Beam,
     because most runs go there.
 5.  Google Cloud,

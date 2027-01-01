@@ -27,6 +27,7 @@ use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_
 /// The second measurement an allowed abort owes just before Git starts.
 use crate::saving_copies_of_what_a_command_would_throw_away::keeping_the_copies_and_audit_of_discarded_work::abort_recheck::{
     AbortRecheckPlan,
+    SecondLook,
     plan_the_second_look,
 };
 /// The record of every decision.
@@ -85,6 +86,7 @@ pub(crate) fn decide_the_abort_carve_out(
                 command,
                 identity: identity.clone(),
                 seen: seen.to_vec(),
+                look: SecondLook::Abort,
             });
             record_audit(identity, command, AuditOutcome::Allowed, seen, None);
             return Some(clean());

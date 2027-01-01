@@ -1394,6 +1394,9 @@ await describe({
          */
         const { message, } = caught as Error;
         expect(message,).toContain('no provider offer can run this job',);
+        // Every listing was read,
+        // so this is no lack of machines and keeps the ordinary exit status.
+        expect((caught as Error).name,).toBe('Error',);
         expect(message,).toContain('this workstation',);
         expect(message,).toContain('memory',);
         expect(message,).toContain('gcloud-run',);

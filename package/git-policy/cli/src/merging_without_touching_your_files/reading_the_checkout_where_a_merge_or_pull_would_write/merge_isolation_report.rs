@@ -21,6 +21,8 @@ use crate::merging_without_touching_your_files::reading_the_checkout_where_a_mer
 /// The early ending of a round.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::Bail;
 /// One Git start and what it wrote.
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
@@ -139,7 +141,7 @@ pub(crate) async fn work_in_the_way(
 ) -> Result<Vec<(String, Work)>, Bail> {
     let mut listed: HashMap<Vec<u8>, Work> = HashMap::new();
     for arguments in status_commands(paths, &["--no-renames", "--ignored=matching"]) {
-        let mut request: GitRequest = GitRequest::new::<&str>(root, &[]).own_pathspecs();
+        let mut request: GitRequest = own_pathspecs(GitRequest::new::<&str>(root, &[]));
         request.without_prefix = true;
         request.repository_selection = repository.to_vec();
         request.arguments = arguments;

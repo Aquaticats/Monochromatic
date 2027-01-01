@@ -20,7 +20,9 @@ import {
   join,
   normalize,
 } from 'node:path';
+import { parse, } from 'yaml';
 
+import { releasedProductNamed, } from '../dist/final/node/testing-release-step-programs.mjs';
 import {
   createStepFixture,
   type StepRun,
@@ -35,6 +37,26 @@ import {
  The checkout this test runs in.
  */
 const CHECKOUT = join(import.meta.dirname, '../../../..',);
+
+/**
+ One step of the release workflow.
+ */
+type Step = {
+  readonly id?: string;
+  readonly uses?: string;
+  readonly run?: string;
+  readonly env?: Readonly<Record<string, string>>;
+  readonly with?: Readonly<Record<string, string>>;
+};
+
+/**
+ The release workflow as the runner parses it.
+ */
+type Workflow = {
+  readonly jobs?: Readonly<Record<string, {
+    readonly steps?: readonly Step[];
+  }>>;
+};
 
 /**
  The crate the released program is.
@@ -295,6 +317,47 @@ await describe({
         expect(status,).toBe(1,);
         expect(cargoCalls,).not
           .toContainEqual(PROGRAM_CALL,);
+      },
+    },),
+    it({
+      name: 'runs the product\'s speed tasks after the build, with the crates its product list names and nextest installed',
+      fn: async () => {
+        expect(releasedProductNamed('system-monitor',).crateRoots,).toEqual(['package/system-monitor/app',],);
+        /**
+         The workflow as the runner parses it.
+         */
+        const workflow = parse(await readWorkflow(),) as Workflow;
+        /**
+         The steps of the job that builds and tests a release.
+         */
+        const steps = workflow.jobs?.build?.steps ?? [];
+        /**
+         Where the job names the product's crates, builds the program and runs the speed tasks.
+         */
+        const packagesAt = steps.findIndex(function namesTheCrates(step: Step,): boolean {
+          return (step.run ?? '').includes('product-release-tests-packages.ts',);
+        },);
+        const buildAt = steps.findIndex(function builds(step: Step,): boolean {
+          return step.run === 'cargo build --release --locked';
+        },);
+        const speedAt = steps.findIndex(function runsSpeedTasks(step: Step,): boolean {
+          return (step.run ?? '').includes('product-release-speed-tasks.ts',);
+        },);
+        expect(buildAt,).toBeGreaterThanOrEqual(0,);
+        expect(speedAt,).toBeGreaterThan(buildAt,);
+        expect(packagesAt,).toBeGreaterThanOrEqual(0,);
+        expect(packagesAt,).toBeLessThan(speedAt,);
+        expect(steps[packagesAt]?.id,).toBe('packages',);
+        expect(steps[packagesAt]?.env?.RELEASED_PRODUCT,).toBe('system-monitor',);
+        expect(steps[speedAt]?.env?.PACKAGES,).toBe(`\${{ steps.packages.outputs.packages }}`,);
+        /**
+         The step that installs the repository's tools.
+         */
+        const tools = steps.find(function installsTools(step: Step,): boolean {
+          return (step.uses ?? '').startsWith('./.github/actions/repo-tools-setup',);
+        },);
+        expect(tools,).toBeDefined();
+        expect(tools?.with?.tools,).toContain('nextest',);
       },
     },),
     it({

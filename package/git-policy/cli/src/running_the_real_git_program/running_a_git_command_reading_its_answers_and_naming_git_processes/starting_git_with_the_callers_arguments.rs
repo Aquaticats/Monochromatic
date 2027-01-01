@@ -14,6 +14,12 @@
 /// Who a real-Git start runs for:
 /// the wrapper's own work or the command the person typed.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::StartOwner;
+/// The global-option parser,
+/// to find the subcommand behind the caller's global options.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
+    GlobalOutcome,
+    global_layout,
+};
 /// What:
 ///  The marker every real-Git start carries,
 /// and the two ways a start can be made.
@@ -75,8 +81,15 @@ pub fn git_command(
 ) -> Command {
     // `mut` allows the builder to be configured step by step.
     let mut command: Command = Command::new(real_git);
+    // Where the caller's subcommand stands, or nothing when the line names none.
+    let layout = global_layout(arguments);
+    let command_start: Option<usize> = if layout.outcome == GlobalOutcome::Command {
+        Some(layout.prefix_len)
+    } else {
+        None
+    };
     // No hook runs through the wrapper, and the owner decides about the monitor; see `hooks_off`.
-    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::add_arguments(&mut command, arguments, owner);
+    crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::add_arguments(&mut command, arguments, owner, command_start);
     // `for (name, value) in overlay` destructures each borrowed pair.
     for (name, value) in overlay {
         command.env(name, value);

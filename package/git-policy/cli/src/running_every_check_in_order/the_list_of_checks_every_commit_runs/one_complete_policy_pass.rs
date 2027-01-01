@@ -172,7 +172,7 @@ pub(crate) fn run_policy_pass<F: RepositoryFacts>(
                 .setting(PolicyId::LinkedWorktreeOnly)
                 .severity
                 != Severity::Off,
-            checks.allowed_worktree_dirs.as_slice(),
+            &mut checks.allowed_worktree_dirs,
             &mut checks.facts,
         );
         // A transform that kept or changed something says so before Git runs (`checks.notices`).

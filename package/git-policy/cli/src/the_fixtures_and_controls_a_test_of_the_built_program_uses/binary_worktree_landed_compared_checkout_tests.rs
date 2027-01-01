@@ -1115,7 +1115,7 @@ fn relinked_package_files_keep_no_landed_worktree() {
     a_relink_tool(
         &fixture,
         "chromapm",
-        "#!/bin/sh\nset -eu\nmkdir -p .cache/chromapm-launchers\nprintf 'relinked\\n' > .cache/chromapm-launchers/relinked.txt\nprintf '{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/chromapm-launchers/own.launch\"\nprintf 'chromapm install: 1 installed, 0 unchanged, 0 failed\\n'\nexit 0\n",
+        "#!/bin/sh\nset -eu\nif [ \"$1\" = \"cache-folders\" ]; then exit 0; fi\nmkdir -p .cache/chromapm-launchers\nprintf 'relinked\\n' > .cache/chromapm-launchers/relinked.txt\nprintf '{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/chromapm-launchers/own.launch\"\nprintf 'chromapm install: 1 installed, 0 unchanged, 0 failed\\n'\nexit 0\n",
     );
     let topic: PathBuf = fixture.root.join(TOPIC);
     let added: Observed = run_wrapped(
