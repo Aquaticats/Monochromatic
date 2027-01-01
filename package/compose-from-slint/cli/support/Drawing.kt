@@ -477,20 +477,23 @@ fun SlintPlace(
     height: Float,
     content: @Composable () -> Unit,
 ) {
-    // Size only the axes the source gave a positive length.
-    val sized = when {
-        width > 0f && height > 0f -> Modifier.requiredSize(width.dp, height.dp)
-        width > 0f -> Modifier.requiredWidth(width.dp)
-        height > 0f -> Modifier.requiredHeight(height.dp)
-        else -> Modifier
-    }
-    // Offset the cell at its physical top-left even when it is larger than its parent.
-    Box(
-        modifier = Modifier
+    // Offset the cell at its physical top-left; a sized cell may be larger than its parent.
+    val placement = if (width > 0f || height > 0f) {
+        // Size only the axes the source gave a positive length under unbounded measuring.
+        val sized = when {
+            width > 0f && height > 0f -> Modifier.requiredSize(width.dp, height.dp)
+            width > 0f -> Modifier.requiredWidth(width.dp)
+            else -> Modifier.requiredHeight(height.dp)
+        }
+        Modifier
             .absoluteOffset(x.dp, y.dp)
             .wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
-            .then(sized),
-    ) {
+            .then(sized)
+    } else {
+        // A cell with no size yet keeps its parent's bounded height so a list or scroll view has finite constraints.
+        Modifier.absoluteOffset(x.dp, y.dp)
+    }
+    Box(modifier = placement) {
         content()
     }
 }
