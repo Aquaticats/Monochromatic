@@ -123,9 +123,9 @@ class HeaderMaterialGeometryWiringTest {
         /** Placed bounds of the visible tonal pill. */
         val pill: Rect = placedBounds(PILL_TAG)
         assertEquals(
-            "the labelled Open pill is ${pill.height.value} dp tall",
+            "the labelled Open pill is ${pill.height} dp tall",
             OPEN_PILL_HEIGHT_DP,
-            pill.height.value,
+            pill.height,
             EDGE_SLACK_DP,
         )
     }
@@ -136,12 +136,12 @@ class HeaderMaterialGeometryWiringTest {
         renderCover(widthDp = 411, fontScale = 1f, title = LONG_TITLE)
         /** Placed bounds of the visible circle. */
         val pill: Rect = placedBounds(PILL_TAG)
-        assertEquals("the glyph-only pill width", OPEN_ICON_ONLY_SIZE_DP, pill.width.value, EDGE_SLACK_DP)
-        assertEquals("the glyph-only pill height", OPEN_ICON_ONLY_SIZE_DP, pill.height.value, EDGE_SLACK_DP)
+        assertEquals("the glyph-only pill width", OPEN_ICON_ONLY_SIZE_DP, pill.width, EDGE_SLACK_DP)
+        assertEquals("the glyph-only pill height", OPEN_ICON_ONLY_SIZE_DP, pill.height, EDGE_SLACK_DP)
         /** Placed bounds of the folder glyph inside the circle. */
         val glyph: Rect = placedBounds(OPEN_GLYPH_TAG)
-        assertEquals("the glyph-only icon width", OPEN_ICON_ONLY_GLYPH_DP, glyph.width.value, EDGE_SLACK_DP)
-        assertEquals("the glyph-only icon height", OPEN_ICON_ONLY_GLYPH_DP, glyph.height.value, EDGE_SLACK_DP)
+        assertEquals("the glyph-only icon width", OPEN_ICON_ONLY_GLYPH_DP, glyph.width, EDGE_SLACK_DP)
+        assertEquals("the glyph-only icon height", OPEN_ICON_ONLY_GLYPH_DP, glyph.height, EDGE_SLACK_DP)
     }
 
     /** At 200 percent text the labelled pill grows as the old Material button did and the bar keeps 56 dp. */
@@ -152,9 +152,9 @@ class HeaderMaterialGeometryWiringTest {
         /** Placed bounds of the visible tonal pill. */
         val pill: Rect = placedBounds(PILL_TAG)
         assertEquals(
-            "the labelled Open pill is ${pill.height.value} dp tall at 200 percent text",
+            "the labelled Open pill is ${pill.height} dp tall at 200 percent text",
             OPEN_PILL_LARGE_TEXT_HEIGHT_DP,
-            pill.height.value,
+            pill.height,
             EDGE_SLACK_DP,
         )
     }
@@ -180,9 +180,9 @@ class HeaderMaterialGeometryWiringTest {
         /** Width left after the 16 dp start, 8 dp end, 48 dp search, 8 dp action gap, 48 dp settings and 8 dp title gap. */
         val expectedWidth: Float = 411f - 16f - 8f - 48f - 8f - 48f - UNFOLDED_TITLE_ACTION_GAP_DP
         assertEquals(
-            "the unfolded track title cell is ${title.width.value} dp wide",
+            "the unfolded track title cell is ${title.width} dp wide",
             expectedWidth,
-            title.width.value,
+            title.width,
             EDGE_SLACK_DP,
         )
     }
