@@ -114,6 +114,24 @@ use crate::GeneratorOptions;
 // ```
 use crate::GENERATED_FILE_LICENSE_TEXT;
 
+// What: `use i_slint_compiler::object_tree::ElementRc;` imports one element's shared compiler cell.
+// Why: the cell helpers read an element's written width and constraint bindings.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { ElementRc } from 'i-slint-compiler/object_tree';
+// ```
+use i_slint_compiler::object_tree::ElementRc;
+
+// What: `use i_slint_compiler::langtype::Type;` imports Slint's resolved type enum.
+// Why: a percent width or height binding is told apart from a length by its resolved type.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Type } from 'i-slint-compiler/langtype';
+// ```
+use i_slint_compiler::langtype::Type;
+
 // What: `use i_slint_compiler::object_tree::Component;` imports one written component's early record.
 // Why: the writer emits each selected component from its tree and bindings.
 //
@@ -189,6 +207,114 @@ pub(super) fn element_ptr(
 ) -> usize {
     // The pointer address identifies one element cell for the life of the walk.
     return Rc::as_ptr(element) as usize;
+}
+
+// What: `source_binding_is_percent(element, property)` says whether the element writes a percent binding.
+// Why: a percent width or height becomes a percent cell bound rather than a fixed length.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function sourceBindingIsPercent(element: ElementRc, property: string): boolean {
+//   return realBindings.some(([name, cell]) => name === property && cell.fromSource && cell.expression.ty() === Type.Percent);
+// }
+// ```
+pub(super) fn source_binding_is_percent(
+    element: &ElementRc,
+    property: &str,
+) -> bool {
+    // Inspect every source-written binding of this element.
+    let borrowed = element.borrow();
+    for (name, cell) in borrowed.real_bindings() {
+        // Only a source binding of the named property decides.
+        if name.as_str() != property {
+            continue;
+        }
+        // Borrow the binding record for this check.
+        let binding = cell.borrow();
+        // A percent expression carries the unit's resolved type.
+        if binding.from_source && binding.expression.ty() == Type::Percent {
+            return true;
+        }
+    }
+    return false;
+}
+
+// What: `source_binding_is_length(element, property)` says whether the element writes a non-percent binding.
+// Why: only an authored fixed length is passed as a Cell width or height override.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function sourceBindingIsLength(element: ElementRc, property: string): boolean {
+//   return realBindings.some(([name, cell]) => name === property && cell.fromSource && cell.expression.ty() !== Type.Percent);
+// }
+// ```
+pub(super) fn source_binding_is_length(
+    element: &ElementRc,
+    property: &str,
+) -> bool {
+    // Inspect every source-written binding of this element.
+    let borrowed = element.borrow();
+    for (name, cell) in borrowed.real_bindings() {
+        // Only a source binding of the named property decides.
+        if name.as_str() != property {
+            continue;
+        }
+        // Borrow the binding record for this check.
+        let binding = cell.borrow();
+        // A non-percent source binding is a length.
+        if binding.from_source && binding.expression.ty() != Type::Percent {
+            return true;
+        }
+    }
+    return false;
+}
+
+// What: `cell_constraint_arguments(receiver, element)` spells the named Cell arguments for one child state.
+// Why: the layout solver reads the child's limits, stretch and self alignment from its Cell parent data.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function cellConstraintArguments(receiver: string, element: ElementRc): string {
+//   const args: string[] = [];
+//   if (sourceBindingIsLength(element, 'width')) args.push(`width = ${receiver}.width.value`);
+//   if (sourceBindingIsLength(element, 'height')) args.push(`height = ${receiver}.height.value`);
+//   for (const field of ['crossAxisAlignment', 'minWidth', ...]) args.push(`${field} = ${receiver}.${field}.value`);
+//   return args.join(', ');
+// }
+// ```
+pub(super) fn cell_constraint_arguments(
+    receiver: &str,
+    element: &ElementRc,
+) -> String {
+    // One named argument per written constraint, read from the child's state.
+    let mut arguments: Vec<String> = Vec::new();
+    // A written fixed width or height is an explicit override, never a zero default.
+    if source_binding_is_length(element, "width") {
+        arguments.push(format!("width = {receiver}.width.value"));
+    }
+    if source_binding_is_length(element, "height") {
+        arguments.push(format!("height = {receiver}.height.value"));
+    }
+    // Every stretch, bound and alignment property reaches the cell from its state.
+    for field in [
+        "minWidth",
+        "maxWidth",
+        "preferredWidth",
+        "minHeight",
+        "maxHeight",
+        "preferredHeight",
+        "horizontalStretch",
+        "verticalStretch",
+        "widthPercent",
+        "heightPercent",
+    ] {
+        arguments.push(format!("{field} = {receiver}.{field}.value"));
+    }
+    // The Cell names the self-alignment parameter crossAxisAlignment.
+    arguments.push(format!(
+        "crossAxisAlignment = {receiver}.crossAxisSelfAlignment.value"
+    ));
+    return arguments.join(", ");
 }
 
 // What: `pub fn write(components: &[Rc<Component>], options: &GeneratorOptions)` produces the window file

@@ -21,8 +21,8 @@
 // import { GeneratorOptions, windowToKotlin } from './lib';
 // ```
 use compose_from_slint::{
-    window_to_kotlin,
     GeneratorOptions,
+    window_to_kotlin,
 };
 // What: `use monochromatic_empty_home as _;` installs an empty home before every test starts.
 // Why: rule `HOM` keeps tests from touching the person's real home folder.
