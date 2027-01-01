@@ -496,7 +496,7 @@ class FeedbackOverlayWiringTest {
             feedback.queue.expire(nowMs).visible(),
         )
         composeTestRule.onNodeWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
-            .performTouchInput { up() }
+            .performTouchInput { up(center) }
         composeTestRule.waitForIdle()
         assertEquals(
             "the whole visible time starts again once the finger lifted",
@@ -982,7 +982,7 @@ class FeedbackOverlayWiringTest {
             feedback.queue.nextExpiryMs(),
         )
         composeTestRule.onNodeWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
-            .performTouchInput { up() }
+            .performTouchInput { up(center) }
         composeTestRule.waitForIdle()
     }
 
