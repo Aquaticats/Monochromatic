@@ -97,6 +97,11 @@ const BUILD_SOURCE_DIR = '/root/mvm-cargo-shadow-source';
 const BUILD_DIR = '/root/mvm-cargo-shadow-build';
 
 /**
+ File the fetch and build output go to until a failure prints them.
+ */
+const BUILD_LOG = '/root/mvm-cargo-shadow-build.log';
+
+/**
  Folder the main build's program and records stand in.
  */
 const MAIN_DIR = `${DEV_TOOLS_ROOT}/cargo-shadow-main`;
@@ -381,27 +386,34 @@ export function cargoShadowBuildFromMainLinesOf({
     'if test -z "${MVM_DEV_TOOLS_PREPARATION:-}"; then',
     `  echo ${shellQuotedWord(`mvm dev tools: building cargo-shadow from main for ${release.release}`,)}`,
     `  rm --recursive --force ${BUILD_SOURCE_DIR} ${BUILD_DIR}`,
+    `  rm --force ${BUILD_LOG}`,
     '  cargo_shadow_commit=""',
-    `  if git init --quiet ${BUILD_SOURCE_DIR} 2>/dev/null \\`,
-    `    && git -C ${BUILD_SOURCE_DIR} remote add origin ${CARGO_SHADOW_REPOSITORY_URL} 2>/dev/null \\`,
-    `    && git -C ${BUILD_SOURCE_DIR} sparse-checkout init --cone 2>/dev/null \\`,
-    `    && git -C ${BUILD_SOURCE_DIR} sparse-checkout set ${CARGO_SHADOW_SOURCE_FOLDERS.join(' ',)} 2>/dev/null \\`,
-    `    && git -C ${BUILD_SOURCE_DIR} fetch --quiet --depth 1 --filter=blob:none origin ${shellQuotedWord(commit,)} 2>/dev/null \\`,
-    `    && git -C ${BUILD_SOURCE_DIR} checkout --quiet FETCH_HEAD 2>/dev/null; then`,
-    `    cargo_shadow_commit=$(git -C ${BUILD_SOURCE_DIR} rev-parse HEAD 2>/dev/null || true)`,
+    `  if { git init --quiet ${BUILD_SOURCE_DIR} \\`,
+    `    && git -C ${BUILD_SOURCE_DIR} remote add origin ${CARGO_SHADOW_REPOSITORY_URL} \\`,
+    `    && git -C ${BUILD_SOURCE_DIR} sparse-checkout init --cone \\`,
+    `    && git -C ${BUILD_SOURCE_DIR} sparse-checkout set ${CARGO_SHADOW_SOURCE_FOLDERS.join(' ',)} \\`,
+    `    && git -C ${BUILD_SOURCE_DIR} fetch --quiet --depth 1 --filter=blob:none origin ${shellQuotedWord(commit,)} \\`,
+    `    && git -C ${BUILD_SOURCE_DIR} checkout --quiet FETCH_HEAD; } >${BUILD_LOG} 2>&1; then`,
+    `    cargo_shadow_commit=$(git -C ${BUILD_SOURCE_DIR} rev-parse HEAD 2>>${BUILD_LOG} || true)`,
     '  fi',
     `  if test -n "$cargo_shadow_commit" \\`,
-    `    && CARGO_HOME=${BUILD_DIR}/cargo-home CARGO_TARGET_DIR=${BUILD_DIR}/target RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} RUSTUP_TOOLCHAIN=${shellQuotedWord(rustRelease,)} ${toolchainBin}/cargo build --release --locked --manifest-path ${BUILD_SOURCE_DIR}/package/cargo-shadow/cli/Cargo.toml >/dev/null 2>&1 \\`,
+    `    && PATH=${toolchainBin}:$PATH CARGO_HOME=${BUILD_DIR}/cargo-home CARGO_TARGET_DIR=${BUILD_DIR}/target RUSTUP_HOME=${DEV_TOOLS_RUSTUP_HOME} RUSTUP_TOOLCHAIN=${shellQuotedWord(rustRelease,)} ${toolchainBin}/cargo build --release --locked --manifest-path ${BUILD_SOURCE_DIR}/package/cargo-shadow/cli/Cargo.toml >>${BUILD_LOG} 2>&1 \\`,
     `    && test -x ${BUILD_DIR}/target/release/cargo-shadow; then`,
     `    install --directory --mode=0755 ${MAIN_DIR}`,
     `    install --mode=0755 ${BUILD_DIR}/target/release/cargo-shadow ${MAIN_BINARY}.new`,
     `    mv --force ${MAIN_BINARY}.new ${MAIN_BINARY}`,
     `    printf '%s\\n' "$cargo_shadow_commit" > ${MAIN_COMMIT}`,
     '  else',
+    '    cargo_shadow_failure="the failing step printed nothing"',
+    `    if test -s ${BUILD_LOG}; then`,
+    `      cat ${BUILD_LOG} >&2`,
+    `      cargo_shadow_failure=$(tail --lines=1 ${BUILD_LOG})`,
+    '    fi',
     `    rm --force ${MAIN_BINARY} ${MAIN_BINARY}.new ${MAIN_COMMIT}`,
-    `    printf '%s\\n' ${fallbackLine} >&2`,
+    `    printf '%s: %s\\n' ${fallbackLine} "$cargo_shadow_failure" >&2`,
     '  fi',
     `  rm --recursive --force ${BUILD_SOURCE_DIR} ${BUILD_DIR}`,
+    `  rm --force ${BUILD_LOG}`,
     'fi',
   ];
 }
