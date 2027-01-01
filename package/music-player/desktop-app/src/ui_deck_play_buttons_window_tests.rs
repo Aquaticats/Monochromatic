@@ -591,7 +591,7 @@ fn a_screen_reader_hears_the_same_play_buttons() {
         }
     }
     let heard_everywhere = heard.expect("the first width gave what a screen reader hears");
-    let expected: Vec<(AccessibleRole, String, String)> = vec![
+    let mut expected: Vec<(AccessibleRole, String, String)> = vec![
         (
             AccessibleRole::Button,
             "Next track".to_owned(),
@@ -608,7 +608,6 @@ fn a_screen_reader_hears_the_same_play_buttons() {
             "No sound output".to_owned(),
         ),
     ];
-    let mut expected = expected;
     expected.sort_by(|left, right| return (&left.1, &left.2).cmp(&(&right.1, &right.2)));
     assert_eq!(
         heard_everywhere, expected,
