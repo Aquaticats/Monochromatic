@@ -41,6 +41,7 @@ use i_slint_compiler::langtype::Type;
 use crate::checking_what_can_be_written::{
     Refusals,
     SUPPORTED_FUNCTIONS,
+    UNSUPPORTED_TEXT_INPUT_PROPERTIES,
     format_location,
     has_name,
     location_of_element,
@@ -81,7 +82,6 @@ pub(crate) fn check_expression(
                 ..
             }
             | Expression::EnumerationValue(_)
-            | Expression::PropertyReference(_)
             | Expression::RepeaterModelReference {
                 ..
             }
@@ -126,6 +126,25 @@ pub(crate) fn check_expression(
                 ..
             }
             | Expression::ReturnStatement(_) => {}
+            // A property reference is checked when it reads a left-out text input property.
+            Expression::PropertyReference(reference) => {
+                // The name as written in the `.slint` file.
+                let name = reference.declared_name();
+                // The element whose property is read.
+                let target = reference.element();
+                // Borrow the target only for this check so no borrow spans the refusal line.
+                let target_is_text_input = matches!(
+                    &target.borrow().base_type,
+                    i_slint_compiler::element_type::ElementType::Builtin(builtin)
+                        if builtin.name == "TextInput"
+                );
+                // A left-out builtin text input property is refused at the reading binding's line.
+                if target_is_text_input && has_name(UNSUPPORTED_TEXT_INPUT_PROPERTIES, &name) {
+                    refusals.push(format!(
+                        "{location}: property `{name}` of `TextInput` can't be written as Compose yet"
+                    ));
+                }
+            }
             // A cast is refused when its target type has no Kotlin spelling.
             Expression::Cast {
                 to,
@@ -140,12 +159,19 @@ pub(crate) fn check_expression(
             // A builtin function name is checked against the supported list.
             Expression::FunctionCall {
                 function,
+                arguments,
                 ..
             } => {
                 match function {
                     i_slint_compiler::expression_tree::Callable::Builtin(builtin) => {
                         let name = format!("{builtin:?}");
-                        check_builtin_function_name(&name, &location, refusals);
+                        // Focus on a text input is written by the text field support alone; other targets wait for
+                        // the keyboard focus piece and stay refused.
+                        let text_input_focus = matches!(name.as_str(), "SetFocusItem" | "ClearFocusItem")
+                            && focus_target_is_text_input(arguments);
+                        if !text_input_focus {
+                            check_builtin_function_name(&name, &location, refusals);
+                        }
                     }
                     i_slint_compiler::expression_tree::Callable::Function(reference)
                         if reference.declared_name().as_str() == "scroll-to"
@@ -245,15 +271,6 @@ fn feature_behind_function(name: &str) -> Option<&'static str> {
         | "ContextMenuClose"
         | "ContextMenuIsOpen"
         | "ClosePopup" => return Some("popups and menus"),
-        // Text input editing is not written yet.
-        "SetSelectionOffsets"
-        | "TextInputSelectAll"
-        | "TextInputCopy"
-        | "TextInputCut"
-        | "TextInputPaste"
-        | "TextInputUndo"
-        | "TextInputRedo"
-        | "HasSelection" => return Some("text input editing"),
         // Layout info functions belong to the layout support.
         "ImplicitLayoutInfo" | "ItemAbsolutePosition" => return Some("layouts"),
         // Timers are not written yet.
@@ -267,6 +284,33 @@ fn feature_behind_function(name: &str) -> Option<&'static str> {
         // Any other function has no named left-out feature.
         _ => return None,
     }
+}
+
+// What: `focus_target_is_text_input(arguments)` says whether a focus builtin call names a `TextInput`.
+// Why: the text field support offers `focus()` and `clearFocus()` itself, while focus on other elements waits for
+// the keyboard focus piece.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function focusTargetIsTextInput(args: Expression[]): boolean { const first = args[0]; return first is ElementReference && first.element.baseType === 'TextInput'; }
+// ```
+fn focus_target_is_text_input(arguments: &[Expression]) -> bool {
+    // The first argument of a member call is the element the function belongs to.
+    let Some(Expression::ElementReference(weak_element)) = arguments.first() else {
+        return false;
+    };
+    // A released weak reference names no element the writer can focus.
+    let Some(element) = weak_element.upgrade() else {
+        return false;
+    };
+    // Borrow the element only long enough to read its builtin base name.
+    let borrowed = element.borrow();
+    // A builtin text input accepts the field's own focus call.
+    return matches!(
+        &borrowed.base_type,
+        i_slint_compiler::element_type::ElementType::Builtin(builtin)
+            if builtin.name == "TextInput"
+    );
 }
 
 // What: `supported_cast_target(to)` says whether the writer has Kotlin text for a cast to this type.

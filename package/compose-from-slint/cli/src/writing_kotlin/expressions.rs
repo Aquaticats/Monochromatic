@@ -472,6 +472,67 @@ impl Writer {
         arguments: &[Expression],
         ctx: &ComponentCtx,
     ) -> String {
+        // Member builtins of the text field take the element as their first argument and become calls on its state.
+        if let Callable::Builtin(builtin) = function {
+            // The compiler's builtin name chooses the field method.
+            let name = format!("{builtin:?}");
+            // The field methods that name their target element first.
+            let field_method = match name.as_str() {
+                // Select the bytes between anchor and focus.
+                "SetSelectionOffsets" => Some("setSelectionOffsets"),
+                // Select all text.
+                "TextInputSelectAll" => Some("selectAll"),
+                // Clear the selection.
+                "TextInputClearSelection" => Some("clearSelection"),
+                // Copy the selection to the clipboard.
+                "TextInputCopy" => Some("copy"),
+                // Copy and remove the selection.
+                "TextInputCut" => Some("cut"),
+                // Insert the clipboard at the caret.
+                "TextInputPaste" => Some("paste"),
+                // Ask the text field for keyboard focus; other elements wait for the keyboard focus piece.
+                "SetFocusItem" if field_focus_target_is_text_input(arguments) => Some("focus"),
+                // Remove keyboard focus from the text field; other elements wait for the keyboard focus piece.
+                "ClearFocusItem" if field_focus_target_is_text_input(arguments) => {
+                    Some("clearFocus")
+                }
+                // Any other builtin keeps its ordinary helper call.
+                _ => None,
+            };
+            // A field method renders as a call on the state object named by the first argument.
+            if let Some(method) = field_method {
+                // The first argument is the text input element the call belongs to.
+                let Some((target_expression, rest)) = arguments.split_first() else {
+                    self.refuse(format!(
+                        "builtin function `{name}` without a field element can't be written as Compose yet"
+                    ));
+                    return "Unit".to_string();
+                };
+                // The field's Kotlin state path.
+                let target = self.ex(target_expression, ctx);
+                // Render each remaining argument as a Kotlin expression.
+                let mut rendered: Vec<String> = Vec::new();
+                for argument in rest {
+                    rendered.push(self.ex(argument, ctx));
+                }
+                // Join the method call on the field state.
+                return format!("{target}.{method}({})", rendered.join(", "));
+            }
+            // A selection query reads the text field's selection property.
+            if name == "HasSelection" {
+                // The first argument is the text input element the query belongs to.
+                let Some(target_expression) = arguments.first() else {
+                    self.refuse(
+                        "builtin function `HasSelection` without a field element can't be written as Compose yet"
+                            .to_string(),
+                    );
+                    return "false".to_string();
+                };
+                // The field's Kotlin state path followed by its selection property.
+                let target = self.ex(target_expression, ctx);
+                return format!("{target}.hasSelection.value");
+            }
+        }
         // Render every argument as a Kotlin expression.
         let mut rendered: Vec<String> = Vec::new();
         for argument in arguments {
@@ -708,4 +769,31 @@ fn unsupported_markdown_feature(format: &str) -> Option<&'static str> {
     }
     // Everything in the format is plain characters, placeholders or underline tags.
     return None;
+}
+
+// What: `field_focus_target_is_text_input(arguments)` says whether a focus builtin call names a `TextInput`.
+// Why: only the text field support offers `focus()` and `clearFocus()`; focus on other elements waits for the
+// keyboard focus piece and stays refused.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function fieldFocusTargetIsTextInput(args: Expression[]): boolean { const first = args[0]; return first is ElementReference && first.element.baseType === 'TextInput'; }
+// ```
+fn field_focus_target_is_text_input(arguments: &[Expression]) -> bool {
+    // The first argument of a member call is the element the function belongs to.
+    let Some(Expression::ElementReference(weak_element)) = arguments.first() else {
+        return false;
+    };
+    // A released weak reference names no element the writer can focus.
+    let Some(element) = weak_element.upgrade() else {
+        return false;
+    };
+    // Borrow the element only long enough to read its builtin base name.
+    let borrowed = element.borrow();
+    // A builtin text input accepts the field's own focus call.
+    return matches!(
+        &borrowed.base_type,
+        i_slint_compiler::element_type::ElementType::Builtin(builtin)
+            if builtin.name == "TextInput"
+    );
 }

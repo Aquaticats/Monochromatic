@@ -184,6 +184,20 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
         "MaxLinesText.kt",
         include_str!("../support/MaxLinesText.kt"),
     ),
+    // What: the real Compose text field the generated TextInput elements draw through.
+    // Why: generated screens call the text field support's byte-offset and input-method behaviour.
+    (
+        "SlintTextInput.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintTextInput.kt"
+        ),
+    ),
+    // What: the generated element's state wrapper and view around that text field.
+    // Why: written properties bind as `Prop`s while the text field keeps its Compose state object.
+    (
+        "TextInputItem.kt",
+        include_str!("../support/TextInputItem.kt"),
+    ),
 ];
 
 // What: `pub fn files(kotlin_package: &str) -> Vec<(String, String)>` returns each support file as

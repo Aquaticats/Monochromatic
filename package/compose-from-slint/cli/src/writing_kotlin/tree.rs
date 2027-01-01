@@ -385,6 +385,8 @@ impl Writer {
                     "TouchArea" => return format!("TouchArea({receiver})"),
                     // A picture draws its image.
                     "Image" | "ImageItem" => return format!("Image({receiver})"),
+                    // A text input draws the Compose text field support around its state.
+                    "TextInput" => return format!("TextInput({receiver})"),
                     // An empty placeholder holds its children.
                     "Empty" => {
                         let children = self.render_children(&field.element, ctx);

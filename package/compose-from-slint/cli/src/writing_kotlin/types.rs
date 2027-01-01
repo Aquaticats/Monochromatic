@@ -43,6 +43,26 @@ use i_slint_compiler::langtype::{
     Type,
 };
 
+// What: `builtin_struct_name(name)` names a value struct the support already declares, or `None`.
+// Why: `KeyEvent` and `KeyboardModifiers` arrive in key callbacks typed by Slint, and the support
+// `KeyEvent` class is the one the text field handler parameter has.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function builtinStructName(name: string): string | undefined { return ({ KeyEvent: 'KeyEvent', KeyboardModifiers: 'KeyboardModifiers' })[name]; }
+// ```
+fn builtin_struct_name(name: &str) -> Option<&'static str> {
+    // Match each support value struct by its written Slint name.
+    match name {
+        // The key event a key-pressed and key-released callback receives.
+        "KeyEvent" => return Some("KeyEvent"),
+        // The modifier flags carried inside a key event.
+        "KeyboardModifiers" => return Some("KeyboardModifiers"),
+        // Every other struct becomes a generated data class.
+        _ => return None,
+    }
+}
+
 impl Writer {
     // What: `ty(&mut self, t: &Type) -> String` returns the Kotlin type name of one Slint type.
     // Why: properties, callbacks and functions need matching Kotlin type spellings.
@@ -150,6 +170,8 @@ impl Writer {
             "BuiltInMouseCursor" => Some("MouseCursor"),
             "ScrollBehavior" => Some("SlintScrollBehavior"),
             "ScrollBarPolicy" => Some("ScrollBarPolicy"),
+            "InputType" => Some("InputType"),
+            "EventResult" => Some("EventResult"),
             _ => None,
         };
         if let Some(name) = support_name {
@@ -186,6 +208,10 @@ impl Writer {
             || return "Anonymous".to_string(),
             |name| return name.to_string(),
         );
+        // Builtin key structs keep the support names the text field callbacks read.
+        if let Some(support_name) = builtin_struct_name(&written_name) {
+            return support_name.to_string();
+        }
         let class_name = format!("S_{}", names::type_name(&written_name));
         // Build one constructor parameter per field.
         let mut fields = String::new();
