@@ -1,0 +1,297 @@
+{
+  "slint_text_limit_heights.slint": {
+    "component": "TextLimitHeights",
+    "width": 500,
+    "height": 1100,
+    "elements": {
+      "limitW60L1": {
+        "x": 0,
+        "y": 0,
+        "width": 900,
+        "height": 20
+      },
+      "limitW60L1Text": {
+        "x": 0,
+        "y": 0,
+        "width": 60,
+        "height": 20
+      },
+      "limitW60L1Preferred": {
+        "x": 62,
+        "y": 0,
+        "width": 20,
+        "height": 1
+      },
+      "limitW60L1Least": {
+        "x": 84,
+        "y": 0,
+        "width": 20,
+        "height": 1
+      },
+      "limitW60L2": {
+        "x": 0,
+        "y": 28,
+        "width": 900,
+        "height": 39
+      },
+      "limitW60L2Text": {
+        "x": 0,
+        "y": 28,
+        "width": 60,
+        "height": 39
+      },
+      "limitW60L2Preferred": {
+        "x": 62,
+        "y": 28,
+        "width": 39,
+        "height": 1
+      },
+      "limitW60L2Least": {
+        "x": 103,
+        "y": 28,
+        "width": 39,
+        "height": 1
+      },
+      "limitW60L3": {
+        "x": 0,
+        "y": 75,
+        "width": 900,
+        "height": 59
+      },
+      "limitW60L3Text": {
+        "x": 0,
+        "y": 75,
+        "width": 60,
+        "height": 59
+      },
+      "limitW60L3Preferred": {
+        "x": 62,
+        "y": 75,
+        "width": 59,
+        "height": 1
+      },
+      "limitW60L3Least": {
+        "x": 123,
+        "y": 75,
+        "width": 59,
+        "height": 1
+      },
+      "limitW120L1": {
+        "x": 0,
+        "y": 142,
+        "width": 900,
+        "height": 20
+      },
+      "limitW120L1Text": {
+        "x": 0,
+        "y": 142,
+        "width": 120,
+        "height": 20
+      },
+      "limitW120L1Preferred": {
+        "x": 122,
+        "y": 142,
+        "width": 20,
+        "height": 1
+      },
+      "limitW120L1Least": {
+        "x": 144,
+        "y": 142,
+        "width": 20,
+        "height": 1
+      },
+      "limitW120L2": {
+        "x": 0,
+        "y": 170,
+        "width": 900,
+        "height": 39
+      },
+      "limitW120L2Text": {
+        "x": 0,
+        "y": 170,
+        "width": 120,
+        "height": 39
+      },
+      "limitW120L2Preferred": {
+        "x": 122,
+        "y": 170,
+        "width": 39,
+        "height": 1
+      },
+      "limitW120L2Least": {
+        "x": 163,
+        "y": 170,
+        "width": 39,
+        "height": 1
+      },
+      "limitW120L3": {
+        "x": 0,
+        "y": 217,
+        "width": 900,
+        "height": 39
+      },
+      "limitW120L3Text": {
+        "x": 0,
+        "y": 217,
+        "width": 120,
+        "height": 39
+      },
+      "limitW120L3Preferred": {
+        "x": 122,
+        "y": 217,
+        "width": 39,
+        "height": 1
+      },
+      "limitW120L3Least": {
+        "x": 163,
+        "y": 217,
+        "width": 39,
+        "height": 1
+      },
+      "limitW240L1": {
+        "x": 0,
+        "y": 264,
+        "width": 900,
+        "height": 20
+      },
+      "limitW240L1Text": {
+        "x": 0,
+        "y": 264,
+        "width": 240,
+        "height": 20
+      },
+      "limitW240L1Preferred": {
+        "x": 242,
+        "y": 264,
+        "width": 20,
+        "height": 1
+      },
+      "limitW240L1Least": {
+        "x": 264,
+        "y": 264,
+        "width": 20,
+        "height": 1
+      },
+      "limitW240L2": {
+        "x": 0,
+        "y": 292,
+        "width": 900,
+        "height": 20
+      },
+      "limitW240L2Text": {
+        "x": 0,
+        "y": 292,
+        "width": 240,
+        "height": 20
+      },
+      "limitW240L2Preferred": {
+        "x": 242,
+        "y": 292,
+        "width": 20,
+        "height": 1
+      },
+      "limitW240L2Least": {
+        "x": 264,
+        "y": 292,
+        "width": 20,
+        "height": 1
+      },
+      "limitW240L3": {
+        "x": 0,
+        "y": 320,
+        "width": 900,
+        "height": 20
+      },
+      "limitW240L3Text": {
+        "x": 0,
+        "y": 320,
+        "width": 240,
+        "height": 20
+      },
+      "limitW240L3Preferred": {
+        "x": 242,
+        "y": 320,
+        "width": 20,
+        "height": 1
+      },
+      "limitW240L3Least": {
+        "x": 264,
+        "y": 320,
+        "width": 20,
+        "height": 1
+      },
+      "limitW400L1": {
+        "x": 0,
+        "y": 348,
+        "width": 900,
+        "height": 20
+      },
+      "limitW400L1Text": {
+        "x": 0,
+        "y": 348,
+        "width": 400,
+        "height": 20
+      },
+      "limitW400L1Preferred": {
+        "x": 402,
+        "y": 348,
+        "width": 20,
+        "height": 1
+      },
+      "limitW400L1Least": {
+        "x": 424,
+        "y": 348,
+        "width": 20,
+        "height": 1
+      },
+      "limitW400L2": {
+        "x": 0,
+        "y": 376,
+        "width": 900,
+        "height": 20
+      },
+      "limitW400L2Text": {
+        "x": 0,
+        "y": 376,
+        "width": 400,
+        "height": 20
+      },
+      "limitW400L2Preferred": {
+        "x": 402,
+        "y": 376,
+        "width": 20,
+        "height": 1
+      },
+      "limitW400L2Least": {
+        "x": 424,
+        "y": 376,
+        "width": 20,
+        "height": 1
+      },
+      "limitW400L3": {
+        "x": 0,
+        "y": 404,
+        "width": 900,
+        "height": 20
+      },
+      "limitW400L3Text": {
+        "x": 0,
+        "y": 404,
+        "width": 400,
+        "height": 20
+      },
+      "limitW400L3Preferred": {
+        "x": 402,
+        "y": 404,
+        "width": 20,
+        "height": 1
+      },
+      "limitW400L3Least": {
+        "x": 424,
+        "y": 404,
+        "width": 20,
+        "height": 1
+      }
+    }
+  }
+}

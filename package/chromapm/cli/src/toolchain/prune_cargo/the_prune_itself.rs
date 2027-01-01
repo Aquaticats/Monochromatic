@@ -55,7 +55,7 @@ use super::super::the_command_a_remedy_prints::the_command;
 /// and the record a run writes for a later run.
 use super::super::worktrees::{
     KnownLocks,
-    known_locks,
+    known_locks_with_evidence,
     record_that_this_run_read_the_machine_wide_lock,
 };
 /// Imports the prefix that marks a crate this repository publishes.
@@ -322,7 +322,7 @@ pub(crate) fn prune_toolchain_report(
     // What: the folder record is seeded and stale entries are dropped before any lock is read.
     // Why: a run that may write is the one that settles a folder provably gone;
     //  a dry run reads the same evidence and changes nothing.
-    let _: super::super::installed_folders::FolderEvidence =
+    let evidence: super::super::installed_folders::FolderEvidence =
         super::super::installed_folders::evidence_of(scope, !dry_run)?;
     #[cfg(test)]
     super::the_effect_a_control_makes_at_the_folder_record_read::the_effect_a_control_armed_now();
@@ -331,11 +331,12 @@ pub(crate) fn prune_toolchain_report(
     //  and the read taken again before each deletion walks this same list.
     // Why: a version one of them keeps and the other deletes is the drift that makes one run undo another's work,
     //  and a second read over another list could keep a version on a lock the plan never read.
-    let locks: KnownLocks = known_locks(
+    let locks: KnownLocks = known_locks_with_evidence(
         scope,
         runner,
         extra_locks,
         &the_command(scope.kind, "store prune", ""),
+        Some(&evidence),
     )?;
     // What: that this run read the machine-wide lock, when it did and when this run writes at all.
     // Why: the record of locks read or written is the only witness a later run has for a machine-wide lock behind a

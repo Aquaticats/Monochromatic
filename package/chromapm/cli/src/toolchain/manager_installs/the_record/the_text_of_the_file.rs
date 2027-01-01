@@ -80,7 +80,11 @@ pub fn read_record(
     file: &Path,
 ) -> (Record, Option<String>) {
     let text: String = match fs::read_to_string(file) {
-        Ok(text) => text,
+        Ok(text) => {
+            #[cfg(test)]
+            super::super::super::the_calls_a_run_makes::one_manager_record_read();
+            text
+        }
         Err(error) if error.kind() == ErrorKind::NotFound => {
             return (Record::default(), None);
         }

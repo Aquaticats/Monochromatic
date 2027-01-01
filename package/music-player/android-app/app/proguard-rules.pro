@@ -32,7 +32,7 @@
 # and the Rust scaffolding calls the generated lift functions by class, name and descriptor.
 # Keep each generated `Scaffolding` object and its `native` methods, plus classes in
 # their descriptors, so R8 neither removes nor renames the `Java_...` bindings.
--keepclasseswithmembers,includedescriptorclasses class uniffi.**, dev.monochromatic.musicplayer.search.**, dev.monochromatic.musicplayer.facts.**, dev.monochromatic.musicplayer.theme.**, dev.monochromatic.musicplayer.rail.**, dev.monochromatic.musicplayer.queue.** { native <methods>; }
+-keepclasseswithmembers,includedescriptorclasses class uniffi.**, dev.monochromatic.musicplayer.search.**, dev.monochromatic.musicplayer.facts.**, dev.monochromatic.musicplayer.theme.**, dev.monochromatic.musicplayer.rail.**, dev.monochromatic.musicplayer.notices.**, dev.monochromatic.musicplayer.queue.** { native <methods>; }
 
 # Keep the shared `uniffi.UniffiKt` class and its public static functions, because Rust
 # resolves `uniffi/uniffiContinuationResume` by class, name and descriptor.
@@ -54,6 +54,10 @@
 # Keep the folder-rail package's generated lift functions, because Rust resolves
 # `dev/monochromatic/musicplayer/rail/uniffi/UniffiKt.liftType*` by class, name and descriptor.
 -keep class dev.monochromatic.musicplayer.rail.uniffi.UniffiKt { public static *; }
+
+# Keep the license-notice-blocks package's generated lift functions, because Rust resolves
+# `dev/monochromatic/musicplayer/notices/uniffi/UniffiKt.liftType*` by class, name and descriptor.
+-keep class dev.monochromatic.musicplayer.notices.uniffi.UniffiKt { public static *; }
 
 # Keep the generated search classes, members and names so the bindings survive shrinking even
 # before app code calls them, and Kotlin callers and JNI descriptors keep agreeing.
@@ -86,6 +90,10 @@
 # Keep the generated folder-rail classes, members and names so the bindings survive shrinking even
 # before app code calls them, and Kotlin callers and JNI descriptors keep agreeing.
 -keep class dev.monochromatic.musicplayer.rail.** { *; }
+
+# Keep the generated license-notice-blocks classes, members and names so the bindings survive shrinking even
+# before app code calls them, and Kotlin callers and JNI descriptors keep agreeing.
+-keep class dev.monochromatic.musicplayer.notices.** { *; }
 
 # Keep the generated shared runtime classes, members and names that every UniFFI package uses,
 # including scaffolding initialization and handle cleanup.

@@ -1,12 +1,14 @@
 // Folder picker pane: a one-column letter rail beside plain-text folder names, per D17, D28 and D31.
 // Ports FolderPickerPane.kt. Sizes are the Android logical-pixel values from the same file.
 import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { LastInput } from "scrollbar.slint";
 import { Tip } from "tip.slint";
 import { TextSize } from "text_size.slint";
 import { Sp } from "sp.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
 // One rail cell. `key` identifies the cell in callbacks; `label` is the text drawn in the rail.
 export struct FolderRailCell {
@@ -27,6 +29,8 @@ export struct FolderName {
     y: length,
     width: length,
     height: length,
+    // Distance the row moves down below a lying fold's band (E3), zero when no band crosses the list.
+    shift: length,
     // The place of the name among all the names, from 0, which a screen reader is told.
     place: int,
 }
@@ -56,18 +60,18 @@ export global PickerLayout {
         return root.sample.length;
     }
     // The row for a slot of those.
-    pure callback built(int, length, length, length, length, length, int) -> FolderName;
-    built(slot, scroll, view, line-width, heading-height, name-line-height, generation) => {
+    pure callback built(int, length, length, length, length, length, length, length, int) -> FolderName;
+    built(slot, scroll, view, line-width, heading-height, name-line-height, band-top, band-bottom, generation) => {
         return root.sample[slot];
     }
     // Top of a folder's name, or -1px when the list has none.
-    pure callback name-top(string, length, length, length, int) -> length;
-    name-top(name, line-width, heading-height, name-line-height, generation) => {
+    pure callback name-top(string, length, length, length, length, length, int) -> length;
+    name-top(name, line-width, heading-height, name-line-height, band-top, band-bottom, generation) => {
         return -1px;
     }
     // Top of a rail cell's heading under its gap, or -1px when the list has no such cell.
-    pure callback heading-top(string, length, length, length, int) -> length;
-    heading-top(key, line-width, heading-height, name-line-height, generation) => {
+    pure callback heading-top(string, length, length, length, length, length, int) -> length;
+    heading-top(key, line-width, heading-height, name-line-height, band-top, band-bottom, generation) => {
         return -1px;
     }
     // How many folder names the list has.
@@ -77,9 +81,14 @@ export global PickerLayout {
     }
     // New scroll offset of the rail, from the top and positive down, that shows the first through last letter in view whole.
     // Takes the names scroll offset and view height, the line width and heading height, the rail's offset, height and cell height.
-    pure callback rail-offset(length, length, length, length, length, int, length, length, length) -> length;
-    rail-offset(scroll, view, line-width, heading-height, name-line-height, generation, offset, height, cell-height) => {
+    pure callback rail-offset(length, length, length, length, length, length, length, int, length, length, length) -> length;
+    rail-offset(scroll, view, line-width, heading-height, name-line-height, band-top, band-bottom, generation, offset, height, cell-height) => {
         return offset;
+    }
+    // Index of the rail cell above whose text a lying fold's strip goes, or -1 when no cell touches the band.
+    pure callback rail-fold-insert(length, length, length, length, length, length, int) -> int;
+    rail-fold-insert(rail-top, band-top, band-bottom, cell-height, text-inset, text-height, generation) => {
+        return -1;
     }
 }
 
@@ -119,6 +128,9 @@ export component FolderPickerPane inherits Rectangle {
     in property <length> bottom-inset: 0px;
     // Distance folder names keep from the pane's end edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> end-clearance: 0px;
+    // Top and bottom of a lying fold's hinge band in window pixels; zero when none crosses the window (E3).
+    in property <length> band-top: 0px;
+    in property <length> band-bottom: 0px;
     // True when the list should take keyboard focus: when it is created and each time `focus-tick` changes.
     in property <bool> wants-focus: false;
     // Changes when the Rust side asks for focus (Alt+1).
@@ -130,8 +142,19 @@ export component FolderPickerPane inherits Rectangle {
     // Fired when the list gains keyboard focus, so the ring can start on a folder.
     callback focused();
 
-    // Height of one rail cell, shared by the rail's drawing and the follow rule's drawn positions.
-    property <length> rail-cell-height: 48px;
+    // Rail geometry: the 48 px target, its 8 px inset around the 32 px disc, and the 12 px start of the names.
+    property <length> rail-width: 48px;
+    property <length> rail-cell-inset: 8px;
+    property <length> rail-disc-size: root.rail-width - 2 * root.rail-cell-inset;
+    property <length> name-start: 12px;
+    property <length> name-text-inset: 4px;
+    property <length> names-end-margin: 16px;
+    property <length> selected-bar-height: 2px;
+    property <length> section-gap: 16px;
+    property <length> heading-top: 8px;
+    property <length> heading-min-line: 30px;
+    // Height of one rail cell: the 48 px touch target, or the letter's line when the text outgrows it.
+    property <length> rail-cell-height: max(Theme.touch-target, Theme.label-large-line);
     // True while the next rail move stands in place at once, which the opening does until the rail has taken its place.
     property <bool> rail-snap: true;
     // How long the rail glides: none when it stands at once or the system asks for less motion, else the player's short motion.
@@ -160,16 +183,25 @@ export component FolderPickerPane inherits Rectangle {
 
     // Width of the lines of names: the names column, 12 px in from the left and at least 16 px from the right, or the
     // fold clearance when it is larger (E2).
-    property <length> line-width: max(0px, names-flick.width - 12px - max(16px, root.end-clearance));
+    property <length> line-width: max(0px, names-flick.width - root.name-start - max(root.names-end-margin, root.end-clearance));
     // Height of a heading line without the gap above it. 38 px at the default letter size (8 px above the letter and
     // 30 px for it), and it grows with a larger letter so the letter never runs into the first name of its cell.
     // 1.5 is the tallest line of the heading's fallback fonts (Japanese heading letters are taller than Roboto Flex).
-    property <length> heading-height: 8px + max(30px, Sp.of(TextSize.group-heading / 1px) * 1.5);
+    property <length> heading-height: root.heading-top + max(root.heading-min-line, Sp.of(TextSize.group-heading / 1px) * 1.5);
     // Height of one line of a folder name: 24 px at the default name size, and it grows with a larger folder name so
     // two lines keep their room. Flow in src/ui_picker/flow.rs turns it into the one-line and two-line row heights.
     property <length> name-line-height: TextSize.line-height(TextSize.folder-name);
     // How far the names are scrolled, from the top.
     property <length> scrolled: -names-flick.content-y;
+    // The lying fold's band in the names content, relative to the row tops Rust computes.
+    property <length> band-content-top: root.band-bottom > root.band-top ? root.band-top - names-flick.absolute-position.y - names-flick.content-y : 0px;
+    property <length> band-content-bottom: root.band-bottom > root.band-top ? root.band-bottom - names-flick.absolute-position.y - names-flick.content-y : 0px;
+    // True when a lying fold's band crosses the names viewport, so the scroll range keeps room for its strip.
+    property <bool> fold-crosses-list: root.band-bottom > root.band-top && root.band-bottom > names-flick.absolute-position.y && root.band-top < names-flick.absolute-position.y + names-flick.height;
+    property <length> fold-extra: root.fold-crosses-list ? (root.band-bottom - root.band-top) + max(2 * root.name-line-height, root.heading-height) : 0px;
+    // The rail content top in window pixels and the cell above whose text its own lying-fold strip goes.
+    property <length> rail-content-top: rail.absolute-position.y + rail.content-y;
+    property <int> rail-fold-insert: root.active ? PickerLayout.rail-fold-insert(root.rail-content-top, root.band-top, root.band-bottom, root.rail-cell-height, (root.rail-cell-height - Theme.label-large-line) / 2, Theme.label-large-line, PickerLayout.generation) : -1;
     // The rows built now. The copy of the picker in the layout that is not shown builds none.
     property <int> built-count: root.active ? PickerLayout.built-count(root.scrolled, names-flick.height, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation) : 0;
     // Changes with each new list, for the handler below.
@@ -182,10 +214,10 @@ export component FolderPickerPane inherits Rectangle {
         if (!root.active) {
             return;
         }
-        if (PickerLayout.heading-top(key, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation) >= 0px) {
+        if (PickerLayout.heading-top(key, root.line-width, root.heading-height, root.name-line-height, root.band-content-top, root.band-content-bottom, PickerLayout.generation) >= 0px) {
             names-flick.content-y = max(
                 names-flick.height - names-flick.content-height,
-                min(0px, -PickerLayout.heading-top(key, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation)));
+                min(0px, -PickerLayout.heading-top(key, root.line-width, root.heading-height, root.name-line-height, root.band-content-top, root.band-content-bottom, PickerLayout.generation)));
         }
     }
 
@@ -227,6 +259,8 @@ export component FolderPickerPane inherits Rectangle {
             root.line-width,
             root.heading-height,
             root.name-line-height,
+            root.band-content-top,
+            root.band-content-bottom,
             PickerLayout.generation,
             -rail.content-y,
             rail.height,
@@ -258,7 +292,7 @@ export component FolderPickerPane inherits Rectangle {
     changed ring-tick => {
         // Scroll just enough to bring the 48 px target, with an 8 px margin, inside the viewport.
         if (root.active && list-stop.has-focus) {
-            root.keep-name-visible(PickerLayout.name-top(root.ring-folder, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation));
+            root.keep-name-visible(PickerLayout.name-top(root.ring-folder, root.line-width, root.heading-height, root.name-line-height, root.band-content-top, root.band-content-bottom, PickerLayout.generation));
         }
     }
     // The selected name comes into view when the current folder changes through Search, a shuffle or a folder key chord
@@ -266,7 +300,7 @@ export component FolderPickerPane inherits Rectangle {
     // out of view is centered.
     changed reveal-tick => {
         if (root.active) {
-            root.reveal-name(PickerLayout.name-top(root.current-folder, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation));
+            root.reveal-name(PickerLayout.name-top(root.current-folder, root.line-width, root.heading-height, root.name-line-height, root.band-content-top, root.band-content-bottom, PickerLayout.generation));
         }
     }
 
@@ -326,7 +360,7 @@ export component FolderPickerPane inherits Rectangle {
     }
     changed height => {
         if (root.active) {
-            root.page-rows(max(1, Math.floor(root.height / 48px)));
+            root.page-rows(max(1, Math.floor(root.height / root.rail-cell-height)));
         }
     }
 
@@ -351,8 +385,11 @@ export component FolderPickerPane inherits Rectangle {
     // Rail column: one 48 px target per cell with a 32 px circle behind the current cell. Its pointer drag runs in the cell
     // targets so a press held on the rail is known at once; the wheel still scrolls this flickable.
     rail := Flickable {
+        // The rail keeps its 48 px column at the left edge of the pane.
         x: 0px;
-        width: 48px;
+        // The rail is one 48 px target wide.
+        width: root.rail-width;
+        // The rail fills the pane's height.
         height: root.height;
         interactive: false;
         content-width: self.width;
@@ -363,49 +400,80 @@ export component FolderPickerPane inherits Rectangle {
             easing: ease-out;
         }
         rail-column := VerticalLayout {
-            for cell in root.cells: Rectangle {
-                min-height: root.rail-cell-height;
-                // D28: a hairline between writing systems, so a Latin M and a Cyrillic M never read as one cell. It spans the
-                // 32 px circle's width and sits on the cell's top edge, so cells keep their 48 px height.
-                if cell.section-start : Rectangle {
-                    x: 8px;
-                    y: 0px;
-                    width: 32px;
-                    height: 1px;
-                    background: Theme.outline;
-                }
-                // Circle sits centered inside the 48 px target: 8 px inset on each side.
+            for cell[index] in root.cells : rail-row := RowClearOfLyingFold {
+                band-top: root.band-top;
+                band-bottom: root.band-bottom;
+                // The cell's window top before any strip, as the rail layout places it.
+                row-top: root.rail-content-top + index * root.rail-cell-height;
+                row-height: root.rail-cell-height;
+                // The letter's line sits centered in the target; the band moves the whole cell clear of its text.
+                text-inset: (root.rail-cell-height - Theme.label-large-line) / 2;
+                text-height: Theme.label-large-line;
+                // Only the first cell whose letter touches the band opens the strip; its later cells follow in the layout.
+                strip-taken: index != root.rail-fold-insert;
                 Rectangle {
-                    x: 8px;
-                    y: 8px;
-                    width: 32px;
-                    height: 32px;
-                    border-radius: 16px;
-                    background: cell.key == root.shown-cell ? Theme.secondary-container : transparent;
-                }
-                // Hover and pressed layer on the same 32 px circle, in the content color of the circle beneath it.
-                StateLayer {
-                    x: 8px;
-                    y: 8px;
-                    width: 32px;
-                    height: 32px;
-                    radius: 16px;
-                    tint: cell.key == root.shown-cell ? Theme.on-secondary-container : Theme.on-surface;
-                    hovered: cell-touch.has-hover;
-                    pressed: cell-touch.pressed;
-                }
-                // The cell's touch area is the named radio button, so the drawn letter adds no accessible text.
-                Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    width: parent.width;
-                    height: parent.height;
-                    text: cell.label;
-                    accessible-role: none;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    font-size: Theme.label-large;
-                    color: cell.key == root.shown-cell ? Theme.primary : Theme.on-surface-variant;
-                }
+                    // The cell takes the rail's cell height, at least the 48 px touch target.
+                    preferred-height: root.rail-cell-height;
+                    // D28: a hairline between writing systems, so a Latin M and a Cyrillic M never read as one cell. It spans the
+                    // disc's width and sits on the cell's top edge, so cells keep their height.
+                    if cell.section-start : Rectangle {
+                        // The hairline starts at the disc's inset in the 48 px target.
+                        x: root.rail-cell-inset;
+                        // The hairline sits on the cell's top edge.
+                        y: 0px;
+                        // The hairline spans the disc's width.
+                        width: root.rail-disc-size;
+                        // A hairline is one pixel tall.
+                        height: 1px;
+                        background: Theme.outline;
+                    }
+                    // Circle sits centered inside the 48 px target: 8 px inset on each side.
+                    Rectangle {
+                        // The disc starts at the target's 8 px inset.
+                        x: root.rail-cell-inset;
+                        // The disc is centered vertically in a cell that grows with its letter.
+                        y: (parent.height - self.height) / 2;
+                        // The disc is the rail width less its two insets; 32 px at 100 percent.
+                        width: root.rail-disc-size;
+                        // The disc is round, as wide as it is tall.
+                        height: root.rail-disc-size;
+                        border-radius: self.width / 2;
+                        background: cell.key == root.shown-cell ? Theme.secondary-container : transparent;
+                    }
+                    // Hover and pressed layer on the same 32 px circle, in the content color of the circle beneath it.
+                    StateLayer {
+                        // The shade lies on the disc, at the target's 8 px inset.
+                        x: root.rail-cell-inset;
+                        // The shade follows the disc's vertical center.
+                        y: (parent.height - self.height) / 2;
+                        // The shade has the disc's width.
+                        width: root.rail-disc-size;
+                        // The shade has the disc's height.
+                        height: root.rail-disc-size;
+                        radius: self.width / 2;
+                        tint: cell.key == root.shown-cell ? Theme.on-secondary-container : Theme.on-surface;
+                        hovered: cell-touch.has-hover;
+                        pressed: cell-touch.pressed;
+                    }
+                    // The drawn letter sits centered in the target; the touch area is the named radio button, so the
+                    // drawn letter adds no accessible text.
+                    HorizontalLayout {
+                        alignment: stretch;
+                        cross-axis-alignment: center;
+                        Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            // The letter takes the cell's width so its glyph is centered exactly as before, and its own line
+                            // height so a lying fold moves the cell clear of the drawn letter.
+                            horizontal-stretch: 1;
+                            text: cell.label;
+                            accessible-role: none;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            font-size: Theme.label-large;
+                            min-height: Theme.label-large-line;
+                            color: cell.key == root.shown-cell ? Theme.primary : Theme.on-surface-variant;
+                        }
+                    }
                 cell-touch := TouchArea {
                     accessible-role: radio-button;
                     accessible-label: cell.label;
@@ -446,13 +514,17 @@ export component FolderPickerPane inherits Rectangle {
                     }
                 }
             }
+            }
         }
     }
 
     // D34: in light mode a 1 px boundary line separates the rail from the names; dark mode relies on the black canvas.
     Rectangle {
-        x: 48px;
+        // The boundary stands at the rail's right edge.
+        x: root.rail-width;
+        // The boundary is one pixel wide.
         width: 1px;
+        // The boundary spans the pane's height.
         height: root.height;
         background: Theme.outline-variant;
         // An empty rail (a library being read, or without audio) has nothing to separate, so no stray seam is drawn.
@@ -468,9 +540,13 @@ export component FolderPickerPane inherits Rectangle {
     // elements inside this stop by its `accessible-item-index`, which is the name's place among all folders. A ring
     // name scrolled out of view has no element here and Slint keeps focus on the list.
     list-stop := PlayerStop {
-        x: 48px;
+        // The list starts beside the rail.
+        x: root.rail-width;
+        // The list starts at the pane's top edge.
         y: 0px;
-        width: max(0px, root.width - 48px);
+        // The list takes the pane's width beside the rail.
+        width: max(0px, root.width - root.rail-width);
+        // The list takes the pane's height.
         height: root.height;
         label: "folder-list";
         spoken-name: "Folders";
@@ -487,11 +563,14 @@ export component FolderPickerPane inherits Rectangle {
         }
 
         names-flick := Flickable {
+            // The names viewport starts at the list stop's left edge, beside the rail.
             x: 0px;
-            width: max(0px, root.width - 48px);
+            // The names viewport takes the width beside the rail.
+            width: max(0px, root.width - root.rail-width);
+            // The names viewport takes the list stop's height.
             height: root.height;
             content-width: self.width;
-            content-height: root.active ? PickerLayout.content-height(root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation) + root.bottom-inset : 16px;
+            content-height: root.active ? PickerLayout.content-height(root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation) + root.bottom-inset + root.fold-extra : 16px;
             // The picker on screen publishes where its names are scrolled to, and the rail follows the letters in view.
             changed content-y => {
                 if (root.active) {
@@ -504,18 +583,21 @@ export component FolderPickerPane inherits Rectangle {
             }
             for slot in root.built-count: name-row := Rectangle {
                 // The row this slot shows. A slot is reused as the names scroll, so it shows a different row over time.
-                property <FolderName> entry: PickerLayout.built(slot, root.scrolled, names-flick.height, root.line-width, root.heading-height, root.name-line-height, PickerLayout.generation);
+                property <FolderName> entry: PickerLayout.built(slot, root.scrolled, names-flick.height, root.line-width, root.heading-height, root.name-line-height, root.band-content-top, root.band-content-bottom, PickerLayout.generation);
                 // Heading rows after the first add a 16 px gap above them, the section gap of the Android list.
-                property <length> section-gap: self.entry.section-start && self.entry.y > 0px ? 16px : 0px;
+                property <length> section-gap: self.entry.section-start && self.entry.y > 0px ? root.section-gap : 0px;
                 property <bool> selected: !self.entry.section-start && self.entry.name == root.current-folder;
                 // True while the keyboard ring is on this name.
                 property <bool> ringed: !self.entry.section-start && self.entry.name == root.ring-folder && list-stop.has-focus;
-                x: 12px + self.entry.x;
-                y: self.entry.y;
+                // The row starts where Rust breaks the wrapped lines, 12 px in from the names' left edge.
+                x: root.name-start + self.entry.x;
+                // The row sits at its place in the list and moves whole below a lying fold's band (E3).
+                y: self.entry.y + self.entry.shift;
                 // A name is as wide as its text needs, but never wider than the line, so a long name ends in an ellipsis on a
                 // line of its own instead of running past the pane edge (OV1, which narrows D31's "nothing truncated" to names
                 // that fit).
                 width: self.entry.width;
+                // The row holds its wrapped lines at the height Rust measured for them.
                 height: self.entry.height;
                 // Name target for each name row: a rectangular hover and pressed layer and the tap area, under the labels.
                 if !entry.section-start: Rectangle {
@@ -558,26 +640,29 @@ export component FolderPickerPane inherits Rectangle {
                 }
                 // Heading label: 20 px by default (2 px under Android's 22 px) in primary, 8 px below the section gap,
                 // aligned with the names. The size is the group heading letter of the Text size setting.
-                if entry.section-start: heading-label := Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    x: 4px;
-                    y: parent.section-gap + 8px;
-                    text: entry.heading;
-                    font-size: Sp.of(TextSize.group-heading / 1px);
-                    color: Theme.primary;
+                if entry.section-start: VerticalLayout {
+                    // The heading's text sits 4 px in from the row start and below the section gap and top padding.
+                    padding-left: root.name-text-inset;
+                    padding-top: name-row.section-gap + root.heading-top;
+                    alignment: start;
+                    heading-label := HeadingText {
+                        font-variations: Theme.variations(self.font-size, 0);
+                        text: entry.heading;
+                        font-size: Sp.of(TextSize.group-heading / 1px);
+                        color: Theme.primary;
+                    }
                 }
                 // Name label: plain text in the name row, empty for heading rows.
                 // A folder name is one named list item, so the drawn label adds no accessible text.
                 VerticalLayout {
-                    x: 4px;
-                    y: 0px;
-                    width: parent.width - 8px;
-                    height: parent.height;
+                    // The name's text sits 4 px in from each side of the row and centers in its target.
+                    padding-left: root.name-text-inset;
+                    padding-right: root.name-text-inset;
                     alignment: center;
                     name-label := Text {
                         font-variations: Theme.variations(self.font-size, name-row.selected ? 150 : 0);
                         // Two lines at most, then an ellipsis on the second (D207).
-                        width: parent.width;
+                        horizontal-stretch: 1;
                         max-lines: 2;
                         wrap: word-wrap;
                         overflow: elide;
@@ -596,9 +681,13 @@ export component FolderPickerPane inherits Rectangle {
                 name-measure := Text {
                     font-variations: Theme.variations(self.font-size, name-row.selected ? 150 : 0);
                     visible: false;
-                    x: 4px;
+                    // The hidden copy starts where the drawn name's text starts.
+                    x: root.name-text-inset;
+                    // The hidden copy starts at the row's top.
                     y: 0px;
-                    width: parent.width - 8px;
+                    // The hidden copy wraps at the drawn name's width, the row less its two insets.
+                    width: parent.width - 2 * root.name-text-inset;
+                    // The hidden copy spans the row's height as before.
                     height: parent.height;
                     text: name-row.entry.section-start ? "" : name-row.entry.name;
                     font-size: Sp.of(TextSize.folder-name / 1px);
@@ -615,10 +704,14 @@ export component FolderPickerPane inherits Rectangle {
                 }
                 // Selection indicator: 2 px bar on the bottom edge of the whole target, below a second line too.
                 if selected: selection-bar := Rectangle {
+                    // The bar starts at the row's left edge.
                     x: 0px;
+                    // The bar sits on the row's bottom edge.
                     y: parent.height - self.height;
+                    // The bar spans the row's width.
                     width: parent.width;
-                    height: 2px;
+                    // The bar is the 2 px selection indicator.
+                    height: root.selected-bar-height;
                     background: Theme.primary;
                 }
             }
@@ -627,7 +720,9 @@ export component FolderPickerPane inherits Rectangle {
 
     // Key hint badge of the Alt+1 shortcut that focuses this list, over the top right corner. It takes no pointer input.
     KeyBadge {
+        // The badge hugs the pane's right edge, 4 px in.
         x: root.width - self.width - 4px;
+        // The badge sits 4 px below the pane's top edge.
         y: 4px;
         text: Keys.badges.folder-list;
     }

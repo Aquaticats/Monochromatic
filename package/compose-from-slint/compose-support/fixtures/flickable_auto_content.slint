@@ -1,0 +1,28 @@
+// Numeric case: a Flickable without explicit content size takes its content height from the child.
+export component FlickableAutoContent inherits Window {
+    in property <length> offset-y: -200px;
+    width: 200px;
+    height: 100px;
+    background: white;
+    flick := Flickable {
+        x: 0px;
+        y: 0px;
+        width: 200px;
+        height: 100px;
+        content-y: root.offset-y;
+        child := Rectangle {
+            x: 0px;
+            y: 0px;
+            width: 200px;
+            height: 300px;
+            background: #DDDDDD;
+            marker := Rectangle {
+                x: 0px;
+                y: 250px;
+                width: 50px;
+                height: 30px;
+                background: #0000FF;
+            }
+        }
+    }
+}

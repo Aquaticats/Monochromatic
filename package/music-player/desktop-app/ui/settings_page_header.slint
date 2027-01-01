@@ -1,6 +1,7 @@
 // The header shared by the Settings pages: the Back target when the page is not embedded in the right pane and the page
 // title, drawn on the canvas with no band and no divider. Its title line grows the header with the system text size.
 import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Tip } from "tip.slint";
@@ -14,10 +15,18 @@ export component SettingsPageHeader inherits HorizontalLayout {
     in property <bool> embedded: false;
     // Distance the header's content keeps from the page's start edge: the fold clearance when an upright fold crosses here.
     in property <length> start-inset: 0px;
+    // Inset of the title when embedded in the right pane: Settings' 24 px, or the editor's ordinary 16 px text inset.
+    in property <length> embedded-start-inset: 24px;
+    // Distance the header's content keeps from the page's end edge: 16 px, or the room an end control reserves.
+    in property <length> end-padding: 16px;
     // Name the focus model reports while the Back target holds focus, unique on the window.
     in property <string> back-label: "";
+    // Name assistive technology reads for the Back target: Back on the desktop, Back to Settings on Android.
+    in property <string> back-spoken-name: "Back";
     // True so the Back target takes the keyboard when the page appears.
     in property <bool> back-takes-focus-on-open: false;
+    // True so a template field that already has the keyboard keeps it when the Back target appears beside it.
+    in property <bool> back-keeps-text-field-focus: false;
     // Fires when the Back target is tapped or pressed from the keyboard.
     callback back();
 
@@ -25,8 +34,8 @@ export component SettingsPageHeader inherits HorizontalLayout {
     property <string> back-path: "M20 11 H7.83 l5.59 -5.59 L12 4 l-8 8 8 8 l1.41 -1.41 L7.83 13 H20 v-2 Z";
     // Header height from the page's least height and room for its title line.
     height: max(64px, Theme.title-large-line + 8px);
-    padding-left: max(root.embedded ? 24px : 16px, root.start-inset);
-    padding-right: 16px;
+    padding-left: max(root.embedded ? root.embedded-start-inset : 16px, root.start-inset);
+    padding-right: root.end-padding;
     padding-top: 4px;
     padding-bottom: 4px;
     spacing: 26px;
@@ -80,13 +89,13 @@ export component SettingsPageHeader inherits HorizontalLayout {
         }
         back-stop := FocusStop {
             label: root.back-label;
-            spoken-name: "Back";
+            spoken-name: root.back-spoken-name;
             // The stop fills the same target.
             width: parent.width;
             height: parent.height;
             activated => { root.back(); }
             init => {
-                if (root.back-takes-focus-on-open) {
+                if (root.back-takes-focus-on-open && !(root.back-keeps-text-field-focus && Focus.zone == 7)) {
                     self.focus();
                 }
             }
@@ -99,7 +108,7 @@ export component SettingsPageHeader inherits HorizontalLayout {
             active: back-stop.ring;
         }
     }
-    title := Text {
+    title := HeadingText {
         font-variations: Theme.variations(self.font-size, 0);
         horizontal-stretch: 1;
         min-height: Theme.title-large-line;
@@ -109,4 +118,6 @@ export component SettingsPageHeader inherits HorizontalLayout {
         vertical-alignment: center;
         overflow: elide;
     }
+    // Any control the caller puts after the title follows it in the header's row, as the template editor's Reset does.
+    @children
 }

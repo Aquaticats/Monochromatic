@@ -74,6 +74,7 @@ pub(super) fn new_ring<O: AudioOutput>(
     // ```
     state.stream = None;
     state.lost = None;
+    state.stream_started = false;
     state.asks_unchanged_since = None;
     // What:     `let capacity = ((rate as usize) * (channels as usize)).max(MIN_RING);`.
     //           `rate as usize` and `channels as usize` CAST the `u32`/`u16` to `usize`

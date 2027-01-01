@@ -79,6 +79,7 @@ use crate::ui_settings::{
 use crate::ui_test_support::{
     RecordingHost,
     chord,
+    elements_under,
     fresh_window_at,
     load_library,
     settle,
@@ -223,7 +224,7 @@ fn track_row(
     app: &AppWindow,
     current: bool,
 ) -> ElementHandle {
-    return elements(app, "TrackListPane::row-touch")
+    return elements(app, "SongRow::row-touch")
         .into_iter()
         .filter(|row| return box_of(row).0 >= 600.0)
         .find(|row| return row.accessible_item_selected() == Some(current))
@@ -580,7 +581,7 @@ fn the_new_value_governs_the_next_row_click_after_leaving_settings() {
     close_settings(&app);
     settle();
     assert_eq!(read_state(|state| return state.route), Route::Player);
-    let target = elements(&app, "TrackListPane::row-touch")
+    let target = elements(&app, "SongRow::row-touch")
         .into_iter()
         .find(|row| return row.accessible_item_selected() == Some(false))
         .expect("an unselected track row");
@@ -898,10 +899,22 @@ fn invert_theme_follows_the_opposite_scheme_and_leaves_playback_alone() {
 #[test]
 fn settings_icons_keep_the_pixel_category_colors_in_both_schemes() {
     let rendered = settings_window(443);
-    let templates = elements(&rendered.app, "SettingsPage::row-icon");
+    let templates = elements_under(
+        &rendered.app,
+        "SettingsPage::row-box",
+        "SettingsListRow::row-icon",
+    );
     let switches = elements(&rendered.app, "SettingsSwitchRow::switch-icon");
-    let text_size = elements(&rendered.app, "SettingsPage::size-icon");
-    let about = elements(&rendered.app, "SettingsPage::licenses-icon");
+    let text_size = elements_under(
+        &rendered.app,
+        "SettingsPage::size-toggle",
+        "SettingsListRow::row-icon",
+    );
+    let about = elements_under(
+        &rendered.app,
+        "SettingsPage::licenses-row",
+        "SettingsListRow::row-icon",
+    );
     let template_pair = ([0x67, 0xD4, 0xFF], [0x00, 0x4D, 0x68]);
     let appearance_pair = ([0xFF, 0xB6, 0x83], [0x75, 0x34, 0x03]);
     let categories = [

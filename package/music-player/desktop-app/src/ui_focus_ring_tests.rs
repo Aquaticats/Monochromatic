@@ -580,12 +580,11 @@ fn the_search_and_settings_rings_are_circles_flush_outside_the_40_px_circle() {
 #[test]
 fn the_transport_rings_are_circles_flush_outside_the_40_px_circles() {
     let rendered = Rendered::new(850, 900);
-    for (label, id) in [
-        ("previous", "TransportDeck::prev-stop"),
-        ("play", "TransportDeck::play-stop"),
-        ("next", "TransportDeck::next-stop"),
-    ] {
-        run_case(&rendered, &case(label, id, (4.0, 4.0), 20.0));
+    for label in ["previous", "play", "next"] {
+        run_case(
+            &rendered,
+            &case(label, "TransportButton::button-stop", (4.0, 4.0), 20.0),
+        );
     }
 }
 
@@ -594,7 +593,7 @@ fn the_seek_bar_ring_is_a_pill_around_its_48_px_target() {
     let rendered = Rendered::new(850, 900);
     run_case(
         &rendered,
-        &case("seek", "TransportDeck::seek-stop", (0.0, 0.0), 24.0),
+        &case("seek", "SeekRow::seek-stop", (0.0, 0.0), 24.0),
     );
 }
 

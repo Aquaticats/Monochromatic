@@ -13,6 +13,7 @@ file names, before any work starts. */
 import { globSync, } from 'node:fs';
 import { join, } from 'node:path';
 
+import type { PackageTestFileSelection, } from './ci-push-checks-package-tests-file-selection.ts';
 import {
   partitionOfPackageTestFiles,
   partitionProblemsOf,
@@ -224,6 +225,10 @@ export type PackageTestWork = {
    The slowest file's time, in milliseconds, zero when the package holds no unit test file.
    */
   readonly longestFileMilliseconds: number;
+  /**
+   The narrowed test file selection of the package, absent when every file runs through the package's own task.
+   */
+  readonly selection?: PackageTestFileSelection;
 };
 
 /**

@@ -1,0 +1,132 @@
+{
+  "player_song_list.slint": {
+    "accessibility": [
+      {
+        "description": null,
+        "label": "Paper Harbour, 2:10",
+        "role": "ListItem"
+      },
+      {
+        "description": "Current track",
+        "label": "Moss and Lantern, 3:45",
+        "role": "ListItem"
+      },
+      {
+        "description": null,
+        "label": "The Long Lantern Beneath the Harbour Bridge, 4:02",
+        "role": "ListItem"
+      }
+    ],
+    "component": "PlayerSongList",
+    "elements": {
+      "current-bar": [
+        {
+          "height": 61,
+          "width": 4,
+          "x": 0,
+          "y": 115
+        }
+      ],
+      "row-touch": [
+        {
+          "height": 61,
+          "width": 320,
+          "x": 0,
+          "y": 54
+        },
+        {
+          "height": 61,
+          "width": 320,
+          "x": 0,
+          "y": 115
+        },
+        {
+          "height": 80,
+          "width": 320,
+          "x": 0,
+          "y": 176
+        }
+      ],
+      "supporting-text": [
+        {
+          "height": 15,
+          "width": 288,
+          "x": 16,
+          "y": 35
+        },
+        {
+          "height": 15,
+          "width": 288,
+          "x": 16,
+          "y": 88
+        },
+        {
+          "height": 15,
+          "width": 288,
+          "x": 16,
+          "y": 149
+        },
+        {
+          "height": 15,
+          "width": 288,
+          "x": 16,
+          "y": 229
+        }
+      ],
+      "title-text": [
+        {
+          "height": 17,
+          "width": 288,
+          "x": 16,
+          "y": 16
+        },
+        {
+          "height": 20,
+          "width": 288,
+          "x": 16,
+          "y": 66
+        },
+        {
+          "height": 20,
+          "width": 288,
+          "x": 16,
+          "y": 127
+        },
+        {
+          "height": 39,
+          "width": 288,
+          "x": 16,
+          "y": 188
+        }
+      ]
+    },
+    "height": 260,
+    "rows": [
+      {
+        "height": 54,
+        "width": 320,
+        "x": 0,
+        "y": 0
+      },
+      {
+        "height": 61,
+        "width": 320,
+        "x": 0,
+        "y": 54
+      },
+      {
+        "height": 61,
+        "width": 320,
+        "x": 0,
+        "y": 115
+      },
+      {
+        "height": 80,
+        "width": 320,
+        "x": 0,
+        "y": 176
+      }
+    ],
+    "width": 320
+  }
+}

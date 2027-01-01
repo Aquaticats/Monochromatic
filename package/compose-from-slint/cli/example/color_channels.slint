@@ -1,0 +1,16 @@
+// Shows a color's four channels read from a color property, cut from the theme's accent check with invented words.
+export component ColorChannels inherits Window {
+    in-out property <color> tint: #804020C0;
+    width: 240px;
+    height: 40px;
+    background: white;
+
+    channel-text := Text {
+        x: 8px;
+        y: 8px;
+        width: 224px;
+        height: 24px;
+        text: "channels: " + root.tint.red + "," + root.tint.green + "," + root.tint.blue + "," + root.tint.alpha;
+        font-size: 14px;
+    }
+}
