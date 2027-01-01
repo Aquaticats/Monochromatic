@@ -26,25 +26,6 @@ const A_CONTROL_WAIT: Duration = Duration::from_millis(40);
 /// The pause between two looks of a control's wait.
 const A_CONTROL_PAUSE: Duration = Duration::from_millis(5);
 
-/// A fake process table with one process working in `target` whose cgroup line names `unit`.
-fn a_process_in_a_unit(
-    proc_root: &Path,
-    pid: u32,
-    target: &Path,
-    unit: &str,
-) -> PathBuf {
-    let entry: PathBuf = proc_root.join(pid.to_string());
-    std::fs::create_dir_all(entry.as_path()).expect("a process entry");
-    symlink(target, entry.join("cwd")).expect("its working folder");
-    let uid: u32 = rustix::process::geteuid().as_raw();
-    std::fs::write(
-        entry.join("cgroup"),
-        format!("0::/user.slice/user-{uid}.slice/user@{uid}.service/app.slice/{unit}\n"),
-    )
-    .expect("its control-group line");
-    return entry;
-}
-
 /// The folders one control of the look needs,
 /// made and empty.
 struct LookScene {

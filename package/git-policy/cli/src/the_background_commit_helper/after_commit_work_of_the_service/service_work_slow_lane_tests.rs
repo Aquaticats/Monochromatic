@@ -1699,22 +1699,6 @@ fn a_relink_record(staged: &Stage) -> WorkItem {
     };
 }
 
-async fn drain_slow_kinds(
-    git_dir: &Path,
-    handlers: Arc<Counted>,
-    kinds: &'static [WorkKind],
-) -> Option<Duration> {
-    return drain_the_slow_work_of_kinds_awaiting(
-        git_dir,
-        handlers.as_ref(),
-        HOUSEKEEPING_OF_ONE_ROUND,
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
-        TheHostOfABatch::Stated(LARGE_HOST),
-        kinds,
-    )
-    .await;
-}
-
 /// How long a relink handed over in these controls has to be claimed.
 const RELINK_CLAIM_BOUND: Duration = Duration::from_millis(500);
 
