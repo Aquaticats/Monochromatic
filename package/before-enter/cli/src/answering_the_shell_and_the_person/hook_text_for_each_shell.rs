@@ -82,22 +82,31 @@ fn hook_as_written(shell: Shell) -> &'static str {
 const BASH_HOOK: &str = include_str!("hook_for_bash.bash");
 
 /// What:
-/// The code bash reads before a command it was started for.
+/// The code each shell reads before a command it was started for.
 /// Why:
-/// `bash -c` has no Enter to hook into.
+/// `bash -c` and its like have no Enter to hook into.
 const BASH_HOOK_WITHOUT_A_PROMPT: &str = include_str!("hook_for_bash_without_a_prompt.bash");
+
+/// The same for `zsh -c`.
+const ZSH_HOOK_WITHOUT_A_PROMPT: &str = include_str!("hook_for_zsh_without_a_prompt.zsh");
+
+/// The same for `fish -c`.
+const FISH_HOOK_WITHOUT_A_PROMPT: &str = include_str!("hook_for_fish_without_a_prompt.fish");
+
+/// The same for `pwsh -Command`.
+const PWSH_HOOK_WITHOUT_A_PROMPT: &str = include_str!("hook_for_pwsh_without_a_prompt.ps1");
 
 /// What:
 /// The hook for a shell that was started for one command.
 /// Why:
 /// Such a shell reads another file than one with a prompt,
 /// and there is nobody in it to ask.
-pub fn hook_text_without_a_prompt(shell: Shell) -> Result<String, String> {
+pub fn hook_text_without_a_prompt(shell: Shell) -> &'static str {
     return match shell {
-        Shell::Bash => Ok(String::from(BASH_HOOK_WITHOUT_A_PROMPT)),
-        Shell::Zsh | Shell::Fish | Shell::Pwsh => Err(String::from(
-            "only bash has a hook for commands without a prompt so far",
-        )),
+        Shell::Bash => BASH_HOOK_WITHOUT_A_PROMPT,
+        Shell::Zsh => ZSH_HOOK_WITHOUT_A_PROMPT,
+        Shell::Fish => FISH_HOOK_WITHOUT_A_PROMPT,
+        Shell::Pwsh => PWSH_HOOK_WITHOUT_A_PROMPT,
     };
 }
 
