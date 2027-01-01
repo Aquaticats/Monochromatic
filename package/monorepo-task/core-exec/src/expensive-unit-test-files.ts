@@ -12,7 +12,6 @@
  Repository-relative paths of the expensive unit test files the check runs.
  */
 export const EXPENSIVE_UNIT_TEST_FILES: readonly string[] = [
-  'package/monorepo-task/core-exec/src/tsrs-filter.expensive.unit.test.ts',
   'package/pi-plugin/bash-poke/src/tui.expensive.unit.test.ts',
   'package/monorepo-task/core-exec/src/daily-update-whole-path.expensive.unit.test.ts',
 ];

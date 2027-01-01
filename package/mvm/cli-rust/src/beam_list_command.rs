@@ -153,7 +153,7 @@ pub(crate) fn names_host(words: &[String]) -> bool {
 /// ```ts
 /// function missingProgramSentence(executable: string): string { return executable.includes('/') ? `The executable ${executable} does not exist, so nothing ran.\n${BEAM_REMEDY}` : `The executable \`${executable}\` was not found in any directory of PATH, so nothing ran.\n${BEAM_REMEDY}`; }
 /// ```
-fn missing_program_sentence(executable: &str) -> String {
+pub(crate) fn missing_program_sentence(executable: &str) -> String {
     // What: the first line, which names the executable and whether it was a path or a word.
     // Why:  today's error class picks the wording from whether the text holds a slash.
     let first_line: String = if executable.contains('/') {
@@ -182,9 +182,9 @@ fn missing_program_sentence(executable: &str) -> String {
 /// ```
 pub(crate) struct BeamCommand {
     /// Executable name or path of Beam.
-    executable: String,
+    pub(crate) executable: String,
     /// Arguments placed before today's own words.
-    leading: Vec<String>,
+    pub(crate) leading: Vec<String>,
 }
 
 /// Read the configured Beam command once for a command that starts Beam more than once.

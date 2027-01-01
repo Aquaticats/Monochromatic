@@ -22,6 +22,12 @@ import { givenByBlock, } from './package-test-kinds-tasks.ts';
 const NODE_RUNNABLE = '//:node';
 
 /**
+ The runnable of the TypeScript compiler, which comes with the npm packages and so stands in every job that runs Node
+ tasks. Type checks start it themselves since 2027-01-01; before, each of them ran Node first.
+ */
+const COMPILER_RUNNABLE = '//:tsrs';
+
+/**
  The name the Oxlint wrapper is run by, which tells an Oxlint task by what its target runs.
  */
 const OXLINT_WRAPPER = 'oxlint-wrapper';
@@ -217,7 +223,8 @@ export function ownTargetsRunBy({
 }
 
 /**
- Whether one body of a target runs Node: a Node target, or a shell line that starts Node.
+ Whether one body of a target runs Node or the TypeScript compiler of the npm packages: a target of either, or a shell
+ line that starts Node.
 
  @param body - the target that does the work
 
@@ -229,7 +236,7 @@ export function ownTargetsRunBy({
  ```
  */
 function bodyRunsNode(body: BuildTarget,): boolean {
-  if (body.runnable === NODE_RUNNABLE) return true;
+  if ((body.runnable === NODE_RUNNABLE) || (body.runnable === COMPILER_RUNNABLE)) return true;
   if ((body.kind !== 'run_shell_command') && (body.kind !== 'shell_command')) return false;
   /**
    What the shell line is given.
@@ -262,7 +269,7 @@ function bodyRunsOxlint(body: BuildTarget,): boolean {
 }
 
 /**
- Whether a task's own work runs Node in every body.
+ Whether a task's own work runs Node or the TypeScript compiler of the npm packages in every body.
 
  @param targets - the targets of the task's `BUILD` file
 

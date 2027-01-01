@@ -246,6 +246,14 @@ async function copyPackages({
       destination: 'fs-path/tool-folders-rust',
       fuzz: false,
     },
+    {
+      source: resolve(
+        source,
+        '../../test-harness/empty-home-rust',
+      ),
+      destination: 'test-harness/empty-home-rust',
+      fuzz: false,
+    },
   ];
   await mapInSequence({
     items: packages,
