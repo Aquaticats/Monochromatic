@@ -86,8 +86,7 @@ fn index_in(name: &str) -> (PathBuf, PathBuf) {
     return (root, index);
 }
 
-/// The names in the index's directory other than the index,
-/// its lock and a hidden publication staging file.
+/// The names in the index's directory other than the index and its lock.
 fn leftovers(index: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(index.parent().expect("directory"))
         .expect("listing")
@@ -96,20 +95,22 @@ fn leftovers(index: &Path) -> Vec<String> {
             return entry.file_name().to_string_lossy().into_owned();
         })
         .filter(|name| {
-            return name != "index"
-                && name != "index.lock"
-                && !crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::is_a_staging_name(name.as_str());
+            return name != "index" && name != "index.lock";
         })
         .collect();
     names.sort();
     return names;
 }
 
-/// Waits until the marker made ahead is ready:
-/// its whole file stands under its name.
+/// Waits until the marker made ahead is on its way to being ready:
+/// its file exists.
 fn until_staged(index: &Path) {
     let began: Instant = Instant::now();
-    while leftovers(index).is_empty() {
+    // A name stands a moment before its text does, so the wait is for a file that holds something.
+    while !leftovers(index).iter().any(|name| {
+        return std::fs::metadata(index.with_file_name(name))
+            .is_ok_and(|found| return found.len() > 0);
+    }) {
         assert!(
             began.elapsed() < Duration::from_secs(10),
             "no marker was made ahead"
