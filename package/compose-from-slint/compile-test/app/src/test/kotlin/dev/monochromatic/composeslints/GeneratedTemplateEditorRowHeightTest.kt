@@ -290,4 +290,18 @@ class GeneratedTemplateEditorRowHeightTest {
         println("HEIGHTS old host back standing $standing fresh $fresh")
         assertEquals("rows after the table returned under the old host", fresh, standing)
     }
+
+    @Test
+    fun aPageDrawnAtLargeTextKeepsFreshRowsWhenTheTextShrinks() {
+        Sp.to.value = largeTable()
+        startPage()
+        val freshLarge = freshHeights()
+        println("HEIGHTS fresh large $freshLarge")
+        rule.runOnIdle { table.value = baseTable() }
+        rule.waitForIdle()
+        val standing = rowHeights()
+        val fresh = freshHeights()
+        println("HEIGHTS from large to base standing $standing fresh $fresh")
+        assertEquals("rows after the text sizes shrank from a page drawn large", fresh, standing)
+    }
 }
