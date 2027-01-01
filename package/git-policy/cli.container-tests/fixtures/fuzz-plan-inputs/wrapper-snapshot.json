@@ -170,15 +170,15 @@
       "to": "<root>/snapshot-context/package/fix-packages-after-copying-a-folder/core-rust/src"
     },
     {
-      "from": "<packageRoot>/package/cargo-build-folder-copy/core-rust/Cargo.toml",
+      "from": "<packageRoot>/cargo-build-folder-copy/core-rust/Cargo.toml",
       "to": "<root>/snapshot-context/package/cargo-build-folder-copy/core-rust/Cargo.toml"
     },
     {
-      "from": "<packageRoot>/package/cargo-build-folder-copy/core-rust/Cargo.lock",
+      "from": "<packageRoot>/cargo-build-folder-copy/core-rust/Cargo.lock",
       "to": "<root>/snapshot-context/package/cargo-build-folder-copy/core-rust/Cargo.lock"
     },
     {
-      "from": "<packageRoot>/package/cargo-build-folder-copy/core-rust/src",
+      "from": "<packageRoot>/cargo-build-folder-copy/core-rust/src",
       "to": "<root>/snapshot-context/package/cargo-build-folder-copy/core-rust/src"
     },
     {
