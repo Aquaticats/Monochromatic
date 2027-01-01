@@ -2084,7 +2084,10 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
         "the visible name and its invisible copy, which tells a cut name from a whole one for the tooltip; the Rust side measures the name at the same size (ui_picker/widths.rs)"
     );
     assert_eq!(
-        count(&tracks, "property <length> title-font: Sp.of(TextSize.track-title / 1px);"),
+        count(
+            &tracks,
+            "property <length> title-font: Sp.of(TextSize.track-title / 1px);"
+        ),
         1,
         "the track row's title size, which the song row component reads as a property"
     );
