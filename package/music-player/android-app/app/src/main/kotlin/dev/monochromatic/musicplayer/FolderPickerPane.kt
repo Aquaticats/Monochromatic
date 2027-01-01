@@ -26,6 +26,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.HostKeyZone
@@ -239,6 +240,8 @@ private class FolderNamesHost(
     var listFocused: Boolean = false
     /** Screen density in pixels per dp. */
     var density: Float = 1f
+    /** Window density outside the generated screen, whose font scale measures the name rows as the hand-written list did. */
+    var measureDensity: Density = Density(1f, 1f)
     /** Drawn rail cell places in pixels. */
     var railPlaces: List<RailLetterPlace> = emptyList()
     /** First letter whose rows touch the viewport, or -1. */
@@ -297,6 +300,7 @@ private class GeneratedFolderNamesApp(
             onLettersInView = { first, last -> host.onLettersInView(first, last) },
             modifier = modifier,
             onViewportHeight = { height -> host.onViewportHeight(height) },
+            measureDensity = host.measureDensity,
         )
     }
 
@@ -446,6 +450,7 @@ fun folderPickerPane(
     host.onViewportHeight = { height ->
         if (viewportHeightDp != height) viewportHeightDp = height
     }
+    host.measureDensity = density
     host.density = densityValue
     host.railPlaces = railPlaces
     host.firstLetterInView = firstLetterInView
