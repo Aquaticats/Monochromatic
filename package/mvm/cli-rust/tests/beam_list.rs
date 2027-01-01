@@ -998,7 +998,7 @@ fn answers_when_the_records_folder_holds_no_record() {
             "mvm-yd-01",
             stand_in_machine("mvm-yd-01", 4, 8, "running"),
         )]),
-        &|sandbox| {
+        &|sandbox: &Sandbox| {
             fs::create_dir_all(sandbox.records.as_path())
                 .expect("the empty record folder must be creatable");
         },
@@ -1025,7 +1025,7 @@ fn prints_the_worktree_a_record_names_beside_its_machine() {
             "mvm-yd-01",
             stand_in_machine("mvm-yd-01", 4, 8, "running"),
         )]),
-        &|sandbox| {
+        &|sandbox: &Sandbox| {
             write_test_record(
                 sandbox,
                 &TestRecord {
@@ -1063,7 +1063,7 @@ fn ignores_a_run_owned_record_of_another_provider() {
             "mvm-yd-01",
             stand_in_machine("mvm-yd-01", 4, 8, "running"),
         )]),
-        &|sandbox| {
+        &|sandbox: &Sandbox| {
             write_test_record(
                 sandbox,
                 &TestRecord {
@@ -1101,7 +1101,7 @@ fn ignores_a_run_owned_record_of_another_computer() {
             "mvm-yd-01",
             stand_in_machine("mvm-yd-01", 4, 8, "running"),
         )]),
-        &|sandbox| {
+        &|sandbox: &Sandbox| {
             write_test_record(
                 sandbox,
                 &TestRecord {
@@ -1140,7 +1140,7 @@ fn answers_while_a_run_owned_record_names_a_living_owner() {
             "mvm-yd-01",
             stand_in_machine("mvm-yd-01", 4, 8, "running"),
         )]),
-        &|sandbox| {
+        &|sandbox: &Sandbox| {
             write_test_record(
                 sandbox,
                 &TestRecord {
@@ -1237,7 +1237,7 @@ fn skips_a_file_that_is_no_record() {
             "mvm-yd-01",
             stand_in_machine("mvm-yd-01", 4, 8, "running"),
         )]),
-        &|sandbox| {
+        &|sandbox: &Sandbox| {
             fs::create_dir_all(sandbox.records.as_path())
                 .expect("the record folder must be creatable");
             fs::write(
