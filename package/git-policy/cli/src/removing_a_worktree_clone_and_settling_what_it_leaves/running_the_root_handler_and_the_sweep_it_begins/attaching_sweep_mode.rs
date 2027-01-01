@@ -318,7 +318,7 @@ fn the_active_budget<'a>(
 /// ```ts
 /// const budget = theActiveBudgetForEvent(event, now); // undefined for a delivery naming neither
 /// ```
-fn the_active_budget_for_event<'a>(
+pub(crate) fn the_active_budget_for_event<'a>(
     _event: &EventIdentity,
     now: &'a dyn Fn() -> Result<std::time::Duration, String>,
 ) -> Option<PassBudget<'a>> {
