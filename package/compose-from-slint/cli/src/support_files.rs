@@ -52,6 +52,8 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ),
     // The helper functions Slint's builtin math, string and color functions become.
     ("Functions.kt", include_str!("../support/Functions.kt")),
+    // The queue that runs changed callbacks later, with the value at the previous run.
+    ("Changes.kt", include_str!("../support/Changes.kt")),
     // The enum classes the support item properties use.
     ("Enums.kt", include_str!("../support/Enums.kt")),
 ];

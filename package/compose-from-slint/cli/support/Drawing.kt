@@ -210,6 +210,8 @@ fun SlintComponent(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    // Subscribe to queued changed callbacks and run them after this composition completes.
+    FlushSlintChanges()
     // A hidden root draws nothing.
     if (!state.visible.value) {
         return
