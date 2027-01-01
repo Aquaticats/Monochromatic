@@ -110,31 +110,33 @@ class FeedbackOverlayFirstMessageTimingTest {
     //     record(performance.now() - start); render(<span />); waitForIdle();
     //   }
     // ```
-    /** Records eight message rounds: the first message of the process and seven later ones on fresh queues. */
+    /** Records eight message rounds: the first message of the process and seven later ones on the same host. */
     @Test
     fun measureEightRounds() {
         /** Test engine, so no native library or audio device is involved. */
         val engine = ReportingAudioEngine()
         /** Controller over [engine], which owns the library the host draws. */
         val controller = PlayerController(engine)
+        /** Feedback queue of the process, timed by a fixed clock so each message stays. */
+        val feedback = FeedbackHostState(clockMs = { 0L })
         /** Arm this run measures, "old" or "new". */
         val arm: String = System.getenv(TIMING_ARM_VARIABLE) ?: "unknown"
         /** Round of this whole test run on the same machine. */
         val round: String = System.getenv(TIMING_ROUND_VARIABLE) ?: "0"
         /** File the sample lines go to, or null when timing is not asked. */
         val target: File? = System.getenv(TIMING_FILE_VARIABLE)?.let { name -> File(name) }
-        for (index in 1..ROUNDS) {
-            /** Feedback queue of this round, timed by a fixed clock so the message stays. */
-            val feedback = FeedbackHostState(clockMs = { 0L })
-            composeTestRule.setContent {
-                playerTheme {
-                    playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
-                }
+        /** The message each round shows after the queue is empty again. */
+        val error = feedbackFolderOpenFailed()
+        composeTestRule.setContent {
+            playerTheme {
+                playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
             }
-            composeTestRule.waitForIdle()
+        }
+        composeTestRule.waitForIdle()
+        for (index in 1..ROUNDS) {
             /** Nanosecond reading before this round's message is shown. */
             val start = System.nanoTime()
-            composeTestRule.runOnIdle { feedback.showFeedback(feedbackFolderOpenFailed()) }
+            composeTestRule.runOnIdle { feedback.showFeedback(error) }
             composeTestRule.waitForIdle()
             /** Nanoseconds until this round's card stands in the tree. */
             val elapsed = System.nanoTime() - start
@@ -148,7 +150,7 @@ class FeedbackOverlayFirstMessageTimingTest {
             val line = "$arm,$round,$index,$elapsed"
             target?.appendText("$line\n")
             println("TIMING $line")
-            composeTestRule.setContent { }
+            composeTestRule.runOnIdle { feedback.dismiss(error.id) }
             composeTestRule.waitForIdle()
         }
     }
