@@ -275,16 +275,28 @@ class DeckButtonPlaceWiringTest {
         return IntArray(pixels.width * pixels.height) { at -> pixels[at % pixels.width, at / pixels.width].toArgb() }
     }
 
-    /** Fails with the box around the pixels of two pictures of the deck that differ, if any do. */
+    /** Fails unless the opened deck is the tall deck's picture plus only the shared card's one pixel edge line. */
     private fun assertSamePicture(expected: IntArray, actual: IntArray) {
         assertEquals("the same number of pixels", expected.size, actual.size)
-        val width: Int = bounds(TRANSPORT_DECK_TAG).width.toInt()
-        // The shared card lays its thin edge over its top and end borders; the docked deck has none. Compare the deck
-        // inside that edge so the opened deck is still held against the tall window's deck.
+        val deck: Rect = bounds(TRANSPORT_DECK_TAG)
+        val width: Int = deck.width.toInt()
+        val edge: Int = dev.monochromatic.musicplayer.generated.Theme.outlineVariant.value.toArgb()
+        val hasEndEdge: Boolean = deck.width < bounds(SCREEN_TAG).width
         val differ: List<Int> = expected.indices.filter { at ->
             val x = at % width
             val y = at / width
-            x < width - 1 && y > 0 && expected[at] != actual[at]
+            val onTopEdge: Boolean = y == 0
+            val onEndEdge: Boolean = hasEndEdge && x == width - 1
+            if (onTopEdge || onEndEdge) {
+                assertEquals(
+                    "the shared edge at x $x, y $y",
+                    edge,
+                    actual[at],
+                )
+                false
+            } else {
+                expected[at] != actual[at]
+            }
         }
         if (differ.isEmpty()) return
         val xs: List<Int> = differ.map { at -> at % width }
