@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -70,6 +69,16 @@ import org.robolectric.annotation.GraphicsMode
 // ```
 /** Device qualifiers of the rendered surface: 400 dp wide, 800 dp tall, one physical pixel per dp. */
 private const val SURFACE_QUALIFIER = "w400dp-h800dp-mdpi"
+
+// What:     `private const val SURFACE_WIDTH_PX: Int = 400` is the width of the rendered surface in pixels.
+// Why:      the invented horizontal fold spans the whole surface, so its right edge is that width.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SURFACE_WIDTH_PX = 400;
+// ```
+/** Width in pixels of the rendered surface, which [SURFACE_QUALIFIER] sets at one pixel per dp. */
+private const val SURFACE_WIDTH_PX: Int = 400
 
 // What:     `private const val HOP_FLOOR_PX: Int = 110` is the crease floor the player screen widens a band by.
 // Why:      The screen widens every band it is handed to the project's physical floor (E2, D110), so a case that
@@ -155,27 +164,6 @@ class TabletopTextCoverageWiringTest {
     /** The text boxes the band would cut right now, which a case reads as its own control. */
     private fun boxesIn(band: TabletopBand): List<Rect> = textBoxes().filter { box -> box.touches(band) }
 
-    /** Every text box in the tree, each with the words it carries. */
-    private fun allTextEntries(): List<Pair<Rect, String>> = composeTestRule
-        .onAllNodes(textNodes, useUnmergedTree = true)
-        .fetchSemanticsNodes()
-        .map { node ->
-            val results = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
-            val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
-            val taken = action?.invoke(results) == true
-            val first = if (taken) results.firstOrNull() else null
-            val info = first?.let { layout ->
-                val input = layout.layoutInput
-                "font=${input.style.fontSize} range=${input.style.fontFamily} density=${input.density.density}/${input.density.fontScale} layout=${layout.size.width}x${layout.size.height} text=${input.text.text}"
-            }
-            node.boundsInRoot to (node.config.getOrNull(SemanticsProperties.Text)
-                ?.joinToString(separator = "|") { item -> item.text }.orEmpty() + " [$info]")
-        }
-
-    /** The text boxes the band would cut right now, each with the words it carries. */
-    private fun textEntriesIn(band: TabletopBand): List<Pair<Rect, String>> =
-        allTextEntries().filter { (box, _) -> box.touches(band) }
-
     /** The band a surface sees: [text]'s own box widened to the crease floor around its middle (E2, D110). */
     private fun dodgedBandOver(text: Rect): TabletopBand {
         /** Middle of the text's box, which the floor is shared around. */
@@ -229,12 +217,8 @@ class TabletopTextCoverageWiringTest {
     /** Asserts no text box is left inside [band] once the surface has taken the band. */
     private fun assertNoTextIn(band: TabletopBand) {
         /** Every text box still cut by the band, which must be none. */
-        val left: List<Pair<Rect, String>> = textEntriesIn(band = band)
-        assertEquals(
-            "text boxes left inside the band ${band.topPx}..${band.bottomPx}: $left; all: ${allTextEntries()}",
-            0,
-            left.size,
-        )
+        val left: List<Rect> = boxesIn(band = band)
+        assertEquals("text boxes left inside the band: $left", 0, left.size)
     }
 
     // What:     `theSearchResultListHopsTheResultTheBandCuts` is the surface the gallery's frame found on the band.
@@ -350,7 +334,7 @@ class TabletopTextCoverageWiringTest {
                     separating = true,
                     occluding = false,
                     leftPx = 0,
-                    rightPx = 400,
+                    rightPx = SURFACE_WIDTH_PX,
                     topPx = cut.topPx,
                     bottomPx = cut.bottomPx,
                 ),
