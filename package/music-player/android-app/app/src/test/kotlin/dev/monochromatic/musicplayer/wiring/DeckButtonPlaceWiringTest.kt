@@ -282,21 +282,23 @@ class DeckButtonPlaceWiringTest {
         val width: Int = deck.width.toInt()
         val edge: Int = dev.monochromatic.musicplayer.generated.Theme.outlineVariant.value.toArgb()
         val hasEndEdge: Boolean = deck.width < bounds(SCREEN_TAG).width
+        val edgeBad = ArrayList<String>()
         val differ: List<Int> = expected.indices.filter { at ->
             val x = at % width
             val y = at / width
             val onTopEdge: Boolean = y == 0
             val onEndEdge: Boolean = hasEndEdge && x == width - 1
             if (onTopEdge || onEndEdge) {
-                assertEquals(
-                    "the shared edge at x $x, y $y",
-                    edge,
-                    actual[at],
-                )
+                if (actual[at] != edge) {
+                    edgeBad.add("($x,$y)=${Integer.toHexString(actual[at])}")
+                }
                 false
             } else {
                 expected[at] != actual[at]
             }
+        }
+        if (edgeBad.isNotEmpty()) {
+            throw AssertionError("${edgeBad.size} edge pixels differ, first ${edgeBad.take(10)}")
         }
         if (differ.isEmpty()) return
         val xs: List<Int> = differ.map { at -> at % width }
