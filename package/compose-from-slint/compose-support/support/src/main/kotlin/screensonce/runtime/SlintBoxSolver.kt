@@ -167,9 +167,7 @@ internal fun solveMainSizes(
     }
     var free = content - sum
     val growing = free > 0f
-    // A start, center or end alignment leaves spare room alone unless some cell asks for it with a stretch weight.
-    val anyRequestedStretch = infos.any { cell -> cell.stretch > LAYOUT_EPSILON }
-    if (growing && alignment != BoxAlignment.Stretch && !anyRequestedStretch) return sizes
+    if (growing && alignment != BoxAlignment.Stretch) return sizes
     if (kotlin.math.abs(free) <= LAYOUT_EPSILON) return sizes
     // What: `candidates` and `deltas` are reused per round of the grow or shrink loop.
     // Why: cells that reach their bound leave the open set and the leftover room is shared again.
