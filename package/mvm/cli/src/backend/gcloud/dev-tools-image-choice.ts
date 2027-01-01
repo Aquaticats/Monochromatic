@@ -216,7 +216,6 @@ export function gcloudBootImageOf({
   listing,
   nowMs,
   project,
-  refuseTooSmallDisk = false,
 }: {
   readonly architecture: string;
   readonly bootDiskGb?: number;
@@ -224,7 +223,6 @@ export function gcloudBootImageOf({
   readonly listing?: GcloudStoredImageListing;
   readonly nowMs: number;
   readonly project: GcloudProject;
-  readonly refuseTooSmallDisk?: boolean;
 },): GcloudBootImageChoice {
   if (image === GCLOUD_PLAIN_IMAGE_NAME) {
     return {
@@ -283,21 +281,12 @@ export function gcloudBootImageOf({
     bootDiskGb,
     image: usable,
   },)) {
-    /**
-     Disk size the stored image needs, in gibibytes.
-     */
-    const needs = usable.diskSizeGb ?? 0;
-    if (refuseTooSmallDisk) {
-      throw new Error(
-        `the stored dev-tools image ${usable.name} needs a ${String(needs,)} GiB disk and this create asks for ${String(bootDiskGb,)} GiB`,
-      );
-    }
     return {
       notes: [
         `the stored dev-tools image ${storedImageLine({
           image: usable,
           nowMs,
-        },)} needs a ${String(needs,)} GiB disk and this create asks for ${String(bootDiskGb,)} GiB, so it boots the plain Ubuntu family and starts no bake`,
+        },)} needs a ${String(usable.diskSizeGb ?? 0,)} GiB disk and this create asks for ${String(bootDiskGb,)} GiB, so it boots the plain Ubuntu family and starts no bake`,
       ],
       startBake: false,
     };

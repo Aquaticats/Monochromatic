@@ -100,9 +100,6 @@ export async function createWindowsHyperVMachine({
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
   validateName(name,);
-  if ((diskGiB !== undefined) && (diskGiB < WINDOWS_BASE_DISK_GIB)) {
-    throw new Error(`this windows image needs a ${String(WINDOWS_BASE_DISK_GIB,)} GiB disk and ${String(diskGiB,)} GiB was asked`,);
-  }
   /**
    Moment the create began.
    */
@@ -197,7 +194,14 @@ export async function createWindowsHyperVMachine({
           baseDiskPath,
           computerName,
           diskPath,
-          ...((diskGiB === undefined) ? {} : { diskSizeGb: diskGiB, }),
+          ...((diskGiB === undefined)
+            ? {}
+            : {
+              diskSizeGb: Math.max(
+                diskGiB,
+                WINDOWS_BASE_DISK_GIB,
+              ),
+            }),
           folder,
           machineName,
           memoryGiB,

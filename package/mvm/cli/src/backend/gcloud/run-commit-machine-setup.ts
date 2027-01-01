@@ -268,7 +268,6 @@ export async function resolveGcloudRunCommitSetup({
     listing: await storedListingPromise,
     nowMs,
     project,
-    refuseTooSmallDisk: requestSize.diskGiB !== undefined,
   },);
   /**
    Stored image the candidate disk boots, when one was chosen.
@@ -282,13 +281,16 @@ export async function resolveGcloudRunCommitSetup({
   /**
    Size in gibibytes of a plain candidate disk this run makes.
    */
-  const plainDiskSizeGb = requestSize.diskGiB ?? GCLOUD_RUN_COMMIT_DISK_SIZE_GB;
+  const plainDiskSizeGb = Math.max(
+    requestSize.diskGiB ?? GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
+    GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
+  );
   /**
    Size in gibibytes of a candidate disk this run makes.
    */
   const candidateDiskSizeGb = (storedImage === undefined)
     ? plainDiskSizeGb
-    : (requestSize.diskGiB ?? GCLOUD_BOOT_DISK_SIZE_GB);
+    : plan.bootDiskGb;
   /**
    Mark of this data folder, planted for the sweep and the labels below.
    */

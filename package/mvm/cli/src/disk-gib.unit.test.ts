@@ -21,6 +21,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  awsDiskGiB,
   awsLaunchTemplateData,
   createLibvirtRunCommitPort,
   createMachineScript,
@@ -96,21 +97,17 @@ await describe({
       },
     },),
     it({
-      name: 'gives the libvirt guest the size asked and refuses a size below what its image needs',
+      name: 'gives the size asked and never less than the image needs',
       fn: async () => {
+        const unasked = guestAllocation({ guest: LINUX_GUEST, },).diskSize;
         expect(
           guestAllocation({ diskGiB: 100, guest: LINUX_GUEST, },).diskSize,
         ).toBe('100G',);
-        let caught: unknown;
-        try {
-          guestAllocation({ diskGiB: 20, guest: LINUX_GUEST, },);
-        }
-        catch (error: unknown) {
-          caught = error;
-        }
-        expect(caught,).toBeInstanceOf(Error,);
-        expect((caught as Error).message,).toContain('50',);
-        expect((caught as Error).message,).toContain('20',);
+        expect(
+          guestAllocation({ diskGiB: 1, guest: LINUX_GUEST, },).diskSize,
+        ).toBe(unasked,);
+        expect(awsDiskGiB(100,),).toBe(100,);
+        expect(awsDiskGiB(1,),).toBe(awsDiskGiB(),);
       },
     },),
     it({

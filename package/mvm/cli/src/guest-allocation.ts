@@ -162,11 +162,8 @@ export function guestAllocation({
    Disk in gibibytes the image needs.
    */
   const neededGiB = Math.trunc(Number(diskDigits,),);
-  if ((diskGiB !== undefined) && (diskGiB < neededGiB)) {
-    throw new Error(`this ${guest.osFamily} image needs a ${String(neededGiB,)} GiB disk and ${String(diskGiB,)} GiB was asked`,);
-  }
   return {
-    diskSize: (diskGiB === undefined) ? neededDisk : `${String(diskGiB,)}G`,
+    diskSize: ((diskGiB === undefined) || (diskGiB <= neededGiB)) ? neededDisk : `${String(diskGiB,)}G`,
     memoryMiB: (memoryGiB === undefined) ? DEFAULT_MEMORY_MIB_OF_FAMILY[guest.osFamily] : (memoryGiB * MEBIBYTES_PER_GIBIBYTE),
     vcpus: vcpus ?? DEFAULT_VCPUS,
   };

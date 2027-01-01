@@ -22,8 +22,7 @@ Google Cloud Run,
 Hetzner,
 OVHcloud and Podman refuse `--disk-gib` in one sentence naming the provider,
 and `auto` passes such a provider over with that sentence as it does for another need.
-A size below what the image needs is refused before anything is rented,
-naming the size the image needs and the size asked.
+An image that needs more than was asked gets what it needs.
 A kept disk or template smaller than the ask is not used,
 and a larger one is made with one line saying so.
 The MCP tools take the same floor as `disk_gib`.

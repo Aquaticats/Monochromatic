@@ -104,7 +104,7 @@ export const AWS_DISK_GIB: number = DEFAULT_LINUX_DISK_GIB;
 
  @param diskGiB - disk size the caller asked, or `undefined` when it asked none
 
- @returns the disk size asked, or {@link AWS_DISK_GIB} when none was asked
+ @returns the disk size asked, or {@link AWS_DISK_GIB} when none or less was asked
 
  @example
  ```ts
@@ -117,7 +117,12 @@ export function awsDiskGiB(diskGiB?: number,): number {
    Disk size the value carried, or the sentinel for none.
    */
   const requested = diskGiBArgument(diskGiB,);
-  return (requested === NO_NUMBER) ? AWS_DISK_GIB : requested;
+  return (requested === NO_NUMBER)
+    ? AWS_DISK_GIB
+    : Math.max(
+      requested,
+      AWS_DISK_GIB,
+    );
 }
 
 /**

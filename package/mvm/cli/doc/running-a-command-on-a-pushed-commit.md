@@ -67,8 +67,7 @@ Beam container,
 Google Cloud Run,
 Podman and UTM macOS or Windows refuse it in one sentence naming the provider,
 and `auto` passes such a provider over with that sentence.
-A disk below what the chosen image needs is refused before anything is rented,
-naming both numbers.
+An image that needs more than was asked gets what it needs.
 A kept disk or template (Google Cloud's kept boot disk and libvirt's kept qcow2)
 smaller than the size asked is not used:
 a larger one is made and one line says so.

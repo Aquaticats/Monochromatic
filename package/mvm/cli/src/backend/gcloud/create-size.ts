@@ -443,11 +443,14 @@ export async function chooseGcloudCreatePlan({
     request,
   },);
   /**
-   Boot disk size asked, or the backend default when none was asked.
+   Least disk asked for, or the backend default when none was asked.
    */
-  const { diskGiB, } = floors.request;
+  const { diskGiB = GCLOUD_BOOT_DISK_SIZE_GB, } = floors.request;
   return {
-    bootDiskGb: diskGiB ?? GCLOUD_BOOT_DISK_SIZE_GB,
+    bootDiskGb: Math.max(
+      diskGiB,
+      GCLOUD_BOOT_DISK_SIZE_GB,
+    ),
     floors,
     named: false,
     options: gcloudOptionsOfAttempts({

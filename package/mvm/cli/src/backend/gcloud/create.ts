@@ -326,7 +326,6 @@ export async function gcloudCreate({
     ...((storedListing === undefined) ? {} : { listing: storedListing, }),
     nowMs,
     project,
-    refuseTooSmallDisk: request.diskGiB !== undefined,
   },);
   for (const note of imageChoice.notes) {
     rl.info(note,);

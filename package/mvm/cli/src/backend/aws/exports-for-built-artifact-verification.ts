@@ -47,7 +47,10 @@ export {
   awsLaunchTemplateData,
   createFleetOfOne,
 } from './fleet-request.ts';
-export { AWS_DEFAULT_DELETE_AFTER, } from './machine-settings.ts';
+export {
+  AWS_DEFAULT_DELETE_AFTER,
+  awsDiskGiB,
+} from './machine-settings.ts';
 export { maskAwsText, } from './masking.ts';
 export {
   amazonCodeOf,

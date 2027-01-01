@@ -541,12 +541,12 @@ pub(crate) fn disk_option() -> Arg {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return ranged_integer_option("disk-gib", "GIB", "Least disk the machine may have, in gibibytes; a libvirt guest gets exactly this much, Google Cloud and Amazon get a disk of at least this size, and every other backend refuses it because it cannot choose a disk size", MINIMUM_COUNT);
+    // return ranged_integer_option("disk-gib", "GIB", "Least disk the machine may have, in gibibytes; machines on this computer, the Windows computer and the Mac, at Google Cloud and at Amazon get at least this much, and every other backend refuses it because it cannot choose a disk size", MINIMUM_COUNT);
     // ```
     return ranged_integer_option(
         "disk-gib",
         "GIB",
-        "Least disk the machine may have, in gibibytes; a libvirt guest gets exactly this much, Google Cloud and Amazon get a disk of at least this size, and every other backend refuses it because it cannot choose a disk size",
+        "Least disk the machine may have, in gibibytes; machines on this computer, the Windows computer and the Mac, at Google Cloud and at Amazon get at least this much, and every other backend refuses it because it cannot choose a disk size",
         MINIMUM_COUNT,
     );
 }

@@ -71,7 +71,7 @@ export const createTool: ToolEntry = defineTool({
         'Least memory the machine may have, in gibibytes. libvirt gives exactly this much; Hetzner takes the smallest server type with at least this much; OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB, or 3 GiB for a libvirt reactos guest, whose network works only at 3 GiB or less; writing this alone leaves the vCPU floor unset',
       ),
       disk_gib: optionalPositiveInteger(
-        'Least disk the machine may have, in gibibytes; libvirt, Google Cloud and Amazon give a disk of at least this size, and every other backend refuses it because it cannot choose a disk size',
+        'Least disk the machine may have, in gibibytes; machines on this computer, the Windows computer and the Mac, at Google Cloud and at Amazon get at least this much, and every other backend refuses it because it cannot choose a disk size',
       ),
       network: optionalChoice({
         description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so nothing inside the guest can reach a network while the exec channel, the serial console and the file share keep working; none is refused on hetzner, ovh and gcloud, whose machines are instances the provider starts with a network interface',

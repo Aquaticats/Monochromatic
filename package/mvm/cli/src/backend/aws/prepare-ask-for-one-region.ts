@@ -17,7 +17,6 @@ import {
   type AwsBootImageChoice,
 } from './stored-image-choice.ts';
 import { createLaunchTemplate, } from './fleet-request.ts';
-import { AWS_DISK_GIB, } from './machine-settings.ts';
 import { awsUserData, } from './machine-end.ts';
 import { awsMachinesIn, } from './machines-found.ts';
 import {
@@ -134,26 +133,6 @@ export async function prepareAskForOneRegion({
       region,
       used: storedChoice.imageId !== undefined,
     },);
-    /**
-     Disk size this create asks for.
-     */
-    const askedDisk = diskSizeGb ?? AWS_DISK_GIB;
-    /**
-     Stored image the region chose, when one was.
-     */
-    const { stored, } = storedChoice;
-    /**
-     Disk size the stored image needs, when the listing stated one.
-     */
-    const needsDisk = stored?.diskSizeGb;
-    if ((stored !== undefined)
-      && (needsDisk !== undefined)
-      && (askedDisk < needsDisk)) {
-      throw new AwsCreateFailureError({
-        kind: 'outage',
-        message: `the stored AWS dev-tools image ${stored.name} needs a ${String(needsDisk,)} GiB disk and this create asks for ${String(askedDisk,)} GiB`,
-      },);
-    }
   }
   if (namesakes.length > 0) {
     throw new AwsCreateFailureError({

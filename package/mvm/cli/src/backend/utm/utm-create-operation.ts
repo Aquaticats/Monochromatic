@@ -130,9 +130,6 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
   if (((args.image === 'macos') || (args.image === 'windows')) && (args.diskGiB !== undefined)) {
     throw new Error(`the utm backend cannot choose the disk size of a ${args.image} machine, whose disk is a copy of the kept base`,);
   }
-  if ((args.diskGiB !== undefined) && (args.diskGiB < DEFAULT_LINUX_DISK_GIB)) {
-    throw new Error(`this linux image needs a ${String(DEFAULT_LINUX_DISK_GIB,)} GiB disk and ${String(args.diskGiB,)} GiB was asked`,);
-  }
   if ((args.image === 'macos') || (args.image === 'windows')) {
     return await createMacMachine({
       askStates: askUtmAndMacosMachineStates,
@@ -195,6 +192,13 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
    */
   const memoryGiB = args.memoryGiB ?? 2;
   /**
+   Disk in gibibytes, never less than the Ubuntu base needs.
+   */
+  const diskGiB = Math.max(
+    args.diskGiB ?? DEFAULT_LINUX_DISK_GIB,
+    DEFAULT_LINUX_DISK_GIB,
+  );
+  /**
    Memory in MiB for UTM's plist.
    */
   const memoryMiB = memoryGiB * MEBIBYTES_PER_GIBIBYTE;
@@ -239,7 +243,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
         baseBundle: baseForCopy.bundle,
         bundle,
         cpus,
-        ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
+        diskGiB,
         display: args.screen === 'on',
         folder,
         key,
@@ -263,9 +267,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
           osFamily: 'linux',
           provider: 'utm',
           providerName: utmDisplayName(args.name,),
-          sizeLine: `${String(cpus,)} processors, ${String(memoryGiB,)} GiB, ${
-            (args.diskGiB === undefined) ? '' : `${String(args.diskGiB,)} GiB, `
-          }a copy of the Ubuntu base on the Mac's external drive`,
+          sizeLine: `${String(cpus,)} processors, ${String(memoryGiB,)} GiB, a copy of the Ubuntu base on the Mac's external drive with a ${String(diskGiB,)} GiB disk`,
         },
         machineId: uuid,
       };
