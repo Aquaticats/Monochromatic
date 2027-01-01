@@ -194,6 +194,58 @@ Offered and not chosen:
 - Captures such as `${file}` in `warn`.
 - A short `label` beside a choice in the question instead of the name of its rule.
 
+### Commands run without a prompt
+
+Recorded 2027-01-01T06:56:21-05:00.
+An agent's test command changed the scale of the owner's desktop
+([what happened](../troubleshooting/a-test-kwin-writes-its-scale-into-the-desktops-settings-and-steam-opens-small.md)),
+and the owner chose how before-enter is to stop such a command.
+Asked for a refusal in the agents' guardrail plugins,
+the owner wrote:
+"Use before-enter instead to do 1."
+On which rules then apply:
+"All rules".
+On an option for agents:
+"I don't believe --for-agent is the right way to go about it?
+Surely there is a way to make before-enter auto do it and also not be aware of agents?"
+On which programs are checked,
+between chosen programs and every program:
+"2,
+if a program wants to run rm with a var or wildcard with bash -c,
+they're fundamentally wrong.
+This is also a nice way to catch badly written programs."
+
+What follows from that:
+
+- before-enter checks the command of every shell that is started to run one command (`bash -c`),
+  and has no notion of which program asked.
+- bash reads the file that `BASH_ENV` names before it runs such a command,
+  and has the command in `BASH_EXECUTION_STRING` by then.
+  The hook for these shells goes into that file,
+  and `before-enter init` sets the variable for the whole login.
+- There is nobody to ask,
+  so a held line does not run.
+- All rules apply,
+  also to a `bash -c` that a script or a build starts.
+
+Tried on 2027-01-01 with a stand-in for the program and a scratch home:
+
+- A held command did not start,
+  also behind `timeout` inside a `bash -c`,
+  and the shell ended with 126.
+- A script file,
+  `sh -c` and a bash started with an emptied environment were not checked.
+- Claude Code hands bash its command as quoted text behind `eval`,
+  where a rule for commands does not see it yet.
+- zsh has the command in `ZSH_EXECUTION_STRING` when it reads `.zshenv`,
+  and fish reads `config.fish` for `fish -c` too.
+  Holding a line there was not tried.
+
+Suggested by Claude and not decided by the owner:
+each refusal names the program that ran the command and the rule,
+in a place that can be read later,
+because the error output of a program is often thrown away.
+
 ## Rule files
 
 Every `.jsonc` file in `${XDG_CONFIG_HOME:-~/.config}/monochromatic-dev/before-enter/` is read,
