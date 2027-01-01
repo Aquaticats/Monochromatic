@@ -139,10 +139,10 @@ pub fn render_record(record: &LaunchRecord) -> String {
     };
     fields.insert("scope".to_string(), Value::String(scope.to_string()));
     for (key, identity) in [("source", record.source), ("placed", record.placed)] {
-        if let Some(identity) = identity {
+        if let Some(found) = identity {
             fields.insert(
                 key.to_string(),
-                serde_json::to_value(identity).unwrap_or_default(),
+                serde_json::to_value(found).unwrap_or_default(),
             );
         }
     }
