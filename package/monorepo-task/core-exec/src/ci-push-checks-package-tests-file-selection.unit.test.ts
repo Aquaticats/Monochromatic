@@ -725,7 +725,7 @@ await describe({
               },),),
             },);
             // All 2,857 files took 50,204 characters on 2027-01-01, and the other outputs of a plan about 6,000.
-            expect(text.length,).toBeLessThan(oneVariable * 3 / 4,);
+            expect(text.length,).toBeLessThan((oneVariable * 3) / 4,);
           },
         },),
         it({

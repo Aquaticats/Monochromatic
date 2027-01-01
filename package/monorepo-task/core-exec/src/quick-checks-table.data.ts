@@ -256,6 +256,64 @@ async function rustToolchainVersionChanged(change: Change,): Promise<boolean> {
 }
 
 /**
+ The programs the tasks of a BUILD file ask for: what a task starts, and each program Pants looks for on the computer.
+
+ @param text - the BUILD file's text, empty when there is none
+
+ @returns the quoted names
+
+ @example
+ ```ts
+ programsAskedFor('adhoc_tool(name="lint", runnable="//:oxlint")'); // ['runnable="//:oxlint"']
+ ```
+ */
+function programsAskedFor(text: string,): readonly string[] {
+  return text.match(/\b(?:runnable|binary_name)="[^"]*"/gu,) ?? [];
+}
+
+/**
+ Whether a task asks for a program that its BUILD file did not ask for before.
+
+ @param change - what the change touches and holds
+
+ @returns whether any changed BUILD file names another program now
+
+ @example
+ ```ts
+ await asksForAnotherProgram(change);
+ ```
+ */
+async function asksForAnotherProgram(change: Change,): Promise<boolean> {
+  /**
+   Each changed BUILD file's answer.
+   */
+  const found = await Promise.all(
+    change.paths
+      .filter(function isBuildFile(path: string,): boolean {
+        return (path === 'BUILD') || path.endsWith('/BUILD',);
+      },)
+      .map(async function namesAnother(path: string,): Promise<boolean> {
+        /**
+         The file's text at the base and at the head.
+         */
+        const [
+          before = '',
+          after = '',
+        ] = await change.textAt(path,);
+        /**
+         The programs asked for before.
+         */
+        const known = new Set(programsAskedFor(before,),);
+        return programsAskedFor(after,)
+          .some(function isNew(program: string,): boolean {
+            return !known.has(program,);
+          },);
+      },),
+  );
+  return found.includes(true,);
+}
+
+/**
  The command that runs every core-exec unit test naming the workflow or action folder that Git lists.
 
  @param workflowTestFiles - the Git listing of those test files
@@ -305,6 +363,16 @@ const PACKAGE_SERVER_CONFIG_CHECK_COMMAND: Command = [
   '--disable-warning=ExperimentalWarning',
   'package/config/pnpr/src/generate-config.ts',
   '--check',
+];
+
+/**
+ Builds what the unit tests of `mvm` read.
+ */
+const MVM_BUILD_COMMAND: Command = [
+  PANTS,
+  '--no-pantsd',
+  'export-codegen',
+  '//package/mvm/cli:build.js.node',
 ];
 
 /**
@@ -435,6 +503,23 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     name: 'the package server configuration against what its generator renders from the workspace',
     calledBy: catalogueReads('pnpr-config-drift',),
     runs: [PACKAGE_SERVER_CONFIG_CHECK_COMMAND,],
+  },
+  {
+    // A change of 256 lint tasks landed on 2027-01-01 with a program no rented machine was known to have.
+    name: 'every program a task asks for is known to be on a rented machine',
+    calledBy: asksForAnotherProgram,
+    runs: [
+      MVM_BUILD_COMMAND,
+      unitTestCommand('package/mvm/cli/src/dev-tools-recipe-check-programs.unit.test.ts',),
+    ],
+  },
+  {
+    name: 'the folders a build makes against what Pants leaves out',
+    calledBy: [
+      'pants.toml',
+      'package/config/rolldown/src/',
+    ],
+    runs: [unitTestCommand('package/monorepo-task/pants-build/src/pants-hears-nothing-of-a-folder-a-build-makes.unit.test.ts',),],
   },
   {
     name: 'the sandboxed tasks that load package/test-harness/core sources',
