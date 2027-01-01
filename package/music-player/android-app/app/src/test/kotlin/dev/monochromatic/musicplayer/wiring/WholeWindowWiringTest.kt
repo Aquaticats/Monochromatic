@@ -13,8 +13,10 @@ import android.view.accessibility.AccessibilityNodeProvider
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -25,6 +27,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -71,9 +74,9 @@ private data class WholeWindowStop(
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class WholeWindowWiringTest {
-    /** Hosts the content in an activity whose lifecycle the cases move. */
+    /** Hosts the content in an empty activity, as the reading-order cases do. */
     @get:Rule
-    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+    val composeTestRule = createComposeRule()
 
     /** Controller over a fake engine. */
     private val controller = PlayerController(ReportingAudioEngine())
@@ -90,6 +93,9 @@ class WholeWindowWiringTest {
             displayPath = "Beta/Other " + track.toString().padStart(2, '0') + ".mp3",
         )
     }
+
+    /** Invented tracks of the two folders, so each folder keeps its own name as a page label. */
+    private fun library(): List<Track> = alpha(count = 8) + beta(count = 8)
 
     /** Puts the process's saved settings into the shape every case expects. */
     @Before
@@ -157,7 +163,7 @@ class WholeWindowWiringTest {
     /** The generated window shows the folder and its songs on the first frame. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theWindowShowsTheLibrary() {
-        controller.openLibrary(alpha(count = 8))
+        controller.openLibrary(library())
         showWindow()
         assertTrue(
             "the folder name shows, found ${allWords()}",
@@ -170,7 +176,7 @@ class WholeWindowWiringTest {
     /** A tap on a song row plays it and the panel names it. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aTapPlaysASongAndThePanelShowsIt() {
-        controller.openLibrary(alpha(count = 8))
+        controller.openLibrary(library())
         showWindow()
         composeTestRule.onAllNodes(hasText(titleOf(3)), useUnmergedTree = true)[0].performClick()
         composeTestRule.waitForIdle()
@@ -183,12 +189,12 @@ class WholeWindowWiringTest {
     /** Settings opens from the top bar and Android's Back returns to the player. */
     @Test(timeout = CASE_LIMIT_MS)
     fun settingsOpensAndBackReturns() {
-        controller.openLibrary(alpha(count = 8))
+        controller.openLibrary(library())
         showWindow()
         composeTestRule.onNodeWithContentDescription("Settings", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
         assertTrue("the Settings page shows, found ${allWords()}", countSpoken("Auto-play on select") >= 1)
-        composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeTestRule.onNodeWithContentDescription("Back", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
         assertEquals("the player is back", 0, countSpoken("Auto-play on select"))
         assertTrue("the songs are back", countNodesWithText(titleOf(0)) >= 1)
@@ -197,13 +203,15 @@ class WholeWindowWiringTest {
     /** A turn of the device keeps the open page and Settings; a fold keeps the open folder. */
     @Test(timeout = CASE_LIMIT_MS)
     fun aTurnAndAFoldKeepThePlace() {
-        controller.openLibrary(alpha(count = 8) + beta(count = 8))
+        controller.openLibrary(library())
         controller.selectPage(1)
+        /** Width of the window in dp, changed by the fold case. */
+        var widthDp: Int by mutableStateOf(411)
         /** Tester that saves and restores state like a turn of the device. */
         val restoration = StateRestorationTester(composeTestRule)
         restoration.setContent {
             MaterialTheme {
-                Box(modifier = Modifier.requiredSize(width = 411.dp, height = 891.dp)) {
+                Box(modifier = Modifier.requiredSize(width = widthDp.dp, height = 891.dp)) {
                     wholeWindowFromSlint(
                         controller = controller,
                         feedback = FeedbackHostState(),
@@ -216,13 +224,21 @@ class WholeWindowWiringTest {
         assertTrue("the second folder shows before the turn", countNodesWithText("Other 00") >= 1)
         restoreAfterTurn(restoration)
         assertTrue("the second folder shows after the turn", countNodesWithText("Other 00") >= 1)
+        // The fold unfolds the window into two panes, and the open folder keeps its place.
+        composeTestRule.runOnIdle { widthDp = 851 }
+        composeTestRule.waitForIdle()
+        assertTrue("the second folder shows unfolded", countNodesWithText("Other 00") >= 1)
+        // Folding it back keeps the place too.
+        composeTestRule.runOnIdle { widthDp = 411 }
+        composeTestRule.waitForIdle()
+        assertTrue("the second folder shows folded again", countNodesWithText("Other 00") >= 1)
         composeTestRule.onNodeWithContentDescription("Settings", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
         restoreAfterTurn(restoration)
         assertTrue("Settings stays open after the turn, found ${allWords()}", countSpoken("Auto-play on select") >= 1)
-        composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeTestRule.onNodeWithContentDescription("Back", useUnmergedTree = true).performClick()
         composeTestRule.waitForIdle()
-        assertTrue("the second folder stays after the fold", countNodesWithText("Other 00") >= 1)
+        assertTrue("the second folder stays after returning from Settings", countNodesWithText("Other 00") >= 1)
     }
 
     /** Restores saved state the way a recreated activity does. */
@@ -234,7 +250,7 @@ class WholeWindowWiringTest {
     /** TalkBack walks the folder, the songs, the panel, then the actions, in that order. */
     @Test(timeout = CASE_LIMIT_MS)
     fun talkBackWalksTheWindowInOrder() {
-        controller.openLibrary(alpha(count = 8))
+        controller.openLibrary(library())
         showWindow()
         /** Stops of Android's TalkBack traversal, in reading order. */
         val stops: List<WholeWindowStop> = traversalStops()
@@ -316,7 +332,7 @@ class WholeWindowWiringTest {
         /** First stop of the reading order: the focusable node with no previous stop. */
         val firstId: Int = focusableIds.firstOrNull { id ->
             traversalIds(provider, id).second == -99
-        } ?: error("no focusable node starts the traversal chain; focusable=${focusableIds.map { id -> id to traversalIds(provider, id) }}")
+        } ?: error("no focusable node starts the traversal chain; focusable=${focusableIds.map { id -> id to traversalIds(provider, id) }}; rootId=${windowRoot().id}; children=${allNodes.size}")
         /** Stops collected in reading order. */
         val stops = mutableListOf<WholeWindowStop>()
         /** Ids already read, so a cycle stops the walk. */
@@ -337,5 +353,68 @@ class WholeWindowWiringTest {
             seen,
         )
         return stops
+    }
+}
+
+/** Checks that Android's system Back leaves the generated window's Settings page for the player. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class WholeWindowAndroidBackWiringTest {
+    /** Hosts the window in an activity whose Back dispatcher the case presses. */
+    @get:Rule
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    /** Controller over a fake engine. */
+    private val controller = PlayerController(ReportingAudioEngine())
+
+    /** Puts the process's saved settings into the shape the case expects. */
+    @Before
+    fun resetProcessState() {
+        /** Application context that holds the saved templates and flags. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+        SweepProgress.reset()
+    }
+
+    /** Whether any node speaks [words] as text or inside a description. */
+    private fun says(words: String): Boolean =
+        composeTestRule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("any") { true }, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .any { node ->
+                val texts = node.config.getOrNull(SemanticsProperties.Text)?.map { item -> item.text }.orEmpty()
+                val spoken = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                texts.any { text -> text.contains(words) } || spoken.any { line -> line.contains(words) }
+            }
+
+    /** System Back on the generated Settings page returns to the player. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun androidBackReturnsFromSettings() {
+        controller.openLibrary(
+            listOf(
+                Track(uri = "content://invented/tree/alpha/document/0", displayPath = "Alpha/${titleOf(0)}.mp3"),
+                Track(uri = "content://invented/tree/beta/document/1", displayPath = "Beta/${titleOf(1)}.mp3"),
+            ),
+        )
+        composeTestRule.setContent {
+            MaterialTheme {
+                Box(modifier = Modifier.requiredSize(width = 411.dp, height = 891.dp)) {
+                    wholeWindowFromSlint(
+                        controller = controller,
+                        feedback = FeedbackHostState(),
+                        onChooseFolder = { },
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Settings", useUnmergedTree = true).performClick()
+        composeTestRule.waitForIdle()
+        assertTrue("the Settings page shows", says("Auto-play on select"))
+        composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeTestRule.waitForIdle()
+        assertTrue("the Settings page is gone", !says("Auto-play on select"))
+        assertTrue("the songs are back", says(titleOf(0)))
     }
 }
