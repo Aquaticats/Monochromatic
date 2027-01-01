@@ -6154,6 +6154,913 @@ fn a_person_write_into_a_half_filled_worktree_is_kept_and_named() {
 
 //endregion A write between the capture and the snapshot, on one attempt and on every attempt
 
+//region A file written before the add's snapshot
+
+/// The ignored folder these arms write their files in.
+const MAPPED_FOLDER: &str = "mapped-measure";
+
+/// The bytes of the file the two single-file arms write.
+const MAPPED_FILE_BYTES: usize = 64 * 1024;
+
+/// The bytes of one file of the measurement:
+///  500 KiB.
+const MEASURED_FILE_BYTES: usize = 500 * 1024;
+
+/// How many files the larger measurement writes.
+const MEASURED_FILE_COUNT: usize = 2000;
+
+/// What:
+///  One file's bytes,
+///  a repeating ramp from 1 to 255 shifted around the cycle by `shift`.
+/// Why:
+///  Every byte is non-zero,
+///  so a page the snapshot did not receive reads as zeros and is visible,
+///  and the repeated ramp still compresses to almost nothing in the pool.
+///  Two shifts that differ by a value that is not a multiple of 255 produce contents that differ in every byte,
+///  so a measurement round never reads bytes an earlier round left in the dataset.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const content = Uint8Array.from({ length }, (_, i) => ((i + shift) % 255) + 1);
+/// ```
+fn mapped_file_content(
+    length: usize,
+    shift: usize,
+) -> Vec<u8> {
+    // What: a writable buffer of `length` zero bytes that the loop below fills.
+    // Why:  the buffer is the file's content, and every byte takes a non-zero value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes = new Uint8Array(length);
+    // ```
+    let mut bytes: Vec<u8> = vec![0; length];
+    for (offset, byte) in bytes.iter_mut().enumerate() {
+        // What: a byte between 1 and 255 taken from the offset's shifted position in a 255-byte cycle.
+        // Why:  a zero would hide a page the snapshot lacked, and `shift` separates one round's bytes from another's.
+        *byte = (((offset + shift) % 255) + 1) as u8;
+    }
+    return bytes;
+}
+
+/// What:
+///  One shared mapping of a file,
+///  kept open while `msync` is called on it.
+/// Why:
+///  `msync` names the mapped address,
+///  and unmapping in `Drop` releases the mapping however the arm ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SharedMapping = { address: number; length: number };
+/// ```
+struct SharedMapping {
+    /// The address the kernel returned from `mmap`.
+    address: *mut libc::c_void,
+    /// The number of bytes mapped at `address`.
+    length: usize,
+}
+
+impl Drop for SharedMapping {
+    /// What:
+    ///  Unmap the mapping.
+    /// Why:
+    ///  A mapping lives until the process unmaps it,
+    ///  and this value owns that mapping.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// munmap(this.address, this.length);
+    /// ```
+    fn drop(&mut self) {
+        // What: `munmap` drops the shared mapping of the file from this process's address space.
+        // Why:  the mapping is no longer needed, and another process's writes are never visible through it.
+        // Gotcha: a mapped page stays dirty in the page cache after `munmap`, so this is no sync.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // void result; // munmap(this.address, this.length)
+        // ```
+        // SAFETY: the address and length came from one successful `mmap` of this file.
+        let _answer: libc::c_int = unsafe { libc::munmap(self.address, self.length) };
+    }
+}
+
+/// What:
+///  Create one file of `length` zero bytes.
+/// Why:
+///  Mapping writes only the pages it touches,
+///  and the file must already have the mapped length so every byte is in the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fd = open(path, 'w'); ftruncate(fd, length); close(fd);
+/// ```
+fn create_sized_file(
+    path: &Path,
+    length: usize,
+) {
+    // What: the new file, opened for reading and writing and truncated to nothing before it is sized.
+    // Why:  `mmap` needs a descriptor open for writing, and `set_len` gives the file its length.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = open(path, { read: true, write: true, create: true, truncate: true });
+    // ```
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(path)
+        .expect("the sized file opens");
+    file.set_len(length as u64)
+        .expect("the file takes its length");
+}
+
+/// What:
+///  Write `bytes` into the file through a shared memory mapping and leave the mapping open.
+/// Why:
+///  Linkers write their output this way,
+///  and the bytes stay in the page cache until the kernel writes them back;
+///  the returned mapping lets a caller call `msync` on it,
+///  and dropping it unmaps it without any sync.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mapping = mmap(null, bytes.length, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+/// mapping.set(bytes);
+/// ```
+fn map_and_write(
+    path: &Path,
+    bytes: &[u8],
+) -> SharedMapping {
+    // What: brings the descriptor's raw integer into scope so `mmap` can name it.
+    // Why:  `libc::mmap` takes a file descriptor number rather than a Rust `File`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fd = file.fd;
+    // ```
+    use std::os::fd::AsRawFd as _;
+    // What: the existing file, opened for reading and writing.
+    // Why:  a shared writable mapping needs both permissions.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = open(path, { read: true, write: true });
+    // ```
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
+        .expect("the mapped file opens");
+    let length: usize = bytes.len();
+    // What: `mmap` asks the kernel for a shared mapping of the whole file at any free address,
+    //  with `PROT_READ | PROT_WRITE` access and `MAP_SHARED` so changes reach the file's page cache.
+    // Why:  writing through the mapping is how a linker writes its output, and the dirty pages stay unwritten
+    //  until the kernel's writeback runs or a caller asks for a sync.
+    // Gotcha: a private mapping (`MAP_PRIVATE`) would never reach the file, and the kernel may move or reject a
+    //  mapping whose descriptor is closed before the map, so the file stays alive until this line returns.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const address = mmap(null, length, PROT_READ | PROT_WRITE, MAP_SHARED, file.fd, 0);
+    // ```
+    // SAFETY: the descriptor is open for reading and writing, and the file's length was set to `length`.
+    let address: *mut libc::c_void = unsafe {
+        libc::mmap(
+            std::ptr::null_mut(),
+            length,
+            libc::PROT_READ | libc::PROT_WRITE,
+            libc::MAP_SHARED,
+            file.as_raw_fd(),
+            0,
+        )
+    };
+    assert_ne!(address, libc::MAP_FAILED, "the file maps");
+    // What: copies the bytes straight into the mapped memory, with no system call and no sync.
+    // Why:  this is the write the arm wants to observe in the page cache.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // new Uint8Array(address, length).set(bytes);
+    // ```
+    // SAFETY: the mapping is `length` bytes long and `bytes` is exactly that long.
+    unsafe {
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), address.cast::<u8>(), length);
+    }
+    return SharedMapping {
+        address,
+        length,
+    };
+}
+
+/// What:
+///  Write `bytes` through a shared mapping into every path and answer every mapping.
+/// Why:
+///  A caller that only wants the dirty pages drops the answer at once,
+///  which unmaps the files without syncing them;
+///  the `msync` arm keeps the mappings to call `msync` on each.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mappings = paths.map((path) => mapAndWrite(path, bytes));
+/// ```
+fn dirty_through_shared_mappings(
+    paths: &[PathBuf],
+    bytes: &[u8],
+) -> Vec<SharedMapping> {
+    // What: the mappings, one per path, all kept alive until the caller drops the list.
+    // Why:  the `msync` arm needs every mapping's address, and the other arms unmap when the list goes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mappings: SharedMapping[] = [];
+    // ```
+    let mut mappings: Vec<SharedMapping> = Vec::with_capacity(paths.len());
+    for path in paths {
+        mappings.push(map_and_write(path.as_path(), bytes));
+    }
+    return mappings;
+}
+
+/// What:
+///  Ask the kernel to sync the filesystem of `folder`,
+///  and answer how long the call took.
+/// Why:
+///  `syncfs` is one of the methods the measurement tries before the snapshot;
+///  it waits for the filesystem's write round,
+///  unlike the asynchronous calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file = open(folder); const t0 = now(); syncfs(file.fd); return now() - t0;
+/// ```
+fn syncfs_seconds(folder: &Path) -> Duration {
+    // What: brings the folder descriptor's raw integer into scope for `libc::syncfs`.
+    // Why:  the system call takes a descriptor number, not a Rust `File`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fd = held.fd;
+    // ```
+    use std::os::fd::AsRawFd as _;
+    // What: an open descriptor on the folder whose filesystem is to be synced.
+    // Why:  `syncfs` syncs the filesystem of the descriptor it is given.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = open(folder);
+    // ```
+    let held: std::fs::File = std::fs::File::open(folder).expect("the folder opens for its sync");
+    let started: Instant = Instant::now();
+    // What: `syncfs` asks the kernel to write back the whole filesystem of this folder and waits.
+    // Why:  the measurement asks whether this wait makes the snapshot hold mapped bytes.
+    // Gotcha: it waits for the filesystem's write round, which is what the add avoids on purpose.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = syncfs(held.fd);
+    // ```
+    // SAFETY: the descriptor is open for the folder whose mount `syncfs` is asked about.
+    let answer: libc::c_int = unsafe { libc::syncfs(held.as_raw_fd()) };
+    let elapsed: Duration = started.elapsed();
+    assert_eq!(
+        answer,
+        0,
+        "syncfs was refused: {}",
+        std::io::Error::last_os_error()
+    );
+    return elapsed;
+}
+
+/// What:
+///  Sync the checkout's filesystem without timing it,
+///  so every round starts from clean pages.
+/// Why:
+///  A previous arm's unsynced pages must not be written back by the kernel's own flusher during the next arm's
+///  snapshot and make that arm's method look as if it worked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// syncfsSeconds(fixture.root);
+/// ```
+fn sync_the_checkout(fixture: &Fixture) {
+    let _seconds: Duration = syncfs_seconds(fixture.root.as_path());
+}
+
+/// What:
+///  Dirty every file through a shared mapping,
+///  call `sync_file_range` with only `SYNC_FILE_RANGE_WRITE` on each,
+///  and answer how long the calls took.
+/// Why:
+///  The flag starts writeback without waiting for it,
+///  so the measurement shows whether the snapshot still receives the bytes without the add paying for a disk
+///  write round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// dirty(paths, bytes); const t0 = now(); for (const path of paths) syncFileRange(path, 0, 0, SYNC_FILE_RANGE_WRITE); return now() - t0;
+/// ```
+fn measure_sync_file_range(
+    fixture: &Fixture,
+    paths: &[PathBuf],
+    bytes: &[u8],
+) -> Duration {
+    // What: brings each descriptor's raw integer into scope for `libc::sync_file_range`.
+    // Why:  the system call takes a descriptor number, not a Rust `File`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fd = file.fd;
+    // ```
+    use std::os::fd::AsRawFd as _;
+    sync_the_checkout(fixture);
+    drop(dirty_through_shared_mappings(paths, bytes));
+    let started: Instant = Instant::now();
+    for path in paths {
+        // What: the measured file, opened for reading and writing.
+        // Why:  `sync_file_range` needs a descriptor on the file whose pages are started.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const file = open(path, { read: true, write: true });
+        // ```
+        let file: std::fs::File = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+            .expect("the measured file opens");
+        // What: `sync_file_range` with offset and nbytes zero names the whole file,
+        //  and the only flag is `SYNC_FILE_RANGE_WRITE`.
+        // Why:  the flag starts writeback of dirty pages and does not wait for it.
+        // Gotcha: without a `WAIT` flag it neither waits nor reports write errors.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = sync_file_range(file.fd, 0, 0, SYNC_FILE_RANGE_WRITE);
+        // ```
+        // SAFETY: the descriptor is open for the file whose dirty pages are started.
+        let answer: libc::c_int =
+            unsafe { libc::sync_file_range(file.as_raw_fd(), 0, 0, libc::SYNC_FILE_RANGE_WRITE) };
+        assert_eq!(
+            answer,
+            0,
+            "sync_file_range was refused: {}",
+            std::io::Error::last_os_error()
+        );
+    }
+    return started.elapsed();
+}
+
+/// What:
+///  Dirty every file through a shared mapping,
+///  call `msync(MS_ASYNC)` on each mapping,
+///  and answer how long the calls took.
+/// Why:
+///  `MS_ASYNC` asks for writeback without waiting;
+///  on Linux since 2.6.19 it is a no-op,
+///  so the measurement shows whether it moves anything before the snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mappings = dirty(paths, bytes); const t0 = now(); for (const m of mappings) msync(m.address, m.length, MS_ASYNC); return now() - t0;
+/// ```
+fn measure_msync(
+    fixture: &Fixture,
+    paths: &[PathBuf],
+    bytes: &[u8],
+) -> Duration {
+    sync_the_checkout(fixture);
+    let mappings: Vec<SharedMapping> = dirty_through_shared_mappings(paths, bytes);
+    let started: Instant = Instant::now();
+    for mapping in &mappings {
+        // What: `msync` with `MS_ASYNC` schedules a writeback of the mapped range and returns at once.
+        // Why:  the measurement asks whether the scheduled writeback reaches the snapshot.
+        // Gotcha: on Linux since 2.6.19 this call does nothing at all.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = msync(mapping.address, mapping.length, MS_ASYNC);
+        // ```
+        // SAFETY: the address and length are one live shared mapping of this file.
+        let answer: libc::c_int =
+            unsafe { libc::msync(mapping.address, mapping.length, libc::MS_ASYNC) };
+        assert_eq!(
+            answer,
+            0,
+            "msync was refused: {}",
+            std::io::Error::last_os_error()
+        );
+    }
+    return started.elapsed();
+}
+
+/// What:
+///  Dirty every file through a shared mapping,
+///  call `syncfs` on the checkout,
+///  and answer how long the call took.
+/// Why:
+///  It is the one call of the measurement that syncs the whole filesystem in one request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// dirty(paths, bytes); return syncfsSeconds(fixture.root);
+/// ```
+fn measure_syncfs(
+    fixture: &Fixture,
+    paths: &[PathBuf],
+    bytes: &[u8],
+) -> Duration {
+    sync_the_checkout(fixture);
+    drop(dirty_through_shared_mappings(paths, bytes));
+    return syncfs_seconds(fixture.root.as_path());
+}
+
+/// What:
+///  Dirty every file through a shared mapping,
+///  call `fdatasync` on each file,
+///  and answer how long the calls took.
+/// Why:
+///  `fdatasync` waits for each file's data to reach stable storage,
+///  so the measurement shows the cost of a per-file wait for a disk write round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// dirty(paths, bytes); const t0 = now(); for (const path of paths) fdatasync(open(path)); return now() - t0;
+/// ```
+fn measure_fdatasync(
+    fixture: &Fixture,
+    paths: &[PathBuf],
+    bytes: &[u8],
+) -> Duration {
+    // What: brings each descriptor's raw integer into scope for `libc::fdatasync`.
+    // Why:  the system call takes a descriptor number, not a Rust `File`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fd = file.fd;
+    // ```
+    use std::os::fd::AsRawFd as _;
+    sync_the_checkout(fixture);
+    drop(dirty_through_shared_mappings(paths, bytes));
+    let started: Instant = Instant::now();
+    for path in paths {
+        // What: the measured file, opened for reading and writing.
+        // Why:  `fdatasync` needs a descriptor on the file whose data is written back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const file = open(path, { read: true, write: true });
+        // ```
+        let file: std::fs::File = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+            .expect("the measured file opens");
+        // What: `fdatasync` writes the file's dirty data back and waits until it is on disk.
+        // Why:  the measurement shows the cost of waiting for one file's disk write round.
+        // Gotcha: this waits for the disk,
+        //  which is the wait the add avoids on purpose.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = fdatasync(file.fd);
+        // ```
+        // SAFETY: the descriptor is open for the file whose data is written back.
+        let answer: libc::c_int = unsafe { libc::fdatasync(file.as_raw_fd()) };
+        assert_eq!(
+            answer,
+            0,
+            "fdatasync was refused: {}",
+            std::io::Error::last_os_error()
+        );
+    }
+    return started.elapsed();
+}
+
+/// What:
+///  Take a snapshot of the checkout,
+///  mount a clone of it,
+///  and answer whether every measured file in the clone holds `expected`'s bytes.
+/// Why:
+///  A clone shows exactly what the snapshot holds,
+///  so reading the clone answers whether a method made the bytes reach the snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// snapshot(checkout); clone(snapshot, container + '/' + label); mount(clone, mountPoint);
+/// const holds = paths.every((path) => read(clonePath(path)) == expected); unmount(); destroy(clone); destroy(snapshot); return holds;
+/// ```
+fn snapshot_holds(
+    fixture: &Fixture,
+    label: &str,
+    paths: &[PathBuf],
+    expected: &[u8],
+) -> bool {
+    let checkout: String = fixture.checkout();
+    let snapshot: String = format!("{checkout}@mapped-measure-{label}");
+    let clone: String = format!("{}/mapped-measure-{label}", fixture.container());
+    let mount_point: PathBuf = PathBuf::from("/root/zfs-mapped-measure-mounts").join(label);
+    std::fs::create_dir_all(mount_point.as_path()).expect("the measurement mount point");
+    fixture.zfs_ok(&["snapshot", snapshot.as_str()]);
+    fixture.zfs_ok(&["clone", snapshot.as_str(), clone.as_str()]);
+    // What: the kernel mount of the clone at the measurement's own mount point, built as the bounded wait takes it.
+    // Why:  a clone of the container inherits a legacy mount point and is read through its own mount.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await run(mount, ['-t', 'zfs', '-o', 'nosuid,nodev', clone, mountPoint]);
+    // ```
+    let mut mount: Command = Command::new("/usr/bin/mount");
+    mount.args([
+        "-t",
+        "zfs",
+        "-o",
+        "nosuid,nodev",
+        clone.as_str(),
+        mount_point.to_str().expect("a text mount path"),
+    ]);
+    let mounted: Output = output_of_within_bound(&mut mount, COMMAND_CEILING)
+        .expect("the measurement mount answers within the arm's ceiling");
+    assert!(
+        mounted.status.success(),
+        "the measurement clone {clone} cannot be mounted: {}",
+        String::from_utf8_lossy(mounted.stderr.as_slice())
+    );
+    let mut holds: bool = true;
+    for path in paths {
+        // What: the measured file's path below the checkout, without the checkout's own prefix.
+        // Why:  the clone has the same layout as the checkout, so the relative path names the same file there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const relative = path.slice(checkout.length + 1);
+        // ```
+        let relative: &Path = path
+            .strip_prefix(fixture.root.as_path())
+            .expect("the measured file stands under the checkout");
+        let in_clone: PathBuf = mount_point.join(relative);
+        if std::fs::read(in_clone.as_path()).expect("the clone's measured file") != expected {
+            holds = false;
+            break;
+        }
+    }
+    // What: the measured clone's unmount, built as the bounded wait takes it.
+    // Why:  the clone must be unmounted before it can be destroyed,
+    //  and an unmount the kernel holds answering would hold the guest run.
+    let mut unmount: Command = Command::new("/usr/bin/umount");
+    unmount.arg(mount_point.as_path());
+    let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+        .expect("the measurement unmount answers within the arm's ceiling");
+    assert!(
+        unmounted.status.success(),
+        "the measurement clone {clone} cannot be unmounted: {}",
+        String::from_utf8_lossy(unmounted.stderr.as_slice())
+    );
+    fixture.zfs_ok(&["destroy", "-r", "-f", clone.as_str()]);
+    fixture.zfs_ok(&["destroy", snapshot.as_str()]);
+    let _removed: std::io::Result<()> = std::fs::remove_dir(mount_point.as_path());
+    return holds;
+}
+
+/// What:
+///  Time one method on `paths`,
+///  check whether the snapshot after it holds the bytes,
+///  and print both.
+/// Why:
+///  The printed lines are the measurement a reader reads out of the guest's log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const seconds = measure(); const holds = snapshotHolds(paths); console.log(`MEASUREMENT ...`);
+/// ```
+fn measure_and_report(
+    fixture: &Fixture,
+    method: &str,
+    size: &str,
+    paths: &[PathBuf],
+    expected: &[u8],
+    measure: impl FnOnce() -> Duration,
+) {
+    let seconds: Duration = measure();
+    let label: String = format!("{method}-{size}");
+    let holds: bool = snapshot_holds(fixture, label.as_str(), paths, expected);
+    // What: one line naming the method, the count and size of its files, its time and whether the snapshot held the bytes.
+    // Why:  a reader of the guest's log reads every method's answer from these lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // console.log(`MEASUREMENT mapped-mend method=${method} files=${paths.length} file_bytes=${MEASURED_FILE_BYTES} seconds=${seconds} snapshot_holds_bytes=${holds}`);
+    // ```
+    println!(
+        "MEASUREMENT mapped-mend method={method} files={} file_bytes={MEASURED_FILE_BYTES} seconds={:.3} snapshot_holds_bytes={holds}",
+        paths.len(),
+        seconds.as_secs_f64()
+    );
+}
+
+/// What:
+///  Put the arm's ignore rule and folder back,
+///  and clear its slot,
+///  however the arm ends.
+/// Why:
+///  The arms share one checkout,
+///  so a failure must leave the next arm the repository it expects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// onDrop(() => { if (slot) clearSlot(slot); removeDir(folder); restoreExclude(before); });
+/// ```
+struct MappedFixtureRestore {
+    /// The checkout whose slot,
+    /// folder and ignore rule the arm changed.
+    fixture: Fixture,
+    /// The slot of the add the arm made,
+    /// or none for an arm that makes no worktree.
+    slot: Option<String>,
+    /// The bytes `.git/info/exclude` held before the arm added its rule.
+    exclude_before: Option<Vec<u8>>,
+}
+
+impl Drop for MappedFixtureRestore {
+    /// What:
+    ///  Clear the arm's slot,
+    ///  remove its ignored folder and put `.git/info/exclude` back.
+    /// Why:
+    ///  The next arm shares this checkout and must not see this arm's files or ignore rule.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// try { if (slot) clearSlot(slot); rmSync(folder); writeExclude(before); } catch {}
+    /// ```
+    fn drop(&mut self) {
+        let fixture: Fixture = <Fixture as Clone>::clone(&self.fixture);
+        let slot: Option<String> = self.slot.clone();
+        let exclude_before: Option<Vec<u8>> = self.exclude_before.clone();
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+            if let Some(name) = slot.as_deref() {
+                fixture.clear_the_slot(name);
+            }
+            let folder: PathBuf = fixture.root.join(MAPPED_FOLDER);
+            let _removed: std::io::Result<()> = std::fs::remove_dir_all(folder.as_path());
+            let exclude: PathBuf = fixture.common().join("info").join("exclude");
+            match exclude_before {
+                Some(bytes) => {
+                    let _written: std::io::Result<()> = std::fs::write(exclude.as_path(), bytes);
+                }
+                None => {
+                    let _removed_exclude: std::io::Result<()> =
+                        std::fs::remove_file(exclude.as_path());
+                }
+            }
+        }));
+    }
+}
+
+/// What:
+///  Add the arm's ignored folder to `.git/info/exclude` and answer the file's earlier bytes.
+/// Why:
+///  The measured files must be ignored,
+///  so the checkout stays clean,
+///  and the earlier bytes let the guard put the file back exactly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = readFileOrUndefined(exclude); appendLineIfMissing(exclude, 'mapped-measure/'); return before;
+/// ```
+fn ignore_mapped_folder(fixture: &Fixture) -> Option<Vec<u8>> {
+    let path: PathBuf = fixture.common().join("info").join("exclude");
+    std::fs::create_dir_all(path.parent().expect("the exclude file has a parent"))
+        .expect("the info folder");
+    let before: Option<Vec<u8>> = std::fs::read(path.as_path()).ok();
+    let mut text: String = before
+        .as_deref()
+        .map(|bytes| return String::from_utf8_lossy(bytes).into_owned())
+        .unwrap_or_default();
+    let rule: &str = "mapped-measure/";
+    if !text.lines().any(|line| return line == rule) {
+        text.push_str(rule);
+        text.push('\n');
+    }
+    std::fs::write(path.as_path(), text.as_bytes()).expect("the ignore rule is written");
+    return before;
+}
+
+/// What:
+///  The result of an arm that writes a file and adds a worktree at a slot.
+/// Why:
+///  The guard lives until the test ends,
+///  and the two paths name the file in the source and in the new worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AddAfterWrite = { restore: MappedFixtureRestore; source: string; worktree: string };
+/// ```
+struct AddAfterWrite {
+    /// Clears the slot,
+    /// folder and ignore rule when the test ends.
+    _restore: MappedFixtureRestore,
+    /// The file in the main checkout.
+    source: PathBuf,
+    /// The same file in the new worktree.
+    worktree: PathBuf,
+}
+
+/// What:
+///  Prepare the fixture,
+///  write one ignored file through `write`,
+///  add a worktree,
+///  and answer the paths and the guard.
+/// Why:
+///  The proof and its control differ only in how the same bytes reach the file before the add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fixture = prepare(); ignoreFolder(); write(source); runAdd(slot); return { source, worktree };
+/// ```
+fn add_after_writing(
+    slot: &str,
+    file_name: &str,
+    write: impl FnOnce(&Path),
+) -> AddAfterWrite {
+    let fixture: Fixture = Fixture::prepare();
+    fixture.clear_the_slot(slot);
+    let exclude_before: Option<Vec<u8>> = ignore_mapped_folder(&fixture);
+    let restore: MappedFixtureRestore = MappedFixtureRestore {
+        fixture: <Fixture as Clone>::clone(&fixture),
+        slot: Some(String::from(slot)),
+        exclude_before,
+    };
+    let folder: PathBuf = fixture.root.join(MAPPED_FOLDER);
+    let _stale: std::io::Result<()> = std::fs::remove_dir_all(folder.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the ignored folder");
+    let source: PathBuf = folder.join(file_name);
+    write(source.as_path());
+    let output: Output = fixture.run_add(slot);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add failed: {said}");
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the add made no ZFS clone: {said}"
+    );
+    let worktree: PathBuf = fixture.slot(slot).join(MAPPED_FOLDER).join(file_name);
+    return AddAfterWrite {
+        _restore: restore,
+        source,
+        worktree,
+    };
+}
+
+/// What:
+///  A file written through a shared memory map shortly before the add's snapshot is whole in the worktree.
+/// Why:
+///  The owner saw an ELF program of 547,976 bytes arrive as 134 zero pages in a new worktree;
+///  the pages were still dirty in the page cache when ZFS took its snapshot,
+///  and this test proves the same for a small mapped file.
+#[test]
+fn a_mapped_file_written_before_the_add_snapshot_arrives_as_zeros_in_the_worktree() {
+    if !guest() {
+        return;
+    }
+    let content: Vec<u8> = mapped_file_content(MAPPED_FILE_BYTES, 0);
+    let written: AddAfterWrite =
+        add_after_writing("mapped-before-add", "mapped.bin", |path: &Path| {
+            create_sized_file(path, content.len());
+            drop(map_and_write(path, content.as_slice()));
+        });
+    let source: Vec<u8> = std::fs::read(written.source.as_path()).expect("the source file reads");
+    assert_eq!(source, content, "the source holds the bytes it mapped");
+    let arrived: Vec<u8> =
+        std::fs::read(written.worktree.as_path()).expect("the worktree file reads");
+    let zeros: usize = arrived.iter().filter(|byte| return **byte == 0).count();
+    assert_eq!(
+        arrived,
+        content,
+        "the worktree holds {zeros} zero bytes of {} written through a shared map just before the snapshot",
+        content.len()
+    );
+}
+
+/// What:
+///  The same bytes written with `write` shortly before the add's snapshot are whole in the worktree.
+/// Why:
+///  This is the control beside the mapped-file arm:
+///  an ordinary write reaches the dataset's transaction group before the snapshot,
+///  so it must arrive whole.
+#[test]
+fn a_plain_file_written_before_the_add_snapshot_arrives_whole_in_the_worktree() {
+    if !guest() {
+        return;
+    }
+    let content: Vec<u8> = mapped_file_content(MAPPED_FILE_BYTES, 0);
+    let written: AddAfterWrite =
+        add_after_writing("plain-before-add", "plain-write.bin", |path: &Path| {
+            std::fs::write(path, content.as_slice()).expect("the plain write");
+        });
+    let arrived: Vec<u8> =
+        std::fs::read(written.worktree.as_path()).expect("the worktree file reads");
+    assert_eq!(
+        arrived, content,
+        "the worktree holds the bytes an ordinary write made before the snapshot"
+    );
+}
+
+/// What:
+///  Measure what mends a file written through a shared map before a snapshot,
+///  for one file and for two thousand files of 500 KiB:
+///  `sync_file_range` with only `SYNC_FILE_RANGE_WRITE`,
+///  `msync(MS_ASYNC)`,
+///  `syncfs` on the checkout,
+///  and `fdatasync` on each file.
+/// Why:
+///  The owner asked which of them makes the snapshot hold the bytes and what each costs in time,
+///  so the repair can choose one that does not pay for a disk write round the add avoids.
+#[test]
+fn what_mends_a_file_written_before_the_add_snapshot() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let exclude_before: Option<Vec<u8>> = ignore_mapped_folder(&fixture);
+    let _restore: MappedFixtureRestore = MappedFixtureRestore {
+        fixture: <Fixture as Clone>::clone(&fixture),
+        slot: None,
+        exclude_before,
+    };
+    let folder: PathBuf = fixture.root.join(MAPPED_FOLDER);
+    let _stale: std::io::Result<()> = std::fs::remove_dir_all(folder.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the measured folder");
+    let one_path: PathBuf = folder.join("one.bin");
+    create_sized_file(one_path.as_path(), MEASURED_FILE_BYTES);
+    let many_folder: PathBuf = folder.join("many");
+    std::fs::create_dir_all(many_folder.as_path()).expect("the measured files' folder");
+    let mut many: Vec<PathBuf> = Vec::with_capacity(MEASURED_FILE_COUNT);
+    for number in 0..MEASURED_FILE_COUNT {
+        let path: PathBuf = many_folder.join(format!("{number:04}.bin"));
+        create_sized_file(path.as_path(), MEASURED_FILE_BYTES);
+        many.push(path);
+    }
+    for name in ["dirty_expire_centisecs", "dirty_writeback_centisecs"] {
+        let value: String = std::fs::read_to_string(format!("/proc/sys/vm/{name}"))
+            .unwrap_or_else(|_error| return String::from("unknown"));
+        println!("MEASUREMENT mapped-mend vm {name}={}", value.trim());
+    }
+    let one_paths: Vec<PathBuf> = vec![one_path];
+    let mut shift: usize = 0;
+    for (size, paths) in [
+        ("one", one_paths.as_slice()),
+        ("two_thousand", many.as_slice()),
+    ] {
+        {
+            let content: Vec<u8> = mapped_file_content(MEASURED_FILE_BYTES, shift);
+            shift += 31;
+            measure_and_report(
+                &fixture,
+                "sync_file_range",
+                size,
+                paths,
+                content.as_slice(),
+                || return measure_sync_file_range(&fixture, paths, content.as_slice()),
+            );
+        }
+        {
+            let content: Vec<u8> = mapped_file_content(MEASURED_FILE_BYTES, shift);
+            shift += 31;
+            measure_and_report(
+                &fixture,
+                "msync_MS_ASYNC",
+                size,
+                paths,
+                content.as_slice(),
+                || return measure_msync(&fixture, paths, content.as_slice()),
+            );
+        }
+        {
+            let content: Vec<u8> = mapped_file_content(MEASURED_FILE_BYTES, shift);
+            shift += 31;
+            measure_and_report(&fixture, "syncfs", size, paths, content.as_slice(), || {
+                return measure_syncfs(&fixture, paths, content.as_slice());
+            });
+        }
+        {
+            let content: Vec<u8> = mapped_file_content(MEASURED_FILE_BYTES, shift);
+            shift += 31;
+            measure_and_report(
+                &fixture,
+                "fdatasync",
+                size,
+                paths,
+                content.as_slice(),
+                || return measure_fdatasync(&fixture, paths, content.as_slice()),
+            );
+        }
+    }
+}
+
+//endregion A file written before the add's snapshot
+
 //region A holder in another mount namespace and an add that names the branch
 
 /// The slot the holder arm fills.
