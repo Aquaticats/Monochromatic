@@ -1,5 +1,23 @@
 package screensonce.runtime
 
+// What: `import androidx.compose.runtime.State` names the read-only holder of a value Compose readers observe.
+// Why: each element's cached layout budget is kept as a State so unchanged inputs reuse it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { State } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.State
+
+// What: `import androidx.compose.runtime.derivedStateOf` builds a value that recomputes only when what it read changes.
+// Why: layout info queried repeatedly with the same inputs must not walk the nested tree again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { derivedStateOf } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.derivedStateOf
+
 // What: `import androidx.compose.runtime.getValue` brings the `by` delegate operator for Compose state.
 // Why: `ItemState.assignedWidth` and `assignedHeight` are Compose state.
 //
@@ -7,8 +25,6 @@ package screensonce.runtime
 // ```ts
 // // no equivalent: Kotlin property delegation
 // ```
-import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 
 // What: `import androidx.compose.runtime.mutableStateOf` creates Compose state for assigned sizes.
@@ -276,14 +292,14 @@ open class ItemState : SlintLayoutInfoSource {
     // const layoutInfoCache = new LayoutInfoCache();
     // ```
     private val layoutInfoCache = LayoutInfoCache()
-    // What: `private var derivedLayoutInfoH: HashMap<Int, State<LayoutInfo>>?` caches horizontal info per own height.
-    // Why: a reader and a parent ask for different own heights in turn, and one slot made each call recompute the tree.
+    // What: `private var derivedLayoutInfoH: State<LayoutInfo>?` caches the horizontal budget.
+    // Why: no element kind here changes its horizontal budget with the parent's own height, so one cached value serves every caller.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let derivedLayoutInfoH: Map<number, State<LayoutInfo>> | undefined = undefined;
+    // let derivedLayoutInfoH: State<LayoutInfo> | undefined = undefined;
     // ```
-    private var derivedLayoutInfoH: HashMap<Int, State<LayoutInfo>>? = null
+    private var derivedLayoutInfoH: State<LayoutInfo>? = null
     // What: `private var derivedLayoutInfoV: HashMap<Int, State<LayoutInfo>>?` caches vertical info per assigned width.
     // Why: a height-for-width layout asks for several assigned widths, and each one must compute once.
     private var derivedLayoutInfoV: HashMap<Int, State<LayoutInfo>>? = null
@@ -384,17 +400,14 @@ open class ItemState : SlintLayoutInfoSource {
     // }
     // ```
     fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo {
-        // The height as raw bits lets NaN compare equal to itself.
-        val bits = java.lang.Float.floatToRawIntBits(ownHeight)
-        // Create the per-height table on first use.
-        var states = derivedLayoutInfoH
-        if (states == null) {
-            states = HashMap<Int, State<LayoutInfo>>()
-            derivedLayoutInfoH = states
+        // Compute this budget once and reuse it while its inputs stay equal.
+        var state = derivedLayoutInfoH
+        if (state == null) {
+            val requestedHeight = ownHeight
+            state = derivedStateOf { computeLayoutInfoH(requestedHeight) }
+            derivedLayoutInfoH = state
         }
-        // Compute this height's budget once and reuse it while its inputs stay equal.
-        val requestedHeight = ownHeight
-        return states.getOrPut(bits) { derivedStateOf { computeLayoutInfoH(requestedHeight) } }.value
+        return state.value
     }
 
     // What: `private fun computeLayoutInfoH(ownHeight)` calculates one horizontal content budget.
