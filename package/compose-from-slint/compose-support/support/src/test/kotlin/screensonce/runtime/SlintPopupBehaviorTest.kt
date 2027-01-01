@@ -23,7 +23,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import android.view.MotionEvent
-import androidx.compose.ui.window.PopupLayout
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowWindowManagerImpl
 import androidx.compose.foundation.layout.Box
@@ -135,7 +134,7 @@ private class PopupBehaviorState {
 // ```
 private fun tapOutsidePopup(rule: androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, ComponentActivity>) {
     val shadow = Shadow.extract<ShadowWindowManagerImpl>(rule.activity.windowManager)
-    val popup = shadow.views.firstOrNull { view -> view is PopupLayout }
+    val popup = shadow.views.firstOrNull { view -> view.javaClass.name.contains("PopupLayout") }
         ?: error("no open popup window")
     val x = popup.width + 20f
     val y = popup.height + 20f
