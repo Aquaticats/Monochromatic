@@ -19,6 +19,14 @@ import androidx.compose.material3.LocalTextStyle
 // import { Composable, remember } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.Composable
+// What: `compositionLocalOf` creates a value inherited through a composition without a parameter.
+// Why: a list of generated rows shares one text metrics object instead of making one per row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createContext } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 // What: `androidx.compose.ui.platform.LocalDensity` supplies the device density and font scale.
 // Why: sp sizes scale by the system font scale as Android requires.
@@ -228,18 +236,37 @@ class SlintTextMetrics(
     }
 }
 
+// What: `LocalSlintTextMetrics` is the text metrics object a screen shares with every generated component below it.
+// Why: a screen with many rows would otherwise create one text measurer and metrics object per row, though density and text
+// style are the same for all of them. Null means the component makes its own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintTextMetrics = createContext<SlintTextMetrics | null>(null);
+// ```
+val LocalSlintTextMetrics = compositionLocalOf<SlintTextMetrics?> { null }
+
 // What: `fun rememberSlintTextMetrics(fontFamily)` returns the one text metrics object for a composition.
 // Why: the measurer caches text layouts and must stay across frames while following the current density and style.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // @Composable function rememberSlintTextMetrics(fontFamily?: FontFamily): SlintTextMetrics {
+//   const shared = useContext(LocalSlintTextMetrics);
+//   if (fontFamily == null && shared != null) return shared;
 //   const measurer = rememberTextMeasurer(); const density = LocalDensity.current; const style = LocalTextStyle.current;
 //   return remember(measurer, density, style, fontFamily) { new SlintTextMetrics(measurer, density, style); };
 // }
 // ```
 @Composable
 fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
+    // A screen's shared metrics object serves every component below it that asks for no font override.
+    if (fontFamily == null) {
+        val shared = LocalSlintTextMetrics.current
+        if (shared != null) {
+            return shared
+        }
+    }
     // The cached Compose text measurer.
     val measurer = rememberTextMeasurer()
     // The local density and font scale.

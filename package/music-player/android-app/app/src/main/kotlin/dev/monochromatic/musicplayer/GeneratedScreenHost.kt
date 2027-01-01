@@ -305,7 +305,7 @@ private const val ROBOTO_FLEX_NATURAL_LINE_HEIGHT_RATIO: Float = 2400f / 2048f
  *
  * A generated screen keeps Android's line spacing while the desktop keeps the font's own.
  */
-private fun lineHeightFactor(style: TextStyle): Float {
+internal fun lineHeightFactor(style: TextStyle): Float {
     /** The role's size in sp at 100 percent. */
     val size = style.fontSize.value
     /** The role's line height in sp at 100 percent. */
