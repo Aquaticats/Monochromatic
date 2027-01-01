@@ -19,6 +19,91 @@
 use crate::license_notice_blocks::LicenseBlock;
 
 /// What:
+/// `pub struct LicenseNoticeTexts { kinds, texts }` is the whole notice split as two parallel lists.
+/// Why:
+/// Android draws only the blocks in view,
+/// so sending one byte per block's kind and the texts without a record object per block avoids building
+/// thousands of block records before the page opens;
+/// `Vec<u8>` carries the kind codes (siblings `Vec<u16>` and `Vec<u32>`),
+/// one byte each,
+/// and `Vec<String>` carries owned texts (sibling `Vec<&str>`,
+/// which cannot cross UniFFI).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LicenseNoticeTexts = { kinds: Uint8Array; texts: string[] };
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
+pub struct LicenseNoticeTexts {
+    /// One kind code per block:
+    /// 0 section,
+    /// 1 subsection,
+    /// 2 prose,
+    /// 3 lines.
+    pub kinds: Vec<u8>,
+    /// Each block's text,
+    /// in the same order as `kinds`.
+    pub texts: Vec<String>,
+}
+
+/// What:
+/// `fn kind_code(kind: &LicenseBlockKind) -> u8` maps one shared block kind to its one-byte Kotlin code.
+/// Why:
+/// the compact list carries a byte per block instead of one enum object per block.
+/// `&LicenseBlockKind` borrows the kind (sibling `LicenseBlockKind`,
+/// which would move it);
+/// `u8` is one byte,
+/// enough for the four kinds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function kindCode(kind: LicenseBlockKind): number { return kind === "section" ? 0 : kind === "subsection" ? 1 : kind === "prose" ? 2 : 3; }
+/// ```
+fn kind_code(kind: &crate::LicenseBlockKind) -> u8 {
+    // Give each shared kind the code Android maps back to its generated page kind.
+    return match kind {
+        crate::LicenseBlockKind::Section => 0,
+        crate::LicenseBlockKind::Subsection => 1,
+        crate::LicenseBlockKind::Prose => 2,
+        crate::LicenseBlockKind::Lines => 3,
+    };
+}
+
+/// What:
+/// `pub fn split_license_notice_texts(notices: String) -> LicenseNoticeTexts` exposes the splitter as parallel lists.
+/// Why:
+/// Android wraps these in a lazy list that makes one page block record when a row is drawn,
+/// so a 10,801-block notice opens without allocating 10,801 intermediate records.
+/// `String` is owned text (sibling `&str`);
+/// `LicenseNoticeTexts` is the exported parallel-list record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function splitLicenseNoticeTexts(notices: string): LicenseNoticeTexts {
+///   const blocks = splitLicenseNoticesImpl(notices);
+///   return { kinds: Uint8Array.from(blocks.map((b) => kindCode(b.kind))), texts: blocks.map((b) => b.text) };
+/// }
+/// ```
+#[uniffi::export]
+pub fn split_license_notice_texts(notices: String) -> LicenseNoticeTexts {
+    // Split the text once with the shared splitter.
+    let blocks: Vec<LicenseBlock> = crate::license_notice_blocks::split_license_notices(&notices);
+    // One kind byte and one text per block, in file order.
+    let mut kinds: Vec<u8> = Vec::with_capacity(blocks.len());
+    // The block texts, moved out of the records so no text is copied twice.
+    let mut texts: Vec<String> = Vec::with_capacity(blocks.len());
+    for block in blocks {
+        kinds.push(kind_code(&block.kind));
+        texts.push(block.text);
+    }
+    // Hand Kotlin the two parallel lists in one record.
+    return LicenseNoticeTexts {
+        kinds,
+        texts,
+    };
+}
+
+/// What:
 /// `pub fn split_license_notices(notices: String) -> Vec<LicenseBlock>` exposes the splitter to Kotlin.
 /// Why:
 /// UniFFI passes Kotlin's `String` by value as an owned `String`,

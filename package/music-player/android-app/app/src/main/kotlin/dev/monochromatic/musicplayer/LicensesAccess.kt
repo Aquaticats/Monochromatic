@@ -39,9 +39,7 @@ import dev.monochromatic.musicplayer.generated.E_LicenseBlockKind
 import dev.monochromatic.musicplayer.generated.LicensesPage
 import dev.monochromatic.musicplayer.generated.LicensesPageState
 import dev.monochromatic.musicplayer.generated.S_LicenseBlock
-import dev.monochromatic.musicplayer.notices.LicenseBlock as SharedLicenseBlock
-import dev.monochromatic.musicplayer.notices.LicenseBlockKind as SharedLicenseBlockKind
-import dev.monochromatic.musicplayer.notices.splitLicenseNotices
+import dev.monochromatic.musicplayer.notices.splitLicenseNoticeTexts
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -89,40 +87,45 @@ internal sealed interface LicensesLoad {
     data object Failed : LicensesLoad
 }
 
-// What:     `private fun pageBlock(block: SharedLicenseBlock): S_LicenseBlock` maps one shared crate block to the
-//           generated page's record.
-// Why:      The shared crate knows no Slint type, and the generated page takes its own generated block records.
+// What:     `private fun kindOf(code: Byte): E_LicenseBlockKind` maps one shared kind code to the generated enum.
+// Why:      The compact shared reply carries one byte per block, and the generated page names its four looks as an enum.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function pageBlock(block: { kind: string; text: string }): S_LicenseBlock {
-//   return S_LicenseBlock({ kind: mapKind(block.kind), text: block.text });
+// function kindOf(code: number): E_LicenseBlockKind {
+//   return code === 0 ? Section : code === 1 ? Subsection : code === 2 ? Prose : Lines;
 // }
 // ```
-private fun pageBlock(block: SharedLicenseBlock): S_LicenseBlock {
-    /** The generated page kind that draws this shared block kind. */
-    val kind: E_LicenseBlockKind = when (block.kind) {
-        SharedLicenseBlockKind.SECTION -> E_LicenseBlockKind.Section
-        SharedLicenseBlockKind.SUBSECTION -> E_LicenseBlockKind.Subsection
-        SharedLicenseBlockKind.PROSE -> E_LicenseBlockKind.Prose
-        SharedLicenseBlockKind.LINES -> E_LicenseBlockKind.Lines
-    }
-    return S_LicenseBlock(kind = kind, text = block.text)
+private fun kindOf(code: Byte): E_LicenseBlockKind = when (code.toInt()) {
+    0 -> E_LicenseBlockKind.Section
+    1 -> E_LicenseBlockKind.Subsection
+    2 -> E_LicenseBlockKind.Prose
+    else -> E_LicenseBlockKind.Lines
 }
 
 // What:     `internal fun licenseNoticeBlocks(notices: String): List<S_LicenseBlock>` cuts the notice text through
-//           the shared crate and maps the blocks for the generated page.
-// Why:      The splitter lives once in Rust, and this is the one place Android turns its answer into page records.
+//           the shared crate and wraps the parallel lists in a lazy list of page records.
+// Why:      The splitter lives once in Rust, and a lazy list makes a generated block record only when the list draws
+//           its row, so opening the page allocates no record for the blocks off screen.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function licenseNoticeBlocks(notices: string): S_LicenseBlock[] {
-//   return splitLicenseNotices(notices).map(pageBlock);
+//   const batch = splitLicenseNoticeTexts(notices);
+//   return Object.assign([], { length: batch.texts.length, [Symbol.iterator]: ... });
 // }
 // ```
-/** Cuts [notices] into bounded blocks with the shared crate and returns the generated page's records. */
-internal fun licenseNoticeBlocks(notices: String): List<S_LicenseBlock> =
-    splitLicenseNotices(notices).map { block -> pageBlock(block = block) }
+internal fun licenseNoticeBlocks(notices: String): List<S_LicenseBlock> {
+    /** The shared splitter's kind bytes and block texts in file order. */
+    val batch = splitLicenseNoticeTexts(notices)
+    return object : AbstractList<S_LicenseBlock>() {
+        override val size: Int
+            get() = batch.texts.size
+
+        override fun get(index: Int): S_LicenseBlock =
+            S_LicenseBlock(kind = kindOf(batch.kinds[index]), text = batch.texts[index])
+    }
+}
 
 // What:     `suspend fun readLicenseNoticesAsset(context: Context): String` reads the packed notice file.
 // Why:      The file is about 1.7 MB in a release build, so it is read on the IO dispatcher and never on the main
@@ -230,8 +233,8 @@ internal fun licensesRoute(
     val loadingWords: String = if (shown is LicensesLoad.Loading) LICENSES_LOADING_TEXT else ""
     /** The failure words this reading shows, empty unless the notice file could not be read. */
     val failureWords: String = if (shown is LicensesLoad.Failed) LICENSES_FAILED_TEXT else ""
-    /** The generated page's state, kept across redraws. */
-    val page: LicensesPageState = remember {
+    /** The generated page's state for this reading, made when the text arrives or fails so the list opens in one pass. */
+    val page: LicensesPageState = remember(shown) {
         LicensesPageState().apply {
             this.embedded.value = isEmbedded
             backSpokenName.value = LICENSES_BACK_DESCRIPTION
@@ -249,9 +252,6 @@ internal fun licensesRoute(
     SideEffect {
         // Copy what changed after composition, never while it runs.
         if (page.embedded.value != isEmbedded) page.embedded.value = isEmbedded
-        if (page.blocks.value !== blocksShown) page.blocks.value = blocksShown
-        if (page.loadingText.value != loadingWords) page.loadingText.value = loadingWords
-        if (page.failureText.value != failureWords) page.failureText.value = failureWords
         page.back.f = { onBack?.invoke() }
     }
     Column(
