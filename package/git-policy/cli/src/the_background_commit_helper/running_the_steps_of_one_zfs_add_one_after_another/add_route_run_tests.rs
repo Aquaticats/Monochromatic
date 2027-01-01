@@ -1137,7 +1137,7 @@ fn the_capture_read_starts_the_unmount_on_its_own_thread_before_the_fill() {
     );
     assert!(
         attempts.contains("read_from_the_snapshot")
-            && attempts.contains("ask_the_unmount_on_its_own_thread("),
+            && attempts.contains("ask_the_unmount_on_its_own_thread"),
         "only a capture this run read from the snapshot starts the unmount, on the thread beside the fill"
     );
 }

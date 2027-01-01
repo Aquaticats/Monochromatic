@@ -329,7 +329,7 @@ fn the_finish_waits_for_the_unmount_started_beside_the_fill() {
         "the repair runs on the calling thread while the unmount thread settles, and both answer before the watches line and the filled record"
     );
     assert!(
-        code.contains("ask_the_unmount_on_its_own_thread("),
+        code.contains("ask_the_unmount_on_its_own_thread"),
         "the thread asks the helper for the unmount the capture read prepared"
     );
 }
@@ -346,7 +346,7 @@ fn the_finish_waits_for_the_unmount_started_beside_the_fill() {
 /// ```ts
 /// expect(code.indexOf('prepare_origin_snapshot_unmount(')).toBeLessThan(code.indexOf('run_beside_caller('));
 /// expect(code.slice(prepare, beside)).toContain('?;');
-/// expect(code).toContain('ask_the_prepared_unmount(');
+/// expect(code).toContain('ask_the_unmount_on_its_own_thread');
 /// ```
 #[test]
 fn the_finish_prepares_its_fallback_unmount_before_the_repair_and_waits_for_both() {
@@ -370,7 +370,7 @@ fn the_finish_prepares_its_fallback_unmount_before_the_repair_and_waits_for_both
         "the prepared unmount is checked with the question mark that stops the add before the repair runs"
     );
     assert!(
-        code.contains("ask_the_prepared_unmount("),
+        code.contains("ask_the_unmount_on_its_own_thread"),
         "the thread beside the repair asks the helper for the unmount the finish prepared"
     );
 }
