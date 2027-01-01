@@ -57,8 +57,6 @@ struct Stage {
     fixture: Fixture,
     /// The repository the typed fetch runs in.
     repo: PathBuf,
-    /// The origin's path.
-    origin: PathBuf,
     /// The commit the local `topic` tracking reference names.
     old_topic: String,
     /// The commit the origin's `topic` names.
@@ -214,7 +212,6 @@ fn stage(name: &str) -> Stage {
     return Stage {
         fixture,
         repo,
-        origin,
         old_topic,
         new_topic,
         later,
@@ -418,7 +415,7 @@ fn a_porcelain_fetch_is_not_asked_again_and_keeps_gits_own_answer() {
         &stage,
         &FirstAnswer {
             lines: lines.as_slice(),
-            stdout_lines: &[stdout_line.clone()],
+            stdout_lines: std::slice::from_ref(&stdout_line),
             status: 1,
             moves_reference: false,
             always: false,
