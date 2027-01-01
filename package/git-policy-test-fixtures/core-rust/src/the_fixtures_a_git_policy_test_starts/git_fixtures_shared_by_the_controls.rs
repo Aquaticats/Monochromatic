@@ -18,30 +18,10 @@ use std::path::{
 };
 use std::process::Output;
 
-/// The real Git 2.56.0 executable installed in the verification image.
-pub const REAL_GIT: &str = "/usr/bin/git";
-
-/// What:
-///  `FIXTURE_GLOBAL_CONFIG` is the path of the global configuration file every fixture Git reads.
-///  `env!("CARGO_MANIFEST_DIR")` is this package's folder,
-///  read while the test is built,
-///  and `concat!` joins it to the file's place into one constant `&str`
-///  (siblings:
-///  `String` and `PathBuf`,
-///  which are built while the program runs).
-/// Why:
-///  Every environment a fixture hands to Git names it as `GIT_CONFIG_GLOBAL`,
-///  so the settings a fixture's Git runs under stand in one file,
-///  and a constant goes into each of those lists.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FIXTURE_GLOBAL_CONFIG = join(import.meta.dirname, 'the_global_git_configuration_of_every_fixture.gitconfig');
-/// ```
-pub const FIXTURE_GLOBAL_CONFIG: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/src/the_fixtures_a_git_policy_test_starts/the_global_git_configuration_of_every_fixture.gitconfig"
-);
+pub use crate::the_fixtures_a_git_policy_test_starts::the_real_git_and_the_global_configuration_a_fixture_reads::{
+    FIXTURE_GLOBAL_CONFIG,
+    REAL_GIT,
+};
 
 /// What:
 ///  The two repositories a fixture can be given:

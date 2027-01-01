@@ -52,7 +52,7 @@ pub fn isolated_overlay() -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
     let mut pairs: Vec<(std::ffi::OsString, std::ffi::OsString)> = Vec::new();
     for (name, value) in [
         ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_CONFIG_GLOBAL", crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
+        ("GIT_CONFIG_GLOBAL", crate::the_fixtures_a_git_policy_test_starts::the_real_git_and_the_global_configuration_a_fixture_reads::FIXTURE_GLOBAL_CONFIG),
         ("GIT_AUTHOR_NAME", "Fixture"),
         ("GIT_AUTHOR_EMAIL", "fixture@example.invalid"),
         ("GIT_COMMITTER_NAME", "Fixture"),

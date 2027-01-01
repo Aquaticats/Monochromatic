@@ -102,8 +102,8 @@
     "why": "Names the configuration and attribute locations a content decision's `ConversionEnvironment` and `ScopeEnvironment` read, so it goes beside the content decision it serves."
   },
   "native/testing/fixture_environment_naming_a_cache_place.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "fixture_environment_naming_a_cache_place",
     "why": "Names the variables that isolate a fixture's Git children (`GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_GLOBAL`, the identity) and the cache place their work records its facts in, so it stays with the program."
   },
@@ -114,44 +114,44 @@
     "why": "Writes an executable fixture file so no reader races the write: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
   "native/testing/fixture_git_bounded_query.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "fixture_git_bounded_query",
     "why": "Waits for one real-Git query under a bound of its own and answers what the wait left, so it stays with the program."
   },
   "native/testing/fixture_git_commands.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "fixture_git_commands",
     "why": "Starts the real Git a control measures against (`git`, `git_output`, `REAL_GIT`) with no system or global configuration, so it stays with the program."
   },
   "native/testing/fixture_git_commands_with_no_account_setting.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "fixture_git_commands_with_no_account_setting",
     "why": "Starts real Git through `REAL_GIT` with `GIT_CONFIG_NOSYSTEM` and a fixed identity, so it stays with the program."
   },
   "native/testing/fixture_git_pipes_read_beside_the_query.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "fixture_git_pipes_read_beside_the_query",
     "why": "Reads one pipe of a fixture Git query on a thread of its own, so it stays with the program."
   },
   "native/testing/fixture_git_query_answer.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "fixture_git_query_answer",
     "why": "Holds what one bounded query of the fixture's Git answered, so it stays with the program."
   },
   "native/testing/fixture_git_query_bounds.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "fixture_git_query_bounds",
     "why": "Holds every bound one of the fixture's Git queries is held to, so it stays with the program."
   },
   "native/testing/fixture_git_query_ending.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "fixture_git_query_ending",
     "why": "Says what ended a query of the fixture's Git, so it stays with the program."
   },
@@ -180,8 +180,8 @@
     "why": "The controls of the one way a control copies a fixture's Git repository, which build their repository through this program's own Git fixture, so they stay with the program beside that fixture."
   },
   "native/testing/fixture_repository_makers.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "fixture_repository_makers",
     "why": "Makes the two repositories a fixture can be given by running the fixture `git` command, and the `#[path]` line of the Git fixture hub declares it, so it stays with the program."
   },
@@ -192,8 +192,8 @@
     "why": "Mounts a tmpfs at a fixture root whose name is not UTF-8: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
   "native/testing/fixture_root_taking_any_name_of_unit_tests.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "fixture_root_taking_any_name_of_unit_tests",
     "why": "The unit-test half of the fixture root that takes any name, which this program's own targets mount and the library's root reader serves."
   },
@@ -354,8 +354,8 @@
     "why": "Owns every helper process a control starts, in a group that dies with the test thread: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
   "native/testing/test_support.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "git_fixtures_shared_by_the_controls",
     "why": "The program's Git fixture hub builds the transaction's `GitContext` with the step record `CurrentStepRecord`, and turns the `Notice` of a failed backup push into the words a person reads, so it stays with the program."
   },
@@ -426,8 +426,8 @@
     "why": "The control that holds the three facts the test-folders library keeps as copies of this program's own to the values they copy."
   },
   "native/testing/the_statements_of_the_run.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "the_statements_of_the_run",
     "why": "The statements this program's test runs make about themselves, read here and handed to the test-folders library."
   },

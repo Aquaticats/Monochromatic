@@ -343,8 +343,8 @@ const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
     },
 ];
 
-/// The files that define the bounded helpers this guard names,
-/// which must stay inside the scope for the guard to mean anything.
+/// The test source the guard reads that proves its scope still reaches the code the ban is about,
+/// since the bounded helper file itself moved to the test-support package.
 const HELPERS_IN_SCOPE: &[&str] =
     &["the_real_git_and_the_stand_ins_a_control_starts/fixture_git_commands_tests.rs"];
 

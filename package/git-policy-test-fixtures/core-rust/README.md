@@ -34,7 +34,3 @@ lints and tests from its own folder,
 with its own `Cargo.toml` and `Cargo.lock`,
 and names the crates it uses as path dependencies pinned to one version.
 Its own `BUILD` file holds the same targets as its siblings.
-
-Unapproved and non-final:
-what this page says was checked when the crate was made,
-and only the project's owner declares the split finished.
