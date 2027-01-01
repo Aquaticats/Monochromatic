@@ -21,6 +21,7 @@ export {
 export {
   appendCargoSettings,
   cargoHomeOf,
+  parallelFrontendBuildLinesOf,
 } from './ci-push-checks-cargo-runner-settings.ts';
 export {
   HEAVY_LINUX_CHECK_MILLISECONDS,

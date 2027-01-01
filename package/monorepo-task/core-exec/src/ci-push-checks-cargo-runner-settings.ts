@@ -38,9 +38,50 @@ const CARGO_CONFIG_LINES = [
  */
 const DEFAULT_CARGO_HOME = '.cargo';
 
+/**
+ The most parallel front-end threads one compiler may use: the Cargo book recommends at most eight
+ (<https://doc.rust-lang.org/cargo/guide/build-performance.html#enable-the-experimental-parallel-frontend>), and 16
+ threads were slower than eight in one round of the 2027-01-01 measurement of `package/git-policy/cli`
+ (`package/git-policy/cli/doc/development-profile-measurements.md`).
+ */
+const MOST_PARALLEL_FRONTEND_THREADS = 8;
+
 //endregion Constants
 
 //region The settings
+
+/**
+ The `[build]` line that lets each compiler use parallel front-end threads: the machine's processors, at most
+ {@link MOST_PARALLEL_FRONTEND_THREADS}, and no line on a personal computer or a rented machine. `--jobs-frontend`
+ replaces `-Zthreads` and needs `-Zunstable-options`. `GITHUB_ACTIONS` is true on the rented machine leg
+ (`ci-rented-machine-leg.ts`), which sets no `RUNNER_NAME`; GitHub's own runners set it.
+
+ @param githubActions - the `GITHUB_ACTIONS` value
+
+ @param runnerName - the `RUNNER_NAME` value, empty outside GitHub's runners
+
+ @param processors - whole processors the machine has, read at run time
+
+ @returns the build line, or none
+
+ @example
+ ```ts
+ parallelFrontendBuildLinesOf({ githubActions: 'true', runnerName: 'GitHub Actions 1', processors: 4 });
+ // ['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]']
+ ```
+ */
+export function parallelFrontendBuildLinesOf({
+  githubActions,
+  runnerName,
+  processors,
+}: {
+  readonly githubActions: string;
+  readonly runnerName: string;
+  readonly processors: number;
+},): readonly string[] {
+  if ((githubActions !== 'true') || (runnerName === '')) return [];
+  return [`rustflags = ["-Zunstable-options", "--jobs-frontend=${String(Math.min(processors, MOST_PARALLEL_FRONTEND_THREADS),)}"]`,];
+}
 
 /**
  Appends the Cargo settings to `config.toml` of the Cargo home folder: no incremental cache and no debugging data, which a

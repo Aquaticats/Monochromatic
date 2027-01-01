@@ -10,8 +10,13 @@
  */
 
 import {
+  availableParallelism,
+} from 'node:os';
+
+import {
   appendCargoSettings,
   cargoHomeOf,
+  parallelFrontendBuildLinesOf,
 } from './ci-push-checks-cargo-runner-settings.ts';
 import {
   pathFacts,
@@ -40,6 +45,8 @@ const BUILD_FOLDER_LINE = 'build-dir = "{cargo-cache-home}/build/{workspace-path
  @param buildsOutsideCheckout - whether Cargo builds into a folder below its home, as for the crates of the Rust tests
  check
 
+ @param parallelFrontend - whether the Cargo settings give the compiler parallel front-end threads on GitHub's runners
+
  @throws {@link StepExitError} With `rustup`'s own status when the toolchain cannot be made the default
 
  @example
@@ -50,9 +57,11 @@ const BUILD_FOLDER_LINE = 'build-dir = "{cargo-cache-home}/build/{workspace-path
 export async function settleToolchain({
   cwd,
   buildsOutsideCheckout = true,
+  parallelFrontend = false,
 }: {
   readonly cwd: string;
   readonly buildsOutsideCheckout?: boolean;
+  readonly parallelFrontend?: boolean;
 },): Promise<void> {
   if (process.env
     .GITHUB_ACTIONS
@@ -72,7 +81,18 @@ export async function settleToolchain({
     cwd,
   },);
   await appendCargoSettings({
-    buildLines: buildsOutsideCheckout ? [BUILD_FOLDER_LINE,] : [],
+    buildLines: [
+      ...(buildsOutsideCheckout ? [BUILD_FOLDER_LINE,] : []),
+      ...(parallelFrontend ? parallelFrontendBuildLinesOf({
+        githubActions: process.env
+          .GITHUB_ACTIONS
+          ?? '',
+        runnerName: process.env
+          .RUNNER_NAME
+          ?? '',
+        processors: availableParallelism(),
+      },) : []),
+    ],
     cargoHome: cargoHomeOf({
       cargoHome: process.env
         .CARGO_HOME
