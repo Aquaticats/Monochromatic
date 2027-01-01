@@ -574,6 +574,39 @@ run_shell_command(
           },
         },),
         it({
+          name: 'leaves out a type check that runs Cargo on its way to the TypeScript compiler, and runs the one that does not',
+          fn: async () => {
+            const targets = targetsIn(buildFileOf([
+              wrapperOf('lint.types', [':_lint.types_step_1',],),
+              {
+                name: '_lint.types_step_1',
+                runnable: 'tsrs',
+                args: ['--noEmit',],
+                after: [':lint.types.crate',],
+              },
+              {
+                name: 'lint.types.crate',
+                runnable: 'cargo',
+                args: ['check',],
+              },
+              {
+                name: 'lint.scripts.types',
+                runnable: 'tsrs',
+                args: ['--build',],
+              },
+            ],),);
+            const tasks = packageTasksOf({
+              folder: 'package/demo/one',
+              targets,
+              leftOutAddresses: new Set(),
+              isListed: function listed(): boolean {
+                return false;
+              },
+            },);
+            expect(tasks.lintTasks,).toStrictEqual(['//package/demo/one:lint:scripts:types',],);
+          },
+        },),
+        it({
           name: 'runs a package lint task whose bodies all run a tool its runner needs',
           fn: async () => {
             const targets = targetsIn(buildFileOf([

@@ -171,6 +171,7 @@ export async function makeWorld({
   env.MVM_STAND_IN_ROOT = state;
   env.PATH = world;
   delete env.MVM_BACKEND;
+  delete env.ZFS_MODULE_CACHE_DIR;
   return {
     state,
     env,
@@ -315,7 +316,7 @@ export async function runStandInMvm({
 
  @param state - the stand-in's state folder
 
- @returns the child's error text and every stand-in call
+ @returns the child's error text, its exit status word and every stand-in call
 
  @example
  ```ts
@@ -333,6 +334,7 @@ export async function runRecipeChild({
 },): Promise<{
   readonly said: string;
   readonly calls: readonly string[];
+  readonly status: string;
 }> {
   /**
    The child command.
@@ -365,17 +367,20 @@ export async function runRecipeChild({
     return Buffer.concat(chunks,)
       .toString('utf8',);
   })();
-  await Promise.race([
+  /**
+   What the child's close event carried: exit status first.
+   */
+  const closed = await Promise.race([
     once(
       child,
       'close',
     ),
     // oxlint-disable-next-line promise/avoid-new -- bridges a timer without a promise API
-    new Promise<void>(function giveUp(resolve) {
+    new Promise<readonly unknown[]>(function giveUp(resolve) {
       setTimeout(
         function late() {
           child.kill('SIGKILL',);
-          resolve();
+          resolve(['timed out',],);
         },
         CHILD_BOUND_MS,
       );
@@ -383,6 +388,7 @@ export async function runRecipeChild({
   ],);
   return {
     said: await errorText,
+    status: String(closed[0] ?? 'signal',),
     calls: (await readFile(
       join(
         state,

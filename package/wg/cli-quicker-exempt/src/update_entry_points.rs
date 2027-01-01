@@ -41,16 +41,11 @@ pub const CHROMAPM_VERBS: &[&str] = &[
     "install", "i", "add", "update", "up", "upgrade", "outdated", "fetch",
 ];
 
-/// Path tails of the TypeScript launcher that every root `chromapm.*` target runs to find or download `chromapm`:
-/// the source,
-/// and the built entry that the targets prefer when it exists.
+/// Path tail of the TypeScript launcher that every root `chromapm.*` target runs to find or download `chromapm`.
 /// Run directly,
 /// outside Pants,
 /// it downloads the locked archive before any `chromapm` process exists.
-pub const TOOLCHAIN_SCRIPT_TAILS: &[&str] = &[
-    "/monorepo-task/core-exec/src/chromapm.ts",
-    "/monorepo-task/core-exec/dist/final/node/chromapm.mjs",
-];
+pub const TOOLCHAIN_SCRIPT_TAIL: &str = "/monorepo-task/core-exec/src/chromapm.ts";
 
 /// Tail of Pi's CLI entry,
 /// the file the installed shim runs with the toolchain's node or another node:
@@ -166,13 +161,11 @@ fn first_word_in(
     return false;
 }
 
-/// Reports whether any argument ends with one of the toolchain script path tails.
+/// Reports whether any argument ends with the toolchain script's path tail.
 fn runs_toolchain_script(args: &[Vec<u8>]) -> bool {
     for argument in args.iter().skip(1) {
-        for tail in TOOLCHAIN_SCRIPT_TAILS {
-            if argument.ends_with(tail.as_bytes()) {
-                return true;
-            }
+        if argument.ends_with(TOOLCHAIN_SCRIPT_TAIL.as_bytes()) {
+            return true;
         }
     }
     return false;

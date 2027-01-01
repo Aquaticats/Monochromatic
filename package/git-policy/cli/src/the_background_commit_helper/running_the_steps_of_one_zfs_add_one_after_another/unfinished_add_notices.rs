@@ -124,6 +124,30 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 /// import { homeFolder } from './registration_home';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder;
+/// Import the question whether a live process holds a slot's claim.
+/// What:
+///  `live_owner_of` reads the newest claim file of a slot and says whether the process it names still runs,
+///  without taking a claim.
+/// Why:
+///  A running add or other command holds the slot's claim,
+///  and a command elsewhere must leave it alone without writing a claim of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { liveOwnerOf } from './single_owner_claim';
+/// ```
+use crate::converting_the_main_checkout::single_owner_claim::live_owner_of;
+/// Import the start of the file names a slot's claims use.
+/// What:
+///  `claim_prefix` names the slot whose claim files `live_owner_of` reads.
+/// Why:
+///  Every claim of one slot starts with that slot's prefix in the record folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { claimPrefix } from './registration_home';
+/// ```
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix;
 /// Import where a landing writes its step.
 /// What:
 ///  `CurrentStepRecord::nothing` says this run is no landing.
@@ -247,7 +271,7 @@ pub(super) fn still_stays(
 
 /// What:
 ///  What a `git worktree` command that is not about this worktree does with one unfinished add:
-///  nothing where the service was asked or is trying,
+///  nothing where a live process holds the slot's claim or the service was asked or is trying,
 ///  one line where the add stays,
 ///  and otherwise asks the service and says so once.
 ///  It reads no file below the slot and takes no claim.
@@ -269,6 +293,21 @@ pub(super) fn what_a_command_elsewhere_says(
     let slot: &str = meeting.slot;
     let home: PathBuf = home_folder(meeting.common_dir);
     let nonce: &str = meeting.record.nonce.as_str();
+    // What: `matches!` is true when `live_owner_of` answers the busy case; it reads the newest claim file
+    //       without taking a claim.
+    // Why:  a running add or other command holds the slot's claim, so this command says nothing,
+    //       writes no attempt and queues no record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (liveOwnerOf(home, claimPrefix(slot)) !== undefined) return undefined;
+    // ```
+    if matches!(
+        live_owner_of(home.as_path(), claim_prefix(slot).as_os_str()),
+        Ok(Some(_))
+    ) {
+        return None;
+    }
     // What: `if let Some(x) = y` runs the block only when there is a record.
     // Why:  An add never tried is asked for below.
     //

@@ -67,16 +67,22 @@ export async function archiveOutcomeOf({
     const standing = (error instanceof AddTestsBuildError)
       ? error.mayStillStandMachine
       : undefined;
+    /**
+     Whether mvm refused because no machine could be rented, so another machine can run the suite.
+     */
+    const noMachine = (error instanceof AddTestsBuildError) && (error.noMachine === true);
     if (Error.isError(error,))
       return {
         ok: false,
         errorText: error.message,
         ...((standing === undefined) ? {} : { mayStillStandMachine: standing, }),
+        ...(noMachine ? { noMachine: true, } : {}),
       };
     return {
       ok: false,
       errorText: String(error,),
       ...((standing === undefined) ? {} : { mayStillStandMachine: standing, }),
+      ...(noMachine ? { noMachine: true, } : {}),
     };
   }
 }

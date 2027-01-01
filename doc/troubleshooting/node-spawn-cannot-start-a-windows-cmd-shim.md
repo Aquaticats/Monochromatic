@@ -59,7 +59,7 @@ the Windows step does not run `task-run` through a shell.
 `.github/workflows/push-checks.yml:948` runs `node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts`,
 which is a Node program run by `pwsh` because the step names no `shell:`.
 That program starts each task line through `runProgram` of
-`package/monorepo-task/core-exec/src/github-actions-step-support-program.ts`,
+`package/github-actions-step/core/src/github-actions-step-support-program.ts`,
 which called `spawn(file, args, options)` with `file: 'task-run'` and no `shell` option.
 The same program starts the `task-run` steps of the Linux and macOS jobs.
 
@@ -98,7 +98,7 @@ on 2026-12-06 (`9a0ae23e0fb`),
 and the three tasks it names have not started there.
 
 The same Node rule is met by every other program the step support starts on Windows:
-`package/monorepo-task/core-exec/src/github-actions-step-support-program.ts` is the one `runProgram` all of
+`package/github-actions-step/core/src/github-actions-step-support-program.ts` is the one `runProgram` all of
 `src/music-player-*-action*.ts`,
 `src/repo-tools-setup*.ts`,
 `src/ci-push-checks-*.ts` and `src/forbidden-strings-cli-*.ts` call.
@@ -114,7 +114,7 @@ quoted in the section "Symptom".
 What the local host can run stops at the Windows lookup itself,
 because this host is Linux:
 
-- `package/monorepo-task/core-exec/src/github-actions-step-support-windows-program.unit.test.ts`
+- `package/github-actions-step/core/src/github-actions-step-support-windows-program.unit.test.ts`
   drives `windowsProgramLaunch` with `platform: 'win32'` and a disposable folder holding a `task-run.CMD` file,
   and asserts that the call hands `spawn` the shell form (`shell: true`,
   the escaped batch path and the escaped
@@ -124,7 +124,7 @@ because this host is Linux:
   that a missing name is left to the direct spawn so the step still reports status 127,
   and that a `PATH` folder holding a space is found and its escaped path carries carets.
   The POSIX path is asserted unchanged.
-- The same file asserts the argument and path quoting in `src/github-actions-step-support-windows-quoting.ts`
+- The same file asserts the argument and path quoting in `package/github-actions-step/core/src/github-actions-step-support-windows-quoting.ts`
   against hostile words:
   a space,
   `%`,
@@ -163,7 +163,7 @@ The first Windows run is the daily or push run after this branch merges.
 ## Verified workarounds
 
 The repository's own mend,
-in `package/monorepo-task/core-exec/src/github-actions-step-support-windows-program.ts`:
+in `package/github-actions-step/core/src/github-actions-step-support-windows-program.ts`:
 
 - `windowsProgramLaunch` takes the program name,
   its arguments,
