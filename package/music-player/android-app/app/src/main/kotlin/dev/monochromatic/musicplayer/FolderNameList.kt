@@ -409,9 +409,11 @@ internal fun folderNameList(
     BoxWithConstraints(modifier = modifier.fillMaxHeight()) {
         /** Space around a line of names, which is the padding the line is drawn with. */
         val endInset: Dp = paneEndInset(NAMES_END)
+        /** Composition density, read once here for the viewport height report and line width. */
+        val density = LocalDensity.current
         // The viewport height feeds the shared rail's follow rule, written after composition.
         SideEffect {
-            onViewportHeight(with(LocalDensity.current) { constraints.maxHeight.toDp().value })
+            onViewportHeight(with(density) { constraints.maxHeight.toDp().value })
         }
         /** Width one line of names has, in pixels. */
         val availablePx: Int = with(LocalDensity.current) {
