@@ -16,7 +16,7 @@
 import {
   type ProductVersionParts,
   readProductVersionParts,
-} from './music-player-release-version-formats.ts';
+} from './product-version.ts';
 
 //region Versions
 

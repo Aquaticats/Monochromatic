@@ -18,11 +18,9 @@ import {
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
 import { boundsOf, } from './music-player-alpine-action-podman.ts';
-import {
-  runInOrder,
-  rustcHost,
-  wordsOf,
-} from './music-player-release-action-support.ts';
+import { runInOrder, } from './music-player-release-action-support.ts';
+import { rustcHost, } from './rustc-host.ts';
+import { wordsOf, } from './shell-word-splitting.ts';
 
 /**
  The number of hex digits the toolchain cache key takes from the package hash.

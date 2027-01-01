@@ -3,7 +3,7 @@
  stand-in `sudo`, an optional stand-in `firefox`, and the fixture's `curl` answering the signing key.
 
  The stand-in `gpg` emits GnuPG colon-format `pub` and `fpr` records, the shape `primaryFingerprintsFromGpg` reads
- (`music-player-release-public-flatpak-signing-keys.ts:103`). The stand-in `sudo` records what it is asked and changes
+ (`gpg-key-fingerprints.ts:32`). The stand-in `sudo` records what it is asked and changes
  nothing. Each run gets `PATH` holding only the fixture's programs, so a real `firefox` on the machine running the tests
  cannot hide a missing one.
 

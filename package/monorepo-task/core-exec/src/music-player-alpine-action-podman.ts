@@ -8,7 +8,7 @@ import {
   requiredEnvironment,
   runProgramOrEnd,
 } from './github-actions-step-support.ts';
-import { wordsOf, } from './music-player-release-action-support.ts';
+import { wordsOf, } from './shell-word-splitting.ts';
 
 /**
  Where the containers that build a crate see the repository's `package/` folder. The desktop app and the nested compositor

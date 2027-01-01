@@ -17,7 +17,7 @@ import {
 } from './github-actions-step-support.ts';
 import { LINUX_INSTALL_TEXT, } from './music-player-desktop-action-install-text.ts';
 import { buildAndSmokeTestWindowsSetup, } from './music-player-desktop-action-windows-setup.ts';
-import { runTwoProgramPipelineOrEnd, } from './music-player-release-action-support.ts';
+import { runTwoProgramPipelineOrEnd, } from './two-program-pipeline.ts';
 
 //region One staging operation
 

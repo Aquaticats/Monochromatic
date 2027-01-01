@@ -17,11 +17,9 @@ import {
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
 import { ALPINE_INSTALL_TEXT, } from './music-player-alpine-action-install-text.ts';
-import {
-  runInOrder,
-  runTwoProgramPipelineOrEnd,
-  wordsOf,
-} from './music-player-release-action-support.ts';
+import { runInOrder, } from './music-player-release-action-support.ts';
+import { wordsOf, } from './shell-word-splitting.ts';
+import { runTwoProgramPipelineOrEnd, } from './two-program-pipeline.ts';
 
 //region One staging operation and the release check
 

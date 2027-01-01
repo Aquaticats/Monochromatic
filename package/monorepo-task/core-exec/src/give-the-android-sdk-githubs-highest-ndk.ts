@@ -14,7 +14,7 @@
 
 import { giveTheSdkGithubsNdk, } from './android-ndk-highest-on-github.ts';
 import { runStep, } from './github-actions-step-support.ts';
-import { declaredAndroidSdk, } from './music-player-android-job-lock.ts';
+import { declaredAndroidSdk, } from './declared-android-sdk.ts';
 
 await runStep(async function giveTheNdk(): Promise<void> {
   await giveTheSdkGithubsNdk({

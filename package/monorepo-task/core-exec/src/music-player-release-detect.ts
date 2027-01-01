@@ -32,13 +32,13 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { packageVersion, } from './cargo-package-version.ts';
 import {
   ANDROID_MANIFEST,
   checkVersionRules,
   DESKTOP_MANIFEST,
   hasNonWhitespace,
   isAlphaProductVersion,
-  packageVersion,
   versionCode,
 } from './music-player-release-version-rules.ts';
 

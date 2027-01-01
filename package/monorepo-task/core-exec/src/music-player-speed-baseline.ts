@@ -55,11 +55,11 @@ import {
 import {
   CHECKSUMS_RELEASE_FILE,
 } from './music-player-release-platforms.ts';
+import { packageVersion, } from './cargo-package-version.ts';
 import {
   DESKTOP_MANIFEST,
   isAlphaProductVersion,
   isProductVersion,
-  packageVersion,
 } from './music-player-release-version-rules.ts';
 
 /**

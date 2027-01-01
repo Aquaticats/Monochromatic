@@ -30,9 +30,9 @@ import {
 } from './github-actions-step-support.ts';
 import {
   runInOrder,
-  rustcHost,
   validRustVersionPin,
 } from './music-player-release-action-support.ts';
+import { rustcHost, } from './rustc-host.ts';
 
 //region Shared program helpers
 

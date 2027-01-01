@@ -14,17 +14,19 @@ import {
 } from './github-actions-step-support.ts';
 import {
   MAXIMUM_ALPHA_NUMBER,
+  versionCode,
+  windowsNumericVersion,
+} from './music-player-release-version-formats.ts';
+import {
   readProductVersionParts,
   VERSION_CORE_PART_COUNT,
-  versionCode,
-  windowsNumericVersion,
-} from './music-player-release-version-formats.ts';
+} from './product-version.ts';
 
 export {
-  readProductVersionParts,
   versionCode,
   windowsNumericVersion,
 } from './music-player-release-version-formats.ts';
+export { readProductVersionParts, } from './product-version.ts';
 
 //region Constants and pure rules
 
@@ -153,61 +155,6 @@ function isEarlierVersion(version: string,): boolean {
    */
   const parts = version.split('.',);
   return (parts.length === VERSION_CORE_PART_COUNT) && parts.every(isDigits,);
-}
-
-/**
- Reads the value of the first `version = "..."` line of the `[package]` table of one manifest text.
-
- @param manifest - The whole manifest text
-
- @returns The version text, or the empty string when the manifest has no such line
-
- @example
- ```ts
- const version = packageVersion('[package]\nversion = "0.1.15"\n',); // '0.1.15'
- ```
- */
-export function packageVersion(manifest: string,): string {
-  /**
-   The manifest's own lines.
-   */
-  const lines = manifest.split('\n',);
-  /**
-   Where the `[package]` table starts, or -1 when the manifest has none.
-   */
-  const packageLine = lines.indexOf('[package]',);
-  if (packageLine === (-1))
-    return '';
-  /**
-   Where the table after `[package]` starts, or -1 when `[package]` is the last table.
-   */
-  const nextTable = lines.findIndex(function startsTable(
-    line: string,
-    index: number,
-  ): boolean {
-    return (index > packageLine) && line.startsWith('[',);
-  },);
-  /**
-   Where the `[package]` table ends.
-   */
-  const end = nextTable === (-1) ? lines.length : nextTable;
-  /**
-   The first line of the table that declares `version = `.
-   */
-  const versionLine = lines.slice(
-    packageLine + 1,
-    end,
-  )
-    .find(function declaresVersion(line: string,): boolean {
-      return line.startsWith('version = ',);
-    },);
-  if (versionLine === undefined)
-    return '';
-  /**
-   The fields of the version line split on double quotes, whose second field is the version text.
-   */
-  const fields = versionLine.split('"',);
-  return fields[1] ?? '';
 }
 
 /**

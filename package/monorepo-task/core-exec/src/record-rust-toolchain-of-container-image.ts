@@ -11,8 +11,8 @@
  The one argument is the image. Reads `CONTAINER_MEMORY`, `CONTAINER_CPUS`, `CONTAINER_EXTRA_OPTIONS` (further options,
  split on whitespace), `MACHINE` and `TOOLCHAIN_FILE` (where the version line goes).
 
- It imports `music-player-release-action-support.ts`, which Node before 24 cannot parse, so run it after the step that
- installs the pinned Node.
+ It imports `rustc-host.ts` and `shell-word-splitting.ts`, which Node before 24 cannot parse, so run it after the step
+ that installs the pinned Node.
 
  @example
  ```bash
@@ -35,10 +35,8 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
-import {
-  rustcHost,
-  wordsOf,
-} from './music-player-release-action-support.ts';
+import { rustcHost, } from './rustc-host.ts';
+import { wordsOf, } from './shell-word-splitting.ts';
 
 /**
  The open-file limit of the probe that runs the three version commands, soft and hard.

@@ -35,7 +35,7 @@ import {
   StepExitError,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
-import { packageVersion, } from './music-player-release-version-rules.ts';
+import { packageVersion, } from './cargo-package-version.ts';
 import {
   decideReleaseRun,
   isNewerVersion,

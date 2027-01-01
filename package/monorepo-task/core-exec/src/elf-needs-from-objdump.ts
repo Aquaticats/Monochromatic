@@ -7,7 +7,7 @@
  @module
  */
 
-import { wordsOf, } from './music-player-release-action-support.ts';
+import { wordsOf, } from './shell-word-splitting.ts';
 
 /**
  What starts a glibc symbol version.

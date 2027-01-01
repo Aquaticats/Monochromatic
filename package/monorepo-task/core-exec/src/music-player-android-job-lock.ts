@@ -24,6 +24,10 @@ import {
   readJsonFile,
   refuseOnStandardOutput,
 } from './github-actions-step-support.ts';
+import {
+  CHROMAPM_ENV_DECLARATION_PATH,
+  declaredAndroidSdk,
+} from './declared-android-sdk.ts';
 import { validRustVersionPin, } from './music-player-release-action-support.ts';
 
 //region The lock's rows
@@ -32,11 +36,6 @@ import { validRustVersionPin, } from './music-player-release-action-support.ts';
  The lock file, at the repository root.
  */
 const LOCK_PATH = 'chromapm.lock.json';
-
-/**
- What `chromapm install` writes from the lock's `env` blocks, relative to the repository root.
- */
-const ENV_DECLARATION_PATH = '.cache/chromapm.env.json';
 
 /**
  Keys of the lock row that lists the Android SDK packages the app builds against.
@@ -226,35 +225,6 @@ export async function writeCacheKeyParts(): Promise<void> {
 }
 
 /**
- The Android SDK `chromapm install` made, from what it declared.
-
- @returns the SDK's folder
-
- @throws {@link StepExitError} With status 1 when the declaration names none
-
- @example
- ```ts
- await declaredAndroidSdk(); // '/home/me/.local/share/monochromatic-dev/toolchain/android-sdk/24.0'
- ```
- */
-export async function declaredAndroidSdk(): Promise<string> {
-  /**
-   The value the declaration holds.
-   */
-  const value: unknown = jsonAt({
-    value: await readJsonFile(ENV_DECLARATION_PATH,),
-    keys: ['ANDROID_HOME',],
-  },);
-  if (((typeof value) !== 'string') || (value === '')) {
-    failWith({
-      message: `::error::${ENV_DECLARATION_PATH} names no ANDROID_HOME. Run chromapm install --frozen-lockfile first.`,
-      status: 1,
-    },);
-  }
-  return value;
-}
-
-/**
  The "Export the Android SDK the toolchain installed" step: hands `ANDROID_HOME` and `ANDROID_SDK_ROOT` of
  `.cache/chromapm.env.json` to the later steps of the job. Without it Gradle and cargo-ndk find the runner image's own
  SDK instead of the locked one. The one thing taken from the image's SDK is its highest NDK, which this step links into the
@@ -271,7 +241,7 @@ export async function exportAndroidSdk(): Promise<void> {
   /**
    The parsed declaration.
    */
-  const declaration = await readJsonFile(ENV_DECLARATION_PATH,);
+  const declaration = await readJsonFile(CHROMAPM_ENV_DECLARATION_PATH,);
   /**
    One `NAME=value` line per variable.
    */
@@ -285,7 +255,7 @@ export async function exportAndroidSdk(): Promise<void> {
     },);
     if (((typeof value) !== 'string') || (value === '')) {
       failWith({
-        message: `::error::${ENV_DECLARATION_PATH} names no ${name}. Run chromapm install --frozen-lockfile first.`,
+        message: `::error::${CHROMAPM_ENV_DECLARATION_PATH} names no ${name}. Run chromapm install --frozen-lockfile first.`,
         status: 1,
       },);
     }

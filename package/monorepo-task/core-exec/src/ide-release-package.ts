@@ -5,8 +5,8 @@
 
  `cp`, `git`, `tar` and `gzip` run as they did in the shell step, so the bytes of the archive are theirs.
 
- It imports `music-player-release-action-support.ts`, which Node before 24 cannot parse, so run it after the step that
- installs the pinned Node.
+ It imports `two-program-pipeline.ts`, which Node before 24 cannot parse, so run it after the step that installs the
+ pinned Node.
 
  @module
  */
@@ -29,7 +29,7 @@ import {
   StepExitError,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
-import { runTwoProgramPipelineOrEnd, } from './music-player-release-action-support.ts';
+import { runTwoProgramPipelineOrEnd, } from './two-program-pipeline.ts';
 import {
   type ReleaseProduct,
   releaseArchivePathOf,

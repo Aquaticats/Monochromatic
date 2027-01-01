@@ -30,7 +30,7 @@ import {
   runProgramOrEnd,
   StepExitError,
 } from './github-actions-step-support.ts';
-import { fingerprintsOfKeyFile, } from './music-player-release-public-flatpak-signing-keys.ts';
+import { fingerprintsOfKeyFile, } from './gpg-key-fingerprints.ts';
 import { download, } from './repo-tools-setup-release-archive.ts';
 
 //region Constants

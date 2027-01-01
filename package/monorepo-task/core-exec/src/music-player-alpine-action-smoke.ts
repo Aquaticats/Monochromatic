@@ -24,7 +24,7 @@ import {
   boundsOf,
   podmanOrEnd,
 } from './music-player-alpine-action-podman.ts';
-import { wordsOf, } from './music-player-release-action-support.ts';
+import { wordsOf, } from './shell-word-splitting.ts';
 
 /**
  Runs the smoke test in the Alpine smoke image, the "Smoke test (app inside the nested compositor)" step.
