@@ -233,11 +233,11 @@ internal data class SlintPopupPlacement(
 
 // What: `fun placeSlintPopup(...)` clamps a popup into the window's safe region and keeps it off the fold band.
 // Why: Slint's viewer clamps a 400x300 window popup to [0, 400 - width] and [0, 300 - height];
-// Android adds insets and a fold that the popup must not cross.
+// Android adds insets and a fold, lying or upright, that the popup must not cross.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function placeSlintPopup(x, y, popupWidth, popupHeight, windowWidth, windowHeight, insetLeft, insetRight, insetTop, insetBottom, foldTop, foldBottom): SlintPopupPlacement
+// function placeSlintPopup(x, y, popupWidth, popupHeight, windowWidth, windowHeight, insetLeft, insetRight, insetTop, insetBottom, foldTop, foldBottom, foldLeft, foldRight): SlintPopupPlacement
 // ```
 internal fun placeSlintPopup(
     // Authored left edge in window logical pixels.
@@ -264,12 +264,52 @@ internal fun placeSlintPopup(
     foldTop: Float = Float.NaN,
     // Bottom of the fold band in window logical pixels, or NaN when the device reports no fold.
     foldBottom: Float = Float.NaN,
+    // Left of the upright fold band in window logical pixels, or NaN when there is no upright fold.
+    foldLeft: Float = Float.NaN,
+    // Right of the upright fold band in window logical pixels, or NaN when there is no upright fold.
+    foldRight: Float = Float.NaN,
 ): SlintPopupPlacement {
+    // Whether a lying fold band across the height was named by either of its edges.
+    val hasLyingFold = !foldTop.isNaN() || !foldBottom.isNaN()
+    // Whether an upright fold band across the width was named by either of its edges.
+    val hasUprightFold = !foldLeft.isNaN() || !foldRight.isNaN()
+    // One popup cannot stay on one side of both a lying fold and an upright fold.
+    require(!(hasLyingFold && hasUprightFold)) {
+        "a popup cannot be placed against both a lying fold and an upright fold"
+    }
     // The safe region's four edges after insets, never inverted.
     val safeLeft = max(0f, insetLeft)
     val safeRight = max(safeLeft, windowWidth - insetRight)
     val safeTop = max(0f, insetTop)
     val safeBottom = max(safeTop, windowHeight - insetBottom)
+    // The chosen horizontal region; it starts as the whole safe width.
+    var regionLeft = safeLeft
+    var regionRight = safeRight
+    // An upright fold band splits the width into a left and a right side; the authored x picks the side.
+    if (!foldLeft.isNaN() && !foldRight.isNaN() && foldRight > foldLeft) {
+        // The left side runs from the safe left to the fold's left edge.
+        val leftRight = min(safeRight, max(safeLeft, foldLeft))
+        // The right side runs from the fold's right edge to the safe right.
+        val rightLeft = max(safeLeft, min(safeRight, foldRight))
+        // The width available on each side of the fold.
+        val leftWidth = max(0f, leftRight - safeLeft)
+        val rightWidth = max(0f, safeRight - rightLeft)
+        // Choose the side containing the authored left edge; inside the band or with one empty side, take the roomier side.
+        val chooseLeft = when {
+            leftWidth <= 0f && rightWidth > 0f -> false
+            rightWidth <= 0f && leftWidth > 0f -> true
+            x <= foldLeft -> true
+            x >= foldRight -> false
+            else -> leftWidth >= rightWidth
+        }
+        if (chooseLeft) {
+            regionLeft = safeLeft
+            regionRight = leftRight
+        } else {
+            regionLeft = rightLeft
+            regionRight = safeRight
+        }
+    }
     // The chosen vertical region; it starts as the whole safe height.
     var regionTop = safeTop
     var regionBottom = safeBottom
@@ -298,13 +338,13 @@ internal fun placeSlintPopup(
             regionBottom = safeBottom
         }
     }
-    // The safe width and height the popup may occupy.
-    val maxWidth = max(0f, safeRight - safeLeft)
+    // The safe width and height the popup may occupy on its chosen sides.
+    val maxWidth = max(0f, regionRight - regionLeft)
     val maxHeight = max(0f, regionBottom - regionTop)
-    // Slint's measured clamp: the popup fits left of the right edge and above the bottom edge, never negative.
-    val maxX = max(safeLeft, safeRight - popupWidth)
+    // Slint's measured clamp inside the chosen sides: never past the right or bottom edge, never negative.
+    val maxX = max(regionLeft, regionRight - popupWidth)
     val maxY = max(regionTop, regionBottom - popupHeight)
-    val placedX = x.coerceIn(safeLeft, maxX)
+    val placedX = x.coerceIn(regionLeft, maxX)
     val placedY = y.coerceIn(regionTop, maxY)
     return SlintPopupPlacement(
         x = placedX,
@@ -314,13 +354,44 @@ internal fun placeSlintPopup(
     )
 }
 
-// What: `fun SlintPopupWindow` draws one Slint PopupWindow in a Compose Popup.
-// Why: generated screens call it with the written x, y, width, height and close-policy, and the player's song menu
-// stands where Slint puts it, closes when Slint closes it, and returns focus.
+// What: `class SlintPopupTapTracker` remembers one pointer gesture's start and whether it became a scroll or drag.
+// Why: a release closes a CloseOnClick popup only when the whole gesture stayed a tap on its row.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable fun SlintPopupWindow(state, x, y, windowWidth, windowHeight, modifier, width, height, closePolicy, insetLeft, insetRight, insetTop, insetBottom, foldTop, foldBottom, returnFocus, content) { ... }
+// class SlintPopupTapTracker {
+//   tracking = false; downX = 0; downY = 0; dragged = false;
+//   scrollAtDown = false; scrollValueAtDown = 0; scrolled = false; releaseWasTap = false;
+// }
+// ```
+private class SlintPopupTapTracker {
+    // Whether a finger is currently down in the popup.
+    var tracking: Boolean = false
+    // X where the finger went down, in popup pixels.
+    var downX: Float = 0f
+    // Y where the finger went down, in popup pixels.
+    var downY: Float = 0f
+    // Whether the finger moved farther than touch slop from where it went down.
+    var dragged: Boolean = false
+    // Whether the menu was already scrolling or flinging when the finger went down.
+    var scrollAtDown: Boolean = false
+    // The menu's scroll offset when the finger went down.
+    var scrollValueAtDown: Int = 0
+    // Whether the menu's scroll offset changed during the gesture.
+    var scrolled: Boolean = false
+    // Whether the last release finished a tap that should close a CloseOnClick popup.
+    var releaseWasTap: Boolean = false
+}
+
+// What: `fun SlintPopupWindow` draws one Slint PopupWindow in a Compose Popup.
+// Why: generated screens call it with the written x, y, width, height and close-policy, and the player's song menu
+// stands where Slint puts it, closes when Slint closes it, and returns focus.
+// Beyond Slint: Slint's popup itself never scrolls, so this popup keeps a CloseOnClick menu open after a drag,
+// a scroll or a tap that only stops a fling, where Slint would close it on the release.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable fun SlintPopupWindow(state, x, y, windowWidth, windowHeight, modifier, width, height, closePolicy, insetLeft, insetRight, insetTop, insetBottom, foldTop, foldBottom, foldLeft, foldRight, returnFocus, content) { ... }
 // ```
 @Composable
 fun SlintPopupWindow(
@@ -354,6 +425,10 @@ fun SlintPopupWindow(
     foldTop: Float = Float.NaN,
     // Bottom of the fold band in window logical pixels, or NaN when there is no fold.
     foldBottom: Float = Float.NaN,
+    // Left of the upright fold band in window logical pixels, or NaN when there is no upright fold.
+    foldLeft: Float = Float.NaN,
+    // Right of the upright fold band in window logical pixels, or NaN when there is no upright fold.
+    foldRight: Float = Float.NaN,
     // Element that had focus before the popup opened and takes it back when the popup closes, if given.
     returnFocus: FocusRequester? = null,
     // The popup's content.
@@ -395,9 +470,13 @@ fun SlintPopupWindow(
         insetBottom = insetBottom,
         foldTop = foldTop,
         foldBottom = foldBottom,
+        foldLeft = foldLeft,
+        foldRight = foldRight,
     )
     // The scroll state of a menu taller than its safe side.
     val scrollState = rememberScrollState()
+    // The gesture tracker shared by the initial and final pointer passes of a CloseOnClick popup.
+    val tapTracker = remember { SlintPopupTapTracker() }
     // The position provider clamps the measured popup inside the safe region as Slint does.
     val positionProvider = remember(
         x,
@@ -410,6 +489,8 @@ fun SlintPopupWindow(
         insetBottom,
         foldTop,
         foldBottom,
+        foldLeft,
+        foldRight,
         density,
     ) {
         object : PopupPositionProvider {
@@ -442,6 +523,8 @@ fun SlintPopupWindow(
                     insetBottom = insetBottom,
                     foldTop = foldTop,
                     foldBottom = foldBottom,
+                    foldLeft = foldLeft,
+                    foldRight = foldRight,
                 )
                 return IntOffset(
                     x = (placed.x * density.density).roundToInt(),
@@ -495,14 +578,70 @@ fun SlintPopupWindow(
                         false
                     }
                 }
-                .pointerInput(closePolicy) {
+                // Record each gesture before the content rows and scroller handle it, so a fling still counts as
+                // scrolling when the finger goes down to stop it.
+                .pointerInput(closePolicy, scrollState) {
+                    if (closePolicy == SlintPopupClosePolicy.CloseOnClick) {
+                        // Touch slop of this view, past which the finger has dragged away from its row.
+                        val touchSlop = viewConfiguration.touchSlop
+                        awaitPointerEventScope {
+                            while (true) {
+                                // Initial pass runs before the scroller stops a fling or a row sees the press.
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.type == PointerEventType.Press) {
+                                    // First changed pointer where the finger went down.
+                                    val change = event.changes.firstOrNull()
+                                    if (change != null) {
+                                        tapTracker.tracking = true
+                                        tapTracker.downX = change.position.x
+                                        tapTracker.downY = change.position.y
+                                        tapTracker.dragged = false
+                                        tapTracker.scrollAtDown = scrollState.isScrollInProgress
+                                        tapTracker.scrollValueAtDown = scrollState.value
+                                        tapTracker.scrolled = false
+                                        tapTracker.releaseWasTap = false
+                                    }
+                                } else if (event.type == PointerEventType.Move) {
+                                    if (tapTracker.tracking) {
+                                        for (change in event.changes) {
+                                            // Offset of the pointer from where the finger went down.
+                                            val dx = change.position.x - tapTracker.downX
+                                            val dy = change.position.y - tapTracker.downY
+                                            if (dx * dx + dy * dy > touchSlop * touchSlop) {
+                                                tapTracker.dragged = true
+                                            }
+                                        }
+                                        if (scrollState.isScrollInProgress ||
+                                            scrollState.value != tapTracker.scrollValueAtDown
+                                        ) {
+                                            tapTracker.scrolled = true
+                                        }
+                                    }
+                                } else if (event.type == PointerEventType.Release) {
+                                    if (tapTracker.tracking) {
+                                        // Whether the menu scrolled before or during this release.
+                                        val scrolledNow = tapTracker.scrolled ||
+                                            scrollState.isScrollInProgress ||
+                                            scrollState.value != tapTracker.scrollValueAtDown
+                                        tapTracker.releaseWasTap =
+                                            !tapTracker.dragged && !tapTracker.scrollAtDown && !scrolledNow
+                                        tapTracker.tracking = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                // Close on a tap only, after the content rows and scroller have handled the same release.
+                .pointerInput(closePolicy, scrollState) {
                     if (closePolicy == SlintPopupClosePolicy.CloseOnClick) {
                         awaitPointerEventScope {
                             while (true) {
+                                // Final pass runs after the content row's click on the same release.
                                 val event = awaitPointerEvent(PointerEventPass.Final)
-                                if (event.type == PointerEventType.Release) {
+                                if (event.type == PointerEventType.Release && tapTracker.releaseWasTap) {
+                                    tapTracker.releaseWasTap = false
                                     state.close()
-                                    break
                                 }
                             }
                         }
