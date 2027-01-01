@@ -193,10 +193,12 @@ pub(crate) fn publish_new(
     return sync_directory(directory);
 }
 
-/// The claim file's record,
+/// The claim file's record and the exact bytes it was read from,
 /// or nothing when the file is gone,
 /// or an error when it is not a claim of this command.
-pub(crate) fn read_record(path: &Path) -> Result<Option<ClaimRecord>, MigrateError> {
+pub(crate) fn read_record_snapshot(
+    path: &Path
+) -> Result<Option<(ClaimRecord, Vec<u8>)>, MigrateError> {
     let bytes: Vec<u8> =
         match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(path, SMALL_RECORD_LIMIT) {
             Ok(found) => found,
@@ -206,12 +208,19 @@ pub(crate) fn read_record(path: &Path) -> Result<Option<ClaimRecord>, MigrateErr
     return match crate::converting_the_main_checkout::single_owner_claim_record::decode(
         String::from_utf8_lossy(bytes.as_slice()).as_ref(),
     ) {
-        Some(record) => Ok(Some(record)),
+        Some(record) => Ok(Some((record, bytes))),
         None => Err(MigrateError::Journal(format!(
             "{} is not a claim file this command wrote, so it cannot tell whether another command is working here; nothing was changed. Look at the file: if no monochromatic-git-policy-cli command is running on this item, remove it and run the command again",
             path.display()
         ))),
     };
+}
+
+/// The claim file's record,
+/// or nothing when the file is gone,
+/// or an error when it is not a claim of this command.
+pub(crate) fn read_record(path: &Path) -> Result<Option<ClaimRecord>, MigrateError> {
+    return Ok(read_record_snapshot(path)?.map(|(record, _bytes)| record));
 }
 
 /// What:

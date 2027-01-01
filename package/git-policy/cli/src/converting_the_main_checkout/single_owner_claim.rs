@@ -56,6 +56,7 @@ use crate::converting_the_main_checkout::single_owner_claim_files::{
     path_of,
     publish_new,
     read_record,
+    read_record_snapshot,
     rewrite_as_owned,
     rewrite_as_released,
 };
@@ -286,18 +287,32 @@ pub(crate) fn take_claim_with_purpose_seamed(
     for _round in 0..MOST_ROUNDS {
         let existing: Vec<u64> = generations(directory, prefix)?;
         after_listing();
-        let target: u64 = match existing.last() {
+        let mut snapshots: Vec<(u64, ClaimRecord, Vec<u8>)> = Vec::new();
+        let mut vanished: bool = false;
+        for generation in &existing {
+            let snapshot_path: PathBuf = path_of(directory, prefix, *generation);
+            match read_record_snapshot(snapshot_path.as_path())? {
+                Some((found, bytes)) => snapshots.push((*generation, found, bytes)),
+                None => {
+                    vanished = true;
+                    break;
+                }
+            }
+        }
+        if vanished {
+            continue;
+        }
+        if !snapshots.is_empty() {
+            after_reading_newest();
+        }
+        let target: u64 = match snapshots.last() {
             None => 1,
-            Some(newest) => {
+            Some((newest, found, _bytes)) => {
                 let newest_path: PathBuf = path_of(directory, prefix, *newest);
-                let Some(found) = read_record(newest_path.as_path())? else {
-                    continue;
-                };
-                after_reading_newest();
-                if let Some(pid) = live_owner(&found, newest_path.as_path())? {
+                if let Some(pid) = live_owner(found, newest_path.as_path())? {
                     return Ok(ClaimOutcome::Busy(BusyOwner {
                         pid,
-                        forced_act_since: forced_act_since_of(&found).map(String::from),
+                        forced_act_since: forced_act_since_of(found).map(String::from),
                         path: newest_path,
                     }));
                 }
@@ -324,10 +339,36 @@ pub(crate) fn take_claim_with_purpose_seamed(
             let _withdrawn: std::io::Result<()> = std::fs::remove_file(&path);
             return Err(error);
         }
-        // A command that read an older generation may have published one below the newest after the others were removed;
-        // a newer generation than this one means this claim lost.
-        if let Some(newest) = generations(directory, prefix)?.last()
-            && *newest > target
+        // What: the generations and the old files read after this one published.
+        // Why:  a collection may have deleted the files this listing read
+        //  and a new claimant may have republished the same generation number,
+        //  or a newer generation may have appeared; either way this claim lost.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const current = generations(directory, prefix);
+        // if (!current.includes(target) || currentChanged(existing, snapshots) || current.at(-1) > target) withdraw();
+        // ```
+        let current: Vec<u64> = generations(directory, prefix)?;
+        let target_present: bool = current.contains(&target);
+        let unexpected: bool = current
+            .iter()
+            .any(|generation| return *generation != target && !existing.contains(generation));
+        let mut existing_changed: bool = false;
+        for (generation, _found, bytes) in &snapshots {
+            let snapshot_path: PathBuf = path_of(directory, prefix, *generation);
+            match read_record_snapshot(snapshot_path.as_path())? {
+                Some((_record_now, now_bytes)) if now_bytes == *bytes => {}
+                _ => {
+                    existing_changed = true;
+                    break;
+                }
+            }
+        }
+        if !target_present
+            || unexpected
+            || existing_changed
+            || current.last().is_some_and(|newest| return *newest > target)
         {
             let _withdrawn: std::io::Result<()> = std::fs::remove_file(&path);
             let _note: std::io::Result<()> = remove_purpose_note(path.as_path());
