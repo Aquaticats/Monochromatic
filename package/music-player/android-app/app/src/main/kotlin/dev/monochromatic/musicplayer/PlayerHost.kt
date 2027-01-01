@@ -2508,6 +2508,25 @@ fun playerHost(
                     onAppVolumeCommit = { commitAppVolume() },
                     onGo = { next -> go(next) },
                 )
+                wholeWindowEditor(
+                    window = window,
+                    editor = editor,
+                    route = route,
+                    settingsSelection = settingsSelection,
+                    onOpenTemplate = { kind -> openTemplate(kind) },
+                    onSelectTemplate = { kind ->
+                        if (route != PlayerRoute.Settings) {
+                            go(PlayerRoute.Settings)
+                        }
+                        settingsSelection = kind
+                        templates = editor.open(kind)
+                    },
+                    onEdit = { opened, edit -> applyTemplateChange(opened.withEdit(edit)) },
+                    onFocusChanged = { opened, focused -> templates = opened.withFocus(focused) },
+                    onInsertField = { opened, mode -> applyTemplateChange(opened.insertField(mode)) },
+                    onReset = { opened -> applyTemplateChange(opened.resetToDefault()) },
+                    onBack = { go(PlayerRoute.Settings) },
+                )
                 wholeWindowTextSizes(
                     window = window,
                     sizes = textSizes,

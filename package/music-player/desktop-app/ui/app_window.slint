@@ -394,6 +394,16 @@ export component AppWindow inherits Window {
     // Note that the rows keep the last valid template; empty while the typed template applies.
     in property <string> editor-kept-note: "";
     in property <bool> editor-can-reset: false;
+    // Caret and selection anchor the host places in the template field after a host text change, as UTF-8 byte offsets.
+    // -1 leaves the field's own selection, which is the desktop's way; Android sets them so an inserted field or Reset
+    // keeps the caret the shared state computed.
+    in property <int> editor-selection-anchor-byte: -1;
+    in property <int> editor-selection-cursor-byte: -1;
+    // True when the system keyboard leaves template text as typed, without suggestions or auto-capitalisation; Android
+    // sets it for template text and the desktop leaves it false.
+    in property <bool> editor-plain-keyboard: false;
+    // Name assistive technology reads for the editor's Back target: Back on the desktop, Back to Settings on Android.
+    in property <string> editor-back-spoken-name: "Back";
 
     // Track menu view model; the popup is shown from the row's request.
     in property <string> menu-title: "";
@@ -1216,6 +1226,10 @@ export component AppWindow inherits Window {
             notes: root.editor-notes;
             kept-note: root.editor-kept-note;
             can-reset: root.editor-can-reset;
+            selection-anchor-byte: root.editor-selection-anchor-byte;
+            selection-cursor-byte: root.editor-selection-cursor-byte;
+            plain-keyboard: root.editor-plain-keyboard;
+            back-spoken-name: root.editor-back-spoken-name;
             text-edited(t, start, end) => { root.editor-text-edited(t, start, end); }
             focus-changed(focused) => { root.editor-focus-changed(focused); }
             insert-field(i) => { root.editor-insert-field(i); }
