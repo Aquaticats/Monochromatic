@@ -91,8 +91,11 @@ private fun pathPictureCases(): List<PathPictureCase> = listOf(
         )
         SlintPath(
             modifier = Modifier.absoluteOffset(48.dp, 0.dp).requiredSize(48.dp, 48.dp),
-            commands = "M4 8 q4 -6 8 0 t8 0 Z M4 20 a6 6 0 0 1 12 0 z",
-            fill = androidx.compose.ui.graphics.SolidColor(Color(0xFF3366CC)),
+            commands = "M4 8 q4 -6 8 0 t8 0 M4 20 a6 6 0 0 1 12 0",
+            stroke = androidx.compose.ui.graphics.SolidColor(Color(0xFF3366CC)),
+            strokeWidth = 2f,
+            strokeLineCap = LineCap.Round,
+            strokeLineJoin = LineJoin.Round,
             viewboxWidth = 24f,
             viewboxHeight = 24f,
         )
