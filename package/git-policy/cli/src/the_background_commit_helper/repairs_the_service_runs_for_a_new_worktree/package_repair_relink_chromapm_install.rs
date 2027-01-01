@@ -98,8 +98,8 @@ fn chromapm_failure_words(output: &Output) -> String {
 /// What:
 ///  Whether chromapm's words name an option it does not know.
 /// Why:
-///  An old chromapm answers an unknown option with clap's
-///  `error: unexpected argument '--...' found` and status 2
+///  An old chromapm answers an unknown option
+///  with clap's `error: unexpected argument '--...' found` and status 2
 ///  (measured with chromapm 0.3.0-alpha.19 on 2026-12-31);
 ///  a plan chromapm refuses also ends with status 2 but says
 ///  `$.<field> is not a known field` or `has no chromapm.plan.jsonc`,
