@@ -972,9 +972,12 @@ fn a_screen_reader_hears_the_same_round_button_at_every_width_and_text_size() {
             let (app, _host) = short_app_at(width, SHORT.1, scale);
             let stop = button(&app).expect("the button target is shown");
             let now = (
-                stop.accessible_label().expect("the button's name"),
+                stop.accessible_label()
+                    .expect("the button's name")
+                    .to_string(),
                 stop.accessible_description()
-                    .expect("the button's description"),
+                    .expect("the button's description")
+                    .to_string(),
             );
             match &heard {
                 None => heard = Some(now),
@@ -1030,7 +1033,7 @@ fn the_round_button_keeps_clear_of_a_lying_fold_at_every_width_and_text_size() {
             advance(SETTLED_MS);
             let face = box_of(&round_button_face(&app));
             assert!(
-                face.1 + face.3 <= band.1 - 0.5 || face.1 >= band.0 + 0.5,
+                face.1 + face.3 <= band.0 + 0.5 || face.1 >= band.1 - 0.5,
                 "at {width} px and {scale} scale the face {face:?} sits on the lying fold band {band:?}"
             );
             assert!(
