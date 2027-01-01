@@ -257,7 +257,7 @@ class SlintMotionRuntimeTest {
         val colorJson = json.getJSONObject("motion_color.slint")
         val color = pureValues(Color.Blue, Color.Red, SlintAnimationSpec(duration = 1000f, easing = SlintEasing.Linear), csvInts(colorJson.getString("times")))
         val expectedChannels = colorJson.getString("rgbas").split("],[")
-            .map { it.trim([, ]).split(,).map { value -> value.toInt() } }
+            .map { it.trim('[', ']').split(',').map { value -> value.toInt() } }
         for (index in color.indices) {
             val colorValue = color[index]
             val expected = expectedChannels[index]
