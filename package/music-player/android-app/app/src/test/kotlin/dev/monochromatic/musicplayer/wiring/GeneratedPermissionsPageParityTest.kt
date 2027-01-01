@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 // What: `SemanticsProperties`, `SemanticsActions` and `SemanticsNode` read the accessibility tree Compose gives TalkBack.
 // Why: the comparison is on what a screen reader receives, not on state objects behind the screens.
 import androidx.compose.ui.semantics.SemanticsActions
