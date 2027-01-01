@@ -1,8 +1,13 @@
 //! What:
 //! The walk over one checkout's folders that builds the leave-out candidates.
 //! Why:
-//! A folder that cannot hold a different answer is not opened,
-//! the remaining folders of one depth run side by side on the process's worker budget,
+//! A folder that cannot hold a different answer is not opened after one look at the folder itself,
+//! then the walk goes on to its tracked children.
+//! When a tracked folder was deleted while an untracked one was added beside it,
+//! the link count can fit by chance;
+//! the untracked one is then copied along,
+//! and nothing is lost by it.
+//! The remaining folders of one depth run side by side on the process's worker budget,
 //! and the candidate paths stay the same as the serial walk's.
 //!
 //! In TS you'd write (pseudocode):
@@ -226,7 +231,7 @@ fn read_one_folder(
         };
     }
     let is_cache_name: bool = matches_cache_rule(relative);
-    if is_cache_name || has_no_untracked_directories {
+    if is_cache_name {
         if git_marker_present(full.as_path()) {
             return nothing();
         }
@@ -255,12 +260,15 @@ fn read_one_folder(
                 child_folders: Vec::new(),
             };
         }
-        if is_cache_name {
-            return FolderOutcome {
-                candidates: vec![relative.to_vec()],
-                child_folders: Vec::new(),
-            };
-        }
+        return FolderOutcome {
+            candidates: vec![relative.to_vec()],
+            child_folders: Vec::new(),
+        };
+    }
+    if has_no_untracked_directories {
+        // A Cargo profile folder holds `deps`, `build` or `.fingerprint`,
+        // which are folders nobody tracks, so the link count would differ;
+        // a lock file alone with no such folder beside it is no build state worth leaving out.
         return FolderOutcome {
             candidates: Vec::new(),
             child_folders: tracked_children.to_vec(),
