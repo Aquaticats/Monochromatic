@@ -38,6 +38,8 @@ open class MusicPlayerApplication : Application() {
     /** Starts the warm-up on a daemon thread, so it never delays the first frame and never keeps the process alive. */
     override fun onCreate() {
         super.onCreate()
+        // Write the generated Theme's line-height factors once, before any screen composes.
+        applyGeneratedLineHeightFactors()
         SystemNotices.of(this).withdrawLeftovers()
         // What:     `rememberMeasuring` writes down that a measuring began.
         // Why:      D170 asks about notifications at the first measuring, also when no window saw it.

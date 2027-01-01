@@ -416,15 +416,9 @@ class GeneratedScreenHostFirstLayoutWiringTest {
     /** Application context that holds the motion settings the host reads. */
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    /** Puts the shared generated globals back to their generated defaults before each case. */
+    /** Puts the shared generated Fold global back to its generated defaults before each case. */
     @Before
     fun resetGeneratedGlobals() {
-        Theme.bodyLargeLineFactor.value = 1f
-        Theme.bodyMediumLineFactor.value = 1f
-        Theme.bodySmallLineFactor.value = 1f
-        Theme.titleLargeLineFactor.value = 1f
-        Theme.titleMediumLineFactor.value = 1f
-        Theme.labelLargeLineFactor.value = 1f
         Fold.known.value = false
         Fold.left.value = 0f
         Fold.right.value = 0f
