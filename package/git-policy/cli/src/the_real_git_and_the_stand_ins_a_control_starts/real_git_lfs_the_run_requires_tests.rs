@@ -156,3 +156,50 @@ fn the_requirement_from_the_environment_decides_whether_a_control_fails() {
     );
     remove(empty.as_path());
 }
+
+/// What:
+///  A `git-lfs` older than 3.8.0 is refused at once with its version,
+///  the defect and the repair,
+///  and 3.8.0 or later is accepted.
+/// Why:
+///  The two controls that start a real `git-lfs` against a login-refusing server would wait out their bound
+///  on 3.7.1,
+///  where `git-lfs` never ends (`doc/troubleshooting/git-lfs-3-7-1-never-ends-after-a-server-refuses-the-login.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(versionRefusal('git-lfs/3.7.1 (...)')).toContain('3.8.0'); expect(versionRefusal('git-lfs/3.8.1 (...)')).toBeUndefined()
+/// ```
+#[test]
+fn a_git_lfs_before_3_8_0_is_refused_at_once_with_the_reason_and_the_repair() {
+    for old in [
+        "git-lfs/3.7.1 (GitHub; linux amd64; go 1.26.8)",
+        "git-lfs/3.7.0 (GitHub; linux amd64; go 1.24.0)",
+        "git-lfs/3.3.0 (GitHub; linux amd64; go 1.21.0)",
+    ] {
+        let refusal: String = super::real_git_lfs_the_run_requires::version_refusal(old)
+            .unwrap_or_else(|| panic!("{old} is older than 3.8.0 and must be refused"));
+        for said in [
+            "never ends",
+            "3.8.0",
+            "git-lfs/git-lfs/pull/6018",
+            "doc/troubleshooting/git-lfs-3-7-1-never-ends-after-a-server-refuses-the-login.md",
+        ] {
+            assert!(refusal.contains(said), "{said:?} in {refusal}");
+        }
+    }
+    for good in [
+        "git-lfs/3.8.0 (GitHub; linux amd64; go 1.27.0)",
+        "git-lfs/3.8.1 (GitHub; linux amd64; go 1.27.0)",
+        "git-lfs/4.0.0 (GitHub; linux amd64; go 1.28.0)",
+    ] {
+        assert_eq!(
+            super::real_git_lfs_the_run_requires::version_refusal(good),
+            None,
+            "{good} ends the authentication sequence by itself"
+        );
+    }
+    let unreadable: String = super::real_git_lfs_the_run_requires::version_refusal("not a version")
+        .expect("a version that cannot be read is refused");
+    assert!(unreadable.contains("version"), "{unreadable}");
+}

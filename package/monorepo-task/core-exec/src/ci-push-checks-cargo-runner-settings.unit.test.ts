@@ -17,7 +17,9 @@ import { join, } from 'node:path';
 
 import {
   appendCargoSettings,
+  appendRunnerWorkspaceCargoSettings,
   cargoHomeOf,
+  parallelFrontendBuildLinesOf,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 //region Fixtures
@@ -109,6 +111,79 @@ await describe({
           fn: async () => {
             expect(cargoHomeOf({ cargoHome: '/a/cargo', home: '/a/home', },),).toBe('/a/cargo',);
             expect(cargoHomeOf({ cargoHome: '', home: '/a/home', },),).toBe('/a/home/.cargo',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: parallelFrontendBuildLinesOf.name,
+      children: [
+        it({
+          name: 'gives a GitHub runner, a Namespace machine and a rented machine their processors as front-end threads, at most eight, and writes no line for a personal computer',
+          fn: async () => {
+            expect(parallelFrontendBuildLinesOf({
+              githubActions: 'true',
+              processors: 4,
+            },),).toEqual(['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]',],);
+            expect(parallelFrontendBuildLinesOf({
+              githubActions: 'true',
+              processors: 16,
+            },),).toEqual(['rustflags = ["-Zunstable-options", "--jobs-frontend=8"]',],);
+            expect(parallelFrontendBuildLinesOf({
+              githubActions: '',
+              processors: 4,
+            },),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: appendRunnerWorkspaceCargoSettings.name,
+      children: [
+        it({
+          name: 'writes build lines into the runner workspace configuration\'s build table, keeping what is already there and writing nothing for an empty folder or no lines',
+          fn: async () => {
+            await using scratch = await usingTempDirectory({ prefix: 'runner-workspace-cargo-settings-', },);
+            const runnerWorkspace = join(scratch.path, 'runner-workspace',);
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace,
+              buildLines: ['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]',],
+            },);
+            const config = join(runnerWorkspace, '.cargo', 'config.toml',);
+            expect(await readFile(config, 'utf8',),).toBe('[build]\nrustflags = ["-Zunstable-options", "--jobs-frontend=4"]\n',);
+            await writeFile(config, '[build]\nbuild-dir = "x"\n[unstable]\nchecksum-freshness = true\n',);
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace,
+              buildLines: ['rustflags = ["-Zunstable-options", "--jobs-frontend=8"]',],
+            },);
+            expect(await readFile(config, 'utf8',),).toBe('[build]\nrustflags = ["-Zunstable-options", "--jobs-frontend=8"]\nbuild-dir = "x"\n[unstable]\nchecksum-freshness = true\n',);
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace: '',
+              buildLines: ['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]',],
+            },);
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace,
+              buildLines: [],
+            },);
+            expect(await readFile(config, 'utf8',),).toBe('[build]\nrustflags = ["-Zunstable-options", "--jobs-frontend=8"]\nbuild-dir = "x"\n[unstable]\nchecksum-freshness = true\n',);
+          },
+        },),
+        it({
+          name: 'leaves the file as it is when a second run on the same machine brings the same build lines',
+          fn: async () => {
+            await using scratch = await usingTempDirectory({ prefix: 'runner-workspace-cargo-settings-', },);
+            const runnerWorkspace = join(scratch.path, 'runner-workspace',);
+            const buildLines = ['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]',];
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace,
+              buildLines,
+            },);
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace,
+              buildLines,
+            },);
+            expect(await readFile(join(runnerWorkspace, '.cargo', 'config.toml',), 'utf8',),)
+              .toBe('[build]\nrustflags = ["-Zunstable-options", "--jobs-frontend=4"]\n',);
           },
         },),
       ],

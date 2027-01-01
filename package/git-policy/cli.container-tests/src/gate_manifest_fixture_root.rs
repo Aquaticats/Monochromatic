@@ -23,12 +23,8 @@
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { imagePackageRoot } from './native-layered-build.ts';
-/// import { subjectCrate } from './native-wrapper-snapshot.ts';
 /// ```
-use crate::container_image_containerfile::{
-    IMAGE_PACKAGE_ROOT,
-    SUBJECT_CRATE,
-};
+use crate::container_image_containerfile::IMAGE_PACKAGE_ROOT;
 
 /// What:
 ///  Size of the tmpfs mounted at the fixture root.
@@ -66,11 +62,13 @@ pub const GATE_FIXTURE_ROOT_VARIABLE: &str = "CLI_GIT_TEST_ROOT";
 /// What:
 ///  `gate_fixture_root()` returns the absolute fixture root inside the container.
 /// Why:
-///  The root is derived from the image package root and subject crate rather than repeating their text.
+///  The root is derived from the image package root rather than repeating its text,
+///  and stands outside every Cargo `target` folder,
+///  because the Git guard exempts a repository below a cache.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const gateFixtureRoot = `${imagePackageRoot}/${subjectCrate}/target/gate-fixtures`;
+/// const gateFixtureRoot = `${imagePackageRoot}/gate-fixtures`;
 /// ```
 pub fn gate_fixture_root() -> String {
     // What: `format!` interpolates the two shared path constants and the suffix.
@@ -79,9 +77,9 @@ pub fn gate_fixture_root() -> String {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return `/work/package/git-policy/cli/target/gate-fixtures`;
+    // return `/work/package/gate-fixtures`;
     // ```
-    return format!("{IMAGE_PACKAGE_ROOT}/{SUBJECT_CRATE}/target/gate-fixtures");
+    return format!("{IMAGE_PACKAGE_ROOT}/gate-fixtures");
 }
 
 /// What:

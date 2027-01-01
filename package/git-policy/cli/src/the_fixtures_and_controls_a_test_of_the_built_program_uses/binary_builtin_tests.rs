@@ -16,6 +16,7 @@ use super::support::wrapped;
 use crate::support_fixture_directories::{
     fixture,
     remove,
+    set_chromapm_cache_folders,
 };
 /// Import the shared fixtures and the bounded process helpers.
 use crate::support_fixture_service::Fixture;
@@ -67,10 +68,10 @@ fn assert_rejected_by(
 /// Require that a command ran in an exempted repository:
 ///  success,
 /// nothing on standard output,
-///  and one line on standard error naming the variable that exempted the repository and the directory it named.
+///  and one line on standard error naming the chromapm folder that exempted the repository.
 fn assert_exempted(
     observed: &Observed,
-    variable: &str,
+    named_by: &str,
     directory: &Path,
     context: &str,
 ) {
@@ -78,7 +79,7 @@ fn assert_exempted(
     assert_eq!(observed.code, Some(0), "{context}: {stderr}");
     assert_eq!(observed.stdout, Vec::<u8>::new(), "{context}: {stderr}");
     assert!(stderr.starts_with("monochromatic-git-policy-cli: this repository is exempt from the worktree guard because "), "{context}: {stderr}");
-    assert!(stderr.contains(variable), "{context}: {stderr}");
+    assert!(stderr.contains(named_by), "{context}: {stderr}");
     assert!(
         stderr.contains(directory.display().to_string().as_str()),
         "{context}: {stderr}"
@@ -211,13 +212,13 @@ fn destructive_commands_run_only_in_a_linked_worktree() {
     remove(&fixture);
 }
 
-/// A repository inside the caller's tool cache is exempt from linked-worktree-only.
+/// A repository inside a folder chromapm names is exempt from linked-worktree-only.
 #[test]
 fn a_tool_cache_checkout_is_exempt_from_the_linked_worktree_rule() {
     let fixture: Fixture = fixture("builtin-cache");
-    // The fixture's home directory is the caller's `HOME`; `uv` keeps Git checkouts below it.
-    std::fs::create_dir_all(fixture.root.join("home/.cache/uv")).expect("tool cache");
-    let cached: PathBuf = repository(&fixture, OsStr::new("home/.cache/uv/checkout"));
+    let cache: PathBuf = fixture.root.join("tool-cache");
+    std::fs::create_dir_all(cache.as_path()).expect("tool cache");
+    let cached: PathBuf = repository(&fixture, OsStr::new("tool-cache/checkout"));
     let ordinary: PathBuf = repository(&fixture, OsStr::new("ordinary"));
     for repo in [&cached, &ordinary] {
         std::fs::write(repo.join("tracked.txt"), b"one\n").expect("tracked file");
@@ -229,13 +230,14 @@ fn a_tool_cache_checkout_is_exempt_from_the_linked_worktree_rule() {
         );
         std::fs::write(repo.join("tracked.txt"), b"two\n").expect("modify tracked file");
     }
-    // In the cache the main worktree may be reset; Git runs and restores the file, and the wrapper says on standard
-    //  error which variable exempted the repository, because the environment of the command chose that exemption.
+    set_chromapm_cache_folders(&fixture, &[("fixture-tool", "cache", cache.as_path())]);
+    // In the folder chromapm names the main worktree may be reset; Git runs and restores the file, and the wrapper
+    //  says on standard error which chromapm folder exempted the repository.
     assert_exempted(
         &run_wrapped(&fixture, cached.as_path(), &["reset", "--hard", "--quiet"]),
-        "HOME",
-        fixture.root.join("home/.cache/uv").as_path(),
-        "uv cache",
+        "fixture-tool cache",
+        cache.as_path(),
+        "named tool cache",
     );
     assert_eq!(
         std::fs::read(cached.join("tracked.txt")).expect("tracked file"),
@@ -255,21 +257,14 @@ fn a_tool_cache_checkout_is_exempt_from_the_linked_worktree_rule() {
         std::fs::read(ordinary.join("tracked.txt")).expect("tracked file"),
         b"two\n"
     );
-    // Without a usable home directory there is no cache to exempt.
+    // An empty chromapm answer exempts nothing.
+    set_chromapm_cache_folders(&fixture, &[]);
     std::fs::write(cached.join("tracked.txt"), b"two\n").expect("modify tracked file");
-    for home in ["", "/nonexistent-home"] {
-        assert_rejected_by(
-            &observe(
-                wrapped(&fixture)
-                    .env("HOME", home)
-                    .current_dir(&cached)
-                    .args(["reset", "--hard", "--quiet"]),
-                b"",
-            ),
-            "linked-worktree-only",
-            home,
-        );
-    }
+    assert_rejected_by(
+        &run_wrapped(&fixture, cached.as_path(), &["reset", "--hard", "--quiet"]),
+        "linked-worktree-only",
+        "empty chromapm answer",
+    );
     assert_eq!(
         std::fs::read(cached.join("tracked.txt")).expect("tracked file"),
         b"two\n"
@@ -277,17 +272,17 @@ fn a_tool_cache_checkout_is_exempt_from_the_linked_worktree_rule() {
     remove(&fixture);
 }
 
-/// A plugin clone inside uv's cache directory is exempt from linked-worktree-only,
+/// A clone inside a folder chromapm names is exempt from linked-worktree-only,
 ///  so a tool update can force-checkout its own clone;
 ///  a sibling directory with a similar name and an ordinary repository are not.
 #[test]
-fn a_uv_cache_clone_is_exempt_from_the_linked_worktree_rule() {
-    let fixture: Fixture = fixture("builtin-uv-cache");
-    // The fixture's home directory is the caller's `HOME`; uv keeps tool clones below its cache directory.
-    std::fs::create_dir_all(fixture.root.join("home/.cache/uv/plugins")).expect("uv cache");
-    std::fs::create_dir_all(fixture.root.join("home/.cache/uv-other")).expect("sibling");
-    let plugin: PathBuf = repository(&fixture, OsStr::new("home/.cache/uv/plugins/cmake"));
-    let sibling: PathBuf = repository(&fixture, OsStr::new("home/.cache/uv-other/cmake"));
+fn a_named_cache_clone_is_exempt_from_the_linked_worktree_rule() {
+    let fixture: Fixture = fixture("builtin-tool-cache");
+    let cache: PathBuf = fixture.root.join("tool-cache");
+    std::fs::create_dir_all(cache.join("plugins")).expect("tool cache");
+    std::fs::create_dir_all(fixture.root.join("tool-cache-other")).expect("sibling");
+    let plugin: PathBuf = repository(&fixture, OsStr::new("tool-cache/plugins/cmake"));
+    let sibling: PathBuf = repository(&fixture, OsStr::new("tool-cache-other/cmake"));
     let ordinary: PathBuf = repository(&fixture, OsStr::new("ordinary"));
     for repo in [&plugin, &sibling, &ordinary] {
         std::fs::write(repo.join("tracked.txt"), b"one\n").expect("tracked file");
@@ -299,17 +294,18 @@ fn a_uv_cache_clone_is_exempt_from_the_linked_worktree_rule() {
         );
         std::fs::write(repo.join("tracked.txt"), b"two\n").expect("modify tracked file");
     }
+    set_chromapm_cache_folders(&fixture, &[("fixture-tool", "cache", cache.as_path())]);
     // The form a tool runs on its clone: a forced checkout that discards local changes, and the line that says which
-    //  variable exempted the clone.
+    //  chromapm folder exempted the clone.
     assert_exempted(
         &run_wrapped(
             &fixture,
             plugin.as_path(),
             &["checkout", "--force", "--quiet", "HEAD"],
         ),
-        "HOME",
-        fixture.root.join("home/.cache/uv").as_path(),
-        "uv cache directory",
+        "fixture-tool cache",
+        cache.as_path(),
+        "named tool cache directory",
     );
     assert_eq!(
         std::fs::read(plugin.join("tracked.txt")).expect("tracked file"),

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
 /**
- What a rented machine does for one leg of the Rust tests: the same steps the job on GitHub has after its checkout.
+ What a rented machine does for one leg of a check: the same steps the check's job on GitHub has after its checkout.
  `mvm run-commit --as-normal-user` starts it in the checkout, as an ordinary user with `sudo`, because many tests are about
  permissions that `root` does not have to ask for (doc/decision/ci-provider.md).
 
  @example
  ```bash
- PACKAGES='package/fy/cli-rust' SHARD='1/1' GITHUB_EVENT_NAME='workflow_dispatch' node package/monorepo-task/core-exec/src/ci-rented-machine-leg.ts
+ CHECK='rust-tests' PACKAGES='package/fy/cli-rust' SHARD='1/1' GITHUB_EVENT_NAME='workflow_dispatch' node package/monorepo-task/core-exec/src/ci-rented-machine-leg.ts
  ```
  */
 
@@ -23,9 +23,15 @@ import {
 } from 'node:os';
 import {
   delimiter,
+  dirname,
   join,
 } from 'node:path';
 
+import {
+  isRentedCheckId,
+  type RentedCheck,
+  RENTED_CHECKS,
+} from './ci-rented-checks.data.ts';
 import {
   PREPARATION_FAILED_STATUS,
   valuesOfRunnerFile,
@@ -40,6 +46,7 @@ import {
   StepExitError,
 } from './github-actions-step-support.ts';
 import { keepOnlyUbuntusPrograms, } from './ci-rented-machine-keeps-ubuntus-programs.ts';
+import { takeTheLimitsOfGitHub, } from './ci-rented-machine-takes-the-limits-of-github.ts';
 import { installUbuntuPackages, } from './namespace-machine-setup-machine.ts';
 
 /**
@@ -63,10 +70,11 @@ const RUSTUP_PROGRAMS = join(
 );
 
 /**
- The system's own folders of programs. They come first, as on a machine of GitHub, because tests name programs such as
- `/usr/bin/git`; the folders `mvm` adds bring a Git and a Podman of their own.
+ The folders of programs of a machine of GitHub, in its order. They come before the folders `mvm` adds.
  */
 const SYSTEM_PROGRAMS = [
+  '/usr/local/sbin',
+  '/usr/local/bin',
   '/usr/sbin',
   '/usr/bin',
   '/sbin',
@@ -77,11 +85,6 @@ const SYSTEM_PROGRAMS = [
  Folder of the step programs, from the root of the checkout.
  */
 const STEP_FOLDER = 'package/monorepo-task/core-exec/src';
-
-/**
- The components the crates' tests read, as the job on GitHub names them.
- */
-const RUST_COMPONENTS = 'rust-src clippy rustfmt rustc-dev llvm-tools';
 
 /**
  Ends the leg when the machine carries an account of ours at Google, because the tests, and every package they install,
@@ -123,22 +126,6 @@ const RUNNER_FILES = [
 ] as const;
 
 /**
- The step that tests; those before it prepare the machine.
- */
-const TEST_STEP = 'ci-push-checks-rust-tests-changed.ts';
-
-/**
- The step programs in their order on GitHub.
- */
-const STEPS = [
-  'ci-push-checks-rust-tests-prepare-runner.ts',
-  'ci-push-checks-system-libraries-install.ts',
-  'rust-toolchain-setup.ts',
-  'repo-tools-setup.ts',
-  TEST_STEP,
-] as const;
-
-/**
  The milliseconds of one second.
  */
 const SECOND = 1_000;
@@ -158,14 +145,26 @@ type Variables = Readonly<Record<string, string>>;
 
  @param temporary - the folder for what the steps keep
 
+ @param rented - the check this machine is rented for
+
  @returns the variables to add to this process's own
 
  @example
  ```ts
- firstEnvironment('/work/.cache/ci-runner-temp').RUNNER_OS; // 'Linux'
+ firstEnvironment({ temporary: '/work/.cache/ci-runner-temp', rented: RENTED_CHECKS['rust-lint'] }).RUNNER_OS; // 'Linux'
  ```
  */
-function firstEnvironment(temporary: string,): Variables {
+function firstEnvironment({
+  temporary,
+  rented: {
+    components,
+    startLimitMinutes,
+    tools,
+  },
+}: {
+  readonly temporary: string;
+  readonly rented: RentedCheck;
+},): Variables {
   /**
    The user's own Cargo folder.
    */
@@ -196,12 +195,14 @@ function firstEnvironment(temporary: string,): Variables {
     RUNNER_OS: 'Linux',
     RUNNER_PLATFORM: 'Linux-X64',
     RUNNER_TEMP: temporary,
+    RUNNER_WORKSPACE: dirname(requiredEnvironment('CARGO_HOME',),),
     RUSTUP_HOME: join(
       PREPARED_TOOLS,
       'rustup',
     ),
-    RUST_COMPONENTS,
-    START_LIMIT_MINUTES: '50',
+    RUST_COMPONENTS: components,
+    START_LIMIT_MINUTES: startLimitMinutes,
+    TOOLS: tools,
     XDG_RUNTIME_DIR: `/run/user/${String(uid,)}`,
   };
 }
@@ -211,6 +212,8 @@ function firstEnvironment(temporary: string,): Variables {
 
  @param step - the step's program
 
+ @param checks - whether it is the step that checks, whose status is the leg's own
+
  @param temporary - the folder for what the steps keep
 
  @param environment - what the steps before it left
@@ -219,15 +222,17 @@ function firstEnvironment(temporary: string,): Variables {
 
  @example
  ```ts
- await runOneStep({ step: 'rust-toolchain-setup.ts', temporary: '/work/.cache/ci-runner-temp', environment: {} });
+ await runOneStep({ step: 'rust-toolchain-setup.ts', checks: false, temporary: '/work/.cache/ci-runner-temp', environment: {} });
  ```
  */
 async function runOneStep({
   step,
+  checks,
   temporary,
   environment,
 }: {
   readonly step: string;
+  readonly checks: boolean;
   readonly temporary: string;
   readonly environment: Variables;
 },): Promise<Variables> {
@@ -278,7 +283,7 @@ async function runOneStep({
     bsize,
   } = await statfs(process.cwd(),);
   say(`rented machine: ${step} took ${String(Math.round((Date.now() - began) / SECOND,),)} s, ${String(Math.round(((blocks - bfree) * bsize) / GIGABYTE,),)} GB of the disk are used`,);
-  if (status !== 0) throw new StepExitError(step === TEST_STEP ? status : PREPARATION_FAILED_STATUS,);
+  if (status !== 0) throw new StepExitError(checks ? status : PREPARATION_FAILED_STATUS,);
   /**
    What the step wrote into each file, in the order of their names.
    */
@@ -306,7 +311,8 @@ async function runOneStep({
     ...environment,
     ...valuesOfRunnerFile(variables,),
     ...(libraries === undefined ? {} : { LIBRARIES: libraries, }),
-    ...(tools === undefined ? {} : { TOOLS: tools, }),
+    // What every crate of the check needs stands there already.
+    ...(tools === undefined ? {} : { TOOLS: `${environment.TOOLS ?? ''} ${tools}`, }),
     // A folder added later stands in front of those added before it.
     PATH: [
       ...folders.split('\n',)
@@ -326,6 +332,25 @@ async function runOneStep({
  ```
  */
 async function runLeg(): Promise<void> {
+  /**
+   The check this machine is rented for.
+   */
+  const check = requiredEnvironment('CHECK',);
+  /**
+   The checks it could be.
+   */
+  const known = Object
+    .keys(RENTED_CHECKS,)
+    .join(' and ',);
+  if (!isRentedCheckId(check,))
+    failWith({
+      message: `::error::CHECK names ${check}, and a rented machine knows the steps of ${known} only.`,
+      status: 1,
+    },);
+  /**
+   What the machine does for it.
+   */
+  const rented: RentedCheck = RENTED_CHECKS[check];
   await refuseAMachineWithRights();
   /**
    Where the steps keep what a runner keeps.
@@ -357,24 +382,32 @@ async function runLeg(): Promise<void> {
     cwd: process.cwd(),
   },);
   await keepOnlyUbuntusPrograms();
+  await takeTheLimitsOfGitHub();
   // What a GitHub machine has on board, as a Namespace machine gets it too.
   await installUbuntuPackages({
     containers: true,
     cwd: process.cwd(),
   },);
   // One after another: each step needs what the one before it left on the machine.
-  await STEPS.reduce(
+  await [
+    ...rented.preparation,
+    rented.check,
+  ].reduce(
     async function afterTheOneBefore(
       before: Promise<Variables>,
-      step,
+      step: string,
     ): Promise<Variables> {
       return await runOneStep({
         step,
+        checks: step === rented.check,
         temporary,
         environment: await before,
       },);
     },
-    Promise.resolve(firstEnvironment(temporary,),),
+    Promise.resolve(firstEnvironment({
+      temporary,
+      rented,
+    },),),
   );
 }
 

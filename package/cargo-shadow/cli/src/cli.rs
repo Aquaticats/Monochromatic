@@ -97,6 +97,11 @@ pub enum Command {
         /// and keeps or replaces the lockfile an interrupted or refused run left.
         #[arg(long)]
         dry_run: bool,
+        /// Check or update only this repo-relative crate root;
+        /// repeatable.
+        /// Every root with a Cargo.lock is used when none is given.
+        #[arg(long = "crate-dir", value_name = "DIR")]
+        crate_dirs: Vec<String>,
     },
     /// pnpm --recursive --no-save update for Cargo.lock files:
     /// move every lockfile to the newest releases that fit,

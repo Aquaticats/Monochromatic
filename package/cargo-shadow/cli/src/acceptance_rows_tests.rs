@@ -305,7 +305,9 @@ fn the_acknowledge_subcommand_acknowledges_the_journal_the_refusal_named() {
     assert!(
         named.contains(&format!(
             "cargo-shadow acknowledge {}",
-            crate::arrival::shell_quote(&journal.display().to_string())
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                journal.as_os_str().as_encoded_bytes()
+            )
         )),
         "the printed repair is not quoted for a shell: {named}"
     );

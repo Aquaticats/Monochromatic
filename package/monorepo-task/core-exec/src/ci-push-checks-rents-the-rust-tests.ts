@@ -8,11 +8,18 @@
  */
 
 import type { CheckDecision, } from './ci-push-checks-types.ts';
+import {
+  isRentedCheckId,
+  type RentedCheckId,
+} from './ci-rented-checks.data.ts';
 
 /**
- The check that can go to a rented machine.
+ The checks that can go to a rented machine, in the order of their names.
  */
-export const RENTED_CHECK_ID = 'rust-tests';
+export const RENTED_CHECK_IDS: readonly RentedCheckId[] = [
+  'rust-lint',
+  'rust-tests',
+];
 
 /**
  The one leg of a rented check, as the workflow's matrix reads it.
@@ -24,7 +31,7 @@ export const RENTED_MATRIX: string = JSON.stringify([{
 },],);
 
 /**
- The plan with the Rust tests on a rented machine, or the plan as it is.
+ The plan with the checks that can go there on rented machines, or the plan as it is.
 
  @param decisions - each check's answer
 
@@ -46,7 +53,7 @@ export function decisionsOnARentedMachine({
 },): readonly CheckDecision[] {
   if (!rents) return decisions;
   return decisions.map(function onItsMachine(decision,): CheckDecision {
-    return (decision.id === RENTED_CHECK_ID) && decision.run
+    return isRentedCheckId(decision.id,) && decision.run
       ? {
         ...decision,
         matrix: RENTED_MATRIX,
@@ -56,47 +63,50 @@ export function decisionsOnARentedMachine({
 }
 
 /**
- The plan's line that says whether a machine is rented for the Rust tests.
+ The plan's lines that say for which checks a machine is rented.
 
  @param decisions - each check's answer
 
  @param rents - whether this run rents
 
- @returns the line for the step's outputs
+ @returns one line for each check that can be rented for, for the step's outputs
 
  @example
  ```ts
- rentedLineOf({ decisions: [], rents: true }); // 'check-rust-tests-rented=false'
+ rentedLinesOf({ decisions: [], rents: true }); // 'check-rust-lint-rented=false\ncheck-rust-tests-rented=false'
  ```
  */
-export function rentedLineOf({
+export function rentedLinesOf({
   decisions,
   rents,
 }: {
   readonly decisions: readonly CheckDecision[];
   readonly rents: boolean;
 },): string {
-  /**
-   Whether the Rust tests run and go to a rented machine.
-   */
-  const rented = rents && decisions.some(function isRented(decision,): boolean {
-    return (decision.id === RENTED_CHECK_ID) && decision.run;
-  },);
-  return `check-${RENTED_CHECK_ID}-rented=${String(rented,)}`;
+  return RENTED_CHECK_IDS.map(function lineOf(id,): string {
+    /**
+     Whether this check runs and goes to a rented machine.
+     */
+    const rented = rents && decisions.some(function isRented(decision,): boolean {
+      return (decision.id === id) && decision.run;
+    },);
+    return `check-${id}-rented=${String(rented,)}`;
+  },)
+    .join('\n',);
 }
 
 /**
- The plan as the workflow reads it: where the Rust tests run, and the line that says so.
+ The plan as the workflow reads it: where each check runs, and the lines that say so.
 
  @param decisions - each check's answer
 
  @param rents - whether this run rents, by default what the workflow says
 
- @returns the decisions to publish and the line to publish beside them
+ @returns the decisions to publish and the lines to publish beside them
 
  @example
  ```ts
- planOnItsMachine({ decisions: [], rents: false }).rentedLine; // 'check-rust-tests-rented=false'
+ planOnItsMachine({ decisions: [], rents: false }).rentedLines; // one line for each check, all false
  ```
  */
 export function planOnItsMachine({
@@ -109,14 +119,14 @@ export function planOnItsMachine({
   readonly rents?: boolean;
 },): {
   readonly decisions: readonly CheckDecision[];
-  readonly rentedLine: string;
+  readonly rentedLines: string;
 } {
   return {
     decisions: decisionsOnARentedMachine({
       decisions,
       rents,
     },),
-    rentedLine: rentedLineOf({
+    rentedLines: rentedLinesOf({
       decisions,
       rents,
     },),

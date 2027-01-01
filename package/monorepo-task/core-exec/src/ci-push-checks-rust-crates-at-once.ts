@@ -73,6 +73,13 @@ export const CRATE_TIME_RAN_OUT_REASON = 'the shard\'s time ran out before it st
 //region The machine's share
 
 /**
+ The most crates that run at once, however large the machine is. Each of them starts as many compilers and tests as there
+ are processors, so more crates on more processors would raise the load on each processor. On 2027-01-01 twelve at once on
+ 32 processors turned 22 tests red, most of them at a time limit, and six on 16 turned 11 red.
+ */
+export const RUST_CRATES_AT_MOST = 6;
+
+/**
  How many crates may run at once on a machine with the given processors and memory.
 
  @param processors - whole processors the machine has
@@ -117,6 +124,7 @@ export function cratesAtOnceOf({
     Math.min(
       byProcessors,
       byMemory,
+      RUST_CRATES_AT_MOST,
     ),
   );
 }

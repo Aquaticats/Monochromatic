@@ -239,45 +239,25 @@ pub(crate) fn describe(command: GuardedCommand) -> (&'static str, &'static str, 
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// conflictedFilesMessage({ command, operation, inMainWorktree, paths });
+/// conflictedFilesMessage({ command, operation, inMainWorktree, conflicted, edited, unrecorded });
 /// ```
 pub fn conflicted_files_message(
     command: GuardedCommand,
     operation: Operation,
     in_main_worktree: bool,
-    paths: &[String],
+    conflicted: &[String],
+    edited: &[String],
+    unrecorded: bool,
 ) -> String {
     let (name, risk, _instead): (&str, &str, &str) = describe(command);
-    let place: &str = if in_main_worktree {
-        "in the main git worktree"
-    } else {
-        "because this worktree has uncommitted changes to tracked files"
-    };
-    let mut named: Vec<String> =
-        Vec::<String>::with_capacity(SHARED_PATHS_NAMED.min(paths.len()) + 1);
-    for path in paths.iter().take(SHARED_PATHS_NAMED) {
-        named.push(format!("`{path}`"));
-    }
-    let mut listed: String = named.join(", ");
-    if paths.len() > SHARED_PATHS_NAMED {
-        listed.push_str(format!(", and {} more", paths.len() - SHARED_PATHS_NAMED).as_str());
-    }
-    let (subject, pronoun, them): (&str, &str, &str) = if paths.len() == 1 {
-        ("it holds", "its", "it")
-    } else {
-        ("they hold", "their", "them")
-    };
-    return format!(
-        "monochromatic-git-policy-cli: {name} is rejected {place}: {risk}. The {} in progress left {listed} with an \
-         unmerged index entry, and {subject} the resolution you have written so far, which exists nowhere else: this \
-         command replaces {pronoun} content, and it keeps no copy of {them}. To settle the conflict and keep what you \
-         wrote, edit the file, stage it (`git add -- <paths>`) and commit the result with no paths (`git commit --message \
-         <message>`); `git show :1:<path>`, `git show :2:<path>` and `git show :3:<path>` print the base \
-         and the two sides, and `git diff -- <path>` prints the file as it stands. If you have decided to replace {them} on purpose, copy the file first \
-         (`cp -- <path> <path>.before-the-opt-out`) and pass `--no-enforce-worktree` directly after the subcommand: the \
-         command then runs exactly as real Git runs it, and no copy is kept; `cp -- <path>.before-the-opt-out <path>` puts \
-         your file back afterwards, and you can delete the copy then.",
-        operation_name(operation)
+    return crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::conflicted_files_message_text::conflicted_files_message_text(
+        name,
+        risk,
+        operation_name(operation),
+        in_main_worktree,
+        conflicted,
+        edited,
+        unrecorded,
     );
 }
 
@@ -291,7 +271,7 @@ pub fn conflicted_files_message(
 /// ```ts
 /// operationName(Operation.CherryPick) === 'cherry-pick'
 /// ```
-fn operation_name(operation: Operation) -> &'static str {
+pub(crate) fn operation_name(operation: Operation) -> &'static str {
     return match operation {
         Operation::Merge => "merge",
         Operation::Rebase => "rebase",
@@ -335,27 +315,27 @@ pub fn main_worktree_message(command: GuardedCommand) -> String {
 }
 
 /// What:
-///  The sentence that says which variable exempted a repository from the worktree guard.
-///  `&str` borrows the two facts and `&Path` the directory the variable named.
+///  The sentence that says which cache-folder rule exempted a repository from the worktree guard.
+///  `&str` borrows the rule or owner and kind and `&Path` the folder it named.
 /// Why:
-///   The exemption is chosen by the invocation's own environment,
-///  so a variable that happens to name the repository exempts it and nothing measured or saved anything;
-///  a person who is told that before Git runs can stop the command or unset the variable.
+///   The exemption is chosen by the folders chromapm names for the invocation's environment,
+///  so a folder that happens to hold the repository exempts it and nothing measured or saved anything;
+///  a person who is told that before Git runs can stop the command or change the environment.
 ///  The sentence names both paths the exemption asks for,
 ///  so a worktree added outside that directory reads as the person's own work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function exemption_notice(variable, directory: string): string;
+/// function exemption_notice(namedBy, directory: string): string;
 /// ```
 pub fn exemption_notice(
-    variable: &str,
+    named_by: &str,
     directory: &Path,
 ) -> String {
     return format!(
-        "monochromatic-git-policy-cli: this repository is exempt from the worktree guard because {variable} names {}, which contains both its Git directory and its worktree. \
+        "monochromatic-git-policy-cli: this repository is exempt from the worktree guard because {named_by} names {}, which contains both its Git directory and its worktree. \
          Nothing was measured and nothing was saved, so the command runs without that guard. \
-         Hint: if {variable} does not describe a tool cache on this machine, unset it for this command (env --unset={variable} git ...) or run the command from a shell where it does not name this directory.\n",
+         Hint: if chromapm should not name that folder as a tool cache for this command, change the environment chromapm reads so it names no such folder.\n",
         directory.display()
     );
 }
