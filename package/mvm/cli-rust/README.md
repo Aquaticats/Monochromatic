@@ -84,6 +84,34 @@ an existing host folder,
 `--host`,
 another logger level or destination,
 or a malformed Beam command variable.
+`--backend beam exec <name> -- <command…>` is answered here for a command without `--stdin` in a valid Beam machine,
+whose name fits today's rule:
+Beam's streaming `vm exec` runs the command inside the guest through its shell,
+its bytes pass to standard output and standard error as they arrive,
+and the program exits with the guest command's status.
+The guest script carries the end marker that keeps a command printing Beam's client-gone words apart from the client itself;
+when the marker arrives the command's own output is not judged,
+and only without it is standard error checked for Beam's output-too-large refusal.
+Each stream keeps only a bounded tail in memory,
+and bytes held back while a possible refusal awaits the marker print when the marker arrives;
+once more than that bound is held,
+the text is the command's own and is printed from then on.
+A slow reader of standard output or error gets every byte while a reader still writes,
+and the pipe wait ends only while a reader has waited on Beam's pipe past its bound.
+A failed standard-output write other than a closed reader ends Beam,
+names its reason in one line and exits 1.
+A gone machine ends with today's status and sentence after one listing call,
+an output larger than Beam passes on prints today's masked sentence,
+a command stopped at the deadline prints today's sentence,
+and a gone standard-output reader ends Beam and exits 1.
+Before Beam is asked,
+the call is handed over for `--stdin`,
+an invalid name,
+an empty command,
+`--verbose`,
+`--host`,
+another logger level or destination,
+or a malformed Beam command variable.
 `--backend podman list` and its `ls` alias are answered here from one `podman ps` call with the same words,
 environment and sixty-second deadline today's program uses:
 the same rows,
@@ -156,6 +184,8 @@ prints the worktree each record names and hands over when a sweep line waits or 
 `--backend beam destroy <name>` runs the machine listing,
 template listing,
 delete and gone reads without Node for the plain case,
+and hands over every other form before starting Beam.
+`--backend beam exec <name> -- <command…>` streams the guest command's output and exit status without Node,
 and hands over every other form before starting Beam.
 `--backend podman list` runs one `podman ps` call with today's words and deadline without Node,
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
@@ -236,6 +266,7 @@ which the branch scan's own parser refuses),
 `mvm --backend beam sizes`,
 `mvm --backend beam list`,
 `mvm --backend beam destroy` over the Beam stand-in,
+`mvm --backend beam exec` over the Beam stand-in,
 and `mvm --backend podman list`
 and `mvm --backend libvirt list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,

@@ -203,7 +203,10 @@ pub fn step_fill(
             }
         };
     record.phase = Phase::Filled;
-    write_the_record(steps, record)?;
+    end_step_with(
+        begin_step("zfsFillRecords"),
+        write_the_record(steps, record),
+    )?;
     steps.stops.after("filled");
     return Ok(filled.trash);
 }

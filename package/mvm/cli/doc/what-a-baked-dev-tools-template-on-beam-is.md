@@ -40,7 +40,13 @@ an image lives for 24 hours"),
 `storedImagesAt({ images, nowMs })` and `storedImageAgeWords({ image, nowMs })`.
 A template made by mvm is usable while it is under 24 hours old;
 at exactly 24 hours it counts as expired and no create uses it.
-Of two fresh templates the newest is chosen.
+Of the fresh templates the newest of this checkout's recipe digest is chosen when one stands,
+else the newest fresh template of any recipe.
+Booting a template whose digest differs from this checkout's recipe starts one bake beside the create or run,
+and one with no `chromapm.lock.json` boots the newest fresh template and starts no bake.
+The digest compared is the one the Beam bake writes:
+the recipe from this checkout's lock,
+with no virtualization tools added.
 Every rule takes `nowMs` as an argument,
 so a test moves time.
 A template without mvm's dev-tools prefix is never chosen,
@@ -81,7 +87,9 @@ digest characters when a listing omits the description.
    (none stored,
    every one 24 hours old or older,
    or the listing unreadable),
-   boots Beam's plain Ubuntu 24.04 image,
+   or finds the newest fresh template of another recipe than this checkout's:
+   it boots Beam's plain Ubuntu 24.04 image when none is usable,
+   or that newest stored template when one stands,
    prints one line saying why,
    and starts a bake beside itself.
 2. The bake is started with `systemd-run --user --unit=mvm-beam-stored-image-bake --collect --expand-environment=no`
@@ -135,8 +143,15 @@ digest characters when a listing omits the description.
   before the first create attempt.
   The read has the backend's 60-second listing bound
   (`BEAM_TEMPLATE_LIST_TIMEOUT_MS`).
-- When the newest fresh dev-tools template stands,
-  the create passes `--template <name>` instead of `--image`.
+- When the newest fresh dev-tools template of this checkout's recipe stands,
+  the create passes `--template <name>` instead of `--image` and starts no bake.
+- When only another recipe's fresh template stands,
+  the create boots that newest one,
+  prints one line saying it was made from another recipe,
+  and starts one bake beside itself.
+  A fresh template of another recipe is never removed by the sweep,
+  so two checkouts with different recipes each keep their own template and start one bake between them,
+  not one per turn.
   Beam's create options allow only one of `--image`,
   `--image-id`,
   `--dockerfile` and `--template`

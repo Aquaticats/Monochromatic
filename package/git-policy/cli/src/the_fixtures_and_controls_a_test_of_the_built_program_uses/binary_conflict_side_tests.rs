@@ -1061,7 +1061,20 @@ fn a_conflict_side_runs_when_the_file_still_holds_the_recorded_result() {
             );
             let repo: PathBuf = conflicted(&fixture, stop);
             as_git_left_it(&fixture, repo.as_path());
-            let before: Vec<u8> = std::fs::read(repo.join("a.rs")).expect("a.rs");
+            // What: `old` is a modification time from long before the test, so any write Git makes to `a.rs` moves it.
+            // Why:  Git 2.98 writes the same conflict bytes that `AUTO_MERGE` already holds on `checkout --merge`, so only the write itself proves the command ran.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const old = new Date(0);
+            // ```
+            let old: std::time::SystemTime = std::time::SystemTime::UNIX_EPOCH;
+            std::fs::File::options()
+                .write(true)
+                .open(repo.join("a.rs"))
+                .expect("a.rs")
+                .set_modified(old)
+                .expect("an old modification time");
             let observed: Observed = run_wrapped(&fixture, repo.as_path(), arguments);
             let said: String = stderr_of(&observed);
             assert_eq!(
@@ -1074,8 +1087,11 @@ fn a_conflict_side_runs_when_the_file_still_holds_the_recorded_result() {
                 "{stop:?} {arguments:?}: not refused: {said}"
             );
             assert_ne!(
-                std::fs::read(repo.join("a.rs")).expect("a.rs"),
-                before,
+                std::fs::metadata(repo.join("a.rs"))
+                    .expect("a.rs")
+                    .modified()
+                    .expect("its modification time"),
+                old,
                 "{stop:?} {arguments:?}: the command replaced the file"
             );
             nothing_was_saved(repo.as_path(), said.as_str());
