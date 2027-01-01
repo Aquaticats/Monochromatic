@@ -24,7 +24,10 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     settle_all_awaiting,
     still_held_awaiting,
 };
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::{
+    Verdict,
+    WorkKind,
+};
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     DONE,
@@ -113,6 +116,14 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
         None => return None,
     };
     for item in still_here {
+        // A prewarm record an earlier release queued ends quietly as done: the new program copies no Cargo build folder.
+        if item.item.kind == WorkKind::Prewarm {
+            match settle_all_awaiting(held, work_dir, vec![item], DONE).await {
+                Some(back) => held = back,
+                None => return None,
+            }
+            continue;
+        }
         // What: whether this repository's upkeep already ran in this round.
         // Why:  every pending maintenance item of one repository is settled done by that one run,
         // so a later wave does not run it again and no item waits for an upkeep that already happened.

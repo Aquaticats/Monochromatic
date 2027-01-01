@@ -51,10 +51,6 @@ use crate::support_observation::{
 };
 use crate::support_observation_waiting_for_the_after_commit_work::SERVICE_WORK_PATIENCE;
 use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
-use crate::support_package_filling::{
-    a_filling_that_did_not_run_to_its_end,
-    end_the_fills_clean,
-};
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -2626,6 +2622,7 @@ fn cargo_control(
         remove(&fixture);
         return;
     }
+    let registry: bool = cargo_home_with_registry_crate().is_some();
     let repo: PathBuf = cargo_repository(&fixture, external);
     let source_output: String = run_tool(
         &fixture,
@@ -2652,24 +2649,21 @@ fn cargo_control(
         "nested",
         ".claude/worktrees/nested",
     );
-    if !external {
-        // Under the default layout the add answers before the filling cleans the state the copy carried, and a build that
-        //  starts in that window compiles everything itself. This control is about what the repair leaves: once the filling
-        //  has run, the dependency builds are reused and the worktree's own crates were cleaned out of them.
-        settle_service_work(repo.as_path());
-    }
     for (label, root) in [
         ("outside", fixture.root.join("deeper/outside")),
         ("nested", repo.join(".claude/worktrees/nested")),
     ] {
         let reported: String = format!("{} {}", stderr_of(&outside), stderr_of(&nested));
         assert!(!reported.contains(PENDING_WORDS), "{label}: {reported}");
-        // Dependencies from the registry are reused (not compiled again); the worktree's own crates rebuild.
+        let mut expected: Vec<String> = vec![String::from("app"), String::from("lib")];
+        if registry && external {
+            expected.push(String::from("itoa"));
+            expected.sort();
+        }
         let first: Vec<String> = compiled(&fixture, root.as_path());
         assert_eq!(
-            first,
-            vec![String::from("app"), String::from("lib")],
-            "{label}: only the worktree's own crates rebuild: {reported}"
+            first, expected,
+            "{label}: the first build compiles the worktree's crates and no copied dependency was carried: {reported}"
         );
         let ran: String = run_tool(
             &fixture,
@@ -2957,66 +2951,127 @@ fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
             "{layout}: the second add copied the Cargo build folder"
         );
         settle_service_work(repo.as_path());
-        let filled_in_the_end: bool = if external {
-            build_folders_in(fixture.root.join("cargo-build").as_path()) > build_folders_before
+        if external {
+            assert_eq!(
+                build_folders_in(fixture.root.join("cargo-build").as_path()),
+                build_folders_before,
+                "{layout}: no Cargo build folder was filled into the shared build place"
+            );
         } else {
-            filled.join("target/debug").is_dir()
-        };
-        assert!(
-            filled_in_the_end,
-            "{layout}: the commit service filled the worktree's Cargo build folder in the end"
-        );
-        let ran_after_fill: String = run_tool(
+            assert!(
+                !filled.join("target/debug").is_dir(),
+                "{layout}: no Cargo build folder was filled into the worktree"
+            );
+        }
+        let ran_at_once: String = run_tool(
             &fixture,
             "cargo",
             filled.as_path(),
             &["run", "--offline", "--quiet"],
         );
         assert_eq!(
-            ran_after_fill.trim(),
+            ran_at_once.trim(),
             filled.join("lib").to_str().expect("utf8"),
-            "{layout}: the worktree builds with its own paths after the filling"
+            "{layout}: the worktree builds with its own paths without a filling"
         );
         remove(&fixture);
     }
 }
 
-/// The line an add answers for the filling it leaves to the commit service names where its progress shows.
+/// What:
+///  An add queues the relink record alone and no `prewarm` record.
 /// Why:
-///   A line saying that work happens after the command returns,
-/// and not where to look for what became of it,
-/// is not a line a person can act on (`SPEC.md`,
-/// "Package-manager repair of a new worktree").
+///  The commit service copies no Cargo build folder for a new worktree,
+///  so the work an add hands to its queue is the relink of the copied package state and nothing else.
+///  The fixture's cargo answers `cargo metadata` with a build directory outside the worktree,
+///  which is the state the old Cargo look record named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// add(repo); expect(kindsOfQueuedItemsFor(one)).toEqual(['relink']);
+/// ```
 #[test]
-fn the_line_for_work_left_behind_names_the_queue_and_the_journal() {
-    let name: &str = "the_line_for_work_left_behind_names_the_queue_and_the_journal";
-    let fixture: Fixture = fixture("repair-line");
-    if !prepare_cargo(&fixture, name) {
-        remove(&fixture);
-        return;
-    }
-    let repo: PathBuf = cargo_repository(&fixture, true);
-    // The source's build directory exists once the source is built, so what the add leaves behind is a `prewarm` record it
-    //  hands over instead of doing that work itself.
-    let built: String = run_tool(
+fn an_add_queues_only_the_relink_work_item() {
+    let holder: Fixture = fixture("repair-add-queue-holder");
+    let directory: PathBuf =
+        crate::support_fixture_service_start::short_runtime_directory(&holder).join("fixture-root");
+    std::fs::create_dir_all(directory.as_path()).expect("the fixture root parent");
+    let fixture: Fixture = crate::support_fixture_directories::fixture_in(
+        directory.as_path(),
+        crate::support_fixture_directories::run_fixture_root().as_path(),
+        "repair-add-queue",
+    );
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    std::fs::write(
+        repo.join("Cargo.toml"),
+        b"[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n",
+    )
+    .expect("manifest");
+    std::fs::create_dir_all(repo.join(".cargo").as_path()).expect("cargo config folder");
+    let outside: PathBuf = fixture.root.join("outside-build");
+    std::fs::write(
+        repo.join(".cargo/config.toml"),
+        format!("[build]\nbuild-dir = {:?}\n", outside.display().to_string()),
+    )
+    .expect("cargo config");
+    git(
         &fixture,
-        "cargo",
         repo.as_path(),
-        &["run", "--offline", "--quiet"],
+        &["add", "--", ".cargo/config.toml", "Cargo.toml"],
     );
-    assert_eq!(built.trim(), repo.join("lib").to_str().expect("utf8"));
-    std::fs::create_dir_all(fixture.root.join("deeper")).expect("deeper");
-    // Not `--quiet`: the line this control is about is the one `--quiet` suppresses.
-    let created: Observed = add(&fixture, repo.as_path(), &[], "named", "../deeper/named");
-    let line: String = stderr_of(&created);
-    assert!(
-        line.contains("work/{pending,claimed,done,failed}")
-            && line.contains("the service's journal")
-            && line.contains("queued")
-            && !line.contains(REPAIRED_WORDS),
-        "the line for work left behind names where its progress shows: {line}"
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=manifest"],
     );
-    remove(&fixture);
+    let _pnpm: PathBuf = fake_pnpm(&fixture, 0);
+    let outside_text: String = outside.display().to_string();
+    executable(
+        bin(&fixture).join("cargo").as_path(),
+        format!(
+            "#!/bin/sh\nif [ \"$1\" = \"metadata\" ]; then\n  here=$(pwd -P)\n  printf '{{\"packages\":[{{\"name\":\"tiny\"}}],\"workspace_root\":\"%s\",\"build_directory\":\"{outside_text}\",\"target_directory\":\"{outside_text}/target\"}}\\n' \"$here\"\nfi\nexit 0\n"
+        )
+        .as_bytes(),
+    );
+    add(&fixture, repo.as_path(), &[], "one", "../one");
+    let worktree: PathBuf = fixture.root.join("one");
+    let work: PathBuf =
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
+            repo.join(".git").as_path(),
+        );
+    let mut kinds: Vec<git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind> =
+        Vec::new();
+    for state in [
+        "pending",
+        "recovering",
+        "claimed",
+        "held",
+        "blocked",
+        "done",
+        "failed",
+    ] {
+        let Ok(entries) = std::fs::read_dir(work.join(state)) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let Ok(text) = std::fs::read_to_string(entry.path()) else {
+                continue;
+            };
+            let Ok(item) = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem::decode(text.as_str()) else {
+                continue;
+            };
+            if item.repository == worktree {
+                kinds.push(item.kind);
+            }
+        }
+    }
+    assert_eq!(
+        kinds,
+        vec![git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink],
+        "the add queues the relink record and no prewarm record"
+    );
+    remove_settled(&fixture);
+    remove(&holder);
 }
 
 /// The package whose build artifact the shared-target control builds,
@@ -3323,9 +3378,6 @@ fn real_cargo_leaves_a_stale_lockfile_as_checked_out() {
     );
     let before: Vec<u8> = std::fs::read(repo.join("Cargo.lock")).expect("lock");
     std::fs::create_dir_all(fixture.root.join("deeper")).expect("deeper");
-    // A run may ask for the ending the gate of 2026-11-15T06:00-05:00 met: the filling's own clean ended by a signal from
-    //  outside the runner's ceiling and quiet window, and the resolution after it refused.
-    end_the_fills_clean(&fixture);
     let created: Observed = add(
         &fixture,
         repo.as_path(),
@@ -3355,16 +3407,6 @@ fn real_cargo_leaves_a_stale_lockfile_as_checked_out() {
         before,
         "the source's lock changed"
     );
-    // A filling that did not run to its end displaced nothing, so a failure names the filling's own reason rather than an
-    //  empty folder: at the gate of 2026-11-15T06:00-05:00 the machine ended this filling's clean and the control reported
-    //  only that the bytes were not kept, which sent a reader after a clean that never took a byte.
-    if let Some(said) = a_filling_that_did_not_run_to_its_end(
-        &fixture,
-        repo.join(".git").as_path(),
-        worktree.as_path(),
-    ) {
-        panic!("{said}");
-    }
     // The bytes the clean displaced are kept rather than dropped: they are the only record of what stood in the worktree,
     // and nothing read after a clean can tell Cargo's rewrite from a newer write of the person's
     // (`package_repair_cargo_lock.rs`).
@@ -3681,187 +3723,4 @@ fn a_service_that_reads_the_wake_and_ends_without_relinking_answers_with_the_add
         "the add says the relink was made at its new location:\n{printed}"
     );
     remove_settled(&fixture);
-}
-
-/// What:
-///  A worktree whose relink is running in the real commit service
-///  and whose Cargo workspaces build outside it,
-///  has its look handed over at once and is filled when the relink ends.
-/// Why:
-///  This is the shape measured on 2026-12-29:
-///  the service holds the relink claim,
-///  the look record cannot be claimed until the relink ends,
-///  and the add must say handed over without making the look itself.
-///  The pnpm stand-in holds the relink open until the control lets it go,
-///  so the order is the control's and not a duration's.
-#[test]
-fn cargo_look_behind_a_live_service_relink_is_handed_over_and_filled_after_it() {
-    // What: a fixture root outside the wrapper's own package folder.
-    // Why: the release gate keeps its fixtures under the package target, where a Cargo.toml stands above every
-    //  worktree and the add settles every group before the answer instead of handing the look over.
-    let holder: Fixture = fixture("cargo-look-behind-live-service-relink-holder");
-    let directory: PathBuf =
-        crate::support_fixture_service_start::short_runtime_directory(&holder).join("fixture-root");
-    std::fs::create_dir_all(directory.as_path()).expect("the fixture root parent");
-    let fixture: Fixture = crate::support_fixture_directories::fixture_in(
-        directory.as_path(),
-        crate::support_fixture_directories::run_fixture_root().as_path(),
-        "cargo-look-behind-live-service-relink",
-    );
-    let repo: PathBuf = repository_with_node_modules(&fixture);
-    for name in ["pkg-a", "pkg-b"] {
-        let package: PathBuf = repo.join(name);
-        std::fs::create_dir_all(package.as_path()).expect("a package directory");
-        std::fs::write(
-            package.join("Cargo.toml"),
-            format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n"),
-        )
-        .expect("a manifest");
-        let built: PathBuf = fixture.root.join("source-build").join(name);
-        std::fs::create_dir_all(built.join("debug").as_path()).expect("the source build state");
-        std::fs::write(built.join("debug/artifact"), b"built\n").expect("the source artifact");
-    }
-    std::fs::create_dir_all(fixture.root.join("outside-build").as_path())
-        .expect("the outside build parent");
-    std::fs::create_dir_all(repo.join(".cargo").as_path()).expect("the Cargo configuration");
-    std::fs::write(
-        repo.join(".cargo/config.toml"),
-        format!(
-            "[build]\nbuild-dir = {:?}\n",
-            fixture.root.join("outside-build").display().to_string()
-        ),
-    )
-    .expect("the Cargo configuration");
-    git(
-        &fixture,
-        repo.as_path(),
-        &[
-            "add",
-            "--",
-            ".cargo/config.toml",
-            "pkg-a/Cargo.toml",
-            "pkg-b/Cargo.toml",
-        ],
-    );
-    git(
-        &fixture,
-        repo.as_path(),
-        &[
-            "commit",
-            "--quiet",
-            "--message=two workspaces with an outside build",
-        ],
-    );
-    let started: PathBuf = fixture.root.join("pnpm-started");
-    let release: PathBuf = fixture.root.join("pnpm-release");
-    let pnpm_record: PathBuf = fixture.root.join("pnpm-record");
-    executable(
-        bin(&fixture).join("pnpm").as_path(),
-        format!(
-            "#!/bin/sh\nprintf '%s | %s\\n' \"$*\" \"$(pwd -P)\" >> '{}'\n: > '{}'\nn=0\nwhile [ ! -e '{}' ] && [ $n -lt 1200 ]; do sleep 0.05; n=$((n+1)); done\nexit 0\n",
-            pnpm_record.display(),
-            started.display(),
-            release.display(),
-        )
-        .as_bytes(),
-    );
-    let cargo_calls: PathBuf = fixture.root.join("cargo-calls");
-    let source_build: PathBuf = fixture.root.join("source-build");
-    let outside_build: PathBuf = fixture.root.join("outside-build");
-    executable(
-        bin(&fixture).join("cargo").as_path(),
-        format!(
-            "#!/bin/sh\nprintf '%s | %s\\n' \"$*\" \"$(pwd -P)\" >> '{}'\ncase \"$1\" in\n  metadata)\n    here=$(pwd -P)\n    case \"$here\" in\n      '{repo}'/*) base='{source_build}' ;;\n      *) base='{outside_build}' ;;\n    esac\n    build=\"$base/$(basename \"$here\")\"\n    printf '{{\"packages\":[{{\"name\":\"tiny\"}}],\"workspace_root\":\"%s\",\"build_directory\":\"%s\",\"target_directory\":\"%s/target\"}}\\n' \"$here\" \"$build\" \"$here\"\n    ;;\nesac\nexit 0\n",
-            cargo_calls.display(),
-            repo = repo.display(),
-            source_build = source_build.display(),
-            outside_build = outside_build.display(),
-        )
-        .as_bytes(),
-    );
-    let created: Observed = add_without_waiting_for_the_after_commit_work(
-        &fixture,
-        repo.as_path(),
-        &[],
-        "one",
-        "../one",
-    );
-    let printed: String = stderr_of(&created);
-    assert_eq!(created.code, Some(0), "{printed}");
-    let work: PathBuf =
-        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(
-            repo.join(".git").as_path(),
-        );
-    let look_id: String = std::fs::read_dir(work.join("pending").as_path())
-        .expect("the pending folder")
-        .flatten()
-        .map(|entry| {
-            return entry.file_name().to_string_lossy().into_owned();
-        })
-        .find(|name| return name.starts_with("prewarm-"))
-        .expect("the look record stays pending while the relink is claimed");
-    assert!(
-        printed.contains("Cargo handed the look"),
-        "the add says the look was handed over:\n{printed}"
-    );
-    assert!(
-        printed.contains(look_id.as_str()),
-        "the add's line names the look record {look_id}:\n{printed}"
-    );
-    let claimed: Vec<String> = std::fs::read_dir(work.join("claimed").as_path())
-        .expect("the claimed folder")
-        .flatten()
-        .map(|entry| {
-            return entry.file_name().to_string_lossy().into_owned();
-        })
-        .collect();
-    assert!(
-        claimed
-            .iter()
-            .any(|name| return name.starts_with("relink-")),
-        "the real service holds the relink claim while the look stays pending: {claimed:?}"
-    );
-    let recorded: String = std::fs::read_to_string(cargo_calls.as_path()).unwrap_or_default();
-    let before: usize = recorded
-        .lines()
-        .filter(|line| return line.starts_with("metadata "))
-        .count();
-    assert_eq!(
-        before, 1,
-        "the add makes only the probe question and no look of its own: {recorded}"
-    );
-    let until: std::time::Instant = std::time::Instant::now() + SERVICE_WORK_PATIENCE;
-    while !started.exists() && std::time::Instant::now() < until {
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    assert!(
-        started.exists(),
-        "the service claimed the relink and its pnpm runs while the add answers"
-    );
-    std::fs::write(release.as_path(), b"go").expect("release the relink");
-    settle_service_work(repo.as_path());
-    for name in ["pkg-a", "pkg-b"] {
-        assert!(
-            fixture
-                .root
-                .join("outside-build")
-                .join(name)
-                .join("debug/artifact")
-                .exists(),
-            "the service filled the build directory of {name}"
-        );
-    }
-    let settled: Vec<String> = std::fs::read_dir(work.join("done").as_path())
-        .expect("the done folder")
-        .flatten()
-        .map(|entry| {
-            return entry.file_name().to_string_lossy().into_owned();
-        })
-        .collect();
-    assert!(
-        settled.iter().any(|name| return name == look_id.as_str()),
-        "the look record settles done after the relink: {settled:?}"
-    );
-    remove_settled(&fixture);
-    remove(&holder);
 }

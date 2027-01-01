@@ -285,14 +285,11 @@ impl TheRecordsPresent<'_> {
 
     /// What:
     ///  The package state of a worktree,
-    ///  when the queue still holds work for it,
-    ///  with the names that work says it fills there when its record names any.
+    ///  when the queue still holds work for it.
     /// Why:
-    ///  The relink and the Cargo build directory of a new worktree are the service's work after the add returned,
+    ///  The relink of a new worktree is the service's work after the add returned,
     ///  so an item naming this worktree among the queue's states is a writer that may still run;
-    ///  a filling's record names the build directory of every workspace it fills,
-    ///  while a relink's record names the tools it runs and no path,
-    ///  so the first can be held to the names it writes and the second cannot.
+    ///  a relink's record names the tools it runs and no path.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -333,27 +330,18 @@ impl TheRecordsPresent<'_> {
                 if item.repository != target {
                     continue;
                 }
-                // Only the two kinds that write into a worktree after its add returned: a removal's own
-                //  queue item, a push and a review write nothing there. A filling says which build
-                //  directories it fills; a relink says which tools it runs, and no name of its own.
-                let (what, writes): (&'static str, Option<Vec<OsString>>) = match item.kind {
-                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Prewarm => (
-                        "the package state of this worktree, which is still to be filled",
-                        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_names_a_writer_writes::the_names_a_writer_writes(
-                            &item,
-                        ),
-                    ),
-                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink => (
-                        "the package state of this worktree, which is still to be relinked",
-                        None,
-                    ),
-                    _ => continue,
-                };
+                // Only the relink writes into a worktree after its add returned: a removal's own
+                //  queue item, a push and a review write nothing there.
+                if item.kind
+                    != crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink
+                {
+                    continue;
+                }
                 return Some(AWriterOfOurs {
                     record,
-                    what,
+                    what: "the package state of this worktree, which is still to be relinked",
                     ends: "that command ends on its own, or the commit service's own stop ends it, and it writes nothing into the worktree after that",
-                    writes,
+                    writes: None,
                 });
             }
         }

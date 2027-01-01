@@ -324,7 +324,7 @@ pub struct WrittenRewrite {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WrittenRule = { name: string; when?: WrittenCondition; on?: On; warn?: WrittenText; hold?: boolean /* ... */ };
+/// type WrittenRule = { name: string; when?: WrittenCondition; on?: On; warn?: WrittenText; hold?: boolean; afterwards?: WrittenText /* ... */ };
 /// ```
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(deny_unknown_fields, expecting = "a rule, which is an object")]
@@ -343,6 +343,8 @@ pub struct WrittenRule {
     /// Whether to ask before the line runs.
     #[serde(default)]
     pub hold: bool,
+    /// What to tell the person once the question is gone and the changed line runs.
+    pub afterwards: Option<WrittenText>,
     /// Whether to show a desktop notification as well.
     #[serde(default)]
     pub notify: bool,
@@ -372,6 +374,18 @@ pub fn what_does_not_go_together(rule: &WrittenRule) -> Vec<String> {
     // and nobody says which of them the variable is for.
     if rule.on == On::Line && !rule.env.pairs.is_empty() {
         problems.push(String::from("\"env\" cannot be used with \"on\": \"line\""));
+    }
+    // The text stands where the question was,
+    // and without `hold` there is no question.
+    if rule.afterwards.is_some() && !rule.hold {
+        problems.push(String::from("\"afterwards\" needs \"hold\": true"));
+    }
+    // It is shown only when the line that this rule changed runs,
+    // so a rule that changes nothing would never show it.
+    if rule.afterwards.is_some() && rule.rewrite.is_none() && rule.env.pairs.is_empty() {
+        problems.push(String::from(
+            "\"afterwards\" needs a \"rewrite\" or \"env\", because it is shown only when the changed line runs",
+        ));
     }
     for (name, _) in &rule.env.pairs {
         if !is_variable_name(name) {

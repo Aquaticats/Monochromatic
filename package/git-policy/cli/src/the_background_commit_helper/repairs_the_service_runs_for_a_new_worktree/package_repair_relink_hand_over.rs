@@ -2,12 +2,11 @@
 //!  The program's own part of a worktree's repair:
 //!  the record and the wake that ask the commit service for the relink's tools,
 //!  the line the add answers when the service holds them,
-//!  the notice a record a killed pass kept aside leaves for the person,
-//!  and the hand-over of the filling of the worktree's Cargo build directories to that same service.
+//!  the notice a record a killed pass kept aside leaves for the person.
 //! Why:
 //!  Both tools rewrite link layouts in place,
 //!  and a traced add spent 49.6 s in pnpm's relink and 11.8 s in the toolchain install,
-//!  so they are the service's work exactly as the Cargo build-state clone is.
+//!  so they are the service's work.
 //!  The record,
 //!  its wake and the queue the line points at wait under the repository's common Git directory and speak to a service
 //!  this program starts,
@@ -26,7 +25,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! class TheRepairServedByThisProgram { async carryTheRelinkRecord(...) {...} recordANotice(...) {...} handTheCargoFillingOver(...) {...} }
+//! class TheRepairServedByThisProgram { async carryTheRelinkRecord(...) {...} recordANotice(...) {...} }
 //! ```
 
 /// Import the relink request,
@@ -54,9 +53,6 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
     RelinkProof,
     SearchPathOfTheAdd,
 };
-/// Import what the commit service is asked to fill,
-/// which the Cargo repair decided and the service writes into a record.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
 /// Import what a repair reports and the tool each line is about.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::{
     Finding,
@@ -71,7 +67,6 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::{
     TakingBackTheRecord,
     TheProgramsOwnPartOfARepair,
-    WhatTheCargoLookCameTo,
     WhatTheCommitServiceAnswered,
 };
 /// Import the type a wait has before it is polled,
@@ -365,60 +360,6 @@ impl TheProgramsOwnPartOfARepair for TheRepairServedByThisProgram {
         };
         record_notice(git_dir.as_path(), id, text)?;
         return Ok(true);
-    }
-
-    /// What:
-    ///  Hand the filling of a new worktree's Cargo build directories to the commit service,
-    ///  and answer the one line the person reads about it.
-    /// Why:
-    ///  The record that names the entries,
-    ///  the wake that reaches the service and the queue the line points at are the program's work,
-    ///  so the program's own part does exactly what the add has always done,
-    ///  and the library's Cargo repair names no file of the program for it.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// handTheCargoFillingOver(request, entries, commonDir, steps) { return handTheFillingOver(request, entries, commonDir, steps); }
-    /// ```
-    fn hand_the_cargo_filling_over<'a>(
-        &'a self,
-        request: &'a RepairRequest<'_>,
-        entries: &'a [PrewarmEntry],
-        common_dir: Option<&'a Path>,
-        steps: &'a StepTimesMeasured,
-    ) -> Pin<Box<dyn Future<Output = Finding> + Send + 'a>> {
-        return Box::pin(async move {
-            return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_cargo_hand_over::hand_the_filling_over(
-                request, entries, common_dir, steps,
-            )
-            .await;
-        });
-    }
-
-    /// What:
-    ///  Hand the look at the workspaces whose build directories lie outside the new worktree to the commit service.
-    /// Why:
-    ///  The record and its wake are the program's work,
-    ///  while whether the add must look itself is the library's answer to act on.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// handTheCargoLookOver(request, manifestDirectories, steps) { return handTheLookOver(request, manifestDirectories, steps); }
-    /// ```
-    fn hand_the_cargo_look_over<'a>(
-        &'a self,
-        request: &'a RepairRequest<'_>,
-        manifest_directories: &'a [PathBuf],
-        steps: &'a StepTimesMeasured,
-    ) -> Pin<Box<dyn Future<Output = WhatTheCargoLookCameTo> + Send + 'a>> {
-        return Box::pin(async move {
-            return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_cargo_look_hand_over::hand_the_look_over(
-                request,
-                manifest_directories,
-                steps,
-            )
-            .await;
-        });
     }
 }
 

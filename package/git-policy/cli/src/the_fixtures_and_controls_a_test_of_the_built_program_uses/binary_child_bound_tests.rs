@@ -30,11 +30,18 @@ use super::fault::{
     When,
     run_injected_with_environment,
     staged_repository,
+    traced,
     verify_recovery_with_the_packs_before,
 };
 use super::strace::strace_available_or_acknowledged;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::{
+    Capture,
+    STEP_OUTPUT_LIMIT,
+};
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::{
     CHILD_WAIT_VARIABLE,
     ChildClass,
@@ -43,12 +50,32 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::process::{
+    Child,
+    Command,
+    ExitStatus,
+    Output,
+    Stdio,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// How Git's answer to `--version` begins.
+const VERSION_ANSWER: &str = "git version ";
+
+/// How long the look for Git's answer rests between two reads.
+const POLL: Duration = Duration::from_millis(5);
 
 /// What:
 /// Run the version query with the selected operation refused in the wrapper.
 /// Why:
-/// The real Git writes its version before the wrapper can report the result.
-/// A failed wait must preserve that evidence and a refused start must not invent it.
+/// The real Git writes its version whether or not the wrapper can wait for it,
+/// at times after the wrapper has ended.
+/// A failed wait must preserve that evidence and a refused start must not invent it,
+/// so the read goes on until standard output begins with `answer`,
+/// or the command's bound has passed again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -58,6 +85,7 @@ fn version_with_a_refusal(
     fixture: &Fixture,
     operation: &'static str,
     error: &'static str,
+    answer: &str,
 ) -> Ran {
     let fault: Injection = Injection {
         syscall: operation,
@@ -65,14 +93,46 @@ fn version_with_a_refusal(
         when: When::FromNth(1),
         follow_forks: false,
     };
-    let ran: Ran = run_injected_with_environment(
+    let capture: Capture = Capture::new().expect("the files for the output are made");
+    let (standard_output, standard_error) = capture
+        .stdio()
+        .expect("the files are handed to the command");
+    let trace: PathBuf = fixture.root.join(format!("trace-{error}.txt"));
+    let mut command: Command = traced(
         fixture,
         fixture.root.as_path(),
-        error,
         &["--version"],
-        &fault,
-        &[],
+        operation,
+        Some(&fault),
+        false,
+        trace.as_path(),
     );
+    command
+        .stdin(Stdio::null())
+        .stdout(standard_output)
+        .stderr(standard_error);
+    let ceiling: Duration = crate::support_observation_bound::line_bound_of(&command).kept;
+    let child: Child = spawn_owned(&mut command).expect("the traced command starts");
+    let status: ExitStatus = wait_within(child, ceiling).expect("the traced command ends");
+    // A Git the wrapper could not wait for may print after the wrapper has ended.
+    let ended: Instant = Instant::now();
+    while !capture
+        .snapshot(STEP_OUTPUT_LIMIT)
+        .stdout
+        .starts_with(answer.as_bytes())
+        && ended.elapsed() < ceiling
+    {
+        std::thread::sleep(POLL);
+    }
+    let captured = capture.snapshot(STEP_OUTPUT_LIMIT);
+    let ran: Ran = Ran {
+        output: Output {
+            status,
+            stdout: captured.stdout,
+            stderr: captured.stderr,
+        },
+        trace: std::fs::read_to_string(&trace).unwrap_or_default(),
+    };
     assert!(
         ran.injected(),
         "the wrapper never met {error} at {operation}: {} {}",
@@ -91,7 +151,7 @@ fn a_version_start_refused_for_lack_of_processes_names_the_limit() {
         return;
     }
     let fixture: Fixture = fixture(label);
-    let ran: Ran = version_with_a_refusal(&fixture, "clone,clone3", "EAGAIN");
+    let ran: Ran = version_with_a_refusal(&fixture, "clone,clone3", "EAGAIN", "");
     let stderr = String::from_utf8_lossy(ran.output.stderr.as_slice());
     assert!(ran.output.stdout.is_empty(), "{}", ran.text());
     assert!(
@@ -114,10 +174,10 @@ fn a_version_wait_failure_keeps_the_output_and_never_denies_the_start() {
         return;
     }
     let fixture: Fixture = fixture(label);
-    let ran: Ran = version_with_a_refusal(&fixture, "wait4,waitid", "ECHILD");
+    let ran: Ran = version_with_a_refusal(&fixture, "wait4,waitid", "ECHILD", VERSION_ANSWER);
     let stdout = String::from_utf8_lossy(ran.output.stdout.as_slice());
     let stderr = String::from_utf8_lossy(ran.output.stderr.as_slice());
-    assert!(stdout.starts_with("git version "), "{}", ran.text());
+    assert!(stdout.starts_with(VERSION_ANSWER), "{}", ran.text());
     assert!(
         stderr.contains("started")
             && stderr.contains("exit status")
