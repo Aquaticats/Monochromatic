@@ -400,6 +400,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-quota-refusals.ts',
     // The refusal of an unknown backend lists every name; `podman` is one of them.
     'package/mvm/cli-rust/src/backend_refusal.rs',
+    // The provider names a record may carry; `podman` is one of them.
+    'package/mvm/cli-rust/src/reading_provider_records.rs',
     // Says for each provider whether it rents by the spot or on-demand; `podman` rents nothing.
     'package/mvm/cli/src/backend/rental-kind.ts',
     // The refusal of a normal user names `podman`, whose containers have no such account.
