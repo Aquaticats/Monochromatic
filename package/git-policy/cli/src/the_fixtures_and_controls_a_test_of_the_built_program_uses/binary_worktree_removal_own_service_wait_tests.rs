@@ -74,9 +74,9 @@ const PAUSE: Duration = Duration::from_millis(20);
 /// The notice threshold a control sets so the removal's wait line arrives in a second.
 const A_SECOND_NOTICE: &str = "1";
 
-/// A stand-in package manager that records its process number and start,
+/// A stand-in chromapm whose install records its process number and start in its folder,
 /// then waits for one line on `fifo` before it exits.
-fn write_waiting_package_manager(
+fn write_waiting_chromapm(
     path: &Path,
     pid_file: &Path,
     started_file: &Path,
@@ -84,7 +84,7 @@ fn write_waiting_package_manager(
     fifo: &Path,
 ) {
     let script: String = format!(
-        "#!/bin/sh\necho $$ > '{}'\necho \"$* | $(pwd -P)\" >> '{}'\n: > '{}'\nIFS= read -r _line < '{}'\nexit 0\n",
+        "#!/bin/sh\nif [ \"$1\" != \"install\" ]; then exit 0; fi\nroot=\"\"\nprevious=\"\"\nfor word in \"$@\"; do\n  if [ \"$previous\" = \"--folder\" ]; then root=\"$word\"; fi\n  previous=\"$word\"\ndone\ncd \"$root\"\necho $$ > '{}'\necho \"$* | $(pwd -P)\" >> '{}'\n: > '{}'\nIFS= read -r _line < '{}'\nexit 0\n",
         pid_file.display(),
         record_file.display(),
         started_file.display(),
@@ -277,17 +277,17 @@ fn a_removal_waits_for_the_own_service_relink_that_ends_and_goes_through() {
     let fixture: Fixture = fixture("removal-waits-own-service-relink");
     let repo: PathBuf = repository_with_node_modules(&fixture);
     give_repository_a_chromapm_plan(&fixture, repo.as_path());
-    let fifo: PathBuf = fixture.root.join("pnpm-release");
+    let fifo: PathBuf = fixture.root.join("chromapm-release");
     monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         fifo.as_path(),
         0o600,
     )
     .expect("the stand-in's release pipe");
-    let pid_file: PathBuf = fixture.root.join("pnpm-pid");
-    let started_file: PathBuf = fixture.root.join("pnpm-started");
-    let record_file: PathBuf = fixture.root.join("pnpm-record");
-    write_waiting_package_manager(
-        fixture.root.join("bin/pnpm").as_path(),
+    let pid_file: PathBuf = fixture.root.join("chromapm-pid");
+    let started_file: PathBuf = fixture.root.join("chromapm-started");
+    let record_file: PathBuf = fixture.root.join("chromapm-record");
+    write_waiting_chromapm(
+        fixture.root.join("bin/chromapm").as_path(),
         pid_file.as_path(),
         started_file.as_path(),
         record_file.as_path(),
@@ -350,17 +350,17 @@ fn a_removal_refuses_when_the_own_service_relink_never_ends() {
     let fixture: Fixture = fixture("removal-waits-own-service-forever");
     let repo: PathBuf = repository_with_node_modules(&fixture);
     give_repository_a_chromapm_plan(&fixture, repo.as_path());
-    let fifo: PathBuf = fixture.root.join("pnpm-release");
+    let fifo: PathBuf = fixture.root.join("chromapm-release");
     monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         fifo.as_path(),
         0o600,
     )
     .expect("the stand-in's release pipe");
-    let pid_file: PathBuf = fixture.root.join("pnpm-pid");
-    let started_file: PathBuf = fixture.root.join("pnpm-started");
-    let record_file: PathBuf = fixture.root.join("pnpm-record");
-    write_waiting_package_manager(
-        fixture.root.join("bin/pnpm").as_path(),
+    let pid_file: PathBuf = fixture.root.join("chromapm-pid");
+    let started_file: PathBuf = fixture.root.join("chromapm-started");
+    let record_file: PathBuf = fixture.root.join("chromapm-record");
+    write_waiting_chromapm(
+        fixture.root.join("bin/chromapm").as_path(),
         pid_file.as_path(),
         started_file.as_path(),
         record_file.as_path(),
@@ -422,17 +422,17 @@ fn a_removal_refuses_at_once_with_a_foreign_program_beside_the_own_service() {
     let fixture: Fixture = fixture("removal-own-service-and-foreign");
     let repo: PathBuf = repository_with_node_modules(&fixture);
     give_repository_a_chromapm_plan(&fixture, repo.as_path());
-    let fifo: PathBuf = fixture.root.join("pnpm-release");
+    let fifo: PathBuf = fixture.root.join("chromapm-release");
     monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         fifo.as_path(),
         0o600,
     )
     .expect("the stand-in's release pipe");
-    let pid_file: PathBuf = fixture.root.join("pnpm-pid");
-    let started_file: PathBuf = fixture.root.join("pnpm-started");
-    let record_file: PathBuf = fixture.root.join("pnpm-record");
-    write_waiting_package_manager(
-        fixture.root.join("bin/pnpm").as_path(),
+    let pid_file: PathBuf = fixture.root.join("chromapm-pid");
+    let started_file: PathBuf = fixture.root.join("chromapm-started");
+    let record_file: PathBuf = fixture.root.join("chromapm-record");
+    write_waiting_chromapm(
+        fixture.root.join("bin/chromapm").as_path(),
         pid_file.as_path(),
         started_file.as_path(),
         record_file.as_path(),
