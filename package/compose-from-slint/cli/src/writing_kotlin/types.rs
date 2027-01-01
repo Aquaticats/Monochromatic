@@ -13,7 +13,7 @@
 //! ```
 
 /// What:
-/// `use super::Writer;` imports the writer state whose enum table and location refusals use.
+/// `use super::writer_state::Writer;` imports the writer state whose enum table and location refusals use.
 /// Why:
 /// these methods are `impl Writer` blocks in a sibling module.
 ///
@@ -21,7 +21,7 @@
 /// ```ts
 /// import type { Writer } from './mod';
 /// ```
-use super::Writer;
+use super::writer_state::Writer;
 
 /// What:
 /// `use super::names;` imports the naming helpers for generated enum class and constant names.
@@ -78,6 +78,21 @@ fn builtin_struct_name(name: &str) -> Option<&'static str> {
     }
 }
 
+/// What:
+/// `impl Writer` here holds Slint-to-Kotlin type spelling:
+/// `ty`,
+/// `default_value`,
+/// `callback_type`,
+/// `structure`,
+/// `enumeration` and the builtin struct names.
+/// Why:
+/// declared fields,
+/// callbacks and generated data classes all ask the same type rules for their Kotlin spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // methods on Writer mapping Slint types to Kotlin types and defaults
+/// ```
 impl Writer {
     /// What:
     /// `ty(&mut self, t: &Type) -> String` returns the Kotlin type name of one Slint type.
@@ -89,7 +104,7 @@ impl Writer {
     /// ```ts
     /// ty(t: Type): string
     /// ```
-    pub(super) fn ty(
+    pub(crate) fn ty(
         &mut self,
         t: &Type,
     ) -> String {
@@ -171,7 +186,7 @@ impl Writer {
     /// ```ts
     /// enumeration(e: Enumeration): string { register `enum class E_Name { ... }`; return name; }
     /// ```
-    pub(super) fn enumeration(
+    pub(crate) fn enumeration(
         &mut self,
         e: &Enumeration,
     ) -> String {
@@ -231,7 +246,7 @@ impl Writer {
     /// ```ts
     /// structure(s: Struct): string { register `data class S_Name(val a: ...)`; return name; }
     /// ```
-    pub(super) fn structure(
+    pub(crate) fn structure(
         &mut self,
         s: &i_slint_compiler::langtype::Struct,
     ) -> String {
@@ -277,7 +292,7 @@ impl Writer {
     /// ```ts
     /// defaultValue(t: Type): string
     /// ```
-    pub(super) fn default_value(
+    pub(crate) fn default_value(
         &mut self,
         t: &Type,
     ) -> String {
@@ -379,7 +394,7 @@ impl Writer {
     /// ```ts
     /// callbackType(signature: Function): string { return `(${args.map(ty).join(', ')}) -> ${ty(ret)}`; }
     /// ```
-    pub(super) fn callback_type(
+    pub(crate) fn callback_type(
         &mut self,
         signature: &Function,
     ) -> String {
