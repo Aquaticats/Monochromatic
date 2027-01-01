@@ -501,7 +501,7 @@ pub(crate) fn a_typed_removal_of_git_work_refused_with_mounts(
         ),
         // A mounted bound clone has its own record and its cleanliness proof stays the last look, so the plain
         // worktree's half-removed question is not asked for it.
-        None if asks_for_the_bound_copy => return None,
+        None if asks_for_the_bound_copy && target.as_os_str().is_empty() => return None,
         None => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_of_a_plain_worktree_old::old_half_removed_plain_worktree(
             &context,
             common,
