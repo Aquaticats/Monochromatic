@@ -2497,6 +2497,36 @@ fun playerHost(
                     onGo = { next -> go(next) },
                 )
                 wholeWindowMessages(window = window, feedback = feedback, onAction = { id -> startUndo(id) })
+                wholeWindowSongMenuAndFileDetails(
+                    window = window,
+                    menuTarget = menuTarget,
+                    menuAnchor = menuAnchor,
+                    includeTrash = menuTarget?.let { target ->
+                        trashOfferedInVisit(
+                            context = context,
+                            controller = controller,
+                            trackUri = target.track.uri,
+                        )
+                    } ?: true,
+                    menuMeasure = menuTarget?.let { target -> state.measures[target.track.uri] },
+                    detailsTrack = detailsTrack,
+                    detailsMeasure = detailsTrack?.let { track -> state.measures[track.uri] },
+                    menuStartInset = if (keyLayout == HostKeyLayout.FOLDED_COVER) {
+                        0.dp
+                    } else {
+                        TRACK_MENU_INNER_INSET
+                    },
+                    crease = crease,
+                    onMenuSelect = { action, target ->
+                        menuTarget = null
+                        runMenuAction(action = action, target = target)
+                    },
+                    onMenuDismiss = { menuTarget = null },
+                    onDetailsDismiss = {
+                        detailsUri = null
+                        detailsPath = null
+                    },
+                )
                 wholeWindowSearch(window = window, query = query, onQueryChange = { text -> query = text })
                 wholeWindowSettings(
                     window = window,

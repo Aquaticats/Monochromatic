@@ -127,7 +127,7 @@ private val MENU_EDGE_MARGIN: Dp = 8.dp
 //   ({ play: "Enter", show: "Ctrl+Shift+E", copy: "Ctrl+Shift+C", trash: "Delete" }[action] ?? "");
 // ```
 /** Returns the shortcut text of one menu row, or an empty string when no keyboard is attached or the row has none. */
-private fun shortcutTextOf(action: TrackMenuAction, keyboardAttached: Boolean): String {
+internal fun shortcutTextOf(action: TrackMenuAction, keyboardAttached: Boolean): String {
     if (!keyboardAttached) {
         return ""
     }
@@ -160,7 +160,7 @@ private fun iconIndexOf(action: TrackMenuAction): Int = action.ordinal
 // const hostKeyName = (text: string) => text === "\u007F" ? "Delete" : /^[a-z0-9 ]$/.test(text) ? text : "";
 // ```
 /** Returns the host key name for one Slint key text, or an empty string when no chord uses it. */
-private fun hostKeyNameOf(text: String): String = when (text) {
+internal fun hostKeyNameOf(text: String): String = when (text) {
     SlintKey.Delete -> "Delete"
     else -> if (text.length == 1 && (text[0] in 'a'..'z' || text[0] in '0'..'9')) text else ""
 }
