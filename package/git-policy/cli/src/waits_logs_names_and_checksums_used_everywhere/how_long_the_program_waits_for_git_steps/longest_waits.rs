@@ -211,7 +211,7 @@ pub const LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT: Duration = Duration::from_mil
 const CEILING_MARGIN: u32 = 5;
 
 /// The smallest whole number of minutes that is at least `wait`.
-const fn whole_minutes_at_least(wait: Duration) -> Duration {
+pub(crate) const fn whole_minutes_at_least(wait: Duration) -> Duration {
     const MINUTE_MILLISECONDS: u128 = 60_000;
     let minutes: u128 = wait.as_millis().div_ceil(MINUTE_MILLISECONDS);
     return Duration::from_secs((minutes * MINUTE_MILLISECONDS / 1000) as u64);
@@ -414,11 +414,16 @@ const fn at_least(
 /// ```
 pub fn stall_ceiling_of(ceiling: Duration) -> Duration {
     #[cfg(all(test, target_os = "linux"))]
-    if let Some(planted) = crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::native_commit_waiting_notice_watch::the_controls_window::the_stall_ceiling_the_control_planted() {
+    if let Some(planted) = the_stall_ceiling_control::the_stall_ceiling_the_control_planted() {
         return planted;
     }
     return at_least(ceiling, SCRATCH_COMMIT_STEP_STALL_CEILING);
 }
+
+/// The plant of the stall ceiling a control uses on a Linux test build.
+#[cfg(all(test, target_os = "linux"))]
+#[path = "longest_waits_control_window.rs"]
+pub(crate) mod the_stall_ceiling_control;
 
 /// The longest the settling of an earlier service's open batches took in the commit service's journal:
 /// the `settle_ms` of the `answered` lines since 2026-11-01 (3,630 lines,
@@ -1320,8 +1325,3 @@ pub const REPORT_SCAN_CEILING: Duration = Duration::from_secs(5);
 ///  (`SPEC.md`,
 ///  "Removing the lock and what is made durable").
 pub(crate) const SWEEP_CEILING: Duration = Duration::from_millis(1250);
-
-/// The ceilings are derived and checked as controls in the test module.
-#[cfg(test)]
-#[path = "longest_waits_tests.rs"]
-mod tests;

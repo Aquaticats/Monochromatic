@@ -4,5 +4,11 @@
     "folder": "recording_where_worktree_add_spent_its_time",
     "file": "add_timing_overlapping_steps_tests",
     "why": "It holds the controls of two overlapping steps keeping their own times, beside the steps they drive."
+  },
+  "native/waits_logs_names_and_checksums_used_everywhere/recording_where_worktree_add_spent_its_time/a_repairs_steps_reach_the_adds_own_timing_record_tests.rs": {
+    "crate": "cli",
+    "folder": "running_one_command_and_cleaning_up_the_worktree_it_made",
+    "file": "a_repairs_steps_reach_the_adds_own_timing_record_tests",
+    "why": "It checks the add's timing record against the steps the repair reports, so it moved beside the background worktree repair loop that notes them."
   }
 }

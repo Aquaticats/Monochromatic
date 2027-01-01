@@ -22,7 +22,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     REAL_GIT,
     git_text,
 };
-use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::parse_git_version;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version;
 use std::ffi::OsString;
 
 /// A repository with a large file edited many times (so a repack makes deltas),

@@ -69,7 +69,7 @@ fn core_bare_decides_whether_a_common_directory_is_bare() {
 #[test]
 fn a_commondir_that_is_a_named_pipe_names_no_directory_at_once() {
     let root: PathBuf = fixture("service-common-dir-named-pipe");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         root.join("commondir").as_path(),
         0o600,
     )
@@ -97,7 +97,7 @@ fn a_commondir_that_is_a_named_pipe_names_no_directory_at_once() {
 #[test]
 fn a_config_that_is_a_named_pipe_is_not_bare_at_once() {
     let root: PathBuf = fixture("service-common-dir-config-named-pipe");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         root.join("config").as_path(),
         0o600,
     )

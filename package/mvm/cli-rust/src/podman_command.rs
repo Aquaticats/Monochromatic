@@ -33,6 +33,39 @@ use crate::running_a_program_with_a_deadline::{
     run_program,
 };
 
+/// Import the shared streaming runner and its plain standard-error reader.
+/// What:
+///     `run_streaming` starts a program with streamed output and a deadline,
+///     `stream_stderr_plain` forwards standard error bytes unchanged,
+///     and `StreamingAnswer` carries its status and stream tails.
+///     Their sibling is the shared capture runner `run_program` above.
+/// Why:
+///     Podman's `exec` shows a command's output while it runs,
+///     and Podman has no end marker in standard error to strip.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnPodmanSending } from './backend/podman/exec.ts';
+/// ```
+use crate::running_a_program_with_streamed_output::run_streaming;
+
+/// Import the streaming answer type and the plain standard-error reader.
+/// What:
+///     `StreamingAnswer` carries the status and stream tails of one streaming call,
+///     and `stream_stderr_plain` forwards standard error bytes unchanged.
+///     Their sibling is the runner that reads them on their own threads.
+/// Why:
+///     Podman's `exec` reads its standard error without stripping any marker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnPodmanSending } from './backend/podman/exec.ts';
+/// ```
+use crate::streaming_a_programs_output::{
+    StreamingAnswer,
+    stream_stderr_plain,
+};
+
 /// Import the error kind that names a missing program.
 /// What:
 ///     `ErrorKind::NotFound` is the standard library's name for a path with no entry.
@@ -147,6 +180,7 @@ pub(crate) fn run_with(
         command_words.leading.as_slice(),
         args,
         &[],
+        Option::None,
         Some(deadline_ms),
     ) {
         // Podman answered; its streams and status are ready for today's readers.
@@ -159,6 +193,39 @@ pub(crate) fn run_with(
         // Any other start failure keeps the operating system's own words.
         Err(error) => Err(error.to_string()),
     };
+}
+
+/// Run one Podman call with streamed output,
+/// a chosen deadline and answer its result or today's failure text.
+/// What:
+///     `pub(crate) fn run_streaming_with` passes the call's own words after any leading ones,
+///     gives the program no standard input,
+///     forwards both streams while it runs,
+///     and hands back the answer or the sentence today's program throws when the program cannot start.
+///     Its sibling is `run_with`,
+///     which captures both streams to their end.
+/// Why:
+///     Podman's `exec` passes the command's output through as it arrives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runStreamingWith(commandWords, args, deadlineMs) { return await runPodman({ args, deadlineMs, streaming: true }); }
+/// ```
+pub(crate) fn run_streaming_with(
+    command_words: &PodmanCommand,
+    args: &[String],
+    deadline_ms: u64,
+) -> Result<StreamingAnswer, String> {
+    // What: the shared streaming run of the configured Podman executable and its words.
+    // Why:  a missing program gets today's missing-program sentence and another start failure its own reason.
+    return run_streaming(
+        command_words.executable.as_str(),
+        command_words.leading.as_slice(),
+        PODMAN_REMEDY,
+        args,
+        deadline_ms,
+        stream_stderr_plain,
+    );
 }
 
 /// Run one Podman listing call,
