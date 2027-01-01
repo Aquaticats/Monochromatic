@@ -341,6 +341,21 @@ private const val LONG_MESSAGE_ID: String = "reading-long"
 private const val ONE_LINE_TEXT: String = "Reading Track 03"
 private const val FOUR_LINE_TEXT: String = "Line one\nLine two\nLine three\nLine four"
 
+/** Least side of one touch target, as the Material design asks. */
+private const val TOUCH_TARGET_DP: Float = 48f
+
+/** Half height of the fold band the hopping case hands the overlay, in root pixels. */
+private const val FOLD_HALF_BAND_PX: Int = 12
+
+/** Inset from a card edge of the pixel the fill check samples, in dp. */
+private const val FILL_SAMPLE_INSET_DP: Float = 4f
+
+/** Time in milliseconds the enter fade is given to finish before a picture is read. */
+private const val FADE_SETTLE_MS: Long = 500L
+
+/** Least growth of a message text at 200 percent text. */
+private const val MINIMUM_TEXT_GROWTH: Float = 1.5f
+
 // What:     `class FeedbackOverlayWiringTest` groups the cases of what a listener meets on the message overlay.
 // Why:      Every case renders the real host, shows a real message and reads the drawn screen or the queue it left.
 //
@@ -700,8 +715,8 @@ class FeedbackOverlayWiringTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(TRASH_UNDO_ACTION_LABEL, useUnmergedTree = true)
-            .assertWidthIsAtLeast(48.dp)
-            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(TOUCH_TARGET_DP.dp)
+            .assertHeightIsAtLeast(TOUCH_TARGET_DP.dp)
             .performClick()
         composeTestRule.waitForIdle()
         assertEquals("the Undo press reports its message", undo.id, acted)
@@ -709,8 +724,8 @@ class FeedbackOverlayWiringTest {
             feedbackDismissDescription(FeedbackKind.ERROR),
             useUnmergedTree = true,
         )
-            .assertWidthIsAtLeast(48.dp)
-            .assertHeightIsAtLeast(48.dp)
+            .assertWidthIsAtLeast(TOUCH_TARGET_DP.dp)
+            .assertHeightIsAtLeast(TOUCH_TARGET_DP.dp)
             .performClick()
         composeTestRule.waitForIdle()
         assertEquals("the dismiss press reports the error message", error.id, dismissed)
@@ -746,7 +761,7 @@ class FeedbackOverlayWiringTest {
         /** Middle row of the message text in root pixels. */
         val middlePx: Int = ((before.top + before.bottom) / 2f).toInt()
         /** The horizontal fold across the message text's middle. */
-        val cut = TabletopBand(topPx = middlePx - 12, bottomPx = middlePx + 12)
+        val cut = TabletopBand(topPx = middlePx - FOLD_HALF_BAND_PX, bottomPx = middlePx + FOLD_HALF_BAND_PX)
         composeTestRule.runOnIdle { band.value = cut }
         composeTestRule.waitForIdle()
         /** Placed box of the message text after the strip. */
@@ -818,7 +833,7 @@ class FeedbackOverlayWiringTest {
         val layoutAt200 = layoutsAt200.single()
         /** Height in dp of the message text at 200 percent. */
         val heightAt200: Float = nodeAt200.boundsInRoot.height / composeTestRule.density.density
-        assertTrue("the message text grows: $heightAt100 to $heightAt200", heightAt200 > heightAt100 * 1.5f)
+        assertTrue("the message text grows: $heightAt100 to $heightAt200", heightAt200 > heightAt100 * MINIMUM_TEXT_GROWTH)
         assertEquals(
             "the message keeps every line at 200 percent",
             FOUR_LINE_TEXT.length,
@@ -847,7 +862,7 @@ class FeedbackOverlayWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.mainClock.advanceTimeBy(500L)
+        composeTestRule.mainClock.advanceTimeBy(FADE_SETTLE_MS)
         composeTestRule.waitForIdle()
         /** Painted pixels of the card's placed box. */
         val pixels = composeTestRule
@@ -856,7 +871,7 @@ class FeedbackOverlayWiringTest {
             .toPixelMap()
         /** A pixel inside the card's rounded fill near its start edge, level with its middle. */
         val painted: Int = pixels[
-            minOf(pixels.width - 1, (4f * composeTestRule.density.density).toInt()),
+            minOf(pixels.width - 1, (FILL_SAMPLE_INSET_DP * composeTestRule.density.density).toInt()),
             pixels.height / 2,
         ].toArgb()
         assertTrue(
@@ -899,7 +914,7 @@ class FeedbackOverlayWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.mainClock.advanceTimeBy(500L)
+        composeTestRule.mainClock.advanceTimeBy(FADE_SETTLE_MS)
         composeTestRule.waitForIdle()
         /** Card nodes in display order, Undo first and the error second. */
         val cards = composeTestRule
@@ -919,12 +934,12 @@ class FeedbackOverlayWiringTest {
             .toPixelMap()
         /** A fill pixel inside the rounded Undo pill. */
         val pillFill: Int = pillPixels[
-            (4f * composeTestRule.density.density).toInt(),
+            (FILL_SAMPLE_INSET_DP * composeTestRule.density.density).toInt(),
             pillPixels.height / 2,
         ].toArgb()
         /** A fill pixel inside the rounded error card. */
         val errorFill: Int = errorPixels[
-            (4f * composeTestRule.density.density).toInt(),
+            (FILL_SAMPLE_INSET_DP * composeTestRule.density.density).toInt(),
             errorPixels.height / 2,
         ].toArgb()
         assertEquals("the Undo pill takes the inverse surface", expectedPill, pillFill)
@@ -940,7 +955,77 @@ class FeedbackOverlayWiringTest {
     /** Confirms the pill and error card fills in the dark scheme. */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
-    fun thePillAndErrorCardsTakeTheirThemeRolesInDark() {
+    fun thePillAndErrorCardTakeTheirThemeRolesInDark() {
         assertCardFills()
+    }
+
+    // What:     `@Test fun theErrorCardKeepsItsOwnTimeUnderAFinger()` puts a finger down on an error message.
+    // Why:      D83 leaves the error message on its own four seconds whatever the pointer does; only the pill holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the error card keeps its time under a finger", () => { show(error); pointerDown(card); expect(expiry).not.toBeNull(); });
+    // ```
+    /** Confirms a finger on an error card does not stop its visible time. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theErrorCardKeepsItsOwnTimeUnderAFinger() {
+        showHost()
+        /** The error message the finger rests on. */
+        val error = feedbackFolderOpenFailed()
+        showMessage(error)
+        composeTestRule.onNodeWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+            .performTouchInput { down(center) }
+        composeTestRule.waitForIdle()
+        assertEquals(
+            "an error card under a finger keeps its own expiry",
+            START_MS + dev.monochromatic.musicplayer.core.FEEDBACK_ERROR_DURATION_MS,
+            feedback.queue.nextExpiryMs(),
+        )
+        composeTestRule.onNodeWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+            .performTouchInput { up() }
+        composeTestRule.waitForIdle()
+    }
+
+    // What:     `@Test fun eachDismissControlNamesTheKindItCloses()` reads the three dismiss controls as TalkBack does.
+    // Why:      Android named the error, Undo and notice dismiss controls apart before the screen was shared.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("each dismiss control names its kind", () => { expect(getByLabelText("Dismiss notice")).toBeTruthy(); });
+    // ```
+    /** Confirms the error, Undo and notice dismiss controls speak their established distinct names. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun eachDismissControlNamesTheKindItCloses() {
+        /** The Undo message whose dismiss control must say Undo. */
+        val undo = trashUndoMessage(inventedTrashRecord())
+        /** The error message whose dismiss control must say message. */
+        val error = feedbackFolderOpenFailed()
+        /** The notice whose dismiss control must say notice. */
+        val notice = FeedbackMessage(
+            id = LONG_MESSAGE_ID,
+            text = ONE_LINE_TEXT,
+            kind = FeedbackKind.NOTICE,
+            actionLabel = null,
+        )
+        composeTestRule.setContent {
+            playerTheme {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    feedbackOverlay(messages = listOf(notice, undo, error), onDismiss = { }, onAction = { })
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription(
+            feedbackDismissDescription(FeedbackKind.UNDO),
+            useUnmergedTree = true,
+        ).assertExists()
+        composeTestRule.onNodeWithContentDescription(
+            feedbackDismissDescription(FeedbackKind.NOTICE),
+            useUnmergedTree = true,
+        ).assertExists()
+        composeTestRule.onNodeWithContentDescription(
+            feedbackDismissDescription(FeedbackKind.ERROR),
+            useUnmergedTree = true,
+        ).assertExists()
     }
 }
