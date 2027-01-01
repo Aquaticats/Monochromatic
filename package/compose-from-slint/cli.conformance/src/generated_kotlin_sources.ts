@@ -67,78 +67,99 @@ export function packageNameForEntry({ entry, }: {
 }
 
 /**
- Makes one generated example source folder once per generator input and returns its Kotlin folder.
+ Makes the generated example source folders: one generator run for every source and Kotlin package the cases name,
+ writing each run's Kotlin folder into the Compose module.
 
  @param generator - built compose-from-slint program
-
- @param generated - generated source folders already produced, keyed by generator inputs
 
  @param workDir - bench work folder holding generator output
 
  @param kotlinDir - Compose module source folder receiving the generated Kotlin
 
- @param generatedCase - Slint source, component and package to generate
+ @param generatedCases - every generated case whose Kotlin must be written
 
- @throws Error when the generator refuses the file or cannot start
+ @throws Error when the generator refuses a file or cannot start
 
  @example
  ```ts
- await prepareGeneratedKotlinSource({ generator, generated, workDir, kotlinDir, generatedCase });
+ await prepareGeneratedKotlinSources({ generator, workDir, kotlinDir, generatedCases });
  ```
  */
-export async function prepareGeneratedKotlinSource({
+export async function prepareGeneratedKotlinSources({
   generator,
-  generated,
   workDir,
   kotlinDir,
-  generatedCase,
+  generatedCases,
 }: {
   readonly generator: string;
-  readonly generated: Map<string, string>;
   readonly workDir: string;
   readonly kotlinDir: string;
-  readonly generatedCase: GeneratedCase;
+  readonly generatedCases: readonly GeneratedCase[];
 },): Promise<void> {
   /**
-   Key naming one generator input.
+   One generator run's inputs: its source, package and the components it writes.
    */
-  const key = `${generatedCase.slintFile}|${generatedCase.component}|${generatedCase.packageName}`;
-  if (generated.has(key,)) return;
-  /**
-   Output folder receiving the generator's Kotlin and support files.
-   */
-  const output = join(
-    workDir,
-    'generated',
-    String(generated.size,),
-  );
-  await mkdir(
-    output,
-    { recursive: true, },
-  );
-  await runGenerator({
-    generator,
-    slintFile: generatedCase.slintFile,
-    component: generatedCase.component,
-    packageName: generatedCase.packageName,
-    output,
-  },);
-  /**
-   Folder under the Compose module receiving the generated Kotlin.
-   */
-  const copyInto = join(
-    kotlinDir,
-    'generated',
-    String(generated.size,),
-  );
-  await copyKotlinSources({
-    from: output,
-    to: copyInto,
-  },);
-  generated.set(
-    key,
-    copyInto,
-  );
+  const runs = new Map<string, {
+    readonly slintFile: string;
+    readonly packageName: string;
+    readonly components: Set<string>
+  }>();
+  for (const generatedCase of generatedCases) {
+    /**
+     Key naming this run's inputs: cases of one source and Kotlin package share one generator run, as screens that
+     share globals must.
+     */
+    const key = `${generatedCase.slintFile}|${generatedCase.packageName}`;
+    /**
+     The run this case belongs to, made on its first case.
+     */
+    const run = runs.get(key,)
+      ?? {
+        slintFile: generatedCase.slintFile,
+        packageName: generatedCase.packageName,
+        components: new Set<string>(),
+      };
+    run.components
+      .add(generatedCase.component,);
+    runs.set(
+      key,
+      run,
+    );
+  }
+  /* oxlint-disable eslint/no-await-in-loop -- each screen group is generated once before Gradle starts. */
+  for (const [index, run,] of [...runs.values(),].entries()) {
+    /**
+     Output folder receiving the generator's Kotlin and support files.
+     */
+    const output = join(
+      workDir,
+      'generated',
+      String(index,),
+    );
+    await mkdir(
+      output,
+      { recursive: true, },
+    );
+    await runGenerator({
+      generator,
+      slintFile: run.slintFile,
+      components: [...run.components,],
+      packageName: run.packageName,
+      output,
+    },);
+    /**
+     Folder under the Compose module receiving the generated Kotlin.
+     */
+    await copyKotlinSources({
+      from: output,
+      to: join(
+        kotlinDir,
+        'generated',
+        String(index,),
+      ),
+    },);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
 }
 
 /**
@@ -148,7 +169,7 @@ export async function prepareGeneratedKotlinSource({
 
  @param slintFile - Slint source file
 
- @param component - exported Slint component
+ @param components - exported Slint components
 
  @param packageName - Kotlin package name
 
@@ -164,13 +185,13 @@ export async function prepareGeneratedKotlinSource({
 async function runGenerator({
   generator,
   slintFile,
-  component,
+  components,
   packageName,
   output,
 }: {
   readonly generator: string;
   readonly slintFile: string;
-  readonly component: string;
+  readonly components: readonly string[];
   readonly packageName: string;
   readonly output: string;
 },): Promise<void> {
@@ -182,8 +203,12 @@ async function runGenerator({
     [
       '--slint-file',
       slintFile,
-      '--component',
-      component,
+      ...components.flatMap(function componentArgs(componentName,) {
+        return [
+          '--component',
+          componentName,
+        ];
+      },),
       '--kotlin-package',
       packageName,
       '--output-folder',

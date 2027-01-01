@@ -1,0 +1,17 @@
+{
+  "component": "PermissionsPageBench",
+  "width": 411,
+  "height": 891,
+  "entry": "examples.player.PermissionsPageExample",
+  "slint": "permissions_page_bench.slint",
+  "generateSlint": "../../../../music-player/desktop-app/ui/app_window.slint",
+  "generateComponent": "PermissionsPage",
+  "generated": true,
+  "variants": [
+    "text-100-light-ltr"
+  ],
+  "edition": "1.20",
+  "experimentalFeatures": [
+    "internal-types"
+  ]
+}

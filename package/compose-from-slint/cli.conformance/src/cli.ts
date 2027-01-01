@@ -85,9 +85,15 @@ async function main(options: Options,): Promise<number> {
     readonly variant: Variant
   }[] = [];
   for (const example of examples) {
-    for (const variant of variantsFor({ asksRightToLeft: example.caseFile
-      .rtl
-      ?? false, },)) {
+    for (const variant of variantsFor({
+      asksRightToLeft: example.caseFile
+        .rtl
+        ?? false,
+      ...(example.caseFile
+        .variants
+        === undefined ? {} : { askedNames: example.caseFile
+          .variants, }),
+    },)) {
       planned.push({
         example,
         variant,
