@@ -43,14 +43,15 @@ fn run_with_x11_offered(
     program: &str,
     arguments: &[&str],
 ) -> std::process::Output {
-    // What: `tempfile::tempdir()` makes a disposable folder removed when the value goes out of use.
-    // Why: The program gets its own home and runtime folder and leaves nothing behind.
+    // What: `tempfile::tempdir_in(...)` makes a disposable folder inside the given folder, removed when the
+    //     value goes out of use; `env!("CARGO_TARGET_TMPDIR")` is the build folder's temporary folder.
+    // Why: The program gets its own home and runtime folder under the build folder and leaves nothing behind.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const folder = mkdtempSync(join(tmpdir(), 'browser-selector-'));
+    // const folder = mkdtempSync(join(CARGO_TARGET_TMPDIR, 'browser-selector-'));
     // ```
-    let folder = tempfile::tempdir().expect("make a disposable home");
+    let folder = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a disposable home");
     let runtime = folder.path().join("runtime");
     std::fs::create_dir(&runtime).expect("make a runtime folder");
     let standard_output = folder.path().join("stdout");
@@ -198,7 +199,7 @@ fn each_window_program_says_it_needs_a_wayland_desktop() {
     // assert(messages.every((message) => message === messages[0]), `... ${messages}`);
     // ```
     assert!(
-        messages.windows(2).all(|pair| pair[0] == pair[1]),
+        messages.windows(2).all(|pair| return pair[0] == pair[1]),
         "the programs say it in different words: {messages:?}"
     );
 }
