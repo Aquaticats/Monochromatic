@@ -67,15 +67,17 @@ fn invented_folders() -> Vec<String> {
     return names;
 }
 
-/// Gives the window the invented library and makes its first folder current.
-fn load_folders(app: &AppWindow) {
-    let names: Vec<String> = invented_folders();
+/// Gives the window the given names and makes the first folder current.
+fn load_names(
+    app: &AppWindow,
+    names: &[String],
+) {
     let paths: Vec<std::path::PathBuf> = names
         .iter()
         .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
         .collect();
     crate::ui_screen::apply_update(app, &Update::Library(paths.into()));
-    crate::ui_screen::apply_update(app, &Update::Queue(names.clone().into()));
+    crate::ui_screen::apply_update(app, &Update::Queue(names.to_vec().into()));
     crate::ui_screen::apply_update(
         app,
         &Update::NowPlaying {
@@ -87,15 +89,22 @@ fn load_folders(app: &AppWindow) {
     settle();
 }
 
-/// Builds the real window at `width` and `scale`,
+/// Gives the window the invented library and makes its first folder current.
+fn load_folders(app: &AppWindow) {
+    let names: Vec<String> = invented_folders();
+    load_names(app, &names);
+}
+
+/// Builds the real window at `width` and `scale` with `names`,
 /// opens the picker when folded,
 /// and projects the list.
-fn picker_at(
+fn picker_with(
     width: f32,
     scale: f32,
+    names: &[String],
 ) -> AppWindow {
     let (app, _host) = fresh_window_at(width, WINDOW_HEIGHT);
-    load_folders(&app);
+    load_names(&app, names);
     if width < 600.0 {
         app.invoke_toggle_picker(false);
         advance(300);
@@ -105,6 +114,15 @@ fn picker_at(
     settle();
     advance(300);
     return app;
+}
+
+/// Builds the real window at `width` and `scale` with the invented library.
+fn picker_at(
+    width: f32,
+    scale: f32,
+) -> AppWindow {
+    let names: Vec<String> = invented_folders();
+    return picker_with(width, scale, &names);
 }
 
 /// Gives an element's window position and size as `(x, y, width, height)`.
@@ -392,9 +410,13 @@ fn the_keyboard_reaches_each_control_in_the_same_order() {
 /// folder description.
 #[test]
 fn a_screen_reader_hears_the_same_at_every_width_and_text_size() {
+    let names: Vec<String> = ["Alder", "Birch", "Cedar", "Zed"]
+        .into_iter()
+        .map(|folder| return format!("{folder}/01 Song.flac"))
+        .collect();
     for width in WIDTHS {
         let words_at = |scale: f32| -> Vec<String> {
-            let app = picker_at(width, scale);
+            let app = picker_with(width, scale, &names);
             let mut words: Vec<String> = Vec::new();
             for element in ElementHandle::find_by_element_id(&app, "FolderPickerPane::name-touch")
                 .chain(ElementHandle::find_by_element_id(
@@ -432,10 +454,10 @@ fn a_screen_reader_hears_the_same_at_every_width_and_text_size() {
             "at {width} px the list is named Folders: {small:?}"
         );
         assert!(
-            small.contains(&"Abba".to_owned()) || small.contains(&"Alder".to_owned()),
+            small.contains(&"Alder".to_owned()),
             "at {width} px the folder names are spoken: {small:?}"
         );
-        let app = picker_at(width, 1.0);
+        let app = picker_with(width, 1.0, &names);
         let current: Vec<String> =
             ElementHandle::find_by_element_id(&app, "FolderPickerPane::name-touch")
                 .filter_map(|element| return element.accessible_description())
