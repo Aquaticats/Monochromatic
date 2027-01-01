@@ -3208,13 +3208,12 @@ await describe({
               sandbox,
               world: {
                 guestFolder: guest.folder,
-                guestVanishesWithTheCommand: true,
                 machineTypes: gcloudStandardMachineTypes(),
                 zones: gcloudStandardZones(),
               },
             },);
             const result = await runCli({
-              args: ['run-commit', '--keep-no-disk', '--pull', 'small.bin', '--', 'true',],
+              args: ['run-commit', '--keep-no-disk', '--pull', 'never-written.bin', '--', 'true',],
               backendWords: ['--backend', 'gcloud',],
               env: await gcloudCliEnv({ sandbox, state, },),
               sandbox: { ...sandbox, },
