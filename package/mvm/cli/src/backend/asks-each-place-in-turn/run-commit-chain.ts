@@ -30,6 +30,7 @@ import { localDateString, } from '../price-lists/price-list-types.ts';
 import type { ProviderName, } from '../provider-records.ts';
 import { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
+import { attemptsThatCanRunAsNormalUser, } from '../run-commit/normal-user.ts';
 import type { RunCommitOutcome, } from '../run-commit/run-commit-outcome.ts';
 import type {
   RunCommitAttempt,
@@ -59,6 +60,7 @@ const l = tagged({ tag: 'mvm', },);
  The parsed arguments one virtual `run-commit` receives.
  */
 export type VirtualRunCommitArgs = {
+  readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly name?: string;
   readonly prefix?: string;
@@ -436,9 +438,21 @@ export async function runCommitOverChain({
       },);
       // With no offer at all, the core says so itself.
       if (attempts.length === 0) return attempts;
+      /**
+       Offers that may run a command as the normal account.
+       */
+      const allowedAttempts = attemptsThatCanRunAsNormalUser({
+        asNormalUser: args.asNormalUser === true,
+        attempts,
+        notePassover: function notePassoverForNormalUser(reason: string,): void {
+          passovers.push(reason,);
+          notePassover(reason,);
+        },
+        rl,
+      },);
       return [
         await attemptWithRoom({
-          attempts,
+          attempts: allowedAttempts,
           ctx,
           localHadNoRoom: workstation.hadNoRoom,
           lockHolder,

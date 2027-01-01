@@ -12,9 +12,15 @@
 
 import { dirname, } from 'node:path';
 
+import { DEV_TOOLS_RUSTUP_HOME, } from '../../dev-tools-recipe-paths.ts';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { runCommitFetchLinesOf, } from './commit-fetch-retry.ts';
+import {
+  normalUserAccountLinesOf,
+  normalUserCommandLineOf,
+  normalUserOwnershipLinesOf,
+} from './normal-user.ts';
 import {
   RUN_METRICS_CHECKOUT_ENV,
   RUN_METRICS_MARK_ENV,
@@ -78,6 +84,7 @@ function posixQuotedWord(word: string,): string {
  ```
  */
 export function runCommitScriptOf({
+  asNormalUser = false,
   fetchLowSpeedLimitBytesPerSecond,
   preparation = [],
   source,
@@ -85,6 +92,7 @@ export function runCommitScriptOf({
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
   home = '/root',
 }: {
+  readonly asNormalUser?: boolean;
   readonly fetchLowSpeedLimitBytesPerSecond?: number;
   readonly preparation?: readonly string[];
   readonly source: CommitSource;
@@ -144,6 +152,9 @@ export function runCommitScriptOf({
     'export GIT_TERMINAL_PROMPT=0',
     'export GIT_CONFIG_GLOBAL=/dev/null',
     'export GIT_CONFIG_NOSYSTEM=1',
+    'export GIT_CONFIG_COUNT=1',
+    'export GIT_CONFIG_KEY_0=safe.directory',
+    `export GIT_CONFIG_VALUE_0=${dir}`,
     'export GIT_LFS_SKIP_SMUDGE=1',
     `if ! test -d ${dir}/.git; then`,
     `  rm --recursive --force ${dir}`,
@@ -181,6 +192,20 @@ export function runCommitScriptOf({
     String.raw`  printf '%s\n' "$mvm_metrics_checkout_up" 2>/dev/null > "$MVM_RUN_METRICS_CHECKOUT" || true`,
     'fi',
     ...preparation,
+    ...((asNormalUser)
+      ? [
+        `export CARGO_HOME="\${CARGO_HOME:-${home}/.cargo}"`,
+        `export RUSTUP_HOME="\${RUSTUP_HOME:-${DEV_TOOLS_RUSTUP_HOME}}"`,
+        ...normalUserAccountLinesOf(),
+        ...normalUserOwnershipLinesOf({
+          checkoutDirectory: repositoryDir,
+          gitConfigPath: `${home}/.mvm/gitconfig`,
+          markerDirectory: `${home}/.mvm`,
+          rootHome: home,
+          temporaryFolders: ['/tmp',],
+        },),
+      ]
+      : []),
     `if [ -n "\${MVM_RUN_METRICS_MARK:-}" ]; then`,
     '  mvm_metrics_mark_up=0.00',
     '  read -r mvm_metrics_mark_up mvm_metrics_mark_rest 2>/dev/null < /proc/uptime || true',
@@ -193,7 +218,9 @@ export function runCommitScriptOf({
     // The steps before this one end at their first failure; the caller's own line goes on as in any shell.
     'set +eu',
     '(',
-    commandLine,
+    ...((asNormalUser)
+      ? [normalUserCommandLineOf(commandLine,),]
+      : [commandLine,]),
     ')',
     'run_commit_status=$?',
     `printf '%s\\n' "$run_commit_status" > ${statusPath}`,

@@ -55,6 +55,7 @@ export {
  */
 export const beamRunCommitPort: RunCommitPort = {
   kind: 'beam',
+  runsCommandsAsRoot: true,
   claimsGuestPhaseStart: true,
   nameIsTaken(error: unknown,) {
     return kindOfBeamCreateFailure(error,) === 'name-taken';

@@ -232,6 +232,7 @@ pub(crate) fn run_commit_command() -> Command {
     // ```
     return subcommand("run-commit")
         .about("Run a command line on a fresh machine in a checkout of the caller's pushed commit")
+        .arg(flag_option("as-normal-user", "Run the command line as a normal user account that can use sudo without a password, instead of as root; mvm's own steps before the command still run as root, and the checkout, home and temporary folders belong to the account; the default stays root"))
         .arg(value_option("commit", "REVISION", "Commit to run in the checkout, as any revision git rev-parse takes; omitted runs the worktree's HEAD and refuses uncommitted changes; the commit must be pushed to the remote"))
         .arg(value_option("image", "NAME", "Guest system a run-commit machine boots: windows makes a Windows machine under the hyper-v backend; leave out --image for a Linux machine"))
         .arg(value_option("name", "NAME", "Name the persistent template (the local libvirt qcow2 file, Beam's template or Google Cloud's kept boot disk) and the machine's words (unless --prefix also names them): the machine takes the words of --name cut to each place's limit with random digits, and a name too long for a place is shortened there from whole words and a digest of the full name, with one line saying the name it is kept under; omitted derives a stable name from the worktree's folder or branch words and canonical path"))

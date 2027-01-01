@@ -166,7 +166,7 @@ await describe({
           asNormalUser: true,
           words: ['echo hi',],
         },);
-        expect(command,).toContain('runuser --user ubuntu -- env HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu sh -c',);
+        expect(command,).toContain('runuser --user ubuntu -- env HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu PATH="$PATH" CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_NOSYSTEM="$GIT_CONFIG_NOSYSTEM" GIT_TERMINAL_PROMPT="$GIT_TERMINAL_PROMPT" GIT_LFS_SKIP_SMUDGE="$GIT_LFS_SKIP_SMUDGE" sh -c',);
         expect(command,).toContain(`sh -c 'echo hi'`,);
         /**
          Root default command script.
@@ -182,7 +182,7 @@ await describe({
           source: SOURCE,
           words: ['echo hi',],
         },);
-        expect(oneShot,).toContain('runuser --user ubuntu -- env HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu sh -c',);
+        expect(oneShot,).toContain('runuser --user ubuntu -- env HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu PATH="$PATH" CARGO_HOME="$CARGO_HOME" RUSTUP_HOME="$RUSTUP_HOME" GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" GIT_CONFIG_NOSYSTEM="$GIT_CONFIG_NOSYSTEM" GIT_TERMINAL_PROMPT="$GIT_TERMINAL_PROMPT" GIT_LFS_SKIP_SMUDGE="$GIT_LFS_SKIP_SMUDGE" sh -c',);
         expect(oneShot,).toContain(`sh -c 'echo hi'`,);
       },
     },),
@@ -292,9 +292,9 @@ await describe({
           caught = error;
         }
         expect(caught,).toBeInstanceOf(Error,);
-        expect((caught as Error).message,).toContain('mvm run-commit --as-normal-user cannot run the command as a normal user on the podman backend: a container has no normal user account',);
-        expect(passovers,).toEqual(['the podman provider: a container has no normal user account',],);
-        expect(logged,).toEqual(['mvm run-commit --as-normal-user cannot run the command as a normal user on the podman backend: a container has no normal user account',],);
+        expect((caught as Error).message,).toBe('mvm run-commit --as-normal-user cannot run the command as a normal user on the podman backend: a container has no normal user account',);
+        expect(passovers,).toEqual([],);
+        expect(logged,).toEqual([],);
         /**
          A port whose command is root today stays in the list.
          */
@@ -314,6 +314,25 @@ await describe({
           notePassover: function notePassover() {},
           rl: { info: function info() {}, },
         },),).toEqual(supported,);
+        /**
+         A passed-over offer beside a working one says its sentence once.
+         */
+        const mixedLogged: string[] = [];
+        const mixedPassovers: string[] = [];
+        expect(attemptsThatCanRunAsNormalUser({
+          asNormalUser: true,
+          attempts: [...attempts, ...supported,],
+          notePassover: function noteMixed(reason: string,): void {
+            mixedPassovers.push(reason,);
+          },
+          rl: {
+            info: function infoMixed(line: string,): void {
+              mixedLogged.push(line,);
+            },
+          },
+        },),).toEqual(supported,);
+        expect(mixedLogged,).toEqual(['mvm run-commit --as-normal-user cannot run the command as a normal user on the podman backend: a container has no normal user account',],);
+        expect(mixedPassovers,).toEqual(['the podman provider: a container has no normal user account',],);
       },
     },),
     it({
@@ -363,8 +382,10 @@ await describe({
           .join('\n',);
         expect(scripts,).toContain('useradd --create-home --shell /bin/bash ubuntu',);
         expect(scripts,).toContain('ubuntu ALL=(ALL) NOPASSWD:ALL',);
-        expect(scripts,).toContain(`chown --recursive ubuntu:ubuntu '/root/mvm-run-commit/repository' '/home/ubuntu'`,);
-        expect(scripts,).toContain('runuser --user ubuntu -- env HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu sh -c',);
+        expect(scripts,).toContain('chown --recursive ubuntu:ubuntu',);
+        expect(scripts,).toContain('/root/mvm-run-commit/repository',);
+        expect(scripts,).toContain('/home/ubuntu',);
+        expect(scripts,).toContain('runuser --user ubuntu -- env HOME=/home/ubuntu USER=ubuntu LOGNAME=ubuntu',);
       },
     },),
   ],

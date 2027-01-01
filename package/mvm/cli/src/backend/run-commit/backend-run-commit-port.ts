@@ -103,6 +103,7 @@ export function containerRunCommitPort({
         name,
       },);
     },
+    normalUserRefusal: 'containers have no normal user account and run the command as root alone',
     async pullFile({
       guestPath,
       name,

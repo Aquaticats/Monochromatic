@@ -106,6 +106,7 @@ function gcloudAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttem
  ```
  */
 export async function gcloudRunCommit({
+  asNormalUser,
   commit,
   memoryGiB,
   name,
@@ -117,6 +118,7 @@ export async function gcloudRunCommit({
   vcpus,
   words,
 }: {
+  readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly memoryGiB?: number;
   readonly name?: string;
@@ -136,6 +138,7 @@ export async function gcloudRunCommit({
    */
   const outcome = await runCommitWithPorts({
     args: {
+      ...(asNormalUser === undefined ? {} : { asNormalUser, }),
       ...(commit === undefined ? {} : { commit, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),

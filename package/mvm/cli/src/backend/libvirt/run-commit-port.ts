@@ -278,6 +278,7 @@ export function createLibvirtRunCommitPort({
   const machines = new Map<string, LocalRunCommitMachine>();
   return {
     checkoutFetchLowSpeedLimitBytesPerSecond: RUN_COMMIT_FETCH_BOUNDS.localLowSpeedLimitBytesPerSecond,
+    runsCommandsAsRoot: true,
     async createMachine(request,): Promise<CreatedMachine> {
       rl.debug(`creating local run-commit machine ${request.name}`,);
       /**

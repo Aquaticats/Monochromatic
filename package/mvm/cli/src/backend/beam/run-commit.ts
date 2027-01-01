@@ -74,6 +74,7 @@ function beamAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt
  ```
  */
 export async function beamRunCommit({
+  asNormalUser,
   commit,
   memoryGiB,
   name,
@@ -85,6 +86,7 @@ export async function beamRunCommit({
   vcpus,
   words,
 }: {
+  readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly memoryGiB?: number;
   readonly name?: string;
@@ -108,6 +110,7 @@ export async function beamRunCommit({
    */
   const outcome = await runCommitWithPorts({
     args: {
+      ...(asNormalUser === undefined ? {} : { asNormalUser, }),
       ...(commit === undefined ? {} : { commit, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),

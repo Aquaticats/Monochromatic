@@ -203,6 +203,7 @@ export function createGcloudRunCommitPort({
       return kindOfGcloudRunCommitFailure(error,) === 'name-taken';
     },
     removesLeftMachinesItself: true,
+    runsCommandsAsRoot: true,
     async listTemplates(): Promise<readonly string[]> {
       /**
        Project the listing runs in.

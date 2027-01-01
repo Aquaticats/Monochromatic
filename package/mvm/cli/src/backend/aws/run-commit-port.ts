@@ -53,6 +53,7 @@ const l = tagged({ tag: 'mvm', },);
 export function createAwsRunCommitPort(): RunCommitPort {
   return {
     kind: 'aws',
+    runsCommandsAsRoot: true,
     async createMachine(request,): Promise<CreatedMachine> {
       /**
        Region the machine stood in and whether it booted a stored dev-tools image.
