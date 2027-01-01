@@ -108,15 +108,6 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 
-// What: `import androidx.compose.ui.draw.alpha` applies opacity to content.
-// Why: an element's `opacity` property dims it and its children.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { alpha } from '@compose/ui';
-// ```
-import androidx.compose.ui.draw.alpha
-
 // What: `import androidx.compose.ui.draw.clip` clips drawing to a shape.
 // Why: a rectangle with `clip: true` cuts its children at its rounded corners.
 //
@@ -161,15 +152,6 @@ import androidx.compose.ui.graphics.Color
 // import { SolidColor } from '@compose/ui/graphics';
 // ```
 import androidx.compose.ui.graphics.SolidColor
-
-// What: `import androidx.compose.ui.graphics.graphicsLayer` applies opacity in the draw phase.
-// Why: an animated opacity read there recomposes nothing.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { graphicsLayer } from '@compose/ui/graphics';
-// ```
-import androidx.compose.ui.graphics.graphicsLayer
 
 // What: `import androidx.compose.ui.geometry.CornerRadius` draws a rounded fill.
 // Why: a deferred background keeps the element's corner radius.
@@ -479,8 +461,8 @@ fun SlintComponent(
         Box(modifier = sizedModifier.slintAssignedSize(state))
         return
     }
-    // Start from the caller's modifier and size modifier.
-    var base = sizedModifier
+    // Start from the caller's modifier, size modifier and draw-phase opacity layer.
+    var base = sizedModifier.slintOpacity(state)
     // A rectangle root draws its drop shadow, fill, border and rounded outline.
     if (state is RectangleState) {
         // Shape from the rectangle's four physical corner radii.
@@ -496,10 +478,7 @@ fun SlintComponent(
             base = base.clip(shape)
         }
     }
-    // Apply opacity only when the element can be less than fully opaque, then apply semantics.
-    if (!state.opacity.isConstantValue(1f)) {
-        base = base.graphicsLayer { alpha = state.opacity.value }
-    }
+    // Apply the root's screen-reader semantics outside the drawn content.
     base = base.slintSemantics(state)
     // Record the size Compose gave this call so bindings can read it.
     base = base.onSizeChanged { measured ->
@@ -579,17 +558,13 @@ fun Rectangle(
     }
     // Shape from the rectangle's four physical corner radii.
     val shape = slintCornerShape(state)
-    // Compose the rectangle's modifiers, with the drop shadow behind the draw-phase fill.
-    var base = Modifier.fillMaxSize().slintDropShadow(state).drawBehind {
+    // Compose the rectangle's modifiers, with opacity outside the drop shadow, fill and border.
+    var base = Modifier.fillMaxSize().slintOpacity(state).slintDropShadow(state).drawBehind {
         drawSlintBackground(state, this.density)
     }
     // Clip children when the source asks for it.
     if (state.clip.value) {
         base = base.clip(shape)
-    }
-    // Draw opacity only when the element can be less than fully opaque.
-    if (!state.opacity.isConstantValue(1f)) {
-        base = base.graphicsLayer { alpha = state.opacity.value }
     }
     // Draw semantics and children.
     Box(modifier = base.slintAssignedSize(state).slintSemantics(state).slintTestTag(state), contentAlignment = AbsoluteAlignment.TopLeft) {
@@ -708,15 +683,10 @@ fun Text(
     // A centered or end-aligned text fills its cell so the alignment acts on the whole cell.
     val fillsCell = state.horizontalAlignment.value != HorizontalAlignment.Left &&
         state.horizontalAlignment.value != HorizontalAlignment.Start
-    // Draw opacity only when the text can be less than fully opaque.
-    var textModifier = modifier
-    if (!state.opacity.isConstantValue(1f)) {
-        textModifier = textModifier.graphicsLayer { alpha = state.opacity.value }
-    }
     // Draw the characters.
     MaterialText(
         text = state.text.value,
-        modifier = textModifier.then(semantics).slintAssignedSize(state).slintTestTag(state)
+        modifier = modifier.slintOpacity(state).then(semantics).slintAssignedSize(state).slintTestTag(state)
             // Fill the cell's width when its alignment needs the room, then its height for vertical alignment.
             .then(if (fillsCell) Modifier.fillMaxWidth() else Modifier)
             .fillMaxHeight()
@@ -748,7 +718,7 @@ fun Image(state: ImageState) {
         return
     }
     // Placeholder box fills the picture's solved cell so its drawn and spoken bounds are Slint's.
-    Box(modifier = Modifier.fillMaxSize().slintAssignedSize(state).slintSemantics(state).slintTestTag(state))
+    Box(modifier = Modifier.fillMaxSize().slintOpacity(state).slintAssignedSize(state).slintSemantics(state).slintTestTag(state))
 }
 
 // What: `@Composable fun Empty(state, content)` draws nothing and holds its children.
@@ -767,8 +737,8 @@ fun Empty(
     if (!state.visible.value) {
         return
     }
-    // An empty element has no drawing of its own but keeps its authored semantics and written test tag.
-    Box(modifier = Modifier.slintAssignedSize(state).slintSemantics(state).slintTestTag(state)) {
+    // An empty element has no drawing of its own but keeps its authored opacity, semantics and written test tag.
+    Box(modifier = Modifier.slintOpacity(state).slintAssignedSize(state).slintSemantics(state).slintTestTag(state)) {
         content()
     }
 }

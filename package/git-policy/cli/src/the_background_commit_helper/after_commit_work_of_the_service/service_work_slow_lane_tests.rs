@@ -816,14 +816,17 @@ fn a_look_that_ran_out_of_its_slice_is_looked_at_again() {
     let held: HeldTrash = hold_inside_a_trash(&held_trash);
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
-    let lane: SlowLane = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(async move {
-        return SlowLane::start_with_slice_and_lease(
+    let lane: SlowLane =
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+            async move {
+                return SlowLane::start_with_slice_and_lease(
             &handlers,
             busy,
             A_SLICE_ONE_LOOK_SPENDS,
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
         );
-    });
+            },
+        );
     lane.ask((git_dir, None));
     assert!(
         wait_until(&|| {
@@ -1220,7 +1223,7 @@ fn the_rounds_drain_answers_the_end_of_a_claim_it_keeps() {
     let (handlers, asked): (Said, Arc<AtomicU32>) = said(|_attempt| {
         return Verdict::Done;
     });
-    let drained = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+    let drained = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
         crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drains_awaiting::drain_planned_with_awaiting(
             world.common.as_path(),
             &handlers,
@@ -1408,26 +1411,32 @@ fn the_lane_gives_its_busy_count_back_when_a_look_panicked() {
 #[test]
 fn a_look_that_panicked_is_looked_at_again() {
     let panicked: Option<Duration> =
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(a_look_that_may_panic(async {
-            panic!("a look stopped unexpectedly");
-        }));
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+            a_look_that_may_panic(async {
+                panic!("a look stopped unexpectedly");
+            }),
+        );
     assert_eq!(
         panicked,
         Some(crate::the_background_commit_helper::landing_commits::housekeeping_of_one_round::LOOK_AGAIN_AFTER_DEFERRING),
         "a look that panicked asks to be looked at again after the pause"
     );
     let quiet: Option<Duration> =
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(a_look_that_may_panic(async {
-            return None;
-        }));
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+            a_look_that_may_panic(async {
+                return None;
+            }),
+        );
     assert_eq!(
         quiet, None,
         "a look that left nothing behind asks for no extra look"
     );
     let asked: Option<Duration> =
-        crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(a_look_that_may_panic(async {
-            return Some(Duration::from_secs(3));
-        }));
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+            a_look_that_may_panic(async {
+                return Some(Duration::from_secs(3));
+            }),
+        );
     assert_eq!(
         asked,
         Some(Duration::from_secs(3)),
@@ -1514,7 +1523,7 @@ fn a_look_whose_own_work_stopped_is_looked_at_again_and_settles_nothing() {
             (WorkKind::Trash, THE_TRASH_THAT_LOOK_NEVER_REACHED),
         ],
     );
-    let answered: Option<Duration> = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+    let answered: Option<Duration> = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
         a_look_that_may_panic(drain_the_slow_work_awaiting(
             world.common.as_path(),
             &StoppingUpkeep {
@@ -1638,14 +1647,17 @@ fn a_wake_that_arrives_while_the_lane_waits_for_a_claim_is_served_at_once() {
     );
     let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
     let busy: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
-    let lane: SlowLane = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(async move {
-        return SlowLane::start_with_slice_and_lease(
-            &handlers,
-            busy,
-            HOUSEKEEPING_OF_ONE_ROUND,
-            A_LEASE_A_WAKE_MUST_NOT_WAIT_OUT,
+    let lane: SlowLane =
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+            async move {
+                return SlowLane::start_with_slice_and_lease(
+                    &handlers,
+                    busy,
+                    HOUSEKEEPING_OF_ONE_ROUND,
+                    A_LEASE_A_WAKE_MUST_NOT_WAIT_OUT,
+                );
+            },
         );
-    });
     lane.ask((round_held.common.clone(), None));
     // The first look has to have taken its own wake before the second one is sent, or both would be looked at in one batch
     //  and the control would prove nothing: the trash it runs is that reading's evidence.
@@ -1781,15 +1793,17 @@ fn lane_with_host(
     busy: Arc<AtomicUsize>,
     host: TheHostOfABatch,
 ) -> SlowLane {
-    return crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(async move {
-        return SlowLane::start_with_slice_lease_and_host(
-            handlers,
-            busy,
-            HOUSEKEEPING_OF_ONE_ROUND,
-            CLAIM_LEASE,
-            host,
-        );
-    });
+    return monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+        async move {
+            return SlowLane::start_with_slice_lease_and_host(
+                handlers,
+                busy,
+                HOUSEKEEPING_OF_ONE_ROUND,
+                CLAIM_LEASE,
+                host,
+            );
+        },
+    );
 }
 
 /// What:
@@ -2407,7 +2421,7 @@ fn a_push_goes_out_while_every_slow_kind_is_busy() {
                 "every slow look ends once the slow work is released"
             );
             let leftovers: Option<Duration> =
-                crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
                     drain_the_slow_work_of_kinds_awaiting(
                         git_dir.as_path(),
                         handlers.as_ref(),

@@ -58,15 +58,6 @@ import androidx.compose.runtime.SideEffect
 // ```
 import androidx.compose.ui.Modifier
 
-// What: `import androidx.compose.ui.graphics.graphicsLayer` applies the authored opacity in the draw phase.
-// Why: reading the opacity Prop there lets an animated opacity change without recomposing the view.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { graphicsLayer } from '@compose/ui/graphics';
-// ```
-import androidx.compose.ui.graphics.graphicsLayer
-
 // What: `class SlintTouchAreaElementState` holds one generated TouchArea's written properties, callbacks and its
 // real touch support state.
 // Why: generated bindings and handlers use `Prop` and `Cb` fields while `SlintTouchArea` takes `SlintTouchAreaState`.
@@ -189,7 +180,7 @@ open class SlintTouchAreaElementState : ItemState() {
 //   if (!state.visible.value) return;
 //   SideEffect(() => { sync enabled and cursor into state.runtime; });
 //   Box(Modifier.fillMaxSize().slintAssignedSize(state)) {
-//     SlintTouchArea(state.runtime, Modifier.graphicsLayer{...}.slintSemantics(state, fallback).slintTestTag(state), content);
+//     SlintTouchArea(state.runtime, Modifier.slintOpacity(state).slintSemantics(state, fallback).slintTestTag(state), content);
 //   }
 // }
 // ```
@@ -234,14 +225,9 @@ fun SlintTouchAreaElement(
             .then(semantics)
             .slintTestTag(state),
     ) {
-        // Draw the real touch target with opacity only when the area can be less than fully opaque.
-        var targetModifier: Modifier = Modifier
-        if (!state.opacity.isConstantValue(1f)) {
-            targetModifier = targetModifier.graphicsLayer { alpha = state.opacity.value }
-        }
         SlintTouchArea(
             state = state.runtime,
-            modifier = targetModifier,
+            modifier = Modifier.slintOpacity(state),
             content = content,
         )
     }
@@ -426,14 +412,10 @@ fun SlintFocusScopeElement(
     }
     // The authored accessibility rides on the same node that receives focus.
     val semantics = Modifier.slintSemantics(state)
-    // Draw the real focus scope with opacity only when it can be less than fully opaque.
-    var scopeModifier = modifier
-    if (!state.opacity.isConstantValue(1f)) {
-        scopeModifier = scopeModifier.graphicsLayer { alpha = state.opacity.value }
-    }
     SlintFocusScope(
         state = state.runtime,
-        modifier = scopeModifier
+        modifier = modifier
+            .slintOpacity(state)
             .slintAssignedSize(state)
             .then(semantics)
             .slintTestTag(state),

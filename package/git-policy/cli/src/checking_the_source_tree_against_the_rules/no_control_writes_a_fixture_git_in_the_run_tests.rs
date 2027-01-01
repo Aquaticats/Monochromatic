@@ -31,14 +31,16 @@
 //!  The split of a source into its controls is `checking_the_source_tree_against_the_rules/process_wide_fact_readers_tests.rs`,
 //!  which this ban shares with the other bans of its shape;
 //!  each ban reads one file,
-//!  so it says its own text keeps naming the writes it exists for.
+//!  so it says its own text keeps naming the writes it exists for,
+//!  and a control that names a write and not the child call is the finding.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // every control of waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs that names copy_git(, std::fs::copy(,
-//! // std::fs::write( or OpenOptions::new(), and every control of
-//! // reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_tests.rs that names copy_git(,
-//! // must also name run_the_body_in_a_child_of_its_own(.
+//! // every control of running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version_tests.rs that names copy_git(, std::fs::copy(,
+//! // std::fs::write( or OpenOptions::new(), every control of
+//! // waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs that names copy_git(,
+//! // and every control of reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_tests.rs that names copy_git(,
+//! // must also name run_the_body_in_a_child_of_its_own(
 //! ```
 
 use super::process_wide_fact_readers_tests::{
@@ -90,7 +92,8 @@ const FIXTURE_WRITES: &[(&str, &str)] = &[
 const IN_A_CHILD_OF_ITS_OWN: &str = "run_the_body_in_a_child_of_its_own(";
 
 /// What:
-///  `THE_VERSION_CACHE_FILE` is the test source whose controls keep a fixture Git for the version cache.
+///  `THE_GIT_VERSION_FILE` is the test source whose controls keep a fixture Git for the version check and its cache.
+///  `THE_VERSION_CACHE_FILE` is the test source whose controls keep a fixture Git for the cache identity and folder.
 ///  `THE_SYSTEM_CONFIG_FILE` is the test source whose controls copy the host Git to learn its system
 ///  configuration path.
 /// Why:
@@ -99,9 +102,11 @@ const IN_A_CHILD_OF_ITS_OWN: &str = "run_the_body_in_a_child_of_its_own(";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
+/// const THE_GIT_VERSION_FILE = 'running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version_tests.rs';
 /// const THE_VERSION_CACHE_FILE = 'waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs';
 /// const THE_SYSTEM_CONFIG_FILE = 'reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_tests.rs';
 /// ```
+const THE_GIT_VERSION_FILE: &str = "running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version_tests.rs";
 const THE_VERSION_CACHE_FILE: &str = "waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/git_version_cache_tests.rs";
 const THE_SYSTEM_CONFIG_FILE: &str = "reading_what_git_saved_on_disk/asking_the_real_git_which_settings_files_it_reads/git_system_config_tests.rs";
 
@@ -152,6 +157,23 @@ const THE_SYSTEM_CONFIG: Requirement = Requirement {
 };
 
 /// What:
+///  `THE_VERSION_CACHE_IDENTITY` is the ban for the cache identity file:
+///  only `copy_git(` opens its fixture Git for writing.
+/// Why:
+///  That file's other writes name cache entries and scripts nothing starts,
+///  so its ban names only the call that copies the host Git.
+const THE_VERSION_CACHE_IDENTITY: Requirement = Requirement {
+    what: "the fixture Git's write descriptor",
+    named: &[(
+        "copy_git(",
+        "copies the host Git's bytes into the fixture, opening the copy for writing here",
+    )],
+    excused_by: &[IN_A_CHILD_OF_ITS_OWN],
+    required: "start the control's body in a child of its own first (`run_the_body_in_a_child_of_its_own`, `testing/process_wide_state_child_test_support.rs`, issue 6517)",
+    files: &[],
+};
+
+/// What:
 ///  `THE_BANS` is each file this ban reads with the requirement its controls answer.
 /// Why:
 ///   One test source has one set of calls that open a fixture Git,
@@ -159,10 +181,11 @@ const THE_SYSTEM_CONFIG: Requirement = Requirement {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_BANS: ReadonlyArray<readonly [string, Requirement]> = [[THE_VERSION_CACHE_FILE, THE_VERSION_CACHE], [THE_SYSTEM_CONFIG_FILE, THE_SYSTEM_CONFIG]];
+/// const THE_BANS: ReadonlyArray<readonly [string, Requirement]> = [[THE_GIT_VERSION_FILE, THE_VERSION_CACHE], [THE_VERSION_CACHE_FILE, THE_VERSION_CACHE_IDENTITY], [THE_SYSTEM_CONFIG_FILE, THE_SYSTEM_CONFIG]];
 /// ```
 const THE_BANS: &[(&str, &Requirement)] = &[
-    (THE_VERSION_CACHE_FILE, &THE_VERSION_CACHE),
+    (THE_GIT_VERSION_FILE, &THE_VERSION_CACHE),
+    (THE_VERSION_CACHE_FILE, &THE_VERSION_CACHE_IDENTITY),
     (THE_SYSTEM_CONFIG_FILE, &THE_SYSTEM_CONFIG),
 ];
 
@@ -254,12 +277,10 @@ fn writes_in_a_child_of_its_own() {\n\
 fn plants_the_name_in_a_text() {\n\
     let planted: &str = \"OpenOptions::new()\";\n\
 }\n";
-    let expected: Vec<String> = vec![String::from(
-        "planted_tests.rs:1 (writes_in_the_run_s_own_process)",
-    )];
     for (path, requirement) in THE_BANS {
+        let expected: Vec<String> = vec![format!("{path}:1 (writes_in_the_run_s_own_process)")];
         assert_eq!(
-            findings_in_text(requirement, "planted_tests.rs", planted),
+            findings_in_text(requirement, path, planted),
             expected,
             "the planted control that writes the fixture in the run's own process was not the one finding for {path}"
         );

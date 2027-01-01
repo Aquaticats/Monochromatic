@@ -236,6 +236,9 @@ fn machine_of_row(row: &Value) -> Option<Machine> {
         vcpus: None,
         memory_gib: None,
         reason: None,
+        provider: None,
+        owner: None,
+        identifier: None,
     });
 }
 

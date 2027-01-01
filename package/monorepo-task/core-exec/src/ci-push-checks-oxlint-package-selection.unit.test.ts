@@ -372,7 +372,7 @@ await describe({
         it({
           name: 'selects every package when the configuration, rules or a shared lint input changes, or the range is the whole tree',
           fn: async () => {
-            for (const path of ['oxlint.config.ts', 'package/config/oxlint/src/index.ts', 'package/oxlint-plugin/tsdoc/src/index.ts', 'package/monorepo-task/core-exec/src/oxlint-wrapper.ts', 'package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts',]) {
+            for (const path of ['oxlint.config.ts', 'package/config/oxlint/src/index.ts', 'package/oxlint-plugin/tsdoc/src/index.ts', 'package/monorepo-task/core-exec/src/oxlint-fix-until-stable.ts', 'package/monorepo-task/core-exec/src/ci-push-checks-oxlint-changed.ts',]) {
               expect(selectOxlintPackages({
                 changed: rangeOf({ paths: [path,], },),
                 graph: GRAPH,

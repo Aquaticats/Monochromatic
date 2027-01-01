@@ -214,6 +214,7 @@ pub(crate) fn run_with(
         command_words.leading.as_slice(),
         words.as_slice(),
         &[],
+        Option::None,
         Some(deadline_ms),
     ) {
         // Beam answered; its streams and status are ready for today's parser.

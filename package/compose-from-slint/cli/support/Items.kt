@@ -26,6 +26,33 @@ import androidx.compose.runtime.derivedStateOf
 // import type { MutableState } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.MutableState
+// What: `import androidx.compose.runtime.getValue` brings the `by` delegate operator for Compose state reads.
+// Why: the text measurer and resolved font family are observed Compose state.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: Kotlin property delegation
+// ```
+import androidx.compose.runtime.getValue
+
+// What: `import androidx.compose.runtime.mutableStateOf` creates Compose state with its initial value.
+// Why: the text measurer and resolved font family are observed Compose state.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { mutableStateOf } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.mutableStateOf
+
+// What: `import androidx.compose.runtime.setValue` brings the write delegate operator for Compose state writes.
+// Why: the composable installs a new measurer and resolved font family into Compose state.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // no equivalent: Kotlin property delegation
+// ```
+import androidx.compose.runtime.setValue
+
 
 // What: `import androidx.compose.ui.graphics.Brush` is a fill: a solid colour or a gradient.
 // Why: rectangle backgrounds and text colours are brushes in Slint.
@@ -849,16 +876,11 @@ open class RectangleState : ItemState() {
 // class TextState extends ItemState { text = new Prop(''); fontSize = new Prop(14); ... }
 // ```
 open class TextState : ItemState() {
-    // What: `metricsCell` is the Compose state holding the measurer the drawn text uses.
-    // Why: a changed text scale installs a new measurer, and a cached layout info must recompute after it.
-    private val metricsCell = slintMutableStateOf<SlintTextMetrics?>(null)
     // What: `var metrics: SlintTextMetrics?` is the measurer the drawn text uses, installed by the composable.
     // Why: text layout info must measure the same font and density Compose draws with.
-    var metrics: SlintTextMetrics?
-        get() = metricsCell.value
-        set(value) {
-            metricsCell.value = value
-        }
+    // It is observed: a layout keeps the sizes it worked out until something they read changes,
+    // and a measurer that arrives late, or a new one after the text size changed, must make them be worked out again.
+    var metrics: SlintTextMetrics? by mutableStateOf(null)
 
     // What: `override fun applyTextMetrics` installs the measurer on this text state.
     // Why: a text inside a conditional or repeated row measured before its composable still measures with real metrics.
@@ -882,8 +904,8 @@ open class TextState : ItemState() {
     val fontFamily = Prop("")
     // The written OpenType variation settings, empty to use the enclosing window's default.
     val fontVariations = Prop<List<String>>(emptyList())
-    // The host-resolved family with its variation axes, installed by the text composable.
-    var resolvedFontFamily: FontFamily? = null
+    // The host-resolved family with its variation axes, installed by the text composable and observed for the same reason.
+    var resolvedFontFamily: FontFamily? by mutableStateOf(null)
     // Horizontal alignment inside the text's box.
     val horizontalAlignment = Prop(HorizontalAlignment.Left)
     // Vertical alignment inside the text's box.

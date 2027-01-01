@@ -1,8 +1,9 @@
 /**
  The small and large scratch libraries the music-folder-cache session runs the app on.
 
- The small library has one top-level folder so the player always shows its five rows; the large library holds many
- hard links to one long tone, so a start takes long enough to kill with SIGKILL while it measures.
+ The small library has one top-level folder so the player always shows its five rows; the large library holds more
+ hard links to one short tone than the player's write-while-measuring count threshold plus a margin, so the first
+ levels written into the facts file while measuring leave thousands of tracks still to measure.
 
  @example
  ```ts
@@ -106,14 +107,33 @@ export const REPLACED_TWO_HERTZ = 440;
 export const REMOVED_TRACK_NAME = '03 Three.wav';
 
 /**
- Number of tracks the SIGKILL step's library holds.
+ Number of measured levels the player lets wait before it writes them into the music folder's facts file while it
+ measures: more waiting levels than this make a write due (`WRITE_AFTER_WAITING_LEVELS` in
+ `package/music-player/truepeak-core/src/music_folder_library/when_a_write_is_due.rs`, 2027-01-01).
  */
-export const KILL_LIBRARY_TRACKS = 6_000;
+export const LEVELS_WAITING_BEFORE_A_WRITE_WHILE_MEASURING = 32_768;
+
+/**
+ Tracks the SIGKILL step's library must still leave unmeasured when the player's first write while measuring becomes
+ due, so the SIGKILL lands in the middle of the sweep whatever the machine's speed.
+ */
+export const KILL_LIBRARY_TRACKS_LEFT_AT_FIRST_WRITE = 12_000;
+
+/**
+ Number of tracks the SIGKILL step's library holds: the count threshold's levels plus the one that makes the write due,
+ then the margin that is still unmeasured when that write lands.
+ */
+export const KILL_LIBRARY_TRACKS: number = LEVELS_WAITING_BEFORE_A_WRITE_WHILE_MEASURING + 1
+  + KILL_LIBRARY_TRACKS_LEFT_AT_FIRST_WRITE;
 
 /**
  Seconds of the shared tone the SIGKILL step's library links.
+
+ Each track is a hard link to this one tone, so every track still decodes its own level while the shared file stays
+ short; five seconds keeps the sweep of every track to seconds rather than minutes under the session's four-core CPU
+ allowance, which gives the kill margin hundreds of times the poll interval.
  */
-export const KILL_TONE_SECONDS = 60;
+export const KILL_TONE_SECONDS = 5;
 
 /**
  Hertz of the shared tone the SIGKILL step's library links.
@@ -175,7 +195,7 @@ export async function buildSmallLibrary(library: string,): Promise<{
 }
 
 /**
- Builds a library for the SIGKILL step: one folder with many hard links to one long tone.
+ Builds a library for the SIGKILL step: one folder with many hard links to one short tone.
  
  @param library - folder the library goes into
  

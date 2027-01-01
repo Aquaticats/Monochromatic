@@ -57,6 +57,7 @@ use super::add_fill_restore::{
     restore_the_clone,
     the_restore_still_runs,
 };
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::StageQuestions;
 use super::add_proof_tree::{
     copied_git_before_fill,
     record_fill_change,
@@ -259,15 +260,19 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
             copied_git_before_fill(input.home, input.slot, input.nonce, input.clone_root),
         )?)
     };
+    let mut questions_before: Option<StageQuestions> = None;
     let mut manifest: Option<TrashManifest> = if only_exchange {
         the_existing_trash(input.clone_root)?
     } else {
-        fill_the_leave_outs(
-            input,
-            leave_outs_beside_proof,
-            fresh_proof,
-            original_git.as_deref(),
-        )?
+        let (left_out, questions): (Option<TrashManifest>, Option<StageQuestions>) =
+            fill_the_leave_outs(
+                input,
+                leave_outs_beside_proof,
+                fresh_proof,
+                original_git.as_deref(),
+            )?;
+        questions_before = questions;
+        left_out
     };
     if !only_exchange && !published_stands(input.admin_path) && !pending_stands(input.admin_path) {
         // The seed is the clone's copied index, which D1 just proved equal to the
@@ -325,7 +330,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     if !only_exchange
         && the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged)
     {
-        manifest = restore_the_clone(input, fresh_proof, manifest)?;
+        manifest = restore_the_clone(input, fresh_proof, manifest, questions_before)?;
         if !fresh_proof && let Some(administration) = original_git.as_deref() {
             end_step_with(
                 begin_step("zfsFillTreeDigest"),
