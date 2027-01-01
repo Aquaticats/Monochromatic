@@ -207,7 +207,26 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run", "--locked", "--success-output=final"],
+    args=["nextest", "run", "--locked", "--success-output=final", "--filterset", "not binary(/^how_fast_/)"],
+    # The speed test runs with these until builds of this program are handed out and check its speed.
+    execution_dependencies=[":sources", "//:gitignore", ":test.speed"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=rust_reads,
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "RUSTUP_TOOLCHAIN"],
+    timeout=900,
+    log_output=True,
+)
+
+# task //package/mvm/cli-rust:test:speed
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+# This test measures what a user gets, so it is the only one compiled for release.
+adhoc_tool(
+    name="test.speed",
+    runnable="//:cargo",
+    args=["nextest", "run", "--release", "--locked", "--success-output=final", "--filterset", "binary(/^how_fast_/)"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
