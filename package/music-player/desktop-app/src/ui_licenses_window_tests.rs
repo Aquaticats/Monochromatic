@@ -540,7 +540,14 @@ fn wide_settings_keeps_the_list_and_can_reselect_the_same_template_after_license
     let (left, _, width, _) = box_of(&row);
     let list = only(&app, "LicensesPage::notice-list");
     assert!(box_of(&list).0 >= left + width);
-    assert!(elements(&app, "SettingsPageHeader::back-touch").is_empty());
+    assert!(
+        only_page(&app)
+            .query_descendants()
+            .match_id("SettingsPageHeader::back-touch")
+            .find_all()
+            .is_empty(),
+        "the wide Licenses page has no Back control"
+    );
     let templates = elements(&app, "SettingsPage::row-touch");
     assert!(
         templates
@@ -1228,9 +1235,11 @@ fn the_keyboard_reaches_each_control_in_the_same_order() {
                 );
             } else {
                 assert!(
-                    ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-stop")
-                        .next()
-                        .is_none(),
+                    only_page(&app)
+                        .query_descendants()
+                        .match_id("SettingsPageHeader::back-stop")
+                        .find_all()
+                        .is_empty(),
                     "at {width} px the wide page has no Back control"
                 );
             }

@@ -423,14 +423,16 @@ fn the_text_size_row_opens_the_page_beside_the_list_in_a_wide_window() {
         "the wide list stays mounted"
     );
     assert!(has_type(&app, "TextSizePage"), "the page is mounted");
-    assert_eq!(
-        ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch").count(),
-        0,
-        "the wide form has no Back control"
-    );
     let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
         .next()
         .expect("the Text size page is mounted");
+    assert!(
+        page.query_descendants()
+            .match_id("SettingsPageHeader::back-touch")
+            .find_all()
+            .is_empty(),
+        "the wide form has no Back control"
+    );
     assert!(
         page.absolute_position().x > 0.0,
         "the page sits in the right pane, got x {}",
@@ -542,9 +544,14 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
     settle();
     assert_eq!(app.get_route(), Route::TextSize.to_int());
     assert!(has_type(&app, "SettingsPage"));
-    assert_eq!(
-        ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch").count(),
-        0,
+    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+        .next()
+        .expect("the page stays mounted");
+    assert!(
+        page.query_descendants()
+            .match_id("SettingsPageHeader::back-touch")
+            .find_all()
+            .is_empty(),
         "the wide form removes the Back control"
     );
     assert!(
@@ -553,9 +560,6 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
             .unwrap_or_default()
             .starts_with("Current page")
     );
-    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
-        .next()
-        .expect("the page stays mounted");
     assert!(page.absolute_position().x > 0.0);
 
     app.window().set_size(slint::PhysicalSize::new(
@@ -1644,7 +1648,13 @@ fn every_button_of_the_text_size_page_is_at_least_48_by_48() {
                         size.height
                     );
                 } else {
-                    assert_eq!(found.len(), 0, "the wide page has no {id} at {width} px");
+                    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+                        .next()
+                        .expect("the Text size page is mounted");
+                    assert!(
+                        page.query_descendants().match_id(id).find_all().is_empty(),
+                        "the wide page has no {id} at {width} px"
+                    );
                 }
             }
         }

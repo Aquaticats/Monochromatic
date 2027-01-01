@@ -776,7 +776,7 @@ fn the_editor_page_header_has_the_geometry_of_the_settings_header() {
     let (app, _host) = fresh_window_at(443.0, 900.0);
     crate::ui_settings::open_settings(&app);
     advance(200);
-    let settings_back = box_of(&elements(&app, "SettingsPage::back-touch")[0]);
+    let settings_back = box_of(&elements(&app, "SettingsPageHeader::back-touch")[0]);
     app.invoke_settings_open_template(0);
     advance(200);
     assert_eq!(app.get_route(), Route::TemplateEditor.to_int());

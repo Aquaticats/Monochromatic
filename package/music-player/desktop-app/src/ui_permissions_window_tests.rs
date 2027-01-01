@@ -213,9 +213,15 @@ fn a_click_opens_the_permissions_page() {
                 "the row says it is the open page beside its page"
             );
             assert_eq!(focus_label(&app), "settings-list");
-            assert_eq!(
-                ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch").count(),
-                0
+            let page = ElementHandle::find_by_element_type_name(&app, "PermissionsPage")
+                .next()
+                .expect("the Permissions page");
+            assert!(
+                page.query_descendants()
+                    .match_id("SettingsPageHeader::back-touch")
+                    .find_all()
+                    .is_empty(),
+                "the wide Permissions page has no Back control"
             );
         } else {
             let back = only(&app, "SettingsPageHeader::back-touch");
@@ -302,7 +308,7 @@ fn escape_and_back_close_wide_settings_from_the_permissions_page() {
 
     let again = settings_at(WIDE_WIDTH);
     click(&again, &only(&again, "SettingsPage::permissions-touch"));
-    click(&again, &only(&again, "SettingsPage::back-touch"));
+    click(&again, &only(&again, "SettingsPageHeader::back-touch"));
     assert_eq!(
         again.get_route(),
         Route::Player.to_int(),
