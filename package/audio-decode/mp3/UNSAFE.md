@@ -40,23 +40,19 @@ and how each is discharged:
    NEON is baseline on AArch64;
    scalar elsewhere).
    Every call into an AVX function is behind that flag,
-   and the shipping paths enter one `#[target_feature(enable = "avx")]` function per
-   granule (`hybrid_avx`,
+   and the shipping paths enter one `#[target_feature(enable = "avx")]` function per granule (`hybrid_avx`,
    `polyphase_avx`,
    `polyphase_stereo_avx`) so the kernels inline inside it.
 2. Every access is in bounds.
-   All operands are **fixed-size arrays** whose
-   lengths are part of the type,
-   and every pointer offset is a function of loop
-   counters and constant table dimensions,
+   All operands are **fixed-size arrays** whose lengths are part of the type,
+   and every pointer offset is a function of loop counters and constant table dimensions,
    never of stream data.
    The two kernels that take a ring-buffer position (`window_*`,
    `fold_*`) mask it themselves
    (`head & !63`,
    `head & !31`),
    so their bounds hold for any argument;
-   the quantizer kernels' loads are capped by `i + width <= hi <= 576` whatever the
-   band table holds.
+   the quantizer kernels' loads are capped by `i + width <= hi <= 576` whatever the band table holds.
 
 ## Inventory
 
@@ -165,8 +161,7 @@ and how each is discharged:
 ## Class 2: output that is not zeroed first
 
 The synthesis kernels write every sample of a granule,
-so the decoder hands them the
-PCM `Vec`'s spare capacity rather than zeroing it.
+so the decoder hands them the PCM `Vec`'s spare capacity rather than zeroing it.
 Two places do this:
 
 - `TransformState::granule_to_pcm` (`src/decode/transform_state.rs`),
@@ -179,14 +174,12 @@ Two places do this:
   so a panic in between leaves the `Vec` at its old,
   initialised length.
 - `as_uninit` (`src/decode/synthesis.rs`):
-  views an initialised `&mut [f32; N]` as
-  `MaybeUninit<f32>` for the array-returning API.
+  views an initialised `&mut [f32; N]` as `MaybeUninit<f32>` for the array-returning API.
   The kernels only write `f32`s through it.
 
 That every slot is written follows from the loop shape:
 18 passes,
-each storing a whole
-`[_; 32]` (mono) or `[_; 64]` (stereo) block at `v * 32` or `v * 64`.
+each storing a whole `[_; 32]` (mono) or `[_; 64]` (stereo) block at `v * 32` or `v * 64`.
 The SIMD path is held to the same output bit for bit by the oracle tests.
 
 ## Tests and test helpers that call `unsafe`
