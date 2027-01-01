@@ -17,6 +17,7 @@ import {
  The checks that can go to a rented machine, in the order of their names.
  */
 export const RENTED_CHECK_IDS: readonly RentedCheckId[] = [
+  'closure-rust',
   'rust-lint',
   'rust-tests',
 ];

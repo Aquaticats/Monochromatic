@@ -46,8 +46,8 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use std::ffi::OsString;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 use std::path::{
     Path,
     PathBuf,
@@ -1105,7 +1105,7 @@ fn git_that_answers_128_for(
     let shim: PathBuf = parent.join("git-answers-128");
     let script: String = format!(
         "#!/bin/sh\nfor argument in \"$@\"; do\n  if [ \"$argument\" = '{name}' ]; then\n    exit 128\n  fi\ndone\nexec {REAL_GIT} \"$@\"\n",
-        REAL_GIT = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+        REAL_GIT = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
         name = name
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(shim.as_path(), script.as_bytes());
@@ -1125,7 +1125,7 @@ fn git_that_refuses_the_side_deletion(parent: &Path) -> PathBuf {
     let shim: PathBuf = parent.join("git-refuses-side-delete");
     let script: String = format!(
         "#!/bin/sh\ndeletes=no\nfor argument in \"$@\"; do\n  if [ \"$argument\" = update-ref ]; then\n    deletes=yes\n  fi\ndone\nif [ \"$deletes\" = yes ]; then\n  exit 1\nfi\nexec {REAL_GIT} \"$@\"\n",
-        REAL_GIT = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
+        REAL_GIT = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(shim.as_path(), script.as_bytes());
     return shim;

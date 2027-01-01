@@ -16,7 +16,7 @@ use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Clock;
 #[cfg(test)]
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_cause_and_words::StopCause;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::scratch_environment;
 #[cfg(test)]
 use std::process::Child;
 /// The pipe a control gives a writer.
@@ -234,7 +234,7 @@ fn a_query_whose_input_cannot_be_given_is_stopped_within_its_grace() {
     use std::os::unix::process::CommandExt as _;
     let grace: Duration = Duration::from_millis(400);
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-input-thread-refused");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("query-input-thread-refused");
     let shim: std::path::PathBuf = root.join("git-that-ignores-the-polite-stop");
     std::fs::write(shim.as_path(), "#!/bin/sh\ntrap '' TERM\nexec sleep 30\n").expect("stand-in");
     {
@@ -409,7 +409,7 @@ fn an_input_writer_gives_up_when_the_command_takes_nothing() {
 #[test]
 fn a_request_that_could_not_be_written_whole_is_a_failure() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-request-cut");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("query-request-cut");
     let shim: std::path::PathBuf = root.join("command-that-reads-late");
     // It shows work every 300 ms for three seconds without reading its input, then reads what is there and exits 0, which is
     //  longer than the writer waits and shorter than the quiet window of the query.
@@ -459,7 +459,7 @@ fn a_request_that_could_not_be_written_whole_is_a_failure() {
 #[test]
 fn a_command_that_closes_its_input_early_is_not_an_answer() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-input-closed-early");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("query-input-closed-early");
     let shim: std::path::PathBuf = root.join("command-that-closes-its-input");
     // It reads a prefix, closes standard input, prints an answer and exits zero.
     std::fs::write(
@@ -510,7 +510,7 @@ fn a_command_that_closes_its_input_early_is_not_an_answer() {
 #[test]
 fn a_command_that_ends_before_the_first_byte_answers_with_its_own_words() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-input-never-read");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("query-input-never-read");
     let shim: std::path::PathBuf = root.join("command-that-never-reads");
     std::fs::write(
         shim.as_path(),
@@ -551,7 +551,7 @@ fn a_command_that_ends_before_the_first_byte_answers_with_its_own_words() {
 #[test]
 fn a_command_that_closes_its_input_then_waits_answers_with_its_own_words() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-input-closed-then-waits");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("query-input-closed-then-waits");
     let shim: std::path::PathBuf = root.join("command-that-closes-then-waits");
     std::fs::write(
         shim.as_path(),
@@ -597,7 +597,7 @@ fn a_command_that_closes_its_input_then_waits_answers_with_its_own_words() {
 #[test]
 fn a_request_written_whole_is_not_cut_when_the_writer_publishes_late() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-writer-publishes-late");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("query-writer-publishes-late");
     let shim: std::path::PathBuf = root.join("command-that-reads-it-all");
     let marker: std::path::PathBuf = root.join("the-command-exited");
     // It reads all ten bytes, closes its input, prints its answer, leaves the marker and exits zero.
@@ -675,7 +675,7 @@ fn a_request_written_whole_is_not_cut_when_the_writer_publishes_late() {
 #[test]
 fn a_writer_still_held_at_the_ceiling_is_the_cut_request() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("query-writer-held-past-the-ceiling");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("query-writer-held-past-the-ceiling");
     let shim: std::path::PathBuf = root.join("command-that-reads-it-all");
     let marker: std::path::PathBuf = root.join("the-command-exited");
     // It reads all ten bytes, closes its input, prints its answer, leaves the marker and exits zero.

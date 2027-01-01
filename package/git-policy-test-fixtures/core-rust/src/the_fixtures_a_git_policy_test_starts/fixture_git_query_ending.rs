@@ -28,7 +28,7 @@
 /// ```ts
 /// beforeTheSignal?.(query); // absent unless a control armed it
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub(super) fn the_ending_seam(query: libc::pid_t) {
     if let Some(seam) = ENDING_SEAM.lock().expect("the ending seam").take() {
         seam(query);
@@ -37,18 +37,18 @@ pub(super) fn the_ending_seam(query: libc::pid_t) {
 
 /// The one ending seam a control arms,
 /// for the one call it measures.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 static ENDING_SEAM: std::sync::Mutex<Option<Box<dyn FnOnce(libc::pid_t) + Send>>> =
     std::sync::Mutex::new(None);
 
 /// `the_ending_seam` in a build without controls:
 /// nothing runs.
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-only-switches")))]
 pub(super) fn the_ending_seam(_query: libc::pid_t) {}
 
 /// Arm the ending seam for one call of `real_git_within`.
-#[cfg(test)]
-pub(crate) fn arm_the_ending_seam(seam: impl FnOnce(libc::pid_t) + Send + 'static) {
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn arm_the_ending_seam(seam: impl FnOnce(libc::pid_t) + Send + 'static) {
     *ENDING_SEAM.lock().expect("the ending seam") = Some(Box::new(seam));
 }
 
@@ -56,8 +56,8 @@ pub(crate) fn arm_the_ending_seam(seam: impl FnOnce(libc::pid_t) + Send + 'stati
 /// answering whether it was still armed.
 /// Why:
 ///  a control that did not reach the seam must not leave it armed for another test.
-#[cfg(test)]
-pub(crate) fn disarm_the_ending_seam() -> bool {
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn disarm_the_ending_seam() -> bool {
     return ENDING_SEAM
         .lock()
         .expect("the ending seam")
@@ -68,7 +68,7 @@ pub(crate) fn disarm_the_ending_seam() -> bool {
 /// What ended one bounded query,
 /// as the last status the wait returned showed it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum QueryEnding {
+pub enum QueryEnding {
     /// The last status the wait returned was not the signal this helper sends at its bound:
     /// the query ended before that bound ran out,
     /// or in the instant after it,

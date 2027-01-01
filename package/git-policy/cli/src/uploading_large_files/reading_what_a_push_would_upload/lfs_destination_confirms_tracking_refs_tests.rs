@@ -3,11 +3,11 @@
 //!  and both faces of the plan that read it.
 
 use super::*;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
     fixture,
     git_text,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::uploading_large_files::reading_what_a_push_would_upload::large_files_found_in_the_commits_to_push::tests_beside_large_ordinary_files::git_lfs_would_upload;
 use crate::uploading_large_files::reading_what_a_push_would_upload::settings_the_upload_plan_reads::GitQueryAwaiting;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;

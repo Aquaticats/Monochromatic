@@ -166,6 +166,21 @@ use crate::beam_destroy_answer::answer as beam_destroy_answer;
 /// ```
 use crate::podman_list_answer::answer as podman_list_answer;
 
+/// Import the libvirt list answer.
+/// What:
+///     `answer` answers `mvm --backend libvirt list` from one libvirt listing call.
+///     Its sibling is the TypeScript report that stays for provider-record reads,
+/// daemon starts and failures it cannot print.
+/// Why:
+///     The command answers without Node while no provider record,
+/// daemon start or other read stands in its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::libvirt_list_answer::answer as libvirt_list_answer;
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -469,6 +484,8 @@ fn command_answer_of(
             beam_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "podman" {
             podman_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "libvirt" {
+            libvirt_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

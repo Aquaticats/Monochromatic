@@ -64,7 +64,6 @@ use serde_json::Value;
 ///     `names_host` and `names_verbose` spot calls today's program handles differently,
 ///     `parse_beam_command` reads the configured command once,
 ///     `run_with` runs one call with a chosen deadline,
-///     `BeamAnswer` carries its streams and status,
 ///     and `LIST_TIMEOUT_MS` is today's listing bound.
 ///     Their sibling is the template listing and the delete call this module makes.
 /// Why:
@@ -75,13 +74,26 @@ use serde_json::Value;
 /// import { runBeam } from './backend/beam/runner.ts';
 /// ```
 use crate::beam_list_command::{
-    BeamAnswer,
     LIST_TIMEOUT_MS,
     names_host,
     names_verbose,
     parse_beam_command,
     run_with,
 };
+
+/// Import one Beam call's streams and status.
+/// What:
+///     `ProgramAnswer` carries a call's exit status,
+/// streams and deadline flag.
+///     Its sibling is the template listing and the delete answer this module reads.
+/// Why:
+///     Every Beam answer of a destroy is parsed or quoted by the same reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BeamAnswer } from './backend/beam-command-runner.ts';
+/// ```
+use crate::running_a_program_with_a_deadline::ProgramAnswer;
 
 /// Import the machine listing reader shared with the listing command.
 /// What:
@@ -323,7 +335,7 @@ pub(crate) fn answer(
     };
     // What: Beam's machine listing answer.
     // Why:  the exact full name decides whether anything is removed.
-    let list_answer: BeamAnswer = match run_with(&command, &["vm", "list"], LIST_TIMEOUT_MS) {
+    let list_answer: ProgramAnswer = match run_with(&command, &["vm", "list"], LIST_TIMEOUT_MS) {
         Ok(found) => found,
         Err(sentence) => return refused(sentence),
     };
@@ -354,7 +366,7 @@ pub(crate) fn answer(
     if !machine_found {
         // What: Beam's template listing answer.
         // Why:  a template name must be refused as a template, not as a missing machine.
-        let template_answer: BeamAnswer =
+        let template_answer: ProgramAnswer =
             match run_with(&command, &["vm", "template", "list"], LIST_TIMEOUT_MS) {
                 Ok(found) => found,
                 Err(sentence) => return refused(sentence),
@@ -429,7 +441,7 @@ pub(crate) fn answer(
     say_line(format!("destroying {full_name}"));
     // What: what `beam vm rm` answered, or the missing-program sentence.
     // Why:  a failed or unanswered delete is reported with today's not-confirmed sentence.
-    let remove_answer: BeamAnswer =
+    let remove_answer: ProgramAnswer =
         match run_with(&command, &["vm", "rm", full_name.as_str()], RM_TIMEOUT_MS) {
             Ok(found) => found,
             Err(sentence) => return refused(sentence),

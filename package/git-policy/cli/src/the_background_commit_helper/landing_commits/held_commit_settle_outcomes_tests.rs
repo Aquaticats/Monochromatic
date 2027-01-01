@@ -18,7 +18,7 @@ use super::{
     settled_words,
 };
 use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use std::path::PathBuf;
 
 /// The batch every control here writes a line about.
