@@ -1,25 +1,25 @@
 //! What:
 //!  The guard of uncommitted work inside a clone a build step made for itself,
 //! through the built executable:
-//!  the checkout runs where Cargo's `OUT_DIR` or the Cargo build directory holds that clone,
-//! and the same checkout in the same clone is still refused where neither names a directory around it.
+//!  the checkout runs where chromapm names a cache folder around that clone,
+//! and the same checkout in the same clone is still refused where no named folder holds it.
 //! Why:
 //!  A crate that vendors another project clones it into its own output directory
 //! (`libghostty-vt-sys` cloned Ghostty there and checked a commit out),
 //! and that clone belongs to the build step,
 //! not to the person
 //!  (`doc/troubleshooting/git-wrapper-rejects-checkout-in-no-checkout-clone.md`).
-//! `linked-worktree-only` exempts a repository under an allowlisted tool directory,
+//! `linked-worktree-only` exempts a repository under a folder chromapm names,
 //!  so the exemption is the build script's own directory,
-//! or the whole Cargo build directory around it,
+//! or the whole build directory around it,
 //! and nothing wider;
 //! a form that only moves `HEAD` asks no measurement and therefore prints no exemption notice,
 //! which `policy_checks_tests` records.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // command.env('OUT_DIR', outDir); spawnSync(wrapper, ['checkout', commit], { cwd: clone }).status === 0
-//! // command.env('CARGO_TARGET_DIR', buildDir); spawnSync(wrapper, ['checkout', commit], { cwd: clone }).status === 0
+//! // recordChromapmCacheFolders(chromapm, [outDir]); spawnSync(wrapper, ['checkout', commit], { cwd: clone }).status === 0
+//! // recordChromapmCacheFolders(chromapm, [buildDir]); spawnSync(wrapper, ['checkout', commit], { cwd: clone }).status === 0
 //! ```
 
 use super::support::{
@@ -29,6 +29,7 @@ use super::support::{
 use crate::support_fixture_directories::{
     fixture,
     remove,
+    set_chromapm_cache_folders,
 };
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::{
@@ -50,23 +51,23 @@ use std::process::{
     Output,
 };
 
-/// The Cargo build directory of one fixture workspace,
+/// The build directory of one fixture workspace,
 /// the shape this host's build cache uses.
-const CARGO_BUILD_DIRECTORY_TAIL: &str = "cargo-build/aa/0123456789abcd";
+const BUILD_DIRECTORY_TAIL: &str = "build/aa/0123456789abcd";
 
 /// A build-script output directory inside that build directory.
 const BUILD_SCRIPT_DIRECTORY_TAIL: &str = "debug/build/libghostty-vt-sys-1/out";
 
 /// The build directory of the fixture workspace,
-///  the directory the whole of Cargo's intermediate output sits under.
-fn cargo_build_directory(fixture: &Fixture) -> PathBuf {
-    return fixture.root.join(CARGO_BUILD_DIRECTORY_TAIL);
+///  the directory the whole of the build's intermediate output sits under.
+fn build_directory(fixture: &Fixture) -> PathBuf {
+    return fixture.root.join(BUILD_DIRECTORY_TAIL);
 }
 
 /// The build-script output directory of the fixture workspace,
-///  the directory Cargo names in `OUT_DIR`.
+///  the directory the build step names for its script.
 fn build_script_output_dir(fixture: &Fixture) -> PathBuf {
-    return cargo_build_directory(fixture).join(BUILD_SCRIPT_DIRECTORY_TAIL);
+    return build_directory(fixture).join(BUILD_SCRIPT_DIRECTORY_TAIL);
 }
 
 /// A repository with one commit,
@@ -107,59 +108,48 @@ fn edited_clone(
     return clone;
 }
 
-/// Run the wrapper in `directory` with `variable` naming `value`,
-///  or with that variable absent from the child's environment when `value` is `None`.
-fn checkout_with_variable(
+/// Run the wrapper in `directory` after chromapm names `named`,
+/// or names no folder when `None`.
+fn checkout_where_chromapm_names(
     fixture: &Fixture,
     directory: &Path,
-    variable: &str,
-    value: Option<&OsStr>,
+    named: Option<(&str, &str, &Path)>,
     commit: &str,
 ) -> Observed {
+    match named {
+        Some((owner, kind, folder)) => {
+            set_chromapm_cache_folders(fixture, &[(owner, kind, folder)]);
+        }
+        None => set_chromapm_cache_folders(fixture, &[]),
+    }
     let mut command: Command = bounded(
         fixture,
         fixture.root.join("bin/git").as_path(),
         wrapper_first_path(fixture).as_os_str(),
     );
-    // What: `if let Some(named) = value` sets the variable only when one is named.
-    // Why:  The absent case is the control that an unset variable exempts nothing.
-    if let Some(named) = value {
-        command.env(variable, named);
-    }
     command.current_dir(directory).args(["checkout", commit]);
     return observe(&mut command, b"");
 }
 
-/// Run the wrapper in `directory` with Cargo's `OUT_DIR` naming `out_dir`.
-fn checkout_with_out_dir(
-    fixture: &Fixture,
-    directory: &Path,
-    out_dir: &Path,
-    commit: &str,
-) -> Observed {
-    return checkout_with_variable(
-        fixture,
-        directory,
-        "OUT_DIR",
-        Some(out_dir.as_os_str()),
-        commit,
-    );
-}
-
-/// Run the wrapper's `git reset --hard HEAD` in `directory` with Cargo's `OUT_DIR` naming `out_dir`,
+/// Run the wrapper's `git reset --hard HEAD` in `directory` after chromapm names `named`,
 ///  the form that overwrites tracked files and is refused in a worktree holding uncommitted state.
-fn reset_hard_with_out_dir(
+fn reset_hard_where_chromapm_names(
     fixture: &Fixture,
     directory: &Path,
-    out_dir: &Path,
+    named: Option<(&str, &str, &Path)>,
 ) -> Observed {
+    match named {
+        Some((owner, kind, folder)) => {
+            set_chromapm_cache_folders(fixture, &[(owner, kind, folder)]);
+        }
+        None => set_chromapm_cache_folders(fixture, &[]),
+    }
     let mut command: Command = bounded(
         fixture,
         fixture.root.join("bin/git").as_path(),
         wrapper_first_path(fixture).as_os_str(),
     );
     command
-        .env("OUT_DIR", out_dir.as_os_str())
         .current_dir(directory)
         .args(["reset", "--hard", "HEAD"]);
     return observe(&mut command, b"");
@@ -206,10 +196,10 @@ fn a_checkout_in_a_build_scripts_own_clone_runs() {
     let commit: String = source_repository(&fixture);
     let out_dir: PathBuf = build_script_output_dir(&fixture);
     let clone: PathBuf = edited_clone(&fixture, out_dir.as_path());
-    let observed: Observed = checkout_with_out_dir(
+    let observed: Observed = checkout_where_chromapm_names(
         &fixture,
         clone.as_path(),
-        out_dir.as_path(),
+        Some(("cargo", "build-script-output", out_dir.as_path())),
         commit.as_str(),
     );
     assert!(!rejected_by_policy(&observed), "{}", stderr_of(&observed));
@@ -233,10 +223,10 @@ fn a_checkout_in_a_clone_beside_the_build_scripts_directory_is_refused() {
     let out_dir: PathBuf = build_script_output_dir(&fixture);
     let clone: PathBuf = edited_clone(&fixture, out_dir.as_path());
     let elsewhere: PathBuf = fixture.root.join("a-sibling-of-the-output-directory");
-    let observed: Observed = checkout_with_out_dir(
+    let observed: Observed = checkout_where_chromapm_names(
         &fixture,
         clone.as_path(),
-        elsewhere.as_path(),
+        Some(("cargo", "build-script-output", elsewhere.as_path())),
         commit.as_str(),
     );
     assert!(rejected_by_policy(&observed), "{}", stderr_of(&observed));
@@ -264,8 +254,11 @@ fn a_discard_in_a_linked_worktree_outside_the_build_scripts_directory_is_refused
     std::fs::create_dir(&outside).expect("where the person asked for the worktree");
     let worktree: PathBuf =
         linked_worktree_of_the_clone(&fixture, clone.as_path(), outside.as_path());
-    let observed: Observed =
-        reset_hard_with_out_dir(&fixture, worktree.as_path(), out_dir.as_path());
+    let observed: Observed = reset_hard_where_chromapm_names(
+        &fixture,
+        worktree.as_path(),
+        Some(("cargo", "build-script-output", out_dir.as_path())),
+    );
     assert!(rejected_by_policy(&observed), "{}", stderr_of(&observed));
     assert_eq!(observed.code, Some(1), "{}", stderr_of(&observed));
     assert_eq!(
@@ -287,8 +280,11 @@ fn a_discard_in_a_linked_worktree_inside_the_build_scripts_directory_stays_exemp
     std::fs::create_dir_all(&inside).expect("the build script's own worktree directory");
     let worktree: PathBuf =
         linked_worktree_of_the_clone(&fixture, clone.as_path(), inside.as_path());
-    let observed: Observed =
-        reset_hard_with_out_dir(&fixture, worktree.as_path(), out_dir.as_path());
+    let observed: Observed = reset_hard_where_chromapm_names(
+        &fixture,
+        worktree.as_path(),
+        Some(("cargo", "build-script-output", out_dir.as_path())),
+    );
     assert!(!rejected_by_policy(&observed), "{}", stderr_of(&observed));
     assert_eq!(observed.code, Some(0), "{}", stderr_of(&observed));
     // Git reached the command and wrote the committed content over the build step's own edit.
@@ -300,23 +296,21 @@ fn a_discard_in_a_linked_worktree_inside_the_build_scripts_directory_stays_exemp
 }
 
 /// What:
-///  A clone under the invocation's Cargo build directory is exempt even when the step running Git
-///  has no `OUT_DIR` of its own.
+///  A clone under a build directory chromapm names is exempt even when no narrower folder is named.
 /// Why:
 ///   The owner's answer of 2026-11-11 exempts the build directory (`#3024`),
 ///  where a crate that vendors another project keeps the clone it runs Git in,
 ///  so a checkout there runs and Git carries the edit over.
 #[test]
-fn a_checkout_in_a_clone_under_the_cargo_build_directory_runs() {
-    let fixture: Fixture = fixture("cargo-build-directory-exempt");
+fn a_checkout_in_a_clone_under_the_build_directory_runs() {
+    let fixture: Fixture = fixture("build-directory-exempt");
     let commit: String = source_repository(&fixture);
-    let build_dir: PathBuf = cargo_build_directory(&fixture);
+    let build_dir: PathBuf = build_directory(&fixture);
     let clone: PathBuf = edited_clone(&fixture, build_script_output_dir(&fixture).as_path());
-    let observed: Observed = checkout_with_variable(
+    let observed: Observed = checkout_where_chromapm_names(
         &fixture,
         clone.as_path(),
-        "CARGO_TARGET_DIR",
-        Some(build_dir.as_os_str()),
+        Some(("cargo", "build", build_dir.as_path())),
         commit.as_str(),
     );
     assert!(!rejected_by_policy(&observed), "{}", stderr_of(&observed));
@@ -331,19 +325,18 @@ fn a_checkout_in_a_clone_under_the_cargo_build_directory_runs() {
     remove(&fixture);
 }
 
-/// The same variable naming a directory beside the clone keeps the guard:
-///  only the directory the variable names is exempt.
+/// A folder beside the clone keeps the guard:
+///  only the folder chromapm names is exempt.
 #[test]
-fn a_checkout_in_a_clone_beside_the_cargo_build_directory_is_refused() {
-    let fixture: Fixture = fixture("cargo-build-directory-guarded");
+fn a_checkout_in_a_clone_beside_the_build_directory_is_refused() {
+    let fixture: Fixture = fixture("build-directory-guarded");
     let commit: String = source_repository(&fixture);
     let clone: PathBuf = edited_clone(&fixture, build_script_output_dir(&fixture).as_path());
     let beside: PathBuf = fixture.root.join("another-build");
-    let observed: Observed = checkout_with_variable(
+    let observed: Observed = checkout_where_chromapm_names(
         &fixture,
         clone.as_path(),
-        "CARGO_TARGET_DIR",
-        Some(beside.as_os_str()),
+        Some(("cargo", "build", beside.as_path())),
         commit.as_str(),
     );
     assert!(rejected_by_policy(&observed), "{}", stderr_of(&observed));
@@ -355,44 +348,15 @@ fn a_checkout_in_a_clone_beside_the_cargo_build_directory_is_refused() {
     remove(&fixture);
 }
 
-/// An unset variable exempts nothing:
+/// An empty chromapm answer exempts nothing:
 /// the same clone keeps the guard it had.
 #[test]
-fn a_checkout_in_a_clone_under_the_cargo_build_directory_is_refused_with_the_variable_unset() {
-    let fixture: Fixture = fixture("cargo-build-directory-unset");
+fn a_checkout_in_a_clone_under_the_build_directory_is_refused_with_an_empty_answer() {
+    let fixture: Fixture = fixture("build-directory-empty");
     let commit: String = source_repository(&fixture);
     let clone: PathBuf = edited_clone(&fixture, build_script_output_dir(&fixture).as_path());
-    let observed: Observed = checkout_with_variable(
-        &fixture,
-        clone.as_path(),
-        "CARGO_TARGET_DIR",
-        None,
-        commit.as_str(),
-    );
-    assert!(rejected_by_policy(&observed), "{}", stderr_of(&observed));
-    assert_eq!(observed.code, Some(1), "{}", stderr_of(&observed));
-    assert_eq!(
-        std::fs::read(clone.join("tracked.txt")).expect("the refused command changed nothing"),
-        b"edited by the build step\n"
-    );
-    remove(&fixture);
-}
-
-/// A relative value names nothing:
-///  `CARGO_TARGET_DIR=.` would name the clone itself if the wrapper resolved it against its own working directory,
-/// and Cargo resolves the variable against a directory the Git child does not work in.
-#[test]
-fn a_checkout_in_a_clone_under_a_relative_cargo_build_directory_is_refused() {
-    let fixture: Fixture = fixture("cargo-build-directory-relative");
-    let commit: String = source_repository(&fixture);
-    let clone: PathBuf = edited_clone(&fixture, build_script_output_dir(&fixture).as_path());
-    let observed: Observed = checkout_with_variable(
-        &fixture,
-        clone.as_path(),
-        "CARGO_TARGET_DIR",
-        Some(OsStr::new(".")),
-        commit.as_str(),
-    );
+    let observed: Observed =
+        checkout_where_chromapm_names(&fixture, clone.as_path(), None, commit.as_str());
     assert!(rejected_by_policy(&observed), "{}", stderr_of(&observed));
     assert_eq!(observed.code, Some(1), "{}", stderr_of(&observed));
     assert_eq!(

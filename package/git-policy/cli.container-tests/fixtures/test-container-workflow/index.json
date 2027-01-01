@@ -170,8 +170,8 @@
     },
     {
       "path": "cases.json",
-      "bytes": 91712,
-      "sha256": "261680a6e032b072ff564ec98996f79db4a620db73f1469ee73e891b7654c151"
+      "bytes": 91426,
+      "sha256": "e5c695a47f750ba59562c06f0f181ba887e24f1b35037f611cb6b9cde8cea15d"
     },
     {
       "path": "inputs/repository/browserslist-data.lock.json",

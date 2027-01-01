@@ -33,6 +33,7 @@ use crate::running_every_check_in_order::the_repository_facts_the_transforms_and
     ScriptedFacts,
     scripted_facts,
 };
+use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::AllowedWorktreeDirs;
 
 /// Apply the transforms without the commit hatch and return the result with the facts asked for.
 fn transform(
@@ -45,7 +46,7 @@ fn transform(
         false,
         false,
         true,
-        &[],
+        &mut AllowedWorktreeDirs::known(Vec::new()),
         &mut scripted,
     );
     return (result, scripted.asked);
@@ -296,7 +297,7 @@ fn the_commit_hatch_skips_the_transform() {
                 true,
                 false,
                 true,
-                &[],
+                &mut AllowedWorktreeDirs::known(Vec::new()),
                 &mut facts
             ),
             forwards(values.as_slice()),
@@ -312,7 +313,7 @@ fn the_commit_hatch_skips_the_transform() {
             true,
             false,
             true,
-            &[],
+            &mut AllowedWorktreeDirs::known(Vec::new()),
             &mut facts
         ),
         forwards(&["push", "--atomic"])
@@ -323,7 +324,7 @@ fn the_commit_hatch_skips_the_transform() {
             true,
             false,
             true,
-            &[],
+            &mut AllowedWorktreeDirs::known(Vec::new()),
             &mut facts
         ),
         forwards(&["-c", "advice.statusHints=false", "status"])
