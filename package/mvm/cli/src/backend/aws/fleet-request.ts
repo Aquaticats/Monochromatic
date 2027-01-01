@@ -48,6 +48,10 @@ type Tag = {
 export type AwsMachineDescription = {
   readonly name: string;
   /**
+   Root volume size in gibibytes, or the backend default when omitted.
+   */
+  readonly diskSizeGb?: number;
+  /**
    Whether the launch template enables nested virtualization, so the guest has
    `/dev/kvm`.
    */
@@ -64,9 +68,11 @@ export type AwsMachineDescription = {
 };
 
 /**
- Makes the launch template of one machine: its image, its network with a public
- address and no port open inward, its role, its disk, and that a shutdown from
- inside terminates it.
+ Builds the launch template data of one machine: its image, its network with a
+ public address and no port open inward, its role, its disk, and that a shutdown
+ from inside terminates it.
+
+ @param diskSizeGb - root volume size in gibibytes, or the backend default when omitted
 
  @param endsAt - when the machine ends
 
@@ -76,31 +82,29 @@ export type AwsMachineDescription = {
 
  @param nestedVirtualization - whether to enable nested virtualization
 
- @param region - region of the machine
-
  @param requestWord - word of this create
 
  @param securityGroupId - group of network rules with no port open inward
 
  @param userData - cloud-init text
 
- @returns the template's id
+ @returns the launch template data body
 
  @example
  ```ts
- const templateId = await createLaunchTemplate(description);
+ const data = awsLaunchTemplateData({ endsAt, imageId, name, requestWord, securityGroupId, userData });
  ```
  */
-export async function createLaunchTemplate({
+export function awsLaunchTemplateData({
+  diskSizeGb = AWS_DISK_GIB,
   endsAt,
   imageId,
   name,
   nestedVirtualization = false,
-  region,
   requestWord,
   securityGroupId,
   userData,
-}: AwsMachineDescription,): Promise<string> {
+}: AwsMachineDescription,): Readonly<Record<string, unknown>> {
   /**
    Tags that mark a thing as mvm's and name it.
    */
@@ -128,6 +132,76 @@ export async function createLaunchTemplate({
       Value: requestWord,
     },
   ];
+  return {
+    BlockDeviceMappings: [{
+      DeviceName: '/dev/sda1',
+      Ebs: {
+        DeleteOnTermination: true,
+        VolumeSize: diskSizeGb,
+        VolumeType: 'gp3',
+      },
+    },],
+    ...((nestedVirtualization) ? { CpuOptions: { NestedVirtualization: 'enabled', }, } : {}),
+    IamInstanceProfile: { Name: AWS_MACHINE_ROLE, },
+    ImageId: imageId,
+    InstanceInitiatedShutdownBehavior: 'terminate',
+    MetadataOptions: { HttpTokens: 'required', },
+    NetworkInterfaces: [{
+      AssociatePublicIpAddress: true,
+      DeleteOnTermination: true,
+      DeviceIndex: 0,
+      Groups: [securityGroupId,],
+    },],
+    TagSpecifications: [
+      {
+        ResourceType: 'instance',
+        Tags: machineTags,
+      },
+      {
+        ResourceType: 'volume',
+        Tags: marks,
+      },
+    ],
+    UserData: Buffer.from(
+      userData,
+      'utf8',
+    )
+      .toString('base64',),
+  };
+}
+
+/**
+ Makes the launch template of one machine through Amazon's own command.
+
+ @param description - image, network, role, disk and end of the one machine
+
+ @returns the template's id
+
+ @example
+ ```ts
+ const templateId = await createLaunchTemplate(description);
+ ```
+ */
+export async function createLaunchTemplate(
+  description: AwsMachineDescription,
+): Promise<string> {
+  /**
+   Region the machine stands in.
+   */
+  const { region, } = description;
+  /**
+   Tags that mark a thing as mvm's and name it.
+   */
+  const marks: readonly Tag[] = [
+    {
+      Key: 'Name',
+      Value: `${VM_PREFIX}${description.name}`,
+    },
+    {
+      Key: AWS_MARK_TAG,
+      Value: AWS_MARK_VALUE,
+    },
+  ];
   return requiredText({
     path: [
       'LaunchTemplate',
@@ -138,49 +212,14 @@ export async function createLaunchTemplate({
         'ec2',
         'create-launch-template',
         '--launch-template-name',
-        `${VM_PREFIX}${name}-${requestWord}`,
+        `${VM_PREFIX}${description.name}-${description.requestWord}`,
         '--tag-specifications',
         JSON.stringify([{
           ResourceType: 'launch-template',
           Tags: marks,
         },],),
         '--launch-template-data',
-        JSON.stringify({
-          BlockDeviceMappings: [{
-            DeviceName: '/dev/sda1',
-            Ebs: {
-              DeleteOnTermination: true,
-              VolumeSize: AWS_DISK_GIB,
-              VolumeType: 'gp3',
-            },
-          },],
-          ...((nestedVirtualization) ? { CpuOptions: { NestedVirtualization: 'enabled', }, } : {}),
-          IamInstanceProfile: { Name: AWS_MACHINE_ROLE, },
-          ImageId: imageId,
-          InstanceInitiatedShutdownBehavior: 'terminate',
-          MetadataOptions: { HttpTokens: 'required', },
-          NetworkInterfaces: [{
-            AssociatePublicIpAddress: true,
-            DeleteOnTermination: true,
-            DeviceIndex: 0,
-            Groups: [securityGroupId,],
-          },],
-          TagSpecifications: [
-            {
-              ResourceType: 'instance',
-              Tags: machineTags,
-            },
-            {
-              ResourceType: 'volume',
-              Tags: marks,
-            },
-          ],
-          UserData: Buffer.from(
-            userData,
-            'utf8',
-          )
-            .toString('base64',),
-        },),
+        JSON.stringify(awsLaunchTemplateData(description,),),
       ],
       region,
     },),

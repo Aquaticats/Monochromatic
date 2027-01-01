@@ -11863,8 +11863,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   are in [the image the gate machine boots][rented-gate-image-measurement].
   The four everyday rented actions keep the recipe's own image,
   whose controls read none of the three calls.
-  Beam and libvirt boot their own default Ubuntu 24.04 image rather than a catalogue name;
-  Google Cloud boots `mvm`'s default `ubuntu-2404-lts-amd64` family from `ubuntu-os-cloud`;
+  Beam boots its own default Ubuntu 24.04 image and libvirt `mvm`'s default Ubuntu 26.04 image rather than a catalogue name;
+  Google Cloud boots `mvm`'s default `ubuntu-2604-lts-amd64` family from `ubuntu-os-cloud`;
   and the virtual provider boots whichever of the three its create landed on.
   Every call prints the image it chose and the kernel release the machine answered,
   because OVHcloud moves a catalogue image without asking,

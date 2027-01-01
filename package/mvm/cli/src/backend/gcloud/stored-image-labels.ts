@@ -2,9 +2,10 @@
  The labels, name and disk-size check of the dev-tools image the Google Cloud
  backend bakes and keeps.
 
- Every image mvm makes carries `mvm=true`, the time it was made and the recipe
- digest in its labels, so a create can tell mvm's images from every other image
- in the project and a person can read what it was made from. Compute Engine
+ Every image mvm makes carries `mvm=true`, the time it was made, the base image
+ family it was baked from and the recipe digest in its labels, so a create can
+ tell mvm's images from every other image in the project and a person can read
+ what it was made from. Compute Engine
  labels allow only lowercase letters, digits, underscores and hyphens in values
  of at most 63 characters (`gcloud compute images create --help`, read
  2026-12-26).
@@ -28,9 +29,14 @@ export const MVM_IMAGE_LABEL_KEY: string = 'mvm';
 export const STORED_IMAGE_MADE_AT_LABEL: string = 'mvm-image-made-at';
 
 /**
- Label key holding the digest of the recipe, pins and base image.
+ Label key holding the digest of the recipe and pins.
  */
 export const STORED_IMAGE_DIGEST_LABEL: string = 'mvm-image-digest';
+
+/**
+ Label key holding the public image family the image was baked from.
+ */
+export const STORED_IMAGE_BASE_LABEL: string = 'mvm-image-base';
 
 /**
  Longest Compute Engine label value, in characters.
@@ -114,7 +120,9 @@ function assertLabelValue({
 
 /**
  The `--labels` value one dev-tools image carries: mvm's label, the time it was
- made and the recipe digest.
+ made, the base image family and the recipe digest.
+
+ @param base - public image family the image was baked from
 
  @param digest - hexadecimal recipe digest
 
@@ -122,20 +130,26 @@ function assertLabelValue({
 
  @returns the comma-separated label list
 
- @throws Error when the digest cannot go into a label value
+ @throws Error when the base family or digest cannot go into a label value
 
  @example
  ```ts
- storedImageLabels({ digest: '0123456789abcdef0123456789abcdef', madeAtMs: 1_767_000_000_000 });
+ storedImageLabels({ base: 'ubuntu-2604-lts-amd64', digest: '0123456789abcdef0123456789abcdef', madeAtMs: 1_767_000_000_000 });
  ```
  */
 export function storedImageLabels({
+  base,
   digest,
   madeAtMs,
 }: {
+  readonly base: string;
   readonly digest: string;
   readonly madeAtMs: number;
 },): string {
+  assertLabelValue({
+    value: base,
+    what: 'the base image family',
+  },);
   assertLabelValue({
     value: digest,
     what: 'the recipe digest',
@@ -143,6 +157,7 @@ export function storedImageLabels({
   return [
     `${MVM_IMAGE_LABEL_KEY}=true`,
     `${STORED_IMAGE_MADE_AT_LABEL}=${String(madeAtMs,)}`,
+    `${STORED_IMAGE_BASE_LABEL}=${base}`,
     `${STORED_IMAGE_DIGEST_LABEL}=${digest}`,
   ].join(',',);
 }

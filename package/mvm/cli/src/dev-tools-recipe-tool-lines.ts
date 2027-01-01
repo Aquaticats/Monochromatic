@@ -272,6 +272,11 @@ export function rustLinesOf(pins: DevToolsRecipePins,): readonly string[] {
 }
 
 /**
+ File telling apt to keep a settings file that already stands.
+ */
+const APT_KEEPS_STANDING_SETTINGS_PATH = '/etc/apt/apt.conf.d/90-mvm-keeps-settings-that-already-stand';
+
+/**
  Lines that link every installed tool into the system's search path and copy
  podman's configuration onto the machine's root filesystem.
 
@@ -357,6 +362,9 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     `if test ! -f /etc/containers/registries.conf; then cp --force ${podmanArchive}/etc/containers/registries.conf /etc/containers/registries.conf; fi`,
     `if test ! -f /etc/containers/storage.conf; then cp --force ${podmanArchive}/etc/containers/storage.conf /etc/containers/storage.conf; fi`,
     `if test ! -f /etc/containers/containers.conf; then cp --force ${podmanArchive}/etc/containers/containers.conf /etc/containers/containers.conf; fi`,
+    // A later `apt-get install podman` meets the settings placed here: without an answer given in advance dpkg asks
+    // whether to keep them, and a command nobody watches ends there with every package unconfigured.
+    `if test -d /etc/apt/apt.conf.d; then printf '%s\\n' 'Dpkg::Options { "--force-confdef"; "--force-confold"; };' > ${APT_KEEPS_STANDING_SETTINGS_PATH}; fi`,
   ];
 }
 

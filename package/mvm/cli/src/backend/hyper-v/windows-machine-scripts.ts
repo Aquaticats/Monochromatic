@@ -165,6 +165,7 @@ export function windowsMachineCreateScript({
   baseDiskPath,
   computerName,
   diskPath,
+  diskSizeGb,
   folder,
   machineName,
   memoryGiB,
@@ -174,6 +175,7 @@ export function windowsMachineCreateScript({
   readonly baseDiskPath: string;
   readonly computerName: string;
   readonly diskPath: string;
+  readonly diskSizeGb?: number;
   readonly folder: string;
   readonly machineName: string;
   readonly memoryGiB: number;
@@ -195,7 +197,7 @@ export function windowsMachineCreateScript({
     '$ErrorActionPreference = \'Stop\'',
     `$mvmFolder = ${powerShellSingleQuoted(folder,)}`,
     `$mvmComputer = ${powerShellSingleQuoted(computerName,)}`,
-    `New-VHD -Path ${powerShellSingleQuoted(diskPath,)} -Differencing -ParentPath ${powerShellSingleQuoted(baseDiskPath,)} | Out-Null`,
+    `New-VHD -Path ${powerShellSingleQuoted(diskPath,)} -Differencing -ParentPath ${powerShellSingleQuoted(baseDiskPath,)}${(diskSizeGb === undefined) ? '' : ` -SizeBytes ${String(diskSizeGb,)}GB`} | Out-Null`,
     `$mvmVm = New-VM -Name ${powerShellSingleQuoted(machineName,)} -MemoryStartupBytes ${memory} -Generation 2 -Path $mvmFolder -VHDPath ${powerShellSingleQuoted(diskPath,)}${switchArgument}`,
     ...((network === 'none') ? ['Remove-VMNetworkAdapter -VMName $mvmVm.Name'] : []),
     `Set-VMProcessor -VMName $mvmVm.Name -Count ${String(vcpus,)}`,

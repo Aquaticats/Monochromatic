@@ -25,25 +25,6 @@ use crate::repairing_installed_packages::package_repair_cargo_build_state_plan::
     StateFacts,
     plan_build_state,
 };
-/// Import the clean's arguments and the command a person runs instead.
-use crate::repairing_installed_packages::package_repair_cargo_clean_arguments::{
-    clean_arguments,
-    manual_command,
-};
-/// Import the reading of `Cargo.lock` and the restore of its checked-out bytes,
-/// the write the program handed the repair,
-/// which that restore makes its copies with,
-/// and the directory those copies stand in.
-use crate::repairing_installed_packages::package_repair_cargo_lock::{
-    read_lock,
-    restore_lock,
-};
-use crate::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
-use crate::repairing_installed_packages::package_repair_cargo_lock_names::{
-    EncodedNameOfAPath,
-    LOCK_FILE,
-    copies_directory,
-};
 /// Import a Cargo workspace and the reading of one.
 use crate::repairing_installed_packages::package_repair_cargo_workspaces::{
     MANIFEST,
@@ -52,20 +33,10 @@ use crate::repairing_installed_packages::package_repair_cargo_workspaces::{
     read_workspace_failure_awaiting,
 };
 use crate::repairing_installed_packages::package_repair_command::run_tool_awaiting;
-/// Import the command one tool run is given,
-/// its bounds and how it ended.
-use crate::repairing_installed_packages::package_repair_command_answers::{
-    ToolCommand,
-    ToolEnd,
-    ToolLimits,
-    ToolRun,
-};
 /// Import what the commit service is asked to fill,
 /// and the entry one workspace hands it,
 /// which the library the split gives the repair owns.
 use crate::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
-/// Import the add's own move of the worktree's copied build state.
-use crate::repairing_installed_packages::package_repair_prewarm_job_staged_state::stage_the_worktrees_own_state;
 /// Import what a repair reports and the words of a ceiling it reached.
 use crate::repairing_installed_packages::package_repair_report::{
     Finding,
@@ -77,6 +48,35 @@ use crate::repairing_installed_packages::package_repair_report::{
 use crate::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
 /// Import the check that a directory a repair deletes from is inside the worktree it serves.
 use crate::repairing_installed_packages::package_repair_touches_only_its_own_worktree::is_inside_the_worktree;
+/// Import the reading of `Cargo.lock` and the restore of its checked-out bytes,
+/// the write the program handed the repair,
+/// which that restore makes its copies with,
+/// and the directory those copies stand in.
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock::{
+    read_lock,
+    restore_lock,
+};
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_keeping_the_bytes::ExclusiveWrite;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_names::{
+    EncodedNameOfAPath,
+    LOCK_FILE,
+    copies_directory,
+};
+/// Import the clean's arguments and the command a person runs instead.
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::clean_arguments::{
+    clean_arguments,
+    manual_command,
+};
+/// Import the add's own move of the worktree's copied build state.
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::staged_state::stage_the_worktrees_own_state;
+/// Import the command one tool run is given,
+/// its bounds and how it ended.
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::{
+    ToolCommand,
+    ToolEnd,
+    ToolLimits,
+    ToolRun,
+};
 /// Import the borrowed and owned filesystem paths a repair names.
 use std::path::{
     Path,
@@ -251,7 +251,7 @@ pub async fn repair_workspace_awaiting(
             to,
         } => {
             let staged: Result<
-                crate::repairing_installed_packages::package_repair_prewarm_job_staged_state::Staged,
+                monochromatic_cargo_build_folder_copy::copying_a_build_folder::staged_state::Staged,
                 String,
             > = match staging_root.as_ref() {
                 Some(root) => {
@@ -262,7 +262,7 @@ pub async fn repair_workspace_awaiting(
                 )),
             };
             match staged {
-                Ok(crate::repairing_installed_packages::package_repair_prewarm_job_staged_state::Staged::Staged(
+                Ok(monochromatic_cargo_build_folder_copy::copying_a_build_folder::staged_state::Staged::Staged(
                     staged_in,
                 )) => {
                     return Done::HandedOver(PrewarmEntry {
@@ -273,7 +273,7 @@ pub async fn repair_workspace_awaiting(
                         staged_in: Some(staged_in),
                     });
                 }
-                Ok(crate::repairing_installed_packages::package_repair_prewarm_job_staged_state::Staged::Nothing) => {
+                Ok(monochromatic_cargo_build_folder_copy::copying_a_build_folder::staged_state::Staged::Nothing) => {
                     return Done::Skipped;
                 }
                 // The state could not be moved aside, and a build would reuse it where it stands, so this add cleans it here

@@ -73,6 +73,6 @@ export const utmBackend: Backend = {
     },);
   },
   update: function update(): Promise<void> {
-    return Promise.reject(new Error('the utm backend updates nothing: its base is one Ubuntu 24.04 arm64 cloud image on the Mac\'s external drive',),);
+    return Promise.reject(new Error('the utm backend updates nothing: its base is one Ubuntu 26.04 arm64 cloud image on the Mac\'s external drive',),);
   },
 };

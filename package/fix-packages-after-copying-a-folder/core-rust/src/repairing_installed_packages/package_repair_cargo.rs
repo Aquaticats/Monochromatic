@@ -81,7 +81,7 @@ use crate::repairing_installed_packages::package_repair_cargo_one_workspace::{
     TAG,
 };
 /// Import the program's name and the command a person can run instead.
-use crate::repairing_installed_packages::package_repair_cargo_clean_arguments::{
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::clean_arguments::{
     PROGRAM,
     manual_command,
 };

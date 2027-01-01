@@ -176,11 +176,13 @@ export async function readGcloudRegionDiskQuota({
  ```
  */
 export function isGcloudRegionDiskQuotaNear({
+  diskSizeGb = GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
   quota,
 }: {
+  readonly diskSizeGb?: number;
   readonly quota: GcloudRegionDiskQuota;
 },): boolean {
-  return (quota.limit - quota.usage) < GCLOUD_RUN_COMMIT_DISK_SIZE_GB;
+  return (quota.limit - quota.usage) < diskSizeGb;
 }
 
 //endregion Quota read

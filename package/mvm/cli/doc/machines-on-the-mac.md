@@ -3,7 +3,7 @@
 ## Linux machines on the Mac
 
 With the `utm` backend on a Mac,
-`create` makes a Linux machine as a copy of the kept Ubuntu 24.04 arm64 base on the Mac's external drive,
+`create` makes a Linux machine as a copy of the kept Ubuntu 26.04 arm64 base on the Mac's external drive,
 rewrites its identity and seed,
 registers the bundle with UTM,
 starts it without a window and waits for SSH.

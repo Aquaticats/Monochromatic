@@ -26,7 +26,9 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   COMPILED_PROGRAM_OLDER_KEEP_MS,
   buildOnRentedMachine,
+  compiledProgramBuildImageOf,
   compiledProgramKey,
+  devToolsCompiledBaseOf,
   ensureCompiledProgram,
   pruneOlderKeysOf,
   remoteBuildScriptOf,
@@ -41,7 +43,7 @@ import { it, } from './fixture.test-limits.ts';
  One program input with recipe build lines.
  */
 const PROGRAM: DevToolsCompiledProgramInput = {
-  base: 'ubuntu-24.04',
+  base: 'ubuntu-26.04',
   buildLines: ['echo build'],
   name: 'git',
   release: '2.56.1',
@@ -280,7 +282,7 @@ await describe({
           return event.includes(':destroy:',);
         },),).toBe(true,);
         expect(events.some(function created(event,) {
-          return event.includes(':create:docker.io/library/ubuntu:24.04:',);
+          return event.includes(':create:docker.io/library/ubuntu:26.04:',);
         },),).toBe(true,);
         expect(await pathExists(destinationPath,),).toBe(false,);
         expect(await readdir(baseDir,),).toEqual([],);
@@ -454,6 +456,13 @@ await describe({
         expect(compiledProgramKey({ ...PROGRAM, base: 'cachyos-v4', },),).not.toBe(original,);
         expect(compiledProgramKey({ ...PROGRAM, release: '9.9.9', },),).not.toBe(original,);
         expect(compiledProgramKey({ ...PROGRAM, buildLines: ['echo other'], },),).not.toBe(original,);
+      },
+    },),
+    it({
+      name: 'names the Ubuntu 26.04 base and build image',
+      fn: async () => {
+        expect(devToolsCompiledBaseOf({ system: 'ubuntu', },),).toBe('ubuntu-26.04',);
+        expect(compiledProgramBuildImageOf('ubuntu-26.04',),).toBe('docker.io/library/ubuntu:26.04',);
       },
     },),
     it({

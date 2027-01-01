@@ -13,6 +13,7 @@ import {
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import {
   describeFloors,
+  diskGiBArgument,
   floorsInEffect,
   memoryGiBArgument,
   overrideWords,
@@ -79,6 +80,8 @@ export type AwsCreateOffers = {
 
  @param location - regions to search, or omitted for every enabled one
 
+ @param lostPlace - zone or region of the machine last taken away, to try last
+
  @param memoryGiB - least memory, or omitted
 
  @param overrideFlag - option the calling command parses to name a type, or omitted
@@ -101,8 +104,10 @@ export type AwsCreateOffers = {
  */
 export async function readAwsCreateOffers({
   awsMarket,
+  diskGiB,
   image,
   location,
+  lostPlace,
   memoryGiB,
   needs,
   overrideFlag,
@@ -110,8 +115,10 @@ export async function readAwsCreateOffers({
   vcpus,
 }: {
   readonly awsMarket?: AwsMarket;
+  readonly diskGiB?: number;
   readonly image?: string;
   readonly location?: string;
+  readonly lostPlace?: string;
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly overrideFlag?: string;
@@ -122,6 +129,7 @@ export async function readAwsCreateOffers({
    Floors the caller wrote.
    */
   const request = sizeRequest({
+    diskGiB: diskGiBArgument(diskGiB,),
     memoryGiB: memoryGiBArgument(memoryGiB,),
     vcpus: vcpusArgument(vcpus,),
   },);
@@ -200,7 +208,14 @@ export async function readAwsCreateOffers({
       return typeOffersKvm(offer.name,);
     },)
     : offers;
-  if (fitting.length === 0) {
+  /**
+   Fitting offers with the lost place's offers moved behind the others.
+   */
+  const fittingWithLostLast = offersWithLostPlaceLast({
+    ...(lostPlace === undefined ? {} : { lostPlace, }),
+    offers: fitting,
+  },);
+  if (fittingWithLostLast.length === 0) {
     throw new AwsCreateFailureError({
       kind: 'quota',
       message: `nothing at AWS can be made with ${
@@ -218,9 +233,67 @@ export async function readAwsCreateOffers({
     },);
   }
   return {
-    offers: fitting,
+    offers: fittingWithLostLast,
     reads,
   };
+}
+
+/**
+ Moves the offers in a lost machine's zone or region behind every other offer,
+ so the next start asks another place first.
+
+ @param lostPlace - zone or region of the machine taken away, when known
+
+ @param offers - offers in their order
+
+ @returns offers with those of the lost place last
+
+ @example
+ ```ts
+ const ordered = offersWithLostPlaceLast({ lostPlace: 'us-east-1a', offers });
+ ```
+ */
+export function offersWithLostPlaceLast({
+  lostPlace,
+  offers,
+}: {
+  readonly lostPlace?: string;
+  readonly offers: readonly AwsOffer[];
+},): readonly AwsOffer[] {
+  if ((lostPlace === undefined) || (lostPlace === ''))
+    return offers;
+  /**
+   Place of the machine taken away.
+   */
+  const place = lostPlace;
+  /**
+   Offers outside the lost zone or region.
+   */
+  const elsewhere: AwsOffer[] = [];
+  /**
+   Offers at the lost zone or in its region.
+   */
+  const here: AwsOffer[] = [];
+  for (const offer of offers) {
+    /**
+     Region and zone this offer asks in.
+     */
+    const {
+      region,
+      zone,
+    } = offer;
+    if ((region === place) || (zone === place)
+      || (place.startsWith(region,) && (place.length === (region.length + 1)))) {
+      here.push(offer,);
+    }
+    else {
+      elsewhere.push(offer,);
+    }
+  }
+  return [
+    ...elsewhere,
+    ...here,
+  ];
 }
 
 //endregion Reading

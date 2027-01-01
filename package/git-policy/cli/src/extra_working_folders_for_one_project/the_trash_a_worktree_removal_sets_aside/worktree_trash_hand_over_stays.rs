@@ -69,7 +69,9 @@ pub(super) fn stays_words(
         .join(TRASH_PARENT)
         .join(&trash.manifest.name);
     let quoted: String =
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(trash_shown.as_os_str().as_bytes());
+        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
+            trash_shown.as_os_str().as_bytes(),
+        );
     let empties: String = match next {
         Next::Nobody => String::from("no record names them, so only you will remove them"),
         Next::TheService(path) => format!(

@@ -1937,7 +1937,7 @@ llama-cpu-cli \
   and the empty folders above them up to `allowed-lists`,
   keeping a `forbidden` marker;
   uses no network and deletes no other file,
-  and prints whether an entry was there.
+  and prints whether an entry was there and whether an allowance was removed.
   A file it cannot remove is named in one line and does not stop the rest.
   It exits 1 when the record entry cannot be removed.
 - `chromapm store status <tool> <file> [--platform <id>]`:

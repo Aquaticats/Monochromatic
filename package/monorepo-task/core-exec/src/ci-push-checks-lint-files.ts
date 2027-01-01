@@ -114,6 +114,22 @@ function ruleChangesLineOf({ changes, }: { readonly changes: readonly string[]; 
 }
 
 /**
+ The line that says what a lint of the changed files alone leaves to GitHub.
+
+ @param changes - what the range changed about the linter, in words
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = changedFilesOnlyLineOf({ changes: ['monochromatic-lint.config.jsonc'] });
+ ```
+ */
+function changedFilesOnlyLineOf({ changes, }: { readonly changes: readonly string[]; },): string {
+  return `The range changes what the linter reports on files it does not change (${changes.join('; ',)}); this step lints the changed files alone, and the run GitHub starts for the push to main lints the whole tree`;
+}
+
+/**
  The linter, found on `PATH`: the quick job installs it with the repository tools before this step runs.
  */
 const LINTER_PROGRAM = 'monochromatic-lint';
@@ -335,6 +351,9 @@ async function lintWholeTree({
 
  @param cwd - the checkout
 
+ @param changedFilesOnly - whether a range that changes the linter is still linted as its changed files alone, which the
+   quick checks before `main` ask for because GitHub lints the whole tree after the push
+
  @param runGit - what runs the `git` the selection reads; a caller may give its own
 
  @param runLinter - what runs the linter; a caller may give its own
@@ -349,12 +368,14 @@ async function lintWholeTree({
 export async function lintChangedFiles({
   since,
   cwd,
+  changedFilesOnly = false,
   runGit = capturedProgram,
   runLinter = lintedProgram,
   readWorkflow = readWorkflowTextOf,
 }: {
   readonly since: string;
   readonly cwd: string;
+  readonly changedFilesOnly?: boolean;
   readonly runGit?: GitRunner;
   readonly runLinter?: LintRunner;
   readonly readWorkflow?: WorkflowTextReader;
@@ -374,7 +395,9 @@ export async function lintChangedFiles({
     cwd,
     run: runGit,
   },);
-  if (changes.length > 0) {
+  if (changedFilesOnly && (changes.length > 0))
+    say(changedFilesOnlyLineOf({ changes, },),);
+  else if (changes.length > 0) {
     say(ruleChangesLineOf({ changes, },),);
     return await lintWholeTree({
       cwd,

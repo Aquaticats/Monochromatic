@@ -18,6 +18,7 @@ import type {
   SizesRequest,
 } from '../types.ts';
 import { refusingClone, } from '../container-routes/unsupported-clone.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import { waitUntilGone, } from '../container-routes/wait-until-gone.ts';
 import {
   podmanContainerName,
@@ -302,6 +303,10 @@ export async function podmanDestroyAll(): Promise<void> {
  ```
  */
 export function podmanSizes(args: SizesRequest,): SizesAnswer {
+  refuseDiskSizeOnProvider({
+    ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
+    provider: 'podman',
+  },);
   /**
    The numbers a create with this request gives its container.
    */
