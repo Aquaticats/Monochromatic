@@ -199,20 +199,19 @@ const MOST_CONTROL_SPREAD: f64 = 1.25;
 
 /// What:
 ///     Most times the control the first link may take:
-///     1.5 times 0.341,
-///     the ratio on GitHub's machine (run 51885606682),
-///     where the test runs.
-///     Five measurements of the same code on a rented Google Cloud n4-highcpu-4 (4 vCPUs,
-///     8 GiB) in asia-east2-a gave 0.317 to 0.325 on 2026-12-26.
+///     0.38.
+///     Five rounds on a rented machine without a graphics card measured 0.325 to 0.349 before the program
+///     was built for Wayland alone and 0.388 to 0.438 after.
 /// Why:
-///     Half as much again as the highest measured ratio leaves room for a shared machine,
-///     and a doubled cost still fails.
+///     The first link must cost no more than it did before Wayland alone;
+///     0.38 lies above the before range and below the after range,
+///     leaving room for a shared machine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_FIRST_LINK = 0.5115;
+/// const MOST_TIMES_FIRST_LINK = 0.38;
 /// ```
-const MOST_TIMES_FIRST_LINK: f64 = 0.5115;
+const MOST_TIMES_FIRST_LINK: f64 = 0.38;
 
 /// What:
 ///     Most times the control a link with a running server may take:
