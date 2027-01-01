@@ -182,23 +182,22 @@ mod beam_list_answer;
 mod beam_destroy_answer;
 
 /// What:
-///     Decides whether a Beam destroy call is the plain case this program answers.
+///     Decides whether a destroy call is the plain case this program answers,
+///     and words today's refusal of an invalid Google Cloud machine name.
 /// Why:
-///     Name rules,
-///     logger settings,
-///     HOME and a standing host folder all hand the call over before Beam.
+///     Beam's and Podman's destroy calls share these name and logger checks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { validateBeamName } from './backend/beam/config.ts';
 /// ```
 #[cfg(unix)]
-mod beam_destroy_checks;
+mod destroy_checks;
 
 /// What:
-///     Removes the provider record today's wrapper removes after a confirmed Beam destroy.
+///     Removes the provider record today's wrapper removes after a confirmed destroy.
 /// Why:
-///     A valid record of the Beam provider goes with its temporary files,
+///     A valid record of the destroyed backend goes with its temporary files,
 ///     and every other file stays.
 ///
 /// In TS you'd write (pseudocode):
@@ -206,11 +205,11 @@ mod beam_destroy_checks;
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
 #[cfg(unix)]
-mod beam_destroy_records;
+mod provider_record_removal;
 
 /// What:
 ///     Builds the lines,
-///     refusals and failure sentences today's Beam destroy prints.
+///     refusals and failure sentences today's destroy commands print.
 /// Why:
 ///     Every printed byte outside the clock reading matches today's logger and failure report.
 ///
@@ -219,7 +218,7 @@ mod beam_destroy_records;
 /// import { destroyNotConfirmedMessage } from './backend/beam/machine-presence.ts';
 /// ```
 #[cfg(unix)]
-mod beam_destroy_text;
+mod destroy_text;
 
 /// What:
 ///     Waits until two listing reads in a row find the Beam machine gone.
@@ -277,17 +276,32 @@ mod beam_exec_streaming;
 #[cfg(unix)]
 mod beam_exec_answer;
 
-///     Runs one Podman listing command with today's words,
-///     environment and deadline.
+/// What:
+///     Runs Podman commands with today's words,
+///     environment and deadlines.
 /// Why:
-///     One listing is one `podman ps` call with today's limit and command variable.
+///     Podman's listing and destroy share one configured command and today's limits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { podmanList } from './backend/podman/lifecycle.ts';
 /// ```
 #[cfg(unix)]
-mod podman_list_command;
+mod podman_command;
+
+/// What:
+///     Answers `mvm --backend podman destroy <name>` from Podman's delete,
+///     confirmation reads and provider-record removal.
+/// Why:
+///     The plain destroy prints today's words and exits with today's status without starting Node,
+///     and every other form is handed over before Podman removes anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanDestroy } from './backend/podman/lifecycle.ts';
+/// ```
+#[cfg(unix)]
+mod podman_destroy_answer;
 
 /// What:
 ///     Reads Podman's listing answer into displayed machines and failure sentences.

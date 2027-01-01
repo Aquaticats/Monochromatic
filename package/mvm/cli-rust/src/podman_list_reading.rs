@@ -87,7 +87,7 @@ use crate::beam_text_masking::excerpt_of_command_output;
 /// ```ts
 /// const VM_PREFIX = 'mvm-';
 /// ```
-const VM_PREFIX: &str = "mvm-";
+pub(crate) const VM_PREFIX: &str = "mvm-";
 
 /// Quote a Podman answer's words as an error message does,
 /// keeping both ends of a long output.
@@ -102,7 +102,7 @@ const VM_PREFIX: &str = "mvm-";
 /// ```ts
 /// const podmanOutputExcerpt = (answer) => excerptOfCommandOutput(`${answer.stderr}${answer.stdout}`.trim());
 /// ```
-fn podman_output_excerpt(answer: &ProgramAnswer) -> String {
+pub(crate) fn podman_output_excerpt(answer: &ProgramAnswer) -> String {
     // What: the answer's two streams joined in today's order and trimmed as JavaScript trims.
     // Why:  today's excerpt reads exactly these words.
     let combined: String = format!("{}{}", answer.stderr, answer.stdout);
@@ -115,6 +115,74 @@ fn podman_output_excerpt(answer: &ProgramAnswer) -> String {
     // return excerptOfCommandOutput(trimmed);
     // ```
     return excerpt_of_command_output(trimmed);
+}
+
+/// Read every full container name out of a `podman ps --format json` answer.
+/// What:
+///     `pub(crate) fn listed_container_names(stdout: &str) -> Result<Vec<String>, String>`
+///     trims the answer as JavaScript trims it,
+///     answers no names for empty or non-list JSON,
+///     and collects every string of each row's `Names` array or its single `Name` text.
+///     Its sibling is today's `listedContainerNames` in `package/mvm/cli/src/backend/podman/create.ts`.
+/// Why:
+///     The gone confirmation decides whether one full name still stands from these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function listedContainerNames(stdout: string): string[] { const text = stdout.trim(); if (text === '') return []; const parsed = JSON.parse(text); if (!Array.isArray(parsed)) return []; ... }
+/// ```
+pub(crate) fn listed_container_names(stdout: &str) -> Result<Vec<String>, String> {
+    // What: the answer trimmed the way JavaScript trims.
+    // Why:  today's reader trims before both its empty check and JSON parse.
+    let text: String = trim_javascript(stdout).to_owned();
+    if text.is_empty() {
+        return Ok(Vec::new());
+    }
+    // What: the parsed JSON value, or today's failure text when it is not JSON.
+    // Why:  an unreadable answer cannot confirm any container gone.
+    let parsed: Value = match serde_json::from_str(text.as_str()) {
+        Ok(value) => value,
+        Err(_error) => {
+            let excerpt: String = excerpt_of_command_output(trim_javascript(stdout));
+            let said: String = if excerpt.is_empty() {
+                String::from("nothing")
+            } else {
+                excerpt
+            };
+            return Err(format!("podman ps printed no JSON: {said}"));
+        }
+    };
+    // What: the rows, or no names when the answer is not a JSON array.
+    // Why:  today's reader treats any other JSON shape as an empty listing.
+    let Some(rows) = parsed.as_array() else {
+        return Ok(Vec::new());
+    };
+    // What: every name collected from the rows so far.
+    // Why:  the caller only searches for one exact full name.
+    let mut names: Vec<String> = Vec::new();
+    for row in rows {
+        // What: one row's object fields, or nothing for any non-object row.
+        // Why:  today's `isRecord` skips arrays and primitives.
+        let Some(object) = row.as_object() else {
+            continue;
+        };
+        // What: the row's `Names` field when it is an array.
+        // Why:  an array field contributes each string element and stops there, as today's `continue` does.
+        if let Some(Value::Array(collected)) = object.get("Names") {
+            for entry in collected {
+                if let Some(word) = entry.as_str() {
+                    names.push(word.to_owned());
+                }
+            }
+            continue;
+        }
+        // What: the row's single `Name` text, when present.
+        // Why:  older Podman rows carry this field instead of `Names`.
+        if let Some(word) = object.get("Name").and_then(Value::as_str) {
+            names.push(word.to_owned());
+        }
+    }
+    return Ok(names);
 }
 
 /// Read one Podman row into a displayed machine.

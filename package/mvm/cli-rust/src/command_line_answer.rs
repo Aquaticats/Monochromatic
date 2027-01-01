@@ -153,6 +153,19 @@ use crate::beam_list_answer::answer as beam_list_answer;
 /// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
 /// ```
 use crate::beam_destroy_answer::answer as beam_destroy_answer;
+/// Import the podman destroy answer.
+/// What:
+///     `answer` answers `mvm --backend podman destroy <name>` from Podman's delete,
+///     confirmation reads and provider-record removal.
+///     Its sibling is the listing answer that shares the Podman command runner.
+/// Why:
+///     The plain destroy answers without Node while every other form is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanDestroy } from './backend/podman/lifecycle.ts';
+/// ```
+use crate::podman_destroy_answer::answer as podman_destroy_answer;
 
 /// Import the beam exec answer.
 /// What:
@@ -522,6 +535,8 @@ fn command_answer_of(
     } else if subcommand.0 == "destroy" || subcommand.0 == "rm" {
         if backend_word == "beam" {
             beam_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "podman" {
+            podman_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }
