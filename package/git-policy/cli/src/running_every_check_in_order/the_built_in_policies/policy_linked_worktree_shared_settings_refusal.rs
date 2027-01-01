@@ -26,6 +26,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 ///  and the tool caches the environment exempts,
 ///  for the rule that keeps a main checkout and a linked one apart.
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
+    AllowedWorktreeDirs,
     EffectiveTarget,
     ToolCacheDirectory,
     classify_effective_target,
@@ -52,7 +53,10 @@ use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repo
 };
 /// The common Git directory,
 ///  for naming the file every worktree shares.
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::common_directory;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
+    common_directory,
+    worktree_root,
+};
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw bytes.
@@ -153,15 +157,21 @@ pub(crate) fn refuse_shared_remote_settings(
     facts: &mut dyn RepositoryFacts,
     change: &SharedRemoteChange,
     shell_directory: Option<&Path>,
-    allowed_worktree_dirs: &[ToolCacheDirectory],
+    allowed_worktree_dirs: &mut AllowedWorktreeDirs,
     start: Option<&Path>,
 ) -> PolicyOutcome {
     let location: RepositoryLocation = match facts.location() {
         Ok(found) => found,
         Err(message) => return fact_unavailable(message),
     };
-    let target: EffectiveTarget =
-        classify_effective_target(&location.identity, allowed_worktree_dirs);
+    let allowed: &[ToolCacheDirectory] = match worktree_root(&location.identity) {
+        Some(folder) => match allowed_worktree_dirs.for_folder(folder) {
+            Some(found) => found,
+            None => return clean(),
+        },
+        None => &[],
+    };
+    let target: EffectiveTarget = classify_effective_target(&location.identity, allowed);
     // Only a linked worktree shares its configuration with another checkout.
     if target != EffectiveTarget::LinkedWorktree {
         return clean();

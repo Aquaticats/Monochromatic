@@ -6312,26 +6312,21 @@ The rule is:
   and the same rule holds in the main worktree,
   in a linked one and outside a worktree,
   as the owner decided on 2026-11-13 ("Same rule everywhere").
-- Repositories under an allowlisted tool directory are exempt:
-  uv's cache (`UV_CACHE_DIR`,
-  else on macOS `~/Library/Caches/uv` when that directory already exists,
-  else `XDG_CACHE_HOME/uv` for an absolute value,
-  else `~/.cache/uv`),
-  and Cargo's build-script output directory (`OUT_DIR`,
-  which Cargo sets for every build script and passes on to what it starts),
-  where a crate that vendors another project clones it and runs Git in that clone,
-  as `libghostty-vt-sys` did with Ghostty,
-  and Cargo's build directory (`CARGO_BUILD_DIR`,
-  else `CARGO_BUILD_BUILD_DIR`,
-  else `CARGO_TARGET_DIR`),
-  which is the whole tree those clones stand in,
-  so a step that runs Git there without `OUT_DIR` is exempt too;
-  a relative value names nothing,
-  and a repository a person deliberately keeps under it gets no worktree policies.
-  An empty value of any of these variables counts as unset.
-  The exemption is chosen by the environment of the command itself,
-  so the wrapper says on standard error which variable exempted the repository and which directory it named,
-  because a variable that happens to name a repository turns the guard off for it.
+- Repositories under a folder `chromapm cache-folders --folder <worktree root>` names are exempt:
+  the cache,
+  store and build folders of `uv`,
+  `cargo` and `pnpm` for the invocation's environment
+  (`package/chromapm/cli/README.md`,
+  the `cache-folders` section).
+  Chromapm is asked only when a guarded form needs the answer,
+  never for an ordinary command,
+  and the answer serves that invocation.
+  A missing,
+  old,
+  slow or broken chromapm prints one plain line and lets the guarded command go on without the guard's decision.
+  The exemption is chosen by the folders chromapm names for the environment of the command itself,
+  so the wrapper says on standard error which folder exempted the repository and which owner and kind chromapm gave it,
+  because a folder that happens to hold a repository turns the guard off for it.
 
 The guard reads the command Git will run,
 not the word on the command line:

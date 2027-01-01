@@ -336,7 +336,7 @@ fn percent_encoded_path(path: &Path) -> String {
         if byte.is_ascii_alphanumeric() || b"-._~/".contains(byte) {
             text.push(char::from(*byte));
         } else {
-            text.push_str(format!("%{:02X}", byte).as_str());
+            text.push_str(format!("%{:02X}", *byte).as_str());
         }
     }
     return text;
