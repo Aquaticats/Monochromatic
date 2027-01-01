@@ -434,7 +434,7 @@ await describe({
         expect(more,).toHaveLength(0,);
         const helperName = helper?.[3] ?? '';
         expect(helperName.startsWith('mvm-cachyos-bake-',),).toBe(true,);
-        expect(helper,).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(helper,).toContain('--image-family=ubuntu-2604-lts-amd64',);
         expect(helper,).toContain(
           `--create-disk=name=${helperName}-image,device-name=mvm-cachyos,size=${String(CACHYOS_DISK_SIZE_GB,)}GB,type=pd-balanced,auto-delete=yes`,
         );

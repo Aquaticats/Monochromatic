@@ -193,9 +193,9 @@ package_update: false
       },),
     },);
     /**
-     Image file name Canonical publishes for Ubuntu 24.04 arm64.
+     Image file name Canonical publishes for Ubuntu 26.04 arm64.
      */
-    const imageName = 'noble-server-cloudimg-arm64.img';
+    const imageName = 'resolute-server-cloudimg-arm64.img';
     /**
      Download, checksum, build helpers once with source hashes, convert and make the bundle data.
      */

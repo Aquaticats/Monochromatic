@@ -291,7 +291,7 @@ await describe({
           stdout: JSON.stringify([
             { Created: 10, RepoTags: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:old`,], },
             { Created: 20, Names: [`${PODMAN_DEV_TOOLS_IMAGE_NAME}:new`,], },
-            { Created: 30, RepoTags: ['docker.io/library/ubuntu:24.04',], },
+            { Created: 30, RepoTags: ['docker.io/library/ubuntu:26.04',], },
           ],),
         },);
         expect(rows,).toEqual([
@@ -302,6 +302,7 @@ await describe({
          Recipe the image holds.
          */
         const recipe = await devToolsRecipeOf({ root: LOCK_ROOT, },);
+        expect(PODMAN_BASE_IMAGE,).toBe('docker.io/library/ubuntu:26.04',);
         expect(PODMAN_DEV_TOOLS_IMAGE_NAME,).toBe('localhost/mvm-dev-tools',);
         expect(podmanDevToolsImageNameOf('ubuntu',),).toBe(PODMAN_DEV_TOOLS_IMAGE_NAME,);
         expect(PODMAN_DEV_TOOLS_CACHYOS_IMAGE_NAME,).not.toBe(PODMAN_DEV_TOOLS_IMAGE_NAME,);

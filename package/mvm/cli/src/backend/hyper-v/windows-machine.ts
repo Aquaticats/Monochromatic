@@ -16,6 +16,7 @@ import {
   DEFAULT_FLOOR_MEMORY_GIB,
   DEFAULT_FLOOR_VCPUS,
 } from '../size-request.ts';
+import { WINDOWS_BASE_DISK_GIB, } from './windows-base-build-script.ts';
 import {
   endHyperVMachine,
   hyperVMachineStates,
@@ -82,6 +83,7 @@ const MILLISECONDS_PER_SECOND = 1_000;
  */
 export async function createWindowsHyperVMachine({
   deleteAfter,
+  diskGiB,
   host,
   memoryGiB = DEFAULT_FLOOR_MEMORY_GIB,
   name,
@@ -89,6 +91,7 @@ export async function createWindowsHyperVMachine({
   vcpus = DEFAULT_FLOOR_VCPUS,
 }: {
   readonly deleteAfter?: string;
+  readonly diskGiB?: number;
   readonly host?: string;
   readonly memoryGiB?: number;
   readonly name: string;
@@ -191,6 +194,14 @@ export async function createWindowsHyperVMachine({
           baseDiskPath,
           computerName,
           diskPath,
+          ...((diskGiB === undefined)
+            ? {}
+            : {
+              diskSizeGb: Math.max(
+                diskGiB,
+                WINDOWS_BASE_DISK_GIB,
+              ),
+            }),
           folder,
           machineName,
           memoryGiB,

@@ -712,6 +712,25 @@ await describe({
           },
         },),
         it({
+          name: 'forwards the disk floor the caller asked for',
+          fn: async ctx => {
+            const create = ctx.sinon.spy(fakeBackend, 'create',);
+
+            await createTool.handler({
+              name: 'web-disk',
+              disk_gib: 100,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(create.callCount,).toBe(1,);
+            expect(create.firstCall.args,).toEqual([{
+              name: 'web-disk',
+              diskGiB: 100,
+              overrideFlag: '`server_type`',
+            },],);
+          },
+        },),
+        it({
           name: 'forwards the network mode the caller asked for',
           fn: async ctx => {
             const create = ctx.sinon.spy(fakeBackend, 'create',);
@@ -1085,6 +1104,23 @@ await describe({
               overrideFlag: '`server_type`',
             },);
             expect(firstText(response,),).toBe(SIZE_ROWS.join('\n',),);
+          },
+        },),
+        it({
+          name: 'forwards the disk floor to the size listing',
+          fn: async ctx => {
+            const sizes = ctx.sinon.spy(fakeBackend, 'sizes',);
+
+            await sizesTool.handler({
+              disk_gib: 100,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(sizes.callCount,).toBe(1,);
+            expect(sizes.firstCall.args,).toEqual([{
+              diskGiB: 100,
+              overrideFlag: '`server_type`',
+            },],);
           },
         },),
         it({

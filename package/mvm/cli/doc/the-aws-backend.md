@@ -10,7 +10,7 @@ and `run-commit` runs one command line on a fresh machine.
 ordered by price.
 `run`,
 clones,
-a shell and images other than Ubuntu 24.04 are not built,
+a shell and images other than Ubuntu 26.04 are not built,
 and each is refused with a sentence saying so.
 The tests answer every call with a stand-in `aws`
 (`src/backend/aws/fixture.aws-cli-stand-in.ts`) and stand-ins for `ssh` and `scp`;
@@ -77,7 +77,7 @@ and `ssh` says that the banner exchange timed out.
 
 ## A run-commit job
 
-`mvm --backend aws run-commit` runs one command line on a fresh Ubuntu 24.04 Amazon machine.
+`mvm --backend aws run-commit` runs one command line on a fresh Ubuntu 26.04 Amazon machine.
 It checks out the pushed commit of the current worktree,
 installs the dev tools the run needs,
 runs the command line as root,
@@ -112,11 +112,14 @@ records one such failure.
 In a region with a stored dev-tools image under 24 hours old,
 the run boots the newest one;
 the image carries `mvm=true`,
-`mvm-image-made-at` and `mvm-image-digest`,
+`mvm-image-made-at`,
+`mvm-image-base` and `mvm-image-digest`,
 is named `mvm-devtools-<UTC time>-<digest12>`,
 and the run prints the image and its age.
+Only an image whose `mvm-image-base` is `ubuntu-resolute-26.04-amd64` is booted,
+so a stored image baked from another Ubuntu release is left out.
 In a region without one,
-the run boots Ubuntu 24.04,
+the run boots Ubuntu 26.04,
 installs as before,
 says so in one line,
 and starts a detached bake on a small spot machine of its own:

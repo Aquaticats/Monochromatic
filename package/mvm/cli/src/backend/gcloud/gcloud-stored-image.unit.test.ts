@@ -49,6 +49,7 @@ import {
   READY_PROBE_TIMEOUT_MS,
   gcloudBootImageOf,
   GCLOUD_BAKE_UNIT,
+  GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_PLAIN_IMAGE_NAME,
   GCLOUD_STORED_IMAGE_DIGEST_LABEL,
   GCLOUD_STORED_IMAGE_MADE_AT_LABEL,
@@ -283,16 +284,19 @@ const POLL_MS = 20;
  */
 function devToolsImageOfAge({
   ageMs,
+  base = GCLOUD_DEFAULT_IMAGE_FAMILY,
   name,
   nowMs,
 }: {
   readonly ageMs: number;
+  readonly base?: string;
   readonly name: string;
   readonly nowMs: number;
 },): WorldImage {
   return {
     diskSizeGb: 50,
     labels: Object.fromEntries(storedImageLabels({
+      base,
       digest: DIGEST,
       madeAtMs: nowMs - ageMs,
     },)
@@ -700,8 +704,61 @@ await describe({
         },);
         expect(createCall,).toContain('--image=mvm-devtools-fresh',);
         expect(createCall,).toContain('--image-project=blue-example-project',);
-        expect(createCall,).not.toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(createCall,).not.toContain('--image-family=ubuntu-2604-lts-amd64',);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'boots the plain family and starts a bake when the only stored image was baked from the old Ubuntu family',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await installFakeSystemdRunForBake({ sandbox, },);
+        /**
+         Image baked from the Ubuntu 24.04 family, an hour ago.
+         */
+        const oldFamily = devToolsImageOfAge({
+          ageMs: 3_600_000,
+          base: 'ubuntu-2404-lts-amd64',
+          name: 'mvm-devtools-old-family',
+          nowMs: Date.now(),
+        },);
+        /**
+         State directory holding the old-family stored image.
+         */
+        const state = await prepareGcloudWorld({
+          sandbox,
+          world: {
+            images: [oldFamily,],
+            machineTypes: MACHINE_TYPES,
+            project: 'blue-example-project',
+            zones: ZONES,
+          },
+        },);
+        /**
+         What this create printed.
+         */
+        const result = await runGcloudCli({
+          args: ['create', 'dev', '--location', 'northamerica-northeast1-a',],
+          env: {
+            ...gcloudEnv({ state, }),
+            ...await hostKeyEnv({ sandbox, }),
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).not.toContain('booting the stored Google Cloud dev-tools image mvm-devtools-old-family',);
+        /**
+         Recorded create calls.
+         */
+        const calls = await gcloudCalls({ state, },);
+        /**
+         The instances create call.
+         */
+        const createCall = calls.find(function isCreate(call,) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        expect(createCall,).toContain('--image-family=ubuntu-2604-lts-amd64',);
+        expect(createCall,).not.toContain('--image=mvm-devtools-old-family',);
       },
     },),
     it({
@@ -759,7 +816,7 @@ await describe({
         const createCall = calls.find(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
-        expect(createCall,).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(createCall,).toContain('--image-family=ubuntu-2604-lts-amd64',);
         expect(createCall,).not.toContain('--image=mvm-devtools-at-limit',);
         expect(calls.some(function isImageDelete(call,) {
           return (call[0] === 'compute') && (call[1] === 'images') && (call[2] === 'delete') && call.includes('mvm-devtools-at-limit');
@@ -1054,7 +1111,7 @@ await describe({
         },);
         expect(createCalls,).toHaveLength(2,);
         expect(createCalls[0],).toContain('--image=mvm-devtools-refused',);
-        expect(createCalls[1],).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(createCalls[1],).toContain('--image-family=ubuntu-2604-lts-amd64',);
         expect((await readGcloudWorld({ state, },)).instances,).toHaveLength(1,);
         expect(await waitForSystemdRunCalls({
           sandbox,
@@ -1112,7 +1169,7 @@ await describe({
         const createCall = calls.find(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
-        expect(createCall,).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(createCall,).toContain('--image-family=ubuntu-2604-lts-amd64',);
         expect(createCall,).not.toContain('--image=mvm-devtools-fresh',);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
@@ -1222,7 +1279,7 @@ await describe({
         const createCall = (await gcloudCalls({ state, },)).find(function isCreate(call,) {
           return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
         },);
-        expect(createCall,).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(createCall,).toContain('--image-family=ubuntu-2604-lts-amd64',);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
       },
     },),
@@ -1614,6 +1671,7 @@ await describe({
         const image = world.images?.at(0,);
         expect(image?.name,).toContain('mvm-devtools-',);
         expect(image?.labels?.mvm,).toBe('true',);
+        expect(image?.labels?.['mvm-image-base'],).toBe(GCLOUD_DEFAULT_IMAGE_FAMILY,);
         /**
          Digest label value the bake wrote.
          */
@@ -1640,7 +1698,7 @@ await describe({
         expect(createCall,).toContain('--machine-type=e2-medium',);
         expect(createCall,).toContain('--provisioning-model=SPOT',);
         expect(createCall,).toContain('--instance-termination-action=DELETE',);
-        expect(createCall,).toContain('--image-family=ubuntu-2404-lts-amd64',);
+        expect(createCall,).toContain('--image-family=ubuntu-2604-lts-amd64',);
         // Google Cloud deletes a machine the bake left, and its disk, at this end.
         expect(createCall,).toContain(`--max-run-duration=${String(BAKE_HELPER_MAX_RUN_SECONDS,)}s`,);
         // A stop would clear that end, so the guest is halted and the machine left running.
