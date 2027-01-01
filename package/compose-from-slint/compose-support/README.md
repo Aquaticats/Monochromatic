@@ -809,7 +809,7 @@ a wrapped minimum of zero and one line's height,
 while an empty `StyledText` is 0 by 0;
 the support follows those for `TextState`,
 `textInputInfoH`/`textInputInfoV` and `StyledTextState`.
-`cli/example/empty_text.slint`,
+`fixtures/empty_text.slint`,
 `fixtures/slint_empty_text_measurements.json` and `GeneratedEmptyTextTest` hold the Slint 1.19.1 boxes,
 preferred sizes and following lines for both wrapped and unwrapped empty text.
 
