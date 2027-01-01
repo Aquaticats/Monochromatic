@@ -201,6 +201,7 @@ pub fn run_refused(
         millis: started.elapsed().as_millis(),
         stdout: Vec::new(),
         notes: Vec::new(),
+        exit_code: None,
     };
 }
 
@@ -241,6 +242,7 @@ fn no_place_for_output(
         millis: started.elapsed().as_millis(),
         stdout: Vec::new(),
         notes: Vec::new(),
+        exit_code: None,
     };
 }
 
@@ -328,6 +330,7 @@ async fn run_tool_reaping_with_input<Reap: AsyncFn(Child, &Capture) -> bool>(
                 millis: started.elapsed().as_millis(),
                 stdout: Vec::new(),
                 notes: Vec::new(),
+                exit_code: None,
             };
         }
         ToolStart::NoAnswer => {
@@ -343,6 +346,7 @@ async fn run_tool_reaping_with_input<Reap: AsyncFn(Child, &Capture) -> bool>(
                 millis: started.elapsed().as_millis(),
                 stdout: Vec::new(),
                 notes: Vec::new(),
+                exit_code: None,
             };
         }
         ToolStart::LetGoWithoutAnAnswer => {
@@ -358,6 +362,7 @@ async fn run_tool_reaping_with_input<Reap: AsyncFn(Child, &Capture) -> bool>(
                 millis: started.elapsed().as_millis(),
                 stdout: Vec::new(),
                 notes: Vec::new(),
+                exit_code: None,
             };
         }
     };
@@ -424,6 +429,7 @@ async fn run_tool_reaping_with_input<Reap: AsyncFn(Child, &Capture) -> bool>(
             millis: started.elapsed().as_millis(),
             stdout: Vec::new(),
             notes: Vec::new(),
+            exit_code: None,
         };
     };
     let shown: monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::Captured =
@@ -438,6 +444,7 @@ async fn run_tool_reaping_with_input<Reap: AsyncFn(Child, &Capture) -> bool>(
             millis,
             stdout,
             notes: shown.notes,
+            exit_code: Some(0),
         };
     }
     let combined: Vec<u8> = [stdout.as_slice(), errors.as_slice()].concat();
@@ -453,6 +460,7 @@ async fn run_tool_reaping_with_input<Reap: AsyncFn(Child, &Capture) -> bool>(
         millis,
         stdout: Vec::new(),
         notes: shown.notes,
+        exit_code: finished.code(),
     };
 }
 

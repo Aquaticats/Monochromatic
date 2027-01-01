@@ -47,7 +47,9 @@ const ERROR_CONFIGURATION: &str = "{ \"policies\": { \"mono/catalog-specifiers\"
 /// It is written into each fixture's own `bin` folder,
 /// so a control finds the program it means
 /// and never one of this account.
-const STAND_IN: &str = include_str!("../running_every_check_in_order/the_built_in_policies/catalog_specifier_stand_in.py");
+const STAND_IN: &str = include_str!(
+    "../running_every_check_in_order/the_built_in_policies/catalog_specifier_stand_in.py"
+);
 
 /// The bytes of one file of chromapm's sample exchange.
 fn sample_file(
@@ -148,7 +150,10 @@ fn chromapm_fixture(
 
 /// A fixture whose `bin/chromapm` is this program,
 /// or none when given nothing.
-fn chromapm_fixture_with(name: &str, program: Option<&str>) -> Fixture {
+fn chromapm_fixture_with(
+    name: &str,
+    program: Option<&str>,
+) -> Fixture {
     let fixture: Fixture = fixture(name);
     if let Some(text) = program {
         install_chromapm(&fixture, text);
@@ -248,7 +253,11 @@ fn one_manifest_repo(
         sample_content("one-manifest-with-a-literal-version", "pnpm-workspace.yaml"),
     )
     .expect("workspace");
-    raw_git(fixture, repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
+    raw_git(
+        fixture,
+        repo.as_path(),
+        &["add", "--", "pnpm-workspace.yaml"],
+    );
     raw_git(
         fixture,
         repo.as_path(),
@@ -310,20 +319,32 @@ fn workspace_changed_repo(
 /// A listed `error` policy blocks a real commit that holds a literal version and nothing lands.
 #[test]
 fn an_error_policy_blocks_a_literal_version() {
-    let fixture: Fixture =
-        chromapm_fixture("catalog-commit-error", "one-manifest-with-a-literal-version");
+    let fixture: Fixture = chromapm_fixture(
+        "catalog-commit-error",
+        "one-manifest-with-a-literal-version",
+    );
     let repo: PathBuf = one_manifest_repo(&fixture, "repo", Some(ERROR_CONFIGURATION));
     let head: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
     let blocked: Observed = run_commit(
         &fixture,
         repo.as_path(),
-        &["commit", "--message=manifest", "--", "package.json", "README.md"],
+        &[
+            "commit",
+            "--message=manifest",
+            "--",
+            "package.json",
+            "README.md",
+        ],
     );
     assert_eq!(
         (blocked.code, stderr_without_wait_notices(&blocked)),
         (
             Some(1),
-            sample_finding_event("one-manifest-with-a-literal-version", "pre-forward", "error")
+            sample_finding_event(
+                "one-manifest-with-a-literal-version",
+                "pre-forward",
+                "error"
+            )
         )
     );
     assert_eq!(
@@ -374,7 +395,13 @@ fn a_warn_policy_reports_and_lets_the_commit_land() {
     let landed: Observed = run_commit(
         &fixture,
         repo.as_path(),
-        &["commit", "--message=manifest", "--", "package.json", "README.md"],
+        &[
+            "commit",
+            "--message=manifest",
+            "--",
+            "package.json",
+            "README.md",
+        ],
     );
     let stderr: String = stderr_without_wait_notices(&landed);
     assert_eq!(landed.code, Some(0), "{stderr}");
@@ -442,18 +469,12 @@ fn a_configuration_that_does_not_name_the_policy_commits_as_before() {
 /// the package and the catalog.
 #[test]
 fn an_error_policy_blocks_a_missing_catalog_entry_after_the_all_tracked_call() {
-    let fixture: Fixture =
-        chromapm_fixture("catalog-missing-entry", "workspace-file-changed");
+    let fixture: Fixture = chromapm_fixture("catalog-missing-entry", "workspace-file-changed");
     let repo: PathBuf = workspace_changed_repo(&fixture, "repo", Some(ERROR_CONFIGURATION));
     let blocked: Observed = run_commit(
         &fixture,
         repo.as_path(),
-        &[
-            "commit",
-            "--message=workspace",
-            "--",
-            "pnpm-workspace.yaml",
-        ],
+        &["commit", "--message=workspace", "--", "pnpm-workspace.yaml"],
     );
     let stderr: String = stderr_without_wait_notices(&blocked);
     assert_eq!(blocked.code, Some(1), "{stderr}");
@@ -469,10 +490,9 @@ fn an_error_policy_blocks_a_missing_catalog_entry_after_the_all_tracked_call() {
 /// The direct `check` path refuses a missing catalog entry for the workspace file's scope.
 #[test]
 fn a_direct_check_refuses_a_missing_catalog_entry() {
-    let fixture: Fixture =
-        chromapm_fixture("catalog-direct-missing", "workspace-file-changed");
+    let fixture: Fixture = chromapm_fixture("catalog-direct-missing", "workspace-file-changed");
     let repo: PathBuf = workspace_changed_repo(&fixture, "repo", Some(ERROR_CONFIGURATION));
-    let args: [&str; 7] = [
+    let args: [&str; 6] = [
         "monochromatic-git-policy-cli",
         "check",
         "--policy",
@@ -497,10 +517,13 @@ fn a_direct_check_refuses_a_missing_catalog_entry() {
 /// not with the worktree copy that differs.
 #[test]
 fn a_manifest_is_judged_with_the_staged_workspace_not_the_worktree_one() {
-    let fixture: Fixture =
-        chromapm_fixture("catalog-staged-workspace", "workspace-file-changed");
+    let fixture: Fixture = chromapm_fixture("catalog-staged-workspace", "workspace-file-changed");
     let repo: PathBuf = workspace_changed_repo(&fixture, "repo", Some(ERROR_CONFIGURATION));
-    raw_git(&fixture, repo.as_path(), &["add", "--", "pnpm-workspace.yaml"]);
+    raw_git(
+        &fixture,
+        repo.as_path(),
+        &["add", "--", "pnpm-workspace.yaml"],
+    );
     std::fs::write(
         repo.join("pnpm-workspace.yaml"),
         sample_content("one-manifest-with-a-literal-version", "pnpm-workspace.yaml"),
@@ -593,8 +616,11 @@ fn a_direct_check_of_the_policy_follows_its_severity() {
             (Some(code), String::new()),
             "{severity}"
         );
-        let expected: String =
-            sample_finding_event("one-manifest-with-a-literal-version", "direct-check", severity);
+        let expected: String = sample_finding_event(
+            "one-manifest-with-a-literal-version",
+            "direct-check",
+            severity,
+        );
         assert!(
             printed.starts_with(expected.as_str()),
             "{severity}: {printed}"
@@ -641,8 +667,10 @@ fn a_direct_check_of_the_policy_follows_its_severity() {
 /// so turning the policy on or off in the repository changes no test.
 #[test]
 fn the_repository_configuration_loads_and_the_catalog_policy_follows_it() {
-    let fixture: Fixture =
-        chromapm_fixture("catalog-real-configuration", "one-manifest-with-a-literal-version");
+    let fixture: Fixture = chromapm_fixture(
+        "catalog-real-configuration",
+        "one-manifest-with-a-literal-version",
+    );
     let repo: PathBuf = one_manifest_repo(&fixture, "repo", None);
     // The file is found by the wrapper's own lookup (current name, then the earlier one) and copied under the current name.
     let shipped: PathBuf = git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::settings_file_of(
@@ -713,13 +741,21 @@ fn the_repository_configuration_loads_and_the_catalog_policy_follows_it() {
 /// and the finding blocks the commit.
 #[test]
 fn a_literal_version_is_judged_by_the_chromapm_program() {
-    let fixture: Fixture =
-        chromapm_fixture("catalog-stand-in-started", "one-manifest-with-a-literal-version");
+    let fixture: Fixture = chromapm_fixture(
+        "catalog-stand-in-started",
+        "one-manifest-with-a-literal-version",
+    );
     let repo: PathBuf = one_manifest_repo(&fixture, "repo", Some(ERROR_CONFIGURATION));
     let blocked: Observed = run_commit(
         &fixture,
         repo.as_path(),
-        &["commit", "--message=manifest", "--", "package.json", "README.md"],
+        &[
+            "commit",
+            "--message=manifest",
+            "--",
+            "package.json",
+            "README.md",
+        ],
     );
     assert_eq!(blocked.code, Some(1), "{}", stderr_of(&blocked));
     assert_eq!(chromapm_starts(&fixture), 2);
@@ -789,7 +825,9 @@ fn an_absent_chromapm_lets_the_commit_land_with_one_line() {
 fn an_old_chromapm_lets_the_commit_land_with_one_line() {
     let fixture: Fixture = chromapm_fixture_with(
         "catalog-chromapm-old",
-        Some("#!/bin/sh\n: > \"$0.started\"\nprintf '%s\\n' \"error: unrecognized subcommand 'catalog-specifiers'\" >&2\nexit 2\n"),
+        Some(
+            "#!/bin/sh\n: > \"$0.started\"\nprintf '%s\\n' \"error: unrecognized subcommand 'catalog-specifiers'\" >&2\nexit 2\n",
+        ),
     );
     let repo: PathBuf = one_manifest_repo(&fixture, "repo", Some(ERROR_CONFIGURATION));
     let landed: Observed = run_commit(
@@ -820,7 +858,9 @@ fn an_old_chromapm_lets_the_commit_land_with_one_line() {
 fn a_failing_chromapm_lets_the_commit_land_with_one_line() {
     let fixture: Fixture = chromapm_fixture_with(
         "catalog-chromapm-error",
-        Some("#!/bin/sh\n: > \"$0.started\"\nprintf '%s\\n' \"chromapm catalog-specifiers: the workspace bytes could not be read\" >&2\nexit 1\n"),
+        Some(
+            "#!/bin/sh\n: > \"$0.started\"\nprintf '%s\\n' \"chromapm catalog-specifiers: the workspace bytes could not be read\" >&2\nexit 1\n",
+        ),
     );
     let repo: PathBuf = one_manifest_repo(&fixture, "repo", Some(ERROR_CONFIGURATION));
     let landed: Observed = run_commit(
@@ -836,7 +876,10 @@ fn a_failing_chromapm_lets_the_commit_land_with_one_line() {
         stderr.contains("the workspace bytes could not be read"),
         "{stderr}"
     );
-    assert!(chromapm_started(&fixture), "failing chromapm was not started");
+    assert!(
+        chromapm_started(&fixture),
+        "failing chromapm was not started"
+    );
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["show", "HEAD:package.json"]),
         String::from_utf8(sample_content(

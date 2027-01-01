@@ -145,4 +145,7 @@ pub struct ToolRun {
     /// Output with a note is not the whole output:
     ///  a parser of `stdout` must not take it for a complete result.
     pub notes: Vec<String>,
+    /// The program's exit status when it ended by itself,
+    /// or nothing when it did not start or was stopped.
+    pub exit_code: Option<i32>,
 }

@@ -328,19 +328,26 @@ A no-config invocation therefore runs the built-ins only,
 `shallow-fetch` and `real-home` among them.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
-`mono/catalog-specifiers` links the `monochromatic-catalog-specifier` crate the same way
-(`package/catalog-specifier/core-rust`,
-pinned to an exact version in `Cargo.toml`).
-The crate owns the grammar and the finding wording,
-and the policy re-implements none of it:
-it gives the crate each candidate `package.json`'s bytes from the candidate store
-(never the worktree's),
-and gives it only the path of any other candidate,
-so the crate refuses `package.json5`,
-`package.yaml` and `package.yml` by file name without a read.
-Candidates are matched on the last segment of the raw path bytes,
-so a manifest below a directory whose name is not UTF-8 is still checked
-and its finding carries the exact bytes.
+`mono/catalog-specifiers` asks chromapm's `catalog-specifiers` command in its two calls
+(`package/chromapm/cli`,
+whose README owns the command's contract).
+The first call passes the commit snapshot's changed paths to `--which` on standard input,
+and chromapm names the paths whose bytes it wants;
+when the changed paths include a workspace file,
+chromapm answers with its own status that asks for the all-tracked call,
+and the policy lists every tracked path of the same snapshot for `--all-tracked`.
+The second call feeds the wanted paths and their snapshot bytes as frames
+(never the worktree's bytes,
+and with a presence byte for an absent path),
+and the policy reports the command's JSON finding lines with their own wording and exact path bytes.
+The policy re-implements none of the rule and knows no manifest,
+workspace or catalog file name itself.
+A `git add` and a push pass `--unfinished`,
+which judges spelling only.
+A commit whose changed files chromapm wants nothing of costs one start of chromapm.
+When chromapm is absent,
+too old or answers an error,
+the commit goes on and one line says the rule was not checked and why.
 The policy runs on `pre-forward`,
 `post-commit`,
 `manual-push` and `direct-check`,

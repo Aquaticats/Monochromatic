@@ -293,7 +293,11 @@ pub(super) fn commit_sample_workspace(repo: &Path) {
     write(
         repo,
         "pnpm-workspace.yaml",
-        sample_content("one-manifest-with-a-literal-version", b"pnpm-workspace.yaml").as_slice(),
+        sample_content(
+            "one-manifest-with-a-literal-version",
+            b"pnpm-workspace.yaml",
+        )
+        .as_slice(),
     );
     git(repo, &["add", "--", "pnpm-workspace.yaml"]);
     git(repo, &["commit", "--quiet", "--message=base"]);
@@ -345,7 +349,11 @@ fn the_workspace_changed_exchange_takes_the_all_tracked_call() {
     write(
         repo.as_path(),
         "package/example/cli/package.json",
-        sample_content("workspace-file-changed", b"package/example/cli/package.json").as_slice(),
+        sample_content(
+            "workspace-file-changed",
+            b"package/example/cli/package.json",
+        )
+        .as_slice(),
     );
     commit_sample_workspace(repo.as_path());
     write(
@@ -459,10 +467,7 @@ fn the_package_yaml_exchange_reports_unsupported_by_name() {
     ));
     assert_eq!(
         code_and_path(found.as_slice()),
-        vec![(
-            "unsupported-manifest-format",
-            event("deep/package.yaml")
-        )]
+        vec![("unsupported-manifest-format", event("deep/package.yaml"))]
     );
     let expected: serde_json::Value = sample_finding("a-package-yaml");
     assert_eq!(

@@ -8867,14 +8867,17 @@ and a configuration that does not name a policy behaves exactly as it did before
    `catalog:<name>` or exactly `workspace:*`
    (`peerDependencies` take `*`,
    `catalog:` or `catalog:<name>`).
-  The rule belongs to the `monochromatic-catalog-specifier` crate,
+  The rule and its wording belong to chromapm's `catalog-specifiers` command,
    whose README is its contract;
-   the policy hands it each candidate `package.json`'s bytes,
+   the policy asks that command in its two calls.
+  The first call passes the commit snapshot's changed paths to `--which`,
+   which names the paths it wants,
+   or answers with its own status that asks for the all-tracked call when the workspace file changed.
+  The second call feeds those paths' snapshot bytes as frames,
    never the worktree's,
-   and reports its findings.
-  A tracked `package.json5`,
-   `package.yaml` or `package.yml` is a finding too,
-   reported by name without reading it.
+   and reports the command's findings.
+  A `git add` and a push pass `--unfinished`,
+   which judges spelling only.
   The policy judges each manifest with the `pnpm-workspace.yaml` of the same snapshot,
    never with the working folder's copy when they differ,
    and refuses a `catalog:` or `catalog:<name>` reference
@@ -8895,6 +8898,10 @@ and a configuration that does not name a policy behaves exactly as it did before
    and the commit judges both together.
   Before a push each commit was judged with the list of its own commit when it was made,
    and the push checks judge the whole tree again.
+  A commit whose changed files chromapm wants nothing of costs one start of chromapm.
+  When chromapm is absent,
+   too old to know the command or answers an error,
+   the commit goes on and one line says the rule was not checked and why.
   It proposes no correction,
    so `fix` skips it.
   The finding codes are `unsupported-manifest-format`,
