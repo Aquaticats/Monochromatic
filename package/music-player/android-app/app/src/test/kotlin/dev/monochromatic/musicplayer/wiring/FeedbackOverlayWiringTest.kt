@@ -1020,6 +1020,36 @@ class FeedbackOverlayWiringTest {
         )
     }
 
+    // What:     `@Test fun aWideErrorMessageWrapsWhereTheOldCardDid()` draws the folder error on the unfolded pane.
+    // Why:      The warning glyph keeps its 12 dp gap from the text, so the error's first line ends after the same
+    //           words as the hand-written card at the wide width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a wide error message wraps where the old card did", () => { show(error); expect(firstLine()).toBe("That folder can't be kept open. Choose it"); });
+    // ```
+    /** Confirms the wide error card breaks its first line after the same word as the old hand-written card. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w851dp-h700dp-xxhdpi")
+    fun aWideErrorMessageWrapsWhereTheOldCardDid() {
+        showHost()
+        /** The folder error whose wide line break the case reads. */
+        val error = feedbackFolderOpenFailed()
+        showMessage(error)
+        /** Results the drawn text layout hands back. */
+        val layouts: MutableList<androidx.compose.ui.text.TextLayoutResult> = mutableListOf()
+        textNode(error.id).config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        /** Layout the real text painted on the wide pane. */
+        val layout = layouts.single()
+        /** Words the old hand-written card kept on its first line at the wide width. */
+        val firstLine: String = error.text.substring(0, layout.getLineEnd(0)).trimEnd()
+        assertEquals(
+            "the first line of the wide error message",
+            "That folder can't be kept open. Choose it",
+            firstLine,
+        )
+    }
+
     // What:     `@Test fun theMessageGrowsAtTwoHundredPercentText()` raises the system text scale while the notice stands.
     // Why:      A larger text makes the card and its controls grow rather than cutting the words.
     //
