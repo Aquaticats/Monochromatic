@@ -47,8 +47,15 @@ I believe not.
 If it's determined we really need it,
 remove the feature instead on flatpak."
 
-It is not needed.
-The player copies through `arboard`,
+It is not needed,
+and the feature stays.
+Since 2026-12-31T22:54:12-05:00 the player copies over its window's own connection.
+In a Flatpak built without `--socket=x11` and `--share=ipc`,
+run under KWin 5.27,
+"Copy file name" put the name on the clipboard from the keyboard and from the pointer,
+read outside the sandbox with `wl-paste`.
+Before,
+the player copied through `arboard`,
 which opens a connection of its own and asks for the protocol of clipboard managers.
 KWin keeps that one,
 `ext_data_control_manager_v1`,

@@ -7619,6 +7619,23 @@ On 2026-12-31 the review found Windows without a public call for it,
 only a registry value that Chromium reads as a stopgap and that no PC was shown to write;
 macOS and Wayland had nothing.
 
+The owner then asked for
+"a stub or something for each platform that's ready to swap for future wm adapters".
+How it stands,
+**written by Claude**:
+
+- `system_fold_from_wayland.rs`,
+  `system_fold_from_windows.rs` and `system_fold_from_macos.rs` each answer that no fold is known.
+  An adapter replaces one of them and nothing else.
+- The layouts follow a made-up fold in the tests:
+  text and controls keep its clearance (E2),
+  and a lying fold moves rows of the song list.
+- The scroll bar of Settings stands at the end edge of its pane,
+  and moves only for a fold that hides what is under it,
+  by half its width.
+  Rows,
+  their text and their controls end before the bar.
+
 ### D211. The screens are to be written once, by a generator (2026-12-31T10:40:00-05:00)
 
 The owner,
@@ -7908,6 +7925,24 @@ where it reads as bold.
   our copy goes.
 - D143's "Inter" for the template editor becomes Roboto Flex;
   that it has no monospace face stays.
+
+How it came out,
+**written by Claude**:
+
+- On the desktop `app_window.slint` names the font once,
+  and every text sets its optical size to the size it is drawn in,
+  through `Theme.variations(size, grade)`.
+  What measures text in Rust uses the same font,
+  size and optical size.
+- A matched part of a name in Search counts as text that turns bold and back.
+- A name in letters Roboto Flex does not have (Chinese,
+  Japanese) has no grade and stays plain.
+- Neither app adds space between letters.
+  Android took Material's spacing until 2026-12-31,
+  by which a line came out 66 wide that is 64 wide on the desktop;
+  it also places letters at fractions of a pixel now,
+  as the desktop does.
+  The heading of the deck keeps the spacing that its own fitting chooses (D126).
 
 Rejected:
 letter spacing,
