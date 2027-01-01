@@ -3,21 +3,18 @@
 //!  that would replace a conflicted file while a merge,
 //!  a rebase,
 //!  a cherry-pick or a revert waits,
-//!  and the refusal that names every file it would replace.
+//!  and the refusal that names only the files holding work a person wrote.
 //! Why:
-//!  A conflicted path is where the person's own resolution of it lives,
-//!  and nothing else holds it:
-//!  the index holds the three sides,
-//!  and this program keeps no copy.
-//!  The policy already rejects these forms,
-//!  so the reading is here to name what the rejection would destroy:
-//!  the guard finds the operation and the unmerged entries in process,
-//!  starts no Git,
-//!  and answers with the repository-relative paths the line names that the index marks as unmerged.
+//!  A conflicted path still holding exactly what Git wrote at the conflict is safe to replace,
+//!  while a file whose worktree or index differs from Git's recorded result holds work that exists nowhere else.
+//!  The guard finds the operation and the unmerged entries in process,
+//!  reads the same `AUTO_MERGE` and `rerere` result the abort carve-out compares against,
+//!  and judges every named file;
+//!  a reading that cannot vouch for a path refuses as before.
 //!  A line whose paths cannot be read as single files (`--patch`,
 //!  a wildcard,
 //!  pathspec magic,
-//!  a directory) names nothing,
+//!  a directory) is never let through on its literal names alone,
 //!  and the usual rejection stands without an extra sentence.
 //!
 //! In TS you'd write (pseudocode):
@@ -46,7 +43,7 @@ use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repository_l
     RepoLayout,
     read_layout,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 use std::collections::BTreeSet;
 use std::ffi::{
     OsStr,
@@ -66,18 +63,28 @@ const INDEX_LIMIT_BYTES: u64 = 1 << 30;
 pub enum SideVerdict {
     /// Not a form this reads,
     /// no operation in progress,
-    /// or no path of the line is unmerged:
+    /// a path the reading cannot judge,
+    /// or no named path is unmerged:
     /// the usual rejection stands as it is.
     NotApplicable,
+    /// Every literal named path still holds what Git left at the conflict,
+    /// so the form runs.
+    AllAsGitLeftIt,
     /// The command would replace these repository-relative paths,
-    /// each of which the index marks as unmerged,
+    /// each of which holds work a person wrote,
     /// in the order named,
     /// while this operation waits for its conflicts.
     WouldReplace {
         /// The operation whose resolution the command would replace.
         operation: Operation,
-        /// The repository-relative paths it would replace.
-        paths: Vec<String>,
+        /// Named unmerged paths that differ from Git's recorded result,
+        /// or could not be judged because Git recorded none.
+        conflicted: Vec<String>,
+        /// Named paths without a conflict whose uncommitted work differs from Git's recorded result.
+        edited: Vec<String>,
+        /// Whether no result could be read,
+        ///  so the conflicted paths are refused unjudged.
+        unrecorded: bool,
     },
 }
 
@@ -126,9 +133,10 @@ fn waiting(layout: &RepoLayout) -> Option<(Operation, BTreeSet<Vec<u8>>)> {
 ///   Git resolves a pathspec below the directory the command runs in.
 ///  Magic (`:(glob)`,
 ///  `:/`),
-///  wildcards,
-///  a trailing slash and a directory are not a single file,
+///  wildcards and a trailing slash are not a single file,
 ///  so they resolve to nothing and add no name to the refusal.
+///  A folder named without a slash at its end resolves to its own path,
+///  and the judgement looks at every file below it.
 ///  `.` and `..` segments are folded;
 ///  a path that leaves the worktree resolves to nothing.
 ///
@@ -189,6 +197,7 @@ fn is_wildcard(byte: &u8) -> bool {
 /// ```ts
 /// function unmergedAmong(tokens, prefix, root, conflicted): string[];
 /// ```
+#[cfg(test)]
 fn unmerged_among(
     tokens: &[OsString],
     prefix: &[u8],
@@ -212,22 +221,58 @@ fn unmerged_among(
 }
 
 /// What:
-///  Judge a command line against the operation that waits and the unmerged entries of the index.
+///  The literal repository-relative paths `tokens` name,
+///  each once and in the order named,
+///  and whether every token named one.
+/// Why:
+///   Every named file is judged against Git's recorded result,
+///  while a wildcard,
+///  pathspec magic or directory leaves a file unjudged,
+///  so a line carrying one can never be let through on the literal names alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function namedAmong(tokens, prefix, root): [Buffer[], boolean];
+/// ```
+fn named_among(
+    tokens: &[OsString],
+    prefix: &[u8],
+    root: &Path,
+) -> (Vec<Vec<u8>>, bool) {
+    let mut found: Vec<Vec<u8>> = Vec::new();
+    let mut all_literal: bool = true;
+    for token in tokens {
+        let Some(path) = literal_path(prefix, root, token.as_os_str()) else {
+            all_literal = false;
+            continue;
+        };
+        if !found.contains(&path) {
+            found.push(path);
+        }
+    }
+    return (found, all_literal);
+}
+
+/// What:
+///  Judge a command line against the operation that waits and what Git recorded for its conflicts.
 /// Why:
 ///   The form must be one of the `checkout` and `restore` shapes that write a worktree file
 ///  (`command_conflict_side.rs`),
 ///  an operation must be waiting,
 ///  the index must be readable in process,
 ///  and at least one named path must be unmerged.
-///  An answer this reader cannot vouch for names nothing,
-///  so the refusal never claims a file it cannot prove.
+///  Every literal named file is then judged against `AUTO_MERGE`,
+///  with a recorded `rerere` postimage beside it,
+///  so a line whose files all still hold Git's own result runs,
+///  and one naming work a person wrote is refused naming only those files.
+///  A reading that cannot vouch for a path refuses as before and names no other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function judgeConflictSides(context, arguments): SideVerdict;
+/// function judgeConflictSides(facts, arguments): SideVerdict;
 /// ```
 pub fn judge_conflict_sides(
-    context: &GitContext,
+    facts: &mut dyn RepositoryFacts,
     arguments: &[OsString],
 ) -> SideVerdict {
     let Some((word, region)) = command_tokens(arguments) else {
@@ -237,6 +282,7 @@ pub fn judge_conflict_sides(
     else {
         return SideVerdict::NotApplicable;
     };
+    let context = facts.transaction_context();
     let Some(layout) = read_layout(context.global_prefix.as_slice(), context.overlay.as_slice())
     else {
         // A global option other than `-C` or a `GIT_` variable the layout reader does not tolerate lands here:
@@ -250,13 +296,19 @@ pub fn judge_conflict_sides(
     let Some((operation, conflicted)) = waiting(&layout) else {
         return SideVerdict::NotApplicable;
     };
-    let paths: Vec<String> = unmerged_among(
+    let (named, all_literal): (Vec<Vec<u8>>, bool) = named_among(
         request.paths.as_slice(),
         layout.prefix.as_slice(),
         layout.worktree_root.as_path(),
-        &conflicted,
     );
-    if paths.is_empty() {
+    let mut names_a_conflict: bool = false;
+    for path in &named {
+        if conflicted.contains(path) {
+            names_a_conflict = true;
+            break;
+        }
+    }
+    if !names_a_conflict {
         debug(
             TAG,
             &format!(
@@ -266,13 +318,74 @@ pub fn judge_conflict_sides(
         );
         return SideVerdict::NotApplicable;
     }
+    let (worktree_paths, index_paths): (Vec<Vec<u8>>, Vec<Vec<u8>>) = match facts
+        .work_beside_the_recorded_result()
+    {
+        Ok(Some(found)) => found,
+        other => {
+            match &other {
+                Ok(_) => debug(
+                    TAG,
+                    "declined: Git recorded no result for the conflict, so the named paths stay refused",
+                ),
+                Err(message) => debug(TAG, &format!("declined: {message}")),
+            }
+            let mut paths: Vec<String> = Vec::new();
+            for path in &named {
+                if conflicted.contains(path) {
+                    paths.push(String::from_utf8_lossy(path.as_slice()).into_owned());
+                }
+            }
+            return SideVerdict::WouldReplace {
+                operation,
+                conflicted: paths,
+                edited: Vec::new(),
+                unrecorded: true,
+            };
+        }
+    };
+    let mut hit_conflicted: Vec<String> = Vec::new();
+    let mut hit_edited: Vec<String> = Vec::new();
+    for path in &named {
+        // A folder named without a slash at its end reads as a literal name too,
+        //  and the command replaces every file below it.
+        let below: Vec<u8> = [path.as_slice(), b"/"].concat();
+        for touched in worktree_paths.iter().chain(index_paths.iter()) {
+            if touched != path && !touched.starts_with(below.as_slice()) {
+                continue;
+            }
+            let shown: String = String::from_utf8_lossy(touched.as_slice()).into_owned();
+            let hits: &mut Vec<String> = if conflicted.contains(touched) {
+                &mut hit_conflicted
+            } else {
+                &mut hit_edited
+            };
+            if !hits.contains(&shown) {
+                hits.push(shown);
+            }
+        }
+    }
+    if hit_conflicted.is_empty() && hit_edited.is_empty() {
+        if !all_literal {
+            return SideVerdict::NotApplicable;
+        }
+        debug(
+            TAG,
+            &format!("{operation:?} waits and every named path still holds Git's recorded result"),
+        );
+        return SideVerdict::AllAsGitLeftIt;
+    }
     debug(
         TAG,
-        &format!("{operation:?} waits and this line would replace {paths:?}"),
+        &format!(
+            "{operation:?} waits and this line would replace {hit_conflicted:?} and {hit_edited:?}"
+        ),
     );
     return SideVerdict::WouldReplace {
         operation,
-        paths,
+        conflicted: hit_conflicted,
+        edited: hit_edited,
+        unrecorded: false,
     };
 }
 

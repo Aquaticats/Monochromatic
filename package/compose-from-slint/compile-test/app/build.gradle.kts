@@ -155,6 +155,8 @@ abstract class GenerateKotlinTask @Inject constructor(
             "layout_rows_performance.slint" to "*",
             "text_input.slint" to "*",
             "text_room.slint" to "*",
+            "line_height.slint" to "*",
+            "preferred_height_row.slint" to "*",
             "focus_row.slint" to "*",
             "focus_list.slint" to "*",
             "root_key_scope.slint" to "*",
@@ -181,16 +183,25 @@ abstract class GenerateKotlinTask @Inject constructor(
             "about_slint.slint" to "*",
             "text_input_two_way.slint" to "*",
             "list_view_scroll_two_way.slint" to "*",
+            "app_drawn.slint" to "*",
         )
         for ((name, component) in files) {
+            // What: `arguments` holds one generator call for this example.
+            // Why: the app-drawn example needs its extra option while every other example takes none.
+            val arguments = mutableListOf(
+                generator.get(),
+                "--slint-file", File(examples, name).absolutePath,
+                "--component", component,
+                "--kotlin-package", "dev.monochromatic.composeslints.screens",
+                "--output-folder", output.absolutePath,
+            )
+            // The app-drawn example's DrawnPane is the one component the app draws itself.
+            if (name == "app_drawn.slint") {
+                arguments.add("--app-drawn")
+                arguments.add("DrawnPane")
+            }
             execOperations.exec {
-                commandLine(
-                    generator.get(),
-                    "--slint-file", File(examples, name).absolutePath,
-                    "--component", component,
-                    "--kotlin-package", "dev.monochromatic.composeslints.screens",
-                    "--output-folder", output.absolutePath,
-                )
+                commandLine(arguments)
             }
         }
     }
@@ -233,6 +244,10 @@ abstract class GeneratePlayerScreensTask @Inject constructor(
     @get:Input
     abstract val screens: ListProperty<String>
 
+    /** Component names the app draws itself instead of the generated body. */
+    @get:Input
+    abstract val appDrawn: ListProperty<String>
+
     /** Folder receiving generated screen files and support files. */
     @get:OutputDirectory
     abstract val outputDirectory: DirectoryProperty
@@ -254,6 +269,12 @@ abstract class GeneratePlayerScreensTask @Inject constructor(
             arguments.add("--component")
             arguments.add(screen)
         }
+        // What: `appDrawn` names the components whose bodies the Android app draws itself.
+        // Why: D214 leaves the song list to Android's own LazyColumn.
+        for (name in appDrawn.get()) {
+            arguments.add("--app-drawn")
+            arguments.add(name)
+        }
         arguments.add("--kotlin-package")
         arguments.add("dev.monochromatic.composeslints.player")
         arguments.add("--output-folder")
@@ -272,6 +293,9 @@ val generatePlayerScreens: TaskProvider<GeneratePlayerScreensTask> = tasks.regis
         include("package/music-player/desktop-app/asset/icon.svg")
     })
     screens.set(playerScreens)
+    // What: `appDrawn.set(listOf("TrackListPane"))` leaves the song list's body to the app (D214).
+    // Why: the whole window is written around Android's own list.
+    appDrawn.set(listOf("TrackListPane"))
     outputDirectory.set(generatedPlayerKotlinDir)
     // The generator binary is named by path only, so a rebuilt binary must always rerun generation.
     outputs.upToDateWhen { false }

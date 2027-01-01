@@ -49,7 +49,10 @@ use super::add_fill_conversion_write::{
     write_the_conversion_paths,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_clone_conversion_fence::Fence;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::listed_untracked_and_ignored;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::{
+    StageQuestions,
+    stage_questions,
+};
 use super::add_fill_post_restore_check::check_the_written_paths;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
@@ -116,30 +119,33 @@ fn restore_and_name_what_was_kept(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (freshProof) publishCleanRemoves(home, slot, nonce, listedUntracked(...));
+    // if (freshProof) publishCleanRemoves(home, slot, nonce, stageQuestions(...).untracked);
     // ```
     input.stops.hold("restore")?;
-    let (untracked, ignored) = end_step_with(
+    let questions: StageQuestions = end_step_with(
         begin_step("zfsCleanList"),
-        listed_untracked_and_ignored(input.context, target, input.clone_root),
-    );
-    let removes: Vec<Vec<u8>> = untracked?;
+        stage_questions(input.context, target, input.clone_root),
+    )?;
     if fresh_proof {
-        publish_clean_removes(input.home, input.slot, input.nonce, removes.as_slice())?;
+        publish_clean_removes(
+            input.home,
+            input.slot,
+            input.nonce,
+            questions.untracked.as_slice(),
+        )?;
     }
     let conversion: ConversionEnvironment = for_context(input.context);
     let mut runner: RouteGit<'_> = RouteGit {
         real_git: input.real_git,
         overlay: input.overlay,
     };
-    let carried_ignored: Vec<Vec<u8>> = ignored?;
     let with_kept: Option<TrashManifest> = end_step_with(
         begin_step("zfsRestore"),
         super::add_fill_keep_the_writers_files::set_aside_who_wrote(
             input,
             carried,
-            &removes,
-            &carried_ignored,
+            questions.untracked.as_slice(),
+            questions.ignored.as_slice(),
         ),
     )?;
     end_step_with(
@@ -151,7 +157,7 @@ fn restore_and_name_what_was_kept(
             &mut runner,
             input.context,
             &conversion,
-            Some(carried_ignored.as_slice()),
+            Some(&questions),
         ),
     )?;
     return Ok(with_kept);

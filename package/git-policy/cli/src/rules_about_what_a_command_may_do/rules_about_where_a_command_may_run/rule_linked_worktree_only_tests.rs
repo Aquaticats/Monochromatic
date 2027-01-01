@@ -513,29 +513,29 @@ fn the_readme_documents_what_the_texts_recommend() {
     assert!(readme.contains("--no-enforce-worktree"));
 }
 
-/// The exemption sentence names the variable and the directory it points at,
-/// and how to run the command without it.
+/// The exemption sentence names the chromapm folder and the directory it points at,
+/// and how to change the environment that chose it.
 #[test]
-fn the_exemption_sentence_names_the_variable_that_exempted_the_repository() {
-    let notice: String = exemption_notice("UV_CACHE_DIR", std::path::Path::new("/work/repo"));
+fn the_exemption_sentence_names_the_chromapm_folder_that_exempted_the_repository() {
+    let notice: String = exemption_notice("fixture cache", std::path::Path::new("/work/repo"));
     assert!(
         notice.contains("exempt from the worktree guard"),
         "{notice}"
     );
-    assert!(notice.contains("UV_CACHE_DIR"), "{notice}");
+    assert!(notice.contains("fixture cache"), "{notice}");
     assert!(notice.contains("/work/repo"), "{notice}");
     assert!(
         notice.contains("Nothing was measured and nothing was saved"),
         "{notice}"
     );
     assert!(
-        notice.contains("Hint: if UV_CACHE_DIR does not describe a tool cache"),
+        notice.contains("Hint: if chromapm should not name that folder"),
         "{notice}"
     );
     assert!(notice.ends_with('\n'), "{notice}");
     assert_ne!(
         notice,
-        exemption_notice("XDG_CACHE_HOME", std::path::Path::new("/work/repo"))
+        exemption_notice("fixture store", std::path::Path::new("/work/repo"))
     );
 }
 

@@ -519,6 +519,11 @@ export component AppWindow inherits Window {
     callback settings-open-permissions();
     // Back on the Permissions page, by its arrow or Escape; the Rust side returns to Settings or closes it.
     callback permissions-back();
+    // Whether the Permissions page has its music row, which no desktop system asks for, and what it says.
+    in property <bool> music-row: false;
+    in property <string> music-status: "";
+    // The music row was pressed; a system that asks for the permission answers here.
+    callback music-pressed();
     // Whether the Permissions page has its notification row (macOS and Windows), and what it says of the permission.
     in property <bool> notifications-row: false;
     in property <string> notifications-status: "";
@@ -1172,6 +1177,9 @@ export component AppWindow inherits Window {
             embedded: root.unfolded;
             start-inset: root.unfolded ? root.pane-clearance : 0px;
             back => { root.permissions-back(); }
+            music-row: root.music-row;
+            music-status: root.music-status;
+            press-music => { root.music-pressed(); }
             notifications-row: root.notifications-row;
             notifications-status: root.notifications-status;
             press-notifications => { root.notifications-pressed(); }

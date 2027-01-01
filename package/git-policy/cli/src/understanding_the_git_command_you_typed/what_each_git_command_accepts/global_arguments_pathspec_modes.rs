@@ -1,7 +1,8 @@
 //! What:
 //!  The pathspec-mode options of a global prefix:
 //!  which of them the caller wrote,
-//!  and what the prefix is without them.
+//!  what the prefix is without them,
+//!  and the two functions that set and apply a request's own pathspecs.
 //! Why:
 //!  A mode the caller chose governs the caller's own pathspecs and never one the wrapper generated,
 //! and a generated pathspec must reach Git without a mode that would redirect it.
@@ -18,6 +19,10 @@
 /// The option list that knows a value-taking global from a flag,
 /// which the pathspec-mode scan reads to skip a value.
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_the_option_tables::takes_value;
+/// The pathspec-mode variables a request with its own pathspecs removes.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::conflict_side_modes::MODE_VARIABLES;
+/// The request whose pathspecs the two methods below declare and apply.
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
 /// `OsString` is owned operating-system text.
 use std::ffi::OsString;
 
@@ -104,4 +109,65 @@ fn is_pathspec_mode_option(token: &[u8]) -> bool {
         }
     }
     return false;
+}
+
+/// What:
+///  This request with its pathspecs declared the wrapper's own:
+/// every pathspec-mode variable is removed from its environment and,
+/// when it forwards the caller's global options,
+/// every option that sets a mode is left out of them.
+/// Why:
+///   A pathspec the wrapper writes is the wrapper's own,
+/// so no mode the caller set may change which paths it selects:
+///  with `GIT_ICASE_PATHSPECS=1`,
+/// `:(top,literal)a.txt` matches `A.txt` too,
+///  and `git reset` or `git rm` then changes an entry the batch never selected.
+///  No option turns case-insensitive matching off:
+/// measured against Git 2.56.0,
+/// `--no-icase-pathspecs` is an unknown global.
+///  Git also refuses two modes at once:
+/// `GIT_LITERAL_PATHSPECS=1` beside `GIT_ICASE_PATHSPECS=1` stops it with
+///  "global 'literal' pathspec setting is incompatible with all other global pathspec settings",
+/// and `GIT_GLOB_PATHSPECS=1` beside `GIT_NOGLOB_PATHSPECS=1` with
+///  "global 'glob' and 'noglob' pathspec settings are incompatible".
+///  `GIT_ICASE_PATHSPECS=1` alone makes `git ls-tree` refuse every pathspec
+///  ("pathspec magic not supported by this command:
+/// 'icase'").
+///  A mode the caller wrote as a global option reaches a generated pathspec no more than a variable does,
+///  so `full_arguments` drops those options here.
+pub fn own_pathspecs(mut request: GitRequest) -> GitRequest {
+    request.own_pathspecs = true;
+    for name in MODE_VARIABLES {
+        request.unset.push(OsString::from(name));
+    }
+    return request;
+}
+
+/// What:
+///  The complete argument list Git receives:
+/// the caller's global options,
+/// then this request's own.
+/// Why:
+///   One place decides which of the caller's globals reach a start,
+///  so no route can forget that a generated pathspec must not run under a mode the caller chose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fullArguments = (request: GitRequest, prefix: string[]) => [...(request.withoutPrefix ? [] : request.ownPathspecs ? withoutPathspecModeOptions(prefix) : prefix), ...request.arguments];
+/// ```
+pub fn full_arguments(
+    request: &GitRequest,
+    global_prefix: &[OsString],
+) -> Vec<OsString> {
+    let mut arguments: Vec<OsString> = Vec::new();
+    if !request.without_prefix {
+        if request.own_pathspecs {
+            arguments.extend(without_pathspec_mode_options(global_prefix));
+        } else {
+            arguments.extend(global_prefix.iter().cloned());
+        }
+    }
+    arguments.extend(request.repository_selection.iter().cloned());
+    arguments.extend(request.arguments.iter().cloned());
+    return arguments;
 }

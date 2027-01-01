@@ -93,6 +93,18 @@ mod scan_a_branch_answer;
 mod spot_machine_log;
 
 /// What:
+///     Answers `mvm --backend beam sizes` from the kept Beam price list.
+/// Why:
+///     The listing prints today's lines without starting Node while its kept price list is young.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamSizes } from './backend/beam/sizes.ts';
+/// ```
+#[cfg(unix)]
+mod beam_sizes_answer;
+
+/// What:
 ///     Answers `mvm --backend gcloud sizes` from the kept zone list,
 ///     machine types and price list.
 /// Why:

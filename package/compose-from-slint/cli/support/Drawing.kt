@@ -560,6 +560,7 @@ fun Text(state: TextState) {
         letterSpacing = state.letterSpacing.value,
         fontItalic = state.fontItalic.value,
         fontFamily = resolvedFontFamily,
+        lineHeightFactor = state.lineHeightFactor.value,
     ) ?: inheritedStyle.copy(
         fontFamily = resolvedFontFamily ?: inheritedStyle.fontFamily,
         fontSize = state.fontSize.value.sp,

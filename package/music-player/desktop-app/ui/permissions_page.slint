@@ -1,8 +1,11 @@
-// The Permissions page opened by the Permissions row of Settings (D152). On macOS and Windows it holds one row, for
-// notifications; on Linux, which has no permission the player lists, it holds its title alone. On a wide window it fills Settings' right pane
-// beside the list; on a narrow window it fills the window and has a Back target in its header, in the same geometry as the
-// Licenses page. Its header and page padding are the shared Settings components, and its row keeps clear of a lying fold.
+// The Permissions page opened by the Permissions row of Settings (D152). It holds one row for each permission the
+// host says the system asks for: on Android both Music on this device and Notifications, on macOS and Windows
+// Notifications alone, and on Linux, which has no permission the player lists, its title alone. On a wide window it
+// fills Settings' right pane beside the list; on a narrow window it fills the window and has a Back target in its
+// header, in the same geometry as the Licenses page. Its header and page padding are the shared Settings components,
+// and its rows are placed by layouts (D214) and keep clear of a lying fold.
 import { Theme } from "theme.slint";
+import { SettingsColors } from "settings.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing } from "focus.slint";
 import { Fold } from "fold.slint";
@@ -10,7 +13,8 @@ import { SettingsPageHeader } from "settings_page_header.slint";
 import { PageBodyPadding } from "page_body_padding.slint";
 import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
-// The header (the Back target when not embedded and the page title) and, where the system has one, the notification row.
+// The header (the Back target when not embedded and the page title) and, where the system asks for one, a row for
+// each permission.
 export component PermissionsPage inherits Rectangle {
     background: Theme.canvas;
     clip: true;
@@ -21,21 +25,41 @@ export component PermissionsPage inherits Rectangle {
     in property <length> start-inset: 0px;
     // Fires when the Back target in the header is tapped or pressed from the keyboard.
     callback back();
+    // True where the system asks for the music permission, which no desktop system does.
+    in property <bool> music-row: false;
+    // Whether the player may read the device's music library, in words; empty before the system was read.
+    in property <string> music-status: "";
+    // Fires when the music row is clicked, or Space or Enter is pressed on it.
+    callback press-music();
     // True on macOS and Windows, where the row for notifications is shown.
     in property <bool> notifications-row: false;
     // Whether the player may notify, in words; empty before the system was read.
     in property <string> notifications-status: "";
-    // Fires when the row is clicked, or Space or Enter is pressed on it.
+    // Fires when the notification row is clicked, or Space or Enter is pressed on it.
     callback press-notifications();
+    // Spoken name of the Back target: Back on the desktop, Back to Settings on Android.
+    in property <string> back-spoken-name: "Back";
+
+    // Row geometry, in the Settings page's measures.
+    property <length> row-gap: 2px;
+    property <length> group-radius: 14px;
+    property <length> joint-radius: 2px;
 
     // A pane too narrow for the long sentence says the short one.
     property <bool> narrow: root.width < 480px;
-    // The row's sentence: what the notifications are for and what goes without them, in Android's words.
+    // The music row's sentence, in Android's words.
+    property <string> music-explanation: "Shows this device's own music library. A folder you open works without this.";
+    // The notification row's sentence: what the notifications are for and what goes without them, in Android's words.
     property <string> notifications-explanation: root.narrow
         ? "For measuring and problems. Optional."
         : "Tell you about measuring and about problems, such as a missing folder or a file that can't be played. The player works without them.";
-    // A bell on a 24 by 24 grid.
-    property <string> bell-path: "M12 3 C8.7 3 6 5.7 6 9 V15 L4 17 V18 H20 V17 L18 15 V9 C18 5.7 15.3 3 12 3 Z M10 19.5 H14 C14 20.6 13.1 21.5 12 21.5 C10.9 21.5 10 20.6 10 19.5 Z";
+    // The music library icon, Material Symbols Outlined `library_music` on its 960 unit grid: the `d` attribute of
+    // symbols/web/library_music/materialsymbolsoutlined/library_music_24px.svg from google/material-design-icons at
+    // commit 49d4db35df873165d6bd6ba09b063c7dafbac2f4, Apache 2.0 (see LICENSES/Apache-2.0.txt).
+    property <string> music-path: "M500-360q42 0 71-29t29-71v-220h120v-80H560v220q-13-10-28-15t-32-5q-42 0-71 29t-29 71q0 42 29 71t71 29ZM320-240q-33 0-56.5-23.5T240-320v-480q0-33 23.5-56.5T320-880h480q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H320Zm0-80h480v-480H320v480ZM160-80q-33 0-56.5-23.5T80-160v-560h80v560h560v80H160Zm160-720v480-480Z";
+    // The outgoing bell icon, Material Symbols Outlined `notifications` on its 960 unit grid: the `d` attribute of
+    // symbols/web/notifications/materialsymbolsoutlined/notifications_24px.svg from the same commit and licence.
+    property <string> bell-path: "M160-200v-80h80v-280q0-83 50-147.5T420-792v-28q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v28q80 20 130 84.5T720-560v280h80v80H160Zm320-300Zm0 420q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM320-280h320v-280q0-66-47-113t-113-47q-66 0-113 47t-47 113v280Z";
 
     // Header drawn on the canvas with no band and no divider.
     header := SettingsPageHeader {
@@ -47,12 +71,13 @@ export component PermissionsPage inherits Rectangle {
         embedded: root.embedded;
         start-inset: root.start-inset;
         back-label: "permissions-back";
+        back-spoken-name: root.back-spoken-name;
         back-takes-focus-on-open: true;
         back => { root.back(); }
     }
 
-    if root.notifications-row : body-flick := Flickable {
-        // The body fills the page below the header, and scrolls when its row grows past the window.
+    if root.music-row || root.notifications-row : body-flick := Flickable {
+        // The body fills the page below the header, and scrolls when its rows grow past the window.
         x: 0px;
         y: header.height;
         width: root.width;
@@ -60,131 +85,279 @@ export component PermissionsPage inherits Rectangle {
         content-width: root.width;
         content-height: body.preferred-height;
 
-        body := VerticalLayout {
+        body := PageBodyPadding {
             // The content starts at the top of the body and fills its width.
             x: 0px;
             y: 0px;
             width: root.width;
+            start-inset: root.start-inset;
+            padding-top: 0px;
+            padding-bottom: 0px;
+            spacing: root.row-gap;
 
-            PageBodyPadding {
-                start-inset: root.start-inset;
+            // A conditional row takes no layout cell and no spacing while its permission is absent.
+            if root.music-row : fold-music-row := RowClearOfLyingFold {
+                // The row learns its window top from where the layout placed it, so it keeps clear of a lying fold
+                // whatever rows precede it or whether the body is scrolled.
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                // Top of the row's words below its top edge and their height, as the layout placed them.
+                text-inset: music-content.padding-top
+                    + max(0px, (music.height - music-content.padding-top - music-content.padding-bottom
+                        - music-words.preferred-height) / 2);
+                text-height: music-words.preferred-height;
 
-                fold-row := RowClearOfLyingFold {
-                    band-top: Fold.band-top(root.width, root.height);
-                    band-bottom: Fold.band-bottom(root.width, root.height);
-                    // The row's top is the top of the scrolled body; its words start below its top padding.
-                    row-top: header.height + body-flick.content-y;
-                    row-height: notifications.height;
-                    text-inset: notice-content.padding-top;
-                    text-height: words.preferred-height;
+                music := Rectangle {
+                    // The row fills the padded body width and is at least 72 px tall, growing with its text.
+                    width: parent.width;
+                    height: max(72px, music-content.preferred-height);
 
-                    notifications := Rectangle {
-                        // The row fills the padded body width and is at least 72 px tall, growing with its text.
+                    StateLayer {
+                        // The hover and pressed shade lies over the whole row, rounded as the group's first row.
                         width: parent.width;
-                        height: max(72px, notice-content.preferred-height);
+                        height: parent.height;
+                        radius: 0px;
+                        radius-top: root.group-radius;
+                        radius-bottom: root.notifications-row ? root.joint-radius : root.group-radius;
+                        tint: Theme.on-surface;
+                        hovered: music-touch.has-hover;
+                        pressed: music-touch.pressed;
+                    }
+                    music-content := HorizontalLayout {
+                        // The content spans the row and centers its picture and words in the row's height.
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-top: 12px;
+                        padding-bottom: 12px;
+                        spacing: 16px;
+                        cross-axis-alignment: center;
+                        // The 40 px circle keeps its size at every text size and is centered on the row.
+                        music-disc := Rectangle {
+                            width: 40px;
+                            height: 40px;
+                            border-radius: 20px;
+                            background: SettingsColors.about;
+                            HorizontalLayout {
+                                alignment: center;
+                                cross-axis-alignment: center;
+                                // The icon is drawn on the Material Symbols 24 by 24 grid.
+                                Path {
+                                    width: 24px;
+                                    height: 24px;
+                                    viewbox-x: 0;
+                                    viewbox-y: -960;
+                                    viewbox-width: 960;
+                                    viewbox-height: 960;
+                                    commands: root.music-path;
+                                    fill: SettingsColors.on-about;
+                                }
+                            }
+                        }
+                        music-words := VerticalLayout {
+                            horizontal-stretch: 1;
+                            // The width the padding, the disc and the gap leave, so the text's height can be read
+                            // for the lying fold's row hop.
+                            width: max(0px, parent.width - music-content.padding-left - music-content.padding-right
+                                - music-content.spacing - music-disc.width);
+                            spacing: 4px;
+                            // The music row's button already speaks its title, explanation and status.
+                            music-title-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                line-height-factor: Theme.body-large-line-factor;
+                                text: "Music on this device";
+                                accessible-role: none;
+                                font-size: Theme.body-large;
+                                color: Theme.on-surface;
+                                wrap: word-wrap;
+                            }
+                            music-explanation-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                line-height-factor: Theme.body-medium-line-factor;
+                                text: root.music-explanation;
+                                accessible-role: none;
+                                font-size: Theme.body-medium;
+                                color: Theme.on-surface-variant;
+                                wrap: word-wrap;
+                            }
+                            music-status-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                line-height-factor: Theme.body-medium-line-factor;
+                                text: root.music-status;
+                                accessible-role: none;
+                                font-size: Theme.body-medium;
+                                color: Theme.on-surface;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                    music-touch := TouchArea {
+                        // The whole row is the button target; its focus stop below is what a screen reader meets.
+                        width: parent.width;
+                        height: parent.height;
+                        mouse-cursor: pointer;
+                        accessible-role: none;
+                        clicked => {
+                            Focus.ring-visible = false;
+                            root.press-music();
+                        }
+                    }
+                    music-stop := FocusStop {
+                        label: "permissions-music";
+                        spoken-name: "Music on this device";
+                        accessible-description: root.music-explanation + " " + root.music-status;
+                        // The stop fills the same target.
+                        width: parent.width;
+                        height: parent.height;
+                        activated => { root.press-music(); }
+                    }
+                    FocusRing {
+                        // The ring lies around the whole row, rounded as the group's first row.
+                        width: parent.width;
+                        height: parent.height;
+                        radius: 0px;
+                        radius-tl: root.group-radius;
+                        radius-tr: root.group-radius;
+                        radius-bl: root.notifications-row ? root.joint-radius : root.group-radius;
+                        radius-br: root.notifications-row ? root.joint-radius : root.group-radius;
+                        active: music-stop.ring;
+                    }
+                }
+            }
 
-                        StateLayer {
-                            // The hover and pressed shade lies over the whole row.
-                            width: parent.width;
-                            height: parent.height;
-                            radius: 14px;
-                            tint: Theme.on-surface;
-                            hovered: notifications-touch.has-hover;
-                            pressed: notifications-touch.pressed;
-                        }
-                        notice-content := HorizontalLayout {
-                            // The content spans the row and lets its words wrap at the remaining width.
-                            width: parent.width;
-                            padding-left: 16px;
-                            padding-right: 16px;
-                            padding-top: 12px;
-                            padding-bottom: 12px;
-                            spacing: 16px;
-                            cross-axis-alignment: start;
-                            VerticalLayout {
-                                padding-top: 4px;
-                                bell-disc := Rectangle {
-                                    // The 40 px bell disc keeps its size at every text size.
-                                    width: 40px;
-                                    height: 40px;
-                                    border-radius: 20px;
-                                    background: Theme.secondary-container;
-                                    HorizontalLayout {
-                                        alignment: center;
-                                        cross-axis-alignment: center;
-                                        // The bell is drawn on a 24 by 24 grid.
-                                        Path {
-                                            width: 24px;
-                                            height: 24px;
-                                            viewbox-width: 24;
-                                            viewbox-height: 24;
-                                            commands: root.bell-path;
-                                            fill: Theme.on-secondary-container;
-                                        }
-                                    }
-                                }
-                            }
-                            words := VerticalLayout {
-                                horizontal-stretch: 1;
-                                // The width the padding, the disc and the gap leave, so the text's height can be read
-                                // for the lying fold's row hop.
-                                width: max(0px, parent.width - notice-content.padding-left - notice-content.padding-right
-                                    - notice-content.spacing - bell-disc.width);
-                                spacing: 4px;
-                                // The notification row's button already speaks its title, explanation and status.
-                                title-text := Text {
-                                    font-variations: Theme.variations(self.font-size, 0);
-                                    text: "Notifications";
-                                    accessible-role: none;
-                                    font-size: Theme.body-large;
-                                    color: Theme.on-surface;
-                                    wrap: word-wrap;
-                                }
-                                explanation-text := Text {
-                                    font-variations: Theme.variations(self.font-size, 0);
-                                    text: root.notifications-explanation;
-                                    accessible-role: none;
-                                    font-size: Theme.body-medium;
-                                    color: Theme.on-surface-variant;
-                                    wrap: word-wrap;
-                                }
-                                status-text := Text {
-                                    font-variations: Theme.variations(self.font-size, 0);
-                                    text: root.notifications-status;
-                                    accessible-role: none;
-                                    font-size: Theme.body-medium;
-                                    font-weight: 700;
-                                    color: Theme.on-surface;
-                                    wrap: word-wrap;
+            if root.notifications-row : fold-notifications-row := RowClearOfLyingFold {
+                // The row learns its window top from where the layout placed it, so it keeps clear of a lying fold
+                // whatever rows precede it or whether the body is scrolled.
+                at-layout-place: true;
+                band-top: Fold.band-top(root.width, root.height);
+                band-bottom: Fold.band-bottom(root.width, root.height);
+                // Top of the row's words below its top edge and their height, as the layout placed them.
+                text-inset: notice-content.padding-top
+                    + max(0px, (notifications.height - notice-content.padding-top
+                        - notice-content.padding-bottom - words.preferred-height) / 2);
+                text-height: words.preferred-height;
+
+                notifications := Rectangle {
+                    // The row fills the padded body width and is at least 72 px tall, growing with its text.
+                    width: parent.width;
+                    height: max(72px, notice-content.preferred-height);
+
+                    StateLayer {
+                        // The hover and pressed shade lies over the whole row, rounded as a one-row group or the last row.
+                        width: parent.width;
+                        height: parent.height;
+                        radius: 0px;
+                        radius-top: root.music-row ? root.joint-radius : root.group-radius;
+                        radius-bottom: root.group-radius;
+                        tint: Theme.on-surface;
+                        hovered: notifications-touch.has-hover;
+                        pressed: notifications-touch.pressed;
+                    }
+                    notice-content := HorizontalLayout {
+                        // The content spans the row and centers its picture and words in the row's height.
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-top: 12px;
+                        padding-bottom: 12px;
+                        spacing: 16px;
+                        cross-axis-alignment: center;
+                        // The 40 px bell disc keeps its size at every text size and is centered on the row.
+                        bell-disc := Rectangle {
+                            width: 40px;
+                            height: 40px;
+                            border-radius: 20px;
+                            background: SettingsColors.about;
+                            HorizontalLayout {
+                                alignment: center;
+                                cross-axis-alignment: center;
+                                // The bell is drawn on the Material Symbols 24 by 24 grid.
+                                Path {
+                                    width: 24px;
+                                    height: 24px;
+                                    viewbox-x: 0;
+                                    viewbox-y: -960;
+                                    viewbox-width: 960;
+                                    viewbox-height: 960;
+                                    commands: root.bell-path;
+                                    fill: SettingsColors.on-about;
                                 }
                             }
                         }
-                        notifications-touch := TouchArea {
-                            // The whole row is the button target.
-                            width: parent.width;
-                            height: parent.height;
-                            mouse-cursor: pointer;
-                            clicked => {
-                                Focus.ring-visible = false;
-                                root.press-notifications();
+                        words := VerticalLayout {
+                            horizontal-stretch: 1;
+                            // The width the padding, the disc and the gap leave, so the text's height can be read
+                            // for the lying fold's row hop.
+                            width: max(0px, parent.width - notice-content.padding-left - notice-content.padding-right
+                                - notice-content.spacing - bell-disc.width);
+                            spacing: 4px;
+                            // The notification row's button already speaks its title, explanation and status.
+                            title-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                line-height-factor: Theme.body-large-line-factor;
+                                text: "Notifications";
+                                accessible-role: none;
+                                font-size: Theme.body-large;
+                                color: Theme.on-surface;
+                                wrap: word-wrap;
+                            }
+                            explanation-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                line-height-factor: Theme.body-medium-line-factor;
+                                text: root.notifications-explanation;
+                                accessible-role: none;
+                                font-size: Theme.body-medium;
+                                color: Theme.on-surface-variant;
+                                wrap: word-wrap;
+                            }
+                            status-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                line-height-factor: Theme.body-medium-line-factor;
+                                text: root.notifications-status;
+                                accessible-role: none;
+                                font-size: Theme.body-medium;
+                                color: Theme.on-surface;
+                                wrap: word-wrap;
                             }
                         }
-                        notifications-stop := FocusStop {
-                            label: "permissions-notifications";
-                            spoken-name: "Notifications";
-                            accessible-description: root.notifications-explanation + " " + root.notifications-status;
-                            // The stop fills the same target.
-                            width: parent.width;
-                            height: parent.height;
-                            activated => { root.press-notifications(); }
+                    }
+                    notifications-touch := TouchArea {
+                        // The whole row is the button target; its focus stop below is what a screen reader meets.
+                        width: parent.width;
+                        height: parent.height;
+                        mouse-cursor: pointer;
+                        accessible-role: none;
+                        clicked => {
+                            Focus.ring-visible = false;
+                            root.press-notifications();
                         }
-                        FocusRing {
-                            // The ring lies around the whole row.
-                            width: parent.width;
-                            height: parent.height;
-                            radius: 14px;
-                            active: notifications-stop.ring;
-                        }
+                    }
+                    notifications-stop := FocusStop {
+                        label: "permissions-notifications";
+                        spoken-name: "Notifications";
+                        accessible-description: root.notifications-explanation + " " + root.notifications-status;
+                        // The stop fills the same target.
+                        width: parent.width;
+                        height: parent.height;
+                        activated => { root.press-notifications(); }
+                    }
+                    FocusRing {
+                        // The ring lies around the whole row, rounded as a one-row group or the group's last row.
+                        width: parent.width;
+                        height: parent.height;
+                        radius: 0px;
+                        radius-tl: root.music-row ? root.joint-radius : root.group-radius;
+                        radius-tr: root.music-row ? root.joint-radius : root.group-radius;
+                        radius-bl: root.group-radius;
+                        radius-br: root.group-radius;
+                        active: notifications-stop.ring;
                     }
                 }
             }

@@ -16,7 +16,7 @@ export {
 } from './ci-rented-machine-rules.ts';
 export {
   decisionsOnARentedMachine,
-  RENTED_CHECK_ID,
+  RENTED_CHECK_IDS,
   RENTED_MATRIX,
-  rentedLineOf,
+  rentedLinesOf,
 } from './ci-push-checks-rents-the-rust-tests.ts';

@@ -10,7 +10,6 @@
 //! const { claimed, waitingForPrograms } = claimAllOf(workDir, kinds);
 //! ```
 
-use super::a_filling_waits_for_a_relink_of_its_worktree::filling_waits_for_relink;
 use super::landed_sweep_one_per_repository::{
     LandedSweepWaiting,
     waiting_landed_sweep,
@@ -63,7 +62,6 @@ pub(crate) fn claim_all_of(
     let mut claimed: Vec<Claimed> = Vec::new();
     let mut waiting_for_programs: Vec<Reading> = Vec::new();
     let mut waiting_for_sweep: Vec<LandedSweepWaiting> = Vec::new();
-    let mut waiting_for_relink: Vec<String> = Vec::new();
     let mut waiting_for_slot: Vec<String> = Vec::new();
     let mut owners: ClaimOwnersOfOneLook = ClaimOwnersOfOneLook::before_any_question();
     let claims_pushes: bool = kinds.contains(&WorkKind::Push);
@@ -96,10 +94,6 @@ pub(crate) fn claim_all_of(
             waiting_for_sweep.push(waiting);
             continue;
         }
-        if filling_waits_for_relink(id.as_str(), work_dir) {
-            waiting_for_relink.push(String::from(id));
-            continue;
-        }
         if unfinished_add_waits_for_slot_claim(work_dir, id.as_str(), queued, &mut owners) {
             waiting_for_slot.push(String::from(id));
             continue;
@@ -121,7 +115,6 @@ pub(crate) fn claim_all_of(
         claimed,
         waiting_for_programs,
         waiting_for_sweep,
-        waiting_for_relink,
         waiting_for_slot,
     });
 }

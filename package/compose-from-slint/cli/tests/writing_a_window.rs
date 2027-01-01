@@ -1578,6 +1578,26 @@ fn pointer_event_modifiers_is_refused_by_name_and_line() {
     );
 }
 
+// What: a text's line-height factor is written as a binding on its text state.
+// Why: the shared screens set the factor from the theme, and the support must draw and measure the same height.
+#[test]
+fn line_height_factor_is_written_as_a_text_binding() {
+    // Generated window text, support files and file name.
+    let (text, _support, name) = generate("line_height.slint");
+    // The window file is named after the exported component.
+    assert_eq!(name, "LineHeight.kt");
+    // The tall text binds its factor onto the text state the support measures and draws with.
+    assert!(
+        text.contains("tallText.lineHeightFactor.bind { 1.5f }"),
+        "text: {text}"
+    );
+    // The tight text binds its own factor.
+    assert!(
+        text.contains("middleText.lineHeightFactor.bind { 1.25f }"),
+        "text: {text}"
+    );
+}
+
 // What: two screens sharing a global and a component write each reached declaration to its own file once.
 // Why: two screens generated into one package must not declare the same Kotlin class or object twice.
 #[test]

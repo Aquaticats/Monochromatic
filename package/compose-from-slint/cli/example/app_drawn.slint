@@ -1,0 +1,157 @@
+// Shows a component the app draws itself: the window places it twice, guards it with `if` and `visible`,
+// links its state two-way, calls its public function and binds its callback, while its own body holds a
+// GridLayout the generator must neither write nor refuse.
+component DrawnPane inherits FocusScope {
+    preferred-width: 80px;
+    min-width: 50px;
+    height: 36px;
+
+    in property <string> caption: "plain";
+    in property <bool> accent: false;
+    in-out property <int> count: 0;
+    in-out property <length> scroll-y: 0px;
+    callback picked(int);
+
+    public pure function bump(by: int) -> int {
+        return round(root.scroll-y / 1px) + by;
+    }
+
+    // Unsupported on purpose: an app-drawn component's body is not the generator's to write or check.
+    GridLayout {
+        Rectangle {
+            width: 10px;
+            height: 10px;
+        }
+    }
+}
+
+export component AppDrawnSample inherits Window {
+    width: 240px;
+    height: 240px;
+    background: white;
+    in-out property <bool> wide: false;
+    in-out property <bool> show-pane: true;
+    in-out property <bool> pane-visible: true;
+    in-out property <bool> narrow-accent: false;
+    in-out property <length> shared-scroll: 24px;
+    in-out property <int> picked-value: 0;
+    in-out property <int> answer: wide-pane.bump(3);
+    in-out property <string> focus-owner: "";
+
+    before-stop := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: 4px;
+        height: 4px;
+        focus-on-click: false;
+        focus-gained(reason) => { root.focus-owner = "before"; }
+        focus-lost(reason) => { }
+    }
+
+    VerticalLayout {
+        x: 8px;
+        y: 8px;
+        width: 224px;
+        height: 120px;
+        spacing: 4px;
+        alignment: start;
+        cross-axis-alignment: start;
+
+        narrow-row := HorizontalLayout {
+            width: 200px;
+            height: 36px;
+            spacing: 4px;
+            alignment: start;
+            cross-axis-alignment: start;
+            if root.show-pane : pane := DrawnPane {
+                visible: root.pane-visible;
+                horizontal-stretch: 0;
+                focus-on-click: false;
+                accessible-role: groupbox;
+                accessible-label: "Narrow pane";
+                caption: "narrow";
+                accent: root.narrow-accent;
+                scroll-y <=> root.shared-scroll;
+                picked(value) => { root.picked-value = value; }
+                focus-gained(reason) => { root.focus-owner = "pane"; }
+            }
+            narrow-after := Rectangle {
+                width: 20px;
+                height: 36px;
+            }
+        }
+        tight-row := HorizontalLayout {
+            width: 40px;
+            height: 36px;
+            alignment: start;
+            cross-axis-alignment: start;
+            if root.show-pane : tight := DrawnPane {
+                horizontal-stretch: 0;
+                focus-on-click: false;
+                focus-on-tab-navigation: false;
+                accessible-role: groupbox;
+                accessible-label: "Tight pane";
+                caption: "tight";
+                scroll-y <=> root.shared-scroll;
+            }
+        }
+    }
+
+    wide-pane := DrawnPane {
+        x: 8px;
+        y: 136px;
+        width: 160px;
+        height: 36px;
+        visible: root.wide;
+        focus-on-click: false;
+        accessible-role: groupbox;
+        accessible-label: "Wide pane";
+        caption: "wide";
+        accent: true;
+        scroll-y <=> root.shared-scroll;
+        picked(value) => { root.picked-value = value; }
+        focus-gained(reason) => { root.focus-owner = "wide"; }
+    }
+
+    after-stop := FocusScope {
+        x: 8px;
+        y: 180px;
+        width: 4px;
+        height: 4px;
+        focus-on-click: false;
+        focus-gained(reason) => { root.focus-owner = "after"; }
+        focus-lost(reason) => { }
+    }
+
+    toggle-button := TouchArea {
+        x: 8px;
+        y: 196px;
+        width: 68px;
+        height: 28px;
+        accessible-role: button;
+        accessible-label: "Toggle pane";
+        clicked => { root.show-pane = !root.show-pane; }
+    }
+    scroll-button := TouchArea {
+        x: 84px;
+        y: 196px;
+        width: 68px;
+        height: 28px;
+        accessible-role: button;
+        accessible-label: "Scroll pane";
+        clicked => { root.shared-scroll = root.shared-scroll + 6px; }
+    }
+    accent-button := TouchArea {
+        x: 160px;
+        y: 196px;
+        width: 68px;
+        height: 28px;
+        accessible-role: button;
+        accessible-label: "Accent pane";
+        clicked => { root.narrow-accent = !root.narrow-accent; }
+    }
+
+    init => {
+        before-stop.focus();
+    }
+}

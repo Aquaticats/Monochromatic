@@ -67,13 +67,11 @@ fn a_new_file_below_an_inherited_untracked_folder_is_set_aside() {
         b"from the source\n",
     );
     std::fs::write(clone.join("loose/new.txt"), b"written during the add\n").expect("the new file");
-    let baseline: Vec<Vec<u8>> = vec![b"loose/".to_vec()];
     let listed: Vec<Vec<u8>> = vec![b"loose".to_vec()];
     let paths: Vec<Vec<u8>> = differing_paths_between(
         (clone.as_path(), &[snapshot.as_path()]),
         &no_commit(),
         &[],
-        baseline.as_slice(),
         listed.as_slice(),
         &[],
     )
@@ -104,13 +102,11 @@ fn a_changed_inherited_untracked_file_is_set_aside() {
     std::fs::write(snapshot.join("notes.txt"), b"from the source\n").expect("the snapshot file");
     std::fs::write(clone.join("notes.txt"), b"changed during the add\n")
         .expect("the changed clone file");
-    let baseline: Vec<Vec<u8>> = vec![b"notes.txt".to_vec()];
     let listed: Vec<Vec<u8>> = vec![b"notes.txt".to_vec()];
     let paths: Vec<Vec<u8>> = differing_paths_between(
         (clone.as_path(), &[snapshot.as_path()]),
         &no_commit(),
         &[],
-        baseline.as_slice(),
         listed.as_slice(),
         &[],
     )
@@ -143,13 +139,11 @@ fn an_unchanged_inherited_untracked_file_stays_for_the_clean() {
         "notes.txt",
         b"from the source\n",
     );
-    let baseline: Vec<Vec<u8>> = vec![b"notes.txt".to_vec()];
     let listed: Vec<Vec<u8>> = vec![b"notes.txt".to_vec()];
     let paths: Vec<Vec<u8>> = differing_paths_between(
         (clone.as_path(), &[snapshot.as_path()]),
         &no_commit(),
         &[],
-        baseline.as_slice(),
         listed.as_slice(),
         &[],
     )
@@ -183,7 +177,6 @@ fn an_unchanged_inherited_file_stays_when_no_snapshot_is_mounted() {
 ",
     )
     .expect("the new file");
-    let baseline: Vec<Vec<u8>> = vec![b"loose/".to_vec()];
     let listed: Vec<Vec<u8>> = vec![b"loose".to_vec()];
     let paths: Vec<Vec<u8>> = differing_paths_between(
         (
@@ -192,7 +185,6 @@ fn an_unchanged_inherited_file_stays_when_no_snapshot_is_mounted() {
         ),
         &no_commit(),
         &[],
-        baseline.as_slice(),
         listed.as_slice(),
         &[],
     )
@@ -250,11 +242,43 @@ fn a_file_of_the_commit_below_an_inherited_untracked_folder_stays() {
         (clone.as_path(), &[snapshot.as_path()]),
         &TheCommitCheckedOut::of(common.as_path(), head.as_str(), ObjectFormat::Sha1),
         &[],
-        &[b"loose/".to_vec()],
         &[b"loose".to_vec()],
         &[],
     )
     .expect("the clone is read");
     assert_eq!(paths, vec![b"loose/new.txt".to_vec()]);
+    remove(root.as_path());
+}
+
+/// What:
+///  An untracked file the main checkout held at the snapshot,
+///  written after the add listed its untracked files,
+///  is nobody's write and goes the way the other untracked files go.
+/// Why:
+///  The clone took it over from the snapshot,
+///  so the clean removes it and it is never recorded as written in the trash.
+#[test]
+fn an_untracked_file_written_after_the_listing_and_before_the_snapshot_is_not_set_aside() {
+    let (root, clone, snapshot) = a_clone_beside_its_snapshot("keep-inherited-late");
+    an_inherited_file(
+        snapshot.as_path(),
+        clone.as_path(),
+        "late.txt",
+        b"written before the snapshot\n",
+    );
+    let listed: Vec<Vec<u8>> = vec![b"late.txt".to_vec()];
+    let paths: Vec<Vec<u8>> = differing_paths_between(
+        (clone.as_path(), &[snapshot.as_path()]),
+        &no_commit(),
+        &[],
+        listed.as_slice(),
+        &[],
+    )
+    .expect("the clone is read");
+    assert!(
+        paths.is_empty(),
+        "the file came from the snapshot, not a writer: {:?}",
+        paths
+    );
     remove(root.as_path());
 }

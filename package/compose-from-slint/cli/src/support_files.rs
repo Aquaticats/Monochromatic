@@ -54,6 +54,14 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ),
     // The element item classes and their fields: Rectangle, Text, Image, TouchArea.
     ("Items.kt", include_str!("../support/Items.kt")),
+    // What: the root wrappers around an app-drawn component's own composable.
+    // Why: `SlintAppDrawn` and its focus and touch twins keep the written root around the app's drawing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ['AppDrawn.kt', appDrawnSource]
+    // ```
+    ("AppDrawn.kt", include_str!("../support/AppDrawn.kt")),
     // The Compose drawing of each item kind and the screen-reader mapping.
     ("Drawing.kt", include_str!("../support/Drawing.kt")),
     // The screen-reader semantics mapping of every Slint accessibility property and action.

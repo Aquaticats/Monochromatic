@@ -95,6 +95,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 // import { LocalDensity } from '@compose/ui/platform';
 // ```
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 // What:     `import androidx.compose.ui.platform.testTag` names each page box for checks.
 // Why:      the canvas colour of each page is read from its own captured image.
@@ -158,6 +159,7 @@ import androidx.compose.ui.graphics.PixelMap
 // import { Density } from '@compose/ui/unit';
 // ```
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 
 // What:     `import androidx.compose.ui.unit.dp` sizes each page at the folded cover width and height.
 // Why:      the comparison holds the window size constant across all four pictures.
@@ -185,6 +187,8 @@ import dev.monochromatic.musicplayer.generatedScreenHost
 // import { PermissionsAllowed } from '../PermissionsAccess';
 // ```
 import dev.monochromatic.musicplayer.PermissionsAllowed
+import dev.monochromatic.musicplayer.core.PERMISSION_ALLOWED_TEXT
+import dev.monochromatic.musicplayer.core.PERMISSION_NOT_ALLOWED_TEXT
 
 // What:     `import dev.monochromatic.musicplayer.permissionsPage` is the handwritten page beside the generated one.
 // Why:      the pictures compare the two screens a listener meets.
@@ -306,12 +310,17 @@ class GeneratedPermissionsPagePicturesTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** Draws both pages at [textScale] in [dark] and captures the row when the output folder is named. */
-    private fun showSideBySide(dark: Boolean, textScale: Float, name: String) {
+    /** Draws both pages at [textScale] in [dark], [allowed] states, and [rtl], capturing the row when named. */
+    private fun showSideBySide(dark: Boolean, textScale: Float, rtl: Boolean, allowed: PermissionsAllowed, name: String) {
         // The output folder when the caller asked for pictures.
         val folder: String? = System.getenv(SHOTS_FOLDER_VARIABLE)
-        // The generated page's state with the Android notification row.
-        val state = generatedPermissionsState()
+        // The generated page's state with both rows and their Android words.
+        val state = generatedPermissionsState().apply {
+            musicRow.value = true
+            musicStatus.value = if (allowed.music) PERMISSION_ALLOWED_TEXT else PERMISSION_NOT_ALLOWED_TEXT
+            notificationsStatus.value =
+                if (allowed.notifications) PERMISSION_ALLOWED_TEXT else PERMISSION_NOT_ALLOWED_TEXT
+        }
         composeTestRule.setContent {
             // The configuration with the requested day or night appearance.
             val configuration = Configuration(LocalConfiguration.current).apply {
@@ -324,12 +333,13 @@ class GeneratedPermissionsPagePicturesTest {
             CompositionLocalProvider(
                 LocalConfiguration provides configuration,
                 LocalDensity provides Density(inherited.density, textScale),
+                LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             ) {
                 playerTheme {
                     Row {
                         Box(modifier = Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT).testTag(HANDWRITTEN_PAGE_TAG)) {
                             permissionsPage(
-                                allowed = PermissionsAllowed(music = true, notifications = true),
+                                allowed = allowed,
                                 onPress = { },
                                 onBack = { },
                                 modifier = Modifier.fillMaxSize(),
@@ -495,20 +505,88 @@ class GeneratedPermissionsPagePicturesTest {
     /** Draws the light 100 percent picture and checks the shared canvas. */
     @Test
     @Config(qualifiers = "w822dp-h891dp-xhdpi")
-    fun lightAtOneHundredPercent() = showSideBySide(dark = false, textScale = 1f, name = "permissions-light-100")
+    fun lightAtOneHundredPercent() = showSideBySide(
+        dark = false,
+        textScale = 1f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = true, notifications = true),
+        name = "permissions-light-100",
+    )
 
     /** Draws the dark 100 percent picture and checks the shared canvas. */
     @Test
     @Config(qualifiers = "w822dp-h891dp-night-xhdpi")
-    fun darkAtOneHundredPercent() = showSideBySide(dark = true, textScale = 1f, name = "permissions-dark-100")
+    fun darkAtOneHundredPercent() = showSideBySide(
+        dark = true,
+        textScale = 1f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = true, notifications = true),
+        name = "permissions-dark-100",
+    )
 
     /** Draws the light 200 percent picture and checks the shared canvas. */
     @Test
     @Config(qualifiers = "w822dp-h891dp-xhdpi")
-    fun lightAtTwoHundredPercent() = showSideBySide(dark = false, textScale = 2f, name = "permissions-light-200")
+    fun lightAtTwoHundredPercent() = showSideBySide(
+        dark = false,
+        textScale = 2f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = true, notifications = true),
+        name = "permissions-light-200",
+    )
 
     /** Draws the dark 200 percent picture and checks the shared canvas. */
     @Test
     @Config(qualifiers = "w822dp-h891dp-night-xhdpi")
-    fun darkAtTwoHundredPercent() = showSideBySide(dark = true, textScale = 2f, name = "permissions-dark-200")
+    fun darkAtTwoHundredPercent() = showSideBySide(
+        dark = true,
+        textScale = 2f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = true, notifications = true),
+        name = "permissions-dark-200",
+    )
+
+    /** Draws the right-to-left picture and checks the shared canvas. */
+    @Test
+    @Config(qualifiers = "w822dp-h891dp-xhdpi")
+    fun rightToLeftAtOneHundredPercent() = showSideBySide(
+        dark = false,
+        textScale = 1f,
+        rtl = true,
+        allowed = PermissionsAllowed(music = true, notifications = true),
+        name = "permissions-rtl-light-100",
+    )
+
+    /** Draws the music permission denied and the notification permission allowed, and checks the shared canvas. */
+    @Test
+    @Config(qualifiers = "w822dp-h891dp-xhdpi")
+    fun musicDeniedAtOneHundredPercent() = showSideBySide(
+        dark = false,
+        textScale = 1f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = false, notifications = true),
+        name = "permissions-music-denied-light-100",
+    )
+
+    /** Draws the notification permission denied and the music permission allowed, and checks the shared canvas. */
+    @Test
+    @Config(qualifiers = "w822dp-h891dp-xhdpi")
+    fun notificationsDeniedAtOneHundredPercent() = showSideBySide(
+        dark = false,
+        textScale = 1f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = true, notifications = false),
+        name = "permissions-notifications-denied-light-100",
+    )
+
+    /** Draws both permissions denied and checks the shared canvas. */
+    @Test
+    @Config(qualifiers = "w822dp-h891dp-xhdpi")
+    fun deniedAtOneHundredPercent() = showSideBySide(
+        dark = false,
+        textScale = 1f,
+        rtl = false,
+        allowed = PermissionsAllowed(music = false, notifications = false),
+        name = "permissions-denied-light-100",
+    )
 }

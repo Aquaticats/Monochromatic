@@ -7,6 +7,12 @@
 //! and what real Git does with them.
 
 use super::*;
+/// The global-option parser,
+/// to find the subcommand behind the caller's global options.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::{
+    GlobalOutcome,
+    global_layout,
+};
 /// What:
 ///  `output_of_within_bound` runs a command this control built and answers its output,
 ///  waiting on this thread for no longer than the ceiling it is given;
@@ -139,7 +145,13 @@ fn built_as(
 ) -> Command {
     let owned: Vec<OsString> = arguments.iter().map(OsString::from).collect();
     let mut command: Command = Command::new(REAL_GIT);
-    command.args(hooks_off_arguments(owned.as_slice(), owner));
+    let layout = global_layout(owned.as_slice());
+    let command_start: Option<usize> = if layout.outcome == GlobalOutcome::Command {
+        Some(layout.prefix_len)
+    } else {
+        None
+    };
+    command.args(hooks_off_arguments(owned.as_slice(), owner, command_start));
     return command;
 }
 
@@ -159,7 +171,7 @@ fn built_person(arguments: &[&str]) -> Command {
 fn the_option_is_added_only_after_the_process_switched_it_on() {
     let owned: Vec<OsString> = vec![OsString::from("status")];
     let mut command: Command = Command::new(REAL_GIT);
-    add_arguments(&mut command, owned.as_slice(), StartOwner::Wrapper);
+    add_arguments(&mut command, owned.as_slice(), StartOwner::Wrapper, Some(0));
     assert_eq!(tokens(&command), vec!["status"]);
 }
 

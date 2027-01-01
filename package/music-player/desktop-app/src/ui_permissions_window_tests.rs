@@ -29,6 +29,10 @@ use crate::ui_permissions::{
     status_words,
     wire_notification_permission,
 };
+use crate::ui_render_support::{
+    Rendered,
+    box_of,
+};
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
     advance,
@@ -57,6 +61,12 @@ const WINDOW_HEIGHT: f32 = 1800.0;
 const HEADER_HEIGHT: f32 = 64.0;
 /// The smallest side a hit area may have.
 const TARGET_SIZE: f32 = 48.0;
+/// The horizontal gap between a row's picture and its words at ordinary size.
+const ROW_ICON_WORD_GAP: f32 = 16.0;
+/// The vertical gap between a row's text lines at ordinary size.
+const ROW_LINE_GAP: f32 = 4.0;
+/// The gap between the two rows of the permission group.
+const GROUP_ROW_GAP: f32 = 2.0;
 
 /// Builds a window at `width` with a library and opens Settings on it.
 fn settings_at(width: f32) -> AppWindow {
@@ -705,6 +715,135 @@ fn permissions_with_row_at(
     return app;
 }
 
+/// Opens the Permissions page with both the music and notification rows at `width` and `height`,
+/// at `scale`.
+fn permissions_with_rows_at(
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> AppWindow {
+    let (app, _host) = fresh_window_at(width, height);
+    load_library(&app);
+    open_settings(&app);
+    settle();
+    app.set_music_row(true);
+    app.set_music_status("Allowed".into());
+    app.set_notifications_row(true);
+    app.set_notifications_status("Allowed".into());
+    click(&app, &only(&app, "SettingsPage::permissions-touch"));
+    crate::ui_text_scale::set_text_scale(&app, scale);
+    settle();
+    advance(200);
+    return app;
+}
+
+/// A single notification row starts immediately below the header at every width and text size.
+#[test]
+fn a_single_notification_row_starts_below_the_header_at_every_width_and_text_size() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = permissions_with_row_at(width, 1200.0, scale);
+            let header = only(&app, "PermissionsPage::header");
+            let row = only(&app, "PermissionsPage::notifications-touch");
+            let header_bottom = header.absolute_position().y + header.size().height;
+            let row_top = row.absolute_position().y;
+            assert!(
+                (row_top - header_bottom).abs() <= 0.5,
+                "at {width} px and {scale} scale the row starts at {row_top}, not below the header at {header_bottom}"
+            );
+        }
+    }
+}
+
+/// Both rows start below the header at every width and text size,
+/// the music row above the notification row two pixels apart.
+#[test]
+fn both_rows_start_below_the_header_and_two_pixels_apart_at_every_width_and_text_size() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = permissions_with_rows_at(width, 1200.0, scale);
+            let header = only(&app, "PermissionsPage::header");
+            let music = only(&app, "PermissionsPage::music-touch");
+            let notifications = only(&app, "PermissionsPage::notifications-touch");
+            let header_bottom = header.absolute_position().y + header.size().height;
+            let music_top = music.absolute_position().y;
+            let notifications_top = notifications.absolute_position().y;
+            let music_bottom = music_top + music.size().height;
+            assert!(
+                (music_top - header_bottom).abs() <= 0.5,
+                "at {width} px and {scale} scale the music row starts at {music_top}, not at the header bottom {header_bottom}"
+            );
+            assert!(
+                (notifications_top - music_bottom - GROUP_ROW_GAP).abs() <= 0.5,
+                "at {width} px and {scale} scale the rows are {} px apart",
+                notifications_top - music_bottom
+            );
+        }
+    }
+}
+
+/// A single notification row keeps the page's 16 px picture-to-words gap and 4 px line gap at every width and text size.
+#[test]
+fn a_single_notification_row_keeps_the_pages_spacing_at_every_width_and_text_size() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = permissions_with_row_at(width, 1200.0, scale);
+            let disc = only(&app, "PermissionsPage::bell-disc");
+            let title = only(&app, "PermissionsPage::title-text");
+            let explanation = only(&app, "PermissionsPage::explanation-text");
+            let status = only(&app, "PermissionsPage::status-text");
+            let disc_right = disc.absolute_position().x + disc.size().width;
+            let title_left = title.absolute_position().x;
+            assert!(
+                (title_left - disc_right - ROW_ICON_WORD_GAP).abs() <= 0.5,
+                "at {width} px and {scale} scale the gap between the disc and the title is {} px",
+                title_left - disc_right
+            );
+            let title_bottom = title.absolute_position().y + title.size().height;
+            let explanation_top = explanation.absolute_position().y;
+            assert!(
+                (explanation_top - title_bottom - ROW_LINE_GAP).abs() <= 0.5,
+                "at {width} px and {scale} scale the gap between the title and explanation is {} px",
+                explanation_top - title_bottom
+            );
+            let explanation_bottom = explanation_top + explanation.size().height;
+            let status_top = status.absolute_position().y;
+            assert!(
+                (status_top - explanation_bottom - ROW_LINE_GAP).abs() <= 0.5,
+                "at {width} px and {scale} scale the gap between the explanation and status is {} px",
+                status_top - explanation_bottom
+            );
+        }
+    }
+}
+
+/// The single notification row is rounded at both top corners,
+/// as before the group grew a second row.
+#[test]
+fn the_single_notification_row_is_rounded_at_its_top_corners() {
+    let rendered = Rendered::new(NARROW_WIDTH as usize, 400);
+    open_settings(&rendered.app);
+    rendered.wait(250);
+    rendered.app.set_notifications_row(true);
+    rendered.app.set_notifications_status("Allowed".into());
+    rendered.app.invoke_settings_open_permissions();
+    rendered.wait(250);
+    let row = only(&rendered.app, "PermissionsPage::notifications-touch");
+    let (left, top, width, height) = box_of(&row);
+    rendered.move_pointer_to(left + width / 2.0, top + height / 2.0);
+    for dark in [false, true] {
+        rendered.set_dark(dark);
+        rendered.wait(250);
+        let frame = rendered.frame();
+        let canvas = frame.at(4, 4);
+        let corner = frame.at(left.floor() as usize + 1, top.floor() as usize + 1);
+        assert_eq!(
+            corner, canvas,
+            "dark {dark}: the top-left corner of the single row shows its hover shade instead of the page background"
+        );
+    }
+}
+
 /// The notification row and its texts grow with the system text size at every width.
 #[test]
 fn the_notification_row_grows_with_the_text_at_every_width() {
@@ -892,4 +1031,341 @@ fn an_upright_fold_keeps_the_wide_permissions_page_clear_of_its_band() {
             }
         }
     }
+}
+
+/// The music row shows its words,
+/// its picture and its press where the host says the system asks for it.
+#[test]
+fn the_music_row_shows_its_words_its_picture_and_presses() {
+    let app = settings_at(NARROW_WIDTH);
+    app.set_music_row(true);
+    app.set_music_status("Allowed".into());
+    let presses = std::rc::Rc::new(std::cell::Cell::new(0));
+    let counted = presses.clone();
+    app.on_music_pressed(move || counted.set(counted.get() + 1));
+    click(&app, &only(&app, "SettingsPage::permissions-touch"));
+    let row = only(&app, "PermissionsPage::music-touch");
+    let stop = only(&app, "PermissionsPage::music-stop");
+    assert!(row.size().height >= TARGET_SIZE);
+    assert_eq!(stop.accessible_role(), Some(AccessibleRole::Button));
+    assert_eq!(
+        stop.accessible_label().as_deref(),
+        Some("Music on this device")
+    );
+    assert_eq!(
+        stop.accessible_description().as_deref(),
+        Some(
+            "Shows this device's own music library. A folder you open works without this. Allowed"
+        )
+    );
+    let disc = only(&app, "PermissionsPage::music-disc");
+    assert_eq!(disc.size().width, 40.0);
+    assert_eq!(disc.size().height, 40.0);
+    click(&app, &row);
+    assert_eq!(presses.get(), 1);
+    press(&app, "Tab");
+    assert_eq!(focus_label(&app), "permissions-music");
+    press(&app, "Enter");
+    assert_eq!(presses.get(), 2);
+}
+
+/// The bell icon sits in the middle of the notification row's height,
+/// not at its top.
+#[test]
+fn the_notification_icon_sits_in_the_middle_of_its_height() {
+    let app = permissions_with_row_at(850.0, 1200.0, 1.0);
+    let row = only(&app, "PermissionsPage::notifications-touch");
+    let disc = only(&app, "PermissionsPage::bell-disc");
+    let row_centre = row.absolute_position().y + row.size().height / 2.0;
+    let disc_centre = disc.absolute_position().y + disc.size().height / 2.0;
+    assert!(
+        (row_centre - disc_centre).abs() <= 1.0,
+        "the disc centre is {disc_centre} and the row centre is {row_centre}"
+    );
+}
+
+/// With both rows the page lists Music above Notifications two pixels apart and tabs through both.
+#[test]
+fn the_two_rows_stand_in_a_group_two_pixels_apart_and_tab_in_order() {
+    let (app, _host) = fresh_window_at(NARROW_WIDTH, 1200.0);
+    load_library(&app);
+    open_settings(&app);
+    settle();
+    app.set_music_row(true);
+    app.set_music_status("Allowed".into());
+    app.set_notifications_row(true);
+    app.set_notifications_status("Not allowed".into());
+    click(&app, &only(&app, "SettingsPage::permissions-touch"));
+    settle();
+    advance(200);
+    let music = only(&app, "PermissionsPage::music-touch");
+    let notifications = only(&app, "PermissionsPage::notifications-touch");
+    let gap =
+        notifications.absolute_position().y - (music.absolute_position().y + music.size().height);
+    assert!((gap - 2.0).abs() <= 0.5, "the two rows are {gap} px apart");
+    assert!(music.absolute_position().y < notifications.absolute_position().y);
+    assert_eq!(focus_label(&app), "permissions-back");
+    press(&app, "Tab");
+    assert_eq!(focus_label(&app), "permissions-music");
+    press(&app, "Tab");
+    assert_eq!(focus_label(&app), "permissions-notifications");
+}
+
+/// Both rows and their texts grow with the system text size at every width.
+#[test]
+fn both_rows_grow_with_the_text_at_every_width() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        let small = permissions_with_rows_at(width, 1200.0, 1.0);
+        let large = permissions_with_rows_at(width, 1200.0, 2.0);
+        for id in [
+            "PermissionsPage::music-touch",
+            "PermissionsPage::notifications-touch",
+        ] {
+            let small_height = only(&small, id).size().height;
+            let large_height = only(&large, id).size().height;
+            assert!(
+                large_height > small_height + 1.0,
+                "at {width} px {id} is {small_height} px at 100 percent and {large_height} px at 200 percent"
+            );
+        }
+    }
+}
+
+/// Every button of the two-row page is at least 48 by 48 px at both text sizes and every width.
+#[test]
+fn every_button_of_the_two_row_permissions_page_is_at_least_48_by_48() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = permissions_with_rows_at(width, 1200.0, scale);
+            let mut ids: Vec<&str> = vec![
+                "PermissionsPage::music-touch",
+                "PermissionsPage::music-stop",
+                "PermissionsPage::notifications-touch",
+                "PermissionsPage::notifications-stop",
+            ];
+            if width < 600.0 {
+                ids.push("SettingsPageHeader::back-touch");
+                ids.push("SettingsPageHeader::back-stop");
+            }
+            for id in ids {
+                for element in ElementHandle::find_by_element_id(&app, id) {
+                    let size = element.size();
+                    assert!(
+                        size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
+                        "at {width} px and {scale} scale {id} is {} by {} px",
+                        size.width,
+                        size.height
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// The keyboard reaches Back,
+/// Music and Notifications in that order at every narrow width and text size.
+#[test]
+fn the_keyboard_reaches_the_two_rows_in_the_same_order_at_every_width_and_text_size() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = permissions_with_rows_at(width, 1200.0, scale);
+            if width < 600.0 {
+                assert_eq!(
+                    focus_label(&app),
+                    "permissions-back",
+                    "at {width} px and {scale} scale"
+                );
+                press(&app, "Tab");
+                assert_eq!(
+                    focus_label(&app),
+                    "permissions-music",
+                    "at {width} px and {scale} scale"
+                );
+                press(&app, "Tab");
+                assert_eq!(
+                    focus_label(&app),
+                    "permissions-notifications",
+                    "at {width} px and {scale} scale"
+                );
+                crate::ui_test_support::chord(&app, &["Shift"], "Tab");
+                settle();
+                advance(160);
+                assert_eq!(
+                    focus_label(&app),
+                    "permissions-music",
+                    "at {width} px and {scale} scale after Shift+Tab"
+                );
+                crate::ui_test_support::chord(&app, &["Shift"], "Tab");
+                settle();
+                advance(160);
+                assert_eq!(
+                    focus_label(&app),
+                    "permissions-back",
+                    "at {width} px and {scale} scale after a second Shift+Tab"
+                );
+            } else {
+                assert_eq!(
+                    focus_label(&app),
+                    "settings-list",
+                    "at {width} px and {scale} scale"
+                );
+            }
+        }
+    }
+}
+
+/// A screen reader hears the same two-row page at every width and text size.
+#[test]
+fn a_screen_reader_hears_the_same_two_row_page_at_every_width_and_text_size() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = permissions_with_rows_at(width, 1200.0, scale);
+            let page = only_page(&app);
+            let mut labels: Vec<String> = page
+                .query_descendants()
+                .match_inherits("FocusStop")
+                .find_all()
+                .into_iter()
+                .chain(page.query_descendants().match_inherits("Text").find_all())
+                .filter_map(|element| return element.accessible_label())
+                .map(|label| return label.to_string())
+                .collect();
+            labels.sort();
+            labels.dedup();
+            let expected: Vec<&str> = if width < 600.0 {
+                vec![
+                    "Back",
+                    "Music on this device",
+                    "Notifications",
+                    "Permissions",
+                ]
+            } else {
+                vec!["Music on this device", "Notifications", "Permissions"]
+            };
+            assert_eq!(labels, expected, "at {width} px and {scale} scale");
+            let music = only(&app, "PermissionsPage::music-stop");
+            assert_eq!(
+                music.accessible_description().as_deref(),
+                Some(
+                    "Shows this device's own music library. A folder you open works without this. Allowed"
+                ),
+                "at {width} px and {scale} scale"
+            );
+            let notifications = only(&app, "PermissionsPage::notifications-stop");
+            let explanation = if width < 480.0 {
+                "For measuring and problems. Optional."
+            } else {
+                "Tell you about measuring and about problems, such as a missing folder or a file that can't be played. The player works without them."
+            };
+            assert_eq!(
+                notifications.accessible_description().as_deref(),
+                Some(format!("{explanation} Allowed").as_str()),
+                "at {width} px and {scale} scale"
+            );
+        }
+    }
+}
+
+/// A lying fold across either row of the two-row page moves every text off its band at every width and text size.
+#[test]
+fn a_lying_fold_moves_both_rows_off_its_band_at_every_width_and_text_size() {
+    const WINDOW_HEIGHT: f32 = 1200.0;
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            for spaced_row in [
+                "PermissionsPage::music-touch",
+                "PermissionsPage::notifications-touch",
+            ] {
+                let app = permissions_with_rows_at(width, WINDOW_HEIGHT, scale);
+                let row = only(&app, spaced_row);
+                let row_top = row.absolute_position().y;
+                let row_bottom = row_top + row.size().height;
+                let before = page_text_boxes(&app);
+                let row_text = before
+                    .iter()
+                    .find(|(_x, y, _width, height)| {
+                        return *y >= row_top && *y < row_bottom && *height > 0.0;
+                    })
+                    .copied()
+                    .expect("the row's text is drawn");
+                let centre = row_text.1 + row_text.3 / 2.0;
+                let fold = lying_fold(centre, 40.0, width);
+                let band = music_player::fold::lying_band(&fold, width, WINDOW_HEIGHT)
+                    .expect("the lying fold crosses the window");
+                crate::ui_fold::apply_answer(&app, &fold);
+                settle();
+                advance(200);
+                let after = page_text_boxes(&app);
+                assert!(
+                    after
+                        .iter()
+                        .any(|(_x, y, _width, _height)| return *y >= band.1 - 0.5),
+                    "at {width} px and {scale} scale a fold on {spaced_row} moved no text below the band {band:?}"
+                );
+                for (x, y, text_width, text_height) in &after {
+                    let top = *y;
+                    let bottom = *y + *text_height;
+                    let touches = bottom > band.0 + 0.5 && top < band.1 - 0.5;
+                    assert!(
+                        !touches,
+                        "at {width} px and {scale} scale a text box at x {x}, y {top}..{bottom} (width {text_width}) sits on the lying fold band {band:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// A lying fold across the music row moves both rows clear of its band.
+#[test]
+fn a_lying_fold_on_the_music_row_moves_both_rows_clear_of_its_band() {
+    const WINDOW_HEIGHT: f32 = 1200.0;
+    let width = 850.0;
+    let (app, _host) = fresh_window_at(width, WINDOW_HEIGHT);
+    load_library(&app);
+    open_settings(&app);
+    settle();
+    app.set_music_row(true);
+    app.set_music_status("Allowed".into());
+    app.set_notifications_row(true);
+    app.set_notifications_status("Allowed".into());
+    click(&app, &only(&app, "SettingsPage::permissions-touch"));
+    settle();
+    advance(200);
+    let before = page_text_boxes(&app);
+    let music_text = before
+        .iter()
+        .find(|(_x, y, _width, _height)| return *y > HEADER_HEIGHT)
+        .copied()
+        .expect("the music row's text is drawn");
+    let centre = music_text.1 + music_text.3 / 2.0;
+    let fold = lying_fold(centre, 40.0, width);
+    let band = music_player::fold::lying_band(&fold, width, WINDOW_HEIGHT)
+        .expect("the lying fold crosses the window");
+    crate::ui_fold::apply_answer(&app, &fold);
+    settle();
+    advance(200);
+    let after = page_text_boxes(&app);
+    assert!(
+        after
+            .iter()
+            .any(|(_x, y, _width, _height)| return *y >= band.1 - 0.5),
+        "the crossed rows moved below the band {band:?}"
+    );
+    for (x, y, text_width, text_height) in &after {
+        let top = *y;
+        let bottom = *y + *text_height;
+        let touches = bottom > band.0 + 0.5 && top < band.1 - 0.5;
+        assert!(
+            !touches,
+            "a text box at x {x}, y {top}..{bottom} (width {text_width}) sits on the lying fold band {band:?}"
+        );
+    }
+    let music_after = only(&app, "PermissionsPage::music-touch");
+    let notifications_after = only(&app, "PermissionsPage::notifications-touch");
+    assert!(
+        notifications_after.absolute_position().y
+            >= music_after.absolute_position().y + music_after.size().height - 0.5,
+        "the second row follows the shifted first row"
+    );
 }
