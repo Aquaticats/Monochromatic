@@ -326,6 +326,10 @@ by logging in three times without a person:
   which the fish 4.10 of the owner's computer takes.
   The mended hook was tried with fish 4.2.0,
   and with 4.0.2 in a Debian container.
+- The released 0.1.0-alpha.17,
+  downloaded from GitHub and installed there as the README says,
+  stopped the stand-in in bash,
+  zsh and fish after the next login.
 
 Suggested by Claude and not decided by the owner:
 each refusal names the program that ran the command and the rule,
