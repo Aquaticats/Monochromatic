@@ -423,7 +423,7 @@ internal fun searchRoute(
                     field.setSelectionOffsets(anchor = queryBytes, focus = queryBytes)
                 }
                 compact.value = isCover
-                contentStartX.value = contentStartX
+                this.contentStartX.value = contentStartX
                 endInset.value = SEARCH_EDGE_INSET.value
                 lineHeightScale.value = density.fontScale
                 fieldSpeaksForItself.value = true
