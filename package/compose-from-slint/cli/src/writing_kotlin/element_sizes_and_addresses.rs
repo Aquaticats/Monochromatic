@@ -262,7 +262,7 @@ pub(crate) fn fills_parent_size(
             // A child whose written size follows its parent fills that parent's final box.
             if parent
                 .as_ref()
-                .is_some_and(|found| Rc::ptr_eq(found, &target))
+                .is_some_and(|found| return Rc::ptr_eq(found, &target))
             {
                 return true;
             }
