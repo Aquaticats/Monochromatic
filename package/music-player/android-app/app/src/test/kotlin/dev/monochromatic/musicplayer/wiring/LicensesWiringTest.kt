@@ -234,10 +234,12 @@ class LicensesWiringTest {
     private fun hasNodeWithText(text: String): Boolean =
         composeTestRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
-    /** Bounds in root pixels of every visible node carrying [tag] in the unmerged tree. */
+    /** Bounds in root pixels of every drawn node carrying [tag] in the unmerged tree. */
     private fun taggedBounds(tag: String): List<androidx.compose.ui.geometry.Rect> =
         composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true)
-            .fetchSemanticsNodes().map { node -> node.boundsInRoot }
+            .fetchSemanticsNodes()
+            .map { node -> node.boundsInRoot }
+            .filter { rect -> rect.width > 0f && rect.height > 0f }
 
     /** Makes the window report [reports] from the platform layout tracker. */
     private fun reportFolds(reports: MutableStateFlow<WindowLayoutInfo>) {
@@ -624,8 +626,11 @@ class LicensesWiringTest {
             .getUnclippedBoundsInRoot()
         /** Heading height in dp at 100 percent text. */
         val headingAt100 = (headingBoundsAt100.bottom - headingBoundsAt100.top).value
-        /** Height in dp of the first visible notice line at 100 percent text. */
-        val lineAt100 = taggedBounds(NOTICE_LINE_TAG).sortedBy { rect -> rect.top }.first().height / PIXELS_PER_DP
+        /** Bounds in dp of a known notice line at 100 percent text. */
+        val lineBoundsAt100 = composeTestRule.onNodeWithText(KNOWN_LIBRARY, substring = true, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        /** Height in dp of a known notice line at 100 percent text. */
+        val lineAt100 = (lineBoundsAt100.bottom - lineBoundsAt100.top).value
         assertTrue("the heading is at least its label-large line: $headingAt100", headingAt100 >= HEADING_LABEL_LARGE_DP - 1f)
         composeTestRule.runOnIdle { scale.value = 2f }
         composeTestRule.waitForIdle()
@@ -634,8 +639,11 @@ class LicensesWiringTest {
             .getUnclippedBoundsInRoot()
         /** Heading height in dp at 200 percent text. */
         val headingAt200 = (headingBoundsAt200.bottom - headingBoundsAt200.top).value
-        /** Height in dp of the first visible notice line at 200 percent text. */
-        val lineAt200 = taggedBounds(NOTICE_LINE_TAG).sortedBy { rect -> rect.top }.first().height / PIXELS_PER_DP
+        /** Bounds in dp of a known notice line at 200 percent text. */
+        val lineBoundsAt200 = composeTestRule.onNodeWithText(KNOWN_LIBRARY, substring = true, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        /** Height in dp of a known notice line at 200 percent text. */
+        val lineAt200 = (lineBoundsAt200.bottom - lineBoundsAt200.top).value
         assertTrue("the heading grows at 200 percent: $headingAt100 to $headingAt200", headingAt200 > headingAt100 * 1.5f)
         assertTrue("a notice line grows at 200 percent: $lineAt100 to $lineAt200", lineAt200 > lineAt100 * 1.5f)
         composeTestRule.useKeyboard(inputModes)
