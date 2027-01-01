@@ -27,7 +27,7 @@ import examples.player.support.SlintFontHost
 @Composable
 fun SearchPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated state carries the invented content of this screen.
-    val state = remember(dark, rtl, textScale) {
+    val screenState = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         SearchPageState().apply {
         rows.set(listOf(
@@ -92,7 +92,7 @@ fun SearchPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
         Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
-            SearchPage(state)
+            SearchPage(screenState)
         }
     }
 }

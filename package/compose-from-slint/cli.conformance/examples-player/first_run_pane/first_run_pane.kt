@@ -27,10 +27,10 @@ import examples.player.support.SlintFontHost
 @Composable
 fun FirstRunPaneExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated state carries the invented content of this screen.
-    val state = remember(dark, rtl, textScale) {
+    val screenState = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         FirstRunPaneState().apply {
-        set(1)
+        state.set(1)
         title.set("No audio found in the device music library")
         body.set("The device music library was checked completely. You can open a folder that is not listed there.")
         primaryLabel.set("Open a folder")
@@ -43,7 +43,7 @@ fun FirstRunPaneExample(dark: Boolean, rtl: Boolean, textScale: Float) {
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
         Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
-            FirstRunPane(state)
+            FirstRunPane(screenState)
         }
     }
 }

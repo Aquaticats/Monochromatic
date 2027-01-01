@@ -27,7 +27,7 @@ import examples.player.support.SlintFontHost
 @Composable
 fun FileDetailsDialogExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated state carries the invented content of this screen.
-    val state = remember(dark, rtl, textScale) {
+    val screenState = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         FileDetailsDialogState().apply {
         details.set(S_FileDetails(name = "Bright Tide.flac", folder = "Lantern Harbour", reading = false, tall = false))
@@ -50,7 +50,7 @@ fun FileDetailsDialogExample(dark: Boolean, rtl: Boolean, textScale: Float) {
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
         Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
-            FileDetailsDialog(state)
+            FileDetailsDialog(screenState)
         }
     }
 }

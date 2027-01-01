@@ -27,7 +27,7 @@ import examples.player.support.SlintFontHost
 @Composable
 fun LicensesPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated state carries the invented content of this screen.
-    val state = remember(dark, rtl, textScale) {
+    val screenState = remember(dark, rtl, textScale) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         LicensesPageState().apply {
         lines.set(listOf("Notices", "This program is free software.", "", "Roboto Flex: SIL Open Font License 1.1", "Slint: Royalty-free license"))
@@ -40,7 +40,7 @@ fun LicensesPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
         Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
-            LicensesPage(state)
+            LicensesPage(screenState)
         }
     }
 }
