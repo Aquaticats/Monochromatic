@@ -39,12 +39,12 @@ const BASE = '1111111111111111111111111111111111111111';
 /**
  The changed lock file the tests judge.
  */
-const LOCK_FILE = 'package/mvm/cli-rust/Cargo.lock';
+const LOCK_FILE = 'package/a/b/Cargo.lock';
 
 /**
  The crate directory of that lock file.
  */
-const CRATE_DIR = 'package/mvm/cli-rust';
+const CRATE_DIR = 'package/a/b';
 
 /**
  The root the stand-in runs from.
@@ -216,7 +216,7 @@ await describe({
           name: 'asks nothing when no Cargo.lock changed',
           fn: async () => {
             const outcome = await checkChangedCargoLockAges({
-              changedPaths: ['package/mvm/cli-rust/src/main.rs',],
+              changedPaths: ['package/a/b/src/main.rs',],
               base: BASE,
               root: ROOT,
               runProgram: async function refuse() {
@@ -227,7 +227,7 @@ await describe({
             expect(outcome.reasons,).toEqual([],);
             const selected = await selectQuickChecks({
               checks: QUICK_CHECKS,
-              change: changeOf(['package/mvm/cli-rust/src/main.rs',],),
+              change: changeOf(['package/a/b/src/main.rs',],),
             },);
             expect(
               selected.some(function isLockAge(check,) {
