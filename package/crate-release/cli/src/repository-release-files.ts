@@ -10,6 +10,7 @@
 
 import { posix } from 'node:path';
 
+import { speedTasksIn, } from '@monochromatic-dev/monorepo-task-core-exec/ts/crate-publish-speed-tasks.ts';
 import { manifestFileName } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
 import { replaceDependencyPin } from './manifest-edit.ts';
@@ -66,6 +67,16 @@ export type RepositoryReleaseFiles = {
     readonly crateName: string;
     readonly crateDirectory: string;
   }) => CrateReleaseFiles;
+  /**
+   Find the speed tasks the crate's `BUILD` file declares.
+
+   @param crateDirectory - repository-relative directory holding the crate's own manifest
+
+   @returns the speed task references, empty when the crate has no speed task
+   */
+  readonly speedTasksOf?: (input: {
+    readonly crateDirectory: string;
+  }) => readonly string[];
 };
 
 /**
@@ -208,8 +219,18 @@ export async function readRepositoryReleaseFiles({
   const {
     manifests,
     lockfiles,
+    builds,
   } = await readRepositoryReleaseFileTexts({ root });
   return {
+    speedTasksOf: function speedTasksOf({ crateDirectory, }): readonly string[] {
+      return speedTasksIn({
+        folder: crateDirectory,
+        buildText: builds.get(`${crateDirectory}/BUILD`) ?? '',
+      },)
+        .map(function taskOf({ task, }) {
+          return task;
+        },);
+    },
     filesOf: function filesOf({
       crateName,
       crateDirectory,
