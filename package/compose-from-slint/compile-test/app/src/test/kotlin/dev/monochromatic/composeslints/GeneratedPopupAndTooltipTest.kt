@@ -168,8 +168,7 @@ class GeneratedPopupAndTooltipTest {
         assertEquals(1, contentMade)
         assertTrue(state.menuOpen.value)
         // Showing it again while open keeps the same content state.
-        composeTestRule.runOnIdle { state.contentMade.f = { contentMade += 1 } }
-        composeTestRule.onNodeWithContentDescription("Open menu").performClick()
+        composeTestRule.runOnIdle { state.cardPopup.show() }
         composeTestRule.waitForIdle()
         assertEquals(1, contentMade)
         // Changing a shown property does not make a new content state.
