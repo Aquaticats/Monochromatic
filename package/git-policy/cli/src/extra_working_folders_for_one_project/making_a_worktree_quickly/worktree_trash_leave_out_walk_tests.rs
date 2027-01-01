@@ -132,6 +132,57 @@ fn main_source(
     };
 }
 
+/// What:
+///  A clean checkout with many tracked folders and one ignored cache:
+///  the leave-out walk reads the root and the ignored cache's parents alone,
+///  never the folders that hold only tracked files.
+/// Why:
+///  Git names every untracked and ignored path,
+///  so the walk begins at those paths;
+///  reading all 64 tracked folders costs a directory read each on every add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { walked } = pruneSnapshot(repo, source);
+/// expect(walked.foldersListed).toBeLessThanOrEqual(4);
+/// ```
+#[test]
+fn the_walk_reads_only_folders_where_something_to_leave_out_can_lie() {
+    let root: PathBuf = fixture("leave-out-walk-only-candidates");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join(".git/info/exclude"), b".claude/\n.cache/\n")
+        .expect("the ignore rules");
+    const TRACKED_FOLDERS: usize = 64;
+    for index in 0..TRACKED_FOLDERS {
+        let folder: PathBuf = repo.join(format!("src/folder-{index}"));
+        std::fs::create_dir_all(folder.as_path()).expect("a tracked folder");
+        std::fs::write(folder.join("file.txt"), b"tracked\n").expect("a tracked file");
+    }
+    git(repo.as_path(), &["add", "--", "src"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=kept", "--", "src"],
+    );
+    let ignored: PathBuf = repo.join("package/a/.cache");
+    std::fs::create_dir_all(ignored.as_path()).expect("the ignored cache");
+    std::fs::write(ignored.join("state"), b"cache\n").expect("the cache file");
+    let source: SnapshotSource =
+        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::source_or_dirty(
+            &git_context(),
+            &crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::main_identity(repo.as_path()),
+        )
+        .expect("a clean source");
+    let pruned: Pruned = prune_snapshot(repo.as_path(), &source).expect("the leave-out");
+    assert_eq!(pruned.count, 1, "the ignored cache is the one folder set aside");
+    assert!(!ignored.exists(), "the ignored cache is left out");
+    assert!(
+        pruned.walked.folders_listed <= 4,
+        "the walk read {} folders instead of the root and the ignored cache's parents",
+        pruned.walked.folders_listed
+    );
+    remove(root.as_path());
+}
+
 /// A source checkout with one tracked file,
 /// below the given fixture.
 fn tracked_source(root: &Path) -> PathBuf {
