@@ -178,11 +178,14 @@ class GeneratedTemplateEditorRowHeightTest {
         rule.waitForIdle()
     }
 
-    private fun rowHeights(): List<Float> = rule.onAllNodesWithTag("field-row", useUnmergedTree = true)
+    private fun rowHeights(): List<String> = rule.onAllNodesWithTag("field-row", useUnmergedTree = true)
         .fetchSemanticsNodes()
-        .map { node -> node.boundsInRoot.height / rule.density.density }
+        .map { node ->
+            val box = node.boundsInRoot
+            "top=${box.top / rule.density.density} h=${box.height / rule.density.density}"
+        }
 
-    private fun freshHeights(): List<Float> {
+    private fun freshHeights(): List<String> {
         rule.runOnIdle { shown.value = newState() }
         rule.waitForIdle()
         return rowHeights()
