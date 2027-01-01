@@ -1,0 +1,23 @@
+// Shows a list of a million rows drawn from a count model, so the model is one number and never a list of rows.
+import { ListView } from "std-widgets.slint";
+
+export component MillionRows inherits Window {
+    in-out property <int> row-count: 1000000;
+    width: 200px;
+    height: 200px;
+
+    rows := ListView {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        for number in root.row-count : Text {
+            width: rows.width;
+            height: 40px;
+            text: "Row " + number;
+            font-size: 14px;
+        }
+    }
+}

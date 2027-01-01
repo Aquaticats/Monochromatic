@@ -1,0 +1,11 @@
+{
+  "component": "VariantsBench",
+  "width": 240,
+  "height": 120,
+  "rtl": false,
+  "entry": "examples.variants.VariantsExample",
+  "slint": "variants_bench.slint",
+  "generateSlint": "variants_component.slint",
+  "generateComponent": "VariantsPane",
+  "generated": true
+}

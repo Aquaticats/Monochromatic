@@ -1,0 +1,15 @@
+// Three alternating iterations of a two-hundred millisecond animation.
+export component MotionIterations inherits Window {
+    width: 200px;
+    height: 100px;
+    in property <bool> moved: false;
+    out property <length> value: r.x;
+    r := Rectangle {
+        x: root.moved ? 100px : 0px;
+        animate x { duration: 200ms; direction: alternate; iteration-count: 3; easing: linear; }
+        y: 0px;
+        width: 10px;
+        height: 10px;
+        background: blue;
+    }
+}

@@ -11,14 +11,20 @@
 //! The page gets a model that slices the embedded text on demand,
 //! built when the page opens and released when it closes.
 
-/// Imports the instant type that times how long splitting the notices into lines takes.
+/// Imports the instant type that times how long splitting the notices into blocks takes.
 use std::time::Instant;
 
+/// Imports the shared notice splitter and its block types.
+use license_notice_blocks::{
+    LicenseBlock as NoticeBlock,
+    LicenseBlockKind as NoticeBlockKind,
+    split_license_notices,
+};
 /// Imports the focus zones that the window reports as integers.
 use music_player::keymap::FocusZone;
 /// Imports the embedded license notices.
 use music_player::licenses::NOTICES;
-/// Imports the model traits and the shared string that expose the notice text to the window.
+/// Imports the model traits and the shared string that expose the notice blocks to the window.
 use slint::{
     ComponentHandle,
     Model,
@@ -27,8 +33,6 @@ use slint::{
     SharedString,
 };
 
-/// Imports the window that shows the notices.
-use crate::AppWindow;
 /// Imports the projection and the state accessors of the screen.
 use crate::ui_screen::{
     project,
@@ -37,80 +41,90 @@ use crate::ui_screen::{
 };
 /// Imports the route that tells which page is open.
 use crate::ui_screen_view::Route;
+/// Imports the window that shows the notices and its block types.
+use crate::{
+    AppWindow,
+    LicenseBlock,
+    LicenseBlockKind,
+};
 
 /// What:
-/// `NoticeLines` is a read-only Slint model whose rows are the lines of a text,
-/// sliced when a row is read.
+/// `NoticeBlocks` is a read-only Slint model whose rows are the blocks the shared splitter found.
 /// Why:
-/// the ListView of the Licenses page reads only the rows in view,
-/// so only those lines are ever copied.
-pub(crate) struct NoticeLines {
-    /// The text the rows slice.
-    text: &'static str,
-    /// Byte offset where each line starts;
-    /// a line ends at the next newline.
-    starts: Vec<usize>,
+/// the ListView of the Licenses page reads only the blocks in view,
+/// so a block's text becomes a Slint string only when its row is asked for.
+pub(crate) struct NoticeBlocks {
+    /// The blocks cut from the notice text,
+    /// in file order.
+    blocks: Vec<NoticeBlock>,
 }
 
-/// Methods of `NoticeLines`.
-impl NoticeLines {
+/// Methods of `NoticeBlocks`.
+impl NoticeBlocks {
     /// What:
-    /// `new` records where each line of `text` starts.
+    /// `new` cuts `text` into the bounded notice blocks.
     /// Why:
-    /// one pass over the bytes is the whole cost of opening the page;
-    /// a final newline ends the last line instead of starting an empty one.
-    pub(crate) fn new(full_text: &'static str) -> Self {
-        let text = full_text.strip_suffix('\n').unwrap_or(full_text);
-        let mut starts = vec![0];
-        for (index, _newline) in text.match_indices('\n') {
-            starts.push(index + 1);
-        }
+    /// one linear pass over the text is the whole cost of opening the page,
+    /// and the page gets blocks of bounded size that show titles,
+    /// prose and lines as the format asks.
+    pub(crate) fn new(text: &str) -> Self {
         return Self {
-            text,
-            starts,
+            blocks: split_license_notices(text),
         };
     }
 }
 
-/// Model view of `NoticeLines`.
-impl Model for NoticeLines {
-    /// The model yields one notice line as a shared string per row.
-    type Data = SharedString;
+/// What:
+/// `fn slint_kind(kind: NoticeBlockKind) -> LicenseBlockKind` maps a shared block kind to the Slint enum.
+/// Why:
+/// the shared crate knows neither Slint nor Android,
+/// so the window's model translates its two values while keeping one order of kinds.
+fn slint_kind(kind: NoticeBlockKind) -> LicenseBlockKind {
+    // Each shared kind becomes the same-named kind the page compares against.
+    return match kind {
+        NoticeBlockKind::Section => LicenseBlockKind::Section,
+        NoticeBlockKind::Subsection => LicenseBlockKind::Subsection,
+        NoticeBlockKind::Prose => LicenseBlockKind::Prose,
+        NoticeBlockKind::Lines => LicenseBlockKind::Lines,
+    };
+}
+
+/// Model view of `NoticeBlocks`.
+impl Model for NoticeBlocks {
+    /// The model yields one notice block as a Slint record per row.
+    type Data = LicenseBlock;
 
     /// What:
-    /// The number of lines in the notice text.
+    /// The number of blocks in the notice text.
     /// Why:
     /// The window sizes the list from it before it asks for any row.
     fn row_count(&self) -> usize {
-        return self.starts.len();
+        return self.blocks.len();
     }
 
     /// What:
-    /// One line of the notice text,
-    /// without a trailing carriage return,
-    /// or nothing past the last line.
+    /// One block of the notice text,
+    /// with its kind and its text,
+    /// or nothing past the last block.
     /// Why:
     /// The window asks for rows as it scrolls;
-    /// the line starts were found once in `new`,
-    /// so a row is only sliced out.
+    /// the splitter ran once in `new`,
+    /// so a row is only converted for the window.
     fn row_data(
         &self,
         row: usize,
-    ) -> Option<SharedString> {
-        let start = *self.starts.get(row)?;
-        let end = match self.starts.get(row + 1) {
-            Some(next) => next - 1,
-            None => self.text.len(),
-        };
-        return Some(SharedString::from(
-            self.text[start..end].trim_end_matches('\r'),
-        ));
+    ) -> Option<LicenseBlock> {
+        let block: &NoticeBlock = self.blocks.get(row)?;
+        return Some(LicenseBlock {
+            kind: slint_kind(block.kind),
+            text: SharedString::from(block.text.as_str()),
+        });
     }
 
     /// What:
     /// The tracker that tells the window when rows change.
     /// Why:
-    /// The notice text never changes after it is built,
+    /// The notice blocks never change after they are built,
     /// so the unit tracker,
     /// which never notifies,
     /// is enough.
@@ -160,9 +174,9 @@ pub(crate) fn open_licenses(window: &AppWindow) {
     }
     crate::ui_settings::leave_page_for_route_switch(window);
     let started = Instant::now();
-    let lines = NoticeLines::new(NOTICES);
-    let line_count = lines.row_count();
-    window.set_licenses_lines(ModelRc::new(lines));
+    let blocks = NoticeBlocks::new(NOTICES);
+    let block_count = blocks.row_count();
+    window.set_licenses_blocks(ModelRc::new(blocks));
     window.set_settings_start_on_licenses(false);
     {
         let mut state = write_screen();
@@ -178,7 +192,7 @@ pub(crate) fn open_licenses(window: &AppWindow) {
     }
     project(window);
     tracing::info!(
-        line_count,
+        block_count,
         build_us = started.elapsed().as_micros(),
         "opened the Licenses page"
     );
@@ -196,7 +210,7 @@ pub(crate) fn close_licenses(window: &AppWindow) {
         return;
     }
     tracing::info!("closing the Licenses page");
-    window.set_licenses_lines(ModelRc::default());
+    window.set_licenses_blocks(ModelRc::default());
     window.set_settings_start_on_licenses(true);
     {
         let mut state = write_screen();

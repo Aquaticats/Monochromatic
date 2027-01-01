@@ -1,0 +1,11 @@
+{
+  "component": "OpenPillIconBench",
+  "width": 240,
+  "height": 64,
+  "rtl": true,
+  "entry": "examples.open_pill.OpenPillIconOnly",
+  "slint": "open_pill_icon_bench.slint",
+  "generateSlint": "../../../cli/example/open_pill.slint",
+  "generateComponent": "OpenPill",
+  "generated": true
+}

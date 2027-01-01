@@ -389,7 +389,10 @@ fn collect_scope(
         .query_descendants()
         .match_predicate(|element| {
             let type_name = element.type_name().unwrap_or_default();
-            return type_name == "Text" || type_name == "StyledText" || type_name == "EvenHeadline";
+            return type_name == "Text"
+                || type_name == "HeadingText"
+                || type_name == "StyledText"
+                || type_name == "EvenHeadline";
         })
         .find_all();
     for element in texts {
@@ -696,28 +699,28 @@ fn deck_scopes(
         }
         let mut expected: Vec<Expected> = Vec::new();
         expected.push(expected_text(
-            "TransportDeck::sep-text",
+            "DeckHeading::sep-text",
             "/",
             sizes.title_medium,
             400,
             Flow::Plain,
         ));
         expected.push(expected_text(
-            "TransportDeck::subtitle-text",
+            "DeckHeading::subtitle-text",
             subtitle.clone(),
             sizes.body_small,
             400,
             Flow::Plain,
         ));
         expected.push(expected_text(
-            "TransportDeck::elapsed-text",
+            "SeekRow::elapsed-text",
             clock_label(app.get_position()),
             sizes.body_small,
             400,
             Flow::Plain,
         ));
         expected.push(expected_text(
-            "TransportDeck::total-text",
+            "SeekRow::total-text",
             clock_label(app.get_duration()),
             sizes.body_small,
             400,
@@ -880,11 +883,11 @@ fn the_clocks_keep_their_line_at_twice_the_largest_audited_text_scale() {
         let sizes = theme_sizes(&rendered.app);
         let clocks = [
             (
-                "TransportDeck::elapsed-text",
+                "SeekRow::elapsed-text",
                 clock_label(rendered.app.get_position()),
             ),
             (
-                "TransportDeck::total-text",
+                "SeekRow::total-text",
                 clock_label(rendered.app.get_duration()),
             ),
         ];

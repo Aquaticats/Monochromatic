@@ -1,0 +1,198 @@
+// Measure case for the preferred and least height of Text with max-lines, wrap and overflow elide at several widths.
+// Measured with slint-viewer 1.19.1 in the nested Wayland session.
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export component TextLimitHeights inherits Window {
+    width: 500px;
+    height: 1100px;
+    background: white;
+
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 900px;
+        height: 1100px;
+        spacing: 8px;
+        alignment: start;
+        limitW60L1 := HorizontalLayout {
+            spacing: 2px;
+            limitW60L1Text := Text {
+                width: 60px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 1;
+                overflow: elide;
+            }
+            limitW60L1Preferred := Rectangle { width: limitW60L1Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW60L1Least := Rectangle { width: limitW60L1Text.min-height; height: 1px; background: #0000FF; }
+        }
+        limitW60L2 := HorizontalLayout {
+            spacing: 2px;
+            limitW60L2Text := Text {
+                width: 60px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 2;
+                overflow: elide;
+            }
+            limitW60L2Preferred := Rectangle { width: limitW60L2Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW60L2Least := Rectangle { width: limitW60L2Text.min-height; height: 1px; background: #0000FF; }
+        }
+        limitW60L3 := HorizontalLayout {
+            spacing: 2px;
+            limitW60L3Text := Text {
+                width: 60px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 3;
+                overflow: elide;
+            }
+            limitW60L3Preferred := Rectangle { width: limitW60L3Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW60L3Least := Rectangle { width: limitW60L3Text.min-height; height: 1px; background: #0000FF; }
+        }
+        limitW120L1 := HorizontalLayout {
+            spacing: 2px;
+            limitW120L1Text := Text {
+                width: 120px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 1;
+                overflow: elide;
+            }
+            limitW120L1Preferred := Rectangle { width: limitW120L1Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW120L1Least := Rectangle { width: limitW120L1Text.min-height; height: 1px; background: #0000FF; }
+        }
+        limitW120L2 := HorizontalLayout {
+            spacing: 2px;
+            limitW120L2Text := Text {
+                width: 120px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 2;
+                overflow: elide;
+            }
+            limitW120L2Preferred := Rectangle { width: limitW120L2Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW120L2Least := Rectangle { width: limitW120L2Text.min-height; height: 1px; background: #0000FF; }
+        }
+        limitW120L3 := HorizontalLayout {
+            spacing: 2px;
+            limitW120L3Text := Text {
+                width: 120px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 3;
+                overflow: elide;
+            }
+            limitW120L3Preferred := Rectangle { width: limitW120L3Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW120L3Least := Rectangle { width: limitW120L3Text.min-height; height: 1px; background: #0000FF; }
+        }
+        limitW240L1 := HorizontalLayout {
+            spacing: 2px;
+            limitW240L1Text := Text {
+                width: 240px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 1;
+                overflow: elide;
+            }
+            limitW240L1Preferred := Rectangle { width: limitW240L1Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW240L1Least := Rectangle { width: limitW240L1Text.min-height; height: 1px; background: #0000FF; }
+        }
+        limitW240L2 := HorizontalLayout {
+            spacing: 2px;
+            limitW240L2Text := Text {
+                width: 240px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 2;
+                overflow: elide;
+            }
+            limitW240L2Preferred := Rectangle { width: limitW240L2Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW240L2Least := Rectangle { width: limitW240L2Text.min-height; height: 1px; background: #0000FF; }
+        }
+        limitW240L3 := HorizontalLayout {
+            spacing: 2px;
+            limitW240L3Text := Text {
+                width: 240px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 3;
+                overflow: elide;
+            }
+            limitW240L3Preferred := Rectangle { width: limitW240L3Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW240L3Least := Rectangle { width: limitW240L3Text.min-height; height: 1px; background: #0000FF; }
+        }
+        limitW400L1 := HorizontalLayout {
+            spacing: 2px;
+            limitW400L1Text := Text {
+                width: 400px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 1;
+                overflow: elide;
+            }
+            limitW400L1Preferred := Rectangle { width: limitW400L1Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW400L1Least := Rectangle { width: limitW400L1Text.min-height; height: 1px; background: #0000FF; }
+        }
+        limitW400L2 := HorizontalLayout {
+            spacing: 2px;
+            limitW400L2Text := Text {
+                width: 400px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 2;
+                overflow: elide;
+            }
+            limitW400L2Preferred := Rectangle { width: limitW400L2Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW400L2Least := Rectangle { width: limitW400L2Text.min-height; height: 1px; background: #0000FF; }
+        }
+        limitW400L3 := HorizontalLayout {
+            spacing: 2px;
+            limitW400L3Text := Text {
+                width: 400px;
+                text: "Alba Bera Cora Duna Elva Fira";
+                font-family: "Inter Variable";
+                font-size: 16px;
+                color: #000000;
+                wrap: word-wrap;
+                max-lines: 3;
+                overflow: elide;
+            }
+            limitW400L3Preferred := Rectangle { width: limitW400L3Text.preferred-height; height: 1px; background: #FF0000; }
+            limitW400L3Least := Rectangle { width: limitW400L3Text.min-height; height: 1px; background: #0000FF; }
+        }
+    }
+}

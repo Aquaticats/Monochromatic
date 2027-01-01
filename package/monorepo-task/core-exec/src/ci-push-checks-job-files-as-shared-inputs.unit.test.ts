@@ -647,8 +647,6 @@ await describe({
                 [
                   'ci-push-checks-oxlint-changed.ts',
                   'ci-push-checks-oxlint-packages.ts',
-                  'oxlint-wrapper.ts',
-                  'ensure-oxlint-config.ts',
                   'pants-setup.ts',
                   'pants-command-goal-guard.ts',
                 ],

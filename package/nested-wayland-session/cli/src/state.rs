@@ -566,6 +566,18 @@ pub struct Compositor {
     ///  focus returns through this list when the focused toplevel goes away.
     pub focus_order: Vec<smithay::reexports::wayland_server::protocol::wl_surface::WlSurface>,
 
+    /// Popup surfaces whose grabs were installed on the seat,
+    ///  in the order they were grabbed.
+    ///
+    /// What:
+    ///      `grabbed_popups: Vec<WlSurface>` holds the popup surfaces whose explicit grabs are
+    ///  active on the seat's keyboard and pointer.
+    /// Why:
+    ///       A popup closed by a key leaves its pointer grab installed in Smithay 0.7.0 until the
+    ///  next pointer event;
+    ///  tracking the chain lets `popup_destroyed` clear that grab as soon as the last popup goes away.
+    pub grabbed_popups: Vec<smithay::reexports::wayland_server::protocol::wl_surface::WlSurface>,
+
     /// The newly mapped toplevel waiting for its readiness-gated first keyboard focus.
     ///
     /// What:

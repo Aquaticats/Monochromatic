@@ -115,7 +115,7 @@ export function bridgeUnavailableError(
       'and without it they would drop findings or report them as ambiguous, so the lint stops here.',
       'A process cannot spawn the native child once it has reserved more memory than the host holds in memory and swap,',
       'and Oxlint reserves several GiB of address space for each worker it starts.',
-      'Lower Oxlint\'s `--threads` (the root `lint` task of this repository sets `OXLINT_THREADS` to 1),',
+      'Lower Oxlint\'s `--threads`',
       'or free memory or swap if the host is short of them, or fix the TypeScript installation if the error above',
       'names a TypeScript version.',
     ].join(' ',),

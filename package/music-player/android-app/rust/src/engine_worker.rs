@@ -60,7 +60,7 @@
 use std::sync::atomic::Ordering;
 
 /// What:
-///      `use std::sync::mpsc::{Receiver, TryRecvError};`.
+///      `use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};`.
 ///  `mpsc` is "multi-producer,
 ///           single-consumer":
 ///  a thread-safe channel/queue for passing values between threads.
@@ -68,6 +68,8 @@ use std::sync::atomic::Ordering;
 ///  `TryRecvError` is the error type returned when a NON-blocking receive cannot produce a value,
 ///  with two cases:
 ///  `Empty` (no message right now) and `Disconnected` (every sender is gone).
+///  `RecvTimeoutError` is the same pair for a wait that has a deadline:
+///  `Timeout` (nothing came in time) or `Disconnected`.
 ///  Sibling you might expect:
 ///  `Sender<T>`,
 ///  the WRITE end,
@@ -83,6 +85,7 @@ use std::sync::atomic::Ordering;
 /// ```
 use std::sync::mpsc::{
     Receiver,
+    RecvTimeoutError,
     TryRecvError,
 };
 
@@ -106,20 +109,6 @@ use std::sync::mpsc::{
 /// // both threads close over the same `control` object; GC handles lifetime
 /// ```
 use std::sync::Arc;
-
-/// What:
-///     `use std::sync::atomic::AtomicBool;`.
-///     A true-or-false value several threads may read and write without a lock.
-/// Why:
-///     Each output gets one of its own,
-///     raised when the device takes the output away.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Flag = { value: boolean };
-/// ```
-use std::sync::atomic::AtomicBool;
-
 /// What:
 ///      `use std::thread;`.
 ///  The standard-library threading module,
@@ -127,8 +116,9 @@ use std::sync::atomic::AtomicBool;
 ///  We import the MODULE here (and write `thread::sleep` below),
 ///  not a specific item.
 /// Why:
-///       The worker naps with `thread::sleep` when there is no work,
-///  to top the ring up without burning a CPU core.
+///       The worker naps with `thread::sleep` when there is no work while playing,
+///  to top the ring up without burning a CPU core;
+///  while resting it waits on its command channel instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -145,8 +135,8 @@ use std::thread;
 ///  `Instant`,
 ///  a point in time.
 /// Why:
-///       We build a fixed 5-millisecond `Duration` (the idle nap) as a named const
-///           below and pass it to `thread::sleep`.
+///       We build a fixed 5-millisecond `Duration` (the playing idle nap)
+///           and a one-second resting wait as named constants below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -284,44 +274,10 @@ mod engine_worker_audio_output;
 /// ```ts
 /// export type { AudioOutput } from "./engine_worker_audio_output";
 /// ```
-pub(crate) use engine_worker_audio_output::AudioOutput;
-
-/// What:
-///      What fills one block of the output lives in a sibling module.
-/// Why:
-///      It runs on the audio thread and has no device type,
-///      so tests run it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { renderBlock } from "./engine_worker_render_block";
-/// ```
-#[path = "engine_worker_render_block.rs"]
-mod engine_worker_render_block;
-/// What:
-///      `use engine_worker_render_block::render_block;` brings that function into scope.
-/// Why:
-///      `reconfigure_output` hands it to each new output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { renderBlock } from "./engine_worker_render_block";
-/// ```
-use engine_worker_render_block::render_block;
-
-/// What:
-///     `use sound_output_recovery::LentRing;`.
-///     The read end of the sample ring,
-///     lent to an output and given back when the output closes,
-///     from the package both players use.
-/// Why:
-///     The worker lends the read end to each output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LentRing } from "sound-output-recovery";
-/// ```
-use sound_output_recovery::LentRing;
+pub(crate) use engine_worker_audio_output::{
+    AudioOutput,
+    OutputStream,
+};
 
 /// What:
 ///     `#[path = "..."] mod engine_worker_lost_output;` attaches a sibling file as a child module.
@@ -334,6 +290,18 @@ use sound_output_recovery::LentRing;
 /// ```
 #[path = "engine_worker_lost_output.rs"]
 mod engine_worker_lost_output;
+/// What:
+///      What fills one block of the output lives in a sibling module.
+/// Why:
+///      It runs on the audio thread and has no device type,
+///      so tests run it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { renderBlock } from "./engine_worker_render_block";
+/// ```
+#[path = "engine_worker_render_block.rs"]
+mod engine_worker_render_block;
 
 /// What:
 ///     `use engine_worker_lost_output::{...};`.
@@ -416,6 +384,37 @@ mod engine_worker_new_ring;
 use engine_worker_new_ring::new_ring;
 
 /// What:
+///      Opening an output around the ring,
+///      and starting and resting it,
+///      live in a sibling module.
+/// Why:
+///      They keep the device's stream matched to what the player is asked to do,
+///      which is one question of its own beside loading,
+///      seeking and decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openOutput, syncStreamRunning } from "./engine_worker_open_and_rest_output";
+/// ```
+#[path = "engine_worker_open_and_rest_output.rs"]
+mod engine_worker_open_and_rest_output;
+/// What:
+///      `use engine_worker_open_and_rest_output::{open_output, sync_stream_running};` brings both functions into scope.
+/// Why:
+///      A load opens an output,
+///      a pause rests it,
+///      and the module for a lost output does both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openOutput, syncStreamRunning } from "./engine_worker_open_and_rest_output";
+/// ```
+use engine_worker_open_and_rest_output::{
+    open_output,
+    sync_stream_running,
+};
+
+/// What:
 ///      `const IDLE_SLEEP: Duration = Duration::from_millis(5);`.
 ///  A constant named `IDLE_SLEEP` of type `Duration` (a time span).
 ///  `Duration::from_millis(5)` is an "associated function" (a static/factory method on the `Duration` type,
@@ -430,6 +429,14 @@ use engine_worker_new_ring::new_ring;
 /// const IDLE_SLEEP = 5; // milliseconds; mentally a Duration
 /// ```
 const IDLE_SLEEP: Duration = Duration::from_millis(5);
+
+/// How long a resting player waits for a command before it looks at the device again.
+///
+/// One second matches the lost-output check's second:
+/// a device that leaves while the player rests is noticed within this wait,
+/// while the worker takes no timer turn per audio buffer and so uses next to nothing.
+/// A command wakes it at once.
+const IDLE_RESTING_WAIT: Duration = Duration::from_secs(1);
 
 /// What:
 ///     `#[path = "engine_worker_state.rs"] mod engine_worker_state;`
@@ -471,7 +478,9 @@ use self::engine_worker_state::WorkerState;
 ///       This runs on the dedicated worker thread:
 ///  it drains commands,
 ///  decodes audio into the ring,
-///  and naps when idle.
+///  starts and pauses the stream to match the play wish,
+///  naps when playing and idle,
+///  and waits on its command channel when resting.
 ///  Returning ends the thread and drops the AAudio stream (stopping audio).
 ///
 /// In TS you'd write (pseudocode):
@@ -494,6 +503,16 @@ pub(crate) fn worker_run<O: AudioOutput>(
     // let state = WorkerState.create();
     // ```
     let mut state = WorkerState::new(output);
+    // What:     `let mut waiting_command: Option<Command> = None;` keeps a command a resting
+    //           worker took from the blocking wait for the drain loop below.
+    // Why:      A paused worker waits on the channel instead of sleeping 5 ms, so a command
+    //           wakes it at once and is then handled in the same one place as any other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let waitingCommand: Command | undefined;
+    // ```
+    let mut waiting_command: Option<Command> = None;
     // What:     `loop { ... }`. Rust's infinite loop (equivalent to `while (true)`). It
     //           runs until something inside `return`s out of the function.
     // Why:      The worker runs forever, one iteration per "drain commands, pump, maybe
@@ -528,7 +547,11 @@ pub(crate) fn worker_run<O: AudioOutput>(
             // ```ts
             // const res = rx.tryRecv(); // { ok: true, value } | { ok: false, error }
             // ```
-            match rx.try_recv() {
+            let next_command = match waiting_command.take() {
+                Some(command) => Ok(command),
+                None => rx.try_recv(),
+            };
+            match next_command {
                 // What:     `Ok(Command::Load(file, starting_gain)) => handle_load(...)`.
                 //           One match arm. `Ok(...)` is the success case of `Result`;
                 //           inside it `Command::Load(file, starting_gain)` matches the `Load`
@@ -598,6 +621,15 @@ pub(crate) fn worker_run<O: AudioOutput>(
                 // if (cmd.kind === "play") askForOutput(state, control, performance.now());
                 // ```
                 Ok(Command::Play) => ask_for_output(&mut state, &control, Instant::now()),
+                // What:     `Ok(Command::Pause) => sync_stream_running(&mut state, &control)` pauses
+                //           the stream on the worker thread when the play wish is false.
+                // Why:      Pausing wakes a resting worker and keeps every device state request here.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (cmd.kind === "pause") syncStreamRunning(state, control);
+                // ```
+                Ok(Command::Pause) => sync_stream_running(&mut state, &control),
                 Ok(Command::Quit) => return,
                 // What:     `Err(TryRecvError::Empty) => break`. Match the failure case
                 //           `Err(...)` whose inner error is `TryRecvError::Empty` (the
@@ -665,7 +697,35 @@ pub(crate) fn worker_run<O: AudioOutput>(
         // if (!didWork) await new Promise(r => setTimeout(r, IDLE_SLEEP));
         // ```
         if !did_work {
-            thread::sleep(IDLE_SLEEP);
+            // What:     `let rests = !control.playing.load(...) || control.ended.load(...)` says the
+            //           player is paused or its track ended, so no callback will wake the worker.
+            // Why:      A resting player waits on the command channel, not a 5 ms timer, so it uses
+            //           next to nothing while a load, seek or play wakes it at once.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const rests = !Atomics.load(control.playing, 0) || Atomics.load(control.ended, 0);
+            // ```
+            let rests =
+                !control.playing.load(Ordering::Acquire) || control.ended.load(Ordering::Acquire);
+            if rests {
+                // What:     `rx.recv_timeout(IDLE_RESTING_WAIT)` waits for one command up to the
+                //           resting wait, and keeps any command in `waiting_command` for the drain loop.
+                // Why:      A command wakes the worker at once, while the wait still lets it notice a
+                //           device that left while resting within the lost-output check's second.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const command = rx.recvTimeout(IDLE_RESTING_WAIT);
+                // ```
+                match rx.recv_timeout(IDLE_RESTING_WAIT) {
+                    Ok(command) => waiting_command = Some(command),
+                    Err(RecvTimeoutError::Timeout) => {}
+                    Err(RecvTimeoutError::Disconnected) => return,
+                }
+            } else {
+                thread::sleep(IDLE_SLEEP);
+            }
         }
     }
 }
@@ -682,7 +742,8 @@ pub(crate) fn worker_run<O: AudioOutput>(
 ///      and starting gain to the shared load order,
 ///  which closes the old output,
 ///  stores the starting gain,
-///  opens the new decoder and starts its output.
+///  opens the new decoder and opens its output,
+///  starting it when the player is to play.
 ///  Any failure leaves the engine idle (no source,
 ///  silent).
 ///
@@ -1010,156 +1071,6 @@ fn reconfigure_output<O: AudioOutput>(
         state.ring_home = None;
         return Err(error);
     }
-    return Ok(());
-}
-
-/// What:
-///     `fn open_output(...) -> Result<(), PlayerError>` opens an output reading the ring that exists,
-///     and succeeds with nothing or fails with the player's error.
-/// Why:
-///     A lost output is opened again around the same ring,
-///     so it goes on with the next sample.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function openOutput(state: WorkerState, control: Control, rate: number, channels: number): void
-/// ```
-fn open_output<O: AudioOutput>(
-    state: &mut WorkerState<O>,
-    control: &Arc<Control>,
-    rate: u32,
-    channels: u16,
-) -> Result<(), PlayerError> {
-    // What:     `.and_then(LentRing::borrow)` takes the read end out of its home when there is one.
-    //           `let Some(mut ring) = ... else { return Err(...) };` leaves with an error otherwise.
-    // Why:      An output without samples to read is not opened.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const ring = state.ringHome && LentRing.borrow(state.ringHome); if (!ring) throw new PlayerError();
-    // ```
-    let Some(mut ring) = state.ring_home.as_ref().and_then(LentRing::borrow) else {
-        return Err(PlayerError::Audio("no sample ring".to_owned()));
-    };
-    // What:     `let mut callback_gain = control.norm.callback_for_output(rate, channels);` builds the new
-    //           callback's own gain state from the level the old callback last published, the target the
-    //           worker stored and whether the track has been heard.
-    // Why:      A new load stored its starting gain in both slots and cleared heard, while a seek leaves a
-    //           movement or an unseen start in progress, so a rebuilt output either resumes at the heard
-    //           level or snaps to a gain that arrived before the track's first sample.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let callbackGain = control.norm.callbackForOutput(rate, channels);
-    // ```
-    let mut callback_gain = control
-        .norm
-        .callback_for_output(rate, channels, control.volume());
-    // What:     `let callback_control = Arc::clone(control);`. `Arc::clone(control)` makes
-    //           ANOTHER refcounted handle to the SAME shared `Control` block (bumps the
-    //           atomic reference count; does not copy the block). `control` is already a
-    //           `&Arc<Control>`, so this clones through the borrow.
-    // Why:      The realtime callback (built next) must read/write the control atomics, so
-    //           it needs its own owned handle that it can keep after this function returns.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const callbackControl = control; // same shared object, GC-managed
-    // ```
-    let callback_control = Arc::clone(control);
-    // What:     `let callback_channels = channels as usize;`. CAST the `u16` channel count
-    //           to `usize` for use as a multiplier/length inside the callback.
-    // Why:      The callback computes `frames * channels` as a `usize` sample count; pre-cast
-    //           so it is the right width.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const callbackChannels = channels;
-    // ```
-    let callback_channels = channels as usize;
-    // What:     `let stream_load = state.loads_handled;` copies the number of the load this output is for.
-    // Why:      The callback compares it with the number of loads asked for.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const streamLoad = state.loadsHandled;
-    // ```
-    let stream_load = state.loads_handled;
-    // What:     `Arc::new(AtomicBool::new(false))` is a fresh shared flag.
-    // Why:      A late report from an older output cannot mark this one as lost.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const flag = { value: false };
-    // ```
-    let flag = Arc::new(AtomicBool::new(false));
-    // A new output gets its own full second before it can be called stalled.
-    state.asks_seen = control.callback_asks.load(Ordering::Relaxed);
-    state.asks_unchanged_since = None;
-    // What:     `let stream = state.output.open(rate, channels, flag, move |out: &mut [f32]| { ... })?;`.
-    //           `move |out| { ... }` is a closure (an arrow function) that takes ownership of `ring`,
-    //           `callback_control` and `callback_gain`; `out: &mut [f32]` is the lent block to fill,
-    //           `ring.consumer.as_mut()` lends the read end to be changed, and the trailing `?` returns the error from this
-    //           function when the output does not open.
-    // Why:      The output calls it on its audio thread for every block; on the phone that is AAudio.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const stream = state.output.open(rate, channels, flag, (out) => {
-    //   renderBlock(ring.consumer, out, callbackControl, callbackChannels, callbackGain);
-    // });
-    // ```
-    let stream = state.output.open(
-        rate,
-        channels,
-        Arc::clone(&flag),
-        move |out: &mut [f32]| {
-            // One relaxed add per requested block: no lock, no clock and no allocation on the audio thread.
-            callback_control
-                .callback_asks
-                .fetch_add(1, Ordering::Relaxed);
-            // What:     `render_block(&mut cons, out, &callback_control, callback_channels, &mut callback_gain);`
-            //           lends each captured value and the block to the function that fills it.
-            // Why:      All that sounds is decided in one place the host tests run.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // renderBlock(cons, out, callbackControl, callbackChannels, callbackGain);
-            // ```
-            // What:     `out.fill(0.0); return;` writes silence over the block and leaves the closure,
-            //           when a later load than this output's has been asked for.
-            // Why:      The play wish now belongs to that later track.
-            //           One atomic read: the audio thread neither locks nor allocates.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (Atomics.load(callbackControl.loadsRequested, 0) > streamLoad) return out.fill(0);
-            // ```
-            if callback_control.loads_requested.load(Ordering::Acquire) > stream_load {
-                out.fill(0.0);
-                return;
-            }
-            // What:     `if let Some(cons) = ring.consumer.as_mut()` runs the body when the read end is there,
-            //           which it is for as long as this function lives.
-            // Why:      The record gives the read end home only when the function is destroyed.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (ring.consumer) renderBlock(ring.consumer, ...);
-            // ```
-            if let Some(cons) = ring.consumer.as_mut() {
-                render_block(
-                    cons,
-                    out,
-                    &callback_control,
-                    callback_channels,
-                    &mut callback_gain,
-                );
-            }
-        },
-    )?;
-    state.stream = Some(stream);
-    state.lost = Some(flag);
     return Ok(());
 }
 

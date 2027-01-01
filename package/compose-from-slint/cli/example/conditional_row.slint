@@ -1,0 +1,22 @@
+// Shows a row written under an `if` between two neighbours in a vertical layout, so the test can switch it on and off.
+export component ConditionalRow inherits Window {
+    in-out property <bool> show: true;
+    width: 200px;
+    height: 200px;
+
+    VerticalLayout {
+        spacing: 4px;
+        first := Text {
+            text: "first";
+            font-size: 14px;
+        }
+        if root.show : Text {
+            text: "middle";
+            font-size: 14px;
+        }
+        last := Text {
+            text: "last";
+            font-size: 14px;
+        }
+    }
+}

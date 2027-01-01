@@ -6,6 +6,7 @@
  */
 
 import {
+  chmod,
   mkdir,
   writeFile,
 } from 'node:fs/promises';
@@ -115,23 +116,29 @@ await describe({
       name: runOxlintTask.name,
       children: [
         it({
-          name: 'passes the given file paths to the wrapper, so a root run lints only its own files',
+          name: 'passes the given file paths to oxlint, so a root run lints only its own files',
           fn: async () => {
-            await using folder = await usingTempDirectory({ prefix: 'root-files-wrapper-', },);
+            await using folder = await usingTempDirectory({ prefix: 'root-files-oxlint-', },);
             /**
-             Where the check looks for the wrapper's source when nothing is built.
+             Where the check looks for the repository's oxlint shim.
              */
-            const wrapper = join(
+            const oxlint = join(
               folder.path,
-              'package/monorepo-task/core-exec/src/oxlint-wrapper.ts',
+              'node_modules',
+              '.bin',
+              'oxlint',
             );
             await mkdir(
-              dirname(wrapper,),
+              dirname(oxlint,),
               { recursive: true, },
             );
             await writeFile(
-              wrapper,
-              'console.log(JSON.stringify(process.argv.slice(2)));\nconsole.log("Found 0 warnings and 0 errors.");\n',
+              oxlint,
+              '#!/usr/bin/env node\nconsole.log(JSON.stringify(process.argv.slice(2)));\nconsole.log("Found 0 warnings and 0 errors.");\n',
+            );
+            await chmod(
+              oxlint,
+              0o755,
             );
             const answer = await runOxlintTask({
               folder: OXLINT_ROOT_FOLDER,

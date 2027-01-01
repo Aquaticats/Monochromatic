@@ -1,0 +1,107 @@
+// One subfolder heading row of the song list (D214): its name on one or two lines over the count line. Everything
+// it shows comes in as properties, so the list and a Compose list can both use it; it reads none of the list's
+// layout or pool state.
+import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
+import { Tip } from "tip.slint";
+
+// One subfolder heading row. The caller places it and gives its measured height; the name and count lines are
+// placed by layouts (D214).
+export component HeadingRow inherits Rectangle {
+    // Name of the subfolder, on one or two lines.
+    in property <string> title: "";
+    // Count text, such as "3 tracks"; empty for none.
+    in property <string> supporting: "";
+    // True when the name needs more than two lines, so the full name is offered as a tooltip.
+    in property <bool> title-cut: false;
+    // True when the count line needs more than two lines, so its full text is offered as a tooltip.
+    in property <bool> supporting-cut: false;
+    // Distance the row's text keeps from the pane's start edge when an upright fold crosses here (E2).
+    in property <length> start-clearance: 0px;
+    // Distance the row's text keeps from the pane's end edge when an upright fold crosses here (E2).
+    in property <length> end-clearance: 0px;
+    // Distance the row's text keeps from the pane edges when no fold clearance is larger.
+    in property <length> text-inset: 16px;
+    // Font size of the subfolder name.
+    in property <length> label-font: 14px;
+    // Height of one subfolder name line.
+    in property <length> label-line: 20px;
+    // Slint's line-height factor for the subfolder name.
+    in property <float> label-factor: 1.0;
+    // Font size of the count line.
+    in property <length> small-font: 12px;
+    // Height of one count line.
+    in property <length> small-line: 16px;
+    // Slint's line-height factor for the count line.
+    in property <float> small-factor: 1.0;
+
+    // The text inset on each side, raised to the fold clearance when one crosses the window (D130, E2).
+    property <length> text-start: max(root.text-inset, root.start-clearance);
+    property <length> text-end: max(root.text-inset, root.end-clearance);
+    // Least height of a subfolder heading: its 16 px top gap, one name line, 2 px gap, one count line and 4 px
+    // room below.
+    property <length> least-height: max(58px, 16px + root.label-line + 2px + (root.supporting == "" ? 0px : root.small-line) + 4px);
+    // The height the inside layout asks for, which must equal the height Rust measured for the row (D214).
+    @testable out property <length> content-preferred-height: header-content.preferred-height;
+
+    // Subfolder headers: primary name over a count line, with a 16 px gap above and 4 px below.
+    header-content := VerticalLayout {
+        // The content starts at the row's start edge.
+        x: 0px;
+        // The content starts at the row's top edge.
+        y: 0px;
+        // The content spans the row's width.
+        width: parent.width;
+        // The content spans the row's measured height.
+        height: parent.height;
+        // The least height is the row's least height, so the layout asks for the height Rust measured (D214).
+        min-height: root.least-height;
+        padding-left: root.text-start;
+        padding-right: root.text-end;
+        padding-top: 16px;
+        padding-bottom: 4px;
+        alignment: LayoutAlignment.start;
+        spacing: 2px;
+
+        // Nothing else says the subfolder's name and its number of songs, so both lines keep their own words.
+        header-text := HeadingText {
+            font-variations: Theme.variations(self.font-size, 0);
+            text: root.title;
+            accessible-role: text;
+            // The heading name's line height, so a taller name grows the row.
+            min-height: root.label-line;
+            font-size: root.label-font;
+            font-weight: 500;
+            color: Theme.primary;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            max-lines: 2;
+            overflow: elide;
+            line-height-factor: root.label-factor;
+            if root.title-cut : Tooltip {
+                Tip {
+                    text: root.title;
+                }
+            }
+        }
+        if root.supporting != "" : header-count := Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            text: root.supporting;
+            accessible-role: text;
+            // The count line's own line height, so a taller line grows the row.
+            min-height: root.small-line;
+            font-size: root.small-font;
+            color: Theme.on-surface-variant;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            max-lines: 2;
+            overflow: elide;
+            line-height-factor: root.small-factor;
+            if root.supporting-cut : Tooltip {
+                Tip {
+                    text: root.supporting;
+                }
+            }
+        }
+    }
+}
