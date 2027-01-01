@@ -16,8 +16,14 @@
  */
 
 import {
+  availableParallelism,
+} from 'node:os';
+
+import {
   appendCargoSettings,
+  appendRunnerWorkspaceCargoSettings,
   cargoHomeOf,
+  parallelFrontendBuildLinesOf,
 } from './ci-push-checks-cargo-runner-settings.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import { otherSystemLintsOfCrate, } from './ci-push-checks-rust-lint-job-other-systems.ts';
@@ -106,6 +112,19 @@ await runStep(async function readyRustLintToolchain(): Promise<void> {
       toolchain,
     ],
     cwd,
+  },);
+  // Front-end threads stand above the checkout, where a test's Cargo command below the build folder does not read
+  // them.
+  await appendRunnerWorkspaceCargoSettings({
+    runnerWorkspace: process.env
+      .RUNNER_WORKSPACE
+      ?? '',
+    buildLines: parallelFrontendBuildLinesOf({
+      githubActions: process.env
+        .GITHUB_ACTIONS
+        ?? '',
+      processors: availableParallelism(),
+    },),
   },);
   // No incremental cache and no debugging data, which a runner's lint needs neither of and which fill its disk. A file
   // carries them because Pants hands a task only the environment variables its target names.

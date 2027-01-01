@@ -495,6 +495,7 @@ dependencies = [
  "monochromatic-empty-home",
  "monochromatic-installing-a-user-unit",
  "monochromatic-old-leftover-removal",
+ "monochromatic-quoting-a-word-for-every-shell",
  "rusqlite",
  "rustc-stable-hash",
  "rustix",

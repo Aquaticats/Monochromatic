@@ -1660,6 +1660,27 @@ fn the_recording_program_logs_its_question(
     repo: &Path,
     recorder: &Recorder,
 ) {
+    let mut version_command: std::process::Command = super::support::bounded_for(
+        fixture,
+        fixture.root.join("bin/git-lfs").as_path(),
+        std::ffi::OsStr::new("/usr/bin:/bin"),
+        ASKPASS_PROBE_BOUND_SECONDS,
+    );
+    version_command.arg("version");
+    let version_within: Duration = line_bound_of(&version_command).kept;
+    let version_output: std::process::Output =
+        output_of_within_bound(&mut version_command, version_within)
+            .expect("the positive arm's git-lfs version starts");
+    let version_text: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(version_output.stdout.as_slice()),
+        String::from_utf8_lossy(version_output.stderr.as_slice())
+    );
+    if let Some(refusal) =
+        super::real_git_lfs_the_run_requires::version_refusal(version_text.as_str())
+    {
+        panic!("{refusal}");
+    }
     let oid: String = pointer_oid_at(fixture, repo, "HEAD:big.bin");
     // The real Git, never the wrapper: `git-lfs` runs `git` itself, and a PATH that led it to the wrapper would have the
     //  push tested here ask the wrapper instead.
@@ -1986,3 +2007,90 @@ fn a_push_with_a_controlling_terminal_never_opens_the_password_dialog() {
 }
 
 //endregion
+
+/// What:
+///  A wrapped push whose `git-lfs` is 3.7.1 and never returns after a server refuses the login is stopped,
+///  its message names the program,
+///  its version,
+///  the refused login and 3.8.0,
+///  nothing is published,
+///  and the commit stays for the next push.
+/// Why:
+///  A 3.7.1 that met a refused login never ended in four of four runs on a rented machine
+///  (`doc/troubleshooting/git-lfs-3-7-1-never-ends-after-a-server-refuses-the-login.md`);
+///  the wrapper's bound must end the push and say what to do,
+///  and a later push must publish the same commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stopped = push(); expect(stopped.stderr).toContain('git-lfs'); expect(publishedMain()).toBe('absent');
+/// const next = push(); expect(next.code).toBe(0); expect(publishedMain()).toBe(localHead)
+/// ```
+#[test]
+fn a_push_stopped_for_no_progress_names_the_git_lfs_3_7_1_and_the_next_push_publishes_the_commit() {
+    const REFUSED_LOGIN_LINE: &str = "too many authentication attempts";
+    const DEADLINE_SECONDS: &str = "2";
+    let fixture: Fixture = fixture("lfs-real-3-7-1-stopped");
+    let Some((repo, origin, server, _content)) = lfs_world(&fixture) else {
+        return;
+    };
+    server.state.lock().expect("state").login_required = true;
+    let real: PathBuf = real_lfs_program().expect("the real git-lfs is on PATH");
+    let link: PathBuf = fixture.root.join("bin/git-lfs");
+    std::fs::remove_file(link.as_path()).expect("the old link goes");
+    let source: String = format!(
+        "#!/bin/sh\nif [ \"$1\" = version ]; then printf '%s\\n' '{}'; exit 0; fi\n\
+         if [ \"$1\" = push ]; then printf '%s\\n' '{}' >&2; exec /usr/bin/sleep 3000; fi\n\
+         exec '{}' \"$@\"\n",
+        super::real_git_lfs_the_run_requires::GIT_LFS_3_7_1_VERSION_OUTPUT,
+        REFUSED_LOGIN_LINE,
+        real.display()
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
+        link.as_path(),
+        source.as_bytes(),
+    );
+    let local_head: String =
+        super::commit::git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    let stopped: Observed = push_main(
+        &fixture,
+        repo.as_path(),
+        &[("CLI_GIT_PUSH_DEADLINE_SECONDS", DEADLINE_SECONDS)],
+    );
+    let stderr: String = stderr_of(&stopped);
+    assert_ne!(stopped.code, Some(0), "{stderr}");
+    for said in [
+        "`git-lfs` version 3.7.1",
+        "the server refused the login",
+        "3.8.0 or later ends by itself",
+        "The commits stay saved for the next push",
+        "no work is lost",
+        "made no progress for 2 seconds and was stopped",
+    ] {
+        assert!(stderr.contains(said), "{said:?} in {stderr}");
+    }
+    assert_eq!(
+        published_main(&fixture, origin.as_path()),
+        "absent",
+        "nothing was published: {stderr}"
+    );
+    assert_eq!(
+        super::commit::git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]),
+        local_head,
+        "the local commit is still the same commit"
+    );
+    std::fs::remove_file(link.as_path()).expect("the stand-in goes");
+    std::os::unix::fs::symlink(real.as_path(), link.as_path())
+        .expect("the real program is linked back");
+    server.state.lock().expect("state").login_required = false;
+    let next: Observed = push_main(&fixture, repo.as_path(), &[]);
+    let next_stderr: String = stderr_of(&next);
+    assert_eq!(next.code, Some(0), "{next_stderr}");
+    assert_eq!(
+        published_main(&fixture, origin.as_path()),
+        local_head.trim(),
+        "the commit stayed and the next push published it: {next_stderr}"
+    );
+    drop(server);
+    remove_settled(&fixture);
+}
