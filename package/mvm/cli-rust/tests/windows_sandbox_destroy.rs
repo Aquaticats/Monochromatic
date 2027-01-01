@@ -806,6 +806,8 @@ fn ends_a_making_note_without_identity_without_listing_sandboxes() {
 fn keeps_the_note_when_the_folder_stays() {
     let setup = |sandbox: &Sandbox| {
         let folder: String = setup_machine(sandbox, "sb-01", "attempt-1", "sb-1", "ready");
+        fs::remove_file(Path::new(folder.as_str()).join("task-called.json"))
+            .expect("the task identity file must be removable");
         fs::write(Path::new(folder.as_str()).join("task-alive"), "kept")
             .expect("the task-alive marker must be writable");
         write_open_sandboxes(sandbox, &[]);

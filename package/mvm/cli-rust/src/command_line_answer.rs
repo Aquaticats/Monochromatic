@@ -344,6 +344,20 @@ use crate::utm_list_answer::answer as utm_list_answer;
 /// ```
 use crate::windows_sandbox_list_answer::answer as windows_sandbox_list_answer;
 
+/// Import the Windows Sandbox destroy answer.
+/// What:
+///     `answer` answers `mvm --backend windows-sandbox destroy <name>` from the host's note and today's sandbox tasks.
+///     Its sibling is the TypeScript destroy that stays for every case this program hands over.
+/// Why:
+///     The command ends one named sandbox without Node while note,
+/// computer and hosts are the plain cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyWindowsSandbox } from './backend/windows-sandbox/destroy-sandbox.ts';
+/// ```
+use crate::windows_sandbox_destroy_answer::answer as windows_sandbox_destroy_answer;
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -701,6 +715,8 @@ fn command_answer_of(
             aws_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "hyper-v" {
             hyper_v_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "windows-sandbox" {
+            windows_sandbox_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

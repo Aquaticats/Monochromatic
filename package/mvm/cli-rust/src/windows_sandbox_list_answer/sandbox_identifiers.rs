@@ -50,7 +50,8 @@ use crate::ssh_to_a_host::HostSsh;
 
 /// Import the list task and its answer type.
 /// What:
-///     `run_list_task` runs today's `wsb list --raw` task and `ListTaskAnswer` holds its status and streams.
+///     `run_sandbox_task` runs today's task and `SandboxTaskAnswer` holds its status and streams,
+///     and `SandboxOperation` names the list operation it runs here.
 ///     Their sibling is today's `runSandboxTask`.
 /// Why:
 ///     The identifiers come from one list task's standard output and a failed status words its failure.
@@ -60,8 +61,9 @@ use crate::ssh_to_a_host::HostSsh;
 /// import { runSandboxTask } from './sandbox-task.ts';
 /// ```
 use super::sandbox_task::{
-    ListTaskAnswer,
-    run_list_task,
+    SandboxOperation,
+    SandboxTaskAnswer,
+    run_sandbox_task,
 };
 
 /// Extracts sandbox identifiers from `wsb list --raw` output.
@@ -126,24 +128,31 @@ pub(super) fn parse_windows_sandbox_ids(stdout: &str) -> Result<Vec<String>, Str
 
 /// Asks the host for the identifiers of every Windows Sandbox that is open.
 /// What:
-///     `pub(super) fn list_open_sandboxes` runs one list task,
+///     `pub(crate) fn list_open_sandboxes` runs one list task,
 /// refuses a nonzero status with today's sentence and parses the identifiers.
 ///     Its sibling is today's `listOpenSandboxes`.
 /// Why:
-///     The state question compares open sandboxes to the identities notes name.
+///     The state question and the destroy compare open sandboxes to the identities notes name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// async function listOpenSandboxes({ alias, folder, taskName, winapp }) { const result = await runSandboxTask({ alias, folder, operation: { kind: 'list' }, taskName, winapp }); if (result.status !== 0) throw new Error(`listing the Windows Sandbox sandboxes on host ${alias} failed with status ${String(result.status)}: ${result.stderr.trim() || result.stdout.trim()}`); return parseWindowsSandboxIds(result.stdout); }
 /// ```
-pub(super) fn list_open_sandboxes(
+pub(crate) fn list_open_sandboxes(
     host: &mut HostSsh,
     alias: &str,
     folder: &str,
     task_name: &str,
     winapp: &str,
 ) -> Result<Vec<String>, String> {
-    let result: ListTaskAnswer = run_list_task(host, alias, folder, task_name, winapp)?;
+    let result: SandboxTaskAnswer = run_sandbox_task(
+        host,
+        alias,
+        folder,
+        &SandboxOperation::List,
+        task_name,
+        winapp,
+    )?;
     if result.status != 0 {
         let stderr_trimmed: String = trim_javascript(result.stderr.as_str()).to_owned();
         let said: String = if stderr_trimmed.is_empty() {

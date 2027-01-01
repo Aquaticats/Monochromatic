@@ -231,8 +231,8 @@ impl TimeASide for Programs {
         command.env("MVM_HOST_CONNECTION_PROBE_MS", "500");
         command.env("MVM_PROVIDER_RECORDS_DIR", self.records.as_os_str());
         command.env("MONOCHROMATIC_WARN", "false");
-        let mut command: Command = file_sink_off::with_file_sink_off(command);
-        let output = command.output().expect("the timed program must start");
+        let mut timed: Command = file_sink_off::with_file_sink_off(command);
+        let output = timed.output().expect("the timed program must start");
         let elapsed: Duration = started.elapsed();
         let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
         let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
