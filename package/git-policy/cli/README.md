@@ -10820,8 +10820,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   which holds no such read
   (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`).
 - The gate's tests keep their fixtures on a tmpfs the test container makes:
-  `--tmpfs /work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777` and
-  `--env CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures`
+  `--tmpfs /work/package/gate-fixtures:rw,size=768m,mode=1777` and
+  `--env CLI_GIT_TEST_ROOT=/work/package/gate-fixtures`
   (`package/git-policy/cli.container-tests/src/gate_manifest_fixture_root.rs`),
   `CLI_GIT_TEST_ROOT` being the variable both faces of the suite already read to move their fixture root.
   The root stays below the image's `/work` tree,
