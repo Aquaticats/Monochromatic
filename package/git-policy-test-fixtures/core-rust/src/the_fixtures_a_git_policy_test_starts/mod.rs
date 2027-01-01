@@ -53,8 +53,7 @@ pub mod the_real_git_and_the_global_configuration_a_fixture_reads;
 pub mod the_statements_of_the_run;
 
 /// The real Git executable and its global configuration,
-/// the fixture folder helpers and the module tree of the
-/// real-Git commands and repository makers.
+/// the fixture folder helpers and the module tree of the real-Git commands and repository makers.
 pub mod git_fixtures_shared_by_the_controls;
 
 /// The overlay and the cache and configuration homes a fixture's Git children receive.

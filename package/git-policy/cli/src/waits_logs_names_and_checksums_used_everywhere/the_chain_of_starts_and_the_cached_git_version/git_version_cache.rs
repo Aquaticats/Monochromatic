@@ -86,7 +86,7 @@ pub const VERSION_KIND: &str = "git-version";
 ///  a file in another layout,
 /// or of another kind,
 /// is ignored.
-fn file_tag(kind: &str) -> String {
+pub(crate) fn file_tag(kind: &str) -> String {
     return format!("monochromatic-git-policy-cli {kind} cache 1\n");
 }
 

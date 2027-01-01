@@ -10,15 +10,6 @@
 //! const entered = sources().flatMap(stepNames); expect(entered.every(hasSentence)).toBe(true); expect(sentences.every(isEntered)).toBe(true);
 //! ```
 
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::{
-    CrateRoot,
-    SourceFile,
-    classified_sources,
-};
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::{
-    real_roots,
-    source_root,
-};
 use std::path::PathBuf;
 
 /// Every step name one source text enters,

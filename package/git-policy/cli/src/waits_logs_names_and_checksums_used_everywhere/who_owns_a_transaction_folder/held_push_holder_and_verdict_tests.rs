@@ -16,7 +16,6 @@
 
 use super::{
     Holding,
-    Verdict,
     holding_in,
     pid_of,
     proven_gone,

@@ -1,8 +1,7 @@
 //! What:
 //!  One named pipe for a control that reads or writes one.
 //! Why:
-//!  A control that proves a read or write of a named pipe answers without blocking
-//!  makes its pipe through this call,
+//!  A control that proves a read or write of a named pipe answers without blocking makes its pipe through this call,
 //!  and a helper that names no part of the Git program stands in the test-fixtures package.
 //!
 //! In TS you'd write (pseudocode):
