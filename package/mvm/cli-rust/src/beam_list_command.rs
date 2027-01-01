@@ -15,8 +15,7 @@
 /// What:
 ///     `run_program` starts one configured program with its words and deadline,
 ///     `command_from_variable` reads the JSON array a tool variable holds,
-///     `ProgramAnswer` holds one run's streams and status,
-///     and `ProgramStartFailure` tells a missing program from another start failure.
+///     and `ProgramAnswer` holds one run's streams and status.
 ///     Their sibling is the TypeScript `BeamAnswer` type,
 /// which also carries a signal name this crate never reads.
 /// Why:
@@ -28,10 +27,23 @@
 /// ```
 use crate::running_a_program_with_a_deadline::{
     ProgramAnswer,
-    ProgramStartFailure,
     command_from_variable,
     run_program,
 };
+
+/// Import the error kind that names a missing program.
+/// What:
+///     `ErrorKind::NotFound` is the standard library's name for a path with no entry.
+///     Its sibling `ErrorKind::PermissionDenied` names a program that exists but may not run.
+/// Why:
+///     Beam's destroy prints today's missing-program sentence only for `NotFound`,
+/// and quotes another start failure as it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: error.code === 'ENOENT'.
+/// ```
+use std::io::ErrorKind;
 
 /// Environment variable naming the command that runs Beam,
 /// as a JSON array of non-empty strings.
@@ -234,13 +246,11 @@ pub(crate) fn run_with(
         // Beam answered; its streams and status are ready for today's parser.
         Ok(answer) => Ok(answer),
         // A missing program gets today's missing-program sentence.
-        Err(ProgramStartFailure::NotFound) => {
+        Err(error) if error.kind() == ErrorKind::NotFound => {
             Err(missing_program_sentence(command_words.executable.as_str()))
         }
         // Any other start failure keeps the operating system's own words.
-        Err(ProgramStartFailure::Other {
-            message,
-        }) => Err(message),
+        Err(error) => Err(error.to_string()),
     };
 }
 
