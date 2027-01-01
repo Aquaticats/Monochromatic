@@ -2,7 +2,7 @@
 //! in turns with an empty Slint window in the same compositor,
 //! both counted in processor time.
 //!
-//! Run through `pants --no-pantsd export-codegen //package/ide/app:test.wayland`.
+//! Run through `pants --no-pantsd export-codegen //package/ide/app:test.speed`.
 
 // What:     `#![cfg(target_os = "linux")]` compiles this whole file only for Linux; the `!` makes the
 //           attribute apply to the file it stands in.
@@ -341,7 +341,7 @@ impl TimeASide for IdeAndEmptyWindow<'_> {
 /// it({ name: 'shows the source text within times of an empty window', fn: ... });
 /// ```
 #[test]
-#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+#[ignore = "needs the nested compositor; run through the test.speed Pants target"]
 fn the_source_navigator_shows_the_file_text_about_as_soon_as_an_empty_slint_window() {
     // The test's folders, including the throwaway home the program gets.
     let folder: headless::TestFolder = headless::TestFolder::new(

@@ -5354,8 +5354,8 @@ and `test` runs the release profile with `cpu-vulkan-for-tests`
 in the package's `target` folder,
 then the program's own tests in the test profile with `cpu-vulkan-for-tests` and `SLINT_EMIT_DEBUG_INFO=1`.
 That is the profile,
-the features and the place of `test.wayland`,
-so the window test reuses the dependencies,
+the features and the place of `test.speed`,
+so the speed test reuses the dependencies,
 the library and the `monochromatic-ide` binary the release tests built.
 The program's tests need the test profile because they read debug-only state and Slint element names;
 their dependencies do not share the release build.
@@ -5399,15 +5399,19 @@ and that the timeout terminates a test that sleeps for a minute.
 
 ### First-picture speed test
 
-`pants --no-pantsd export-codegen //package/ide/app:test.wayland` runs the window test
-`tests/how_fast_the_first_picture_shows.rs` on the host.
+`pants --no-pantsd export-codegen //package/ide/app:test.speed` runs the window test
+`tests/how_fast_the_first_picture_shows.rs` on the host,
+the release's speed step runs it,
+and the ordinary test run does not.
 It starts the built `monochromatic-ide` in the repository's headless nested compositor over a one-line fixture file
 in a disposable project and throwaway `HOME`,
 with no language server and no request.
 Readiness is the line `the frame drew the source text` naming the fixture text in the program's log;
 the test prints that line with `FIRST PICTURE | the source navigator |`.
 The subject and an empty Slint window run by `slint-viewer` in the same compositor take turns,
-and each turn is the processor time of every thread of the program until readiness.
+and each turn is the processor time of every thread of the program until readiness,
+not elapsed time,
+so a wait put into the program cannot turn it red.
 The bound `MOST_TIMES` is `8.142`,
 one and a half times the highest of five ratios measured on 2026-12-25 on a rented Google Cloud machine,
 c3-standard-4 with 4 vCPUs and 16 GiB and an Intel Xeon Platinum 8481C CPU @ 2.70GHz:
