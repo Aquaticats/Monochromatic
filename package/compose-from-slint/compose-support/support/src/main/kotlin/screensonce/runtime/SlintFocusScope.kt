@@ -361,19 +361,24 @@ fun SlintFocusScope(
     // The written enabled value read during composition so canFocus follows it.
     val enabledNow = state.enabled
     // The wrapper that receives keys when this is the outermost scope and handles focus-on-click.
-    var wrapper = Modifier
-        .fillMaxSize()
-        .pointerInput(state.enabled) {
+    var wrapper = Modifier.fillMaxSize()
+    // What: `focusOnClickNow` is whether this scope takes a press that no child claimed.
+    // Why: a scope that refuses pointer focus must not sit in the hit path over a TouchArea beside it, as Slint's
+    //       focus-on-click false does not consume a press and lets the touch area underneath receive the click.
+    val focusOnClickNow = state.focusOnClick
+    if (focusOnClickNow) {
+        wrapper = wrapper.pointerInput(state.enabled) {
             awaitEachGesture {
                 // The first pointer down, even if a child already consumed it.
                 val down = awaitFirstDown(requireUnconsumed = false)
-                if (!down.isConsumed && state.enabled && state.focusOnClick) {
+                if (!down.isConsumed && state.enabled) {
                     // A click the scope takes claims the press so its parent scope does not also focus.
                     down.consume()
                     state.focus(SlintFocusReason.PointerClick)
                 }
             }
         }
+    }
     if (ownsHost) {
         wrapper = wrapper.onPreviewKeyEvent { event ->
             hostState.handleKeyEvent(event)

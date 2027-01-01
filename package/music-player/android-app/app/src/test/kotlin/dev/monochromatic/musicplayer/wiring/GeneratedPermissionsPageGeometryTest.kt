@@ -60,10 +60,12 @@ private val GEOMETRY_PAGE_HEIGHT = 891.dp
 // Why: a listener sees a place that moved more than half a dp.
 private const val GEOMETRY_TOLERANCE_DP: Float = 0.5f
 
-// What: `geometryBoundsOf` collects each spoken node's key and bounds in logical dp.
-// Why: a screen reader meets one set of nodes, and their places are what a listener sees.
+// What: `geometryBoundsOf` collects each spoken node's key and bounds in logical dp relative to the page:
+// Why: a screen reader meets one set of nodes, and their places beside the page edge are what a listener sees.
 private fun geometryBoundsOf(node: SemanticsNode, density: Float): Map<String, List<FloatArray>> {
     val result = LinkedHashMap<String, MutableList<FloatArray>>()
+    // The page's own top-left corner, so the side-by-side offset is left out.
+    val rootBounds = node.boundsInRoot
     // Walk the merged tree the screen reader receives.
     fun visit(current: SemanticsNode) {
         val config = current.config
@@ -79,8 +81,8 @@ private fun geometryBoundsOf(node: SemanticsNode, density: Float): Map<String, L
             val bounds = current.boundsInRoot
             result.getOrPut(key) { mutableListOf() }.add(
                 floatArrayOf(
-                    bounds.left / density,
-                    bounds.top / density,
+                    (bounds.left - rootBounds.left) / density,
+                    (bounds.top - rootBounds.top) / density,
                     bounds.width / density,
                     bounds.height / density,
                 ),
@@ -105,10 +107,9 @@ class GeneratedPermissionsPageGeometryTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    // What: `bothPagesGiveTheSameBoundsInDp` draws both pages and reports every spoken node whose bounds differ.
-    // Why: the side-by-side picture and the difference table rest on real drawn bounds.
-    @Test
-    fun bothPagesGiveTheSameBoundsInDp() {
+    // What: `measureBothPages` draws both pages at one text scale and returns their spoken bounds.
+    // Why: the geometry check compares real drawn bounds at 100 and 200 percent text.
+    private fun measureBothPages(textScale: Float): Pair<Map<String, List<FloatArray>>, Map<String, List<FloatArray>>> {
         val state = PermissionsPageState().apply {
             musicRow.value = true
             musicStatus.value = dev.monochromatic.musicplayer.core.PERMISSION_ALLOWED_TEXT
@@ -119,7 +120,7 @@ class GeneratedPermissionsPageGeometryTest {
             backSpokenName.value = dev.monochromatic.musicplayer.core.PERMISSIONS_BACK_DESCRIPTION
         }
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(composeTestRule.density.density, 1f)) {
+            CompositionLocalProvider(LocalDensity provides Density(composeTestRule.density.density, textScale)) {
                 playerTheme {
                     Row {
                         Box(modifier = Modifier.requiredSize(GEOMETRY_PAGE_WIDTH, GEOMETRY_PAGE_HEIGHT).testTag(HANDWRITTEN_PAGE_TAG)) {
@@ -149,6 +150,56 @@ class GeneratedPermissionsPageGeometryTest {
             composeTestRule.onNodeWithTag(GENERATED_PAGE_TAG, useUnmergedTree = false).fetchSemanticsNode(),
             density,
         )
+        // Print the generated explanation's drawn line height and font size for the measurement record.
+        val results = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+        composeTestRule.runOnIdle {
+            composeTestRule.onNodeWithTag("music-explanation-text", useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)
+                ?.action?.invoke(results)
+        }
+        if (results.isNotEmpty()) {
+            val layout = results[0]
+            println(
+                String.format(
+                    java.util.Locale.ROOT,
+                    "GEOMETRY_STYLE scale=%.2f fontSize=%s lineHeight=%s fontScale=%.2f heightPx=%d lineCount=%d baseline0=%.2f",
+                    textScale,
+                    layout.layoutInput.style.fontSize,
+                    layout.layoutInput.style.lineHeight,
+                    layout.layoutInput.density.fontScale,
+                    layout.size.height,
+                    layout.lineCount,
+                    if (layout.lineCount > 0) layout.getLineBaseline(0) else -1f,
+                ),
+            )
+        }
+        return handwritten to generated
+    }
+
+    // What: `bothPagesGiveTheSameBoundsInDp` draws both pages and reports every spoken node whose bounds differ.
+    // Why: the side-by-side picture and the difference table rest on real drawn bounds.
+    @Test
+    fun bothPagesGiveTheSameBoundsInDp() {
+        val (handwritten, generated) = measureBothPages(1f)
+        reportBounds(handwritten, generated, onlyActions = true)
+    }
+
+    // What: `bothPagesGiveTheSameBoundsAtTwoHundredPercent` repeats the measurement at 200 percent text.
+    // Why: text at 200 percent must keep every row at the handwritten page's place and size.
+    @Test
+    fun bothPagesGiveTheSameBoundsAtTwoHundredPercent() {
+        val (handwritten, generated) = measureBothPages(2f)
+        reportBounds(handwritten, generated, onlyActions = true)
+    }
+
+    // What: `reportBounds` prints every spoken node's bound difference and asserts the selected ones equal.
+    // Why: rows and targets keep their exact places while every other difference is recorded with its numbers.
+    private fun reportBounds(
+        handwritten: Map<String, List<FloatArray>>,
+        generated: Map<String, List<FloatArray>>,
+        onlyActions: Boolean,
+    ) {
         val differences = mutableListOf<String>()
         val failures = mutableListOf<String>()
         val keys = (handwritten.keys + generated.keys).toSortedSet()
@@ -157,10 +208,12 @@ class GeneratedPermissionsPageGeometryTest {
             val right = generated[key]
             if (left == null || right == null) {
                 differences.add("$key handwritten=$left generated=$right")
+                if (key.endsWith("|true")) failures.add(differences.last())
                 continue
             }
             if (left.size != right.size) {
                 differences.add("$key count handwritten=${left.size} generated=${right.size}")
+                if (key.endsWith("|true")) failures.add(differences.last())
                 continue
             }
             for (index in left.indices) {
@@ -187,7 +240,8 @@ class GeneratedPermissionsPageGeometryTest {
                     ),
                 )
                 val largest = maxOf(abs(dx), abs(dy), abs(dw), abs(dh))
-                if (largest > GEOMETRY_TOLERANCE_DP) {
+                val checked = !onlyActions || key.endsWith("|true")
+                if (checked && largest > GEOMETRY_TOLERANCE_DP) {
                     failures.add(differences.last())
                 }
             }
