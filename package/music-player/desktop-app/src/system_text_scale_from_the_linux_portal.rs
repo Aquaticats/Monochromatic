@@ -1,7 +1,7 @@
 //! What Linux asks for as the system's text size factor,
 //! through the desktop's settings portal
 //! (`org.freedesktop.portal.Settings`,
-//! https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html):
+//! <https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html>):
 //! GNOME's `text-scaling-factor` and KDE's General `font` size,
 //! multiplied,
 //! because KDE's portal answers both and GNOME's reads 1 there.
