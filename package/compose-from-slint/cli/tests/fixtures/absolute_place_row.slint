@@ -1,0 +1,42 @@
+// A row whose height follows its own window place is part of a binding loop.
+export component AbsolutePlaceRow inherits VerticalLayout {
+    in property <length> band-top: 0px;
+    in property <length> band-bottom: 200px;
+    in property <length> row-height: 40px;
+    in property <length> text-inset: 8px;
+    in property <length> text-height: 24px;
+    in property <bool> at-layout-place: true;
+    in property <bool> strip-taken: false;
+    property <length> layout-row-top: root.at-layout-place ? root.absolute-position.y : 0px;
+    out property <length> strip-taken-after: root.strip-taken || root.opens;
+    out property <length> shift: root.opens ? max(0px, root.band-bottom - root.text-top) : 0px;
+    out property <length> next-row-top: root.layout-row-top + root.row-height;
+    property <length> text-top: root.layout-row-top + root.text-inset;
+    property <bool> has-text: root.text-height > 0px;
+    property <bool> touches: root.has-text
+        && root.band-bottom > root.band-top
+        && root.text-top < root.band-bottom
+        && root.text-top + root.text-height > root.band-top;
+    property <bool> opens: root.touches && !root.strip-taken;
+    padding-top: root.shift;
+    @children
+}
+
+export component AbsolutePlaceWindow inherits Window {
+    width: 160px;
+    height: 240px;
+    background: white;
+
+    VerticalLayout {
+        AbsolutePlaceRow {
+            Rectangle {
+                height: 40px;
+                background: #336699;
+            }
+        }
+        Rectangle {
+            height: 24px;
+            background: #AA3377;
+        }
+    }
+}

@@ -1,0 +1,13 @@
+// A screen-reader role picked at run time is not a constant expression Slint accepts.
+export component RoleChoice inherits Window {
+    in property <bool> speaks: false;
+    width: 120px;
+    height: 80px;
+    background: white;
+
+    TouchArea {
+        width: 120px;
+        height: 80px;
+        accessible-role: root.speaks ? none : text-input;
+    }
+}
