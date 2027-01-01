@@ -128,6 +128,9 @@ pub(crate) fn run_listing() -> ListingAnswer {
             message,
         },
         // A daemon that left between the question and the listing is started again by today's program.
-        CallOutcome::SessionUnavailable | CallOutcome::CannotStart => ListingAnswer::HandOver,
+        CallOutcome::SessionUnavailable {
+            ..
+        }
+        | CallOutcome::CannotStart => ListingAnswer::HandOver,
     };
 }
