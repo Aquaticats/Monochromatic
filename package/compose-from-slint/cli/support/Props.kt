@@ -439,6 +439,14 @@ class Prop<T>(
     // private binding = mutableStateOf<(() => T) | undefined>(undefined);
     // ```
     private var binding: (() -> T)? by mutableStateOf<(() -> T)?>(null)
+    // What: `private var hasBinding: Boolean = false` says whether a binding is installed without a Compose state read.
+    // Why: every read of a plain stored property otherwise paid two Compose state reads to learn it has no binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let hasBinding = false;
+    // ```
+    private var hasBinding: Boolean = false
 
     // What: `private var animatedTrack: SlintAnimatedProp<T>? by mutableStateOf(null)` holds the running animation
     // track when the source wrote an `animate` block on this property's binding.
@@ -449,6 +457,14 @@ class Prop<T>(
     // private animatedTrack = mutableStateOf<SlintAnimatedProp<T> | undefined>(undefined);
     // ```
     private var animatedTrack: SlintAnimatedProp<T>? by mutableStateOf<SlintAnimatedProp<T>?>(null)
+    // What: `private var hasAnimatedTrack: Boolean = false` says whether an animation track is installed without a Compose state read.
+    // Why: a plain stored property must not read the animation state on every access.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let hasAnimatedTrack = false;
+    // ```
+    private var hasAnimatedTrack: Boolean = false
 
     // What: `private var animationVersion by mutableStateOf(0)` changes on every binding or write of an animated prop.
     // Why: a reader of an animated property must recompose once when a new target is assigned, not on each frame.
@@ -506,10 +522,14 @@ class Prop<T>(
     var value: T
         // `get()` runs on every read, inside whatever Compose phase is reading.
         get() {
-            // Read through any two-way link to the property that owns the value, its binding and its animation.
-            val owner = root()
+            // Follow a two-way link only when this side has one.
+            val owner = if (delegate == null) this else root()
             // A read during an animated or state-selection evaluation records the owner as a dependency.
             SlintPropTracking.recordRead(owner)
+            // A plain stored property needs no external, animation or binding lookup.
+            if (!owner.hasBinding && !owner.hasAnimatedTrack && owner.externalRead == null) {
+                return owner.stored
+            }
             // A link to a property outside Prop reads that property's live value.
             val externalRead = owner.externalRead
             if (externalRead != null) {
@@ -518,17 +538,21 @@ class Prop<T>(
                 return externalRead.invoke()
             }
             // An animated binding reads through its track so the value moves at frame times.
-            val animated = owner.animatedTrack
-            if (animated != null) {
-                // Subscribe to target assignments without reading the stored value on each frame.
-                check(owner.animationVersion >= 0)
-                return animated.read()
+            if (owner.hasAnimatedTrack) {
+                val animated = owner.animatedTrack
+                if (animated != null) {
+                    // Subscribe to target assignments without reading the stored value on each frame.
+                    check(owner.animationVersion >= 0)
+                    return animated.read()
+                }
             }
             // Run a binding and count it while a measurement is active.
-            val bound = owner.binding
-            if (bound != null) {
-                if (SlintPropEvaluations.enabled) SlintPropEvaluations.record(owner)
-                return bound.invoke()
+            if (owner.hasBinding) {
+                val bound = owner.binding
+                if (bound != null) {
+                    if (SlintPropEvaluations.enabled) SlintPropEvaluations.record(owner)
+                    return bound.invoke()
+                }
             }
             return owner.stored
         }
@@ -557,6 +581,9 @@ class Prop<T>(
             }
             // `binding = null` removes the recomputing expression.
             owner.binding = null
+            // The fast lookup now sees no binding or animation track.
+            owner.hasBinding = false
+            owner.hasAnimatedTrack = false
             // `stored = newValue` writes the value into Compose state.
             owner.stored = newValue
             owner.animationVersion += 1
@@ -578,8 +605,10 @@ class Prop<T>(
         val owner = root()
         // A constant replaces any binding.
         owner.binding = null
+        owner.hasBinding = false
         // A constant also replaces any animation track.
         owner.animatedTrack = null
+        owner.hasAnimatedTrack = false
         // The constant becomes the stored value.
         owner.stored = initial
         owner.animationVersion += 1
@@ -599,8 +628,10 @@ class Prop<T>(
         val owner = root()
         // A plain binding replaces any animation track.
         owner.animatedTrack = null
+        owner.hasAnimatedTrack = false
         // The closure becomes the source of this property's value.
         owner.binding = compute
+        owner.hasBinding = true
         owner.animationVersion += 1
         // A later binding can change what dependents evaluate to.
         SlintPropTracking.notifyChanged(owner)
@@ -657,7 +688,9 @@ class Prop<T>(
         owner.externalWrite = { value -> other.set(value) }
         // A link replaces any stored binding or animation on the left side.
         owner.binding = null
+        owner.hasBinding = false
         owner.animatedTrack = null
+        owner.hasAnimatedTrack = false
         owner.delegate = null
         // Whoever read this property before follows the list from now on.
         SlintPropTracking.notifyChanged(owner)
@@ -681,8 +714,10 @@ class Prop<T>(
         val owner = root()
         // Remove the plain binding; the animation track holds the computation now.
         owner.binding = null
+        owner.hasBinding = false
         // Build the track with the current value as its starting point.
         owner.animatedTrack = SlintAnimatedProp(compute, spec)
+        owner.hasAnimatedTrack = true
         owner.animationVersion += 1
         // Tell anything that read this prop before the binding was installed that it changed.
         SlintPropTracking.notifyChanged(owner)
@@ -709,6 +744,8 @@ class Prop<T>(
         }
         // Writing ends a binding, as Slint does.
         owner.binding = null
+        owner.hasBinding = false
+        owner.hasAnimatedTrack = false
         // The new value goes into Compose state.
         owner.stored = newValue
         owner.animationVersion += 1
