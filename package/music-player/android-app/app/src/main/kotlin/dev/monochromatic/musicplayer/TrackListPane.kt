@@ -1006,7 +1006,7 @@ private fun sharedTrackRow(
 ) {
     /** Title style at the chosen track-title size, graded when the row plays. */
     val titleStyle = listNameStyle(
-        emphasised = playing,
+        emphasised = row.isCurrent,
         sizeSp = LocalAppTextSizes.current.trackTitleSp,
     )
     /** True when the device reads right to left, which puts the mark and text inset at the right edge. */
@@ -1022,8 +1022,8 @@ private fun sharedTrackRow(
     /** Height of one supporting line at the system text scale. */
     val smallLineHeight: Float = smallStyle.lineHeight.value * fontScale
     /** Least height of a row with a supporting line: both scaled lines, their gap and both paddings. */
-    val supportingLeastHeight: Float = ROW_VERTICAL_PADDING.value * 2f +
-        titleLineHeight + TEXT_SPACING.value + smallLineHeight
+    val supportingLeastHeight: Float = ROW_VERTICAL_PADDING.value +
+        titleLineHeight + TEXT_SPACING.value + smallLineHeight + ROW_VERTICAL_PADDING.value
     /** Window-space bounds of this row from its last layout, used to anchor its menu. */
     var rowBounds: MenuAnchorRect? by remember { mutableStateOf<MenuAnchorRect?>(null) }
     // Values read during composition and copied to the row state after it, never while Compose composes.
