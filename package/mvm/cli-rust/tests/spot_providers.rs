@@ -19,8 +19,18 @@ use monochromatic_empty_home as _;
 
 /// Import the filesystem calls that build the log folders and the trap.
 use std::fs;
-/// Import `PermissionsExt` to make the trap and the unreadable folder's mode.
-use std::os::unix::fs::PermissionsExt as _;
+/// Import `File` to keep the root folder locked while an ancestor mode is open.
+use std::fs::File;
+/// Import `AsRawFd` to hand the lock file's descriptor to `flock`.
+use std::os::fd::AsRawFd as _;
+/// Import `PermissionsExt` to make the trap and the unreadable folder's mode,
+/// and `chown` to give a fixture to the unprivileged account.
+use std::os::unix::fs::{
+    PermissionsExt as _,
+    chown,
+};
+/// Import `CommandExt` to run the child as the unprivileged account when this process is root.
+use std::os::unix::process::CommandExt as _;
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,
@@ -62,6 +72,91 @@ const LOG_FILE_NAME: &str = "spot-machine-log.jsonl";
 
 /// The exit status a handed-over call ends with through the trap Node.
 const TRAP_EXIT_STATUS: i32 = 77;
+
+/// The user and group number of Linux's conventional `nobody` account.
+/// Root ignores a folder's `000` mode,
+/// so a test checking an unreadable folder runs its child as this account.
+const UNPRIVILEGED_ACCOUNT: u32 = 65_534;
+
+/// The mode bit that lets every account enter a folder.
+const ENTER_BIT_OTHER: u32 = 0o001;
+
+/// The ancestor folder modes opened for one unprivileged child and the lock holding them until it ends.
+struct UnprivilegedChild {
+    /// Keeps the root folder locked while the ancestor modes are open.
+    _lock: File,
+    /// Each ancestor folder whose mode gained an enter bit and the mode it had before.
+    restored: Vec<(PathBuf, u32)>,
+}
+
+impl Drop for UnprivilegedChild {
+    fn drop(&mut self) {
+        for (path, mode) in &self.restored {
+            fs::set_permissions(path.as_path(), fs::Permissions::from_mode(*mode))
+                .expect("the ancestor folder's mode must be restored");
+        }
+    }
+}
+
+/// Give one folder and everything below it to the unprivileged account.
+fn give_to_unprivileged_account(path: &Path) {
+    chown(path, Some(UNPRIVILEGED_ACCOUNT), Some(UNPRIVILEGED_ACCOUNT))
+        .expect("the fixture folder must belong to the unprivileged account");
+    let metadata = fs::symlink_metadata(path).expect("the fixture entry must be readable");
+    if !metadata.is_dir() {
+        return;
+    }
+    for entry in fs::read_dir(path).expect("the fixture folder must be listable") {
+        give_to_unprivileged_account(
+            entry
+                .expect("the fixture entry must be readable")
+                .path()
+                .as_path(),
+        );
+    }
+}
+
+/// Run `command` as the unprivileged account when this process is root,
+/// with `fixture` belonging to it and its ancestors enterable.
+/// Returns the modes to restore while the child runs,
+/// or nothing when this process is not root.
+fn command_without_root(
+    command: &mut Command,
+    fixture: &Path,
+) -> Option<UnprivilegedChild> {
+    if unsafe { libc::geteuid() } != 0 {
+        return None;
+    }
+    let lock = File::open("/").expect("the root folder must be openable");
+    let locked = unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX) };
+    assert_eq!(locked, 0, "the root-mode lock must be held");
+    give_to_unprivileged_account(fixture);
+    let mut restored: Vec<(PathBuf, u32)> = Vec::new();
+    let mut ancestor: Option<PathBuf> = std::env::current_exe()
+        .expect("this test binary's path must be readable")
+        .parent()
+        .map(|path| path.to_path_buf());
+    while let Some(path) = ancestor {
+        let metadata = fs::metadata(path.as_path()).expect("the ancestor folder must be readable");
+        let mode: u32 = metadata.permissions().mode();
+        if mode & ENTER_BIT_OTHER == 0 {
+            fs::set_permissions(
+                path.as_path(),
+                fs::Permissions::from_mode(mode | ENTER_BIT_OTHER),
+            )
+            .expect("an ancestor folder must be enterable by the child");
+            restored.push((path.clone(), mode));
+        }
+        ancestor = path.parent().map(|parent| parent.to_path_buf());
+    }
+    command.uid(UNPRIVILEGED_ACCOUNT);
+    command.gid(UNPRIVILEGED_ACCOUNT);
+    command.groups(&[]);
+    return Some(UnprivilegedChild {
+        _lock: lock,
+        restored,
+    });
+}
 
 /// A disposable folder holding a trap `node`,
 /// its marker,
@@ -266,6 +361,7 @@ fn run_program(
     command.env("MVM_HOSTS_FILE", trap.hosts.as_os_str());
     command.env("MVM_SPOT_MACHINE_LOG_DIR", dir.as_os_str());
     command.env("MVM_TEST_CLOCK_MS", FIXED_NOW_MS.to_string());
+    let _privileges = command_without_root(&mut command, trap._root.path());
     return command.output().expect("the program under test must start");
 }
 
@@ -380,14 +476,16 @@ fn spot_providers_command_controls_pass_with_rust_program() {
     fs::write(hosts.as_path(), "{}").expect("the hosts file must be writable");
     let cli_folder: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli");
     let test_file: PathBuf = cli_folder.join("src/spot-providers-command.unit.test.ts");
-    let output: Output = Command::new(node_on_path())
-        .arg(test_file.as_path())
-        .current_dir(cli_folder.as_path())
-        .env("HOME", root.path().as_os_str())
-        .env("MVM_HOSTS_FILE", hosts.as_os_str())
-        .env("MVM_PROGRAM_UNDER_TEST", BIN)
-        .env_remove("MVM_SPOT_MACHINE_LOG_DIR")
-        .env_remove("MVM_TEST_CLOCK_MS")
+    let mut command = Command::new(node_on_path());
+    command.arg(test_file.as_path());
+    command.current_dir(cli_folder.as_path());
+    command.env("HOME", root.path().as_os_str());
+    command.env("MVM_HOSTS_FILE", hosts.as_os_str());
+    command.env("MVM_PROGRAM_UNDER_TEST", BIN);
+    command.env_remove("MVM_SPOT_MACHINE_LOG_DIR");
+    command.env_remove("MVM_TEST_CLOCK_MS");
+    let _privileges = command_without_root(&mut command, root.path());
+    let output: Output = command
         .output()
         .expect("Node must start the spot-providers command controls");
     assert!(
