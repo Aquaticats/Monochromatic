@@ -356,3 +356,8 @@ pub fn forget_held(
     let _removed: std::io::Result<()> =
         std::fs::remove_file(state_directory(work_dir, HELD).join(id));
 }
+
+/// The controls of the holding the writer puts into a record.
+#[cfg(test)]
+#[path = "work_item_holding_the_verdicts_and_the_promotion_tests.rs"]
+mod tests;

@@ -24,22 +24,6 @@
 /// ```
 use std::env;
 
-/// Import the counter that gives a temporary file its own name.
-/// What:
-///     `AtomicU64` counts names across threads without a lock.
-///     Its sibling `Mutex<u64>` would lock for each name.
-/// Why:
-///     Two host file writes in the same process must never share one temporary name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: randomUUID() gives each temporary name its own text.
-/// ```
-use std::sync::atomic::{
-    AtomicU64,
-    Ordering,
-};
-
 /// Import JavaScript's own whitespace trim.
 /// What:
 ///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
@@ -70,22 +54,6 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```
 use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 
-/// Import the base64 engine the host protocols carry text in.
-/// What:
-///     `Engine` encodes and decodes base64 and `STANDARD_PAD_INDIFFERENT` reads padded or bare standard base64.
-///     Its sibling `STANDARD` refuses padding that is absent.
-/// Why:
-///     Note files and PowerShell script words travel as base64 text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: Buffer.from(...).toString('base64').
-/// ```
-use base64::{
-    Engine as _,
-    engine::general_purpose::STANDARD_PAD_INDIFFERENT,
-};
-
 /// Import the host call functions and their answer type.
 /// What:
 ///     `run_on_host` runs a command-line script,
@@ -102,8 +70,12 @@ use base64::{
 use crate::ssh_to_a_host::{
     HostCommandAnswer,
     HostSsh,
+    base64_decode_lenient,
+    base64_encode,
     run_on_host,
     run_on_host_power_shell,
+    unique_token,
+    utf16le_bytes,
 };
 
 /// Import the provider text masking and excerpt.
@@ -146,14 +118,6 @@ const DEFAULT_WINDOWS_ROOT: &str = "C:\\ProgramData\\mvm";
 /// const DEFAULT_MACOS_ROOT = '/Volumes/MacData/mvm';
 /// ```
 const DEFAULT_MACOS_ROOT: &str = "/Volumes/MacData/mvm";
-
-/// Counter that gives each temporary host file its own name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const randomUUID = crypto.randomUUID;
-/// ```
-static TEMPORARY_NAME_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 /// Which operating system a host runs,
 /// so its paths and scripts take the right form.
@@ -303,44 +267,6 @@ pub(crate) fn posix_quote(text: &str) -> String {
     return shell_quote(text.as_bytes());
 }
 
-/// Encode bytes as standard base64 text.
-/// What:
-///     `pub(crate) fn base64_encode(bytes: &[u8]) -> String` writes base64 with padding.
-///     Its sibling `decode_base64_lenient`.
-/// Why:
-///     PowerShell script words and note files travel as base64 text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const encode = (bytes) => Buffer.from(bytes).toString('base64');
-/// ```
-pub(crate) fn base64_encode(bytes: &[u8]) -> String {
-    return STANDARD_PAD_INDIFFERENT.encode(bytes);
-}
-
-/// Decode base64 text the way Node reads it.
-/// What:
-///     `pub(crate) fn decode_base64_lenient(text: &str) -> Vec<u8>` skips other characters and decodes with or without padding.
-///     Its sibling is `base64_encode`.
-/// Why:
-///     Note files and the old notes file arrive as base64 text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const decode = (text) => Buffer.from(text, 'base64');
-/// ```
-pub(crate) fn decode_base64_lenient(text: &str) -> Vec<u8> {
-    let filtered: String = text
-        .chars()
-        .filter(|character| {
-            return character.is_ascii_alphanumeric() || matches!(character, '+' | '/' | '=');
-        })
-        .collect();
-    return STANDARD_PAD_INDIFFERENT
-        .decode(filtered.as_bytes())
-        .unwrap_or_default();
-}
-
 /// Build the words that carry one PowerShell script on the command line.
 /// What:
 ///     `pub(crate) fn windows_power_shell_words(script: &str) -> Vec<String>` UTF-16LE encodes and base64 encodes the script after `-EncodedCommand`.
@@ -353,11 +279,7 @@ pub(crate) fn decode_base64_lenient(text: &str) -> Vec<u8> {
 /// const words = ['powershell', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
 /// ```
 pub(crate) fn windows_power_shell_words(script: &str) -> Vec<String> {
-    let mut utf16le: Vec<u8> = Vec::new();
-    for unit in script.encode_utf16() {
-        utf16le.extend_from_slice(&unit.to_le_bytes());
-    }
-    let encoded: String = base64_encode(utf16le.as_slice());
+    let encoded: String = base64_encode(utf16le_bytes(script).as_slice());
     return vec![
         String::from("powershell"),
         String::from("-NoProfile"),
@@ -500,7 +422,7 @@ pub(crate) fn read_text_file_on_mac(
             host_file_read_failure_detail(answer.stderr.as_str())
         ));
     }
-    let bytes: Vec<u8> = decode_base64_lenient(answer.stdout.as_str());
+    let bytes: Vec<u8> = base64_decode_lenient(answer.stdout.as_str());
     return Ok(String::from_utf8_lossy(bytes.as_slice()).into_owned());
 }
 
@@ -519,8 +441,7 @@ fn host_temp_file_path(
     os: HostOs,
     root: &str,
 ) -> String {
-    let count: u64 = TEMPORARY_NAME_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let name: String = format!("hold-{}-{count}.tmp", std::process::id());
+    let name: String = format!("hold-{}.tmp", unique_token());
     if os == HostOs::Macos {
         return format!("{root}/{name}");
     }

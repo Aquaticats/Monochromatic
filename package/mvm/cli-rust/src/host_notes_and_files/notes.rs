@@ -53,6 +53,7 @@ use monochromatic_javascript_text::trim_javascript;
 use crate::ssh_to_a_host::{
     HostCommandAnswer,
     HostSsh,
+    base64_decode_lenient,
     run_on_host,
 };
 
@@ -79,7 +80,6 @@ use crate::ssh_to_a_host::{
 use super::host_files::{
     HostOs,
     create_host_file_exclusively,
-    decode_base64_lenient,
     host_file_read_failure_detail,
     host_root_folder,
     legacy_notes_path,
@@ -263,7 +263,7 @@ fn read_note_sources(
                 ));
             }
             let joined: String = encoded.join("\t");
-            let bytes: Vec<u8> = decode_base64_lenient(joined.as_str());
+            let bytes: Vec<u8> = base64_decode_lenient(joined.as_str());
             let text: String = String::from_utf8_lossy(bytes.as_slice()).into_owned();
             sources.files.push(NoteFileText {
                 name: (*name.unwrap_or(&"")).to_owned(),
@@ -278,7 +278,7 @@ fn read_note_sources(
                 ));
             }
             let joined: String = fields.join("\t");
-            let bytes: Vec<u8> = decode_base64_lenient(joined.as_str());
+            let bytes: Vec<u8> = base64_decode_lenient(joined.as_str());
             sources.legacy = Some(String::from_utf8_lossy(bytes.as_slice()).into_owned());
             continue;
         }

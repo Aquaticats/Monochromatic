@@ -23,9 +23,8 @@
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
-/// Import the shared Mac shell quoting helper and base64 encoder.
+/// Import the shared Mac shell quoting helper.
 use crate::host_notes_and_files::host_files::{
-    base64_encode,
     posix_quote,
     read_text_file_on_mac,
 };
@@ -34,6 +33,7 @@ use crate::host_notes_and_files::host_files::{
 use crate::ssh_to_a_host::{
     HostCommandAnswer,
     HostSsh,
+    base64_encode,
     run_on_host,
 };
 

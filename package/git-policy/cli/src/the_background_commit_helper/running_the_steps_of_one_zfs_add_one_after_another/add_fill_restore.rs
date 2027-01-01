@@ -53,11 +53,13 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     StageQuestions,
     stage_questions,
 };
+use super::add_fill_restore_clone_changes::clone_changed_since_questions;
 use super::add_fill_post_restore_check::check_the_written_paths;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
+use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// Tag used for diagnostics from this module.
@@ -97,6 +99,34 @@ fn read_the_fence((source, context): (&SnapshotSource, &GitContext)) -> Result<F
 }
 
 /// What:
+///  The untracked paths the clone still holds.
+/// Why:
+///  The questions were asked before the leave-out moved paths into its trash,
+///  and only paths still standing are what the clean is about to remove;
+///  a path the leave-out took stays explained by its trash.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const present = untracked.filter((path) => lstatSync(join(cloneRoot, path), { throwIfNoEntry: false }));
+/// ```
+fn untracked_still_present(
+    clone_root: &Path,
+    untracked: &[Vec<u8>],
+) -> Vec<Vec<u8>> {
+    return untracked
+        .iter()
+        .filter(|path| {
+            let full = clone_root.join(std::ffi::OsStr::from_bytes(path));
+            return match std::fs::symlink_metadata(full) {
+                Ok(_) => true,
+                Err(error) => error.kind() != std::io::ErrorKind::NotFound,
+            };
+        })
+        .cloned()
+        .collect();
+}
+
+/// What:
 ///  The restore itself:
 ///  list what the clean removes,
 ///  set aside what a writer left,
@@ -110,7 +140,13 @@ fn read_the_fence((source, context): (&SnapshotSource, &GitContext)) -> Result<F
 /// The clean,
 /// the reset or its own proof refused.
 fn restore_and_name_what_was_kept(
-    (input, target, fresh_proof, carried): (&FillInput<'_>, &Target, bool, Option<TrashManifest>)
+    (input, target, fresh_proof, carried, questions_before): (
+        &FillInput<'_>,
+        &Target,
+        bool,
+        Option<TrashManifest>,
+        Option<StageQuestions>,
+    )
 ) -> Result<Option<TrashManifest>, String> {
     // What: what the clean is about to remove is asked and written down before the clean runs.
     //  `?` returns at once when Git or the record refuses, with the clone as it was.
@@ -122,19 +158,35 @@ fn restore_and_name_what_was_kept(
     // if (freshProof) publishCleanRemoves(home, slot, nonce, stageQuestions(...).untracked);
     // ```
     input.stops.hold("restore")?;
-    let questions: StageQuestions = end_step_with(
-        begin_step("zfsCleanList"),
-        stage_questions(input.context, target, input.clone_root),
+    let clean_list = begin_step("zfsCleanList");
+    // A look that fails proves nothing about the clone (a folder replaced by a link is one such case), so Git is asked again.
+    let still_true: Option<StageQuestions> = match questions_before {
+        Some(found) => match clone_changed_since_questions(input, &found) {
+            Ok(false) => Some(found),
+            Ok(true) => None,
+            Err(error) => {
+                debug(
+                    TAG,
+                    format!("the clone's earlier questions are asked again ({error})").as_str(),
+                );
+                None
+            }
+        },
+        None => None,
+    };
+    let mut questions: StageQuestions = end_step_with(
+        clean_list,
+        match still_true {
+            Some(found) => Ok(found),
+            None => stage_questions(input.context, target, input.clone_root),
+        },
     )?;
+    let untracked: Vec<Vec<u8>> =
+        untracked_still_present(input.clone_root, questions.untracked.as_slice());
     if fresh_proof {
         end_step_with(
             begin_step("zfsFillRecords"),
-            publish_clean_removes(
-                input.home,
-                input.slot,
-                input.nonce,
-                questions.untracked.as_slice(),
-            ),
+            publish_clean_removes(input.home, input.slot, input.nonce, untracked.as_slice()),
         )?;
     }
     let conversion: ConversionEnvironment = for_context(input.context);
@@ -142,15 +194,17 @@ fn restore_and_name_what_was_kept(
         real_git: input.real_git,
         overlay: input.overlay,
     };
-    let with_kept: Option<TrashManifest> = end_step_with(
+    let (with_kept, tracked_files_stand): (Option<TrashManifest>, bool) = end_step_with(
         begin_step("zfsRestore"),
         super::add_fill_keep_the_writers_files::set_aside_who_wrote(
             input,
             carried,
-            questions.untracked.as_slice(),
+            untracked.as_slice(),
             questions.ignored.as_slice(),
         ),
     )?;
+    // Git's answer about the tracked files is older than this look: a file moved aside or deleted since has to be written again.
+    questions.tracked_agrees = questions.tracked_agrees && tracked_files_stand;
     end_step_with(
         begin_step("zfsRestore"),
         restore_dirty_carrying(
@@ -199,6 +253,7 @@ pub(super) fn restore_the_clone(
     input: &FillInput<'_>,
     fresh_proof: bool,
     carried: Option<TrashManifest>,
+    questions_before: Option<StageQuestions>,
 ) -> Result<Option<TrashManifest>, String> {
     let target: Target = Target {
         admin: input.admin_path.to_path_buf(),
@@ -217,7 +272,7 @@ pub(super) fn restore_the_clone(
         let (read, restored) = run_beside_caller(
             ((input.source, input.context), read_the_fence),
             (
-                (input, &target, fresh_proof, carried),
+                (input, &target, fresh_proof, carried, questions_before),
                 restore_and_name_what_was_kept,
             ),
         );

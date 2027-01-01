@@ -16,10 +16,8 @@ use super::{
     global_layout,
     unread_global_words,
 };
-use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::{
-    MINIMUM_GIT_VERSION,
-    parse_git_version,
-};
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::MINIMUM_GIT_VERSION;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::without_pathspec_mode_options;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;

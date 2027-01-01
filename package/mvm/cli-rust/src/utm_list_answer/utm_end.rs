@@ -41,7 +41,6 @@ use monochromatic_javascript_text::trim_javascript;
 /// Import the shared Mac shell quoting helper and the host root folder reader.
 use crate::host_notes_and_files::host_files::{
     HostOs,
-    base64_encode,
     host_root_folder,
     posix_quote,
 };
@@ -53,6 +52,7 @@ use crate::host_notes_and_files::note_json::HostNote;
 use crate::ssh_to_a_host::{
     HostCommandAnswer,
     HostSsh,
+    base64_encode,
 };
 
 /// Import the process record and folder checks.

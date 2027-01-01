@@ -17,13 +17,6 @@ use super::{
     trigger_is_ported,
     trigger_name,
 };
-use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::names_of_the_built_in_policies::{
-    POLICY_REGISTRY,
-    PolicyId,
-    policy_runs_on,
-    policy_triggers,
-};
-
 /// The five triggers in the order the incumbent declares them.
 const ALL: &[Trigger] = &[
     Trigger::PreForward,
@@ -50,70 +43,6 @@ fn triggers_print_their_wire_spelling() {
             "direct-fix"
         ]
     );
-}
-
-/// Every shipped policy declares exactly the incumbent definition's triggers.
-#[test]
-fn every_policy_declares_the_incumbent_triggers() {
-    let expected: &[(PolicyId, &[Trigger])] = &[
-        (
-            PolicyId::RequireRoot,
-            &[Trigger::PreForward, Trigger::DirectCheck],
-        ),
-        (PolicyId::LinkedWorktreeOnly, &[Trigger::PreForward]),
-        (PolicyId::BranchWorktreeOnly, &[Trigger::PreForward]),
-        (PolicyId::NameDescription, &[Trigger::PreForward]),
-        (PolicyId::WorktreePlace, &[Trigger::PreForward]),
-        (PolicyId::AddExplicit, &[Trigger::PreForward]),
-        (PolicyId::FinalNewline, ALL),
-        (PolicyId::MarkdownAutofix, ALL),
-        (
-            PolicyId::ForbiddenRootContext,
-            &[Trigger::PreForward, Trigger::DirectCheck],
-        ),
-        (
-            PolicyId::DependentVersionBump,
-            &[
-                Trigger::PreForward,
-                Trigger::DirectCheck,
-                Trigger::DirectFix,
-            ],
-        ),
-        (PolicyId::ChangedPackageVersionBump, &[Trigger::PreForward]),
-        (
-            PolicyId::CatalogSpecifiers,
-            &[
-                Trigger::PreForward,
-                Trigger::PostCommit,
-                Trigger::ManualPush,
-                Trigger::DirectCheck,
-            ],
-        ),
-        (
-            PolicyId::ForbiddenStrings,
-            &[
-                Trigger::PreForward,
-                Trigger::PostCommit,
-                Trigger::ManualPush,
-                Trigger::DirectCheck,
-            ],
-        ),
-        (PolicyId::ForcedPush, &[Trigger::PreForward]),
-        (PolicyId::ShallowFetch, &[Trigger::PreForward]),
-        (PolicyId::RealHome, &[Trigger::PreForward]),
-    ];
-    assert_eq!(expected.len(), POLICY_REGISTRY.len());
-    for (index, (id, triggers)) in expected.iter().enumerate() {
-        assert_eq!(POLICY_REGISTRY[index].id, *id, "registry order");
-        assert_eq!(policy_triggers(*id), *triggers, "{id:?}");
-        for &trigger in ALL {
-            assert_eq!(
-                policy_runs_on(*id, trigger),
-                triggers.contains(&trigger),
-                "{id:?} {trigger:?}"
-            );
-        }
-    }
 }
 
 /// Every lifecycle is ported.

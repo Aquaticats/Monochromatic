@@ -45,20 +45,28 @@ use std::os::unix::fs::DirBuilderExt as _;
 /// Import the metadata calls that give a folder's owner and mode.
 use std::os::unix::fs::MetadataExt as _;
 
-/// Import the standard base64 engine that encodes PowerShell script words.
+/// Import the standard base64 engine and its lenient decoding settings.
 /// What:
-///     `STANDARD` encodes canonical padded base64 and `Engine` is the trait that gives `encode`.
+///     `STANDARD` encodes canonical padded base64,
+///     `GeneralPurpose` with `GeneralPurposeConfig` decodes padding-less and trailing-bit input,
+///     and `Engine` is the trait that gives `encode` and `decode`.
 ///     Their sibling is a hand-written base64 table.
 /// Why:
-///     Node's `Buffer.toString('base64')` is the program's reference for PowerShell script words.
+///     Node's `Buffer.toString('base64')` and lenient `Buffer.from(..., 'base64')` are the program's reference.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: Buffer.from(bytes).toString('base64').
+/// // Built in: Buffer.from(bytes).toString('base64') and Buffer.from(text, 'base64').
 /// ```
 use base64::{
     Engine as _,
-    engine::general_purpose::STANDARD as BASE64_STANDARD,
+    alphabet,
+    engine::{
+        DecodePaddingMode,
+        GeneralPurpose,
+        GeneralPurposeConfig,
+        general_purpose::STANDARD as BASE64_STANDARD,
+    },
 };
 
 /// Import the borrowed and owned path types.
@@ -602,6 +610,27 @@ pub(crate) fn direct_options() -> Vec<String> {
     return words;
 }
 
+/// Node's lenient base64 decoder:
+/// padded or not,
+/// trailing bits allowed.
+/// What:
+///     `BASE64_LENIENT` is a general-purpose engine over the standard alphabet whose decoding accepts absent padding and set trailing bits.
+///     Its sibling `BASE64_STANDARD` encodes canonical padded output.
+/// Why:
+///     Today's note base64 comes without newlines,
+/// and Node accepts either padding and ignores trailing bits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lenient = { alphabet: standard, padding: 'indifferent', trailingBits: true };
+/// ```
+const BASE64_LENIENT: GeneralPurpose = GeneralPurpose::new(
+    &alphabet::STANDARD,
+    GeneralPurposeConfig::new()
+        .with_decode_allow_trailing_bits(true)
+        .with_decode_padding_mode(DecodePaddingMode::Indifferent),
+);
+
 /// Encode bytes as standard base64 text.
 /// What:
 ///     `pub(crate) fn base64_encode(bytes: &[u8]) -> String` answers the padded standard base64 text.
@@ -615,6 +644,22 @@ pub(crate) fn direct_options() -> Vec<String> {
 /// ```
 pub(crate) fn base64_encode(bytes: &[u8]) -> String {
     return BASE64_STANDARD.encode(bytes);
+}
+
+/// Decode base64 text with Node's lenient engine settings.
+/// What:
+///     `pub(crate) fn base64_decode_lenient(text: &str) -> Vec<u8>` decodes with missing padding and trailing bits allowed,
+///     answering no bytes when the text is not base64.
+///     Its sibling is `base64_encode`.
+/// Why:
+///     Note files and the old notes file arrive as base64 text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const decode = (text) => Buffer.from(text, 'base64');
+/// ```
+pub(crate) fn base64_decode_lenient(text: &str) -> Vec<u8> {
+    return BASE64_LENIENT.decode(text.as_bytes()).unwrap_or_default();
 }
 
 /// Encode text as UTF-16LE bytes.
