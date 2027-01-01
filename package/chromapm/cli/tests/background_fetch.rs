@@ -9,28 +9,32 @@
 use monochromatic_empty_home as _;
 
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::fs;
 use std::io::{
-    BufRead,
-    BufReader,
+    Read,
     Write,
 };
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::process::{
     Child,
-    ChildStdin,
-    ChildStdout,
     Command,
     Stdio,
 };
 use std::sync::atomic::{
+    AtomicBool,
     AtomicUsize,
     Ordering,
 };
 use std::sync::mpsc::{
     self,
     Receiver,
+    Sender,
+};
+use std::sync::{
+    Arc,
+    Mutex,
 };
 use std::thread::JoinHandle;
 use std::time::{
@@ -532,72 +536,126 @@ impl Drop for Fixture {
     }
 }
 
+/// One request line the local TLS server read.
+struct Request {
+    /// The connection it belongs to.
+    id: u64,
+    /// The `GET` line.
+    line: String,
+}
+
 /// A local TLS server whose response waits until the test sends it.
 struct TlsServer {
-    /// The `openssl s_server` process.
-    child: Child,
-    /// The pipe that sends the response.
-    stdin: ChildStdin,
     /// The request lines the server received.
-    requests: Receiver<String>,
-    /// The thread reading the server's request lines.
-    reader: Option<JoinHandle<()>>,
+    requests: Receiver<Request>,
+    /// The response channels keyed by request id.
+    responders: Arc<Mutex<HashMap<u64, Sender<Vec<u8>>>>>,
+    /// Set when the server is stopped.
+    stop: Arc<AtomicBool>,
+    /// The thread accepting connections.
+    thread: Option<JoinHandle<()>>,
     /// Whether the server was already stopped.
     stopped: bool,
 }
 
 impl TlsServer {
-    /// Starts a server on the fixture's port and sends it the fixture certificate.
+    /// Starts a local TLS server on the fixture's port with the fixture certificate.
     fn start(fixture: &Fixture) -> TlsServer {
-        let mut child = Command::new("stdbuf")
-            .env_clear()
-            .env("PATH", "/usr/bin:/bin")
-            .env("HOME", fixture.home())
-            .args([
-                "-oL",
-                "openssl",
-                "s_server",
-                "-accept",
-                &format!("127.0.0.1:{}", fixture.port),
-                "-cert",
-                fixture.cert_path().to_str().expect("cert path"),
-                "-key",
-                fixture.key_path().to_str().expect("key path"),
-                "-quiet",
-            ])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .expect("start openssl s_server");
-        let stdin = child.stdin.take().expect("server stdin");
-        let stdout: ChildStdout = child.stdout.take().expect("server stdout");
-        let (sender, requests) = mpsc::channel();
-        let reader = std::thread::spawn(move || {
-            let reader = BufReader::new(stdout);
-            for line in reader.lines() {
-                if let Ok(line) = line {
-                    if line.starts_with("GET ") {
-                        let _ = sender.send(line);
-                    }
+        use rustls::pki_types::pem::PemObject as _;
+        let certificate = fs::read(fixture.cert_path()).expect("read certificate");
+        let key = fs::read(fixture.key_path()).expect("read key");
+        let chain: Vec<rustls::pki_types::CertificateDer<'static>> =
+            rustls::pki_types::CertificateDer::pem_slice_iter(certificate.as_slice())
+                .collect::<Result<_, _>>()
+                .expect("the certificate");
+        let private: rustls::pki_types::PrivateKeyDer<'static> =
+            rustls::pki_types::PrivateKeyDer::from_pem_slice(key.as_slice()).expect("the key");
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let config = Arc::new(
+            rustls::ServerConfig::builder_with_provider(provider)
+                .with_safe_default_protocol_versions()
+                .expect("protocol versions")
+                .with_no_client_auth()
+                .with_single_cert(chain, private)
+                .expect("the server certificate"),
+        );
+        let listener = std::net::TcpListener::bind(("127.0.0.1", fixture.port))
+            .expect("bind local TLS server");
+        listener.set_nonblocking(true).expect("poll listener");
+        let (requests_tx, requests) = mpsc::channel();
+        let responders: Arc<Mutex<HashMap<u64, Sender<Vec<u8>>>>> =
+            Arc::new(Mutex::new(HashMap::new()));
+        let stop = Arc::new(AtomicBool::new(false));
+        let thread = {
+            let responders = Arc::clone(&responders);
+            let stop = Arc::clone(&stop);
+            std::thread::spawn(move || {
+                let mut next_id: u64 = 1;
+                while !stop.load(Ordering::Relaxed) {
+                    let (mut tcp, _) = match listener.accept() {
+                        Ok(pair) => pair,
+                        Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                            std::thread::sleep(Duration::from_millis(5));
+                            continue;
+                        }
+                        Err(_) => break,
+                    };
+                    let id = next_id;
+                    next_id += 1;
+                    let (response_tx, response_rx) = mpsc::channel();
+                    responders
+                        .lock()
+                        .expect("responders")
+                        .insert(id, response_tx);
+                    let config = Arc::clone(&config);
+                    let requests_tx = requests_tx.clone();
+                    let responders = Arc::clone(&responders);
+                    std::thread::spawn(move || {
+                        let Ok(mut session) = rustls::ServerConnection::new(config) else {
+                            responders.lock().expect("responders").remove(&id);
+                            return;
+                        };
+                        let mut stream = rustls::Stream::new(&mut session, &mut tcp);
+                        let mut seen: Vec<u8> = Vec::new();
+                        let mut chunk = [0u8; 1024];
+                        while !seen.windows(4).any(|window| return window == b"\r\n\r\n") {
+                            match stream.read(&mut chunk) {
+                                Ok(0) | Err(_) => break,
+                                Ok(count) => seen.extend_from_slice(&chunk[..count]),
+                            }
+                        }
+                        let text = String::from_utf8_lossy(&seen).into_owned();
+                        let Some(line) = text
+                            .lines()
+                            .find(|line| return line.starts_with("GET "))
+                            .map(str::to_owned)
+                        else {
+                            responders.lock().expect("responders").remove(&id);
+                            return;
+                        };
+                        if requests_tx.send(Request { id, line }).is_err() {
+                            responders.lock().expect("responders").remove(&id);
+                            return;
+                        }
+                        let Ok(body) = response_rx.recv_timeout(Duration::from_secs(10)) else {
+                            return;
+                        };
+                        let header = format!(
+                            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                            body.len()
+                        );
+                        let _ = stream.write_all(header.as_bytes());
+                        let _ = stream.write_all(&body);
+                        let _ = stream.flush();
+                    });
                 }
-            }
-        });
-        let started = Instant::now();
-        loop {
-            if std::net::TcpStream::connect(("127.0.0.1", fixture.port)).is_ok() {
-                break;
-            }
-            if started.elapsed() > Duration::from_secs(5) {
-                panic!("local TLS server never listened");
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
+            })
+        };
         return TlsServer {
-            child,
-            stdin,
             requests,
-            reader: Some(reader),
+            responders,
+            stop,
+            thread: Some(thread),
             stopped: false,
         };
     }
@@ -606,7 +664,7 @@ impl TlsServer {
     fn request(
         &self,
         timeout: Duration,
-    ) -> String {
+    ) -> Request {
         return self
             .requests
             .recv_timeout(timeout)
@@ -617,34 +675,34 @@ impl TlsServer {
     fn requests_after_stop(&mut self) -> Vec<String> {
         self.stop();
         let mut lines: Vec<String> = Vec::new();
-        while let Ok(line) = self.requests.try_recv() {
-            lines.push(line);
+        while let Ok(request) = self.requests.try_recv() {
+            lines.push(request.line);
         }
         return lines;
     }
 
     /// Sends a complete HTTP response with `body`.
     fn respond(
-        &mut self,
+        &self,
+        request: &Request,
         body: &[u8],
     ) {
-        write!(
-            self.stdin,
-            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-            body.len()
-        )
-        .expect("write response headers");
-        self.stdin.write_all(body).expect("write response body");
-        self.stdin.flush().expect("flush response");
+        let sender = self
+            .responders
+            .lock()
+            .expect("responders")
+            .remove(&request.id)
+            .expect("the request is waiting for a response");
+        let _ = sender.send(body.to_vec());
     }
 
     /// Stops the server and waits for it.
     fn stop(&mut self) {
         if !self.stopped {
-            let _ = self.child.kill();
-            let _ = self.child.wait();
-            if let Some(reader) = self.reader.take() {
-                let _ = reader.join();
+            self.stop.store(true, Ordering::Relaxed);
+            self.responders.lock().expect("responders").clear();
+            if let Some(thread) = self.thread.take() {
+                let _ = thread.join();
             }
             self.stopped = true;
         }
@@ -717,8 +775,12 @@ fn a_background_install_answers_before_the_download_and_the_worker_connects() {
     let status = fixture.wait_for_status("downloading");
     assert!(status.contains("trimly 1.0.0"), "{status}");
     let request = server.request(Duration::from_secs(10));
-    assert!(request.contains("GET /trimly-1.0.0.tar.gz"), "{request}");
-    server.respond(&fixture.archive);
+    assert!(
+        request.line.contains("GET /trimly-1.0.0.tar.gz"),
+        "{}",
+        request.line
+    );
+    server.respond(&request, &fixture.archive);
     fixture.wait_for_status("nothing is being fetched");
     let installed = fixture
         .home()
@@ -756,8 +818,12 @@ fn a_refused_connection_leaves_the_cause_and_the_next_install_tries_again() {
     );
     assert_eq!(second.code, Some(0), "{}{}", second.stdout, second.stderr);
     let request = server.request(Duration::from_secs(10));
-    assert!(request.contains("GET /trimly-1.0.0.tar.gz"), "{request}");
-    server.respond(&fixture.archive);
+    assert!(
+        request.line.contains("GET /trimly-1.0.0.tar.gz"),
+        "{}",
+        request.line
+    );
+    server.respond(&request, &fixture.archive);
     fixture.wait_for_status("nothing is being fetched");
     server.stop();
 }
@@ -804,10 +870,11 @@ fn a_killed_worker_leaves_a_record_the_next_look_takes_up() {
     assert_eq!(next.code, Some(0), "{}{}", next.stdout, next.stderr);
     let second_request = server.request(Duration::from_secs(10));
     assert!(
-        second_request.contains("GET /trimly-1.0.0.tar.gz"),
-        "{second_request}"
+        second_request.line.contains("GET /trimly-1.0.0.tar.gz"),
+        "{}",
+        second_request.line
     );
-    server.respond(&fixture.archive);
+    server.respond(&second_request, &fixture.archive);
     fixture.wait_for_status("nothing is being fetched");
     server.stop();
 }
@@ -839,8 +906,12 @@ fn two_installs_at_once_make_one_download() {
         second_result.stderr
     );
     let request = server.request(Duration::from_secs(10));
-    assert!(request.contains("GET /trimly-1.0.0.tar.gz"), "{request}");
-    server.respond(&fixture.archive);
+    assert!(
+        request.line.contains("GET /trimly-1.0.0.tar.gz"),
+        "{}",
+        request.line
+    );
+    server.respond(&request, &fixture.archive);
     fixture.wait_for_status("nothing is being fetched");
     let leftovers = server.requests_after_stop();
     assert!(
