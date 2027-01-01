@@ -369,6 +369,16 @@ type StandInWorld = {
   readonly execRefusalStderr?: string;
   readonly execHeld?: boolean;
   /**
+   Byte answer for streaming exec, optionally holding after its first stdout line.
+   */
+  readonly execBytes?: {
+    readonly contains?: string;
+    readonly exit_code: number;
+    readonly holdAfterFirstStdoutLine?: boolean;
+    readonly stderrBase64: string;
+    readonly stdoutBase64: string;
+  };
+  /**
    How one guest phase command answers on its first and later sendings: never
    starts, starts late after a second sending, or starts silently until released.
    */
@@ -2129,6 +2139,50 @@ async function vmExec({
       }
       return;
     }
+  }
+  if ((world.execBytes !== undefined)
+    && ((world.execBytes.contains === undefined)
+      || commandText.includes(world.execBytes.contains,))) {
+    /**
+     Bytes this scenario answers on both streams.
+     */
+    const out = Buffer.from(world.execBytes.stdoutBase64, 'base64',);
+    /**
+     Error bytes this scenario answers.
+     */
+    const errorOut = Buffer.from(world.execBytes.stderrBase64, 'base64',);
+    if (asJson) {
+      answerJson({
+        status: world.execBytes.exit_code,
+        value: {
+          exit_code: world.execBytes.exit_code,
+          stderr: errorOut.toString('utf8',),
+          stdout: out.toString('utf8',),
+        },
+      },);
+      return;
+    }
+    if (world.execBytes.holdAfterFirstStdoutLine === true) {
+      /**
+       End of the first line, newline included, or the whole output when there is none.
+       */
+      const newline = out.indexOf(10,);
+      process.stdout
+        .write(newline === -1 ? out : out.subarray(0, newline + 1,),);
+      await heldUntilReleased(stateDirectory,);
+      process.stdout
+        .write(newline === -1 ? Buffer.alloc(0,) : out.subarray(newline + 1,),);
+    }
+    else {
+      process.stdout
+        .write(out,);
+    }
+    process.stderr
+      .write(errorOut,);
+    process.stderr
+      .write(BEAM_STREAM_END_MARKER,);
+    process.exitCode = world.execBytes.exit_code;
+    return;
   }
   /**
    Whether a scenario scripted this setup phase's answer.
