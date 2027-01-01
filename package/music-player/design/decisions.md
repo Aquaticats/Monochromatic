@@ -8081,30 +8081,45 @@ With heights of their own it adds them up from the first row,
 so a small scroll at the end of a million rows took 6.4 ms against 0.07 ms with one height for all.
 A title in Roboto Flex's grade 150 broke at the same words as the regular one.
 
-### D221. One alpha release comes when everything of this stretch is finished (2026-12-31T18:59:40-05:00)
+### D221. One alpha release comes when everything of this stretch is finished, the generated screens too (2026-12-31T19:03:18-05:00)
 
-The owner:
+The owner at 18:59:
 "Yes 1 alpha release,
 when you finish everything."
+Asked what "everything" is,
+with "Both players,
+without the generated screens" recommended,
+the owner chose
+"With the generated screens too".
 
 This ends D200 for the work that began on 2026-12-28.
 
-This is **written by Claude**,
-as it reads "everything" and as it was told to the owner:
+So these have to be finished,
+which is **written by Claude** from the question's text:
 
-- Everything is what changes the two players and is being worked on that evening:
-  the mends of the review of 2026-12-31,
-  the song list that no longer measures every name,
-  the play queue that both apps share,
-  Roboto Flex and the bold titles by grade on the desktop (D218),
-  Android rows compiled at install,
-  the place that names a fold on each desktop system (D210),
-  and the desktop player on Wayland alone
-  ([no X11](../../../doc/decision/no-x11.md)).
-- It does not wait for the screens written from the `.slint` files,
-  and nothing of the Freya trial (D220) is in it.
-- It is one release.
-  What is not finished is not left out to be quicker:
-  the release comes later.
-- It goes on the owner's phone and computer as every alpha does (D187).
-- 1.0 still waits for the owner's word (D197).
+- the mends of the review of 2026-12-31
+  and the song list that no longer measures every name,
+- the play queue that both apps share,
+- Roboto Flex and the bold titles by grade on the desktop (D218),
+- Android rows compiled at install,
+- the place that names a fold on each desktop system (D210),
+- the desktop player on Wayland alone
+  ([no X11](../../../doc/decision/no-x11.md)),
+- Android's screens written from the desktop's `.slint` files,
+  the whole window included
+  ([the plan](../../../doc/planning/compose-screens-from-slint-files.md)).
+
+Nothing of the Freya trial (D220) is in it.
+It is one release,
+and it goes on the owner's phone and computer as every alpha does (D187).
+1.0 still waits for the owner's word (D197).
+
+The Mac file is built on a Mac of Namespace (D186),
+whose allowance was used up that evening.
+Asked what to do when there is still none,
+the owner answered:
+"You'll have gh controlling our mac m1 via this machine's mvm soon TM.
+Coordinate well.
+If by the time namespace is exhausted and "soon" is still "soon",
+use gh's mac in the meantime."
+So a Mac of GitHub's stands in until the owner's own M1 can be reached through `mvm`.
