@@ -670,7 +670,7 @@ fn song_change_cost(count: usize) -> Cost {
     let names: Vec<String> = song_names(count);
     let (app, _host) = fresh_window_at(1200.0, 900.0);
     let (library, queue): (Update, Update) = two_lists(&names);
-    crate::ui_search::install_rows_model(&app);
+    crate::ui_search_apply::install_rows_model(&app);
     crate::ui_screen::apply_update(&app, &library);
     crate::ui_screen::apply_update(&app, &queue);
     crate::ui_screen::apply_update(
