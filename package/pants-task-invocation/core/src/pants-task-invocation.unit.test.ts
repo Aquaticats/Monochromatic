@@ -18,7 +18,7 @@ import {
   pantsTargetAddressOf,
   pantsTargetKindOf,
   pantsTaskInvocationOf,
-} from '../dist/final/node/ci-push-checks-testing.mjs';
+} from './index.ts';
 
 await describe({
   name: '',

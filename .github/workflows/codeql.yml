@@ -186,6 +186,7 @@ jobs:
         sparse-checkout: |
           package/monorepo-task/core-exec/src
           package/github-actions-step/core
+          package/pants-task-invocation/core
 
     - name: Count the open findings
       env:

@@ -74,6 +74,7 @@ const SETUP_FOLDERS = [
   // retry policy from its package source.
   'package/download-retry/core',
   'package/github-actions-step/core',
+  'package/pants-task-invocation/core',
   'package/monorepo-task/core-exec',
 ] as const;
 
@@ -95,6 +96,7 @@ const NARROW_CHECKOUT_FOLDERS = [
   '.github/actions/pants-setup',
   'package/download-retry/core',
   'package/github-actions-step/core',
+  'package/pants-task-invocation/core',
   'package/monorepo-task/core-exec/src',
 ] as const;
 
