@@ -82,6 +82,7 @@
     "@monochromatic-dev/desktop-notification-core": "workspace:*",
     "@monochromatic-dev/download-retry-core": "workspace:*",
     "@monochromatic-dev/environment-checkout-folders-on-search-path": "workspace:*",
+    "@monochromatic-dev/github-actions-step-core": "workspace:*",
     "@monochromatic-dev/installing-a-user-unit-core-ts": "workspace:*",
     "string-dedent": "catalog:",
     "nano-spawn": "catalog:",

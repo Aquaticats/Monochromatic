@@ -3136,6 +3136,21 @@ importers:
         specifier: workspace:*
         version: link:../../terminal-recording/recorder
 
+  package/github-actions-step/core:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+      '@monochromatic-dev/test-harness-core-expect':
+        specifier: workspace:*
+        version: link:../../test-harness/core-expect
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+
   package/gradle/switch-library-sites:
     devDependencies:
       '@monochromatic-dev/config-typescript':
@@ -3727,6 +3742,9 @@ importers:
       '@monochromatic-dev/environment-checkout-folders-on-search-path':
         specifier: workspace:*
         version: link:../../environment/checkout-folders-on-search-path
+      '@monochromatic-dev/github-actions-step-core':
+        specifier: workspace:*
+        version: link:../../github-actions-step/core
       '@monochromatic-dev/installing-a-user-unit-core-ts':
         specifier: workspace:*
         version: link:../../installing-a-user-unit/core-ts

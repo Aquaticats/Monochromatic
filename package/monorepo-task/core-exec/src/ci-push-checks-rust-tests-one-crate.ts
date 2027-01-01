@@ -37,7 +37,7 @@ import {
   present,
   type Absence,
 } from './ci-push-checks-types.ts';
-import type { ProgramResult, } from './github-actions-step-support-program.ts';
+import type { ProgramResult, } from './github-actions-step-support.ts';
 import { runProgram, } from './github-actions-step-support.ts';
 
 //region What a run reads and does

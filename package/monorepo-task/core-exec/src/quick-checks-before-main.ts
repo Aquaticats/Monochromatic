@@ -23,7 +23,7 @@ import {
   runProgram,
   type ProgramRequest,
   type ProgramResult,
-} from './github-actions-step-support-program.ts';
+} from './github-actions-step-support.ts';
 import {
   runQuickChecks,
   type QuickCheckResult,
