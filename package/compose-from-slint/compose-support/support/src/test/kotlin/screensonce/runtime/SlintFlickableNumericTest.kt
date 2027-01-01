@@ -388,6 +388,7 @@ class SlintFlickableNumericTest {
                     SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
                         Box(Modifier.fillMaxSize()) {
                             FlickableChild("first", 120f, 120f, 50f, 30f)
+                            FlickableChild("side", 120f, 0f, 50f, 30f, Color.Blue)
                         }
                     }
                 }
@@ -412,7 +413,8 @@ class SlintFlickableNumericTest {
         rule.runOnIdle { state.contentX.set(-80f) }
         rule.waitForIdle()
         assertFlickableClose("written contentX", state.contentX.value, -80f, 1f)
-        assertFlickableClose("contentX child x", first.left - root.left, 40f)
+        val side = rule.onNodeWithTag("side", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertFlickableClose("contentX child x", side.left - root.left, 40f)
         rule.runOnIdle { state.contentX.set(-9999f) }
         rule.waitForIdle()
         assertFlickableClose("clamped right contentX", state.contentX.value, -200f, 1f)
@@ -824,8 +826,8 @@ private fun DrawFlickableFixture(name: String) {
         "flickable_vertical" -> {
             SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
                 Box(Modifier.fillMaxSize()) {
-                    FlickableChild("first", 0f, 120f, 80f, 30f, Color.Red)
-                    FlickableChild("second", 0f, 160f, 80f, 30f, Color.Green)
+                    FlickableChild("first", 0f, 80f, 80f, 30f, Color.Red)
+                    FlickableChild("second", 0f, 130f, 80f, 30f, Color.Green)
                 }
             }
         }

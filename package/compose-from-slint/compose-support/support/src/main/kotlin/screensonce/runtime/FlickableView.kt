@@ -250,9 +250,10 @@ private fun SlintFlickableSurface(
     val runtime = element.runtimeState ?: return
     // Current density converts logical units and device pixels.
     val density = LocalDensity.current
-    // Initial offsets read from bound content-x and content-y before the runtime takes over.
-    val initialX = element.contentX.value
-    val initialY = element.contentY.value
+    // Initial offsets read from bound content-x and content-y before the runtime takes over;
+    // an unbound offset reads the stored value so scrolling does not recompose the surface.
+    val initialX = if (element.contentX.hasBinding()) element.contentX.value else element.storedContentX
+    val initialY = if (element.contentY.hasBinding()) element.contentY.value else element.storedContentY
     // One saved Compose scroll state per axis.
     val scrollX = rememberScrollState(initial = max(0, (-initialX * density.density).roundToInt()))
     val scrollY = rememberScrollState(initial = max(0, (-initialY * density.density).roundToInt()))

@@ -32,7 +32,10 @@ import androidx.compose.foundation.gestures.scrollBy
 // import { Composable, remember } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 // What: `Rect` is the focused child's pixel rectangle passed to reveal.
 // Why: reveal compares its edges against the viewport.
 //
@@ -96,13 +99,13 @@ class SlintFlickableState {
     // Device pixels per logical pixel.
     private var density: Float = 1f
     // Viewport width in logical pixels, recorded from layout.
-    internal var viewportWidthPx: Float = 0f
+    internal var viewportWidthPx: Float by mutableStateOf(0f)
     // Viewport height in logical pixels, recorded from layout.
-    internal var viewportHeightPx: Float = 0f
+    internal var viewportHeightPx: Float by mutableStateOf(0f)
     // Measured content width in logical pixels when the source computes it.
-    internal var measuredContentWidth: Float = 0f
+    internal var measuredContentWidth: Float by mutableStateOf(0f)
     // Measured content height in logical pixels when the source computes it.
-    internal var measuredContentHeight: Float = 0f
+    internal var measuredContentHeight: Float by mutableStateOf(0f)
     // A content-x write made before the scroll state existed.
     private var pendingContentX: Float? = null
     // A pending programmatic content-y target that must not fire flicked.
@@ -276,14 +279,14 @@ class SlintFlickableState {
     // Why: growing text or a turned screen changes content height and the old offset must stay valid.
     fun clampScroll() {
         val stateX = scrollX
-        if (stateX != null) {
+        if (stateX != null && viewportWidthPx > 0f) {
             val maxPx = max(0f, (contentRangeX() - viewportWidthPx) * density)
             if (stateX.value > maxPx) {
                 stateX.dispatchRawDelta(-(stateX.value - maxPx))
             }
         }
         val stateY = scrollY
-        if (stateY != null) {
+        if (stateY != null && viewportHeightPx > 0f) {
             val maxPx = max(0f, (contentRangeY() - viewportHeightPx) * density)
             if (stateY.value > maxPx) {
                 stateY.dispatchRawDelta(-(stateY.value - maxPx))
