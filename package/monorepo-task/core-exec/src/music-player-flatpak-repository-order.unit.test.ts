@@ -18,7 +18,7 @@ import {
   isImmutableRepositoryPath,
   isMutableRepositoryPath,
   SUMMARY_INDEX_PATH,
-} from '../dist/final/node/testing-release-step-programs.mjs';
+} from '../dist/final/node/testing-music-player-release.mjs';
 
 //region Fixtures
 

@@ -14,7 +14,7 @@ import {
 import {
   assertReleaseKeysMatchRepositoryPublicKey,
   RELEASE_SIGNING_PUBLIC_KEY_PATH,
-} from '../dist/final/node/testing-release-step-programs.mjs';
+} from '../dist/final/node/testing-music-player-release.mjs';
 
 //region Fixtures
 
