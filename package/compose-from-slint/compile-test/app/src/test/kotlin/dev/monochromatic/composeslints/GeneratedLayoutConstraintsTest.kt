@@ -120,12 +120,14 @@ class GeneratedLayoutConstraintsTest {
         val density = composeTestRule.density.density
         // The drawn bounds in device pixels.
         val bounds = node.boundsInRoot
+        // Actual logical bounds shown with any failed expectation.
+        val actual = "x=${bounds.left / density} y=${bounds.top / density} width=${bounds.width / density} height=${bounds.height / density}"
         // Whole-pixel rounding tolerance in logical pixels.
         val tolerance = 1.5f
-        assertEquals("$name x", x.toDouble(), (bounds.left / density).toDouble(), tolerance.toDouble())
-        assertEquals("$name y", y.toDouble(), (bounds.top / density).toDouble(), tolerance.toDouble())
-        assertEquals("$name width", width.toDouble(), (bounds.width / density).toDouble(), tolerance.toDouble())
-        assertEquals("$name height", height.toDouble(), (bounds.height / density).toDouble(), tolerance.toDouble())
+        assertEquals("$name x ($actual)", x.toDouble(), (bounds.left / density).toDouble(), tolerance.toDouble())
+        assertEquals("$name y ($actual)", y.toDouble(), (bounds.top / density).toDouble(), tolerance.toDouble())
+        assertEquals("$name width ($actual)", width.toDouble(), (bounds.width / density).toDouble(), tolerance.toDouble())
+        assertEquals("$name height ($actual)", height.toDouble(), (bounds.height / density).toDouble(), tolerance.toDouble())
     }
 
     // What: `assertTopLeft` checks one text's logical top-left against Slint's place.
