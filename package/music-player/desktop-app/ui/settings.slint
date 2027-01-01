@@ -15,7 +15,7 @@ import { FolderWriteNoticeSettingsLine } from "folder_write_failure_notice.slint
 import { SettingsVolumeRow } from "settings_volume_row.slint";
 import { SettingsSwitchRow } from "settings_switch_row.slint";
 import { SettingsListRow } from "settings_list_row.slint";
-import { SettingsMemoryRow } from "settings_memory_row.slint";
+
 
 // One row of the Templates section: the template's name, the line it currently yields and its leading icon.
 export struct SettingsTemplateRow {
@@ -69,34 +69,6 @@ export component SettingsPage inherits Rectangle {
     in property <bool> right-to-left: false;
     // True when the system text size is larger than 100 percent, so rows wrap instead of ending in dots.
     in property <bool> enlarged-text: Sp.to[0] > Sp.from[0];
-    // True when the Memory for track levels row holds Android's controls in the row instead of opening a page.
-    in property <bool> memory-in-row: false;
-    // Whole megabytes the Memory row shows and the range its controls allow.
-    in property <int> memory-value: 0;
-    in property <int> memory-minimum: 1;
-    in property <int> memory-maximum: 100;
-    in property <int> memory-step: 1;
-    // Unit beside the Memory number and the unit spoken in its accessible name.
-    in property <string> memory-unit: "MB";
-    in property <string> memory-spoken-unit: "megabytes";
-    // Spoken descriptions of the Memory step buttons and whether each can move.
-    in property <string> memory-decrease-description: "";
-    in property <string> memory-increase-description: "";
-    in property <bool> memory-can-decrease: true;
-    in property <bool> memory-can-increase: true;
-    // True when a size was chosen, which enables Reset to Automatic in the row.
-    in property <bool> memory-chosen: false;
-    // True so Tab onto the Memory number starts typing at once; false leaves it at rest until a key opens it.
-    in property <bool> memory-tab-starts-editing: true;
-    // Fires with a step of -1 or 1 when the Memory row's minus or plus button is pressed.
-    callback memory-decrease();
-    callback memory-increase();
-    // Fires with a typed whole number inside the limits when typing applies a size.
-    callback memory-edited(int);
-    // Fires when the Memory row's Reset to Automatic is pressed.
-    callback memory-reset();
-    // Fires when the Memory row's number starts or ends being typed in.
-    callback memory-editing-changed(bool);
     // Distance row text and controls keep from the pane's end edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> end-clearance: 0px;
     // Distance an occluding hinge hides at the pane's end edge: half the reported fold width when it hides, zero otherwise.
@@ -982,8 +954,7 @@ export component SettingsPage inherits Rectangle {
                         end-padding: root.row-box-end;
                         inner-start-padding: 0px;
                         memory-group := VerticalLayout {
-                            // The desktop opens MemoryPage from the Memory row; Android draws the controls in the row itself.
-                            if !root.memory-in-row : memory-fold := RowClearOfLyingFold {
+                            memory-fold := RowClearOfLyingFold {
                                 at-layout-place: true;
                                 band-top: Fold.band-top(root.width, root.height);
                                 band-bottom: Fold.band-bottom(root.width, root.height);
@@ -1036,50 +1007,6 @@ export component SettingsPage inherits Rectangle {
                                             root.activate(root.memory-index);
                                         }
                                     }
-                                }
-                            }
-                            if root.memory-in-row : memory-inline-fold := RowClearOfLyingFold {
-                                at-layout-place: true;
-                                band-top: Fold.band-top(root.width, root.height);
-                                band-bottom: Fold.band-bottom(root.width, root.height);
-                                // The Memory row's whole text block starts below the row's top edge.
-                                text-inset: memory-inline-row.text-top;
-                                text-height: memory-inline-row.text-height;
-                                memory-inline-row := SettingsMemoryRow {
-                                    label: "Memory for track levels";
-                                    supporting: root.memory-summary;
-                                    value: root.memory-value;
-                                    minimum: root.memory-minimum;
-                                    maximum: root.memory-maximum;
-                                    step: root.memory-step;
-                                    unit: root.memory-unit;
-                                    spoken-unit: root.memory-spoken-unit;
-                                    decrease-description: root.memory-decrease-description;
-                                    increase-description: root.memory-increase-description;
-                                    can-decrease: root.memory-can-decrease;
-                                    can-increase: root.memory-can-increase;
-                                    chosen: root.memory-chosen;
-                                    tab-starts-editing: root.memory-tab-starts-editing;
-                                    icon-path: root.memory-path;
-                                    icon-fill-rule: FillRule.evenodd;
-                                    icon-background: SettingsColors.memory;
-                                    icon-color: SettingsColors.on-memory;
-                                    least-height: root.row-height;
-                                    icon-circle: root.icon-circle;
-                                    icon-x: root.icon-x;
-                                    end-padding: root.row-end-padding;
-                                    radius-top: root.group-radius;
-                                    radius-bottom: root.group-radius;
-                                    reveal => {
-                                        root.reveal(memory-pad.y + memory-group.y + memory-inline-fold.y + self.y,
-                                            self.height);
-                                    }
-                                    touched => { root.focus-index = root.memory-index; }
-                                    decrease => { root.memory-decrease(); }
-                                    increase => { root.memory-increase(); }
-                                    edited(value) => { root.memory-edited(value); }
-                                    reset => { root.memory-reset(); }
-                                    editing-changed(editing) => { root.memory-editing-changed(editing); }
                                 }
                             }
                         }

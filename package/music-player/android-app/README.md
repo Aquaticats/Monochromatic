@@ -1069,12 +1069,14 @@ They cover the Compose call sites that no pure function can reach:
   and the icon-only button keeps a 48 dp target and speaks `Open`.
   The header measures a probe of the labelled action before it decides,
   so the cases count only the placed nodes.
-- the Memory for track levels setting (D144),
-  in `TrackLevelMemorySettingWiringTest` on the folded cover,
+- the Memory for track levels setting (D144,
+  D217),
+  in `MemoryWiringTest` on the folded cover,
   the unfolded inner panel and the dark scheme,
   at 100 and 200 percent text,
   and in `TrackLevelMemoryLimitRuntimeTest` and `TrackLevelMemoryLimitTest`:
-  the supporting line,
+  the Settings row and its summary,
+  the generated page and Back,
   the Automatic size,
   the power-of-two steps,
   the typed number and its selection,
@@ -1084,12 +1086,13 @@ They cover the Compose call sites that no pure function can reach:
   Escape and Back,
   the digit-only rule,
   the range clamp,
-  the reset state,
+  the reset state and its line,
   the 48 dp targets,
-  the outline at rest,
-  the spoken names,
+  the spoken names and roles,
   the keyboard reaching every control,
   the player shortcuts staying off while typing,
+  the fold,
+  right to left and reduced motion,
   and the one applier function called at start and at each change and not otherwise.
 
 The waits for a scroll or for a background measure pass use `waitUntil` with a wall-clock limit,
@@ -1546,6 +1549,11 @@ TalkBack reaches the slider once and reads it as a slider named **Volume** with 
 ## Memory for track levels in Settings
 
 A Memory group holds the **Memory for track levels** row.
+It opens the page generated from the desktop's
+[`memory_page.slint`](../desktop-app/ui/memory_page.slint)
+([Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files)).
+In a wide window the page fills Settings' right pane beside the list and the row is marked selected;
+in a narrow window the page fills the window with a Back control.
 Its supporting line reads **Automatic,
 up to N MB on this device** while Automatic holds the setting,
 or **Up to N MB** once a size was chosen.
@@ -1558,7 +1566,8 @@ which is active only while a size was chosen.
 Minus and plus move to the next smaller or larger power of two in MB.
 A tap selects the old number;
 Done,
-Enter or leaving the field applies it;
+Enter,
+leaving the field or another Settings row applies it;
 Escape and Back put the old one back;
 only digits are accepted,
 an out-of-range number becomes the nearest allowed one,
@@ -3208,7 +3217,8 @@ It holds `QuarterMark`,
 which no person sees,
 `PermissionsPage`
 and `LicensesPage`
-and `TextSizePage`,
+and `TextSizePage`
+and `MemoryPage`,
 which the app's Settings page shows,
 and `FileDetailsDialog`,
 which the track menu shows.
@@ -3253,6 +3263,21 @@ settings and updates after every stepper press,
 typed number and reset;
 its own frame keeps the status bar and navigation bar clear,
 and Android's Back while a number is typed restores the old number and stays on the page.
+The generated Memory for track levels page reads its value and limits from
+[`MemoryAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/MemoryAccess.kt),
+opens from the Memory group row in Settings,
+sends each step,
+typed number and reset through the same runtime and applier as before,
+keeps Tab on the number at rest as the hand-written row did,
+and keeps the control above the software keyboard while typing.
+[`MemoryWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/MemoryWiringTest.kt)
+opens it through the real app and checks those actions,
+that another Settings row in the wide form applies an open draft and opens that row's page,
+that no generated page object exists before the row opens it,
+TalkBack's words and roles,
+a lying and an upright fold,
+right to left,
+reduced motion and 100 and 200 percent text.
 [`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
 opens it through the real app and checks both presses,
 Back,

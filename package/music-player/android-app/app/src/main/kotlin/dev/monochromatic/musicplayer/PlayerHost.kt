@@ -338,6 +338,9 @@ sealed interface PlayerRoute {
 
     /** The Text size page, reached from the Text size row of Settings. */
     data object TextSize : PlayerRoute
+
+    /** The Memory for track levels page, reached from the Memory for track levels row of Settings. */
+    data object Memory : PlayerRoute
 }
 
 // What:     `internal object PlayerRouteRules` holds the pure route rules: Back and the saved text of each route.
@@ -406,6 +409,9 @@ internal object PlayerRouteRules {
     /** Saved token of the Text size route. */
     private const val TOKEN_TEXT_SIZE: String = "text-size"
 
+    /** Saved token of the Memory for track levels route. */
+    private const val TOKEN_MEMORY: String = "memory"
+
     // What:     `fun backFrom(route: PlayerRoute): PlayerRoute` names the route Back leads to.
     // Why:      Search and Settings return to the player, and an editor returns to Settings.
     //
@@ -419,7 +425,7 @@ internal object PlayerRouteRules {
         PlayerRoute.Search -> PlayerRoute.Player
         PlayerRoute.Settings -> PlayerRoute.Player
         is PlayerRoute.TemplateEditor -> PlayerRoute.Settings
-        PlayerRoute.Licenses, PlayerRoute.Permissions, PlayerRoute.TextSize -> PlayerRoute.Settings
+        PlayerRoute.Licenses, PlayerRoute.Permissions, PlayerRoute.TextSize, PlayerRoute.Memory -> PlayerRoute.Settings
     }
 
     // What:     `fun backFromHost(route: PlayerRoute, settingsIsWide: Boolean): PlayerRoute` names where the Back
@@ -454,6 +460,7 @@ internal object PlayerRouteRules {
         PlayerRoute.Licenses -> TOKEN_LICENSES
         PlayerRoute.Permissions -> TOKEN_PERMISSIONS
         PlayerRoute.TextSize -> TOKEN_TEXT_SIZE
+        PlayerRoute.Memory -> TOKEN_MEMORY
     }
 
     // What:     `fun decode(token: String): PlayerRoute` reads one route from its saved token.
@@ -471,6 +478,7 @@ internal object PlayerRouteRules {
         token == TOKEN_LICENSES -> PlayerRoute.Licenses
         token == TOKEN_PERMISSIONS -> PlayerRoute.Permissions
         token == TOKEN_TEXT_SIZE -> PlayerRoute.TextSize
+        token == TOKEN_MEMORY -> PlayerRoute.Memory
         token.startsWith(TOKEN_TEMPLATE_PREFIX) -> templateRouteFor(token)
         else -> PlayerRoute.Player
     }
@@ -535,6 +543,7 @@ private fun linkOf(route: PlayerRoute): SettingsLink? = when (route) {
     PlayerRoute.Licenses -> SettingsLink.LICENSES
     PlayerRoute.Permissions -> SettingsLink.PERMISSIONS
     PlayerRoute.TextSize -> SettingsLink.TEXT_SIZE
+    PlayerRoute.Memory -> SettingsLink.MEMORY
     else -> null
 }
 
@@ -544,7 +553,7 @@ private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
     PlayerRoute.Search -> HostKeyRoute.SEARCH
     PlayerRoute.Settings -> HostKeyRoute.SETTINGS
     is PlayerRoute.TemplateEditor -> HostKeyRoute.EDITOR
-    PlayerRoute.Licenses, PlayerRoute.Permissions, PlayerRoute.TextSize -> HostKeyRoute.SETTINGS
+    PlayerRoute.Licenses, PlayerRoute.Permissions, PlayerRoute.TextSize, PlayerRoute.Memory -> HostKeyRoute.SETTINGS
 }
 
 // What:     `private fun publishMeasures(...)` hands one read's measures to the controller, merged field by field
@@ -664,6 +673,8 @@ fun playerHost(
     val textSizePageHolder: TextSizeAccess = remember { TextSizeAccess() }
     /** Holds the generated Settings page's state and the row a returning detail page asks it to focus. */
     val settingsPageHolder: SettingsAccess = remember { SettingsAccess() }
+    /** Holds the open Memory for track levels page's state so another Settings row can apply its open draft first. */
+    val memoryPageHolder: MemoryAccess = remember { MemoryAccess() }
     /** Device memory in whole megabytes read from the system, remembered for this host composition. */
     val detectedDeviceMemoryMb: Int = remember { deviceMemoryMegabytes(context) }
     /** Device memory in whole megabytes that bounds the memory limit setting. */
@@ -682,8 +693,6 @@ fun playerHost(
     var trackLevelMemoryLimit: TrackLevelMemoryLimit by remember {
         mutableStateOf(trackLevelMemoryRuntime.limit)
     }
-    /** True while the Settings memory number field is being typed in. */
-    var trackLevelMemoryEditing: Boolean by remember { mutableStateOf(false) }
     /** Template whose editor the wide Settings page shows; Track rows each time Settings opens (D110). */
     var settingsSelection: TemplateKind by rememberSaveable { mutableStateOf(TemplateKind.entries.first()) }
     /** Controller snapshot the host draws this frame. */
@@ -1054,6 +1063,10 @@ fun playerHost(
         if (route == PlayerRoute.TextSize && next != PlayerRoute.TextSize) {
             textSizePageHolder.commitEditing()
         }
+        // Leaving the memory page applies an open number field's draft before the page goes, as the desktop does.
+        if (route == PlayerRoute.Memory && next != PlayerRoute.Memory) {
+            memoryPageHolder.commitEditing()
+        }
         // Another destination finds the deck as the button again.
         deckButton.close()
         Log.i(LOG_TAG, "player host route=${PlayerRouteRules.encode(next)}")
@@ -1064,6 +1077,7 @@ fun playerHost(
                 PlayerRoute.Licenses -> settingsPageHolder.requestReturnRow("licenses")
                 PlayerRoute.Permissions -> settingsPageHolder.requestReturnRow("permissions")
                 PlayerRoute.TextSize -> settingsPageHolder.requestReturnRow("text-size")
+                PlayerRoute.Memory -> settingsPageHolder.requestReturnRow("memory")
                 else -> { }
             }
         }
@@ -2021,12 +2035,16 @@ fun playerHost(
     /** True while a number field of the Text size page is being typed in. */
     val textSizeEditing: Boolean = route == PlayerRoute.TextSize &&
         (textSizePageHolder.page?.numberEditing?.value == true)
+    /** True while the number field of the memory page is being typed in. */
+    val memoryEditing: Boolean = route == PlayerRoute.Memory &&
+        (memoryPageHolder.page?.numberEditing?.value == true)
     /** Host state that the keyboard rules read for each key-down in this frame. */
     val keyContext = HostKeyContext(
         route = hostKeyRouteOf(route),
         menuOpen = menuTarget != null,
         textFieldFocused = (route == PlayerRoute.Search && searchFieldFocused) ||
             textSizeEditing ||
+            memoryEditing ||
             ((route is PlayerRoute.TemplateEditor || (route == PlayerRoute.Settings && settingsIsWide)) &&
                 templates.fieldFocused),
         rootFocused = rootFocused,
@@ -2034,7 +2052,7 @@ fun playerHost(
         layout = keyLayout,
         zone = keyZone,
         pickerOpen = pickerOpen,
-        numberEditing = (route == PlayerRoute.Settings && trackLevelMemoryEditing) || textSizeEditing,
+        numberEditing = textSizeEditing || memoryEditing,
         // The messages are drawn on the player page only, so the chord is bound there only (D163).
         undoOffered = route == PlayerRoute.Player && offeredUndoId(feedback.queue.visible()) != null,
     )
@@ -2338,14 +2356,8 @@ fun playerHost(
     }
 
     BackHandler(enabled = route != PlayerRoute.Player) {
-        if (trackLevelMemoryEditing) {
-            // Back while a memory number is typed puts the old number back and stays on Settings.
-            settingsPageHolder.cancelMemoryEditing()
-            trackLevelMemoryEditing = false
-        } else {
-            // On wide screens the editor and Licenses share the Settings list and its Back action.
-            go(PlayerRouteRules.backFromHost(route = route, settingsIsWide = settingsIsWide))
-        }
+        // On wide screens the editor and Licenses share the Settings list and its Back action.
+        go(PlayerRouteRules.backFromHost(route = route, settingsIsWide = settingsIsWide))
     }
 
     // What:     `LaunchedEffect(nextExpiry)` waits until the earliest visible message is due and then expires it.
@@ -2600,6 +2612,7 @@ fun playerHost(
                 PlayerRoute.Licenses,
                 PlayerRoute.Permissions,
                 PlayerRoute.TextSize,
+                PlayerRoute.Memory,
                 -> {
                     /** Template kind a restored editor route names, or null when the route is Settings itself. */
                     val routeKind: TemplateKind? = (route as? PlayerRoute.TemplateEditor)?.kind
@@ -2656,13 +2669,22 @@ fun playerHost(
                             creaseWidthPx = creaseWidthPx,
                             trackLevelMemoryLimit = trackLevelMemoryLimit,
                             deviceMemoryMb = boundedDeviceMemoryMb,
-                            onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
-                            onTrackLevelMemoryEdit = { editing -> trackLevelMemoryEditing = editing },
+                            onOpenMemory = { go(PlayerRoute.Memory) },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
                             holder = settingsPageHolder,
                             fold = crease,
                             editor = { kind, link, startInset ->
-                                if (link == SettingsLink.TEXT_SIZE) {
+                                if (link == SettingsLink.MEMORY) {
+                                    memoryRoute(
+                                        limit = trackLevelMemoryLimit,
+                                        deviceMemoryMb = boundedDeviceMemoryMb,
+                                        onChoose = { next -> chooseTrackLevelMemoryLimit(next) },
+                                        onBack = null,
+                                        modifier = Modifier.padding(start = startInset),
+                                        fold = crease,
+                                        holder = memoryPageHolder,
+                                    )
+                                } else if (link == SettingsLink.TEXT_SIZE) {
                                     textSizeRoute(
                                         sizes = textSizes,
                                         onSizesChange = { next ->
@@ -2718,6 +2740,15 @@ fun playerHost(
                             fold = crease,
                             holder = textSizePageHolder,
                         )
+                    } else if (route == PlayerRoute.Memory) {
+                        memoryRoute(
+                            limit = trackLevelMemoryLimit,
+                            deviceMemoryMb = boundedDeviceMemoryMb,
+                            onChoose = { next -> chooseTrackLevelMemoryLimit(next) },
+                            onBack = { go(PlayerRoute.Settings) },
+                            fold = crease,
+                            holder = memoryPageHolder,
+                        )
                     } else if (route == PlayerRoute.Licenses) {
                         licensesRoute(
                             readNotices = { readLicenseNotices(context) },
@@ -2747,8 +2778,7 @@ fun playerHost(
                             textSizes = textSizes,
                             trackLevelMemoryLimit = trackLevelMemoryLimit,
                             deviceMemoryMb = boundedDeviceMemoryMb,
-                            onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
-                            onTrackLevelMemoryEdit = { editing -> trackLevelMemoryEditing = editing },
+                            onOpenMemory = { go(PlayerRoute.Memory) },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
                             holder = settingsPageHolder,
                             fold = crease,

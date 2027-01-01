@@ -10,11 +10,6 @@ package dev.monochromatic.musicplayer
 // Why:      the pane widths are layout decisions a screenshot cannot show when both panes share the canvas colour.
 import android.util.Log
 
-// What:     `import androidx.activity.compose.BackHandler` intercepts Android's system Back while a memory number is
-//           being typed.
-// Why:      Back while typing puts the old number back and stays on Settings, as the memory row did before.
-import androidx.activity.compose.BackHandler
-
 // What:     `import androidx.compose.animation.Crossfade` fades the old wide editor out while the new one fades in.
 // Why:      the stock two-pane Settings cross-fades its right pane when a left row is chosen.
 import androidx.compose.animation.Crossfade
@@ -71,13 +66,13 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 // Why:      the header starts below the status bar.
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 
+// What:     `import androidx.compose.runtime.CompositionLocalProvider` supplies the generated focus host its window answer.
+// Why:      the wide list stands beside the right pane, so Tab hands on to that pane and back.
+import androidx.compose.runtime.CompositionLocalProvider
+
 // What:     `import androidx.compose.runtime.Composable` marks the wrapper composable.
 // Why:      it reads Compose locals and drives the generated page.
 import androidx.compose.runtime.Composable
-
-// What:     `import androidx.compose.runtime.DisposableEffect` clears the host's typing flag when the page leaves.
-// Why:      leaving Settings restores the player's shortcuts.
-import androidx.compose.runtime.DisposableEffect
 
 // What:     `import androidx.compose.runtime.LaunchedEffect` logs the wide split when it changes.
 // Why:      the log is the record of the pane widths.
@@ -87,21 +82,9 @@ import androidx.compose.runtime.LaunchedEffect
 // Why:      nothing writes to a state while Compose composes.
 import androidx.compose.runtime.SideEffect
 
-// What:     `import androidx.compose.runtime.getValue` lets Compose state be read through `by`.
-// Why:      the memory editing flag and the latest memory limit are Compose state.
-import androidx.compose.runtime.getValue
-
-// What:     `import androidx.compose.runtime.mutableStateOf` holds the memory editing flag and the latest limit.
-// Why:      Back and a same-event step read the newest value before recomposition.
-import androidx.compose.runtime.mutableStateOf
-
 // What:     `import androidx.compose.runtime.remember` keeps the generated page state and callbacks across frames.
 // Why:      typed drafts, focus, scroll position and selection survive a fold or text-size change.
 import androidx.compose.runtime.remember
-
-// What:     `import androidx.compose.runtime.setValue` lets Compose state be written through `by`.
-// Why:      the callbacks and effects update the editing flag and latest limit.
-import androidx.compose.runtime.setValue
 
 // What:     `import androidx.compose.ui.Modifier` carries the caller's padding and fill to the frame.
 // Why:      the wide Settings page gives its left pane the exact split bounds.
@@ -220,33 +203,17 @@ import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 // Why:      the row's supporting line follows the switch's state.
 import dev.monochromatic.musicplayer.core.autoPlayOnSelectSupportingText
 
-// What:     `import dev.monochromatic.musicplayer.core.clampTrackLevelMemoryLimitMb` clamps a typed size.
-// Why:      a typed memory number becomes a size inside the device's range.
-import dev.monochromatic.musicplayer.core.clampTrackLevelMemoryLimitMb
-
 // What:     `import dev.monochromatic.musicplayer.core.creaseHalfClearanceDp` gives each pane's fold clearance.
 // Why:      the shared Settings page keeps row text clear of an upright fold by that distance.
 import dev.monochromatic.musicplayer.core.creaseHalfClearanceDp
-
-// What:     `import dev.monochromatic.musicplayer.core.effectiveTrackLevelMemoryLimitMb` gives the shown memory size.
-// Why:      Automatic shows its computed size and a chosen size its clamped number.
-import dev.monochromatic.musicplayer.core.effectiveTrackLevelMemoryLimitMb
 
 // What:     `import dev.monochromatic.musicplayer.core.appVolumePercentText` words the percentage.
 // Why:      the row and TalkBack show 100%, 40% and 0%, silent.
 import dev.monochromatic.musicplayer.core.appVolumePercentText
 
-// What:     `import dev.monochromatic.musicplayer.core.memoryRangeMaxMb` is the largest allowed memory size.
-// Why:      the stepper's range and maximum follow the device's memory.
-import dev.monochromatic.musicplayer.core.memoryRangeMaxMb
-
 // What:     `import dev.monochromatic.musicplayer.core.settingsPaneSplit` splits the wide window into two panes.
 // Why:      the list takes the stock ratio or half beside a crease, and the editor the rest.
 import dev.monochromatic.musicplayer.core.settingsPaneSplit
-
-// What:     `import dev.monochromatic.musicplayer.core.stepTrackLevelMemoryLimit` gives a step button's target.
-// Why:      minus and plus move to the next smaller or larger power of two in MB.
-import dev.monochromatic.musicplayer.core.stepTrackLevelMemoryLimit
 
 // What:     `import dev.monochromatic.musicplayer.core.textSizeSpokenSummary` words the Text size row's TalkBack line.
 // Why:      the row's accessible description names each text and its size.
@@ -255,14 +222,6 @@ import dev.monochromatic.musicplayer.core.textSizeSpokenSummary
 // What:     `import dev.monochromatic.musicplayer.core.textSizeSummary` words the Text size row's supporting line.
 // Why:      the line says Default sizes or Custom sizes.
 import dev.monochromatic.musicplayer.core.textSizeSummary
-
-// What:     `import dev.monochromatic.musicplayer.core.trackLevelMemoryStepDescription` names a step button.
-// Why:      each button says what it does and the size it leads to or the boundary it stopped at.
-import dev.monochromatic.musicplayer.core.trackLevelMemoryStepDescription
-
-// What:     `import dev.monochromatic.musicplayer.core.trackLevelMemoryStepMb` gives the screen reader step.
-// Why:      the stepper reports one increment that follows the power-of-two targets.
-import dev.monochromatic.musicplayer.core.trackLevelMemoryStepMb
 
 // What:     `import dev.monochromatic.musicplayer.core.trackLevelMemorySupportingLine` words the Memory row's line.
 // Why:      the line says Automatic, up to N MB on this device or Up to N MB.
@@ -279,6 +238,11 @@ import dev.monochromatic.musicplayer.generated.LastInput
 // What:     `import dev.monochromatic.musicplayer.generated.S_SettingsTemplateRow` is one generated template row record.
 // Why:      every row's label, line and icon name reaches the generated page through it.
 import dev.monochromatic.musicplayer.generated.S_SettingsTemplateRow
+
+// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host's
+//           window decision.
+// Why:      the wide list is embedded beside the right pane, so Tab leaves it to that pane; the narrow list is the window.
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 
 // What:     `import dev.monochromatic.musicplayer.generated.SettingsPage` is the Compose page the build writes.
 // Why:      the Android app shows the shared page from the desktop's `.slint` file.
@@ -304,10 +268,6 @@ private const val SETTINGS_QUEUE_MUSIC_ICON: String = "queue_music"
 // Why:      the shared page picks its play-circle path by that name.
 private const val SETTINGS_PLAY_CIRCLE_ICON: String = "play_circle"
 
-// What:     `private const val SETTINGS_MEMORY_SPOKEN_UNIT: String = "MB"` words the memory unit for TalkBack.
-// Why:      Android's number and buttons speak "16 MB", while the desktop page says "megabytes".
-private const val SETTINGS_MEMORY_SPOKEN_UNIT: String = "MB"
-
 // What:     `private const val SETTINGS_ARROW_STEP: Int = 1` is what Left and Right move the Volume by.
 // Why:      Android's volume row moves by one whole percent from the keyboard, unlike the desktop's five.
 private const val SETTINGS_ARROW_STEP: Int = 1
@@ -323,6 +283,9 @@ internal enum class SettingsLink {
 
     /** The Text size page. */
     TEXT_SIZE,
+
+    /** The Memory for track levels page. */
+    MEMORY,
 }
 
 // What:     `internal class SettingsAccess` holds the generated Settings page state across visits.
@@ -344,16 +307,6 @@ internal class SettingsAccess {
         val created = SettingsPageState()
         page = created
         return created
-    }
-
-    /** Applies an open memory number draft before another row leaves Settings. */
-    fun commitMemoryEditing() {
-        page?.scope_SettingsPage_memoryInlineFoldState?.memoryInlineRow?.commitEditing()
-    }
-
-    /** Puts an open memory number draft back as a Back press while typing does. */
-    fun cancelMemoryEditing() {
-        page?.scope_SettingsPage_memoryInlineFoldState?.memoryInlineRow?.cancelEditing()
     }
 
     /** Asks the list to focus the named row when Settings next composes. */
@@ -394,8 +347,7 @@ private fun settingsListContent(
     onOpenLicenses: () -> Unit,
     onOpenPermissions: () -> Unit,
     onOpenTextSize: () -> Unit,
-    onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
-    onTrackLevelMemoryEdit: (Boolean) -> Unit,
+    onOpenMemory: () -> Unit,
     onToggleAutoPlay: () -> Unit,
     onAppVolumeChange: (Int) -> Unit,
     onAppVolumeCommit: () -> Unit,
@@ -434,50 +386,6 @@ private fun settingsListContent(
     val textSizeSummaryText: String = textSizeSummary(sizes = textSizes)
     /** The spoken line of the Text size row. */
     val textSizeSpokenText: String = textSizeSpokenSummary(sizes = textSizes)
-    /** Whole megabytes the Memory row shows. */
-    val memoryValue: Int = effectiveTrackLevelMemoryLimitMb(
-        limit = trackLevelMemoryLimit,
-        deviceMemoryMb = deviceMemoryMb,
-    )
-    /** Largest memory size the device allows. */
-    val memoryMaximum: Int = memoryRangeMaxMb(deviceMemoryMb = deviceMemoryMb)
-    /** Step a screen reader reports for one memory increment. */
-    val memoryStep: Int = trackLevelMemoryStepMb(limit = trackLevelMemoryLimit, deviceMemoryMb = deviceMemoryMb)
-    /** Choice the minus button leads to, or null at the floor. */
-    val smallerTarget: TrackLevelMemoryLimit? = stepTrackLevelMemoryLimit(
-        limit = trackLevelMemoryLimit,
-        larger = false,
-        deviceMemoryMb = deviceMemoryMb,
-    )
-    /** Choice the plus button leads to, or null at the top. */
-    val largerTarget: TrackLevelMemoryLimit? = stepTrackLevelMemoryLimit(
-        limit = trackLevelMemoryLimit,
-        larger = true,
-        deviceMemoryMb = deviceMemoryMb,
-    )
-    /** Whole megabytes the minus button leads to, or null at the floor. */
-    val smallerMb: Int? = (smallerTarget as? TrackLevelMemoryLimit.Chosen)?.megabytes
-    /** Whole megabytes the plus button leads to, or null at the top. */
-    val largerMb: Int? = (largerTarget as? TrackLevelMemoryLimit.Chosen)?.megabytes
-    /** Spoken description of the minus button. */
-    val decreaseDescription: String = trackLevelMemoryStepDescription(
-        larger = false,
-        targetMb = smallerMb,
-        deviceMemoryMb = deviceMemoryMb,
-    )
-    /** Spoken description of the plus button. */
-    val increaseDescription: String = trackLevelMemoryStepDescription(
-        larger = true,
-        targetMb = largerMb,
-        deviceMemoryMb = deviceMemoryMb,
-    )
-    /** Supporting line of the Memory row. */
-    val memorySummaryText: String = trackLevelMemorySupportingLine(
-        limit = trackLevelMemoryLimit,
-        deviceMemoryMb = deviceMemoryMb,
-    )
-    /** True while a chosen memory size holds the setting. */
-    val memoryChosen: Boolean = trackLevelMemoryLimit != TrackLevelMemoryLimit.Automatic
     /** The broken-keystore line's words, or empty when it is not shown. */
     val keystoreText: String = if (showNoKeystoreNotice) KEYSTORE_NOTICE_NO_KEYSTORE_TEXT else ""
     /** The read-only folder line's words, or empty when it is not shown. */
@@ -492,42 +400,9 @@ private fun settingsListContent(
     val enlargedText: Boolean = density.fontScale > 1f
     /** True when the reading direction is right to left. */
     val rightToLeft: Boolean = direction == LayoutDirection.Rtl
-    /** True while the memory number is being typed in. */
-    var memoryEditing: Boolean by remember { mutableStateOf(false) }
-    /** Choice last handed to the host, so a same-event step reads it before recomposition. */
-    val latestLimit = remember { mutableStateOf(trackLevelMemoryLimit) }
-
-    // Hands one changed memory choice to the host and keeps it for callbacks in the same event.
-    fun choose(next: TrackLevelMemoryLimit) {
-        latestLimit.value = next
-        onChooseTrackLevelMemoryLimit(next)
-    }
-    // Moves the memory limit one power of two in [direction], -1 for smaller and 1 for larger.
-    fun stepLimit(direction: Int) {
-        /** Choice the pressed direction leads to from the latest choice, or null at a range end. */
-        val target: TrackLevelMemoryLimit? = stepTrackLevelMemoryLimit(
-            limit = latestLimit.value,
-            larger = direction > 0,
-            deviceMemoryMb = deviceMemoryMb,
-        )
-        if (target != null) {
-            choose(target)
-        }
-    }
-    // Leaves the row's open draft behind before another row opens its page.
-    fun leaveFor(action: () -> Unit) {
-        if (memoryEditing) {
-            holder.commitMemoryEditing()
-            memoryEditing = false
-            onTrackLevelMemoryEdit(false)
-        }
-        action()
-    }
-
     // What:     `SideEffect` copies every value and callback into the generated state after composition.
     // Why:      the generated props and callbacks read plain fields, and nothing writes Compose state during draw.
     SideEffect {
-        latestLimit.value = trackLevelMemoryLimit
         if (page.backSpokenName.value != SETTINGS_BACK_SPOKEN_NAME) {
             page.backSpokenName.value = SETTINGS_BACK_SPOKEN_NAME
         }
@@ -549,7 +424,9 @@ private fun settingsListContent(
         if (page.textSizeSelected.value != (selectedLink == SettingsLink.TEXT_SIZE)) {
             page.textSizeSelected.value = selectedLink == SettingsLink.TEXT_SIZE
         }
-        if (page.memorySelected.value != false) page.memorySelected.value = false
+        if (page.memorySelected.value != (selectedLink == SettingsLink.MEMORY)) {
+            page.memorySelected.value = selectedLink == SettingsLink.MEMORY
+        }
         if (page.endClearance.value != endClearance) page.endClearance.value = endClearance
         if (page.autoPlayEnabled.value != autoPlayOnSelect) page.autoPlayEnabled.value = autoPlayOnSelect
         if (page.autoPlayText.value != autoPlayText) page.autoPlayText.value = autoPlayText
@@ -563,53 +440,30 @@ private fun settingsListContent(
         if (page.enlargedText.value != enlargedText) page.enlargedText.value = enlargedText
         if (page.textSizeSummary.value != textSizeSummaryText) page.textSizeSummary.value = textSizeSummaryText
         if (page.textSizeSpoken.value != textSizeSpokenText) page.textSizeSpoken.value = textSizeSpokenText
-        if (page.memoryInRow.value != true) page.memoryInRow.value = true
         if (page.memorySummary.value != memorySummaryText) page.memorySummary.value = memorySummaryText
-        if (page.memoryValue.value != memoryValue) page.memoryValue.value = memoryValue
-        if (page.memoryMinimum.value != 1) page.memoryMinimum.value = 1
-        if (page.memoryMaximum.value != memoryMaximum) page.memoryMaximum.value = memoryMaximum
-        if (page.memoryStep.value != memoryStep) page.memoryStep.value = memoryStep
-        if (page.memoryUnit.value != "MB") page.memoryUnit.value = "MB"
-        if (page.memorySpokenUnit.value != SETTINGS_MEMORY_SPOKEN_UNIT) {
-            page.memorySpokenUnit.value = SETTINGS_MEMORY_SPOKEN_UNIT
-        }
-        if (page.memoryDecreaseDescription.value != decreaseDescription) {
-            page.memoryDecreaseDescription.value = decreaseDescription
-        }
-        if (page.memoryIncreaseDescription.value != increaseDescription) {
-            page.memoryIncreaseDescription.value = increaseDescription
-        }
-        if (page.memoryCanDecrease.value != (smallerTarget != null)) {
-            page.memoryCanDecrease.value = smallerTarget != null
-        }
-        if (page.memoryCanIncrease.value != (largerTarget != null)) {
-            page.memoryCanIncrease.value = largerTarget != null
-        }
-        if (page.memoryChosen.value != memoryChosen) page.memoryChosen.value = memoryChosen
-        if (page.memoryTabStartsEditing.value != false) page.memoryTabStartsEditing.value = false
         if (page.keystoreNotice.value != keystoreText) page.keystoreNotice.value = keystoreText
         if (page.folderWriteNotice.value != folderNoticeText) page.folderWriteNotice.value = folderNoticeText
         if (page.folderWriteNoticeHelpUrl.value != folderNoticeUrl) {
             page.folderWriteNoticeHelpUrl.value = folderNoticeUrl
         }
         if (page.keyringWaitingLine.value != "") page.keyringWaitingLine.value = ""
-        page.back.f = { if (memoryEditing) holder.cancelMemoryEditing() else onBack() }
+        page.back.f = { onBack() }
         page.openTemplate.f = { index ->
             val kind: TemplateKind? = TemplateKind.entries.getOrNull(index)
             if (kind != null) {
-                leaveFor { onOpenTemplate(kind) }
+                onOpenTemplate(kind)
             }
         }
         page.selectTemplate.f = { index ->
             val kind: TemplateKind? = TemplateKind.entries.getOrNull(index)
             if (kind != null) {
-                leaveFor { onSelectTemplate(kind) }
+                onSelectTemplate(kind)
             }
         }
-        page.openLicenses.f = { leaveFor(onOpenLicenses) }
-        page.openPermissions.f = { leaveFor(onOpenPermissions) }
-        page.openTextSize.f = { leaveFor(onOpenTextSize) }
-        page.openMemory.f = { }
+        page.openLicenses.f = { onOpenLicenses() }
+        page.openPermissions.f = { onOpenPermissions() }
+        page.openTextSize.f = { onOpenTextSize() }
+        page.openMemory.f = { onOpenMemory() }
         page.toggleAutoPlay.f = { onToggleAutoPlay() }
         page.invertChanged.f = { enabled ->
             if (enabled != inversion.enabled) {
@@ -619,20 +473,6 @@ private fun settingsListContent(
         page.volumeChanged.f = { percent -> onAppVolumeChange(percent) }
         page.volumeCommitted.f = { _ -> onAppVolumeCommit() }
         page.folderWriteNoticeLearnMore.f = { url -> onLearnMoreReadOnlyFolder(url) }
-        page.memoryDecrease.f = { stepLimit(-1) }
-        page.memoryIncrease.f = { stepLimit(1) }
-        page.memoryEdited.f = { value ->
-            choose(
-                TrackLevelMemoryLimit.Chosen(
-                    megabytes = clampTrackLevelMemoryLimitMb(megabytes = value, deviceMemoryMb = deviceMemoryMb),
-                ),
-            )
-        }
-        page.memoryReset.f = { choose(TrackLevelMemoryLimit.Automatic) }
-        page.memoryEditingChanged.f = { editing ->
-            memoryEditing = editing
-            onTrackLevelMemoryEdit(editing)
-        }
         // A returned row takes the keyboard on the list once its page has composed.
         /** Row the host asked the list to focus on returning from a detail page, or null. */
         val wantedRow: String? = holder.returnRow
@@ -653,7 +493,7 @@ private fun settingsListContent(
                 }
                 "memory" -> {
                     page.focusIndex.value = page.memoryIndex.value
-                    page.scope_SettingsPage_memoryInlineFoldState?.memoryInlineRow?.focusNumber()
+                    page.listFocus.focus()
                 }
                 else -> { }
             }
@@ -666,30 +506,15 @@ private fun settingsListContent(
         if (Focus.ringVisible.value != keyboardInUse) Focus.ringVisible.value = keyboardInUse
         if (LastInput.touch.value != !keyboardInUse) LastInput.touch.value = !keyboardInUse
     }
-    // What:     `BackHandler(enabled = memoryEditing)` restores the old memory number while it is being typed.
-    // Why:      Android's system Back must not leave Settings while the number field holds the keyboard.
-    BackHandler(enabled = memoryEditing) {
-        holder.cancelMemoryEditing()
-        memoryEditing = false
-        onTrackLevelMemoryEdit(false)
-    }
-    // What:     `DisposableEffect` clears the host's memory typing flag when Settings leaves the screen.
-    // Why:      the player's bare-key shortcuts return once the page is gone.
-    DisposableEffect(page) {
-        onDispose {
-            if (memoryEditing) {
-                memoryEditing = false
-                onTrackLevelMemoryEdit(false)
-            }
-        }
-    }
     Column(
         modifier = modifier.fillMaxSize().background(canvasColor(dark = isPlayerInDarkTheme())),
     ) {
         Box(modifier = Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars))
         Box(modifier = Modifier.weight(1f).fillMaxWidth().imePadding().windowInsetsPadding(WindowInsets.navigationBars)) {
-            generatedScreenHost(fold = fold) {
-                SettingsPage(page, Modifier.fillMaxSize())
+            CompositionLocalProvider(LocalSlintFocusWholeWindow provides !wide) {
+                generatedScreenHost(fold = fold) {
+                    SettingsPage(page, Modifier.fillMaxSize())
+                }
             }
         }
     }
@@ -719,8 +544,7 @@ internal fun settingsPageContent(
     textSizes: TextSizes = TextSizes.Default,
     trackLevelMemoryLimit: TrackLevelMemoryLimit,
     deviceMemoryMb: Int,
-    onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
-    onTrackLevelMemoryEdit: (Boolean) -> Unit,
+    onOpenMemory: () -> Unit = { },
     modifier: Modifier = Modifier,
     showNoKeystoreNotice: Boolean = false,
     readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
@@ -747,8 +571,7 @@ internal fun settingsPageContent(
         onOpenLicenses = onOpenLicenses,
         onOpenPermissions = onOpenPermissions,
         onOpenTextSize = onOpenTextSize,
-        onChooseTrackLevelMemoryLimit = onChooseTrackLevelMemoryLimit,
-        onTrackLevelMemoryEdit = onTrackLevelMemoryEdit,
+        onOpenMemory = onOpenMemory,
         onToggleAutoPlay = onToggleAutoPlay,
         onAppVolumeChange = onAppVolumeChange,
         onAppVolumeCommit = onAppVolumeCommit,
@@ -786,8 +609,7 @@ internal fun settingsWidePage(
     editor: @Composable (kind: TemplateKind?, link: SettingsLink?, startInset: Dp) -> Unit,
     trackLevelMemoryLimit: TrackLevelMemoryLimit,
     deviceMemoryMb: Int,
-    onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
-    onTrackLevelMemoryEdit: (Boolean) -> Unit,
+    onOpenMemory: () -> Unit = { },
     modifier: Modifier = Modifier,
     showNoKeystoreNotice: Boolean = false,
     readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
@@ -846,8 +668,7 @@ internal fun settingsWidePage(
                     onOpenLicenses = onOpenLicenses,
                     onOpenPermissions = onOpenPermissions,
                     onOpenTextSize = onOpenTextSize,
-                    onChooseTrackLevelMemoryLimit = onChooseTrackLevelMemoryLimit,
-                    onTrackLevelMemoryEdit = onTrackLevelMemoryEdit,
+                    onOpenMemory = onOpenMemory,
                     onToggleAutoPlay = onToggleAutoPlay,
                     onAppVolumeChange = onAppVolumeChange,
                     onAppVolumeCommit = onAppVolumeCommit,

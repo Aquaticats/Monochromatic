@@ -111,8 +111,6 @@ class ReadOnlyFolderNoticeWiringTest {
                         onOpenPermissions = { },
                         trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
                         deviceMemoryMb = 2048,
-                        onChooseTrackLevelMemoryLimit = { },
-                        onTrackLevelMemoryEdit = { },
                         readOnlyFolderNotice = settingsNoticeState.value,
                         onLearnMoreReadOnlyFolder = { url -> settingsLearnSink.value(url) },
                     )

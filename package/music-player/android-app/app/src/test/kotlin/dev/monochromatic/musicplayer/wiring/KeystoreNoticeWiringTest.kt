@@ -64,8 +64,6 @@ class KeystoreNoticeWiringTest {
                     onOpenPermissions = { },
                     trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
                     deviceMemoryMb = 2048,
-                    onChooseTrackLevelMemoryLimit = { },
-                    onTrackLevelMemoryEdit = { },
                     showNoKeystoreNotice = showNoKeystoreNotice,
                 )
             }
