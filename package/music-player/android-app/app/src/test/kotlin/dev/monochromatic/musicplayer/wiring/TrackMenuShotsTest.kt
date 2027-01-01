@@ -6,19 +6,21 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.performTouchInput
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.useKeyboard
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
-import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import java.io.File
@@ -37,7 +39,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TrackMenuShotsTest {
     @get:Rule
-    val composeTestRule = createComposeRule()
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+    /** Input mode manager of the host activity, set while its content stands. */
+    private lateinit var inputModes: InputModeManager
 
     private val engine = ReportingAudioEngine()
     private val controller = PlayerController(engine)
@@ -61,14 +66,22 @@ class TrackMenuShotsTest {
         RuntimeEnvironment.setFontScale(fontScale)
         controller.openLibrary(alpha(6))
         composeTestRule.setContent {
+            inputModes = LocalInputModeManager.current
             playerTheme {
                 playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(
-            hasContentDescription(titleOf(3), substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
-        ).performTouchInput { longClick() }
+        // The Menu key opens the menu on the focused song row, as a hardware keyboard does (D114); the capture
+        // harness opens it this way in both drawings because a long press takes the platform hold time to fire.
+        composeTestRule.useKeyboard(inputModes)
+        composeTestRule.onRoot().performKeyInput {
+            keyDown(Key.AltLeft)
+            pressKey(Key.Two)
+            keyUp(Key.AltLeft)
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.Menu) }
         composeTestRule.waitForIdle()
         val into = File(folder).apply { mkdirs() }
         val wmgClass = Class.forName("android.view.WindowManagerGlobal")
