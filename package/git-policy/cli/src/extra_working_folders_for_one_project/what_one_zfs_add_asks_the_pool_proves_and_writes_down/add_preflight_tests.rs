@@ -615,10 +615,7 @@ fn every_source_shape_is_asked_with_one_status_and_answers_the_same() {
                     repo.as_path(),
                     &["update-index", "--add", "--cacheinfo", gitlink.as_str()],
                 );
-                git(
-                    repo.as_path(),
-                    &["commit", "--quiet", "--message=sub", "--no-enforce-only"],
-                );
+                git(repo.as_path(), &["commit", "--quiet", "--message=sub"]);
             }
             "folder" => {
                 std::fs::remove_file(tracked.as_path()).expect("the file goes");
