@@ -46,7 +46,10 @@ import {
   legText,
   readLeg,
 } from './crate-release-leg.ts';
-import { requireTestedRecord, } from './crate-tested-record.ts';
+import {
+  requireSpeedRecord,
+  requireTestedRecord,
+} from './crate-tested-record.ts';
 
 /**
  The names in the folder of downloaded archives, hidden ones left out as a shell glob leaves them, in name order.
@@ -85,6 +88,10 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
       key: 'crate',
     },);
     await requireTestedRecord({
+      leg,
+      deed: 'released',
+    },);
+    await requireSpeedRecord({
       leg,
       deed: 'released',
     },);

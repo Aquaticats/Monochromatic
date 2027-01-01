@@ -31,6 +31,9 @@ The owner chose "Every build handed out" from four options in the question tool 
   so measuring it costs no further build.
 - It is the very program that somebody gets.
 - In the ordinary run an optimized build was made for these tests alone.
+- Alphas are measured too,
+  as `async-prompt` already was:
+  a release that is slower than the one before it is not made.
 
 What it costs:
 a slowdown shows at the next such build and not at the change that made it,

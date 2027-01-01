@@ -80,6 +80,7 @@ function releaseLeg(changes: Readonly<Record<string, unknown>> = {},): Readonly<
     notTestedBecause: '',
     alpha: false,
     requiresTestPass: true,
+    requiresSpeedPass: false,
     toCratesIo: false,
     ...changes,
   };
@@ -289,6 +290,53 @@ await describe({
               fixture,
               step: 'refuse-unready',
               leg: releaseLeg(),
+            },);
+            expect(passed.status,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'refuses a crate whose speed tests left no record, and passes it with the record of the run commit',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            const refused = await runReleaseStep({
+              fixture,
+              step: 'refuse-unready',
+              leg: releaseLeg({
+                requiresPublishPass: false,
+                requiresSpeedPass: true,
+              },),
+              env: { SPEED_TESTED: join(
+                fixture.runnerTemp,
+                'speed-record',
+              ), },
+            },);
+            expect(refused.status,).toBe(1,);
+            expect(refused.stderr,).toContain('only after its speed tests passed in this run',);
+            await mkdir(
+              join(
+                fixture.runnerTemp,
+                'speed-record',
+              ),
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                fixture.runnerTemp,
+                'speed-record/a',
+              ),
+              'abc\npassed\n',
+            );
+            const passed = await runReleaseStep({
+              fixture,
+              step: 'refuse-unready',
+              leg: releaseLeg({
+                requiresPublishPass: false,
+                requiresSpeedPass: true,
+              },),
+              env: { SPEED_TESTED: join(
+                fixture.runnerTemp,
+                'speed-record',
+              ), },
             },);
             expect(passed.status,).toBe(0,);
           },

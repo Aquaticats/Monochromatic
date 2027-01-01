@@ -541,6 +541,7 @@ export const detectProgramPath = 'package/crate-release/cli/bin/detect-publish-s
  */
 export const planOutputFields = {
   tests: 'crate_tests',
+  speedTests: 'crate_speed_tests',
   publishStagePrefix: 'publish_stage_',
   alphaPublishes: 'publish_alpha',
   builds: 'build_binaries',

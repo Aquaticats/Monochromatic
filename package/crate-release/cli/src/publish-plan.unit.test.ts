@@ -407,6 +407,33 @@ await describe({
           },
         }),
         it({
+          name: 'gives an alpha whose crate has a speed task and no speed check of its own a speed job, and no crate without one',
+          fn: async () => {
+            const crate = 'monochromatic-before-enter';
+            const version = '0.1.0-alpha.17';
+            const plan = await planOf({ publishing: { [crate]: version, }, });
+            expect(plan.tests,).toEqual([],);
+            expect(plan.speedTests,).toEqual([{
+              crate,
+              version,
+              directory: 'package/before-enter/cli',
+              runner: githubTestRunner,
+              namespaceMachine: false,
+            },],);
+            expect(plan.alphaPublishes[0]?.requiresSpeedPass,).toBe(true,);
+            expect(plan.alphaReleases[0]?.requiresSpeedPass,).toBe(true,);
+            const prompt = await planOf({
+              publishing: { 'monochromatic-async-prompt': '0.1.0-alpha.16', },
+              dryRun: true,
+            });
+            expect(prompt.speedTests,).toEqual([],);
+            expect(prompt.speedChecks,).toEqual(['async-prompt-speed',],);
+            const plain = await planOf({ publishing: { 'monochromatic-lint': '0.6.0', }, });
+            expect(plain.speedTests,).toEqual([],);
+            expect(plain.publishStages.flat()[0]?.requiresSpeedPass,).toBe(false,);
+          },
+        }),
+        it({
           name: 'gives a release the tag, the title and the notes of the crate, saying where the version is',
           fn: async () => {
             const plan = await planOf({

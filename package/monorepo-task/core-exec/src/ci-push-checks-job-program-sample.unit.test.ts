@@ -90,7 +90,7 @@ const RANGE: JobProgramRange = {
     'package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-selection.ts',
     'package/monorepo-task/core-exec/src/ci-push-checks-workflow-job-change.unit.test.ts',
   ],
-  oxlintPackages: 'package/agent-harness-shared/config-file package/css/core-edit.conformance package/monorepo-task/core-exec package/syllable-break-demo/app',
+  oxlintPackages: 'package/agent-harness-shared/config-file package/crate-release/cli package/css/core-edit.conformance package/monorepo-task/core-exec package/syllable-break-demo/app',
   browserPackages: 'package/dom/core package/logger/core.fuzz',
 };
 
