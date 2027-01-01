@@ -189,6 +189,8 @@ pub(super) struct ScopeDef {
     pub(super) index_field: String,
     // The Slint type of a repeated row's item, when the model gives one.
     pub(super) item_type: Option<Type>,
+    // Whether this scope is a ListView's lazy row delegate, whose rows the list runtime builds.
+    pub(super) is_list_view_delegate: bool,
 }
 
 // What: `pub(super) struct ResolvedElement` is one element found from some scope, with the access chain.
@@ -296,6 +298,7 @@ impl ComponentCtx {
             model_field: String::new(),
             index_field: String::new(),
             item_type: None,
+            is_list_view_delegate: false,
         };
         // Used field names start with the declared root property names so children cannot clash.
         let mut used: BTreeSet<String> = BTreeSet::new();
@@ -670,6 +673,11 @@ fn add_nested_scope(
         model_field,
         index_field,
         item_type,
+        is_list_view_delegate: element
+            .borrow()
+            .repeated
+            .as_ref()
+            .is_some_and(|repeated| return repeated.is_listview.is_some()),
     };
     ctx.scopes.push(new_scope);
     // The parent scope records this nested scope for its tree walk alongside its own fields.
@@ -865,6 +873,7 @@ fn add_content_scope(
         model_field: String::new(),
         index_field: String::new(),
         item_type: None,
+        is_list_view_delegate: false,
     };
     ctx.scopes.push(new_scope);
     let ptr = element_ptr(element);

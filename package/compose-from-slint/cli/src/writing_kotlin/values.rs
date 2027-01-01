@@ -62,7 +62,8 @@ impl Writer {
                 })
         };
         if palette_scheme {
-            return "(if (SlintPlatform.systemDark) E_ColorScheme.Dark else E_ColorScheme.Light)".to_string();
+            return "(if (SlintPlatform.systemDark) E_ColorScheme.Dark else E_ColorScheme.Light)"
+                .to_string();
         }
         // A Platform global property reads the host's answer instead of a screen property.
         let platform_element = reference.element();
@@ -82,40 +83,61 @@ impl Writer {
             };
             return format!("{prefix}isOpen");
         }
-        // Preferred size reads go through the element's info functions.
-        if name == "preferred-width" || name == "preferred-height" {
+        // A reserved layout size or stretch read without its own written constraint reads the element's
+        // computed layout info, as Slint's lowered references do.
+        let layout_info_field = match name.as_str() {
+            "min-width" | "min-height" => Some((true, "min")),
+            "max-width" | "max-height" => Some((true, "max")),
+            "preferred-width" | "preferred-height" => Some((true, "preferred")),
+            "horizontal-stretch" | "vertical-stretch" => Some((true, "stretch")),
+            _ => None,
+        };
+        if let Some((_, field)) = layout_info_field {
             let element = reference.element();
-            let Some(prefix) = self.element_prefix(&element, ctx) else {
-                return "0f".to_string();
-            };
-            if name == "preferred-width" {
-                return format!("{prefix}infoH().preferred");
-            }
-            // Height-for-width: ask for vertical info at the element's width binding, or zero.
-            let width_expression = {
-                let borrowed = element.borrow();
-                let mut found: Option<Expression> = None;
-                for (binding_name, cell) in borrowed.real_bindings() {
-                    if binding_name == "width" {
-                        let binding = cell.borrow();
-                        if binding.from_source {
-                            found = Some(binding.expression.clone());
+            // A written constraint on this element keeps its own Prop expression, as Slint forwards its binding.
+            let has_own_binding = element
+                .borrow()
+                .real_bindings()
+                .any(|(binding_name, cell)| {
+                    return binding_name.as_str() == name && cell.borrow().from_source;
+                });
+            if !has_own_binding {
+                let Some(prefix) = self.element_prefix(&element, ctx) else {
+                    return "0f".to_string();
+                };
+                // Horizontal fields come from the horizontal info function with no settled height.
+                if matches!(
+                    name.as_str(),
+                    "min-width" | "max-width" | "preferred-width" | "horizontal-stretch"
+                ) {
+                    return format!("{prefix}infoH().{field}");
+                }
+                // Height-for-width: ask for vertical info at the element's width binding, or zero.
+                let width_expression = {
+                    let borrowed = element.borrow();
+                    let mut found: Option<Expression> = None;
+                    for (binding_name, cell) in borrowed.real_bindings() {
+                        if binding_name == "width" {
+                            let binding = cell.borrow();
+                            if binding.from_source {
+                                found = Some(binding.expression.clone());
+                            }
                         }
                     }
-                }
-                found
-            };
-            let width_text = match width_expression {
-                // A percent width resolves to the size the parent assigned this element.
-                Some(expression)
-                    if expression.ty() == i_slint_compiler::langtype::Type::Percent =>
-                {
-                    format!("{prefix}assignedWidth")
-                }
-                Some(expression) => self.ex(&expression, ctx),
-                None => "0f".to_string(),
-            };
-            return format!("{prefix}infoV({width_text}).preferred");
+                    found
+                };
+                let width_text = match width_expression {
+                    // A percent width resolves to the size the parent assigned this element.
+                    Some(expression)
+                        if expression.ty() == i_slint_compiler::langtype::Type::Percent =>
+                    {
+                        format!("{prefix}assignedWidth")
+                    }
+                    Some(expression) => self.ex(&expression, ctx),
+                    None => "0f".to_string(),
+                };
+                return format!("{prefix}infoV({width_text}).{field}");
+            }
         }
         // A global property reads from its Kotlin object.
         let element = reference.element();

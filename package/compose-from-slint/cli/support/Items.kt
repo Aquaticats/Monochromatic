@@ -217,6 +217,20 @@ open class ItemState : SlintLayoutInfoSource {
     // Why: the selected state and the previous one choose property overrides and transition animations.
     // A null field costs one reference and is only allocated for elements that declare states.
     var stateInfo: SlintStateMachine? = null
+    // What: `var slintTextMetrics: SlintTextMetrics?` is the measurer the composable installed for this state and its rows.
+    // Why: a layout size read outside the row's own composable needs the same font metrics the row draws with.
+    internal var slintTextMetrics: SlintTextMetrics? = null
+
+    // What: `open fun applyTextMetrics` installs the composition's text measurer on this state and everything below it.
+    // Why: the generated state classes override it to reach their child states and row states before a layout asks sizes.
+    open fun applyTextMetrics(slintMetrics: SlintTextMetrics) {
+        slintTextMetrics = slintMetrics
+    }
+
+    // What: `open fun syncSlintScopes` makes this state's nested `if` and `for` instances match their models.
+    // Why: derived state classes with nested scopes override it, while leaf element states need no work.
+    open fun syncSlintScopes() {
+    }
 
     // What: `protected open fun baseInfoH(ownHeight)` answers the element kind's untouched horizontal budget.
     // Why: subclasses like text and layouts override this while the common constraints merge in one place.
@@ -405,6 +419,13 @@ open class TextState : ItemState() {
     // What: `var metrics: SlintTextMetrics?` is the measurer the drawn text uses, installed by the composable.
     // Why: text layout info must measure the same font and density Compose draws with.
     var metrics: SlintTextMetrics? = null
+
+    // What: `override fun applyTextMetrics` installs the measurer on this text state.
+    // Why: a text inside a conditional or repeated row measured before its composable still measures with real metrics.
+    override fun applyTextMetrics(slintMetrics: SlintTextMetrics) {
+        super.applyTextMetrics(slintMetrics)
+        metrics = slintMetrics
+    }
     // The characters drawn.
     val text = Prop("")
     // Text colour as a brush, or null for Material 3's default on-surface colour.

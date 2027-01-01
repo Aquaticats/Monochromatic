@@ -910,7 +910,7 @@ class SlintBoxLayoutNumericTest {
     // ```
     private fun sharedFontFamily(): FontFamily = FontFamily(
         Typeface.createFromFile(
-            File(repositoryRoot(), "package/music-player/desktop-app/ui/fonts/InterVariable.ttf"),
+            File(repositoryRoot(), "package/ide/app/asset/font/InterVariable.ttf"),
         ),
     )
 

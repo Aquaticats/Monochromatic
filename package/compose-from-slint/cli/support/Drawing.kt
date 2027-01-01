@@ -636,11 +636,14 @@ fun SlintPlace(
     heightPercent: Float = Float.NaN,
     content: @Composable () -> Unit,
 ) {
-    // Size only the axes the source gave a positive length.
+    // A written width or height is finite, including zero; NaN means the source gave that axis no length.
+    // A percent binding owns its axis, so its fixed-length Prop stays out of the size.
+    val fixedWidth = !width.isNaN() && widthPercent.isNaN()
+    val fixedHeight = !height.isNaN() && heightPercent.isNaN()
     val sized = when {
-        width > 0f && height > 0f -> Modifier.requiredSize(width.dp, height.dp)
-        width > 0f -> Modifier.requiredWidth(width.dp)
-        height > 0f -> Modifier.requiredHeight(height.dp)
+        fixedWidth && fixedHeight -> Modifier.requiredSize(width.dp, height.dp)
+        fixedWidth -> Modifier.requiredWidth(width.dp)
+        fixedHeight -> Modifier.requiredHeight(height.dp)
         else -> Modifier
     }
     // Percent sizing reads the parent's bounded width and height directly, without unbounded wrapping.
@@ -654,8 +657,8 @@ fun SlintPlace(
     Box(
         modifier = Modifier
             .absoluteOffset(x.dp, y.dp)
-            .wrapContentWidth(AbsoluteAlignment.Left, unbounded = width > 0f)
-            .wrapContentHeight(Alignment.Top, unbounded = height > 0f)
+            .wrapContentWidth(AbsoluteAlignment.Left, unbounded = fixedWidth)
+            .wrapContentHeight(Alignment.Top, unbounded = fixedHeight)
             .then(percentSized),
     ) {
         content()

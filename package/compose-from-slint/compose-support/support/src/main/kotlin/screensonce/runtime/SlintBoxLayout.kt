@@ -132,31 +132,31 @@ class SlintBoxCell(
     // Visual order value; stable for equal values and never changes semantics order.
     val layoutOrder: Int = Int.MIN_VALUE,
     // The cell's own cross-axis alignment, or `Auto` to use the container's.
-    val crossAxisAlignment: CrossAxisAlignment = CrossAxisAlignment.Auto,
+    var crossAxisAlignment: CrossAxisAlignment = CrossAxisAlignment.Auto,
     // Explicit minimum width override, or NaN when absent.
-    val minWidth: Float = Float.NaN,
+    var minWidth: Float = Float.NaN,
     // Explicit maximum width override, or NaN when absent.
-    val maxWidth: Float = Float.NaN,
+    var maxWidth: Float = Float.NaN,
     // Explicit preferred width override, or NaN when absent.
-    val preferredWidth: Float = Float.NaN,
+    var preferredWidth: Float = Float.NaN,
     // Explicit minimum height override, or NaN when absent.
-    val minHeight: Float = Float.NaN,
+    var minHeight: Float = Float.NaN,
     // Explicit maximum height override, or NaN when absent.
-    val maxHeight: Float = Float.NaN,
+    var maxHeight: Float = Float.NaN,
     // Explicit preferred height override, or NaN when absent.
-    val preferredHeight: Float = Float.NaN,
+    var preferredHeight: Float = Float.NaN,
     // Explicit horizontal stretch override, or NaN when absent.
-    val horizontalStretch: Float = Float.NaN,
+    var horizontalStretch: Float = Float.NaN,
     // Explicit vertical stretch override, or NaN when absent.
-    val verticalStretch: Float = Float.NaN,
+    var verticalStretch: Float = Float.NaN,
     // Explicit fixed width override, or NaN when absent.
-    val width: Float = Float.NaN,
+    var width: Float = Float.NaN,
     // Explicit fixed height override, or NaN when absent.
-    val height: Float = Float.NaN,
+    var height: Float = Float.NaN,
     // Explicit percent width override, or NaN when absent.
-    val widthPercent: Float = Float.NaN,
+    var widthPercent: Float = Float.NaN,
     // Explicit percent height override, or NaN when absent.
-    val heightPercent: Float = Float.NaN,
+    var heightPercent: Float = Float.NaN,
 ) {
     // What: `constructor(source, ...)` builds cell data from any `SlintLayoutInfoSource`.
     // Why: a Cell can take a text, rectangle or nested box source without spelling out two lambdas.

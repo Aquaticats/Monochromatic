@@ -1,0 +1,172 @@
+// Shows the preferred and least heights of layouts that hold a `for` or an `if`, with invented words, so the
+// generator's size functions and Slint's own numbers can be compared with no row, one row, many rows, wrapped
+// rows at 200 percent text, and a model that grows while the screen is open.
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export component LayoutRowsSize inherits Window {
+    in property <float> bench-text-scale: 1.0;
+    in-out property <[string]> names: ["Harbour", "Lantern", "Meadow"];
+    in-out property <[string]> wrapped-lines: ["Harbour lantern by the river", "Meadow shelf needs a wider room"];
+    in-out property <int> single-count: 1;
+    in-out property <int> empty-count: 0;
+    in-out property <bool> show-extra: true;
+    in-out property <bool> show-hidden: false;
+    property <length> body-size: root.bench-text-scale > 1.5 ? 28px : 16px;
+
+    @testable out property <length> names-height: names-layout.preferred-height;
+    @testable out property <length> names-min-height: names-layout.min-height;
+    @testable out property <length> single-height: single-layout.preferred-height;
+    @testable out property <length> empty-height: empty-layout.preferred-height;
+    @testable out property <length> if-true-height: if-true-layout.preferred-height;
+    @testable out property <length> if-false-height: if-false-layout.preferred-height;
+    @testable out property <length> wrapped-height: wrapped-layout.preferred-height;
+
+    width: 360px;
+    height: 640px;
+    background: white;
+
+    names-layout := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 120px;
+        spacing: 2px;
+        alignment: start;
+        for name in root.names : names-row := Rectangle {
+            min-height: 20px;
+            background: #CCCCCC;
+            accessible-role: text;
+            accessible-label: name;
+        }
+    }
+
+    single-layout := VerticalLayout {
+        x: 130px;
+        y: 0px;
+        width: 120px;
+        spacing: 3px;
+        alignment: start;
+        for i in root.single-count : single-row := Rectangle {
+            min-height: 20px;
+            background: #AAAAAA;
+            accessible-role: text;
+            accessible-label: "single";
+        }
+    }
+
+    empty-layout := VerticalLayout {
+        x: 130px;
+        y: 100px;
+        width: 120px;
+        spacing: 2px;
+        alignment: start;
+        for i in root.empty-count : empty-row := Rectangle {
+            min-height: 20px;
+            background: #888888;
+            accessible-role: text;
+            accessible-label: "empty";
+        }
+    }
+
+    if-true-layout := VerticalLayout {
+        x: 0px;
+        y: 160px;
+        width: 120px;
+        spacing: 5px;
+        alignment: start;
+        for name in root.names : true-extra-row := Rectangle {
+            min-height: 20px;
+            background: #BBBBBB;
+            accessible-role: text;
+            accessible-label: name + " extra";
+        }
+        if root.show-extra : extra-row := Rectangle {
+            min-height: 34px;
+            background: #AA3377;
+            accessible-role: text;
+            accessible-label: "extra";
+        }
+    }
+
+    if-false-layout := VerticalLayout {
+        x: 130px;
+        y: 160px;
+        width: 120px;
+        spacing: 5px;
+        alignment: start;
+        for name in root.names : false-row := Rectangle {
+            min-height: 20px;
+            background: #DDDDDD;
+            accessible-role: text;
+            accessible-label: name + " hidden";
+        }
+        if root.show-hidden : hidden-shown-row := Rectangle {
+            min-height: 34px;
+            background: #3377AA;
+            accessible-role: text;
+            accessible-label: "shown hidden";
+        }
+    }
+
+    wrapped-layout := VerticalLayout {
+        x: 0px;
+        y: 320px;
+        width: 120px;
+        spacing: 4px;
+        alignment: start;
+        for line in root.wrapped-lines : wrapped-row := HorizontalLayout {
+            width: 120px;
+            wrapped-text := Text {
+                text: line;
+                font-family: "Inter Variable";
+                font-size: root.body-size;
+                wrap: word-wrap;
+                color: #000000;
+                accessible-role: text;
+                accessible-label: line;
+            }
+        }
+    }
+
+    names-probe := Rectangle {
+        x: 250px;
+        y: 0px;
+        width: 1px;
+        height: root.names-height;
+        background: #112233;
+    }
+    single-probe := Rectangle {
+        x: 254px;
+        y: 0px;
+        width: 1px;
+        height: root.single-height;
+        background: #112233;
+    }
+    empty-probe := Rectangle {
+        x: 258px;
+        y: 0px;
+        width: 1px;
+        height: root.empty-height;
+        background: #112233;
+    }
+    if-true-probe := Rectangle {
+        x: 262px;
+        y: 0px;
+        width: 1px;
+        height: root.if-true-height;
+        background: #112233;
+    }
+    if-false-probe := Rectangle {
+        x: 266px;
+        y: 0px;
+        width: 1px;
+        height: root.if-false-height;
+        background: #112233;
+    }
+    wrapped-probe := Rectangle {
+        x: 270px;
+        y: 0px;
+        width: 1px;
+        height: root.wrapped-height;
+        background: #112233;
+    }
+}

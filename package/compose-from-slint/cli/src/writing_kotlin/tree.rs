@@ -89,7 +89,7 @@ use i_slint_compiler::object_tree::ElementRc;
 // ```ts
 // type ModelLoop = { kind: 'count', expression: Expression } | { kind: 'list', expression: Expression };
 // ```
-enum ModelLoop<'a> {
+pub(super) enum ModelLoop<'a> {
     // A number repeated this many times, each row holding its index.
     Count(&'a Expression),
     // A list walked with its index and item.
@@ -206,13 +206,9 @@ impl Writer {
         let kind = scope.kind;
         let state_var = scope.state_var.clone();
         let view_name = scope.view_name.clone();
-        let state_class = scope.state_class.clone();
-        let outer_field = scope.outer_field.clone();
-        let model_field = scope.model_field.clone();
-        let index_field = scope.index_field.clone();
         let deferred = self.deferred_places;
         // The condition or model expression lives on the repeated element record.
-        let (is_conditional, model) = {
+        let (is_conditional, _model) = {
             let borrowed = owner.borrow();
             let repeated = borrowed
                 .repeated
@@ -228,10 +224,7 @@ impl Writer {
                 return call;
             }
             if in_layout {
-                let constraints = cell_constraint_arguments(&state_var, &owner);
-                return format!(
-                    "Cell(source = {state_var}, visible = {state_var}.visible.value, layoutOrder = {state_var}.layoutOrder.value, {constraints}) {{\n{call}\n}}"
-                );
+                return format!("{view_name}_LayoutCell({state_var}, {view_path})");
             }
             if has_place_bindings(&owner) {
                 if deferred {
@@ -239,61 +232,33 @@ impl Writer {
                         "SlintPlaced({{ {state_var}.x.value }}, {{ {state_var}.y.value }}, {{ {state_var}.width.value }}, {{ {state_var}.height.value }}) {{\n{call}\n}}"
                     );
                 }
+                let (width, height) = slint_place_size_arguments(&state_var, &owner);
                 return format!(
-                    "SlintPlace({state_var}.x.value, {state_var}.y.value, {state_var}.width.value, {state_var}.height.value, widthPercent = {state_var}.widthPercent.value, heightPercent = {state_var}.heightPercent.value) {{\n{call}\n}}"
+                    "SlintPlace({state_var}.x.value, {state_var}.y.value, {width}, {height}, widthPercent = {state_var}.widthPercent.value, heightPercent = {state_var}.heightPercent.value) {{\n{call}\n}}"
                 );
             }
             return format!("{view_name}({state_var}, {view_path})");
         };
         if is_conditional || kind == ScopeKind::Conditional {
-            // Render the condition in the enclosing scope, where its properties are visible.
-            let condition = self.ex(&model, ctx);
-            let wrapped = view_in_parent(scope_path);
-            // The state is remembered inside the branch: it is made when true and gone when false.
+            // The state holder was synced at the top of the enclosing composable; it is present only while true.
+            let holder_field = format!("{}State", ctx.scopes[scope_index].state_var);
+            // The remembered path keeps the same list object while the screen stays still, so the branch is skipped.
+            let path_var = format!("slintPath{scope_index}");
+            let wrapped = view_in_parent(&path_var);
             return format!(
-                "if ({condition}) {{\n    val {state_var} = remember {{ {state_class}({outer_field} = state) }}\n{wrapped}\n}}"
+                "val {state_var} = state.{holder_field}\nif ({state_var} != null) {{\n    val {path_var} = remember(focusOrder) {{ {scope_path} }}\n{wrapped}\n}}"
             );
         }
-        // A repeated element loops over its model; each row's state belongs to its place in the model.
-        let index_parameter = names::pascal(&index_field);
-        let item_parameter = names::pascal(&model_field);
+        // A repeated element loops over the scope's row instances, which the holder synced with the model.
+        let rows_field = format!("{}Rows", ctx.scopes[scope_index].state_var);
         let loop_index = format!("rowIndex{scope_index}");
-        let loop_item = format!("rowItem{scope_index}");
-        let build_row = |current_index: &str, current_item: &str| -> String {
-            // The row's path adds its index in the model below the scope's own segment.
-            let row_path = format!("{scope_path} + listOf({current_index})");
-            let wrapped = view_in_parent(&row_path);
-            // A changed model row updates the item and index stored at its place outside composition.
-            return format!(
-                "val {state_var} = remember {{ {state_class}({outer_field} = state, initial{item_parameter} = {current_item}, initial{index_parameter} = {current_index}) }}\n    SideEffect {{\n        {state_var}.{model_field}.set({current_item})\n        {state_var}.{index_field}.set({current_index})\n    }}\n    {wrapped}"
-            );
-        };
-        match model_loop(&model) {
-            Some(ModelLoop::Count(count_expression)) => {
-                // The count expression is evaluated in the enclosing scope and clamped to a row count.
-                let count_value = self.ex(count_expression, ctx);
-                let count_var = format!("rowCount{scope_index}");
-                let body = build_row(&loop_index, &loop_index);
-                return format!(
-                    "val {count_var} = maxOf(0f, ({count_value}).toFloat()).toInt()\nfor ({loop_index} in 0 until {count_var}) {{\n    val {loop_item} = {loop_index}\n    {body}\n}}"
-                );
-            }
-            Some(ModelLoop::List(list_expression)) => {
-                // A list model is walked with Kotlin's indexed loop; each row keeps its place in the model.
-                let list_value = self.ex(list_expression, ctx);
-                let body = build_row(&loop_index, &loop_item);
-                return format!(
-                    "({list_value}).forEachIndexed {{ {loop_index}, {loop_item} ->\n    {body}\n}}"
-                );
-            }
-            None => {
-                // The checker refuses unsupported models before the writer runs; refuse again here.
-                self.current_location =
-                    crate::checking_what_can_be_written::location_of_element(&owner.borrow());
-                self.refuse("this `for` model can't be written as Compose yet".to_string());
-                return String::new();
-            }
-        }
+        let row_path = format!("{scope_path} + listOf({loop_index})");
+        // Each row remembers its path list, so an added row does not change an existing row's parameters.
+        let path_var = format!("slintPath{scope_index}");
+        let wrapped = view_in_parent(&path_var);
+        return format!(
+            "state.{rows_field}.instances().forEachIndexed {{ {loop_index}, {state_var} ->\n    val {path_var} = remember(focusOrder, {loop_index}) {{ {row_path} }}\n    {wrapped}\n}}"
+        );
     }
 
     // What: `render_item(field, ctx, inside_layout, element_path)` renders one element's view call and its children.
@@ -329,7 +294,7 @@ impl Writer {
             ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout" | "PopupWindow" | "Timer")
         );
         if !self_placing && has_place_bindings(&field.element) {
-            return self.wrap_in_place(&field.field, &call);
+            return self.wrap_in_place(&field.element, &field.field, &call);
         }
         return call;
     }
@@ -734,8 +699,9 @@ impl Writer {
         let row_path = format!("{element_path} + listOf({delegate_index}) + listOf({row_index})");
         let row_view = format!("{view_name}({state_var}, {row_path})");
         let placed_row = if has_place_bindings(delegate) {
+            let (width, height) = slint_place_size_arguments(&state_var, delegate);
             format!(
-                "SlintPlace({state_var}.x.value, {state_var}.y.value, {state_var}.width.value, {state_var}.height.value) {{\n{row_view}\n}}"
+                "SlintPlace({state_var}.x.value, {state_var}.y.value, {width}, {height}) {{\n{row_view}\n}}"
             )
         } else {
             row_view
@@ -812,6 +778,7 @@ impl Writer {
     // ```
     fn wrap_in_place(
         &self,
+        element: &ElementRc,
         field_name: &str,
         call: &str,
     ) -> String {
@@ -826,8 +793,9 @@ impl Writer {
                 "SlintPlaced({{ {state_path}.x.value }}, {{ {state_path}.y.value }}, {{ {state_path}.width.value }}, {{ {state_path}.height.value }}) {{\n{call}\n}}"
             );
         }
+        let (width, height) = slint_place_size_arguments(&state_path, element);
         return format!(
-            "SlintPlace({state_path}.x.value, {state_path}.y.value, {state_path}.width.value, {state_path}.height.value, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value) {{\n{call}\n}}"
+            "SlintPlace({state_path}.x.value, {state_path}.y.value, {width}, {height}, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value) {{\n{call}\n}}"
         );
     }
 
@@ -921,7 +889,7 @@ impl Writer {
 // ```ts
 // function modelLoop(expression: Expression): ModelLoop | undefined
 // ```
-fn model_loop(expression: &Expression) -> Option<ModelLoop<'_>> {
+pub(super) fn model_loop(expression: &Expression) -> Option<ModelLoop<'_>> {
     // A cast to the model type carries the real source expression inside it.
     if let Expression::Cast {
         from,
@@ -977,6 +945,66 @@ fn has_place_bindings(element: &ElementRc) -> bool {
         }
     }
     return false;
+}
+
+// What: `element_has_length_binding(element, property)` says whether an element or an inherited component root writes a length binding.
+// Why: only a written length fixes a placed element's size; an unset or percent axis still fills the parent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function elementHasLengthBinding(element: ElementRc, property: string): boolean { ... }
+// ```
+fn element_has_length_binding(
+    element: &ElementRc,
+    property: &str,
+) -> bool {
+    // Walk the element and its component base roots for a source binding on the axis.
+    let mut current = element.clone();
+    loop {
+        let borrowed = current.borrow();
+        for (name, cell) in borrowed.real_bindings() {
+            if name.as_str() == property {
+                let binding = cell.borrow();
+                if binding.from_source {
+                    return true;
+                }
+            }
+        }
+        let base = borrowed.base_type.clone();
+        drop(borrowed);
+        // A component instance inherits its root element's written size.
+        match base {
+            ElementType::Component(component) => {
+                current = component.root_element.clone();
+            }
+            _ => return false,
+        }
+    }
+}
+
+// What: `slint_place_size_arguments(state_path, element)` spells the width and height arguments of SlintPlace.
+// Why: a written zero length must draw at zero, while an unset or percent axis must still fill the parent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function placeSizeArgs(statePath: string, element: ElementRc): [string, string] { ... }
+// ```
+fn slint_place_size_arguments(
+    state_path: &str,
+    element: &ElementRc,
+) -> (String, String) {
+    // A written fixed length reads the element's Prop; an unset or percent axis passes NaN.
+    let width = if element_has_length_binding(element, "width") {
+        format!("{state_path}.width.value")
+    } else {
+        "Float.NaN".to_string()
+    };
+    let height = if element_has_length_binding(element, "height") {
+        format!("{state_path}.height.value")
+    } else {
+        "Float.NaN".to_string()
+    };
+    return (width, height);
 }
 
 // What: `is_implicit_size_element(element)` says whether an element sizes itself from its content.

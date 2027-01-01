@@ -173,6 +173,13 @@ open class StyledTextState : ItemState() {
     // What: `var metrics: SlintTextMetrics?` is the measurer the drawn styled text uses, installed by the composable.
     // Why: layout info must measure the same font, axes and density the styled text draws with.
     var metrics: SlintTextMetrics? = null
+
+    // What: `override fun applyTextMetrics` installs the measurer on this styled text state.
+    // Why: a styled text inside a conditional or repeated row measured before its composable still measures with real metrics.
+    override fun applyTextMetrics(slintMetrics: SlintTextMetrics) {
+        super.applyTextMetrics(slintMetrics)
+        metrics = slintMetrics
+    }
     // The styled characters drawn, with their spans.
     val text = Prop<AnnotatedString>(AnnotatedString(""))
     // Default text colour as a brush, or null for Material 3's on-surface colour.

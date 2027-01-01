@@ -273,7 +273,7 @@ internal fun assertFlexboxClose(
 // ```
 internal fun flexboxSharedFontFamily(): FontFamily = FontFamily(
     Typeface.createFromFile(
-        File(flexboxRepositoryRoot(), "package/music-player/desktop-app/ui/fonts/InterVariable.ttf"),
+        File(flexboxRepositoryRoot(), "package/ide/app/asset/font/InterVariable.ttf"),
     ),
 )
 

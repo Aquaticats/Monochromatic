@@ -87,6 +87,15 @@ mod tree;
 // ```
 mod component;
 
+// What: `mod scope_instances;` declares the sibling module that emits repeated and conditional scope holders.
+// Why: the layout cells and composables must share the same row state objects across composition and size reads.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // import './scopeInstances';
+// ```
+mod scope_instances;
+
 // What: `mod two_way;` declares the sibling module that writes `<=>` links in a state init.
 // Why: linking two properties is separate from installing ordinary bindings.
 //
@@ -321,7 +330,11 @@ fn fills_parent_cross_axis(
         }
         // Follow any cast the compiler wrapped around the property reference.
         let mut expression = &binding.expression;
-        while let i_slint_compiler::expression_tree::Expression::Cast { from, .. } = expression {
+        while let i_slint_compiler::expression_tree::Expression::Cast {
+            from,
+            ..
+        } = expression
+        {
             expression = from;
         }
         if let i_slint_compiler::expression_tree::Expression::PropertyReference(reference) =
@@ -343,14 +356,14 @@ fn fills_parent_cross_axis(
                 i_slint_compiler::element_type::ElementType::Builtin(builtin)
                     if builtin.name == "VerticalLayout" && property == "width" =>
                 {
-                    true
+                    return true;
                 }
                 i_slint_compiler::element_type::ElementType::Builtin(builtin)
                     if builtin.name == "HorizontalLayout" && property == "height" =>
                 {
-                    true
+                    return true;
                 }
-                _ => false,
+                _ => return false,
             };
             if is_cross_layout(&target_base)
                 || target_root_base.as_ref().is_some_and(is_cross_layout)
