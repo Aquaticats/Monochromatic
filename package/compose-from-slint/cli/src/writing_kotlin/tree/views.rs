@@ -195,8 +195,10 @@ impl Writer {
                 }
                 // A picture draws its image.
                 "Image" | "ImageItem" => format!("Image({receiver})"),
-                // A text input draws the Compose text field support around its state.
-                "TextInput" => format!("TextInput({receiver})"),
+                // A text input draws the Compose text field support around its state and carries its focus order.
+                "TextInput" => {
+                    format!("SlintFocusOrderScope({element_path}) {{\n    TextInput({receiver})\n}}")
+                }
                 // An empty placeholder holds its children.
                 "Empty" => {
                     let children = self.render_children(&field.element, ctx, element_path);

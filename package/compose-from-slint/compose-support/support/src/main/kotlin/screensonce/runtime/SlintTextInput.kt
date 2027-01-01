@@ -1447,6 +1447,21 @@ fun SlintTextInput(
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val clipboardManager = LocalClipboardManager.current
+    val focusHost = LocalSlintFocusHost.current
+    val focusOrder = LocalSlintFocusOrder.current
+    val focusScope = remember { SlintFocusScopeState() }
+    DisposableEffect(focusHost, focusScope, focusOrder) {
+        if (focusHost != null) {
+            focusScope.host = focusHost
+            focusScope.orderPath = focusOrder
+            focusScope.focusOnClick = false
+            focusScope.focusRequest = { state.focus() }
+            focusHost.register(focusScope)
+        }
+        onDispose {
+            if (focusHost != null) focusHost.unregister(focusScope)
+        }
+    }
     val roleNone = state.accessibleRole == AccessibleRole.None
     val label = state.accessibleLabel
     val description = state.accessibleDescription
@@ -1456,6 +1471,11 @@ fun SlintTextInput(
         state.attach(focusRequester, focusManager, clipboardManager)
         onDispose {
             state.detach()
+        }
+    }
+    SideEffect {
+        if (focusHost != null && focusScope.enabled != state.enabled) {
+            focusScope.enabled = state.enabled
         }
     }
     LaunchedEffect(state) {
@@ -1492,7 +1512,10 @@ fun SlintTextInput(
     }
     val fieldModifier = modifier
         .focusRequester(focusRequester)
-        .onFocusChanged { focusState -> state.updateFocus(focusState.isFocused) }
+        .onFocusChanged { focusState ->
+            state.updateFocus(focusState.isFocused)
+            if (focusHost != null) focusScope.composeFocusChanged(focusState.isFocused)
+        }
         .onPreviewKeyEvent { event ->
             if (!state.enabled) return@onPreviewKeyEvent false
             val native = event.nativeKeyEvent
