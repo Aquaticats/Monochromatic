@@ -9,6 +9,7 @@
 
 import { posix, } from 'node:path';
 
+import type { BuiltEntrySources, } from './ci-push-checks-package-tests-built-entries.ts';
 import {
   builtSourceOf,
   fileAtPath,
@@ -43,6 +44,10 @@ export type ImportResolution =
      The repository-relative path of the file.
      */
     readonly file: string;
+    /**
+     Whether the file was reached through a built path whose configured source the rolldown configuration did not name.
+     */
+    readonly unconfirmedBuilt?: boolean;
   }
     | {
     /**
@@ -53,6 +58,10 @@ export type ImportResolution =
      The source file mapped from the built path, when the tree holds it.
      */
       readonly file?: string;
+    /**
+     Whether the configured source of the built file could not be read.
+     */
+    readonly unconfirmedBuilt?: boolean;
     }
     | {
     /**
@@ -63,6 +72,10 @@ export type ImportResolution =
      The package folder whose built file it is.
      */
       readonly folder: string;
+    /**
+     Whether the configured source of the built file could not be read.
+     */
+    readonly unconfirmedBuilt?: boolean;
     }
     | {
     /**
@@ -99,6 +112,63 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 }
 
 /**
+ One built path's folder and source, confirmed by the package's rolldown configuration when it names the built file.
+
+ @param builtPath - the repository-relative built path
+
+ @param paths - every path the commit's tree holds
+
+ @param builtEntriesByFolder - each package's built entry sources, when the graph read them
+
+ @returns the package folder, its source file when one maps, and whether the configuration confirmed the source
+
+ @example
+ ```ts
+ builtSourceForResolution({ builtPath: 'package/a/core/dist/final/node/index.mjs', paths, builtEntriesByFolder });
+ ```
+ */
+function builtSourceForResolution({
+  builtPath,
+  paths,
+  builtEntriesByFolder,
+}: {
+  readonly builtPath: string;
+  readonly paths: ReadonlySet<string>;
+  readonly builtEntriesByFolder?: ReadonlyMap<string, BuiltEntrySources>;
+}): {
+  readonly folder: string;
+  readonly file?: string;
+  readonly confirmed: boolean;
+} {
+  const folder = workspaceFolderOf(`${builtPath}/x`,);
+  if (!folder.present) return {
+    folder: '',
+    confirmed: false,
+  };
+  const entries = builtEntriesByFolder?.get(folder.value,);
+  const mapped = entries?.sources
+    .get(builtPath,);
+  if (mapped !== undefined) return {
+    folder: folder.value,
+    file: mapped,
+    confirmed: true,
+  };
+  const heuristic = builtSourceOf({
+    builtPath,
+    paths,
+  },);
+  if (heuristic.folder === '') return {
+    folder: '',
+    confirmed: false,
+  };
+  return {
+    folder: heuristic.folder,
+    ...(heuristic.file === undefined ? {} : { file: heuristic.file, }),
+    confirmed: false,
+  };
+}
+
+/**
  One target string resolved against the package that owns the map.
 
  @param folder - the folder of the package that declares the target
@@ -118,10 +188,12 @@ function targetResolutionOf({
   folder,
   target,
   paths,
+  builtEntriesByFolder,
 }: {
   readonly folder: string;
   readonly target: string;
   readonly paths: ReadonlySet<string>;
+  readonly builtEntriesByFolder?: ReadonlyMap<string, BuiltEntrySources>;
 },): ImportResolution {
   if (!target.startsWith('./',)) return { kind: 'unresolved', };
   /**
@@ -134,18 +206,22 @@ function targetResolutionOf({
   /**
    The source file mapped from a built target, when it is one.
    */
-  const built = builtSourceOf({
+  const built = builtSourceForResolution({
     builtPath: joined,
     paths,
+    ...(builtEntriesByFolder === undefined ? {} : { builtEntriesByFolder, }),
   },);
   if (built.folder !== '') {
+    const unconfirmed = built.confirmed ? {} : { unconfirmedBuilt: true, };
     if (built.file !== undefined) return {
       kind: 'file',
       file: built.file,
+      ...unconfirmed,
     };
     return {
       kind: 'unmapped-built',
       folder: built.folder,
+      ...unconfirmed,
     };
   }
   /**
@@ -245,10 +321,12 @@ export function relativeResolutionOf({
   from,
   specifier,
   paths,
+  builtEntriesByFolder,
 }: {
   readonly from: string;
   readonly specifier: string;
   readonly paths: ReadonlySet<string>;
+  readonly builtEntriesByFolder?: ReadonlyMap<string, BuiltEntrySources>;
 },): ImportResolution {
   /**
    The specifier without a query or hash suffix.
@@ -262,6 +340,40 @@ export function relativeResolutionOf({
     cleanSpecifier,
   ),);
   /**
+   The source file mapped from a built path, when it is one.
+   */
+  const built = builtSourceForResolution({
+    builtPath: base,
+    paths,
+    ...(builtEntriesByFolder === undefined ? {} : { builtEntriesByFolder, }),
+  },);
+  if (built.folder !== '') {
+    /**
+     The importing file's package folder.
+     */
+    const fromFolder = workspaceFolderOf(from,);
+    const unconfirmed = built.confirmed ? {} : { unconfirmedBuilt: true, };
+    if (fromFolder.present && (fromFolder.value === built.folder)) {
+      return built.file === undefined ? {
+        kind: 'own-built',
+        ...unconfirmed,
+      } : {
+        kind: 'own-built',
+        file: built.file,
+        ...unconfirmed,
+      };
+    }
+    return built.file === undefined ? {
+      kind: 'unmapped-built',
+      folder: built.folder,
+      ...unconfirmed,
+    } : {
+      kind: 'file',
+      file: built.file,
+      ...unconfirmed,
+    };
+  }
+  /**
    The file the path directly names.
    */
   const found = fileAtPath({
@@ -272,32 +384,6 @@ export function relativeResolutionOf({
     kind: 'file',
     file: found.value,
   };
-  /**
-   The source file mapped from a built path, when it is one.
-   */
-  const built = builtSourceOf({
-    builtPath: base,
-    paths,
-  },);
-  if (built.folder !== '') {
-    /**
-     The importing file's package folder.
-     */
-    const fromFolder = workspaceFolderOf(from,);
-    if (fromFolder.present && (fromFolder.value === built.folder)) {
-      return built.file === undefined ? { kind: 'own-built', } : {
-        kind: 'own-built',
-        file: built.file,
-      };
-    }
-    return built.file === undefined ? {
-      kind: 'unmapped-built',
-      folder: built.folder,
-    } : {
-      kind: 'file',
-      file: built.file,
-    };
-  }
   return { kind: 'unresolved', };
 }
 
@@ -324,11 +410,13 @@ function privateResolutionOf({
   specifier,
   paths,
   packages,
+  builtEntriesByFolder,
 }: {
   readonly from: string;
   readonly specifier: string;
   readonly paths: ReadonlySet<string>;
   readonly packages: WorkspacePackageIndex;
+  readonly builtEntriesByFolder?: ReadonlyMap<string, BuiltEntrySources>;
 },): ImportResolution {
   /**
    The importing file's package folder.
@@ -363,6 +451,7 @@ function privateResolutionOf({
       folder: folder.value,
       target,
       paths,
+      ...(builtEntriesByFolder === undefined ? {} : { builtEntriesByFolder, }),
     },);
     if (resolution.kind !== 'unresolved') return resolution;
   }
@@ -389,10 +478,12 @@ function workspaceResolutionOf({
   specifier,
   paths,
   packages,
+  builtEntriesByFolder,
 }: {
   readonly specifier: string;
   readonly paths: ReadonlySet<string>;
   readonly packages: WorkspacePackageIndex;
+  readonly builtEntriesByFolder?: ReadonlyMap<string, BuiltEntrySources>;
 },): ImportResolution {
   /**
    The workspace package and subpath the specifier names.
@@ -443,6 +534,7 @@ function workspaceResolutionOf({
         .folder,
       target,
       paths,
+      ...(builtEntriesByFolder === undefined ? {} : { builtEntriesByFolder, }),
     },);
     if (resolution.kind === 'file') return resolution;
     if (resolution.kind === 'unmapped-built') return resolution;
@@ -474,11 +566,13 @@ export function importResolutionOf({
   specifier,
   paths,
   packages,
+  builtEntriesByFolder,
 }: {
   readonly from: string;
   readonly specifier: string;
   readonly paths: ReadonlySet<string>;
   readonly packages: WorkspacePackageIndex;
+  readonly builtEntriesByFolder?: ReadonlyMap<string, BuiltEntrySources>;
 },): ImportResolution {
   if ((specifier === '') || specifier.startsWith('node:',)) return { kind: 'unresolved-external', };
   if (specifier.startsWith('.',)) {
@@ -486,6 +580,7 @@ export function importResolutionOf({
       from,
       specifier,
       paths,
+      ...(builtEntriesByFolder === undefined ? {} : { builtEntriesByFolder, }),
     },);
   }
   if (specifier.startsWith('#',)) {
@@ -494,6 +589,7 @@ export function importResolutionOf({
       specifier,
       paths,
       packages,
+      ...(builtEntriesByFolder === undefined ? {} : { builtEntriesByFolder, }),
     },);
   }
   if (specifier.startsWith('/',)) return { kind: 'unresolved-external', };
@@ -501,6 +597,7 @@ export function importResolutionOf({
     specifier,
     paths,
     packages,
+    ...(builtEntriesByFolder === undefined ? {} : { builtEntriesByFolder, }),
   },);
 }
 

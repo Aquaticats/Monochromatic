@@ -19,7 +19,6 @@ import {
 } from './ci-push-checks-package-tests-import-paths-in-source.ts';
 import type { ManifestFile, } from './ci-push-checks-manifests.ts';
 import {
-  builtSourceOf,
   isCodeFilePath,
   isParsedTypeScriptPath,
   workspaceFolderOf,
@@ -27,6 +26,11 @@ import {
   type WorkspacePackageIndex,
 } from './ci-push-checks-package-tests-import-paths.ts';
 import { importResolutionOf, } from './ci-push-checks-package-tests-import-resolution.ts';
+import {
+  basenameIndexOf,
+  builtEntriesByFolderOf,
+  mentionedFilesOf,
+} from './ci-push-checks-package-tests-mentioned-files.ts';
 
 //region Constants
 
@@ -77,6 +81,14 @@ export type ImportGraph = {
    The package folders whose manifest could not be read as a package.
    */
   readonly unreadableManifestFolders: ReadonlySet<string>;
+  /**
+   Each file's repository paths mentioned in its strings and templates.
+   */
+  readonly mentionsOf: ReadonlyMap<string, readonly string[]>;
+  /**
+   The files whose import of a built file could not be mapped to a source entry by the package's configuration.
+   */
+  readonly unmappedBuildFiles: ReadonlySet<string>;
 };
 
 /**
@@ -149,6 +161,28 @@ export function importGraphOf({
    */
   const packages = workspacePackagesOf(manifests,);
   /**
+   Each package's built file sources, read from its rolldown configuration.
+   */
+  const builtEntriesByFolder = builtEntriesByFolderOf({
+    folders: packages.byFolder.keys(),
+    texts,
+    workspacePackageOf: function workspacePackageOf(folder: string,) {
+      return packages.byFolder.get(folder,);
+    },
+  },);
+  /**
+   Every package file by its base name, for mentions that name a file without a folder.
+   */
+  const basenameIndex = basenameIndexOf(pathSet,);
+  /**
+   The mentions of each file.
+   */
+  const mentions = new Map<string, string[]>();
+  /**
+   The files whose built import could not be mapped to a source entry.
+   */
+  const unmappedBuildFiles = new Set<string>();
+  /**
    The importers of each file.
    */
   const importers = new Map<string, Set<string>>();
@@ -205,8 +239,10 @@ export function importGraphOf({
         specifier,
         paths: pathSet,
         packages,
+        builtEntriesByFolder,
       },);
       if (resolution.kind === 'file') {
+        if (resolution.unconfirmedBuilt === true) unmappedBuildFiles.add(path,);
         targets.push(resolution.file,);
         addImporter({
           importers,
@@ -215,6 +251,7 @@ export function importGraphOf({
         },);
       }
       else if (resolution.kind === 'own-built') {
+        if ((resolution.file === undefined) || (resolution.unconfirmedBuilt === true)) unmappedBuildFiles.add(path,);
         if (resolution.file !== undefined) {
           targets.push(resolution.file,);
           addImporter({
@@ -225,6 +262,7 @@ export function importGraphOf({
         }
       }
       else if (resolution.kind === 'unmapped-built') {
+        unmappedBuildFiles.add(path,);
         if (packages.byFolder
           .has(resolution.folder,)) addReader({
             readers,
@@ -237,6 +275,20 @@ export function importGraphOf({
     imports.set(
       path,
       targets,
+    );
+    /**
+     The repository files this file mentions in its strings and templates.
+     */
+    const mentioned = mentionedFilesOf({
+      path,
+      text,
+      paths: pathSet,
+      basenameIndex,
+      builtEntriesByFolder,
+    },);
+    if (mentioned.size > 0) mentions.set(
+      path,
+      [...mentioned,],
     );
     noteLiteralPathEdges({
       path,
@@ -283,6 +335,8 @@ export function importGraphOf({
     unparseablePackages,
     unresolvedPackages,
     unreadableManifestFolders: packages.unreadableFolders,
+    mentionsOf: mentions,
+    unmappedBuildFiles,
   };
 }
 

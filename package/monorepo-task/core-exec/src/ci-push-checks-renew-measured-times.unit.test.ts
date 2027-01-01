@@ -385,6 +385,39 @@ await describe({
             expect(series.get(MEASURED_TIME_LISTS.packageTests,)?.get('package/moved/core',),).toStrictEqual([200_000, 200_000,],);
           },
         },),
+        it({
+          name: 'keeps the listed time of every test file a run with fewer files did not measure',
+          fn: async () => {
+            /**
+             * A log from a narrowed run that measured only one of two listed files.
+             */
+            const log = 'measured-time package-test-files package/mvm/cli/src/a.unit.test.ts 7000';
+            /**
+             * The current list text, holding both files.
+             */
+            const current = '{"package/mvm/cli":{"src/a.unit.test.ts":5000,"src/kept.unit.test.ts":9000}}';
+            /**
+             * The renewed list files.
+             */
+            const renewed = await renewedMeasuredTimeFiles({
+              logs: [log,],
+              pathExists: async function exists() {
+                return true;
+              },
+              readText: async function readText(path: string,) {
+                return path === LIST_PATHS.packageTestFiles ? current : '{}';
+              },
+            },);
+            /**
+             * The renewed package test file table.
+             */
+            const table = JSON.parse(renewed.find(function isFileTimes(file,) {
+              return file.path === LIST_PATHS.packageTestFiles;
+            },)?.text ?? '{}',) as Record<string, Record<string, number>>;
+            expect(table['package/mvm/cli']?.['src/a.unit.test.ts'],).toBe(7_000,);
+            expect(table['package/mvm/cli']?.['src/kept.unit.test.ts'],).toBe(9_000,);
+          },
+        },),
       ],
     },),
     describe({

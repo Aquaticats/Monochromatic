@@ -391,6 +391,23 @@ export async function testPackages({
     };
     if (split) printLine(`part-files ${workKeyOf(work,)} ${work.files
       .join(' ',)}`,);
+    if (work.selection === undefined) {
+      printLine(`unit test files ${folder}${partLabel}: running all ${String(work.files.length,)} active unit test files, leaving out 0`,);
+    }
+    else if (work.selection.all) {
+      printLine(`unit test files ${folder}${partLabel}: running all ${String(work.files.length,)} active unit test files, leaving out 0 -- ${work.selection.reason}; files: ${work.files.join(' ',)}`,);
+    }
+    else {
+      printLine(`unit test files ${folder}${partLabel}: running ${String(work.files.length,)} of ${String(work.selection.total,)} active unit test files, leaving out ${String(work.selection.omitted,)} -- ${work.selection.reason}`,);
+      /**
+       The reason of each selected file of the package, by its relative path.
+       */
+      const reasons = new Map(work.selection.files
+        .map(function entryOf(entry): readonly [string, string] {
+          return [entry.file, entry.reason,] as const;
+        },),);
+      for (const file of work.files) printLine(`    runs ${file} -- ${reasons.get(file,) ?? work.selection.reason}`,);
+    }
     /**
      What became of the package or part.
      */

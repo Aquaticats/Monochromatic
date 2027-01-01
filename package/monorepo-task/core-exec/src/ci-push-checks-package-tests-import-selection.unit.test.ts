@@ -137,6 +137,8 @@ function importGraphOfEdges({
     unparseablePackages: new Set(unparseablePackages,),
     unresolvedPackages: new Set(unresolvedPackages,),
     unreadableManifestFolders: new Set(unreadableManifestFolders,),
+    mentionsOf: new Map(),
+    unmappedBuildFiles: new Set(),
   };
 }
 

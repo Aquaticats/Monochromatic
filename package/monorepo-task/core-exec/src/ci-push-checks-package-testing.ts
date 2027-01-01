@@ -304,3 +304,23 @@ export {
 } from './ci-push-checks-package-tests-import-selection.ts';
 export { workspacePackagesOf, } from './ci-push-checks-package-tests-import-paths.ts';
 export { exportTargetsForSubpath, } from './ci-push-checks-package-tests-export-map.ts';
+export {
+  builtEntrySourcesOfPackage,
+  ROLLDOWN_NODE_CONFIG_NAME,
+} from './ci-push-checks-package-tests-built-entries.ts';
+export {
+  basenameIndexOf,
+  builtEntriesByFolderOf,
+  mentionedFilesOf,
+} from './ci-push-checks-package-tests-mentioned-files.ts';
+export {
+  decodeTestFileSelections,
+  encodeTestFileSelections,
+  testFileReachOf,
+  testFilesReachingChanged,
+  unitTestFilesAmongPaths,
+  type PackageTestFileSelection,
+  type PackageTestFileSelections,
+  type SelectedUnitTestFile,
+} from './ci-push-checks-package-tests-file-selection.ts';
+export { outcomeOf, } from './ci-push-checks-package-tests-one-package.ts';

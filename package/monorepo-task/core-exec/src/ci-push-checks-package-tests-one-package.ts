@@ -281,6 +281,10 @@ export async function outcomeOf({
    */
   const split = (work?.partCount ?? 1) > 1;
   /**
+   Whether the plan narrowed this package's unit test files to the ones that reach a change.
+   */
+  const narrowed = work?.selection?.all === false;
+  /**
    The part's unit test files when this is one part.
    */
   const partFiles = work?.files ?? [];
@@ -307,7 +311,17 @@ export async function outcomeOf({
     serialTaskReasons,
     taskReachedAddresses,
   } = await tools.checksOf(folder,);
-  if (split && (partFiles.length === 0)) {
+  if (narrowed && (partFiles.length === 0) && (!(work?.includesOtherWork ?? true))) {
+    return {
+      folder,
+      verdict: 'passed',
+      reason: '',
+      failingLines: [],
+      redTasks: [],
+      ...partFields,
+    };
+  }
+  if (split && (!narrowed) && (partFiles.length === 0)) {
     return {
       folder,
       verdict: 'failed',
@@ -321,12 +335,13 @@ export async function outcomeOf({
   /**
    Whether the package's unit test task runs.
    */
-  const runsTests = split
-    || (unitTestTask !== '')
-    || ((typeCheckTask === '')
-      && (windowTestTask === '')
-      && (testTasks.length === 0)
-      && (lintTasks.length === 0));
+  const runsTests = (!(narrowed && (partFiles.length === 0)))
+    && (split
+      || (unitTestTask !== '')
+      || ((typeCheckTask === '')
+        && (windowTestTask === '')
+        && (testTasks.length === 0)
+        && (lintTasks.length === 0)));
   /**
    The builds of the workspace packages this one imports, in order.
    */
@@ -355,7 +370,7 @@ export async function outcomeOf({
   /**
    The folders whose build targets its unit test task declares, when this runs one part of the package.
    */
-  const unitTestBuildFolders = split ? await tools.unitTestBuildFoldersOf(folder,) : [];
+  const unitTestBuildFolders = (split || narrowed) ? await tools.unitTestBuildFoldersOf(folder,) : [];
   /**
    Everything run before the checks, in order: the tasks and images the package needs, its imported dependencies' builds,
    the builds its unit test task declares, its own.
@@ -408,7 +423,7 @@ export async function outcomeOf({
         },);
       };
     },),
-    ...((!split) && own.testsRunThem ? [] : own.builds)
+    ...((!(split || narrowed)) && own.testsRunThem ? [] : own.builds)
       .map(function building(build: () => Promise<OxlintProgramAnswer>,) {
         return async function buildSelf(): Promise<Absence<BuildRefusal>> {
           return buildRefusalOf({
@@ -454,14 +469,14 @@ export async function outcomeOf({
     typeCheckTask,
     typeCheckPrints,
     runsTests,
-    testsFirst: split ? false : own.testsRunThem,
+    testsFirst: (split || narrowed) ? false : own.testsRunThem,
     windowTestTask,
     testTasks,
     lintTasks,
     serialTaskReasons,
     taskReachedAddresses,
     tools,
-    ...(split ? { unitTestFiles: partFiles, } : {}),
+    ...((split || narrowed) ? { unitTestFiles: partFiles, } : {}),
     ...(split && (!(work?.includesOtherWork ?? true)) ? { otherWork: false, } : {}),
   },);
   /**
