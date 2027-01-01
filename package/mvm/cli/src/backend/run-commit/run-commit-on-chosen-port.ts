@@ -46,6 +46,11 @@ import {
  @returns exit code, machine-gone flag and provider
 
  @throws Error when the command cannot start, or a signal re-raises after cleanup
+
+ @example
+ ```ts
+ const outcome = await runOnChosenPort({ chosen, commandScript, job, machineCreateMilliseconds: 1, machineName: 'wt-1', quietReport: false, results: [], rl, script, setupScript, templateName: 'wt-0123456789ab', worktree: 'wt' });
+ ```
  */
 export async function runOnChosenPort({
   chosen,
@@ -105,7 +110,10 @@ export async function runOnChosenPort({
   /**
    What the run knows about its command's end, filled when the command returns.
    */
-  const commandEnd: { exitCode?: number; goneReason?: RunCommitMachineGoneReason; } = {};
+  const commandEnd: {
+    exitCode?: number;
+    goneReason?: RunCommitMachineGoneReason;
+  } = {};
   /**
    Destroys the ephemeral machine, reporting a failure that leaves it standing,
    and writes the spot-machine log line once it is confirmed gone.
