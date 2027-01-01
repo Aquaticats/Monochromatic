@@ -49,6 +49,7 @@ use super::super::writer_state::Writer;
 use super::super::element::{
     ComponentCtx,
     callback_signature,
+    hidden_text_input_of,
     is_popup_window,
 };
 
@@ -264,6 +265,11 @@ impl Writer {
         } else {
             format!("{bold}.", bold = field.field)
         };
+        // A wrapper with a hidden TextInput below it hands its speech to that field, as Slint's AccessKit tree does.
+        if hidden_text_input_of(&element).is_some() {
+            writeln!(out, "{indent}{prefix}accessibleHandedToTextInput = true")
+                .expect("writing into a String cannot fail");
+        }
         // An element with states initializes its state machine before any property binding reads it.
         if self.has_states_or_transitions(&element) {
             self.current_location = location_of_element(&element.borrow());

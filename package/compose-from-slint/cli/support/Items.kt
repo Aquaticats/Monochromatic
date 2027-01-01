@@ -259,6 +259,8 @@ open class ItemState : SlintLayoutInfoSource {
     val accessibleReadOnly = Prop<Boolean?>(null)
     // Placeholder text of a text input.
     val accessiblePlaceholderText = Prop<String?>(null)
+    // Whether a hidden TextInput below this element speaks this element's accessibility semantics.
+    var accessibleHandedToTextInput: Boolean = false
     // What the screen reader's default action runs.
     val actionDefault = Cb<() -> Unit>()
     // What raising the value does.

@@ -35,6 +35,7 @@ use super::super::writer_state::Writer;
 use super::super::element::{
     ComponentCtx,
     ElementField,
+    text_input_wrapper_for,
 };
 
 /// What:
@@ -199,7 +200,14 @@ impl Writer {
                 "Image" | "ImageItem" => format!("Image({receiver})"),
                 // A text input draws the Compose text field support around its state and carries its focus order.
                 "TextInput" => {
-                    format!("SlintFocusOrderScope({element_path}) {{\n    TextInput({receiver})\n}}")
+                    // A hidden input hands the wrapper's semantics to its own editable node, as Slint's AccessKit tree does.
+                    let wrapper = text_input_wrapper_for(&field.element)
+                        .and_then(|wrapper| self.element_state_path(&wrapper, ctx));
+                    if let Some(wrapper_path) = wrapper {
+                        format!("SlintFocusOrderScope({element_path}) {{\n    TextInput({receiver}, accessibleWrapper = {wrapper_path})\n}}")
+                    } else {
+                        format!("SlintFocusOrderScope({element_path}) {{\n    TextInput({receiver})\n}}")
+                    }
                 }
                 // An empty placeholder holds its children.
                 "Empty" => {

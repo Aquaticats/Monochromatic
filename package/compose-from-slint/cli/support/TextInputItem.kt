@@ -91,6 +91,15 @@ import androidx.compose.ui.graphics.Color
 // ```
 import androidx.compose.ui.graphics.SolidColor
 
+// What: `import androidx.compose.ui.semantics.SemanticsPropertyReceiver` names the receiver of a wrapper's semantics.
+// Why: an adopted wrapper hands its authored name, description and state to the inner field's semantics node.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SemanticsPropertyReceiver } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+
 // What: `class TextInputTextProp` is the `text` property of a generated `TextInput` state.
 // Why: the authored binding writes the field and a user edit must write the property back without losing an input
 // method's composing letters, so the property owns both directions of the text.
@@ -414,9 +423,9 @@ private fun solidColorOf(brush: Brush?): Color? = (brush as? SolidColor)?.value
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function TextInput(state: TextInputState, modifier = Modifier) {
+// @Composable function TextInput(state: TextInputState, modifier = Modifier, accessibleWrapper = undefined) {
 //   syncPropsToField(state);
-//   SlintTextInput(state.field, modifier.fillMaxSize().slintOpacity(state).slintTestTag(state));
+//   SlintTextInput(state.field, modifier.fillMaxSize().slintOpacity(state).slintTestTag(state), wrapperSemantics);
 // }
 // ```
 @Composable
@@ -425,6 +434,8 @@ fun TextInput(
     state: TextInputState,
     // The written geometry, opacity and test tag of the field node.
     modifier: Modifier = Modifier,
+    // The wrapper whose role a hidden field speaks, or null when the field speaks for itself.
+    accessibleWrapper: ItemState? = null,
 ) {
     // A hidden text input draws nothing, but it still observes the field's results so losing focus while hidden
     // reaches the generated properties and their changed callbacks.
@@ -452,6 +463,12 @@ fun TextInput(
     val accessibleLabel = state.accessibleLabel.value
     val accessibleDescription = state.accessibleDescription.value
     val accessibleValue = state.accessibleValue.value
+    // A wrapper's authored semantics apply on the editable node, with the field's own text as the value.
+    val wrapperSemantics: (SemanticsPropertyReceiver.() -> Unit)? = accessibleWrapper?.let { wrapper ->
+        return@let {
+            applySlintAccessibility(wrapper, null, includeAccessibleValue = false)
+        }
+    }
     // Read the field's own observable results so they reach the generated properties and their changed callbacks.
     val innerFocus = state.field.hasFocus
     val innerSelection = state.field.hasSelection
@@ -524,5 +541,6 @@ fun TextInput(
             .fillMaxSize()
             .slintOpacity(state)
             .slintTestTag(state),
+        wrapperSemantics = wrapperSemantics,
     )
 }
