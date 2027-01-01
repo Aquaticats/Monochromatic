@@ -87,19 +87,19 @@ open class SlintTouchAreaElementState : ItemState() {
     // Whether the area accepts touches, passed to the support state before it handles an event.
     val enabled = Prop(true)
     // Whether the area is currently held down, filled from the support state's pressed result.
-    val pressed = Prop(false)
+    val pressed = Prop(false, true)
     // Whether a pointer is hovering over the area, filled from the support state's hover result.
-    val hasHover = Prop(false)
+    val hasHover = Prop(false, true)
     // The pointer cursor shown over the area, passed to the support state after mapping its enum.
     val mouseCursor = Prop(MouseCursor.Default)
     // The pointer's x inside the area in logical pixels, filled before a callback reads it.
-    val mouseX = Prop(0f)
+    val mouseX = Prop(0f, true)
     // The pointer's y inside the area in logical pixels, filled before a callback reads it.
-    val mouseY = Prop(0f)
+    val mouseY = Prop(0f, true)
     // The pointer's x when the last primary press began, filled before a callback reads it.
-    val pressedX = Prop(0f)
+    val pressedX = Prop(0f, true)
     // The pointer's y when the last primary press began, filled before a callback reads it.
-    val pressedY = Prop(0f)
+    val pressedY = Prop(0f, true)
     // Fires on a click, after the release stayed inside the target and no parent scroll took the drag.
     val clicked = Cb<() -> Unit>()
     // Fires on each pointer move while a button or finger is held.
@@ -234,10 +234,14 @@ fun SlintTouchAreaElement(
             .then(semantics)
             .slintTestTag(state),
     ) {
-        // Draw the real touch target over the authored box with opacity; the semantics stay on the authored box.
+        // Draw the real touch target with opacity only when the area can be less than fully opaque.
+        var targetModifier = Modifier
+        if (!state.opacity.isConstantValue(1f)) {
+            targetModifier = targetModifier.graphicsLayer { alpha = state.opacity.value }
+        }
         SlintTouchArea(
             state = state.runtime,
-            modifier = Modifier.graphicsLayer { alpha = state.opacity.value },
+            modifier = targetModifier,
             content = content,
         )
     }
@@ -268,7 +272,7 @@ open class SlintFocusScopeElementState : ItemState() {
     // Whether Tab visits the scope, passed to the support state before it walks Tab order.
     val focusOnTabNavigation = Prop(true)
     // Whether the scope holds keyboard focus, filled from the support state's focus callback.
-    val hasFocus = Prop(false)
+    val hasFocus = Prop(false, true)
     // Fires on capture-key-pressed before normal key delivery.
     val captureKeyPressed = Cb<(KeyEvent) -> EventResult>()
     // Fires on capture-key-released before normal key release delivery.
@@ -422,11 +426,14 @@ fun SlintFocusScopeElement(
     }
     // The authored accessibility rides on the same node that receives focus.
     val semantics = Modifier.slintSemantics(state)
-    // Draw the real focus scope with opacity, assigned size, semantics and the written test tag.
+    // Draw the real focus scope with opacity only when it can be less than fully opaque.
+    var scopeModifier = modifier
+    if (!state.opacity.isConstantValue(1f)) {
+        scopeModifier = scopeModifier.graphicsLayer { alpha = state.opacity.value }
+    }
     SlintFocusScope(
         state = state.runtime,
-        modifier = modifier
-            .graphicsLayer { alpha = state.opacity.value }
+        modifier = scopeModifier
             .slintAssignedSize(state)
             .then(semantics)
             .slintTestTag(state),

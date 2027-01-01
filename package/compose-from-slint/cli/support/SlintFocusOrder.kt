@@ -57,6 +57,11 @@ fun SlintFocusOrderScope(
     // The child component call whose scopes read this path.
     content: @Composable () -> Unit,
 ) {
+    // A scope already under the same declaration path needs no second provider.
+    if (LocalSlintFocusOrder.current == order) {
+        content()
+        return
+    }
     // Count the local this scope provides while an opening is measured.
     SlintMeasurement.recordCompositionLocals(1)
     CompositionLocalProvider(LocalSlintFocusOrder provides order) {

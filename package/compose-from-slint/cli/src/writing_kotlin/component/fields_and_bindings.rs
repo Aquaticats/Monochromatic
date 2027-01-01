@@ -101,6 +101,17 @@ use super::super::element_sizes_and_addresses::{
 };
 
 /// What:
+/// `use super::super::values_that_never_change::property_is_assigned_in_component;` imports the assignment scan.
+/// Why:
+/// a private or output property written at runtime needs a live state cell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { propertyIsAssignedInComponent } from '../values_that_never_change';
+/// ```
+use super::super::values_that_never_change::property_is_assigned_in_component;
+
+/// What:
 /// `use crate::checking_what_can_be_written::{location_of_binding, location_of_element, location_of_property_declaration};`
 /// imports location text helpers.
 /// Why:
@@ -215,12 +226,28 @@ impl Writer {
                 }
                 // A user function is written as a method on its state class or global object.
                 Type::Function(_) => {}
-                // A property becomes a `Prop` field with its Kotlin type and default.
+                // A property becomes a `Prop` field; only an input or assigned property owns a state cell.
                 property_type => {
                     let kotlin_type = self.ty(property_type);
                     let default = self.default_value(property_type);
-                    writeln!(out, "{indent}val {field} = Prop<{kotlin_type}>({default})")
+                    let is_global = matches!(&element.base_type, ElementType::Global);
+                    let live = match declaration.visibility {
+                        PropertyVisibility::Input
+                        | PropertyVisibility::InOut
+                        | PropertyVisibility::Public => true,
+                        PropertyVisibility::Private if is_global => true,
+                        _ => property_is_assigned_in_component(element, &name),
+                    };
+                    if live {
+                        writeln!(
+                            out,
+                            "{indent}val {field} = Prop<{kotlin_type}>({default}, true)"
+                        )
                         .expect("writing into a String cannot fail");
+                    } else {
+                        writeln!(out, "{indent}val {field} = Prop<{kotlin_type}>({default})")
+                            .expect("writing into a String cannot fail");
+                    }
                 }
             }
         }

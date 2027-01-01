@@ -96,7 +96,7 @@ class TextInputTextProp(
 ) {
     // What: `backing` holds the stored value, its recomputing binding and the changed callback queue.
     // Why: the generator's written bindings and changed callbacks use the same `Prop` rules as every other element.
-    private val backing = Prop("")
+    private val backing = Prop("", true)
 
     // What: `var value` reads the binding or stored text and writing it pushes the text into the field.
     // Why: generated property reads say `.value` and generated assignments say `.set(...)`.
@@ -229,16 +229,16 @@ open class TextInputState : ItemState() {
     val inputType = Prop(InputType.Text)
     // Whether the field accepts focus, keys and touches.
     val enabled = Prop(true)
-    // Whether the field currently holds keyboard focus.
-    val hasFocus = Prop(false)
-    // Whether any text is selected.
-    val hasSelection = Prop(false)
-    // The caret's UTF-8 byte offset into the text.
-    val cursorPositionByteOffset = Prop(0)
-    // The selection anchor's UTF-8 byte offset into the text.
-    val anchorPositionByteOffset = Prop(0)
-    // The characters an input method is still composing.
-    val preeditText = Prop("")
+    // Whether the field currently holds keyboard focus; the field support writes it, so it owns a state cell.
+    val hasFocus = Prop(false, true)
+    // Whether any text is selected; the field support writes it, so it owns a state cell.
+    val hasSelection = Prop(false, true)
+    // The caret's UTF-8 byte offset into the text; the field support writes it, so it owns a state cell.
+    val cursorPositionByteOffset = Prop(0, true)
+    // The selection anchor's UTF-8 byte offset into the text; the field support writes it, so it owns a state cell.
+    val anchorPositionByteOffset = Prop(0, true)
+    // The characters an input method is still composing; the field support writes it, so it owns a state cell.
+    val preeditText = Prop("", true)
     // Fires when the user changes the text.
     val edited = Cb<() -> Unit>()
     // Fires when Enter or the keyboard's done action accepts the field.

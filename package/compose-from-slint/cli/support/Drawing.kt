@@ -496,8 +496,11 @@ fun SlintComponent(
             base = base.clip(shape)
         }
     }
-    // Apply opacity in the draw phase and the root's screen-reader semantics.
-    base = base.graphicsLayer { alpha = state.opacity.value }.slintSemantics(state)
+    // Apply opacity only when the element can be less than fully opaque, then apply semantics.
+    if (!state.opacity.isConstantValue(1f)) {
+        base = base.graphicsLayer { alpha = state.opacity.value }
+    }
+    base = base.slintSemantics(state)
     // Record the size Compose gave this call so bindings can read it.
     base = base.onSizeChanged { measured ->
         state.assignedWidth = measured.width / density.density
@@ -529,10 +532,8 @@ fun SlintComponent(
     val defaultFamily = rootDefaults?.defaultFontFamily?.value.orEmpty()
     // The window's written default variations, or empty to keep an enclosing default.
     val defaultVariations = rootDefaults?.defaultFontVariations?.value ?: emptyList()
-    // The root's focus is in reach of every popup below it.
-    // Count the local this screen provides while an opening is measured.
-    SlintMeasurement.recordCompositionLocals(1)
-    CompositionLocalProvider(LocalSlintRootFocus provides rootFocus) {
+    // The root's drawn body, shared by a screen root and a nested component.
+    val body: @Composable () -> Unit = {
         ProvideSlintFontDefaults(defaultFamily, defaultVariations) {
             // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
             Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
@@ -547,6 +548,14 @@ fun SlintComponent(
                 }
             }
         }
+    }
+    // The root's focus is in reach of every popup below it; a nested component reuses the outer one.
+    if (inheritedFocus == null) {
+        // Count the local this screen provides while an opening is measured.
+        SlintMeasurement.recordCompositionLocals(1)
+        CompositionLocalProvider(LocalSlintRootFocus provides rootFocus, content = body)
+    } else {
+        body()
     }
 }
 
@@ -578,8 +587,12 @@ fun Rectangle(
     if (state.clip.value) {
         base = base.clip(shape)
     }
-    // Draw opacity, semantics and children.
-    Box(modifier = base.graphicsLayer { alpha = state.opacity.value }.slintAssignedSize(state).slintSemantics(state).slintTestTag(state), contentAlignment = AbsoluteAlignment.TopLeft) {
+    // Draw opacity only when the element can be less than fully opaque.
+    if (!state.opacity.isConstantValue(1f)) {
+        base = base.graphicsLayer { alpha = state.opacity.value }
+    }
+    // Draw semantics and children.
+    Box(modifier = base.slintAssignedSize(state).slintSemantics(state).slintTestTag(state), contentAlignment = AbsoluteAlignment.TopLeft) {
         // Slint draws a rectangle's border before its children, so a child patch in the page colour hides the border.
         if (state.borderWidth.value > 0f) {
             Box(modifier = Modifier.matchParentSize().border(state.borderWidth.value.dp, state.borderColor.value, shape))
@@ -695,10 +708,15 @@ fun Text(
     // A centered or end-aligned text fills its cell so the alignment acts on the whole cell.
     val fillsCell = state.horizontalAlignment.value != HorizontalAlignment.Left &&
         state.horizontalAlignment.value != HorizontalAlignment.Start
+    // Draw opacity only when the text can be less than fully opaque.
+    var textModifier = modifier
+    if (!state.opacity.isConstantValue(1f)) {
+        textModifier = textModifier.graphicsLayer { alpha = state.opacity.value }
+    }
     // Draw the characters.
     MaterialText(
         text = state.text.value,
-        modifier = modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics).slintAssignedSize(state).slintTestTag(state)
+        modifier = textModifier.then(semantics).slintAssignedSize(state).slintTestTag(state)
             // Fill the cell's width when its alignment needs the room, then its height for vertical alignment.
             .then(if (fillsCell) Modifier.fillMaxWidth() else Modifier)
             .fillMaxHeight()

@@ -120,6 +120,77 @@ pub(crate) fn mapped_scroll_field_is_not_prop(
 }
 
 /// What:
+/// `property_is_assigned_in_component(element, name)` says whether any written expression in the component assigns
+/// this element's property.
+/// Why:
+/// a private or output property written by a callback after the screen reads it needs a Compose state cell,
+/// while a
+/// bound output property reads its inputs and needs none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function propertyIsAssignedInComponent(element: ElementRc, name: string): boolean { ... }
+/// ```
+pub(crate) fn property_is_assigned_in_component(
+    element: &i_slint_compiler::object_tree::Element,
+    name: &str,
+) -> bool {
+    // The component whose expressions may write the property.
+    let Some(component) = element.enclosing_component.upgrade() else {
+        return false;
+    };
+    // Whether an assignment to the target property was found.
+    let mut found = false;
+    // Visit every expression in the component and look for an assignment to the property.
+    let mut check_expression = |expression: &Expression| {
+        if found {
+            return;
+        }
+        expression.visit_recursive(&mut |node| {
+            if let Expression::SelfAssignment {
+                lhs,
+                ..
+            } = node
+            {
+                if let Expression::PropertyReference(reference) = lhs.as_ref() {
+                    let referenced = reference.element();
+                    let referenced_borrow = referenced.borrow();
+                    if std::ptr::eq(&*referenced_borrow, element)
+                        && reference.declared_name() == name
+                    {
+                        found = true;
+                    }
+                }
+            }
+        });
+    };
+    i_slint_compiler::object_tree::recurse_elem(
+        &component.root_element,
+        &(),
+        &mut |element_cell, _| {
+            let borrowed = element_cell.borrow();
+            for (_binding_name, cell) in borrowed.real_bindings() {
+                let binding = cell.borrow();
+                if binding.from_source {
+                    check_expression(&binding.expression);
+                }
+            }
+            for callbacks in borrowed.change_callbacks.values() {
+                for expression in callbacks.borrow().iter() {
+                    check_expression(expression);
+                }
+            }
+            for state in &borrowed.states {
+                for (_reference, expression, _node) in &state.property_changes {
+                    check_expression(expression);
+                }
+            }
+        },
+    );
+    return found;
+}
+
+/// What:
 /// `expression_is_constant(expression)` says whether an expression depends on no property,
 /// local or call.
 /// Why:
