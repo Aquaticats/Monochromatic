@@ -229,6 +229,7 @@ import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.TextSizes
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.core.FeedbackMessage
@@ -334,6 +335,9 @@ sealed interface PlayerRoute {
 
     /** The Permissions page, reached from the Permissions row of Settings. */
     data object Permissions : PlayerRoute
+
+    /** The Text size page, reached from the Text size row of Settings. */
+    data object TextSize : PlayerRoute
 }
 
 // What:     `internal object PlayerRouteRules` holds the pure route rules: Back and the saved text of each route.
@@ -399,6 +403,9 @@ internal object PlayerRouteRules {
     /** Saved token of the Permissions route. */
     private const val TOKEN_PERMISSIONS: String = "permissions"
 
+    /** Saved token of the Text size route. */
+    private const val TOKEN_TEXT_SIZE: String = "text-size"
+
     // What:     `fun backFrom(route: PlayerRoute): PlayerRoute` names the route Back leads to.
     // Why:      Search and Settings return to the player, and an editor returns to Settings.
     //
@@ -412,7 +419,7 @@ internal object PlayerRouteRules {
         PlayerRoute.Search -> PlayerRoute.Player
         PlayerRoute.Settings -> PlayerRoute.Player
         is PlayerRoute.TemplateEditor -> PlayerRoute.Settings
-        PlayerRoute.Licenses, PlayerRoute.Permissions -> PlayerRoute.Settings
+        PlayerRoute.Licenses, PlayerRoute.Permissions, PlayerRoute.TextSize -> PlayerRoute.Settings
     }
 
     // What:     `fun backFromHost(route: PlayerRoute, settingsIsWide: Boolean): PlayerRoute` names where the Back
@@ -446,6 +453,7 @@ internal object PlayerRouteRules {
         is PlayerRoute.TemplateEditor -> TOKEN_TEMPLATE_PREFIX + route.kind.name
         PlayerRoute.Licenses -> TOKEN_LICENSES
         PlayerRoute.Permissions -> TOKEN_PERMISSIONS
+        PlayerRoute.TextSize -> TOKEN_TEXT_SIZE
     }
 
     // What:     `fun decode(token: String): PlayerRoute` reads one route from its saved token.
@@ -462,6 +470,7 @@ internal object PlayerRouteRules {
         token == TOKEN_SETTINGS -> PlayerRoute.Settings
         token == TOKEN_LICENSES -> PlayerRoute.Licenses
         token == TOKEN_PERMISSIONS -> PlayerRoute.Permissions
+        token == TOKEN_TEXT_SIZE -> PlayerRoute.TextSize
         token.startsWith(TOKEN_TEMPLATE_PREFIX) -> templateRouteFor(token)
         else -> PlayerRoute.Player
     }
@@ -525,6 +534,7 @@ private val TRACK_MENU_INNER_INSET: Dp = 12.dp
 private fun linkOf(route: PlayerRoute): SettingsLink? = when (route) {
     PlayerRoute.Licenses -> SettingsLink.LICENSES
     PlayerRoute.Permissions -> SettingsLink.PERMISSIONS
+    PlayerRoute.TextSize -> SettingsLink.TEXT_SIZE
     else -> null
 }
 
@@ -534,7 +544,7 @@ private fun hostKeyRouteOf(route: PlayerRoute): HostKeyRoute = when (route) {
     PlayerRoute.Search -> HostKeyRoute.SEARCH
     PlayerRoute.Settings -> HostKeyRoute.SETTINGS
     is PlayerRoute.TemplateEditor -> HostKeyRoute.EDITOR
-    PlayerRoute.Licenses, PlayerRoute.Permissions -> HostKeyRoute.SETTINGS
+    PlayerRoute.Licenses, PlayerRoute.Permissions, PlayerRoute.TextSize -> HostKeyRoute.SETTINGS
 }
 
 // What:     `private fun publishMeasures(...)` hands one read's measures to the controller, merged field by field
@@ -648,6 +658,10 @@ fun playerHost(
     var autoPlayOnSelect: Boolean by remember { mutableStateOf(SessionStore.loadAutoPlayOnSelect(context)) }
     /** App volume (D194): the kept whole percentage, loaded from the store on first compose. */
     var appVolumePercent: Int by remember { mutableStateOf(SessionStore.loadAppVolumePercent(context)) }
+    /** Text size setting (D215): the four saved sizes, loaded from the store on first compose. */
+    var textSizes: TextSizes by remember { mutableStateOf(SessionStore.loadTextSizes(context)) }
+    /** Holds the open Text size page's state so another Settings row can apply its open draft first. */
+    val textSizePageHolder: TextSizePageHolder = remember { TextSizePageHolder() }
     /** Device memory in whole megabytes read from the system, remembered for this host composition. */
     val detectedDeviceMemoryMb: Int = remember { deviceMemoryMegabytes(context) }
     /** Device memory in whole megabytes that bounds the memory limit setting. */
@@ -1034,6 +1048,10 @@ fun playerHost(
     // ```
     /** Moves the host to one destination and saves the destination in the instance state. */
     fun go(next: PlayerRoute) {
+        // Leaving the Text size page applies an open number field's draft before the page goes, as the desktop does.
+        if (route == PlayerRoute.TextSize && next != PlayerRoute.TextSize) {
+            textSizePageHolder.commitEditing()
+        }
         // Another destination finds the deck as the button again.
         deckButton.close()
         Log.i(LOG_TAG, "player host route=${PlayerRouteRules.encode(next)}")
@@ -1991,11 +2009,15 @@ fun playerHost(
     // ```ts
     // const keyContext = { route, menuOpen: menu != null, rootFocused, textFieldFocused, layout, mode };
     // ```
+    /** True while a number field of the Text size page is being typed in. */
+    val textSizeEditing: Boolean = route == PlayerRoute.TextSize &&
+        (textSizePageHolder.page?.numberEditing?.value == true)
     /** Host state that the keyboard rules read for each key-down in this frame. */
     val keyContext = HostKeyContext(
         route = hostKeyRouteOf(route),
         menuOpen = menuTarget != null,
         textFieldFocused = (route == PlayerRoute.Search && searchFieldFocused) ||
+            textSizeEditing ||
             ((route is PlayerRoute.TemplateEditor || (route == PlayerRoute.Settings && settingsIsWide)) &&
                 templates.fieldFocused),
         rootFocused = rootFocused,
@@ -2003,7 +2025,7 @@ fun playerHost(
         layout = keyLayout,
         zone = keyZone,
         pickerOpen = pickerOpen,
-        numberEditing = route == PlayerRoute.Settings && trackLevelMemoryEditing,
+        numberEditing = (route == PlayerRoute.Settings && trackLevelMemoryEditing) || textSizeEditing,
         // The messages are drawn on the player page only, so the chord is bound there only (D163).
         undoOffered = route == PlayerRoute.Player && offeredUndoId(feedback.queue.visible()) != null,
     )
@@ -2344,6 +2366,7 @@ fun playerHost(
             .hostKeyboard(binding = keyBinding),
     ) {
         CompositionLocalProvider(
+            LocalAppTextSizes provides textSizes,
             // What:     Every destination of the window reads the hinge band of tabletop posture from here (E3).
             // Why:      The band used to reach only the player screen, which provides its own copy, so the Search
             //           page, Settings, the template editor, the Licenses page and the first-run message read none and
@@ -2561,6 +2584,7 @@ fun playerHost(
                 is PlayerRoute.TemplateEditor,
                 PlayerRoute.Licenses,
                 PlayerRoute.Permissions,
+                PlayerRoute.TextSize,
                 -> {
                     /** Template kind a restored editor route names, or null when the route is Settings itself. */
                     val routeKind: TemplateKind? = (route as? PlayerRoute.TemplateEditor)?.kind
@@ -2611,6 +2635,8 @@ fun playerHost(
                             onAppVolumeCommit = { commitAppVolume() },
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
                             onOpenPermissions = { go(PlayerRoute.Permissions) },
+                            onOpenTextSize = { go(PlayerRoute.TextSize) },
+                            textSizes = textSizes,
                             onBack = { go(PlayerRoute.Player) },
                             creaseWidthPx = creaseWidthPx,
                             trackLevelMemoryLimit = trackLevelMemoryLimit,
@@ -2619,7 +2645,22 @@ fun playerHost(
                             onTrackLevelMemoryEdit = { editing -> trackLevelMemoryEditing = editing },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
                             editor = { kind, link, startInset ->
-                                if (link == SettingsLink.PERMISSIONS) {
+                                if (link == SettingsLink.TEXT_SIZE) {
+                                    textSizeRoute(
+                                        sizes = textSizes,
+                                        onSizesChange = { next ->
+                                            if (next != textSizes) {
+                                                textSizes = next
+                                                SessionStore.saveTextSizes(context, next)
+                                                Log.i(LOG_TAG, "text sizes saved $next")
+                                            }
+                                        },
+                                        onBack = null,
+                                        modifier = Modifier.padding(start = startInset),
+                                        fold = crease,
+                                        holder = textSizePageHolder,
+                                    )
+                                } else if (link == SettingsLink.PERMISSIONS) {
                                     permissionsRoute(
                                         onBack = null,
                                         modifier = Modifier.padding(start = startInset),
@@ -2645,6 +2686,20 @@ fun playerHost(
                         )
                     } else if (route == PlayerRoute.Permissions) {
                         permissionsRoute(onBack = { go(PlayerRoute.Settings) }, fold = crease)
+                    } else if (route == PlayerRoute.TextSize) {
+                        textSizeRoute(
+                            sizes = textSizes,
+                            onSizesChange = { next ->
+                                if (next != textSizes) {
+                                    textSizes = next
+                                    SessionStore.saveTextSizes(context, next)
+                                    Log.i(LOG_TAG, "text sizes saved $next")
+                                }
+                            },
+                            onBack = { go(PlayerRoute.Settings) },
+                            fold = crease,
+                            holder = textSizePageHolder,
+                        )
                     } else if (route == PlayerRoute.Licenses) {
                         licensesPage(
                             readNotices = { readLicenseNotices(context) },
@@ -2669,6 +2724,8 @@ fun playerHost(
                             onOpenTemplate = { kind -> openTemplate(kind) },
                             onOpenLicenses = { go(PlayerRoute.Licenses) },
                             onOpenPermissions = { go(PlayerRoute.Permissions) },
+                            onOpenTextSize = { go(PlayerRoute.TextSize) },
+                            textSizes = textSizes,
                             trackLevelMemoryLimit = trackLevelMemoryLimit,
                             deviceMemoryMb = boundedDeviceMemoryMb,
                             onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
