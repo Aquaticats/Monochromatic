@@ -45,6 +45,9 @@ pub struct PrivateBus {
 /// How many buses this process has started.
 static STARTED: AtomicU32 = AtomicU32::new(0);
 
+/// How long a started daemon may take to print its address.
+const PRIVATE_BUS_ADDRESS_WAIT: Duration = Duration::from_secs(60);
+
 /// The folder of one bus under `runtime`.
 /// Its name is short on purpose:
 /// the daemon creates its socket inside it,
@@ -88,11 +91,22 @@ impl PrivateBus {
             folder.display()
         );
         std::fs::write(&config, text).expect("the bus config is written");
-        let complaints = folder.join("stderr");
-        let mut child = Command::new("dbus-daemon")
+        let mut daemon = Command::new("dbus-daemon");
+        daemon
             .arg("--nofork")
             .arg("--print-address=1")
-            .arg(format!("--config-file={}", config.display()))
+            .arg(format!("--config-file={}", config.display()));
+        return PrivateBus::start_spawned_in(folder, daemon, PRIVATE_BUS_ADDRESS_WAIT);
+    }
+
+    /// Spawns the daemon command in `folder` and reads the address it prints.
+    fn start_spawned_in(
+        folder: PathBuf,
+        mut daemon: Command,
+        _address_wait: Duration,
+    ) -> PrivateBus {
+        let complaints = folder.join("stderr");
+        let mut child = daemon
             .stdout(Stdio::piped())
             .stderr(std::fs::File::create(&complaints).expect("the daemon's stderr file is made"))
             .spawn()

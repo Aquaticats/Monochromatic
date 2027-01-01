@@ -89,6 +89,7 @@ fn answer_notify_calls(
     calls: &Calls,
     closed: &Closed,
     behavior: Behavior,
+    after_recording: Duration,
     refuse_replacements: bool,
     capabilities: Option<Vec<String>>,
     questions: &Questions,
@@ -100,6 +101,7 @@ fn answer_notify_calls(
         calls,
         closed,
         behavior,
+        after_recording,
         refuse_replacements,
         capabilities,
         questions,
@@ -117,6 +119,7 @@ async fn answer_notify_calls_async(
     calls: &Calls,
     closed: &Closed,
     behavior: Behavior,
+    after_recording: Duration,
     refuse_replacements: bool,
     capabilities: Option<Vec<String>>,
     questions: &Questions,
@@ -209,6 +212,9 @@ async fn answer_notify_calls_async(
             recorded.push(record(body));
             u32::try_from(recorded.len()).expect("a test makes few calls")
         };
+        // The call is visible before the reply is sent, so a test can see that the service took the call
+        // while its producer is still waiting for the answer.
+        std::thread::sleep(after_recording);
         if connection.reply(&header, &(id,)).await.is_err() {
             return;
         }
@@ -255,8 +261,25 @@ impl PrivateBus {
         capabilities: &[&str],
     ) -> (Connection, Calls, Closed) {
         let (connection, calls, closed, _questions) =
-            self.serve(behavior, Some(capabilities), false, None);
+            self.serve(behavior, Some(capabilities), false, None, Duration::ZERO);
         return (connection, calls, closed);
+    }
+
+    /// The same service,
+    /// which records an accepted `Notify` call and then holds its reply for `after_recording`,
+    /// so a test can see the call before its producer has the answer.
+    pub fn serve_notifications_holding_reply_after_recording(
+        &self,
+        after_recording: Duration,
+    ) -> (Connection, Calls) {
+        let (connection, calls, _closed, _questions) = self.serve(
+            Behavior::default(),
+            Some(&["actions"]),
+            false,
+            None,
+            after_recording,
+        );
+        return (connection, calls);
     }
 
     /// The same service,
@@ -268,7 +291,7 @@ impl PrivateBus {
         capabilities: Option<&[&str]>,
     ) -> (Connection, Calls, Questions) {
         let (connection, calls, _closed, questions) =
-            self.serve(behavior, capabilities, false, None);
+            self.serve(behavior, capabilities, false, None, Duration::ZERO);
         return (connection, calls, questions);
     }
 
@@ -276,7 +299,7 @@ impl PrivateBus {
     /// and refuses with an error reply each call that would replace a notification already up.
     pub fn serve_refusing_replacements(&self) -> (Connection, Calls, Closed) {
         let (connection, calls, closed, _questions) =
-            self.serve(Behavior::default(), Some(&["actions"]), true, None);
+            self.serve(Behavior::default(), Some(&["actions"]), true, None, Duration::ZERO);
         return (connection, calls, closed);
     }
 
@@ -312,6 +335,7 @@ impl PrivateBus {
             Some(&["actions"]),
             false,
             Some(desktop),
+            Duration::ZERO,
         );
         return (connection, calls, arrivals);
     }
@@ -324,6 +348,7 @@ impl PrivateBus {
         capabilities: Option<&[&str]>,
         refuse_replacements: bool,
         desktop: Option<Desktop>,
+        after_recording: Duration,
     ) -> (Connection, Calls, Closed, Questions) {
         let closed: Closed = Arc::new(Mutex::new(Vec::new()));
         let recorded_closed = Arc::clone(&closed);
@@ -357,6 +382,7 @@ impl PrivateBus {
                 &recorded,
                 &recorded_closed,
                 behavior,
+                after_recording,
                 refuse_replacements,
                 answered,
                 &counted,

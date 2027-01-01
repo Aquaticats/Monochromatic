@@ -172,8 +172,8 @@ fn a_delivered_notification_stays_quiet_after_restart_and_a_changed_situation_po
 #[test]
 fn the_history_file_holds_no_readable_folder_name() {
     let bus = PrivateBus::start();
-    let (_service, calls) =
-        bus.serve_notifications_with_capabilities(Behavior::default(), &["actions"]);
+    // The stand-in records the call, then holds its reply for a moment, as a loaded desktop may delay it.
+    let (_service, calls) = bus.serve_notifications_holding_reply_after_recording(Duration::from_secs(1));
     let place = PathBuf::from("/invented/library/Secret Album Folder");
     let full = notice(FolderWriteFailureSituation::FullDrive);
     let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
