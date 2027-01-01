@@ -11,8 +11,9 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 
 // What: `@Composable fun OpenPillLabeled(dark, rtl, textScale)` draws generated OpenPill with its label.
 // Why: the bench measures the labeled pill at every text scale, palette and reading direction.
