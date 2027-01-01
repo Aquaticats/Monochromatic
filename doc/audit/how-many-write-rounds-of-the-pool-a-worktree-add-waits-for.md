@@ -22,6 +22,11 @@ the add writes the clone's slot property and origin snapshot mount request in on
 the counting test expects three property requests,
 the OpenZFS statements and line numbers below were checked again at tag `zfs-2.4.5`,
 and the stop-point guest tests cover the stops between the clone and the mounted origin snapshot.
+Merged by Claude on 2027-01-01T05:35:00-05:00:
+both branches landed in one add,
+so the ordinary add sends no pool sync,
+makes three property requests,
+and waits for five committed transaction groups.
 OpenZFS lines are from tag `zfs-2.4.5`,
 the release this host reports as `zfs-2.4.5-1` and `zfs-kmod-2.4.5-1`
 (`zfs version` at 2027-01-01T03:18-05:00).
@@ -342,6 +347,19 @@ That is one sync task (`module/zfs/dsl_prop.c:1053`) and one transaction group.
 If that batch fails,
 `zfs_set_prop_nvlist` falls back to setting each property individually
 (`module/zfs/zfs_ioctl.c:2967` to `:3000`).
+When the joined request is refused,
+`ask_for_the_mount` returns `MountAskEnd::Today` (`add_route_origin_snapshot_mount.rs:143` to `:151`),
+and `step_origin_snapshot_mount` sends the add to `fall_back_to_todays_order`.
+That function destroys the clone (`add_route_origin_snapshot_capture.rs:158` to `:168`),
+writes the capture (`:222`),
+publishes the snapshot and origin inventory (`:223`),
+and calls `step_clone` (`:224`).
+`step_clone` then sees the capture stands,
+so `mount_request_follows` is false and it writes the slot property with `set_clone_slot`
+(`add_route_steps_clone.rs:128` to `:136`).
+If `write_the_capture` fails,
+the function returns that refusal at `:222` after the old clone was destroyed,
+so no clone stands without a slot.
 It needs the clone dataset and its GUID,
 which the clone request's return holds,
 so it needs neither the clone mount's result nor the written-space read,
