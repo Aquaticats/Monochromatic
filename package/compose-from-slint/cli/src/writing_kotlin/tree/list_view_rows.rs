@@ -146,9 +146,10 @@ impl Writer {
         // The row state remembers its first item and index, and updates both at its place outside compose.
         let item_parameter = names::pascal(&model_field);
         let index_parameter = names::pascal(&index_field);
+        let interface_arguments = self.app_interface_arguments("state.");
         let row_body = |item_expr: &str| -> String {
             return format!(
-                "val {row_item} = {item_expr}\nval {state_var} = remember {{ {state_class}({outer_field} = state, initial{item_parameter} = {row_item}, initial{index_parameter} = {row_index}) }}\nSideEffect {{\n    {state_var}.{model_field}.set({row_item})\n    {state_var}.{index_field}.set({row_index})\n}}\n{placed_row}"
+                "val {row_item} = {item_expr}\nval {state_var} = remember {{ {state_class}({outer_field} = state{interface_arguments}, initial{item_parameter} = {row_item}, initial{index_parameter} = {row_index}) }}\nSideEffect {{\n    {state_var}.{model_field}.set({row_item})\n    {state_var}.{index_field}.set({row_index})\n}}\n{placed_row}"
             );
         };
         // The model decides the count and each row's item expression.

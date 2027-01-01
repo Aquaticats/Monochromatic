@@ -65,6 +65,18 @@ use super::super::element::{
 use super::super::names;
 
 /// What:
+/// `use i_slint_compiler::native_class::PropertyVisibility;` imports which declarations are private.
+/// Why:
+/// an app-drawn state exposes only the component's public properties,
+/// callbacks and functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PropertyVisibility } from 'i-slint-compiler/native_class';
+/// ```
+use i_slint_compiler::native_class::PropertyVisibility;
+
+/// What:
 /// `use super::super::literals::kotlin_string;` escapes a written id for a Kotlin string literal.
 /// Why:
 /// a written element id becomes a quoted test tag.
@@ -178,12 +190,17 @@ impl Writer {
         element: &i_slint_compiler::object_tree::Element,
         out: &mut String,
         indent: &str,
+        include_private: bool,
     ) {
         // Read declarations from the element.
         let declarations = element.property_declarations.clone();
         for (name, declaration) in declarations {
             // Skip compiler-internal layout-info properties.
             if name.contains("layoutinfo") || name.contains("layout-info") {
+                continue;
+            }
+            // An app-drawn state exposes only the component's public members.
+            if !include_private && declaration.visibility == PropertyVisibility::Private {
                 continue;
             }
             // Set the refusal location to the declared member's written line.
