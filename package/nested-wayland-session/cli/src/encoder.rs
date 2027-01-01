@@ -633,3 +633,8 @@ pub fn write_bmp(
     // Why:      Frame written.
     return Ok(());
 }
+
+/// Unit tests for the single-screenshot PNG compression.
+#[cfg(test)]
+#[path = "encoder_tests.rs"]
+mod tests;
