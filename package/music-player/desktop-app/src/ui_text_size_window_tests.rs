@@ -546,7 +546,7 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
     assert!(has_type(&app, "SettingsPage"));
     let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
         .next()
-        .expect("the Text size page is mounted");
+        .expect("the page stays mounted");
     assert!(
         page.query_descendants()
             .match_id("SettingsPageHeader::back-touch")
@@ -560,9 +560,6 @@ fn the_page_follows_a_width_change_between_its_two_forms() {
             .unwrap_or_default()
             .starts_with("Current page")
     );
-    let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
-        .next()
-        .expect("the page stays mounted");
     assert!(page.absolute_position().x > 0.0);
 
     app.window().set_size(slint::PhysicalSize::new(
