@@ -33,6 +33,11 @@ change 4 landed,
 so a capture read from the snapshot starts the origin snapshot unmount on a scoped thread beside the fill,
 the finish waits for its answer,
 and the ordinary add still sends three property requests and waits for five committed transaction groups.
+Updated by Claude on 2027-01-01T07:40:00-05:00 on the same branch after review:
+change 4 now starts the unmount right after the fill's writer set-aside makes its last read of the snapshot,
+the snapshot stays in the inherited places the fill compares,
+a resumed mount records the fill tree proof before the mounted phase,
+and the ordinary add still sends three property requests and waits for five committed transaction groups.
 OpenZFS lines are from tag `zfs-2.4.5`,
 the release this host reports as `zfs-2.4.5-1` and `zfs-kmod-2.4.5-1`
 (`zfs version` at 2027-01-01T03:18-05:00).
@@ -50,7 +55,11 @@ and three property requests:
 - one request with the clone's slot property and the origin snapshot mount request on the clone,
 - the clone's mount intent,
 - and the origin snapshot unmount request,
-  sent as soon as the capture is read beside the fill.
+  sent by the fill right after its last read of the snapshot,
+  beside the restore writes,
+  conversions,
+  exchange,
+  repair and finish.
 
 OpenZFS applies every user property of one `zfs_set_prop_nvlist` list in one `dsl_props_set`
 (`module/zfs/zfs_ioctl.c:2840` to `:2963`,
@@ -507,16 +516,21 @@ so the difference is only how many steps earlier the mount can appear.
 
 ### The finish and what the commit service does afterwards
 
-Once a capture is read from the origin snapshot,
-`add_proof_attempts.rs` prepares the origin snapshot unmount request and starts it on a scoped thread
-before the mount step and the fill;
-the finish joins that thread after its repair.
+Once the fill's writer set-aside has made its last read of the origin snapshot,
+`step_fill` starts the prepared origin snapshot unmount request on a scoped thread;
+the request runs beside the restore writes,
+conversions,
+exchange,
+repair and finish,
+and the finish joins that thread after its repair.
 That request is another `ZFS_IOC_SET_PROP` through
 `request_the_origin_snapshot_mount` (`add_route_origin_snapshot_mount.rs`),
 so it waits for one transaction group,
-and it needs nothing from the proof,
-the leave-outs or the repair once the capture is read.
-An add that did not start that thread at its capture still forms the request in `finish_the_add`
+and it needs nothing from the restore writes,
+the conversion write,
+the exchange,
+the proof or the repair once the writer set-aside has read the snapshot.
+An add whose fill has no writer set-aside still forms the request in `finish_the_add`
 and asks it beside the package repair.
 The root half unmounts the read-only origin snapshot with `umount2`
 (`origin_snapshot_mount_calls.rs:180`);
@@ -666,8 +680,10 @@ at the same time:
   It can run beside the origin mount request,
   and it can share a round with another property sent at the same time.
 - The origin snapshot unmount request can go only if the mount is left for the root half's next sweep,
-  and it can run beside the proof,
-  the fill or the repair once the capture is read.
+  and it can run beside the restore writes,
+  conversions,
+  exchange,
+  repair and finish once the fill's writer set-aside has made its last read of the snapshot.
   It can share a round with the mount intent if both are sent together.
 - The reads wait for no round and can run beside one another and beside a waiting request.
 - An `fsync` waits for no round under a healthy log;
@@ -762,9 +778,9 @@ The requests that do not need the previous answer are:
   so it can run beside another request;
 - the mount intent needs only the clone's return,
   so it can join that same group of independent property writes;
-- the origin snapshot unmount request needs the capture read to be done,
-  and after that it runs beside the mount,
-  fill,
+- the origin snapshot unmount request needs the fill's last snapshot read to be done,
+  and after that it runs beside the restore writes,
+  exchange,
   repair and conversions,
   as change 4 puts it on a thread of its own.
 
@@ -1007,26 +1023,29 @@ up to 3.
 ### 4. Let the origin unmount request run while the fill writes (done)
 
 This change landed on branch `perf/git-policy-cli-the-origin-snapshot-is-unmounted-while-the-fill-writes`.
-After `step_capture_from_the_snapshot` answers that it read the capture from the snapshot,
-`add_proof_attempts.rs` calls `prepare_origin_snapshot_unmount` and starts
-`ask_the_unmount_on_its_own_thread` on a scoped thread before the mount step and the fill.
+In its first version the unmount started right after the capture read,
+and the fill dropped the snapshot from `inherited_from` once the unmount was asked to go;
+review found that the writer set-aside still reads the snapshot's contents,
+so the second version starts the unmount right after that last read.
+`add_proof_attempts.rs` prepares the request and hands `step_fill` a callback;
+inside the restore,
+right after `set_aside_who_wrote` returns and before `restore_dirty_carrying` writes,
+the callback starts `ask_the_unmount_on_its_own_thread` on a scoped thread.
 The request is the same `ZFS_IOC_SET_PROP` through
 `request_the_origin_snapshot_mount` (`add_route_origin_snapshot_mount.rs`),
-so its transaction group can finish while the mount,
-proof,
-leave-outs and restore write files;
+so its transaction group can finish while the restore writes,
+the conversions,
+the exchange,
+the repair and the finish run;
 the finish waits only for that thread's answer after its repair,
 and an error,
 retry or fallback joins it before its own answer.
 The request carries the same nonce and clone GUID,
-and the capture is complete before the thread starts.
-An add whose capture already stood,
-took it before the snapshot,
-or got a refused origin mount starts no such thread there and keeps its unmount at the finish,
-so a capture read again never finds the snapshot unmounted under it.
-The capture read remains the reader of the mounted snapshot's contents that needs the mount;
-the fill leaves the snapshot out of `inherited_from` once the unmount is asked to go,
-so its restore does not hold the mount busy.
+and the fill's last snapshot read is complete before the thread starts.
+The snapshot stays in `inherited_from` while its mount stands,
+so a file the live checkout changed after the snapshot was taken is not set aside as a writer's.
+A resumed mount records the origin snapshot proof at `<slot>.fill-tree` before the mounted phase,
+closing the kill window between the root half's mount appearing at the slot and the first mount's finish.
 The counting test shows the three property requests,
 the unmount request among them,
 start before the restore writes its first file,

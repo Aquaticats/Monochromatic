@@ -7010,14 +7010,16 @@ and every step reads the state a kill at the step before it leaves:
   A new-order add asks the root half's help before taking its snapshot or making a clone,
   adopts a standing snapshot left by a kill after the snapshot was taken,
   since the capture is read from that snapshot itself,
-  and once that capture is read it asks the root half to take the origin snapshot mount away
-  on a thread of its own beside the mount and fill;
-  the finish waits for that answer,
-  and an add whose capture already stood,
-  was taken before the snapshot,
-  or came from a refused mount starts no such thread and keeps the unmount at its finish;
-  a capture read again therefore never finds the snapshot unmounted under it,
-  and the fill leaves the snapshot out of the inherited places it compares once the unmount is asked to go;
+  and once the fill's writer set-aside has made its last read of the snapshot
+  it asks the root half to take the origin snapshot mount away on a thread of its own
+  beside the restore writes,
+  conversions,
+  exchange,
+  repair and finish;
+  the finish waits for that answer after its repair,
+  and an add whose fill has no writer set-aside keeps the unmount at its finish;
+  the fill keeps the snapshot among the inherited places it compares,
+  so a file the live checkout changed after the snapshot was taken is not set aside as a writer's;
   the add refuses at phase `mounted` when its captured proof is gone instead of falling back and destroying an exchanged clone;
   a capture refused from the immutable snapshot sends the add back to today's order,
   which reads the mended live checkout.
@@ -7047,7 +7049,9 @@ and every step reads the state a kill at the step before it leaves:
   for this command's own mount table to show the clone's dataset mounted at the slot.
   A receipt is the handler's account;
   the mount the caller sees is the fact.
-  The phase becomes `mounted`.
+  A repeated add that finds the clone already mounted writes the origin snapshot proof at `<slot>.fill-tree`
+  before the phase becomes `mounted`,
+  so a kill between the mount appearing and the first mount's finish is continued.
 - An add whose capture was read from the live checkout runs the frozen proof:
   it compares the clone's copied index and every tracked path's own facts with the captured ones,
   before any byte of the clone is written.
@@ -7678,7 +7682,7 @@ and a person's edit in the mounted tree keep the tree,
 clone,
 snapshot and records.
 A normal add records no digest of the tree.
-At mount it writes the origin snapshot proof at `<slot>.fill-tree` and walks no entry of the clone.
+At mount or a resumed mount it writes the origin snapshot proof at `<slot>.fill-tree` and walks no entry of the clone.
 After the leave-outs it writes `<slot>.left-out-changes` with the trash name and the manifest's SHA-256.
 Before the restore's `git clean --force -d` it writes `<slot>.clean-removes` with every untracked path the clone holds,
 empty folders included;

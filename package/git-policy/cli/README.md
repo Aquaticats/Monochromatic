@@ -1177,9 +1177,13 @@ run the real Git unchanged.
   before the snapshot,
   the capture carrying a SHA-256 of every path its index stat data cannot vouch
   for and every path written in the index's own millisecond tick,
-  the origin snapshot's mount is asked to go as soon as the capture is read from it,
-  on a thread of its own beside the fill,
+  the origin snapshot's mount is asked to go as soon as the fill's writer set-aside has read it,
+  on a thread of its own beside the restore writes,
+  conversions,
+  exchange,
+  repair and finish,
   and the finish waits for its answer,
+  while the snapshot stays among the inherited places the fill compares,
   the clone is reset to the commit you asked for through the same restore the snapshot rung uses,
   with the index the fill owns under a private name,
   the copied Git administration is exchanged with the saved pointer in one `renameat2(RENAME_EXCHANGE)`,
@@ -1478,7 +1482,7 @@ run the real Git unchanged.
   clone,
   snapshot and records.
   A normal add records no digest of the tree.
-  At mount it writes `<slot>.fill-tree` naming the origin snapshot.
+  At mount or a resumed mount it writes `<slot>.fill-tree` naming the origin snapshot.
   After leave-outs it writes `<slot>.left-out-changes` naming the trash and its manifest hash.
   Every add walks the folders;
   list files an earlier release wrote at `<slot>.leave-out-list.<guid>.<txg>` beside the slot's binding record and temporary `.cli-git-leave-out-list-<hex>` files are recognized by `doctor` and removed with their slot by a removal and the service's sweep.
