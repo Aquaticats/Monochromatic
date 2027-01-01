@@ -22,11 +22,17 @@ import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 
+import {
+  devToolsRecipeOf,
+  withVirtualizationTools,
+} from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
   createSandbox,
   MVM_UNDER_TEST,
+  type CliResult,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import {
@@ -45,9 +51,24 @@ import { it, LAST_RESORT_MS, } from '../../fixture.test-limits.ts';
 //region Fixtures
 
 /**
- Recipe digest the stored images in the cases carry.
+ Digest of another recipe, made up, hexadecimal so it can stand in a tag value.
  */
-const DIGEST = '0123456789abcdef0123456789abcdef';
+const OTHER_DIGEST = '0123456789abcdef0123456789abcdef';
+
+/**
+ Repository root holding the lock file the dev-tools recipe reads, found from
+ wherever the test runner started the file.
+ */
+const REPOSITORY_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
+
+/**
+ Digest of the Ubuntu recipe this checkout makes, with the virtualization tools
+ the AWS bake adds.
+ */
+const CURRENT_DIGEST = withVirtualizationTools({
+  recipe: await devToolsRecipeOf({ root: REPOSITORY_ROOT, }),
+  system: 'ubuntu',
+},).digest;
 
 /**
  The tags one stored image and its snapshot carry.
@@ -55,6 +76,7 @@ const DIGEST = '0123456789abcdef0123456789abcdef';
 function imageTags(
   madeAtMs: number,
   base = 'ubuntu-resolute-26.04-amd64',
+  digest = CURRENT_DIGEST,
 ): readonly { readonly Key: string; readonly Value: string; }[] {
   return [
     {
@@ -71,9 +93,20 @@ function imageTags(
     },
     {
       Key: 'mvm-image-digest',
-      Value: DIGEST,
+      Value: digest,
     },
   ];
+}
+
+/**
+ Both streams of one CLI run as one text, since a create writes its lines there.
+
+ @param result - result of one CLI run
+
+ @returns both streams joined
+ */
+function outputOf(result: CliResult,): string {
+  return `${result.stdout}\n${result.stderr}`;
 }
 
 /**
@@ -182,6 +215,160 @@ await describe({
         expect(
           await filesIn(join(made.state, 'images', 'us-east-1',)),
         ).toEqual(['ami-fresh',],);
+      },
+    },),
+    it({
+      name: 'boots an image of another recipe, says why, and starts an image bake',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        const madeAtMs = Date.now() - 3_600_000;
+        await putStandInAwsImage({
+          image: {
+            imageId: 'ami-other-recipe',
+            name: 'mvm-devtools-other-recipe',
+            snapshotIds: ['snap-other-recipe',],
+            state: 'available',
+            tags: imageTags(madeAtMs, 'ubuntu-resolute-26.04-amd64', OTHER_DIGEST,),
+          },
+          region: 'us-east-1',
+          stateDirectory: made.state,
+        },);
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--prefix',
+          'ai',
+          '--vcpus',
+          '4',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain('booting the stored AWS dev-tools image mvm-devtools-other-recipe in us-east-1',);
+        expect(result.stderr,).toContain('made from another recipe',);
+        expect(result.stderr,).toContain('starts an AWS dev-tools image bake beside itself',);
+        expect(await launchedImageIdOf(made,),).toBe('ami-other-recipe',);
+        expect(
+          await filesIn(join(made.state, 'images', 'us-east-1',)),
+        ).toEqual(['ami-other-recipe',],);
+      },
+    },),
+    it({
+      name: 'create boots the stored image of this recipe and starts no bake',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        const madeAtMs = Date.now() - 3_600_000;
+        await putStandInAwsImage({
+          image: {
+            imageId: 'ami-fresh',
+            name: 'mvm-devtools-fresh',
+            snapshotIds: ['snap-fresh',],
+            state: 'available',
+            tags: imageTags(madeAtMs,),
+          },
+          region: 'us-east-1',
+          stateDirectory: made.state,
+        },);
+        const result = await made.mvm([
+          'create',
+          'dev',
+          '--location',
+          'us-east-1',
+        ],);
+        expect(result.exitCode,).toBe(0,);
+        expect(outputOf(result,),).toContain('booting the stored AWS dev-tools image mvm-devtools-fresh in us-east-1',);
+        expect(outputOf(result,),).not.toContain('starts an AWS dev-tools image bake beside itself',);
+        expect(await launchedImageIdOf(made,),).toBe('ami-fresh',);
+      },
+    },),
+    it({
+      name: 'create takes the image of this recipe before a newer one of another recipe and starts no bake',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        const nowMs = Date.now();
+        await putStandInAwsImage({
+          image: {
+            imageId: 'ami-other-recipe',
+            name: 'mvm-devtools-other-recipe',
+            snapshotIds: ['snap-other-recipe',],
+            state: 'available',
+            tags: imageTags(nowMs - 1_800_000, 'ubuntu-resolute-26.04-amd64', OTHER_DIGEST,),
+          },
+          region: 'us-east-1',
+          stateDirectory: made.state,
+        },);
+        await putStandInAwsImage({
+          image: {
+            imageId: 'ami-current-recipe',
+            name: 'mvm-devtools-current-recipe',
+            snapshotIds: ['snap-current-recipe',],
+            state: 'available',
+            tags: imageTags(nowMs - 3_600_000,),
+          },
+          region: 'us-east-1',
+          stateDirectory: made.state,
+        },);
+        const result = await made.mvm([
+          'create',
+          'dev',
+          '--location',
+          'us-east-1',
+        ],);
+        expect(result.exitCode,).toBe(0,);
+        expect(outputOf(result,),).toContain('booting the stored AWS dev-tools image mvm-devtools-current-recipe in us-east-1',);
+        expect(outputOf(result,),).not.toContain('booting the stored AWS dev-tools image mvm-devtools-other-recipe',);
+        expect(outputOf(result,),).not.toContain('starts an AWS dev-tools image bake beside itself',);
+        expect(await launchedImageIdOf(made,),).toBe('ami-current-recipe',);
+      },
+    },),
+    it({
+      name: 'create boots the newest image of another recipe, says why, and starts an image bake',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        const madeAtMs = Date.now() - 3_600_000;
+        await putStandInAwsImage({
+          image: {
+            imageId: 'ami-other-recipe',
+            name: 'mvm-devtools-other-recipe',
+            snapshotIds: ['snap-other-recipe',],
+            state: 'available',
+            tags: imageTags(madeAtMs, 'ubuntu-resolute-26.04-amd64', OTHER_DIGEST,),
+          },
+          region: 'us-east-1',
+          stateDirectory: made.state,
+        },);
+        const result = await made.mvm([
+          'create',
+          'dev',
+          '--location',
+          'us-east-1',
+        ],);
+        expect(result.exitCode,).toBe(0,);
+        expect(outputOf(result,),).toContain('booting the stored AWS dev-tools image mvm-devtools-other-recipe in us-east-1',);
+        expect(outputOf(result,),).toContain('made from another recipe',);
+        expect(outputOf(result,),).toContain('starts an AWS dev-tools image bake beside itself',);
+        expect(await launchedImageIdOf(made,),).toBe('ami-other-recipe',);
+        expect(
+          await filesIn(join(made.state, 'images', 'us-east-1',)),
+        ).toEqual(['ami-other-recipe',],);
       },
     },),
     it({

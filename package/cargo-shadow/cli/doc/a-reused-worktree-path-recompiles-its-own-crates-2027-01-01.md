@@ -3,6 +3,8 @@
 Unapproved and non-final.
 Written 2027-01-01T08:14:00-05:00.
 Updated 2027-01-01T08:35:00-05:00.
+Updated 2027-01-01T09:35:00-05:00 by Claude;
+no owner acceptance quoted for this revision.
 
 A path used by an earlier worktree can be made again with source files older than the compiled units in the keyed
 build folder that still stands for that path.
@@ -23,6 +25,45 @@ Where the file system tells no birth time,
 an ordinary repository is left as before and cleans nothing.
 A `.git` file in a linked worktree or a submodule is judged by its birth or change time,
 because the file stands still.
+
+An ordinary `cargo` call that names no toolchain now gets both the copy and the clean too:
+Cargo names its folder from `{workspace-path-hash}`,
+the shadow computes the same name with `cargo_folder` (`src/lean_cargo_folder.rs`),
+and keeps the folder where Cargo puts it.
+The folder's own time is read by the cleanup's age rule,
+so nothing is written inside it:
+the last-build record is the state file `lean-cargo-folder-workspaces/<16 hex>` whose content already names the
+workspace,
+and its modification time is marked before Cargo runs.
+A missing record takes one clean,
+and a computed name that matches no folder the real Cargo makes fills,
+cleans and makes nothing;
+`an_ordinary_worktree_build_copies_the_main_checkouts_build_folder` holds the computed name against the folder a real
+Cargo made.
+The use of the same `prepare_folder_for_a_build` keeps one claim for two builds at once,
+a kill at any moment,
+a failed clean that drops the folder and stops when even that fails,
+an ordinary repository judged by its birth time alone,
+and no extra Cargo on an ordinary build.
+
+## Why the present tests did not see it
+
+The copy and clean controls in `tests/build_folder_from_main_checkout.rs` named a toolchain (`RUSTUP_TOOLCHAIN`)
+and so took the toolchain-keyed path;
+the direct folder fixtures set the folder themselves.
+The one control that started the program as a person does,
+with no toolchain named and the `{workspace-path-hash}` configuration,
+`tests/lean_folder_names.rs`,
+checked only the state record's name after Cargo built,
+not a copy or a clean.
+The new controls start the built program with no toolchain named and that configuration,
+from the workspace root,
+from below it,
+and with `--manifest-path`,
+for `build`,
+`check`,
+`run`,
+and the trial's `run` and `build`.
 
 ## The danger, measured with the locked nightly
 
@@ -89,6 +130,26 @@ It adds no `openat`,
 `newfstatat` or `execve` call,
 and starts no Cargo before the user's command.
 
+### An ordinary build with no toolchain named
+
+`strace -c -f` traced one `cargo build --offline` start of the shadow against a workspace in an ordinary repository
+whose Cargo-named folder and state record already stood,
+with a stand-in `cargo` on `PATH` that exited 0,
+alternating the binary before this change and the binary after it in the same fixture.
+
+- before 306 system calls with 21 `statx` and 43 `readlink`;
+- after 315 with 25 `statx`,
+  47 `readlink` and one `utimensat`:
+  nine calls more,
+  four `statx`,
+  four `readlink` and one `utimensat`,
+  and no extra `openat`,
+  `newfstatat` or `execve`.
+- all three alternating pairs gave the same counts.
+
+The added calls are the preparation's look at the folder and the record and the state record's mark before Cargo;
+no Cargo runs before the user's command.
+
 ## The controls
 
 `tests/build_folder_from_main_checkout.rs` holds these controls:
@@ -120,3 +181,32 @@ and starts no Cargo before the user's command.
   the folder named,
   the command that helps,
   and no build run.
+- `an_ordinary_worktree_build_copies_the_main_checkouts_build_folder` builds with no toolchain named,
+  requires no `Compiling shared-dep`,
+  requires `Compiling app`,
+  and holds the computed folder name against the `.rustc_info.json` the real Cargo wrote in it.
+  Red at `f4b50ed0967` (`the worktree compiled the dependency again`);
+  green at `e19b2a1814f`.
+- `an_ordinary_reused_worktree_path_compiles_its_own_crates_and_a_commit_changes_nothing` builds with no toolchain
+  named at a reused path with older sources,
+  requires `Compiling app`,
+  no `Compiling shared-dep`,
+  and a run printing `8`,
+  and requires an ordinary repository after a commit to compile nothing.
+  Red at `f4b50ed0967` (`the build reused the earlier worktree's own crate`);
+  green at `e19b2a1814f`.
+- `an_ordinary_call_from_below_or_with_a_manifest_path_gets_the_copy` requires the copy from below the workspace and
+  with `--manifest-path` while naming no toolchain.
+  Red at `f4b50ed0967` (the copied file was absent);
+  green at `e19b2a1814f`.
+- `an_ordinary_clean_that_cannot_finish_drops_the_cargo_named_folder` makes the stand-in Cargo fail the clean while
+  naming no toolchain,
+  requires the Cargo-named folder gone,
+  a claim in the trash,
+  and the build run.
+  Red at `f4b50ed0967` (`the Cargo-named folder a failed clean left is still in use`);
+  green at `e19b2a1814f`.
+- `two_ordinary_builds_starting_together_wait_for_one_clean_and_both_build` holds the first ordinary clean at a gate
+  and requires the second build to wait on the claim and the folder to be cleaned once.
+  Red at `f4b50ed0967` (the clean never started);
+  green at `e19b2a1814f`.
