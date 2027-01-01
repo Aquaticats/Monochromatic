@@ -11,6 +11,16 @@ package screensonce.runtime
 // import { ComponentActivity } from '@androidx/activity';
 // ```
 import androidx.activity.ComponentActivity
+// What: `androidx.compose.ui.input.InputMode` and `InputModeManager` switch the test window into keyboard input.
+// Why: Android's own Tab focus walk runs for a keyboard user, as the app's wiring tests set up.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { InputMode } from '@compose/ui/input';
+// import type { InputModeManager } from '@compose/ui/input';
+// ```
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 // What: `androidx.compose.foundation.background` paints the hand-written button boxes.
 // Why: a control drawn plainly is still the focus target a keyboard tabs onto.
 //
@@ -75,6 +85,14 @@ import androidx.compose.ui.graphics.Color
 // import { Key } from '@compose/ui/input/key';
 // ```
 import androidx.compose.ui.input.key.Key
+// What: `androidx.compose.ui.platform.LocalInputModeManager` gives the test window's keyboard switch.
+// Why: switching to keyboard input is how the app's tests make the focus system active.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalInputModeManager } from '@compose/ui/platform';
+// ```
+import androidx.compose.ui.platform.LocalInputModeManager
 // What: `androidx.compose.ui.platform.testTag` names each focus target for the test.
 // Why: the test checks which control holds focus after each key press.
 //
@@ -258,6 +276,22 @@ class SlintFocusHostTabTest {
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
+    // What: `inputModes` switches the composed window into keyboard input.
+    // Why: the focus walk is watched the way the app's keyboard tests watch it.
+    private lateinit var inputModes: InputModeManager
+
+    // What: `show(content)` draws the test window and switches it into keyboard input.
+    // Why: each case needs the real Android Compose view focused for its Tab key presses.
+    private fun show(content: @Composable () -> Unit) {
+        rule.setContent {
+            inputModes = LocalInputModeManager.current
+            content()
+        }
+        rule.waitForIdle()
+        rule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
+        rule.waitForIdle()
+    }
+
     // What: `pressTab()` presses and releases Tab at the window root.
     // Why: that is how a keyboard user walks focus forward.
     //
@@ -328,10 +362,9 @@ class SlintFocusHostTabTest {
     // ```
     @Test
     fun tabAndShiftTabCrossTheGeneratedAreaInReadingOrder() {
-        rule.setContent {
+        show {
             WindowWithGeneratedArea(listOf(GeneratedStopSpec("first"), GeneratedStopSpec("second")))
         }
-        rule.waitForIdle()
         rule.onNodeWithTag("before", useUnmergedTree = true).requestFocus()
         rule.waitForIdle()
         assertFocused("before")
@@ -370,10 +403,9 @@ class SlintFocusHostTabTest {
     // ```
     @Test
     fun anAreaWithoutAStopIsPassedOver() {
-        rule.setContent {
+        show {
             WindowWithGeneratedArea(emptyList())
         }
-        rule.waitForIdle()
         rule.onNodeWithTag("before", useUnmergedTree = true).requestFocus()
         rule.waitForIdle()
         assertFocused("before")
@@ -394,10 +426,9 @@ class SlintFocusHostTabTest {
     // ```
     @Test
     fun anAreaWhoseOnlyStopIsDisabledIsPassedOver() {
-        rule.setContent {
+        show {
             WindowWithGeneratedArea(listOf(GeneratedStopSpec("off", enabled = false)))
         }
-        rule.waitForIdle()
         rule.onNodeWithTag("before", useUnmergedTree = true).requestFocus()
         rule.waitForIdle()
         assertFocused("before")
@@ -418,10 +449,9 @@ class SlintFocusHostTabTest {
     // ```
     @Test
     fun aGeneratedScreenAloneInItsWindowWrapsAsSlintDoes() {
-        rule.setContent {
+        show {
             GeneratedArea(listOf(GeneratedStopSpec("first"), GeneratedStopSpec("second")))
         }
-        rule.waitForIdle()
         rule.onNodeWithTag("first", useUnmergedTree = true).requestFocus()
         rule.waitForIdle()
         assertFocused("first")
