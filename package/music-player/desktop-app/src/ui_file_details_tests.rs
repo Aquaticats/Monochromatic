@@ -1492,8 +1492,11 @@ fn long_text_rows_are_regular_and_short_values_stay_bold() {
 }
 
 /// Gives every visible text inside the File details card as `(x, y, width, height)` in window pixels.
-fn file_details_text_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
-    let card = ElementHandle::find_by_element_id(app, "FileDetailsDialog::card")
+fn file_details_text_boxes(
+    app: &AppWindow,
+    card_id: &str,
+) -> Vec<(f32, f32, f32, f32)> {
+    let card = ElementHandle::find_by_element_id(app, card_id)
         .next()
         .expect("the File details card");
     return card
@@ -1518,7 +1521,10 @@ fn details_at(
     width: f32,
     height: f32,
     scale: f32,
-) -> (AppWindow, std::rc::Rc<crate::ui_test_support::RecordingHost>) {
+) -> (
+    AppWindow,
+    std::rc::Rc<crate::ui_test_support::RecordingHost>,
+) {
     let (app, host) = fresh_window_at(width, height);
     crate::ui_text_scale::set_text_scale(&app, scale);
     settle();
@@ -1576,7 +1582,7 @@ fn a_lying_fold_keeps_every_text_of_file_details_off_its_band() {
     for width in [443.0_f32, 850.0, 1100.0] {
         for scale in [1.0_f32, 2.0_f32] {
             let (app, _host) = details_at(width, WINDOW_HEIGHT, scale);
-            let mut before = file_details_text_boxes(&app);
+            let mut before = file_details_text_boxes(&app, "FileDetailsDialog::card");
             before.sort_by(|left, right| return left.1.total_cmp(&right.1));
             let middle = before
                 .get(before.len() / 2)
@@ -1589,7 +1595,7 @@ fn a_lying_fold_keeps_every_text_of_file_details_off_its_band() {
             crate::ui_fold::apply_answer(&app, &fold);
             settle();
             advance(200);
-            let after = file_details_text_boxes(&app);
+            let after = file_details_text_boxes(&app, "FileDetailsDialog::lying-card");
             for (x, y, text_width, text_height) in &after {
                 let top = *y;
                 let bottom = *y + *text_height;
@@ -1637,7 +1643,9 @@ fn an_upright_fold_keeps_file_details_clear_of_its_band() {
                     && card_y + card_h <= WINDOW_HEIGHT + 0.5,
                 "at {width} px and {scale} scale the card stays inside the window: ({card_x}, {card_y}, {card_w}, {card_h})"
             );
-            for (x, y, text_width, text_height) in file_details_text_boxes(&app) {
+            for (x, y, text_width, text_height) in
+                file_details_text_boxes(&app, "FileDetailsDialog::card")
+            {
                 assert!(
                     x >= split_x + clearance - 0.5,
                     "at {width} px and {scale} scale a text box at x {x}, y {y}..{} (width {text_width}, height {text_height}) starts left of the fold clearance {}",
@@ -1652,6 +1660,49 @@ fn an_upright_fold_keeps_file_details_clear_of_its_band() {
                 split_x + clearance
             );
             assert!(close_w >= 48.0);
+        }
+    }
+}
+
+/// File details rows and Close grow with the system text size,
+/// and every Close target is at least 48 by 48.
+#[test]
+fn file_details_rows_and_close_grow_with_the_text_and_keep_the_48_px_target() {
+    for width in [443.0_f32, 850.0, 1100.0] {
+        let (small, _small_host) = details_at(width, 1200.0, 1.0);
+        let (large, _large_host) = details_at(width, 1200.0, 2.0);
+        let small_card = box_of(&small, "FileDetailsDialog::card");
+        let large_card = box_of(&large, "FileDetailsDialog::card");
+        assert!(
+            large_card.3 > small_card.3 + 1.0,
+            "at {width} px the card is {} px tall at 100 percent and {} px at 200 percent",
+            small_card.3,
+            large_card.3
+        );
+        let small_close = box_of(&small, "FileDetailsDialog::close-touch");
+        let large_close = box_of(&large, "FileDetailsDialog::close-touch");
+        assert!(
+            large_close.2 > small_close.2 + 1.0,
+            "at {width} px Close is {} px wide at 100 percent and {} px at 200 percent",
+            small_close.2,
+            large_close.2
+        );
+        for (id, (_, _, close_width, close_height)) in [
+            ("FileDetailsDialog::close-touch", small_close),
+            ("FileDetailsDialog::close-touch", large_close),
+            (
+                "FileDetailsDialog::close-stop",
+                box_of(&small, "FileDetailsDialog::close-stop"),
+            ),
+            (
+                "FileDetailsDialog::close-stop",
+                box_of(&large, "FileDetailsDialog::close-stop"),
+            ),
+        ] {
+            assert!(
+                close_width >= 48.0 && close_height >= 48.0,
+                "at {width} px {id} is {close_width} by {close_height} px"
+            );
         }
     }
 }
