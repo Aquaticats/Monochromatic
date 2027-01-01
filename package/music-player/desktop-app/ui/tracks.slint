@@ -155,8 +155,8 @@ export component TrackListPane inherits Rectangle {
     property <float> title-factor: TrackLayout.title-line-factor > 0 ? TrackLayout.title-line-factor : root.title-line / natural-title.preferred-height;
     property <float> small-factor: TrackLayout.small-line-factor > 0 ? TrackLayout.small-line-factor : root.small-line / natural-small.preferred-height;
     property <float> label-factor: TrackLayout.label-line-factor > 0 ? TrackLayout.label-line-factor : root.label-line / natural-label.preferred-height;
-    // Least height of a track row without a second line: the 48 px touch target, or the title line when it is taller.
-    property <length> row-min-height: max(48px, root.title-line);
+    // Least height of a track row without a second line: the 48 px touch target, or its title line with 12 px above and below it.
+    property <length> row-min-height: max(48px, root.title-line + 24px);
     // Least height of a track row with a second line: the 72 px touch target; a taller title or caption grows the row.
     property <length> row-two-line-height: 72px;
     // Least height of a subfolder header: its 16 px top gap, one name line, 2 px gap, one count line and 4 px room below.
@@ -193,7 +193,9 @@ export component TrackListPane inherits Rectangle {
 
     // Height of one entry in a standalone preview that runs no Rust: one line of each text.
     pure function fallback-height(row: TrackListRow) -> length {
-        row.kind == 1 ? root.header-height : (row.supporting == "" ? root.row-min-height : root.row-two-line-height)
+        row.kind == 1 ? root.header-height
+            : (row.supporting == "" ? root.row-min-height
+                : max(root.row-two-line-height, 12px + root.title-line + 2px + root.small-line + 12px));
     }
 
     // Moves the list so the entry whose top is at the given offset sits at the top, clamped to the scrollable range.
@@ -483,10 +485,10 @@ export component TrackListPane inherits Rectangle {
                         height: parent.height;
                         padding-left: root.text-inset;
                         padding-right: root.text-inset;
-                        padding-top: entry.supporting == "" && parent.height <= root.row-min-height ? 0px : 12px;
-                        padding-bottom: 0px;
-                        // A row without a second line centers its title in the 48 px target; one with a second line starts 12 px down.
-                        alignment: entry.supporting == "" && parent.height <= root.row-min-height ? LayoutAlignment.center : LayoutAlignment.start;
+                        // 12 px above and below the text, as Android's track rows, so a wrapped name keeps room below its last line.
+                        padding-top: 12px;
+                        padding-bottom: 12px;
+                        alignment: LayoutAlignment.start;
                         spacing: 2px;
 
                         // Up to two lines (D207); a name that needs more ends in an ellipsis on the second line. The full

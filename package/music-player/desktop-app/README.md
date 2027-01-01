@@ -1641,7 +1641,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and one that needs more ends in an ellipsis on its second line (D207).
    A name that fits stays on one line,
    and its row keeps the height it had.
-   A row measures its height from the lines it draws,
+   A row measures its height from the lines it draws and keeps 12 px above and below its text,
+   as Android's track rows do,
    so wrapped names grow the row instead of overlapping.
    The full name is the tooltip while the name is cut and always the row's accessible label for a screen reader.
    The highlighted row is the currently selected track,
@@ -2467,7 +2468,8 @@ never re-wraps the names.
 A larger size makes room instead of overlapping:
 a track title line grows from 24 px with the size (1.3 times the size from 19 px up),
 the row grows with its title line,
-its 12 px top padding and its 2 px gap and caption line,
+its 12 px padding above and below the text,
+its 2 px gap and caption line,
 keeping 48 px as the least target without a second line and 72 px as the least with one,
 the group heading row grows from 38 px with the letter,
 and the folder name row grows from its 48 px touch target with the name line at `TextSize.line-height` (24 px at the default folder name size).
