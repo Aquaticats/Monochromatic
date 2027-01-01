@@ -1668,8 +1668,9 @@ fn the_recording_program_logs_its_question(
     );
     version_command.arg("version");
     let version_within: Duration = line_bound_of(&version_command).kept;
-    let version_output: std::process::Output = output_of_within_bound(&mut version_command, version_within)
-        .expect("the positive arm's git-lfs version starts");
+    let version_output: std::process::Output =
+        output_of_within_bound(&mut version_command, version_within)
+            .expect("the positive arm's git-lfs version starts");
     let version_text: String = format!(
         "{}{}",
         String::from_utf8_lossy(version_output.stdout.as_slice()),
@@ -2007,8 +2008,6 @@ fn a_push_with_a_controlling_terminal_never_opens_the_password_dialog() {
 
 //endregion
 
-
-
 /// What:
 ///  A wrapped push whose `git-lfs` is 3.7.1 and never returns after a server refuses the login is stopped,
 ///  its message names the program,
@@ -2051,7 +2050,8 @@ fn a_push_stopped_for_no_progress_names_the_git_lfs_3_7_1_and_the_next_push_publ
         link.as_path(),
         source.as_bytes(),
     );
-    let local_head: String = super::commit::git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
+    let local_head: String =
+        super::commit::git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
     let stopped: Observed = push_main(
         &fixture,
         repo.as_path(),
@@ -2080,7 +2080,8 @@ fn a_push_stopped_for_no_progress_names_the_git_lfs_3_7_1_and_the_next_push_publ
         "the local commit is still the same commit"
     );
     std::fs::remove_file(link.as_path()).expect("the stand-in goes");
-    std::os::unix::fs::symlink(real.as_path(), link.as_path()).expect("the real program is linked back");
+    std::os::unix::fs::symlink(real.as_path(), link.as_path())
+        .expect("the real program is linked back");
     server.state.lock().expect("state").login_required = false;
     let next: Observed = push_main(&fixture, repo.as_path(), &[]);
     let next_stderr: String = stderr_of(&next);
@@ -2092,110 +2093,4 @@ fn a_push_stopped_for_no_progress_names_the_git_lfs_3_7_1_and_the_next_push_publ
     );
     drop(server);
     remove_settled(&fixture);
-}
-
-
-#[test]
-fn lg_probe_real_3_7_1_with_a_login_the_server_refuses() {
-    let typed_fixture: Fixture = fixture("lg-probe-cred-typed");
-    let Some((typed_repo, typed_origin, typed_server, _content)) = lfs_world(&typed_fixture) else {
-        return;
-    };
-    let downloads: PathBuf = typed_fixture.root.join("lfs-3.7.1");
-    std::fs::create_dir_all(downloads.as_path()).expect("download directory");
-    let tarball: PathBuf = downloads.join("git-lfs-3.7.1.tar.gz");
-    let tarball_text: String = tarball.to_string_lossy().into_owned();
-    let downloads_text: String = downloads.to_string_lossy().into_owned();
-    let url = "https://github.com/git-lfs/git-lfs/releases/download/v3.7.1/git-lfs-linux-amd64-v3.7.1.tar.gz";
-    let downloaded = std::process::Command::new("curl")
-        .args(["--fail", "--silent", "--show-error", "--location", "--output", tarball_text.as_str(), url])
-        .output()
-        .expect("curl starts");
-    assert!(downloaded.status.success(), "curl: {}", String::from_utf8_lossy(downloaded.stderr.as_slice()));
-    let sums = std::process::Command::new("sha256sum").arg(tarball_text.as_str()).output().expect("sha256sum starts");
-    let sums_text = String::from_utf8_lossy(sums.stdout.as_slice()).into_owned();
-    let expected_sum = "1c0b6ee5200ca708c5cebebb18fdeb0e1c98f1af5c1a9cba205a4c0ab5a5ec08";
-    assert!(sums_text.starts_with(expected_sum), "sha256sum: {sums_text}");
-    let unpacked = std::process::Command::new("tar")
-        .args(["-xzf", tarball_text.as_str(), "-C", downloads_text.as_str(), "--strip-components=1"])
-        .output()
-        .expect("tar starts");
-    assert!(unpacked.status.success(), "tar: {}", String::from_utf8_lossy(unpacked.stderr.as_slice()));
-    let real_3_7_1: PathBuf = downloads.join("git-lfs");
-    let version = std::process::Command::new(real_3_7_1.as_path()).arg("version").output().expect("git-lfs version starts");
-    let version_text: String = String::from_utf8_lossy(version.stdout.as_slice()).trim().to_owned();
-    let link: PathBuf = typed_fixture.root.join("bin/git-lfs");
-    std::fs::remove_file(link.as_path()).expect("old link goes");
-    std::os::unix::fs::symlink(real_3_7_1.as_path(), link.as_path()).expect("3.7.1 linked");
-    typed_server.state.lock().expect("state").login_required = true;
-    let store: PathBuf = typed_fixture.root.join("credentials");
-    std::fs::write(store.as_path(), format!("http://127.0.0.1:{}\nusername=someone\npassword=secret\n", typed_server.port)).expect("credential store");
-    git(&typed_fixture, typed_repo.as_path(), &["config", "credential.helper", format!("store --file {}", store.display()).as_str()]);
-    let recorder: Recorder = recording_askpass(&typed_fixture);
-    let askpass: String = recorder.program.to_string_lossy().into_owned();
-    let destination: String = format!("file://{}", typed_origin.display());
-    let refspec: String = format!("HEAD:{URL_FORM_DESTINATION}");
-    let typed_started = std::time::Instant::now();
-    let pushed: Observed = observe_push(
-        &typed_fixture,
-        typed_repo.as_path(),
-        &["push", destination.as_str(), refspec.as_str()],
-        &[("SSH_ASKPASS", askpass.as_str())],
-        None,
-    );
-    let typed_elapsed = typed_started.elapsed();
-    let typed_code = pushed.code;
-    let typed_stderr = stderr_of(&pushed);
-    drop(typed_server);
-    remove_settled(&typed_fixture);
-    let service_fixture: Fixture = fixture("lg-probe-cred-service");
-    let Some((repo, origin, server, content)) = lfs_world(&service_fixture) else {
-        return;
-    };
-    let downloads2: PathBuf = service_fixture.root.join("lfs-3.7.1");
-    std::fs::create_dir_all(downloads2.as_path()).expect("download directory");
-    let tarball2: PathBuf = downloads2.join("git-lfs-3.7.1.tar.gz");
-    let tarball2_text: String = tarball2.to_string_lossy().into_owned();
-    let downloads2_text: String = downloads2.to_string_lossy().into_owned();
-    let downloaded2 = std::process::Command::new("curl")
-        .args(["--fail", "--silent", "--show-error", "--location", "--output", tarball2_text.as_str(), url])
-        .output()
-        .expect("curl starts");
-    assert!(downloaded2.status.success());
-    let unpacked2 = std::process::Command::new("tar")
-        .args(["-xzf", tarball2_text.as_str(), "-C", downloads2_text.as_str(), "--strip-components=1"])
-        .output()
-        .expect("tar starts");
-    assert!(unpacked2.status.success());
-    let real2: PathBuf = downloads2.join("git-lfs");
-    let link2: PathBuf = service_fixture.root.join("bin/git-lfs");
-    std::fs::remove_file(link2.as_path()).expect("old link goes");
-    std::os::unix::fs::symlink(real2.as_path(), link2.as_path()).expect("3.7.1 linked");
-    server.state.lock().expect("state").login_required = true;
-    let store2: PathBuf = service_fixture.root.join("credentials");
-    std::fs::write(store2.as_path(), format!("http://127.0.0.1:{}\nusername=someone\npassword=secret\n", server.port)).expect("credential store");
-    git(&service_fixture, repo.as_path(), &["config", "credential.helper", format!("store --file {}", store2.display()).as_str()]);
-    std::fs::write(repo.join("second.bin"), [content.as_slice(), b"second"].concat()).expect("second.bin");
-    let added: Observed = observe(
-        &mut super::commit::wrapped_commit(&service_fixture, repo.as_path(), &["add", "--", "second.bin"]),
-        b"",
-    );
-    assert_eq!(added.code, Some(0), "{}", stderr_of(&added));
-    let service_started = std::time::Instant::now();
-    let landed: Observed = observe(
-        &mut super::commit::wrapped_commit(
-            &service_fixture,
-            repo.as_path(),
-            &["commit", "--quiet", "--message=second", "--", "second.bin"],
-        ),
-        b"",
-    );
-    let landed_stderr = stderr_of(&landed);
-    let report = super::support::push_report(repo.as_path(), landed_stderr.as_str());
-    let service_elapsed = service_started.elapsed();
-    let landed_code = landed.code;
-    let origin_main = published_main(&service_fixture, origin.as_path());
-    panic!(
-        "LG PROBE version=[{version_text}]\nLG PROBE typed elapsed={typed_elapsed:?} code={typed_code:?} stderr=[{typed_stderr}]\nLG PROBE service elapsed={service_elapsed:?} code={landed_code:?} origin_main=[{origin_main}] report=[{report}]"
-    );
 }

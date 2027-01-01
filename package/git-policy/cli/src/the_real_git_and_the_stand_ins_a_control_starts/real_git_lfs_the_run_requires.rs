@@ -126,7 +126,64 @@ pub const GIT_LFS_3_7_1_VERSION_OUTPUT: &str =
 /// ```ts
 /// const versionRefusal = (versionText: string) => versionAtLeast(versionText, [3, 8, 0]) ? undefined : `git-lfs ${versionText} ...`;
 /// ```
-pub fn version_refusal(_version_text: &str) -> Option<String> {
+pub fn version_refusal(version_text: &str) -> Option<String> {
+    let Some(version) = version_numbers_of(version_text) else {
+        return Some(format!(
+            "the `{PROGRAM}` on PATH printed no version this control can read ({version_text:?}): this control needs `{PROGRAM}` 3.8.0 or later, which ends the HTTP authentication sequence by itself (git-lfs/git-lfs/pull/6018); see doc/troubleshooting/git-lfs-3-7-1-never-ends-after-a-server-refuses-the-login.md"
+        ));
+    };
+    if version >= AUTH_SEQUENCE_FIXED_IN {
+        return None;
+    }
+    return Some(format!(
+        "the `{PROGRAM}` on PATH is {}.{}.{}: `{PROGRAM}` {}.{}.{} never ends after a server refuses the login (git-lfs tag v3.7.1 lfsapi/auth.go lines 26 to 43 recurse on a 401 with no Authorization header and reset the attempt count on every call), while `{PROGRAM}` 3.8.0 or later ends the HTTP authentication sequence by itself (git-lfs/git-lfs/pull/6018); install `{PROGRAM}` 3.8.0 or later before running this control. See doc/troubleshooting/git-lfs-3-7-1-never-ends-after-a-server-refuses-the-login.md",
+        version[0], version[1], version[2], version[0], version[1], version[2]
+    ));
+}
+
+/// The first `git-lfs` release whose authentication sequence stops after a limited number of requests.
+const AUTH_SEQUENCE_FIXED_IN: [u64; 3] = [3, 8, 0];
+
+/// What:
+///  The major,
+///  minor and patch numbers of the first `git-lfs` version line in a `version` answer.
+/// Why:
+///  The refusal reads the version the program itself reports,
+///  so it names the same version a person sees from `git-lfs version`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const numbers = /^git-lfs\/(\d+)(?:\.(\d+))?(?:\.(\d+))?/m.exec(text)?.slice(1).map(Number) ?? [0, 0, 0];
+/// ```
+fn version_numbers_of(version_text: &str) -> Option<[u64; 3]> {
+    for line in version_text.lines() {
+        let Some(rest) = line.trim().strip_prefix("git-lfs/") else {
+            continue;
+        };
+        let token: &str = rest.split_whitespace().next().unwrap_or_default();
+        let mut found: [u64; 3] = [0, 0, 0];
+        let mut seen: usize = 0;
+        for part in token.split('.') {
+            if seen == found.len() {
+                break;
+            }
+            let digits: String = part
+                .chars()
+                .take_while(|character| return character.is_ascii_digit())
+                .collect();
+            if digits.is_empty() {
+                break;
+            }
+            let Ok(number) = digits.parse::<u64>() else {
+                break;
+            };
+            found[seen] = number;
+            seen += 1;
+        }
+        if seen > 0 {
+            return Some(found);
+        }
+    }
     return None;
 }
 

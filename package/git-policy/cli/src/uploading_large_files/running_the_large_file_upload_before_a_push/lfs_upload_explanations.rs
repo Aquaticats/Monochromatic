@@ -151,6 +151,39 @@ pub fn stopped_upload_words(
 }
 
 /// What:
+///  The words that name the program and version that showed no progress,
+///  what happened,
+///  and that 3.8.0 or later ends the refused-login case by itself.
+/// Why:
+///  `git-lfs` before 3.8.0 never ends after a server refuses the login,
+///  and another cause can leave it showing no progress too,
+///  so the message must name the version,
+///  both causes and the repair
+///  (`doc/troubleshooting/git-lfs-3-7-1-never-ends-after-a-server-refuses-the-login.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `The program is \`git-lfs\` version ${version}. It was stopped for showing no progress: ${refusedLogin ? 'the server refused the login' : 'nothing came back from the server'}. ...`
+/// ```
+pub(crate) fn stopped_git_lfs_note(
+    version: Option<&str>,
+    refused_login: bool,
+) -> String {
+    let named: String = match version {
+        Some(found) => format!("`{LFS_PROGRAM}` version {found}"),
+        None => format!("`{LFS_PROGRAM}`, whose version could not be read"),
+    };
+    let cause: &str = if refused_login {
+        "the server refused the login"
+    } else {
+        "nothing came back from the server"
+    };
+    return format!(
+        "The program is {named}. It was stopped for showing no progress: {cause}. `{LFS_PROGRAM}` 3.8.0 or later ends by itself after a server refuses the login (git-lfs pull request 6018); before 3.8.0 it can never end there, so upgrade `{LFS_PROGRAM}` to 3.8.0 or later. The commits stay saved for the next push, and no work is lost."
+    );
+}
+
+/// What:
 ///  What a stopped upload means for the push,
 ///  in the words that follow the stop's own sentence.
 /// Why:
@@ -370,6 +403,7 @@ pub fn start_failed_attempt(
 pub fn failed_upload(
     attempt: &PushAttempt,
     destination: &std::ffi::OsStr,
+    note: Option<String>,
 ) -> Option<PushAttempt> {
     if attempt.exit_code == 0 {
         return None;
@@ -382,6 +416,7 @@ pub fn failed_upload(
             output: shown,
         },
         destination,
+        note,
     ));
 }
 
@@ -391,9 +426,13 @@ pub fn failed_upload(
 pub fn explained(
     attempt: PushAttempt,
     destination: &std::ffi::OsStr,
+    note: Option<String>,
 ) -> PushAttempt {
     let explanation: String = if attempt.exit_code == STOPPED_EXIT_CODE {
-        stopped_upload_tail()
+        match note {
+            Some(sentence) => format!("{sentence} {}", stopped_upload_tail()),
+            None => stopped_upload_tail(),
+        }
     } else {
         // A signal is not a status the program chose: the code `128 + N` is also a status a program can choose itself, so the
         //  words come from the signal the attempt keeps beside it.

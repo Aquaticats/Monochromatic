@@ -2130,7 +2130,6 @@ fn the_awaited_push_scans_off_the_runtime_without_holding_another_task() {
     );
 }
 
-
 //region A git-lfs stopped for no progress names its version and what happened
 
 /// The version the stand-in `git-lfs` of these controls reports.
@@ -2215,13 +2214,8 @@ fn a_stopped_git_lfs_upload_names_its_version_and_what_happened() {
             ),
         ];
         let started: Instant = Instant::now();
-        let (code, diagnostics) = run_with(
-            root.as_path(),
-            &[bin.as_path()],
-            &[],
-            &plan(),
-            &variables,
-        );
+        let (code, diagnostics) =
+            run_with(root.as_path(), &[bin.as_path()], &[], &plan(), &variables);
         let elapsed: Duration = started.elapsed();
         assert_eq!(
             code,
@@ -2329,14 +2323,12 @@ fn a_slow_working_git_lfs_3_7_1_upload_is_not_stopped() {
         ),
     ];
     let started: Instant = Instant::now();
-    let (code, diagnostics) =
-        run_with(root.as_path(), &[bin.as_path()], &[], &plan(), &variables);
+    let (code, diagnostics) = run_with(root.as_path(), &[bin.as_path()], &[], &plan(), &variables);
     let elapsed: Duration = started.elapsed();
     assert_eq!(code, None, "{diagnostics}");
     assert_eq!(diagnostics, "");
     assert!(
-        elapsed
-            > Duration::from_secs(STALL_SECONDS.parse::<u64>().expect("a whole number")),
+        elapsed > Duration::from_secs(STALL_SECONDS.parse::<u64>().expect("a whole number")),
         "the slow upload outlasted the stall window and was still not stopped: {elapsed:?}"
     );
     remove(root.as_path());
