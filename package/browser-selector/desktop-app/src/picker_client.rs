@@ -256,8 +256,9 @@ fn main() -> ExitCode {
         );
         return ExitCode::SUCCESS;
     }
-    // What:     `!desktop_session::wayland_desktop_is_available()` is true when neither `WAYLAND_DISPLAY` nor
-    //           `WAYLAND_SOCKET` is set; `write_line(...)` writes a line to standard error.
+    // What:     `!desktop_session::wayland_desktop_is_available()` is true when no Wayland variable names a display
+    //           and no socket named `wayland-0` stands in `XDG_RUNTIME_DIR`; `write_line(...)` writes a line to
+    //           standard error.
     // Why:      The windows speak Wayland alone, so a link started without one says what it needs and ends
     //           failing instead of starting a server that cannot open a window.
     //

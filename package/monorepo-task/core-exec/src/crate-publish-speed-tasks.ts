@@ -23,7 +23,11 @@ import {
   TASK_ENDS_ITSELF,
 } from './ci-push-checks-package-tests-task.ts';
 import { crateRedReasonOf, } from './ci-push-checks-rust-tests-task.ts';
-import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
+import { isListedTestTask, } from './ci-push-checks-test-tasks-no-job-runs.ts';
+import {
+  RELEASE_SPEED_STEPS,
+  TEST_TASKS_RUN_AS_A_PROGRAM,
+} from './ci-push-checks-test-tasks-run-as-program.data.ts';
 import { isTestTaskName, } from './ci-push-checks-test-tasks.ts';
 import {
   pathFacts,
@@ -54,6 +58,14 @@ export type SpeedTask = {
  measure nothing.
  */
 const OPTIMIZED_OPTION = '--release';
+
+/**
+ The listed tasks that another job runs. The list also names the tasks a release's own speed step runs; those have to be
+ found here, or nothing runs them.
+ */
+const RUN_BY_ANOTHER_JOB = TEST_TASKS_RUN_AS_A_PROGRAM.filter(function isOfAnotherJob({ text, },): boolean {
+  return !RELEASE_SPEED_STEPS.includes(text,);
+},);
 
 /**
  Names the folder of the package that measures a crate's speed, which stands beside the crate.
@@ -126,7 +138,10 @@ export function speedTasksIn({
       // A task named `measure.…` or `bench.…` prints numbers for a person and judges nothing.
       if ((kind === 'files') || (!isTestTaskName(name,))) return false;
       // A listed task needs something no job has, such as this computer's own screen, or repeats another task.
-      if (isOnTheList(`//${folder}:${name}`,)) return false;
+      if (isListedTestTask({
+        address: `//${folder}:${name}`,
+        programs: RUN_BY_ANOTHER_JOB,
+      },)) return false;
       return measuresSpeed(name,) || (folderMeasuresSpeed && text.includes(OPTIMIZED_OPTION,));
     },)
     .map(function taskOf(

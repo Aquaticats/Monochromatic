@@ -30,6 +30,7 @@ import {
   type ProviderRecordStore,
 } from '../provider-records.ts';
 import type { RunCommitPort, } from '../run-commit/port.ts';
+import type { SpotProviderVerdict, } from '../run-report/spot-machine-log.ts';
 import type { Backend, } from '../types.ts';
 import type { VirtualCreateRequest, } from './create-offers.ts';
 import type { OwnerNotificationOutcome } from './notify-owner.ts';
@@ -132,6 +133,10 @@ export type AsksEachPlaceInTurnDeps = {
   readonly notifyOwner?: (notice: OwnerNotice,) => Promise<OwnerNotificationOutcome>;
   readonly now?: () => Date;
   readonly newAttemptId?: () => string;
+  /**
+   Reads every spot provider's verdict once for one call.
+   */
+  readonly spotProviderVerdicts?: () => Promise<ReadonlyMap<string, SpotProviderVerdict>>;
   readonly isLocalCustomTemplate?: (image?: string,) => Promise<boolean>;
   readonly readBeamPriceList?: () => Promise<BeamPriceListRead>;
   readonly readGcloudPriceList?: () => Promise<GcloudPriceListRead>;
@@ -165,6 +170,10 @@ export type VirtualContext = {
   readonly notifyOwner: (notice: OwnerNotice,) => Promise<OwnerNotificationOutcome>;
   readonly now: () => Date;
   readonly newAttemptId: () => string;
+  /**
+   Reads every spot provider's verdict once for one call.
+   */
+  readonly spotProviderVerdicts: () => Promise<ReadonlyMap<string, SpotProviderVerdict>>;
   readonly isLocalCustomTemplate: (image?: string,) => Promise<boolean>;
   readonly readBeamPriceList: () => Promise<BeamPriceListRead>;
   readonly readGcloudPriceList: () => Promise<GcloudPriceListRead>;

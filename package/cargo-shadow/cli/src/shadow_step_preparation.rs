@@ -401,13 +401,18 @@ pub struct Prepared {
     /// How the base revision is spelled (`CARGO_SHADOW_TRUST_BASE`,
     /// or `HEAD`).
     pub trust_base: String,
-    /// Whether the install step keeps cargo offline:
+    /// Whether the install step's update and verification cargo calls stay offline:
     /// always,
     /// except in CI,
     /// where no registry index is cached yet;
-    /// an explicit offline request in the user's command line or `CARGO_NET_OFFLINE` keeps the wrapper's own cargo calls
+    /// an explicit offline request in the user's command line or `CARGO_NET_OFFLINE` keeps them
     /// offline in CI too.
     pub offline: bool,
+    /// Whether the lockfile check keeps cargo offline:
+    /// true only when the user's own command or `CARGO_NET_OFFLINE` asked cargo to stay offline,
+    /// so a check otherwise fetches what a satisfied lockfile names and the cache lacks,
+    /// in CI and outside it.
+    pub check_offline: bool,
 }
 
 /// What:
@@ -681,6 +686,7 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
         } else {
             wrapper_offline(asked_offline, in_ci)
         },
+        check_offline: asked_offline,
     }));
 }
 

@@ -41,6 +41,7 @@ mod command_options;
 /// What:
 ///     `commands_listing_and_destroying` holds `list`,
 /// `ls`,
+/// `spot-providers`,
 /// `leftovers`,
 /// `update`,
 /// `scan-a-branch`,

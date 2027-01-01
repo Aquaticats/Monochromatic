@@ -864,6 +864,7 @@ await describe({
             return { readOn: '2026-12-19', status: 'current' as const, };
           },
           records: world.records,
+          spotProviderVerdicts: () => Promise.resolve(new Map(),),
           toolchain: async function noLocalToolchain() {
             return { kvm: false, platform: 'linux' as const, qemuImg: false, reason: 'no kvm here', usable: false, virsh: false, };
           },
@@ -907,6 +908,7 @@ await describe({
             return { readOn: '2026-12-19', status: 'current' as const, };
           },
           records: world.records,
+          spotProviderVerdicts: () => Promise.resolve(new Map(),),
           toolchain: async function localToolchain() {
             return { kvm: true, platform: 'linux' as const, qemuImg: true, reason: '', usable: true, virsh: true, };
           },

@@ -52,5 +52,11 @@
     "folder": "keeping_the_queue_of_work_a_landed_commit_leaves",
     "file": "claiming_a_batch_of_pending_records",
     "why": "It claims a bounded batch of pending records for one look of the drain."
+  },
+  "native/a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/claim_owners_one_look_reads_once.rs": {
+    "crate": "cli",
+    "folder": "keeping_the_queue_of_work_a_landed_commit_leaves",
+    "file": "claim_owners_one_look_reads_once",
+    "why": "It answers which claims live commands hold for every waiting record of one look from one listing of each folder."
   }
 }

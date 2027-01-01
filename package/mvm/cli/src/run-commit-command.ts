@@ -69,6 +69,7 @@ export async function runCommitInAMachine({
    The command's own exit status and whether its ephemeral machine is confirmed gone.
    */
   const outcome = await backend.runCommit({
+    ...(args.asNormalUser === undefined ? {} : { asNormalUser: args.asNormalUser, }),
     ...(args.commit === undefined ? {} : { commit: args.commit, }),
     ...(args.image === undefined ? {} : { image: args.image, }),
     ...(args.name === undefined ? {} : { name: args.name, }),
@@ -77,6 +78,7 @@ export async function runCommitInAMachine({
     ...(args.needs === undefined ? {} : { needs: args.needs, }),
     ...(args.prefix === undefined ? {} : { prefix: args.prefix, }),
     ...((args.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
+    ...((args.rental === undefined) ? {} : { rental: args.rental, }),
     ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
     ...(args.pull === undefined ? {} : { pull: args.pull, }),

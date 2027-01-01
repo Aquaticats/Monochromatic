@@ -74,6 +74,7 @@ import {
 } from './notify-owner.ts';
 import { defaultRunCommitPorts, } from './run-commit-ports.ts';
 import { hostPlacesOfChain, } from './host-places-default.ts';
+import { readSpotProviderVerdictsAt, } from './naughty-spot-offers.ts';
 import type {
   ChainProviders,
   AsksEachPlaceInTurnDeps,
@@ -484,6 +485,18 @@ export function createContext(deps: AsksEachPlaceInTurnDeps = {},): VirtualConte
    Provider backends this context reaches.
    */
   const providers = deps.providers ?? defaultProviders();
+  /**
+   Clock this context reads now with.
+   */
+  const nowValue = deps.now ?? now;
+  /**
+   Reads every spot provider's verdict once for this call.
+
+   @returns each provider's verdict
+   */
+  function defaultSpotProviderVerdicts(): ReturnType<typeof readSpotProviderVerdictsAt> {
+    return readSpotProviderVerdictsAt({ at: nowValue(), },);
+  }
   return {
     containerToolchain: deps.containerToolchain ?? defaultContainerToolchain,
     hostPlaces: hostPlacesOfChain(deps,),
@@ -496,7 +509,7 @@ export function createContext(deps: AsksEachPlaceInTurnDeps = {},): VirtualConte
     logReadings: deps.logReadings ?? logLocalResourceReadings,
     newAttemptId: deps.newAttemptId ?? attemptId,
     notifyOwner: deps.notifyOwner ?? notifyOwner,
-    now: deps.now ?? now,
+    now: nowValue,
     platform: deps.platform ?? process.platform,
     probeResources: deps.probeResources ?? defaultProbe,
     providers,
@@ -505,6 +518,7 @@ export function createContext(deps: AsksEachPlaceInTurnDeps = {},): VirtualConte
     readGcloudPriceList: deps.readGcloudPriceList ?? defaultReadGcloudPriceList,
     records: deps.records ?? createProviderRecordStore(),
     runCommitPorts: deps.runCommitPorts ?? defaultRunCommitPorts(providers,),
+    spotProviderVerdicts: deps.spotProviderVerdicts ?? defaultSpotProviderVerdicts,
     toolchain: deps.toolchain ?? defaultToolchain,
   };
 }

@@ -427,19 +427,16 @@ fn open_with_registered_application(
 /// function serve(idleSeconds: number): void;
 /// ```
 fn serve(idle_seconds: u64) -> anyhow::Result<()> {
-    // What:     `!desktop_session::wayland_desktop_is_available()` is true when neither `WAYLAND_DISPLAY` nor
-    //           `WAYLAND_SOCKET` is set; `anyhow::anyhow!(...)` builds the failure the words tell; `return Err(...)`
-    //           ends at once.
-    // Why:      The windows speak Wayland alone, so a start without one says what it needs and ends before it
-    //           binds a socket or starts a thread, even when `DISPLAY` offers an X11 display.
+    // What:     `desktop_session::name_the_usual_wayland_socket_for_winit()` writes `WAYLAND_DISPLAY` when the
+    //           process has no Wayland variable and a socket named `wayland-0` stands in `XDG_RUNTIME_DIR`.
+    // Why:      winit reads only the variables when it chooses the Wayland backend, and this runs before any thread
+    //           starts.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!waylandDesktopIsAvailable()) return fail(NEEDS_WAYLAND_DESKTOP);
+    // desktopSession.nameTheUsualWaylandSocketForWinit();
     // ```
-    if !desktop_session::wayland_desktop_is_available() {
-        return Err(anyhow::anyhow!(desktop_session::NEEDS_WAYLAND_DESKTOP));
-    }
+    desktop_session::name_the_usual_wayland_socket_for_winit();
     // What:     Removes the focus permission this process was started with.
     // Why:      It changes the environment, so it comes before anything starts a thread.
     //
@@ -472,6 +469,20 @@ fn serve(idle_seconds: u64) -> anyhow::Result<()> {
         write_line("picker server: another server is running already");
         return Ok(());
     };
+    // What:     `!desktop_session::wayland_desktop_is_available()` is true when no Wayland variable names a display
+    //           and no socket named `wayland-0` stands in `XDG_RUNTIME_DIR`; `anyhow::anyhow!(...)` builds the
+    //           failure the words tell; `return Err(...)` ends at once.
+    // Why:      The windows speak Wayland alone, so a start without one says what it needs and ends before it
+    //           starts a thread, even when `DISPLAY` offers an X11 display. It comes after the address was asked
+    //           for: a second server has nothing to open, so it leaves with success whatever its desktop offers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!waylandDesktopIsAvailable()) return fail(NEEDS_WAYLAND_DESKTOP);
+    // ```
+    if !desktop_session::wayland_desktop_is_available() {
+        return Err(anyhow::anyhow!(desktop_session::NEEDS_WAYLAND_DESKTOP));
+    }
     // What:     `set_current_dir("/")` moves this process to the root folder.
     // Why:      A server would otherwise hold the folder of whoever started it for hours; paths of requests are
     //           read against the client's folder, which the request carries.

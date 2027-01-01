@@ -422,7 +422,10 @@ A missing folder whose parent folder exists,
 is readable,
 and has the recorded device number and inode is taken as deleted and its entry goes;
 a missing folder whose parent is missing or on another file system keeps the tool versions its entry recorded.
-The first run that finds no record makes it from the folders on this computer's allowed list.
+The first `install`,
+`allow` or `store prune` also takes over the folders on this computer's allowed list,
+once,
+and leaves out the ones that were deleted.
 A folder that is on no list and had no install since is not known then:
 a tool version only it names can go,
 and its next `chromapm install` fetches it again.
@@ -2742,6 +2745,14 @@ It does not leave the caller's cgroup:
 where a caller kills its whole cgroup and no user service manager exists to give the worker a transient scope,
 the worker is ended with it.
 No unit file is written.
+
+A launcher whose tool is still downloading prints one line on standard error naming the tool and its locked version,
+waits on the record's lock with no deadline of its own,
+and then runs the tool;
+a failed download ends the call with the recorded cause.
+When the record says the tool is unfinished and no worker holds the lock,
+the launcher runs the worker itself in the foreground and then runs the tool.
+Ctrl-C while waiting ends the call and leaves the background worker downloading.
 
 ### Installing a plan that is ahead of the lock
 

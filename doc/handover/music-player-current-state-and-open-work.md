@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2026-12-31T22:02:32-05:00.
+State of 2026-12-31T23:43:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -25,73 +25,68 @@ by the owner's word
 ([D221](../../package/music-player/design/decisions.md) lists what that is).
 What is still missing for it:
 
-- **The shared session.**
-  Both apps play from one queue since 2026-12-31T21:50 (D222).
-  What a restart remembers becomes one crate as well,
-  on `refactor/music-player-what-a-restart-remembers-is-one-crate`.
-- **Roboto Flex on the desktop** (D218),
-  on `feat/music-player-desktop-app-roboto-flex-everywhere-and-graded-bold-titles`.
-  It stands on our copy of Slint,
-  on which every desktop test passes
-  (`build/music-player-desktop-app-on-our-copy-of-slint-with-every-test-green`;
-  the forks are `Aquaticat/slint`,
+- The changes that gather on `feat/music-player-what-comes-before-the-next-alpha`.
+  It holds Roboto Flex on the desktop with our copy of Slint (D218;
+  `Aquaticat/slint`,
   branch `music-player`,
-  and `Aquaticat/accesskit`).
-  The owner sees the text of the pull request to Slint before anything is posted.
-- **The player on Wayland alone** ([no X11](../decision/no-x11.md)).
-  Everything else of ours with a window is done and on `main`.
-  The player copies file names through its window's own clipboard;
-  `feat/music-player-desktop-app-wayland-only-on-the-reviewed-player` shows it in a built Flatpak.
-- **The place that names a fold** on Windows,
-  macOS and Wayland (D210),
-  on `feat/music-player-desktop-app-the-fold-places-stand-on-the-reviewed-player`.
-  All three answer that no fold is known.
-  A lying fold moves rows in the song list only;
+  and `Aquaticat/accesskit`),
+  the desktop player on Wayland alone ([no X11](../decision/no-x11.md)),
+  the place on each desktop system that names a fold (D210),
+  one saved session for both apps (D222),
+  both mends of Search,
+  Android rows compiled at install,
+  and Android text that turns bold and back in the same width.
+  Its whole desktop suite was green at `c2eb06e2cff`;
+  its whole Android suite runs at `c5701f54d0b`.
+  One branch is still to come in:
+  a song change that does not measure the list again,
+  `perf/music-player-desktop-app-a-song-change-touches-two-rows-and-not-the-whole-list`.
+  Then Windows,
+  the Mac and the push checks run once,
+  and it lands on `main`.
+- The offer of `font-variations` to Slint.
+  Our change draws text with Skia and Qt at other values than it measures with,
+  which is being mended on `font-variations` in `Aquaticat/slint`;
+  the player uses neither.
+  The text and the question wait for the owner
+  ([the draft](../planning/our-font-axis-property-offered-to-slint.md)).
+- A lying fold on the desktop moves rows in the song list only;
   on Android it does so on the other pages too.
-- **Android rows compiled at install**,
-  on `perf/music-player-android-app-its-own-song-rows-are-compiled-when-it-is-installed`.
-  Its check has to ask for `trackRow`,
-  `folderNameLine` and `searchResultRow` before it lands.
-- **Text equally wide in both apps**,
-  letter spacing 0,
-  on `fix/compose-from-slint-cli-conformance-the-same-text-is-equally-wide-in-slint-and-compose`.
-- **Android's screens written from the desktop's `.slint` files**
+- Android's screens written from the desktop's `.slint` files
   ([plan](../planning/compose-screens-from-slint-files.md)).
-  Everything of the generator gathers on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`:
-  the real layouts,
-  `if` and `for`,
-  functions and handlers,
-  scrolling,
-  line limits and styled text,
-  what a screen reader hears,
-  and the Compose parts of popups,
-  menus and text fields.
-  Counted at 2026-12-31T21:37,
-  438 places of the player's screens were still refused,
-  of 695 in the afternoon.
-  Going:
-  lists,
-  touch and keys,
-  animation,
-  paths and shadows,
-  sizes and stretch,
-  components that take contents,
-  and writing popups,
-  tooltips and text fields.
-  Nobody writes focus and touch yet;
-  it waits for `feat/compose-from-slint-compose-support-touch-keys-and-focus-with-every-test-green`.
+  Everything of the generator gathers on `feat/compose-from-slint-the-generator-and-all-its-layouts-together`.
+  Counted at 2026-12-31T23:39,
+  111 places of the player's screens were still refused,
+  of 695 in the afternoon;
+  6 of them on the permissions page,
+  the first screen to move.
+  Text fields,
+  animations,
+  timers and every icon are in.
+  On branches of their own,
+  each with a run:
+  touch and focus (`feat/compose-from-slint-cli-writes-touch-keys-and-keyboard-focus`),
+  popups and tooltips beside all of that
+  (`feat/compose-from-slint-cli-writes-popups-beside-text-fields-timers-and-contents`),
+  text measured as it is drawn (`fix/compose-from-slint-a-layout-gives-a-text-the-room-it-is-drawn-in`),
+  and the files read with our copy of Slint (`feat/compose-from-slint-cli-reads-the-players-files-with-our-copy-of-slint-and-writes-font-variations`),
+  without which the files on the branch for the alpha are refused.
   Then the player's `.slint` files stop naming places by hand (D214),
   and the screens move one by one,
-  the permissions page first and the whole window last.
+  the whole window last.
   The owner said "yes" on 2026-12-31 to the generated list going on their phone
   once the generator has written it and its tests are green.
+  The repository linter still finds errors in `package/compose-from-slint/cli`
+  (rustdoc,
+  files that are too long).
 
 Freya beside Slint (D220) is not part of the alpha.
-The trial plays real songs on `try/music-player-desktop-window-in-freya-its-controls-have-names-and-take-the-keyboard`,
-which never lands.
-Four runs compare it with the Slint window;
-one page of theirs goes to the owner,
-who decides.
+It is measured,
+and the owner's choice waits in [the questions](questions-for-the-owner.md).
+Until then the trial stays on its branches,
+`try/music-player-desktop-window-in-freya-…` and `docs/audit-the-freya-window-beside-the-slint-window-…`,
+which never land;
+its four records are on `main`.
 
 ## The Rust decoder
 
@@ -500,7 +495,7 @@ and the song list while it scrolls
   which is more code than it saves,
   and nobody has reported it
   (found on 2026-12-27,
-  **Written by Claude**).
+  Written by Claude).
 - A read that the Flatpak's document portal never answered,
   once in the running player and not in 800 rounds without it:
   [the record](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).

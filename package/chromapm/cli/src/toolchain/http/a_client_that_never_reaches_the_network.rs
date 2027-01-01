@@ -76,9 +76,42 @@ impl HttpGet for UnavailableNetwork {
     }
 }
 
+// What: how many times this test thread asked for the real HTTP client.
+// Why: a control proves that an install whose tools all stand builds no client by reading this count around one run.
+#[cfg(test)]
+thread_local! {
+    /// The count for the thread reading now.
+    static THE_CLIENT_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// What:
+/// Answers how many times this test thread asked for the real HTTP client.
+/// Why:
+/// A control asserts the count stayed zero while every tool of the install stood.
+#[cfg(test)]
+pub(crate) fn client_builds_in_this_test() -> usize {
+    return THE_CLIENT_BUILDS.with(|cell| return cell.get());
+}
+
+/// What:
+/// Puts this test thread's count of real HTTP client builds back to zero.
+/// Why:
+/// A control must not read a count another test on the same thread left.
+#[cfg(test)]
+pub(crate) fn reset_client_builds_in_this_test() {
+    THE_CLIENT_BUILDS.with(|cell| {
+        cell.set(0);
+    });
+}
+
 /// The real client,
 /// or an `UnavailableNetwork` carrying the reason it could not be built.
-pub fn connect_or_explain() -> Box<dyn HttpGet> {
+/// The client is `Sync` because `for_parallel_lookups` lends it to registry workers.
+pub fn connect_or_explain() -> Box<dyn HttpGet + Sync> {
+    #[cfg(test)]
+    THE_CLIENT_BUILDS.with(|cell| {
+        cell.set(cell.get() + 1);
+    });
     return match HyperClient::new() {
         Ok(client) => Box::new(client),
         Err(reason) => Box::new(UnavailableNetwork {

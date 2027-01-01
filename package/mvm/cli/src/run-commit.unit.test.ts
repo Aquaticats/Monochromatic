@@ -4422,6 +4422,7 @@ await describe({
                 ['gcloud', fakePort('gcloud',),],
                 ['podman', fakePort('podman',),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();
@@ -4490,6 +4491,7 @@ await describe({
                 ['gcloud', fakePort('gcloud',),],
                 ['podman', fakePort('podman',),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();
@@ -4532,6 +4534,7 @@ await describe({
                 ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', options: { templates: ['qt-local',], }, recordedProviders, records, }),],
                 ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();
@@ -4583,6 +4586,7 @@ await describe({
                 ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', recordedProviders, records, }),],
                 ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();
@@ -4634,6 +4638,7 @@ await describe({
                   ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', recordedProviders, records, }),],
                   ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
                 ],),
+                spotProviderVerdicts: () => Promise.resolve(new Map(),),
                 toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
               },);
               const previous = process.cwd();
@@ -4682,6 +4687,7 @@ await describe({
                 },),],
                 ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();
@@ -4727,6 +4733,7 @@ await describe({
                 ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', recordedProviders, records, }),],
                 ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();

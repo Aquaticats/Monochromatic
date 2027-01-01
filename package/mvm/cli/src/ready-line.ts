@@ -15,6 +15,7 @@ import type {
   BackendKind,
 } from './backend/types.ts';
 import type { OsFamily, } from './registry.ts';
+import type { RentalKind, } from './backend/rental-kind.ts';
 
 //region Shapes
 
@@ -75,6 +76,10 @@ export type ReadyLineInput = {
    Guest family that decides which shell or guest agent command is usable.
    */
   readonly osFamily?: OsFamily;
+  /**
+   Whether the machine was rented as spot or on-demand, when it was rented.
+   */
+  readonly rental?: RentalKind;
   /**
    Capacity tier a Beam create got, such as `spot`.
    */
@@ -180,6 +185,7 @@ function detailWords(input: ReadyLineInput,): string {
     ip,
     machineType,
     notes,
+    rental,
     tier,
     user,
     zone,
@@ -203,6 +209,8 @@ function detailWords(input: ReadyLineInput,): string {
     words.push(`as ${machineType}`,);
   if (zone !== undefined)
     words.push(`in ${zone}`,);
+  if (rental !== undefined)
+    words.push(`rented as ${rental}`,);
   /**
    Leading address clause, empty when the backend supplied none.
    */
@@ -211,8 +219,14 @@ function detailWords(input: ReadyLineInput,): string {
    Parenthetical notes the backend supplied, clone source last.
    */
   const parentheticals: string[] = [];
-  if ((notes !== undefined) && (notes.length > 0))
-    parentheticals.push(` (${notes.join(', ')})`,);
+  /**
+   The backend's notes without one that says the rental kind a second time.
+   */
+  const saidOnce = (notes ?? []).filter(function isNotTheRentalKind(note,) {
+    return note !== rental;
+  },);
+  if (saidOnce.length > 0)
+    parentheticals.push(` (${saidOnce.join(', ')})`,);
   if (clonedFrom !== undefined)
     parentheticals.push(` (cloned from ${clonedFrom})`,);
   return `${details}${parentheticals.join('')}`;

@@ -37,11 +37,12 @@ use std::ffi::OsString;
 use crate::options::asserts_lock;
 
 /// What:
-/// `pub(crate) fn wrapper_offline(explicitly_offline: bool, in_ci: bool) -> bool` says whether the wrapper's own cargo
-/// calls carry `--offline`.
+/// `pub(crate) fn wrapper_offline(explicitly_offline: bool, in_ci: bool) -> bool` says whether the wrapper's update and
+/// verification cargo calls carry `--offline`.
 /// Why:
-/// A developer machine keeps them offline because its registry index is cached;
-/// a fresh CI runner may go online,
+/// The lockfile check drops `--offline` unless the user asked for it so a fresh cache can be fetched;
+/// a developer machine keeps the update and verification offline,
+/// and a fresh CI runner may go online,
 /// unless the user's own command asked cargo to stay offline.
 ///
 /// In TS you'd write (pseudocode):

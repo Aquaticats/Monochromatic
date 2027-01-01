@@ -72,6 +72,7 @@ export function createArgsFromOffer(args: VirtualCreateRequest,): RunCommitAttem
     ...(args.serverType === undefined ? {} : { serverType: args.serverType, }),
     ...(args.provisioningModel === undefined ? {} : { provisioningModel: args.provisioningModel, }),
     ...(args.awsMarket === undefined ? {} : { awsMarket: args.awsMarket, }),
+    ...(args.rental === undefined ? {} : { rental: args.rental, }),
   };
 }
 
@@ -134,6 +135,7 @@ export async function tryProvider({
       ? { owner: 'run' as const, }
       : {}),
     provider,
+    ...(args.rental === undefined ? {} : { rental: args.rental, }),
     state: 'creating',
   },);
   await ctx.records
@@ -181,6 +183,7 @@ export async function tryProvider({
     creating,
     ...(made.project === undefined ? {} : { project: made.project, }),
     ...(made.providerName === undefined ? {} : { providerName: made.providerName, }),
+    ...((made.rental ?? args.rental) === undefined ? {} : { rental: made.rental ?? args.rental, }),
     ...(made.zone === undefined ? {} : { zone: made.zone, }),
     ...((made.providerName === undefined) && (provider !== 'libvirt')
       ? { providerName: fullName, }

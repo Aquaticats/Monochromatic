@@ -1,6 +1,9 @@
 //! What:
-//!  The collection of the repository scratch directory,
-//!  run beside the service's landing loop instead of on a commit's path.
+//!  The periodic collections of one repository
+//!  run beside the service's landing loop instead of on a commit's path:
+//!  the repository scratch directory,
+//!  the shadow pool of every worktree Git no longer lists,
+//!  and the drawn shadows nothing renewed.
 //! Why:
 //!  A process killed between making a scratch tree and removing it leaves the tree behind,
 //!  and nothing else would ever collect it,
@@ -15,6 +18,9 @@
 //!  (`doc/planning/cli-git-commit-latency-under-many-agents.md`,
 //!  "The causes,
 //! ranked by the time they cost").
+//!  The shadow sweeps read every worktree-clone record folder and every drawn tree,
+//!  which a person's command
+//!  must not pay before Git starts either.
 //!  So the commit makes its own tree and starts nothing else,
 //!  and the service collects when it begins a landing:
 //!  the work is one thread of its own,
@@ -39,6 +45,8 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 /// What a collection does,
 /// and the rules it applies.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::sweep_repository_scratch;
+/// The bounded removal of settled worktree-clone slot records.
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_worktree_clone_record_sweep::sweep_settled_worktree_clone_records_live;
 /// One thread for this collection,
 /// and the sentence a machine writes when it refuses one.
 /// The names the scratch places are made under,
@@ -199,13 +207,27 @@ pub fn start(common_dir: &Path) {
             collection_point(owned.as_path()).as_str(),
         );
         let removed: usize = sweep_repository_scratch(owned.as_path(), SCRATCH_PLACES);
+        let records_removed: usize = sweep_settled_worktree_clone_records_live(owned.as_path());
         crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "repositoryScratchSweep",
             format!(
-                "collected {} stale entries of the repository scratch directory of {named}",
+                "collected {} stale entries of the repository scratch directory of {named} and cleared {records_removed} settled worktree record slots",
                 removed
             )
             .as_str(),
+        );
+        // What: the pool of a worktree Git no longer lists and the drawn shadows nothing renewed go with this landing.
+        // Why:  A command before Git starts must not walk every worktree's pool folder or drawn folder,
+        //       and a repository with a service has the landing beside which the service sweeps them.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // sweepGoneWorktrees(commonDir); sweepDrawn(commonDir, Date.now());
+        // ```
+        let _pools: Vec<PathBuf> = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::sweep_gone_worktrees(owned.as_path());
+        let _drawn: Vec<PathBuf> = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::sweep_drawn(
+            owned.as_path(),
+            std::time::SystemTime::now(),
         );
         drop(claimed);
     });

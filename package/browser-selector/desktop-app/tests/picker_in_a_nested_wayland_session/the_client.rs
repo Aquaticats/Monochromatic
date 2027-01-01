@@ -508,6 +508,53 @@ fn the_client_s_focus_permission_reaches_its_window() {
 }
 
 /// What:
+///     A client started without `WAYLAND_DISPLAY` or `WAYLAND_SOCKET` opens its picker
+///     through the socket named `wayland-0` in its runtime folder,
+///     and a second client with empty Wayland variables is served by the same server process.
+/// Why:
+///     Programs started through XWayland take `WAYLAND_DISPLAY` away and hand that environment to the program
+///     that opens a link;
+///     the link must still reach the desktop's browser selector.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a client without the Wayland variables reaches the server of the usual socket', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_client_without_the_wayland_variables_reaches_the_server_of_the_usual_socket() {
+    let mut desk = Desk::new("client-without-wayland-variables");
+    desk.put_the_usual_wayland_socket_in_place();
+    let first_link = "https://example.test/without-wayland-variable";
+    let mut command = desk.command(Path::new(CLIENT_PROGRAM));
+    command.arg(first_link).env_remove("WAYLAND_DISPLAY");
+    let mut missing = desk.start(command);
+    desk.hosting.wait_for_windows(1);
+    desk.hosting.wait_for_text(first_link);
+    desk.hosting.key("enter");
+    missing.succeeded();
+    desk.hosting.wait_for_windows(0);
+    assert_eq!(desk.hosting.opened_by_the_plain_browser(), first_link);
+    let server = desk.listening_server();
+    let second_link = "https://example.test/without-wayland-variable-second";
+    let mut empty_command = desk.command(Path::new(CLIENT_PROGRAM));
+    empty_command
+        .arg(second_link)
+        .env("WAYLAND_DISPLAY", "")
+        .env("WAYLAND_SOCKET", "");
+    let mut empty = desk.start(empty_command);
+    desk.hosting.wait_for_windows(1);
+    desk.hosting.wait_for_text(second_link);
+    desk.hosting.key("esc");
+    empty.succeeded();
+    desk.hosting.wait_for_windows(0);
+    assert_eq!(desk.listening_server(), server);
+    assert_eq!(missing.said(), "");
+    assert_eq!(empty.said(), "");
+    desk.end_the_servers();
+}
+
+/// What:
 ///     A client waiting for its window's choice has loaded no library but the C library's own.
 /// Why:
 ///     A client that loads GIO or Slint would start as slowly as the picker does.

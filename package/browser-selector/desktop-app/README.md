@@ -320,6 +320,11 @@ both programs use them through [the crate they share](../shared-by-client-and-se
   which the build script makes from the sources,
   and the desktop session,
   which on Linux is the full path of the Wayland socket.
+  A program started without `WAYLAND_DISPLAY` or `WAYLAND_SOCKET` takes the socket `wayland-0` in
+  `XDG_RUNTIME_DIR` as its display when a socket stands there,
+  as libwayland does,
+  and the picker hands that name to winit before it starts a thread;
+  without such a socket it says that it needs a Wayland desktop.
 - A connection that ends before the first answer means the server left.
 - "done" can arrive after "start",
   when the user cancels while the client is still starting.

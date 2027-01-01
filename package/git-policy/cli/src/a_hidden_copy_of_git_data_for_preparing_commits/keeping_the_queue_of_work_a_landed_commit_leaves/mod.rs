@@ -40,6 +40,9 @@
 //! - `work_item_claim_taking.rs`:
 //!   the steps that take one pending record out of the queue,
 //!   and the stamp that keeps a claim's lease readable.
+//! - `claim_owners_one_look_reads_once.rs`:
+//!   whether a live command holds a claim,
+//!   asked about many records with each folder of claims listed once.
 //! - `claiming_a_batch_of_pending_records.rs`:
 //!   claiming a bounded batch of pending records for one look of the drain.
 //! - `work_item_settling.rs`:
@@ -96,6 +99,10 @@ pub mod a_filling_waits_for_a_relink_of_its_worktree;
 /// The steps that take one pending record out of the queue,
 /// and the stamp that keeps a claim's lease readable.
 pub mod work_item_claim_taking;
+
+/// Whether a live command holds a claim,
+/// asked about many records with each folder of claims listed once.
+pub mod claim_owners_one_look_reads_once;
 
 /// Claiming every pending item of given kinds for a control.
 #[cfg(test)]
