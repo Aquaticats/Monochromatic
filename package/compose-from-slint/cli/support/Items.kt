@@ -252,6 +252,84 @@ open class ItemState : SlintLayoutInfoSource {
     open fun syncSlintScopes() {
     }
 
+    // What: `var childInfoSources: List<SlintLayoutInfoSource> = emptyList()` lists the non-positioned children whose layout info this element merges into its own.
+    // Why: Slint places a Rectangle, Empty, TouchArea, FocusScope or component with non-positioned children together with them, so a container around a row asks for the row's preferred width.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // var childInfoSources: SlintLayoutInfoSource[] = [];
+    // ```
+    var childInfoSources: List<SlintLayoutInfoSource> = emptyList()
+
+    // What: `private fun LayoutInfo.mergedWith(other)` combines two overlapping layout budgets field by field.
+    // Why: Slint's children in a non-layout container cover the same box, so the container takes the largest minimum and preferred size, the smallest maximum and stretch, and the overlapping percent bounds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function mergedWith(a: LayoutInfo, b: LayoutInfo): LayoutInfo {
+    //   return new LayoutInfo({
+    //     min: Math.max(a.min, b.min),
+    //     preferred: Math.max(a.preferred, b.preferred),
+    //     max: Math.min(a.max, b.max),
+    //     minPercent: Math.max(a.minPercent, b.minPercent),
+    //     maxPercent: Math.min(a.maxPercent, b.maxPercent),
+    //     stretch: Math.min(a.stretch, b.stretch),
+    //   });
+    // }
+    // ```
+    private fun LayoutInfo.mergedWith(other: LayoutInfo): LayoutInfo = LayoutInfo(
+        min = maxOf(min, other.min),
+        preferred = maxOf(preferred, other.preferred),
+        max = minOf(max, other.max),
+        minPercent = maxOf(minPercent, other.minPercent),
+        maxPercent = minOf(maxPercent, other.maxPercent),
+        stretch = minOf(stretch, other.stretch),
+    )
+
+    // What: `private fun withChildInfoH(info, ownHeight)` merges each child's horizontal budget into the element's own.
+    // Why: a parent layout asks a container for the size its children cover before it measures the container once.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function withChildInfoH(info: LayoutInfo, ownHeight: number): LayoutInfo {
+    //   let merged = info;
+    //   for (const child of childInfoSources) merged = mergedWith(merged, child.infoH(ownHeight));
+    //   return merged;
+    // }
+    // ```
+    private fun withChildInfoH(info: LayoutInfo, ownHeight: Float): LayoutInfo {
+        // The element's own budget, merged with each non-positioned child in turn.
+        var merged = info
+        // Overlay each child's horizontal budget.
+        for (child in childInfoSources) {
+            // Take the widest minimum and preferred size the overlapping children ask for.
+            merged = merged.mergedWith(child.infoH(ownHeight))
+        }
+        return merged
+    }
+
+    // What: `private fun withChildInfoV(info, assignedWidth)` merges each child's vertical budget into the element's own at the assigned width.
+    // Why: wrapped children need the container's width before the container can report the height they cover.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function withChildInfoV(info: LayoutInfo, assignedWidth: number): LayoutInfo {
+    //   let merged = info;
+    //   for (const child of childInfoSources) merged = mergedWith(merged, child.infoV(assignedWidth));
+    //   return merged;
+    // }
+    // ```
+    private fun withChildInfoV(info: LayoutInfo, assignedWidth: Float): LayoutInfo {
+        // The element's own budget, merged with each non-positioned child in turn.
+        var merged = info
+        // Overlay each child's vertical budget measured at the width the container receives.
+        for (child in childInfoSources) {
+            // Take the tallest minimum and preferred height the overlapping children ask for.
+            merged = merged.mergedWith(child.infoV(assignedWidth))
+        }
+        return merged
+    }
+
     // What: `protected open fun baseInfoH(ownHeight)` answers the element kind's untouched horizontal budget.
     // Why: subclasses like text and layouts override this while the common constraints merge in one place.
     //
@@ -280,7 +358,7 @@ open class ItemState : SlintLayoutInfoSource {
     // infoH(ownHeight = NaN): LayoutInfo { return withHorizontalConstraints(baseInfoH(ownHeight), true); }
     // ```
     override fun infoH(ownHeight: Float): LayoutInfo =
-        withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = true)
+        withHorizontalConstraints(withChildInfoH(baseInfoH(ownHeight), ownHeight), includeFixedSize = true)
 
     // What: `override fun infoV(assignedWidth)` merges the written vertical constraints over the base info.
     // Why: a parent layout solves heights after widths, through this pure function.
@@ -290,7 +368,7 @@ open class ItemState : SlintLayoutInfoSource {
     // infoV(assignedWidth: number): LayoutInfo { return withVerticalConstraints(baseInfoV(assignedWidth), true); }
     // ```
     override fun infoV(assignedWidth: Float): LayoutInfo =
-        withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = true)
+        withVerticalConstraints(withChildInfoV(baseInfoV(assignedWidth), assignedWidth), includeFixedSize = true)
 
     // What: `fun intrinsicInfoH(ownHeight)` answers the element's horizontal budget without its own width binding.
     // Why: Slint's `preferred-width` is the content's preferred width, not the element's own written width, so a
@@ -301,7 +379,7 @@ open class ItemState : SlintLayoutInfoSource {
     // intrinsicInfoH(ownHeight = NaN): LayoutInfo { return withHorizontalConstraints(baseInfoH(ownHeight), false); }
     // ```
     fun intrinsicInfoH(ownHeight: Float = Float.NaN): LayoutInfo =
-        withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = false)
+        withHorizontalConstraints(withChildInfoH(baseInfoH(ownHeight), ownHeight), includeFixedSize = false)
 
     // What: `fun intrinsicInfoV(assignedWidth)` answers the element's vertical budget without its own height binding.
     // Why: Slint's `preferred-height` is the content's preferred height, not the element's own written height, so a
@@ -312,7 +390,7 @@ open class ItemState : SlintLayoutInfoSource {
     // intrinsicInfoV(assignedWidth: number): LayoutInfo { return withVerticalConstraints(baseInfoV(assignedWidth), false); }
     // ```
     fun intrinsicInfoV(assignedWidth: Float): LayoutInfo =
-        withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = false)
+        withVerticalConstraints(withChildInfoV(baseInfoV(assignedWidth), assignedWidth), includeFixedSize = false)
 
     // What: `private fun withHorizontalConstraints(info, includeFixedSize)` applies the written horizontal constraints.
     // Why: layout cells also honour the element's own width, while `preferred-width` reads leave it out.

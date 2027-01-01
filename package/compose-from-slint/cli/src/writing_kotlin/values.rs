@@ -212,7 +212,8 @@ impl Writer {
                         format!("{prefix}assignedWidth")
                     }
                     Some(expression) => self.ex(&expression, ctx),
-                    None => "0f".to_string(),
+                    // No written width: the layout assigns one, and wrapped text measures height at that width.
+                    None => format!("{prefix}assignedWidth"),
                 };
                 // Slint's preferred height is the content's preferred height, not a written fixed height.
                 if name == "preferred-height" {

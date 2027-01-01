@@ -442,18 +442,28 @@ fun Modifier.slintMeasuredTextSemantics(
     }
 }
 
-// What: `fun Modifier.slintTextSemantics(state)` attaches a text's written semantics without reading it twice.
+// What: `fun Modifier.slintTextSemantics(state, accessibleByDefault)` attaches a text's written semantics without reading it twice.
 // Why: a text with its own label says that label once instead of its drawn characters and the label together.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function slintTextSemantics(modifier: Modifier, state: ItemState): Modifier
+// function slintTextSemantics(modifier: Modifier, state: ItemState, accessibleByDefault = true): Modifier
 // ```
-fun Modifier.slintTextSemantics(state: ItemState): Modifier {
+fun Modifier.slintTextSemantics(
+    state: ItemState,
+    // Whether the text kind is a readable node without any authored accessibility property.
+    accessibleByDefault: Boolean = true,
+): Modifier {
     // The written element id stays a test tag even when the text clears its semantics.
     val testId = state.slintTestId.value
     // An explicit none clears the text's own semantics.
     if (state.accessibleRole.value == AccessibleRole.None) {
+        return Modifier.clearAndSetSemantics {
+            if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
+        }
+    }
+    // A kind Slint never reads aloud without an authored role adds no semantics node, only its test tag.
+    if (!accessibleByDefault && !state.hasAccessibleSemantics()) {
         return Modifier.clearAndSetSemantics {
             if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
         }

@@ -471,5 +471,153 @@ impl Writer {
             writeln!(out, "{indent}{target} = {{ {body} }}")
                 .expect("writing into a String cannot fail");
         }
+        // A non-layout element with non-positioned children merges their layout info into its own.
+        self.emit_child_info_sources(ctx, scope_index, &field, &element, out, indent);
+    }
+
+    /// What:
+    /// `emit_child_info_sources(ctx, scope_index, field, element, out, indent)` lists the non-positioned static children
+    /// whose layout info this element merges into its own.
+    /// Why:
+    /// Slint's implicit layout info for a Rectangle,
+    /// Empty,
+    /// TouchArea,
+    /// FocusScope or component with children takes the
+    /// widest minimum and preferred size and the tallest vertical budget of the children that share its box,
+    /// so a container around a layout reports the layout's size to its parent.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitChildInfoSources(ctx, scopeIndex, field, element, out, indent): void {
+    ///   const names = childFieldNames(ctx, scopeIndex, element);
+    ///   if (names.length === 0) return;
+    ///   const target = field.isRoot ? 'childInfoSources' : `${field.field}.childInfoSources`;
+    ///   out.push(`${indent}${target} = ${target} + listOf(${names.join(', ')})`);
+    /// }
+    /// ```
+    fn emit_child_info_sources(
+        &self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+        field: &super::super::element::ElementField,
+        element: &i_slint_compiler::object_tree::ElementRc,
+        out: &mut String,
+        indent: &str,
+    ) {
+        // A layout or scroll container computes its own size from its cells, never from flattened children.
+        if element_child_info_is_owned_by_cells(element) {
+            return;
+        }
+        // Child fields in this scope that share the element's box.
+        let mut names: Vec<String> = Vec::new();
+        let children = element.borrow().children.clone();
+        for child in children {
+            // A repeated or conditional child has no static layout info; Slint leaves it out of this merge.
+            if child.borrow().repeated.is_some() {
+                continue;
+            }
+            // A child with a written x or y stands at its own place instead of sharing the container's box.
+            let placed = {
+                let borrowed = child.borrow();
+                borrowed.bindings.contains_key("x") || borrowed.bindings.contains_key("y")
+            };
+            if placed {
+                continue;
+            }
+            // Popups, tips, path commands and timers contribute no box layout info.
+            let child_base = child.borrow().base_type.clone();
+            if matches!(
+                &child_base,
+                ElementType::Builtin(builtin)
+                    if matches!(
+                        builtin.name.as_str(),
+                        "PopupWindow" | "Tooltip" | "Timer" | "MoveTo" | "LineTo" | "ArcTo" | "CubicTo" | "QuadraticTo" | "Close"
+                    )
+            ) || super::super::element::is_popup_window(&child)
+                || super::super::element::is_tooltip(&child)
+            {
+                continue;
+            }
+            // The child became a field of this same state class; its written id names that field.
+            let Some(index) = ctx.scopes[scope_index].by_ptr.get(&element_ptr(&child)) else {
+                continue;
+            };
+            let Some(child_field) = ctx.scopes[scope_index].fields.get(*index) else {
+                continue;
+            };
+            if child_field.field.is_empty() {
+                continue;
+            }
+            names.push(child_field.field.clone());
+        }
+        // Nothing shares the box, so no lambda or list is generated.
+        if names.is_empty() {
+            return;
+        }
+        // The target field is the state object itself for a root (including a scope root) and its child field otherwise.
+        let target = if field.is_root {
+            "childInfoSources".to_string()
+        } else {
+            format!("{}.childInfoSources", field.field)
+        };
+        writeln!(
+            out,
+            "{indent}{target} = {target} + listOf({})",
+            names.join(", ")
+        )
+        .expect("writing into a String cannot fail");
+    }
+}
+
+/// What:
+/// `element_child_info_is_owned_by_cells(element)` says whether an element or the component it inherits draws a layout
+/// or scrolling container whose own state class computes its layout info from cells.
+/// Why:
+/// a box layout,
+/// flexbox,
+/// list or flickable already answers its pure size info from its own cells or viewport,
+/// so merging flattened children into it would count the same children twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function elementChildInfoIsOwnedByCells(element: ElementRc): boolean {
+///   let current = element;
+///   while (current.baseType.kind === 'component') current = current.baseType.component.rootElement;
+///   return current.baseType.kind === 'builtin' && ['HorizontalLayout', 'VerticalLayout', 'FlexboxLayout', 'Flickable', 'ScrollView', 'ListView'].includes(current.baseType.name);
+/// }
+/// ```
+fn element_child_info_is_owned_by_cells(
+    element: &i_slint_compiler::object_tree::ElementRc,
+) -> bool {
+    // Walk component inheritance to the builtin root kind.
+    let mut current = element.clone();
+    // Guard against an unexpected inheritance cycle.
+    let mut seen: std::collections::BTreeSet<usize> = std::collections::BTreeSet::new();
+    loop {
+        // Stop on a repeated element address rather than looping forever.
+        if !seen.insert(element_ptr(&current)) {
+            return true;
+        }
+        // Inspect the current element's base kind.
+        match current.borrow().base_type.clone() {
+            // A component instance inherits its root element's layout behaviour.
+            ElementType::Component(component) => {
+                current = component.root_element.clone();
+            }
+            // A layout or scrolling builtin owns its layout info from cells or its viewport.
+            ElementType::Builtin(builtin) => {
+                return matches!(
+                    builtin.name.as_str(),
+                    "HorizontalLayout"
+                        | "VerticalLayout"
+                        | "FlexboxLayout"
+                        | "Flickable"
+                        | "ScrollView"
+                        | "ListView"
+                );
+            }
+            // Anything else is a plain container whose children share its box.
+            _ => return false,
+        }
     }
 }

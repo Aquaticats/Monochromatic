@@ -212,22 +212,22 @@ open class StyledTextState : ItemState() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // baseInfoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text.value.text, defaultFontSize.value, wrap = true); }
+    // baseInfoH(ownHeight = NaN): LayoutInfo { return { ...textInfoH(metrics, text.value.text, defaultFontSize.value, wrap = true), min: 0 }; }
     // ```
     override fun baseInfoH(ownHeight: Float): LayoutInfo {
         // Fall back to one rough advance per plain character when no composable has installed metrics yet.
         val installed = metrics ?: return LayoutInfo(
-            min = text.value.text.length * defaultFontSize.value * 0.6f,
+            min = 0f,
             preferred = text.value.text.length * defaultFontSize.value * 0.6f,
         )
-        // Slint's StyledText always word-wraps.
+        // Slint's StyledText always word-wraps and clips, so its least width is zero and a row may shrink it to any width.
         return textInfoH(
             metrics = installed,
             text = text.value.text,
             fontSize = defaultFontSize.value,
             wrap = true,
             fontFamily = resolvedFontFamily,
-        )
+        ).copy(min = 0f)
     }
 
     // What: `override fun baseInfoV(assignedWidth)` measures the styled text's height at the width it assigned.
@@ -341,8 +341,8 @@ fun StyledText(state: StyledTextState) {
         HorizontalAlignment.Center -> TextAlign.Center
         HorizontalAlignment.Right -> TextAlign.Right
     }
-    // An explicit none clears the text's own semantics; authored labels replace its drawn characters once.
-    val semantics = Modifier.slintTextSemantics(state)
+    // Slint's StyledText is spoken only with an authored role; otherwise the drawn words add no readable node.
+    val semantics = Modifier.slintTextSemantics(state, accessibleByDefault = false)
     // Use the authored default colour, or Material 3's on-surface colour when none is set.
     val color = (state.defaultColor.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Resolve the host family and its variation axes for this styled text.
