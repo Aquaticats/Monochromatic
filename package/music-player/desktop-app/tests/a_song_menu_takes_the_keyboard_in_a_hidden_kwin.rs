@@ -341,13 +341,14 @@ fn wait_for(
 /// ```
 fn wait_for_popup_drawn(
     popup: u32,
+    before_messages: usize,
     log_path: &Path,
     player: &mut Child,
     what: &str,
 ) -> String {
     return wait_for(log_path, player, what, |log| {
         let mut attached = false;
-        for message in wayland_messages(log) {
+        for message in wayland_messages(log).into_iter().skip(before_messages) {
             if !message.sent || message.kind != "wl_surface" || message.object != popup {
                 continue;
             }
@@ -377,7 +378,7 @@ fn assert_selection_set(
     log: &str,
     before_messages: usize,
     what: &str,
-) {
+) -> u32 {
     let messages = wayland_messages(log);
     let found = messages
         .iter()
@@ -393,7 +394,7 @@ fn assert_selection_set(
     };
     let serial = selection
         .arguments
-        .first()
+        .get(1)
         .and_then(|text| return text.parse::<u32>().ok())
         .expect("wl_data_device.set_selection carries a source and a numeric serial");
     assert_ne!(
@@ -414,6 +415,7 @@ fn assert_selection_set(
         named_by_a_button,
         "{what}: the selection serial {serial} named no pointer button event; the player's log:\n{log}"
     );
+    return serial;
 }
 
 /// What:
@@ -470,16 +472,14 @@ fn wait_for_clipboard(
     what: &str,
 ) -> String {
     let began = Instant::now();
-    let mut last: Option<String> = None;
     loop {
         let read = clipboard_text(kwin);
         if read.as_deref() == Some(expected) {
             return read.expect("the clipboard text just matched");
         }
-        last = read;
         assert!(
             began.elapsed() < STEP_LIMIT,
-            "{what}: the clipboard did not hold {expected:?} within {STEP_LIMIT:?}; the last read was {last:?}; KWin wrote:\n{}",
+            "{what}: the clipboard did not hold {expected:?} within {STEP_LIMIT:?}; the last read was {read:?}; KWin wrote:\n{}",
             kwin.log()
         );
         std::thread::sleep(POLL_INTERVAL);
@@ -1086,19 +1086,20 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
         "Home moving the track list's ring to the first song",
         |log| {
             return last_state(log).is_some_and(|state| {
-                return state["menu_open"] == false
-                    && state["ring_track_title"] == "First Tone.wav";
+                return state["menu_open"] == false && state["ring_track_title"] == "First Tone";
             });
         },
     );
     kwin.press_keysym_chord(&[KEY_CTRL_L, KEY_SHIFT_L], KEY_C);
     wait_for_clipboard(&kwin, "First Tone.wav", "the first copy");
 
+    // The player lists files by name, so the second row under `First Tone.wav` is `Fourth Tone.wav`.
     let second_row_point = (
         client_x + TRACK_ROW_POINT_X,
         client_y + TRACK_ROW_POINT_Y + TRACK_ROW_HEIGHT,
     );
     let log_before_pointer_copy = fs::read_to_string(&log_path).unwrap_or_default();
+    let messages_before_pointer_copy = wayland_messages(&log_before_pointer_copy).len();
     let menus_before_pointer_copy = log_before_pointer_copy.matches("track menu filled").count();
     kwin.click(second_row_point.0, second_row_point.1, PointerButton::Right);
     let opened_for_pointer_copy = wait_for(
@@ -1118,6 +1119,7 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
         .expect("the popup surface that took the keyboard");
     let drawn_for_pointer_copy = wait_for_popup_drawn(
         popup_surface,
+        messages_before_pointer_copy,
         &log_path,
         &mut player,
         "the pointer menu's popup drawing its first frame",
@@ -1141,6 +1143,11 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
     );
     let log_before_copy_click = fs::read_to_string(&log_path).unwrap_or_default();
     let messages_before_copy_click = wayland_messages(&log_before_copy_click).len();
+    assert_eq!(
+        keyboard_surface(&wayland_messages(&log_before_copy_click)),
+        Some(popup_surface),
+        "the popup surface did not keep the keyboard before the Copy filename click"
+    );
     kwin.click(copy_point.0, copy_point.1, PointerButton::Left);
     wait_for(
         &log_path,
@@ -1156,15 +1163,15 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
         &mut player,
         "the main window getting the keyboard back after choosing Copy filename",
     );
-    let copied = wait_for_clipboard(&kwin, "Second Tone.wav", "the pointer menu's Copy filename");
+    let copied = wait_for_clipboard(&kwin, "Fourth Tone.wav", "the pointer menu's Copy filename");
     let after_pointer_copy = fs::read_to_string(&log_path).unwrap_or_default();
-    assert_selection_set(
+    let selection_serial = assert_selection_set(
         &after_pointer_copy,
         messages_before_copy_click,
         "from the Copy filename click",
     );
     eprintln!(
-        "Copy filename by pointer put {copied:?} on the clipboard while the popup surface {popup_surface} had the keyboard"
+        "Copy filename by pointer put {copied:?} on the clipboard: the popup surface {popup_surface} had the keyboard (main surface {window_surface}), and wl_data_device.set_selection carried serial {selection_serial}"
     );
 
     // Shift+F10 is unbound (D114): it opens nothing and changes no ring.
