@@ -902,7 +902,7 @@ pub(crate) fn check_both(
     zones: &str,
     extra_env: &[(&str, &str)],
 ) -> Compared {
-    return check_both_with(name, args, seed, zones, extra_env, &|_sandbox| {}, true);
+    return check_both_prepared(name, args, seed, zones, extra_env, &|_sandbox| {});
 }
 
 /// Run both programs over worlds prepared by one callback and compare every result.
@@ -913,20 +913,6 @@ pub(crate) fn check_both_prepared(
     zones: &str,
     extra_env: &[(&str, &str)],
     prepare: &dyn Fn(&Sandbox),
-) -> Compared {
-    return check_both_with(name, args, seed, zones, extra_env, prepare, true);
-}
-
-/// Run both programs over worlds prepared by one callback,
-/// choosing whether the two request logs must match exactly.
-pub(crate) fn check_both_with(
-    name: &str,
-    args: &[&str],
-    seed: &WorldSeed,
-    zones: &str,
-    extra_env: &[(&str, &str)],
-    prepare: &dyn Fn(&Sandbox),
-    compare_requests: bool,
 ) -> Compared {
     let node: PathBuf = node_on_path();
     let cli_text: String = cli_path_text();
@@ -980,13 +966,11 @@ pub(crate) fn check_both_with(
         String::from_utf8_lossy(ts_output.stdout.as_slice()),
         String::from_utf8_lossy(ts_output.stderr.as_slice()),
     );
-    if compare_requests {
-        assert_eq!(
-            normalized_requests(&rust_server),
-            normalized_requests(&ts_server),
-            "both programs must make the same requests for {name}"
-        );
-    }
+    assert_eq!(
+        normalized_requests(&rust_server),
+        normalized_requests(&ts_server),
+        "both programs must make the same requests for {name}"
+    );
     assert_eq!(
         world_snapshot(&rust_server),
         world_snapshot(&ts_server),

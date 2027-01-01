@@ -41,7 +41,6 @@ use gcloud_remove_template_support::{
     ZONE,
     check_both,
     check_both_prepared,
-    check_both_with,
     count_requests,
     empty_seed,
     has_disk,
@@ -422,41 +421,23 @@ fn reports_a_disk_delete_google_refuses() {
     );
 }
 
-/// A disk delete whose operation never ends fails at the deadline and keeps the disk.
+/// A disk delete whose operation answers RUNNING twice is waited for until DONE.
 #[test]
-fn reports_a_disk_delete_whose_operation_never_ends() {
+fn waits_for_a_running_disk_delete_operation_until_it_is_done() {
     let mut seed: WorldSeed = empty_seed();
     seed.disks
         .push(template_disk("mvm-wt-keep", ZONE, "wt-keep"));
-    seed.wait_polls = u32::MAX;
-    let extra: [(&str, &str); 2] = [
-        ("MVM_GCLOUD_ANSWER_WAIT_MS", "1"),
-        ("MVM_GCLOUD_ANSWER_PAUSE_MS", "1"),
-    ];
-    let compared = check_both_with(
-        "a disk delete whose operation never ends",
+    seed.wait_polls = 2;
+    let compared = check_both(
+        "a running disk delete operation",
         &["remove-template", "wt-keep"],
         &seed,
         ZONE,
-        &extra,
-        &|_sandbox| {},
-        false,
+        &[],
     );
-    assert_eq!(compared.rust_output.status.code(), Some(1));
-    assert!(has_disk(&compared.rust_server, ZONE, "mvm-wt-keep"));
-    assert_eq!(
-        count_requests(&compared.rust_server, "DELETE", "/disks/mvm-wt-keep"),
-        1
-    );
-    assert!(count_requests(&compared.rust_server, "POST", "/wait") > 0);
-    let stderr: String =
-        String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
-    assert!(
-        stderr.contains(
-            "deleting the Google Cloud disk mvm-wt-keep in us-central1-a failed: the gcloud command did not finish before its deadline"
-        ),
-        "{stderr:?}"
-    );
+    assert_eq!(compared.rust_output.status.code(), Some(0));
+    assert!(!has_disk(&compared.rust_server, ZONE, "mvm-wt-keep"));
+    assert_eq!(count_requests(&compared.rust_server, "POST", "/wait"), 3);
 }
 
 /// An unreadable sign-in hands the whole call over to today's program.
