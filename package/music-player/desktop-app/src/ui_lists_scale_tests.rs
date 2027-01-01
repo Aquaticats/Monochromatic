@@ -13,11 +13,14 @@ use std::sync::Arc;
 
 use music_player::command::Update;
 use music_player::track_measure::TrackMeasure;
-use slint::ComponentHandle;
+use slint::{
+    ComponentHandle,
+    Model,
+};
 
 use super::ui_window_thread_cost_tests::{
-    Cost,
     cost_of,
+    Cost,
 };
 use crate::ui_screen::{
     apply_update,
@@ -188,5 +191,70 @@ fn an_unchanged_screen_update_does_not_pay_the_two_line_cost_on_every_song() {
         cost.allocations < bar,
         "an unchanged update asked {} allocations at 100,000 songs, over the bar of {bar}",
         cost.allocations
+    );
+}
+
+/// What one song change in a shown folder asks of the allocator.
+///
+/// The list shows the first track playing,
+/// then the second starts:
+/// the first row stops being current,
+/// the second becomes current,
+/// and the deck names its place by the playing template.
+fn song_change_cost(count: usize) -> Cost {
+    let (app, names) = shown_window(count);
+    apply_update(
+        &app,
+        &Update::NowPlaying {
+            index: Some(0),
+            name: names[0].clone(),
+            duration: 200.0,
+        },
+    );
+    settle();
+    advance(16);
+    let cost: Cost = cost_of(|| {
+        apply_update(
+            &app,
+            &Update::NowPlaying {
+                index: Some(1),
+                name: names[1].clone(),
+                duration: 200.0,
+            },
+        );
+        settle();
+        advance(16);
+    });
+    let rows = app.get_track_rows();
+    let stopped = rows.row_data(0).expect("the first row is drawn");
+    let started = rows.row_data(1).expect("the second row is drawn");
+    assert!(
+        !stopped.current,
+        "the row that stops is no longer the current row"
+    );
+    assert!(started.current, "the row that starts is the current row");
+    assert_eq!(
+        app.get_deck_subtitle().as_str(),
+        format!("2 of {count}"),
+        "the playing template names the new song's place"
+    );
+    assert_eq!(
+        app.get_deck_title().as_str(),
+        started.title.as_str(),
+        "the deck names the new song"
+    );
+    return cost;
+}
+
+#[test]
+fn a_song_change_costs_the_same_in_a_list_ten_times_as_long() {
+    let few: Cost = song_change_cost(10_000);
+    let many: Cost = song_change_cost(100_000);
+    println!("song change: {few:?} at 10,000 songs, {many:?} at 100,000");
+    assert!(
+        many.allocations < few.allocations * 2 + 64,
+        "one song change: {} allocations at 10,000 songs, {} at 100,000",
+        few.allocations,
+        many.allocations
     );
 }
