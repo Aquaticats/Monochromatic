@@ -105,9 +105,9 @@ fn provider_args_of(
         backend.to_owned(),
         String::from("run-commit"),
     ];
-    if let Some(commit) = commit {
+    if let Some(named) = commit {
         args.push(String::from("--commit"));
-        args.push(commit.to_owned());
+        args.push(named.to_owned());
     }
     args.extend([
         String::from("--name"),
@@ -189,8 +189,8 @@ pub(crate) fn rent_through_providers(
     // and the next provider's text must not replace it.
     // In TS: `let kept = '';`
     let mut kept: String = format!("COMMIT {commit}\n");
-    if let Some(notice) = notice {
-        kept.push_str(format!("NOTICE {notice}\n").as_str());
+    if let Some(line) = notice {
+        kept.push_str(format!("NOTICE {line}\n").as_str());
     }
     let (vcpus, memory_gib): (u32, u32) = size_of(step);
     for backend in PROVIDERS {

@@ -169,22 +169,22 @@ fn wait_for_origin(
     let git: PlainGit = PlainGit::new();
     let text: String = worktree.to_owned();
     let commit: String = match revision {
-        Some(revision) => {
-            let spec: String = format!("{revision}^{{commit}}");
+        Some(named) => {
+            let spec: String = format!("{named}^{{commit}}");
             let outcome = git.query(
                 text.as_str(),
                 &["rev-parse", "--verify", "--end-of-options", spec.as_str()],
             );
             if outcome.status != 0 {
                 return Err(format!(
-                    "the revision '{revision}' names no commit in the worktree at '{worktree}': git rev-parse exited {}",
+                    "the revision '{named}' names no commit in the worktree at '{worktree}': git rev-parse exited {}",
                     outcome.status
                 ));
             }
             let resolved: String = outcome.stdout.trim().to_owned();
             if !is_full_commit_hash_of(resolved.as_str()) {
                 return Err(format!(
-                    "the revision '{revision}' answered '{resolved}', which is not a full hash"
+                    "the revision '{named}' answered '{resolved}', which is not a full hash"
                 ));
             }
             resolved
