@@ -524,10 +524,11 @@ class PermissionsWiringTest {
         val density = composeTestRule.density.density
         /** Half the total clearance the crease keeps between the panes' text, in pixels. */
         val clearancePx = maxOf(CREASE_FLOOR_WIDTH_PX, creasePx.toFloat()) / 2f
-        /** Left edge of the music entry, in root pixels. */
-        val musicLeft = entry(PermissionKind.MUSIC).fetchSemanticsNode().boundsInRoot.left
+        /** Left edge of the music entry's icon disc, in root pixels: the row box may reach the pane edge, its content may not cross the crease. */
+        val musicLeft = composeTestRule.onNodeWithTag("music-disc", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.left
         assertTrue(
-            "music entry starts at $musicLeft, inside the crease clearance ${centrePx + clearancePx}",
+            "music entry content starts at $musicLeft, inside the crease clearance ${centrePx + clearancePx}",
             musicLeft >= centrePx + clearancePx - 1f,
         )
         /** The page title standing in the right pane beside the Settings list. */
