@@ -171,13 +171,25 @@ home and temporary folders of the command belong to that account,
 while mvm's own checkout,
 tool and cache steps still run as root.
 
-`mvm --backend auto run-commit --again-when-taken-away` runs the command again
-from the beginning on another machine when its provider took the spot machine back
+`mvm --backend gcloud run-commit --again-when-taken-away`,
+also available with `--backend auto`,
+`--backend aws`
+and `--backend beam`,
+runs the command again from the beginning on another machine
+when its provider took the spot machine back
 or the machine went away for a reason that is not the command's own.
+With one named provider it starts again on that provider in another zone or region than the lost machine when the provider offers one,
+putting the lost place last;
+the option is refused on `--backend libvirt`,
+`--backend utm`
+and `--backend hyper-v`,
+whose machines nobody takes away.
 After a second machine is taken away the next machine is not spot,
 unless `--rental spot` was asked,
 and each new start prints one line naming the machine taken away,
-how long it ran and where the command runs now.
+its zone when known,
+how long it ran and where the command runs now,
+with the new machine's zone when known.
 
 [Commands with examples](doc/commands-with-examples.md) shows the others,
 and `mvm --help` lists them all.

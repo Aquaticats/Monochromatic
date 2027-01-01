@@ -108,6 +108,8 @@ function refuseOtherImage(image?: string,): void {
 
  @param location - regions to search, or omitted for every enabled one
 
+ @param lostPlace - zone or region of the machine last taken away, to try last
+
  @param memoryGiB - least memory, or omitted
 
  @param name - machine name without the mvm- prefix
@@ -137,6 +139,7 @@ export async function awsCreate({
   deleteAfter,
   image,
   location,
+  lostPlace,
   memoryGiB,
   name,
   needs,
@@ -154,6 +157,7 @@ export async function awsCreate({
   readonly deleteAfter?: string;
   readonly image?: string;
   readonly location?: string;
+  readonly lostPlace?: string;
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly network?: NetworkMode;
@@ -242,6 +246,7 @@ export async function awsCreate({
         ...((market === undefined) ? {} : { awsMarket: market, }),
         ...((image === undefined) ? {} : { image, }),
         ...((location === undefined) ? {} : { location, }),
+        ...((lostPlace === undefined) ? {} : { lostPlace, }),
         ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
         ...((needs === undefined) ? {} : { needs, }),
         ...((overrideFlag === undefined) ? {} : { overrideFlag, }),

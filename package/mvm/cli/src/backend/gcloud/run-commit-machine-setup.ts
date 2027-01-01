@@ -33,6 +33,7 @@ import {
 } from './dev-tools-image-choice.ts';
 import {
   chooseGcloudCreatePlan,
+  optionsWithLostPlaceLast,
   type GcloudCreateOption,
   type GcloudCreatePlan,
 } from './create-size.ts';
@@ -338,6 +339,10 @@ export async function resolveGcloudRunCommitSetup({
             !== keptDisk.zone;
         },),
     ];
+  /**
+   Lost machine's place, when this start follows a loss.
+   */
+  const { lostPlace, } = request;
   return {
     candidateDiskSizeGb,
     fullName,
@@ -345,8 +350,14 @@ export async function resolveGcloudRunCommitSetup({
     imageNotes: imageChoice.notes,
     keptDisk,
     listedDisks: takeover.disks,
-    ordered,
-    orderedWithoutKeptDisk: plan.options,
+    ordered: optionsWithLostPlaceLast({
+      ...(lostPlace === undefined ? {} : { lostPlace, }),
+      options: ordered,
+    },),
+    orderedWithoutKeptDisk: optionsWithLostPlaceLast({
+      ...(lostPlace === undefined ? {} : { lostPlace, }),
+      options: plan.options,
+    },),
     plan,
     project,
     publicKey,
