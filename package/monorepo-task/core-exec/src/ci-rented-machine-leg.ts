@@ -282,13 +282,17 @@ async function runLeg(): Promise<void> {
     temporary,
     { recursive: true, },
   );
+  /**
+   Number of the user this runs as.
+   */
+  const { uid, } = userInfo();
   // The Rust step adds to the toolchains `mvm` prepared, which belong to `root`.
   await runProgramOrEnd({
     file: 'sudo',
     args: [
       'chown',
       '--recursive',
-      String(userInfo().uid,),
+      String(uid,),
       PREPARED_TOOLS,
     ],
     cwd: process.cwd(),
