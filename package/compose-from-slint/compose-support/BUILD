@@ -2,7 +2,7 @@
 
 files(
     name="sources",
-    sources=["**/*", "!**/build/**", "!**/.gradle/**"],
+    sources=["**/*", "!**/build/**", "!**/.gradle/**", "!**/.kotlin/**"],
 )
 
 # task //package/compose-from-slint/compose-support:test
