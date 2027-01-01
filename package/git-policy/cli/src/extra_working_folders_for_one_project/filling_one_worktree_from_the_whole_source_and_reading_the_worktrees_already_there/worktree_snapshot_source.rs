@@ -25,10 +25,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::is_subvolume_root;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{
-    begin_work,
-    end_work,
-};
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean::{
     CleanParts,
     check_clean_parts_awaiting,
@@ -42,28 +38,28 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::changed_paths;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_cheap_refusals::snapshot_refusal;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_cheap_refusals::worktree_of;
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_by_status::{
+    SourceByStatus,
+    source_by_status,
+};
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_reads::{
     clean_parts_of_source,
     configuration_refusal,
     read_configuration_timed,
     read_configuration_timed_awaiting,
+    trash_location_ignored_timed,
+    trash_location_ignored_timed_awaiting,
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_refusal::Refusal;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_refusal::{
     status_failed,
     unclean,
 };
-use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_ignore_rule::{
-    trash_location_is_ignored,
-    trash_location_is_ignored_awaiting,
-};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
     PathBuf,
 };
-
-const TAG: &str = "worktreeSnapshotSource";
 
 /// What:
 ///  The source a snapshot is taken from and what the later steps need to know about it.
@@ -175,81 +171,6 @@ fn nested_through_link(nested: &[PathBuf]) -> Option<PathBuf> {
 }
 
 /// What:
-///  Whether the place left-out directories are set aside is ignored in this source,
-/// for every kind of source,
-///  timed as the work `trashIgnored`.
-/// Why:
-///   The answer decides whether another command's stage container is renamed into a trash in one step
-/// or removed in the foreground,
-/// and a linked worktree has the same ignore rules as the checkout it was made from.
-/// The repository's own exclude line is written before the question is asked,
-/// so the answer does not depend on what the target commit ignores:
-/// an add whose target commit ignores nothing under `.claude/` still gets a trash it can set aside at once,
-/// and the standing trash is still unstageable (`worktree_trash_exclude_line.rs`).
-/// A line that cannot be written leaves the question to the ignore rules the repository already has,
-/// and a `false` answer removes the directories in the foreground,
-/// which is the safe shape the person already had.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const began = beginWork(); ensureTrashIsExcluded(commonDir); const ignored = trashLocationIsIgnored(context, root); endWork('trashIgnored', began);
-/// ```
-fn trash_location_ignored_timed(
-    (context, root, _git_dir, common_dir): (&GitContext, &Path, &Path, &Path)
-) -> bool {
-    let began: std::time::Instant = begin_work();
-    let ignored: bool = ignore_line_written(common_dir) && trash_location_is_ignored(context, root);
-    end_work("trashIgnored", began);
-    return ignored;
-}
-
-/// What:
-///  Write the repository's exclude line for the trash place,
-/// and say whether it is there.
-/// Why:
-///   The question that follows decides whether a trash is made at all,
-/// so a repository whose exclude file cannot be written
-///  keeps the foreground removal rather than a trash nothing keeps out of the index.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const ignoreLineWritten = (commonDir) => { try { ensureTrashIsExcluded(commonDir); return true; } catch (reason) { debug(reason); return false; } };
-/// ```
-fn ignore_line_written(common_dir: &Path) -> bool {
-    return match crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_exclude_line::ensure_trash_is_excluded(common_dir)
-    {
-        Ok(_added) => true,
-        Err(reason) => {
-            debug(TAG, reason.as_str());
-            false
-        }
-    };
-}
-
-/// What:
-///  `trash_location_ignored_timed` with the Git child awaited on the runtime.
-/// Why:
-///   The question is one of the three the source check asks on a task of the runtime,
-/// beside the configuration read and the cleanliness check;
-/// the run's bound and quiet window are the synchronous face's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const began = beginWork(); const ignored = await trashLocationIsIgnoredAwaiting(context, root); endWork('trashIgnored', began);
-/// ```
-async fn trash_location_ignored_timed_awaiting(
-    (context, root, _git_dir, common_dir): (&GitContext, &Path, &Path, &Path)
-) -> bool {
-    let began: std::time::Instant = begin_work();
-    // The write is a few bytes of one file, small enough to do on this task rather than as a job of the pool, and the
-    //  question below must not be asked before it.
-    let ignored: bool =
-        ignore_line_written(common_dir) && trash_location_is_ignored_awaiting(context, root).await;
-    end_work("trashIgnored", began);
-    return ignored;
-}
-
-/// What:
 ///  Check the creating worktree for everything a copy of its files needs,
 /// from the cheapest check to the dearest,
 /// and collect what the later steps use;
@@ -267,7 +188,7 @@ pub fn source_refusal(
     context: &GitContext,
     identity: &WorktreeIdentity,
 ) -> Result<SnapshotSource, Refusal> {
-    return match checked_source(context, identity, false) {
+    return match checked_source(context, identity, false, false) {
         Ok((source, _tracked_proof_passed)) => Ok(source),
         Err(refusal) => Err(refusal),
     };
@@ -294,7 +215,7 @@ pub fn source_or_dirty(
     context: &GitContext,
     identity: &WorktreeIdentity,
 ) -> Result<SnapshotSource, Refusal> {
-    return match checked_source(context, identity, true) {
+    return match checked_source(context, identity, true, false) {
         Ok((source, _tracked_proof_passed)) => Ok(source),
         Err(refusal) => Err(refusal),
     };
@@ -314,7 +235,7 @@ pub(crate) fn source_or_dirty_with_tracked_proof(
     context: &GitContext,
     identity: &WorktreeIdentity,
 ) -> Result<(SnapshotSource, bool), Refusal> {
-    return checked_source(context, identity, true);
+    return checked_source(context, identity, true, true);
 }
 
 /// What the trash-location read and the cleanliness check found.
@@ -392,6 +313,7 @@ fn checked_source(
     context: &GitContext,
     identity: &WorktreeIdentity,
     allow_dirty: bool,
+    by_status: bool,
 ) -> Result<(SnapshotSource, bool), Refusal> {
     let (root, git_dir, common_dir): (&PathBuf, &PathBuf, &PathBuf) =
         worktree_of(identity).map_err(Refusal::unsupported)?;
@@ -424,6 +346,23 @@ fn checked_source(
         git_dir.as_path(),
         common_dir.as_path(),
     );
+    if by_status {
+        let found: SourceByStatus =
+            source_by_status(state, allow_dirty && restorable_here(identity))?;
+        return Ok((
+            SnapshotSource {
+                root: root.clone(),
+                git_dir: git_dir.clone(),
+                common_dir: common_dir.clone(),
+                clean: found.clean,
+                nested,
+                config: found.config,
+                trash_ignored: found.trash_ignored,
+                dirty: found.dirty,
+            },
+            found.tracked_proof_passed,
+        ));
+    }
     let (read_config, (trash_ignored, checked)): (Option<ConfigSnapshot>, TrashAndCleanVerdicts) =
         match run_on_runtime(the_checks_of_the_source(state)) {
             Ok(verdicts) => verdicts,

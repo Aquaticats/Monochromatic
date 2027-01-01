@@ -604,7 +604,9 @@ fn every_source_shape_is_asked_with_one_status_and_answers_the_same() {
             }
             "submodule" => {
                 let head: String = String::from_utf8_lossy(
-                    git(repo.as_path(), &["rev-parse", "HEAD"]).stdout.as_slice(),
+                    git(repo.as_path(), &["rev-parse", "HEAD"])
+                        .stdout
+                        .as_slice(),
                 )
                 .trim()
                 .to_owned();
@@ -685,15 +687,15 @@ fn every_source_shape_is_asked_with_one_status_and_answers_the_same() {
                 let new_visible = new.dirty.clone().filter(
                     crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::ChangedPaths::has_changes,
                 );
-                assert_eq!(old_visible, new_visible, "{name}: the visible changes agree");
+                assert_eq!(
+                    old_visible, new_visible,
+                    "{name}: the visible changes agree"
+                );
                 assert_eq!(old.clean, new.clean, "{name}: the proven state agrees");
             }
             (Err(old), Err(new)) => {
                 assert_eq!(old.kind, new.kind, "{name}: the refusal kind agrees");
-                assert_eq!(
-                    old.reason, new.reason,
-                    "{name}: the refusal reason agrees"
-                );
+                assert_eq!(old.reason, new.reason, "{name}: the refusal reason agrees");
             }
             _ => panic!(
                 "{name}: the old and new checks disagree: old {old_source:?}, new {new_source:?}"
@@ -703,7 +705,9 @@ fn every_source_shape_is_asked_with_one_status_and_answers_the_same() {
         let _ = preflight_the_add(&route, &plan, &context, &no_device());
         let starts: Vec<String> = recorded_starts(log.as_path());
         assert!(
-            starts.iter().all(|start| return !start.ends_with("ls-files --others --exclude-standard --directory --no-empty-directory -z")),
+            starts.iter().all(|start| return !start.ends_with(
+                "ls-files --others --exclude-standard --directory --no-empty-directory -z"
+            )),
             "{name}: no whole-checkout untracked listing: {starts:?}"
         );
         let statuses: Vec<&String> = starts

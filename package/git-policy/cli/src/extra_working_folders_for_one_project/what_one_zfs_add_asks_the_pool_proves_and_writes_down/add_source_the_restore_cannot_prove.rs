@@ -51,6 +51,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 /// import type { ChangedPaths } from '../filling_one_worktree/worktree_snapshot_source_changed_paths';
 /// ```
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::ChangedPaths;
+use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
@@ -120,7 +121,9 @@ pub(crate) fn reasons_the_restore_cannot_prove_when(
     let Some(changes) = source.dirty.as_ref() else {
         return Ok(reasons);
     };
-    if !tracked_proof_passed && let Some(path) = a_directory_where_the_index_records_a_file(source)?
+    if !tracked_proof_passed
+        && let Some(path) =
+            a_directory_where_the_index_records_a_file(source, changes.tracked_paths.as_slice())?
     {
         reasons.push(format!("{} is a directory where the index records a file, so the restored worktree could not equal Git's own checkout", shown(path.as_slice())));
     }
@@ -164,8 +167,12 @@ fn shown(path: &[u8]) -> String {
 /// function aDirectoryWhereTheIndexRecordsAFile(source): string | undefined;
 /// ```
 fn a_directory_where_the_index_records_a_file(
-    source: &SnapshotSource
+    source: &SnapshotSource,
+    tracked_paths: &[Vec<u8>],
 ) -> Result<Option<Vec<u8>>, String> {
+    if tracked_paths.is_empty() {
+        return Ok(None);
+    }
     // What: count this call on this thread for a control, in a test build only.
     // Why:  a control reads how often the preflight asked this question rather than timing it.
     //
@@ -183,6 +190,10 @@ fn a_directory_where_the_index_records_a_file(
             "the index of the main checkout has a layout the reader does not know",
         ));
     };
+    let wanted: HashSet<&[u8]> = tracked_paths
+        .iter()
+        .map(|path| return path.as_slice())
+        .collect();
     let held: std::fs::File = match open_root(source.root.as_path()) {
         Ok(held) => held,
         Err(error) => {
@@ -195,6 +206,9 @@ fn a_directory_where_the_index_records_a_file(
         return Err(String::from("the main checkout cannot be examined"));
     };
     for entry in &entries {
+        if !wanted.contains(entry.path.as_slice()) {
+            continue;
+        }
         let Ok(names) = plain_components(Path::new(OsStr::from_bytes(entry.path.as_slice())))
         else {
             continue;
