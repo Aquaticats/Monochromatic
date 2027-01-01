@@ -2237,6 +2237,11 @@ the `pants` command lines run one after another in one chain beside them,
 with the core-exec build as the chain's first link for the checks that read its built output.
 The changed paths are `git diff --name-only <base> HEAD`,
 and the core-exec unit tests that name the workflow or action folder come from `git grep --files-with-matches`.
+The lint row reads the changed files alone,
+also when the change makes the lint check at GitHub read the whole tree,
+as a linter configuration does:
+that check runs after the push to `main`,
+and one whole lint is enough.
 The decision that names the command is `doc/decision/a-change-goes-to-main-without-a-whole-github-run-first.md`.
 
 Clippy,
