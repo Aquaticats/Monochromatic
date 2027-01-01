@@ -22,7 +22,7 @@ import type { MachineKind, } from '../machine-kind.ts';
  const standing: WorkstationStanding = 'last';
  ```
  */
-export type WorkstationStanding = 'first' | 'last' | 'never';
+export type WorkstationStanding = 'first' | 'last' | 'never' | 'not-rented';
 
 /**
  One place a job is asked of: this workstation's local route, or the cloud
@@ -113,6 +113,8 @@ export function describeAskOrder({
     },);
   if (standing === 'never')
     return `${phrases.join(' then ',)}, while ${local} cannot run the job`;
+  if (standing === 'not-rented')
+    return `${phrases.join(' then ')}, because a rental kind asks only places that rent`;
   if (standing === 'first')
     return `${phrases[0] ?? ''} first, then ${phrases[1] ?? ''}, and ${local} costs nothing by the hour`;
   return `${phrases[0] ?? ''} first, then ${phrases[1] ?? ''} last when no cloud takes the job, which costs nothing by the hour`;

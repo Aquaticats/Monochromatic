@@ -374,6 +374,32 @@ unusable socket folder or a hosts file damaged in a way this reader does not wor
 When a matched note names another backend or another computer,
 the call is handed over before any command that changes anything goes out.
 
+### `windows-sandbox destroy`
+
+`--backend windows-sandbox destroy <name>` and its hidden `rm` alias are answered here for one named machine:
+the hosts file must offer the backend on exactly one host,
+that host's notes are read over the kept SSH connection as the listing reads them,
+a note matches only its exact name and the `windows-sandbox` backend,
+and the sandbox is ended through the listing's own scheduled task code:
+its maker task ends,
+every task in its attempt folder ends,
+the sandbox is stopped when it is open and listed again,
+the attempt folder is removed,
+and the note is removed only after the host printed `FOLDER_GONE`,
+with today's failure sentences,
+exit status and the same calls in the same order as today's program,
+printing nothing on success.
+Today's destroy ignores `--host` and reaches no host when several offer the backend.
+
+Before any host is asked the call is handed over whole for `--all`,
+`--verbose`,
+`--by id` or another reading than `name`,
+another logger level or destination,
+a malformed SSH setting,
+unusable socket folder or a hosts file damaged in a way this reader does not word.
+When a matched note names another computer,
+the call is handed over before any command that changes anything goes out.
+
 ### `windows-sandbox list`
 
 `--backend windows-sandbox list` and its `ls` alias are answered here from the hosts file's entries,
@@ -412,6 +438,33 @@ several hosts offer the backend,
 an SSH or `utmctl` setting is malformed,
 or the socket folder is unusable.
 
+### `utm destroy`
+
+`--backend utm destroy <name>` and its hidden `rm` alias are answered here for one named Linux machine:
+the hosts file's entries for the backend are read,
+the one Mac's notes are read over the kept SSH connection as the listing reads them,
+a note matches only its exact name,
+the machine is ended by the note's identifier and attempt folder,
+stopped only when UTM lists it under a status other than `stopped`,
+deleted through `utmctl`,
+its attempt folder and launch agents removed,
+proved gone by UTM's list and the folder question,
+its local key folder removed only then,
+and its note removed only after that,
+with today's failure sentences,
+exit status and the same calls in the same order as today's program.
+The base a machine was copied from is not touched.
+
+Before any host is asked the call is handed over whole for `--all`,
+`--verbose`,
+`--by id` or `--by run-name`,
+several hosts offering the backend,
+a malformed SSH or `utmctl` setting,
+an unusable socket folder,
+or a hosts file damaged in a way this reader does not word.
+When the matched note names a macOS or Windows starter machine,
+the call is handed over after the notes read and before any changing command goes out.
+
 ### `utm exec`
 
 `--backend utm exec <name> -- <command…>` is answered here for a Linux guest of the one Mac offering the backend:
@@ -441,7 +494,8 @@ or a guest UTM reports no address for.
 `--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
 with the sign-in read from gcloud's configuration files and token command,
 the ordered zones,
-the paginated instances per zone and the machine types the rows name:
+when no zones are named one aggregated instances request for every project zone (two calls and one kept connection instead of one call per zone) and otherwise the paginated instances per zone,
+and the machine types the rows name:
 the same rows,
 sizes,
 gone times,
@@ -679,6 +733,7 @@ and `mvm --backend podman list`,
 `mvm --backend hyper-v list`,
 `mvm --backend hyper-v exec`,
 `mvm --backend utm list`,
+`mvm --backend utm destroy`,
 `mvm --backend utm exec`
 and `mvm --backend aws list`
 and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,

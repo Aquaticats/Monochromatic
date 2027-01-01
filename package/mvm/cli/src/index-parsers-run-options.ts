@@ -77,6 +77,21 @@ export const rentalOption: Parser<'sync', any, any> = optional(
   ),
 );
 /**
+ TODO: deprecate Optique
+ Option parser for `--no-spot`, which asks for the same kept machine as
+ `--rental on-demand` and is refused beside `--rental spot`.
+ */
+export const noSpotOption: Parser<'sync', any, any> = withDefault(
+  flag(
+    '--no-spot',
+    {
+      description:
+        message`Rent a machine the provider keeps and does not take back, the same as --rental on-demand; refused beside --rental spot, which asks for spare capacity the provider may take back`,
+    },
+  ),
+  false,
+);
+/**
  Optional `--screen` for `create` and `run`: whether a local guest gets a video
  card `mvm screenshot` reads.
  */
