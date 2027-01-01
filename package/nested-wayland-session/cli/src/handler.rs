@@ -51,6 +51,10 @@ pub mod clipboard;
 /// input-method-v2 and virtual-keyboard for an input method session.
 pub mod input_method;
 
+/// The candidate window of that input method,
+/// kept beside the caret.
+pub mod input_method_candidate_popup;
+
 /// Fractional-scale and viewporter handlers tell new surfaces the output scale.
 pub mod scale;
 
