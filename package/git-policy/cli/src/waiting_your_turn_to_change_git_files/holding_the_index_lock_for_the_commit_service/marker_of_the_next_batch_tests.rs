@@ -103,7 +103,7 @@ fn leftovers(index: &Path) -> Vec<String> {
 }
 
 /// Waits until the marker made ahead is on its way to being ready:
-/// its file exists.
+/// its file stands and holds its text.
 fn until_staged(index: &Path) {
     let began: Instant = Instant::now();
     // A name stands a moment before its text does, so the wait is for a file that holds something.
