@@ -236,6 +236,10 @@ function textSizeChanged({
    Base elements by name and occurrence.
    */
   const baseElements = elementsByName(base,);
+  /**
+   Whether this side shows any text at all at 100 percent.
+   */
+  let hasVisibleText = false;
   for (const [key, scaledElement,] of elementsByName(scaled,)) {
     if (!keys.has(key,)) continue;
     /**
@@ -243,12 +247,14 @@ function textSizeChanged({
      */
     const baseElement = baseElements.get(key,);
     if (baseElement === undefined) continue;
+    if ((baseElement.width <= 0) || (baseElement.height <= 0)) continue;
+    hasVisibleText = true;
     if ((Math.abs(scaledElement.width - baseElement.width) > TEXT_SIZE_TOLERANCE_PX)
       || (Math.abs(scaledElement.height - baseElement.height) > TEXT_SIZE_TOLERANCE_PX)) {
       return true;
     }
   }
-  return false;
+  return !hasVisibleText;
 }
 
 /**
