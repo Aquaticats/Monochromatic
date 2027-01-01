@@ -139,16 +139,6 @@ export component FolderNameTarget inherits Rectangle {
         pressed: name-touch.pressed;
     }
     name-touch := TouchArea {
-        // A folder name is a list item that opens it; the shown folder says "Current folder" in its
-        // description and no name is a toggle button.
-        accessible-role: list-item;
-        accessible-label: root.name;
-        accessible-description: root.selected ? "Current folder" : "";
-        accessible-item-index: root.place;
-        accessible-item-count: root.name-count;
-        accessible-item-selectable: root.selected;
-        accessible-item-selected: root.selected;
-        accessible-action-default => { root.activate(); }
         mouse-cursor: pointer;
         // The scrollbars of the other lists follow the kind of input the names saw last (D22).
         pointer-event(event) => {
@@ -181,7 +171,16 @@ export component FolderNameTarget inherits Rectangle {
             wrap: word-wrap;
             overflow: elide;
             text: root.name;
-            accessible-role: none;
+            // A folder name is a list item that opens it; the shown folder says "Current folder" in its
+            // description and no name is a toggle button. The drawn text carries the item's semantics so
+            // TalkBack reads the name once and the visible layout stays reachable.
+            accessible-role: list-item;
+            accessible-description: root.selected ? "Current folder" : "";
+            accessible-item-index: root.place;
+            accessible-item-count: root.name-count;
+            accessible-item-selectable: root.selected;
+            accessible-item-selected: root.selected;
+            accessible-action-default => { root.activate(); }
             // 14 px by default (2 px under Android's 16 px). The selected name changes only its grade, which
             // keeps every glyph's width, so measuring one plain width per name matches both states.
             font-size: Sp.of(TextSize.folder-name / 1px);
@@ -761,7 +760,10 @@ export component FolderPickerPane inherits Rectangle {
                             // height so a lying fold moves the cell clear of the drawn letter.
                             horizontal-stretch: 1;
                             text: cell.label;
-                            accessible-role: none;
+                            accessible-role: radio-button;
+                            accessible-checkable: true;
+                            accessible-checked: cell.key == root.shown-cell;
+                            accessible-action-default => { root.choose-cell(cell.key); }
                             horizontal-alignment: center;
                             vertical-alignment: center;
                             font-size: Theme.label-large;
@@ -770,11 +772,6 @@ export component FolderPickerPane inherits Rectangle {
                         }
                     }
                 cell-touch := TouchArea {
-                    accessible-role: radio-button;
-                    accessible-label: cell.label;
-                    accessible-checkable: true;
-                    accessible-checked: cell.key == root.shown-cell;
-                    accessible-action-default => { root.choose-cell(cell.key); }
                     mouse-cursor: pointer;
                     pointer-event(event) => {
                         let held-button = event.button == PointerEventButton.left || event.touch-finger-id != 0;
