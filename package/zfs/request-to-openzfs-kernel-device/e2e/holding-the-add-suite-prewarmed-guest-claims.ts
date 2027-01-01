@@ -30,7 +30,6 @@ import {
 } from './fixture.the-stand-in-world-of-the-suite-claims.ts';
 import {
   prewarmGuestNamesOf,
-  PREWARM_GRACE_MS,
 } from './prewarming-add-suite-guests.ts';
 import {
   rentedSharesOfPlan,
@@ -68,6 +67,12 @@ const GUEST_VCPUS = '4';
  The guest memory the size claim names, unlike the archive machine's own size.
  */
 const GUEST_MEMORY_GIB = '12';
+
+/**
+ Milliseconds the stand-in archive build sleeps, longer than the three-second listing poll in
+ `waiting-for-the-archive-machine.ts` so the suite lists the archive machine before the build ends.
+ */
+const LONG_ENOUGH_ARCHIVE_SLEEP_MS = 5_000;
 
 //endregion Constants
 
@@ -224,7 +229,7 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
       'run-commit-exit': '0',
       'run-commit-list-json': SAMPLE_LIST_JSON,
       'run-commit-pull': 'yes',
-      'run-commit-sleep-ms': String(PREWARM_GRACE_MS * 10,),
+      'run-commit-sleep-ms': String(LONG_ENOUGH_ARCHIVE_SLEEP_MS,),
     },
   },);
   await writePullLogs({

@@ -23,7 +23,6 @@ import {
 } from './fixture.the-stand-in-world-of-the-suite-claims.ts';
 import {
   prewarmGuestNamesOf,
-  PREWARM_GRACE_MS,
 } from './prewarming-add-suite-guests.ts';
 import {
   hold,
@@ -40,6 +39,12 @@ const CHILD_WAIT_MS = 20_000;
  Milliseconds between two looks for a stand-in event file.
  */
 const EVENT_POLL_MS = 50;
+
+/**
+ Milliseconds the stand-in archive build sleeps, longer than the three-second listing poll in
+ `waiting-for-the-archive-machine.ts` so the suite lists the archive machine before the build ends.
+ */
+const LONG_ENOUGH_ARCHIVE_SLEEP_MS = 5_000;
 
 //endregion Constants
 
@@ -143,7 +148,7 @@ export async function holdTheAddSuitePrewarmFailureClaims({
       'run-commit-exit': '1',
       'run-commit-message': 'stand-in archive build failed',
       'run-commit-pull': 'no',
-      'run-commit-sleep-ms': String(PREWARM_GRACE_MS * 10,),
+      'run-commit-sleep-ms': String(LONG_ENOUGH_ARCHIVE_SLEEP_MS,),
     },
   },);
   /**
@@ -209,7 +214,7 @@ export async function holdTheAddSuitePrewarmFailureClaims({
       'run-commit-exit': '0',
       'run-commit-list-json': ADD_ONLY_LIST_JSON,
       'run-commit-pull': 'yes',
-      'run-commit-sleep-ms': String(PREWARM_GRACE_MS * 5,),
+      'run-commit-sleep-ms': String(LONG_ENOUGH_ARCHIVE_SLEEP_MS,),
     },
   },);
   /**
@@ -260,7 +265,7 @@ export async function holdTheAddSuitePrewarmFailureClaims({
       'run-commit-creates-machine': 'yes',
       'run-commit-exit': '0',
       'run-commit-pull': 'no',
-      'run-commit-sleep-ms': '10000',
+      'run-commit-sleep-ms': String(LONG_ENOUGH_ARCHIVE_SLEEP_MS * 2,),
     },
   },);
   /**
