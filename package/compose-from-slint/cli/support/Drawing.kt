@@ -32,7 +32,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, fillMaxSize, height, offset, size, width } from '@compose/foundation/layout';
+// import { Box, absoluteOffset, fillMaxSize, height, size, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
@@ -344,10 +344,12 @@ fun SlintComponent(
             Modifier.fillMaxSize()
         },
     )
-    // A rectangle root draws its fill, border and rounded outline.
+    // A rectangle root draws its drop shadow, fill, border and rounded outline.
     if (state is RectangleState) {
         // Shape from the common radius.
         val shape = RoundedCornerShape(state.borderRadius.value.dp)
+        // The drop shadow draws behind the fill and border.
+        base = base.slintDropShadow(state)
         // Background fill read in the draw phase so an animated fill recomposes nothing.
         base = base.drawBehind {
             val brush = state.background.value
@@ -404,8 +406,8 @@ fun Rectangle(
     }
     // Shape from the common radius.
     val shape = RoundedCornerShape(state.borderRadius.value.dp)
-    // Compose the rectangle's modifiers, reading fill and opacity in draw-phase lambdas.
-    var base = Modifier.fillMaxSize().drawBehind {
+    // Compose the rectangle's modifiers, with the drop shadow behind the draw-phase fill.
+    var base = Modifier.fillMaxSize().slintDropShadow(state).drawBehind {
         val brush = state.background.value
         val radius = state.borderRadius.value * density
         if (brush is SolidColor) {
@@ -589,12 +591,12 @@ fun Empty(
 }
 
 // What: `@Composable fun SlintPlace(x, y, width, height, widthPercent, heightPercent, content)` places one element.
-// Why: Slint's x, y, width and height are logical pixels relative to the parent, and 100% fills that parent.
+// Why: Slint's x, y, width and height are physical logical pixels relative to the parent, even in right to left, and 100% fills that parent.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // @Composable function SlintPlace(x, y, width, height, widthPercent = NaN, heightPercent = NaN, content) {
-//   Box(Modifier.offset(x.dp, y.dp).then(sizeOrFill(width, height, widthPercent, heightPercent))) { content() }
+//   Box(Modifier.absoluteOffset(x.dp, y.dp).then(percentAndSize(width, height, widthPercent, heightPercent))) { content() }
 // }
 // ```
 @Composable

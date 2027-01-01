@@ -410,6 +410,8 @@ impl Writer {
                         let call = format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}");
                         return self.wrap_layout_semantics(&field.element, &receiver, call);
                     }
+                    // A Path draws its commands or child geometry inside its own state.
+                    "Path" => return format!("Path({receiver})"),
                     // A timer draws nothing and runs through its frame-clock effect.
                     "Timer" => return format!("TimerEffect({receiver})"),
                     // A flexbox layout places its children in cells.

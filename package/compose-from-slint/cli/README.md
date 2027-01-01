@@ -43,6 +43,10 @@ The supported subset of this piece:
   `Image`,
   `TouchArea`,
   `Empty`,
+  `Path` with `commands` text or `MoveTo`,
+  `LineTo`,
+  `ArcTo`,
+  `CubicTo` and `Close` children,
   `Flickable`,
   std-widget `ScrollView`,
   `TextInput`,
@@ -89,7 +93,12 @@ The supported subset of this piece:
   visibility,
   opacity,
   fills,
-  borders and corner radii,
+  borders,
+  corner radii and drop shadows,
+  path viewbox,
+  fill rule,
+  stroke width,
+  line caps and joins,
   text content,
   font,
   colour,
@@ -218,7 +227,8 @@ never skipped:
   menus,
   focus scopes,
   custom fonts,
-  paths,
+  `QuadraticTo` path children and unwritten `Path` properties,
+  drop-shadow spread,
   embedded pictures,
   markdown features other than plain text,
   placeholders and `<u>`,
@@ -450,6 +460,44 @@ The examples `functions.slint`,
 `init_callback.slint`,
 `global_callback.slint` and `element_reference.slint` show each shape.
 `element_reference.slint` writes the timer and its restart function as well.
+
+## Path and drop shadow
+
+A `Path` is written from its `commands` SVG string or from `MoveTo`,
+`LineTo`,
+`ArcTo`,
+`CubicTo` and `Close` children,
+with `viewbox-x`,
+`viewbox-y`,
+`viewbox-width`,
+`viewbox-height`,
+`fill`,
+`fill-rule`,
+`stroke`,
+`stroke-width`,
+`stroke-line-cap` and `stroke-line-join`.
+A component that inherits `Path` extends the support `PathState` and draws through the support `Path` view.
+A `Rectangle` writes `drop-shadow-blur`,
+`drop-shadow-offset-x`,
+`drop-shadow-offset-y` and `drop-shadow-color`,
+including with rounded corners.
+`example/path.slint` and `example/drop_shadow.slint` show both pieces,
+and `tests/writing_a_window.rs` checks their bindings and their refusals.
+`QuadraticTo`,
+unwritten `Path` properties such as `fit`,
+`clip` and `stroke-miter-limit`,
+and unwritten `Rectangle` shadow properties such as `drop-shadow-spread` are refused by name and line.
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+Checked on the rented 4-vCPU Beam machine on 2027-01-01:
+`cargo fmt --check`,
+Clippy with warnings denied,
+all 50 `cli` tests and the merged generator's compile test passed.
+Open:
+`Path.point-at` and `Path.angle-at` remain refused as unsupported builtin functions,
+and the support draws overlapping contours with the desktop's winit femtovg winding orientation
+(see [the contour orientation report](../../../doc/troubleshooting/slint-femtovg-path-contour-orientation.md)).
 
 ## Flickable and ScrollView
 
