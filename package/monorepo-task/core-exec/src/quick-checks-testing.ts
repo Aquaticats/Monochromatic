@@ -8,7 +8,6 @@
  */
 
 export { checkChangedCargoLockAges, } from './quick-checks-cargo-lock-age.ts';
-export type { CargoLockAgeOutcome, } from './quick-checks-cargo-lock-age.ts';
 export { QUICK_CHECKS, } from './quick-checks-table.data.ts';
 export type {
   Change,

@@ -77,13 +77,13 @@ const UNKNOWN_OPTION_STATUS = 2;
 
  The release and both moments are a stand-in fixture chosen for this test, not a capture.
  */
-const REFUSAL_OUTPUT = [
+const REFUSAL_OUTPUT = `${[
   '1 lockfiles, 0 did not satisfy their manifests.',
   'Install refused; no Cargo.lock was left changed: 1 finding(s).',
   '- syn@3.0.15 was published 2026-12-31T18:52:48Z and passes minimumReleaseAge (1440 minutes) at 2027-01-01T18:52:48.000Z; wait until then or add "syn" to minimumReleaseAgeExclude in rust-catalog.toml',
   'To go back to an older release instead: CARGO_SHADOW_TRUST_BASE=<commit> cargo check',
   'Settings live in rust-catalog.toml; see doc/decision/rust-dependency-catalog.md.',
-].join('\n',) + '\n';
+].join('\n',)}\n`;
 
 /**
  Cargo-shadow's operational failure text, copied from `package/cargo-shadow/cli/src/install_error.rs:191`.
@@ -98,7 +98,7 @@ const REGISTRY_FAILED_OUTPUT
 
  It is the check's own output, so its wording is asserted where a reader meets it.
  */
-const NOT_CHECKED_SENTENCE = 'Cargo release age was not checked for the changed Cargo.lock files because the cargo-shadow check could not look, and GitHub\'s check still looks.';
+const NOT_CHECKED_SENTENCE = 'Cargo release age was not checked for the changed Cargo.lock files because cargo-shadow could not look, and GitHub\'s check still looks.';
 
 /**
  One stand-in answer of the check.
@@ -165,13 +165,13 @@ const STAND_IN_GIT = '#!/bin/sh\nprintf "%s\\n" "package/a/b/Cargo.lock"\n';
  The stand-in `cargo-shadow` program: it answers the environment's text and status and records its arguments, folder
  and trust base.
  */
-const STAND_IN_CARGO_SHADOW = [
+const STAND_IN_CARGO_SHADOW = `${[
   '#!/bin/sh',
-  'printf "%s\\n" "$PWD|$CARGO_SHADOW_TRUST_BASE|$*" >> "$STAND_IN_RECORD"',
+  String.raw`printf "%s\n" "$PWD|$CARGO_SHADOW_TRUST_BASE|$*" >> "$STAND_IN_RECORD"`,
   'printf "%s" "$STAND_IN_STDOUT"',
   'printf "%s" "$STAND_IN_STDERR" >&2',
   'exit "$STAND_IN_STATUS"',
-].join('\n',) + '\n';
+].join('\n',)}\n`;
 
 /**
  The calls the stand-in cargo-shadow recorded, or an empty text when it never ran.
@@ -453,9 +453,9 @@ await describe({
                 .trimEnd()
                 .split('\n',)
                 .map(function named(line: string,): string {
-                  return `${LOCK_FILE}: ${line}\n`;
+                  return `${LOCK_FILE}: ${line}`;
                 },)
-                .join('',),
+                .join('\n',),
             );
             expect(run.calls,).toBe(
               `${fixture.path}|${BASE}|install --frozen-lockfile --crate-dir ${CRATE_DIR}\n`,
@@ -475,7 +475,7 @@ await describe({
               },
             },);
             expect(run.status,).toBe(SUCCESS_STATUS,);
-            expect(run.stdout,).toBe(`${NOT_CHECKED_SENTENCE}\n`,);
+            expect(run.stdout,).toBe(NOT_CHECKED_SENTENCE,);
             expect(run.stderr,).toBe('',);
           },
         },),
@@ -492,7 +492,7 @@ await describe({
               },
             },);
             expect(run.status,).toBe(SUCCESS_STATUS,);
-            expect(run.stdout,).toBe(`${NOT_CHECKED_SENTENCE}\n`,);
+            expect(run.stdout,).toBe(NOT_CHECKED_SENTENCE,);
           },
         },),
       ],

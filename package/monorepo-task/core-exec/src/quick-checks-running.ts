@@ -9,7 +9,6 @@ import * as nodeFileSystem from 'node:fs/promises';
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
 import { LINT_CHANGED_FILES_ONLY, } from './ci-push-checks-types.ts';
 import type * as stepSupport from './github-actions-step-support-program.ts';
-import { noteLinesOf, } from './quick-checks-notes.ts';
 import type * as table from './quick-checks-table.data.ts';
 
 //region The shapes
@@ -461,7 +460,6 @@ export async function runQuickChecks({
       );
       reasons.push(`whole output: ${relative}`,);
     }
-    if (!cannotStart && !failed) reasons.push(...noteLinesOf(outcomes,),);
     /**
      The check's whole run in seconds, rounded to tenths.
      */
