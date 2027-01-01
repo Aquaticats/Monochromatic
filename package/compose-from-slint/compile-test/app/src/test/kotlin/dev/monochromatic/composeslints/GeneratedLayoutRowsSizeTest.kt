@@ -361,6 +361,8 @@ class GeneratedLayoutRowsSizeTest {
         }
         rule.waitForIdle()
         val failures = ArrayList<String>()
+        val debugRow = state.scope_LayoutRowsSize_wrappedRowRows.instances()[0]
+        println("DEBUG density=${rule.density.density} bodySize=${state.bodySize.value} font=${debugRow.wrappedText.fontSize.value} text=${debugRow.wrappedText.text.value} metrics=${debugRow.wrappedText.metrics} infoH=${debugRow.wrappedText.infoH()} infoV=${debugRow.wrappedText.infoV(120f)} rowWidth=${debugRow.width.value} wrappedHeight=${state.wrappedHeight.value}")
         // Slint's fixture reached 28 px through bench-text-scale; Compose reaches it through fontScale 2.
         assertHeightClose(
             "wrap_200 wrapped-height",
