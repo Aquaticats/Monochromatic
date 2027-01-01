@@ -6078,17 +6078,22 @@ const MEASURED_FILE_COUNT: usize = 2000;
 
 /// What:
 ///  One file's bytes,
-///  a repeating ramp from 1 to 255.
+///  a repeating ramp from 1 to 255 shifted around the cycle by `shift`.
 /// Why:
 ///  Every byte is non-zero,
 ///  so a page the snapshot did not receive reads as zeros and is visible,
 ///  and the repeated ramp still compresses to almost nothing in the pool.
+///  Two shifts that differ by a value that is not a multiple of 255 produce contents that differ in every byte,
+///  so a measurement round never reads bytes an earlier round left in the dataset.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const content = Uint8Array.from({ length }, (_, i) => (i % 255) + 1);
+/// const content = Uint8Array.from({ length }, (_, i) => ((i + shift) % 255) + 1);
 /// ```
-fn mapped_file_content(length: usize) -> Vec<u8> {
+fn mapped_file_content(
+    length: usize,
+    shift: usize,
+) -> Vec<u8> {
     // What: a writable buffer of `length` zero bytes that the loop below fills.
     // Why:  the buffer is the file's content, and every byte takes a non-zero value.
     //
@@ -6098,9 +6103,9 @@ fn mapped_file_content(length: usize) -> Vec<u8> {
     // ```
     let mut bytes: Vec<u8> = vec![0; length];
     for (offset, byte) in bytes.iter_mut().enumerate() {
-        // What: a byte between 1 and 255 taken from the offset's position in a 255-byte cycle.
-        // Why:  a zero would hide a page the snapshot lacked.
-        *byte = ((offset % 255) + 1) as u8;
+        // What: a byte between 1 and 255 taken from the offset's shifted position in a 255-byte cycle.
+        // Why:  a zero would hide a page the snapshot lacked, and `shift` separates one round's bytes from another's.
+        *byte = (((offset + shift) % 255) + 1) as u8;
     }
     return bytes;
 }
@@ -6826,7 +6831,7 @@ fn a_mapped_file_written_before_the_add_snapshot_arrives_as_zeros_in_the_worktre
     if !guest() {
         return;
     }
-    let content: Vec<u8> = mapped_file_content(MAPPED_FILE_BYTES);
+    let content: Vec<u8> = mapped_file_content(MAPPED_FILE_BYTES, 0);
     let written: AddAfterWrite =
         add_after_writing("mapped-before-add", "mapped.bin", |path: &Path| {
             create_sized_file(path, content.len());
@@ -6856,7 +6861,7 @@ fn a_plain_file_written_before_the_add_snapshot_arrives_whole_in_the_worktree() 
     if !guest() {
         return;
     }
-    let content: Vec<u8> = mapped_file_content(MAPPED_FILE_BYTES);
+    let content: Vec<u8> = mapped_file_content(MAPPED_FILE_BYTES, 0);
     let written: AddAfterWrite =
         add_after_writing("plain-before-add", "plain-write.bin", |path: &Path| {
             std::fs::write(path, content.as_slice()).expect("the plain write");
@@ -6904,44 +6909,60 @@ fn what_mends_a_file_written_before_the_add_snapshot() {
         create_sized_file(path.as_path(), MEASURED_FILE_BYTES);
         many.push(path);
     }
-    let content: Vec<u8> = mapped_file_content(MEASURED_FILE_BYTES);
     for name in ["dirty_expire_centisecs", "dirty_writeback_centisecs"] {
         let value: String = std::fs::read_to_string(format!("/proc/sys/vm/{name}"))
             .unwrap_or_else(|_error| return String::from("unknown"));
         println!("MEASUREMENT mapped-mend vm {name}={}", value.trim());
     }
     let one_paths: Vec<PathBuf> = vec![one_path];
+    let mut shift: usize = 0;
     for (size, paths) in [
         ("one", one_paths.as_slice()),
         ("two_thousand", many.as_slice()),
     ] {
-        measure_and_report(
-            &fixture,
-            "sync_file_range",
-            size,
-            paths,
-            content.as_slice(),
-            || return measure_sync_file_range(&fixture, paths, content.as_slice()),
-        );
-        measure_and_report(
-            &fixture,
-            "msync_MS_ASYNC",
-            size,
-            paths,
-            content.as_slice(),
-            || return measure_msync(&fixture, paths, content.as_slice()),
-        );
-        measure_and_report(&fixture, "syncfs", size, paths, content.as_slice(), || {
-            return measure_syncfs(&fixture, paths, content.as_slice());
-        });
-        measure_and_report(
-            &fixture,
-            "fdatasync",
-            size,
-            paths,
-            content.as_slice(),
-            || return measure_fdatasync(&fixture, paths, content.as_slice()),
-        );
+        {
+            let content: Vec<u8> = mapped_file_content(MEASURED_FILE_BYTES, shift);
+            shift += 31;
+            measure_and_report(
+                &fixture,
+                "sync_file_range",
+                size,
+                paths,
+                content.as_slice(),
+                || return measure_sync_file_range(&fixture, paths, content.as_slice()),
+            );
+        }
+        {
+            let content: Vec<u8> = mapped_file_content(MEASURED_FILE_BYTES, shift);
+            shift += 31;
+            measure_and_report(
+                &fixture,
+                "msync_MS_ASYNC",
+                size,
+                paths,
+                content.as_slice(),
+                || return measure_msync(&fixture, paths, content.as_slice()),
+            );
+        }
+        {
+            let content: Vec<u8> = mapped_file_content(MEASURED_FILE_BYTES, shift);
+            shift += 31;
+            measure_and_report(&fixture, "syncfs", size, paths, content.as_slice(), || {
+                return measure_syncfs(&fixture, paths, content.as_slice());
+            });
+        }
+        {
+            let content: Vec<u8> = mapped_file_content(MEASURED_FILE_BYTES, shift);
+            shift += 31;
+            measure_and_report(
+                &fixture,
+                "fdatasync",
+                size,
+                paths,
+                content.as_slice(),
+                || return measure_fdatasync(&fixture, paths, content.as_slice()),
+            );
+        }
     }
 }
 
