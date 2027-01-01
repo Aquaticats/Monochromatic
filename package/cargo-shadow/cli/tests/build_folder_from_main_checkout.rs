@@ -14,7 +14,7 @@
 //! test('a dependency built in the main checkout is not compiled again in the worktree', () => {});
 //! ```
 
-#![cfg(unix)]
+#![cfg(target_os = "linux")]
 
 use cargo_shadow::lean_keyed_folder::keyed_build_dir;
 use monochromatic_cargo_build_folder_copy::copying_a_build_folder::the_names_a_filling_works_in::{
@@ -171,6 +171,7 @@ if [ \"$1\" = metadata ]; then\n\
   printf '{\"packages\":[{\"name\":\"app\",\"source\":null}]}'\n\
   exit 0\n\
 fi\n\
+if [ \"$1\" = clean ] && [ -n \"$FAKE_CARGO_FAIL_CLEAN\" ]; then exit 1; fi\n\
 printf 'fake-cargo-ran %s\\n' \"$*\"\n\
 exit \"${FAKE_CARGO_EXIT:-0}\"\n",
     )
@@ -497,6 +498,8 @@ fn a_file_written_through_a_shared_memory_map_arrives_whole_in_the_copy() {
     let copied: Vec<u8> =
         fs::read(destination.join("debug/deps/mapped.bin")).expect("the copied file");
     assert_eq!(copied, bytes);
+    let claim: PathBuf = PathBuf::from(format!("{}{CLAIM_SUFFIX}", destination.display()));
+    assert!(!claim.exists(), "the claim file stayed after a copy");
 }
 
 #[test]
@@ -550,6 +553,28 @@ fn a_failed_copy_says_so_and_cargo_runs() {
 }
 
 #[test]
+fn a_failed_copy_removes_its_claim_file() {
+    let world: FakeWorld = fake_world();
+    let source: PathBuf = keyed_folder(&world, &world.main);
+    put(&source.join("debug/deps/libdep.rlib"), b"dependency");
+    let destination: PathBuf = keyed_folder(&world, &world.worktree);
+    let claim: PathBuf = PathBuf::from(format!("{}{CLAIM_SUFFIX}", destination.display()));
+    let output: Output = shadow_command(&world, &world.worktree, &["build"])
+        .env("FAKE_CARGO_FAIL_CLEAN", "1")
+        .output()
+        .expect("start the shadow");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(output.status.success(), "the shadow failed: {stderr}");
+    assert!(
+        stderr
+            .lines()
+            .any(|line| return line.contains("could not copy the build folder")),
+        "the shadow did not say that the copy failed: {stderr}"
+    );
+    assert!(!claim.exists(), "the claim file stayed after a failed copy");
+}
+
+#[test]
 fn a_second_copy_waits_for_the_claim_and_says_so_in_one_line() {
     let world: FakeWorld = fake_world();
     let source: PathBuf = keyed_folder(&world, &world.main);
@@ -599,6 +624,10 @@ fn a_second_copy_waits_for_the_claim_and_says_so_in_one_line() {
     assert!(
         destination.join("debug/deps/libdep.rlib").is_file(),
         "the copy did not publish after the claim was released"
+    );
+    assert!(
+        !claim.exists(),
+        "the claim file stayed after the copy finished"
     );
 }
 

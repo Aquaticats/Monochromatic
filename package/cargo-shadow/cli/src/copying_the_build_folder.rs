@@ -65,9 +65,13 @@ use std::io::{
     Write as _,
 };
 /// Import the Unix open options,
+/// file identity,
 /// the descriptor number and the raw path bytes.
 use std::os::unix::ffi::OsStrExt as _;
-use std::os::unix::fs::OpenOptionsExt as _;
+use std::os::unix::fs::{
+    MetadataExt as _,
+    OpenOptionsExt as _,
+};
 use std::os::unix::io::AsRawFd as _;
 /// Import the borrowed and owned paths the copy works between.
 use std::path::{
@@ -379,43 +383,97 @@ fn claim_file_of(folder: &Path) -> PathBuf {
     return PathBuf::from(named);
 }
 
+/// The claim one copy holds beside its build folder.
+/// Why:
+/// Dropping it removes the claim name while its file still holds the lock,
+/// so a waiter that later acquires that inode sees the name gone and opens it again.
+struct Claim {
+    /// The open claim file whose `flock` is held.
+    _file: File,
+    /// The path the claim was taken at.
+    path: PathBuf,
+}
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.path);
+    }
+}
+
 /// What:
-/// `fn hold_claim(folder: &Path, say: &mut dyn FnMut(&str)) -> io::Result<File>` takes the exclusive `flock`
+/// `fn names_held_file(file: &File, path: &Path) -> bool` says whether `path` still names the open `file`.
+/// Why:
+/// A claim file is removed while its holder's lock is still held,
+/// so a waiter that acquires the old inode must open the path again when it names nothing or another file.
+fn names_held_file(
+    file: &File,
+    path: &Path,
+) -> bool {
+    let Ok(held) = file.metadata() else {
+        return false;
+    };
+    let Ok(named) = fs::symlink_metadata(path) else {
+        return false;
+    };
+    return held.dev() == named.dev() && held.ino() == named.ino();
+}
+
+/// What:
+/// `fn hold_claim(folder: &Path, say: &mut dyn FnMut(&str)) -> io::Result<Claim>` takes the exclusive `flock`
 /// of the claim file beside `folder`.
 /// Why:
 /// A second copy waits as it would for Cargo's own lock and says so in one line;
-/// the returned file keeps the claim until it drops.
+/// the returned claim keeps the lock until it drops and removes the file then.
 fn hold_claim(
     folder: &Path,
     say: &mut dyn FnMut(&str),
-) -> io::Result<File> {
+) -> io::Result<Claim> {
     let parent: &Path = folder.parent().unwrap_or(Path::new(""));
     fs::create_dir_all(parent)?;
-    let file: File = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .custom_flags(libc::O_NOFOLLOW)
-        .mode(0o600)
-        .open(claim_file_of(folder))?;
-    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
-        return Ok(file);
-    }
-    let error: io::Error = io::Error::last_os_error();
-    if error.kind() != io::ErrorKind::WouldBlock {
-        return Err(error);
-    }
-    say(&format!(
-        "cargo-shadow: waiting for another cargo command to finish copying the build folder at {}",
-        folder.display()
-    ));
+    let path: PathBuf = claim_file_of(folder);
+    let mut said: bool = false;
     loop {
-        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } == 0 {
-            return Ok(file);
+        let file: File = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .custom_flags(libc::O_NOFOLLOW)
+            .mode(0o600)
+            .open(path.as_path())?;
+        if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+            if names_held_file(&file, path.as_path()) {
+                return Ok(Claim {
+                    _file: file,
+                    path,
+                });
+            }
+            continue;
         }
-        let again: io::Error = io::Error::last_os_error();
-        if again.kind() != io::ErrorKind::Interrupted {
-            return Err(again);
+        let error: io::Error = io::Error::last_os_error();
+        if error.kind() != io::ErrorKind::WouldBlock {
+            return Err(error);
+        }
+        if !said {
+            say(&format!(
+                "cargo-shadow: waiting for another cargo command to finish copying the build folder at {}",
+                folder.display()
+            ));
+            said = true;
+        }
+        loop {
+            if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX) } == 0 {
+                break;
+            }
+            let again: io::Error = io::Error::last_os_error();
+            if again.kind() != io::ErrorKind::Interrupted {
+                return Err(again);
+            }
+        }
+        if names_held_file(&file, path.as_path()) {
+            return Ok(Claim {
+                file,
+                path,
+            });
         }
     }
 }
@@ -493,8 +551,8 @@ pub(crate) fn fill_from_main_checkout(
         return;
     }
     let mut say = |line: &str| return eprintln!("{line}");
-    let claim: File = match hold_claim(destination, &mut say) {
-        Ok(file) => file,
+    let claim: Claim = match hold_claim(destination, &mut say) {
+        Ok(claim) => claim,
         Err(error) => {
             eprintln!(
                 "cargo-shadow: could not copy the build folder from {}: the claim beside it could not be held ({error}); cargo continues without it",
