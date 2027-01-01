@@ -1,7 +1,9 @@
 # Our font axis property, offered to Slint
 
 **Written by Claude** on 2026-12-31.
-The owner has not read this text yet.
+The owner had the text in front of them on 2027-01-01
+and wants nothing filed at Slint before at least the next alpha is out
+([issue 7390](https://github.com/Aquaticats/Monochromatic/issues/7390) reminds of it).
 Nothing of it was sent to Slint.
 
 ## What is offered
@@ -9,8 +11,9 @@ Nothing of it was sent to Slint.
 Our copy of Slint has a property `font-variations`,
 because the desktop player makes titles bolder without making them wider
 ([D218](../../package/music-player/design/decisions.md)).
-The owner said yes to a pull request to Slint once the property runs in the player,
-and reads the text first.
+The owner said yes to a pull request to Slint once the property runs in the player.
+They are asked again when the time has come,
+with the text as it is then.
 
 ## What Slint's own people said
 
