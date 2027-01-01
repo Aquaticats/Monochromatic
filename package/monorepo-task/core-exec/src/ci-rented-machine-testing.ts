@@ -12,3 +12,9 @@ export {
   MOST_MACHINES,
   valuesOfRunnerFile,
 } from './ci-rented-machine-rules.ts';
+export {
+  decisionsOnARentedMachine,
+  RENTED_CHECK_ID,
+  RENTED_MATRIX,
+  rentedLineOf,
+} from './ci-push-checks-rents-the-rust-tests.ts';

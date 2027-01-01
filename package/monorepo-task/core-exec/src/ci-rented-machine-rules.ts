@@ -100,9 +100,13 @@ export function valuesOfRunnerFile(text: string,): Readonly<Record<string, strin
      */
     const several = line.indexOf(SEVERAL_LINES,);
     /**
-     Where the name of a value on one line would have ended.
+     Whether the line names a value.
      */
-    const nameEnd = (end === -1) ? line.length : end;
+    const hasName = end !== -1;
+    /**
+     The end of that name, or of the line.
+     */
+    const nameEnd = hasName ? end : line.length;
     if ((several > 0) && (several < nameEnd))
       throw new Error(`A step wrote a value over several lines, which a rented machine cannot hand on yet: ${line}`,);
     if (end > 0)

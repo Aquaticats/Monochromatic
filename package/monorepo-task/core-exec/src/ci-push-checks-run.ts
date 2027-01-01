@@ -18,6 +18,10 @@ import {
   recordStepNameOf,
 } from './ci-push-checks-catalogue.ts';
 import {
+  decisionsOnARentedMachine,
+  rentedLineOf,
+} from './ci-push-checks-rents-the-rust-tests.ts';
+import {
   CHANGED_PACKAGES_WORD,
   mergeBaseWithMainOf,
   packagesInputOf,
@@ -533,7 +537,18 @@ export async function decideRun({
   /**
    Every check's answer for this run.
    */
-  const { decisions, } = planned;
+  const { decisions: planDecisions, } = planned;
+  /**
+   Whether the workflow sends this run's Rust tests to a rented machine.
+   */
+  const rents = environmentOf('CI_PUSH_CHECKS_RENTED',) === 'true';
+  /**
+   The same answers, the Rust tests on their rented machine when the run rents one.
+   */
+  const decisions = decisionsOnARentedMachine({
+    decisions: planDecisions,
+    rents,
+  },);
   /**
    Whether this run's jobs share the numbered nightly slots, which only a whole run does.
    */
@@ -555,7 +570,10 @@ export async function decideRun({
     recordsDetail: records.detail,
     bounded,
   },)
-      .join('\n',)}\n`,
+      .join('\n',)}\n${rentedLineOf({
+    decisions,
+    rents,
+  },)}\n`,
     'utf8',
   );
   /**

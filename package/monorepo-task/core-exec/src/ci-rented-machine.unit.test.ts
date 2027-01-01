@@ -12,10 +12,14 @@ import {
 
 import {
   afterAMachine,
+  decisionsOnARentedMachine,
   googleSignInConfigurationOf,
   isSafeInACommandLine,
   MACHINE_GONE_STATUS,
   MOST_MACHINES,
+  RENTED_CHECK_ID,
+  RENTED_MATRIX,
+  rentedLineOf,
   valuesOfRunnerFile,
 } from '../dist/final/node/ci-rented-machine-testing.mjs';
 
@@ -24,9 +28,98 @@ import {
  */
 const PROVIDER = 'projects/1/locations/global/workloadIdentityPools/pool/providers/provider';
 
+/**
+ One check's answer in the plan.
+
+ @param id - the check
+
+ @param run - whether it runs
+
+ @returns the answer
+
+ @example
+ ```ts
+ decisionOf({ id: 'rust-lint', run: true });
+ ```
+ */
+function decisionOf({
+  id,
+  run,
+}: {
+  readonly id: string;
+  readonly run: boolean;
+},) {
+  return {
+    id,
+    run,
+    fail: false,
+    start: '',
+    record: 'never',
+    reason: 'asked for',
+    packages: 'package/a/cli',
+    matrix: '[]',
+  } as const;
+}
+
 await describe({
   name: '',
   children: [
+    describe({
+      name: decisionsOnARentedMachine.name,
+      children: [
+        it({
+          name: 'gives the Rust tests one rented leg and leaves every other check alone',
+          fn: async () => {
+            const rust = decisionOf({
+              id: RENTED_CHECK_ID,
+              run: true,
+            },);
+            const lint = decisionOf({
+              id: 'rust-lint',
+              run: true,
+            },);
+            expect(decisionsOnARentedMachine({
+              decisions: [rust, lint,],
+              rents: true,
+            },),).toEqual([
+              {
+                ...rust,
+                matrix: RENTED_MATRIX,
+              },
+              lint,
+            ],);
+            expect(rentedLineOf({
+              decisions: [rust,],
+              rents: true,
+            },),).toBe('check-rust-tests-rented=true',);
+          },
+        },),
+        it({
+          name: 'rents nothing for a run that does not rent, or whose Rust tests do not run',
+          fn: async () => {
+            const runs = [decisionOf({
+              id: RENTED_CHECK_ID,
+              run: true,
+            },),];
+            expect(decisionsOnARentedMachine({
+              decisions: runs,
+              rents: false,
+            },),).toEqual(runs,);
+            expect(rentedLineOf({
+              decisions: runs,
+              rents: false,
+            },),).toBe('check-rust-tests-rented=false',);
+            expect(rentedLineOf({
+              decisions: [decisionOf({
+                id: RENTED_CHECK_ID,
+                run: false,
+              },),],
+              rents: true,
+            },),).toBe('check-rust-tests-rented=false',);
+          },
+        },),
+      ],
+    },),
     describe({
       name: googleSignInConfigurationOf.name,
       children: [

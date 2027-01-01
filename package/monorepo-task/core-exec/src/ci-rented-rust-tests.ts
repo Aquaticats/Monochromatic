@@ -129,8 +129,8 @@ async function testOnARentedMachine(): Promise<void> {
    */
   const shardName = wordsOf('SHARD',)
     .replace(
-      '/',
-      '-of-',
+    '/',
+    '-of-',
     );
   /**
    The name of the disk `mvm` keeps of a run. It is this leg's alone, so that two runs never share one.
