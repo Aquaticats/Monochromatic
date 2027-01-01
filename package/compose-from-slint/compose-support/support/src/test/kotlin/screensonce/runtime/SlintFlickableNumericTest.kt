@@ -131,6 +131,7 @@ import androidx.compose.ui.unit.dp
 // ```ts
 // import { captureToImage, performKeyInput, performMouseInput, performSemanticsAction, performTouchInput, scroll, swipeUp, pressKey } from '@compose/ui-test';
 // ```
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.animateMoveTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -671,6 +672,44 @@ class SlintFlickableNumericTest {
             .performSemanticsAction(SemanticsActions.ScrollBy) { action -> action(0f, 50f) }
         rule.waitForIdle()
         assertFlickableClose("screen reader scrollBy", state.contentY.value, -50f, 2f)
+    }
+
+    // What: `aFlickableIsOneScreenReaderStop` counts the scroll stops one Flickable exposes.
+    // Why: a screen reader must meet one stop per scrollable area, not its viewport and its inner scrolling box twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('one flickable is one stop', () => { render(flickable); expect(count(scrollStops)).toBe(1); });
+    // ```
+    @Test
+    fun aFlickableIsOneScreenReaderStop() {
+        // The state being scrolled.
+        lateinit var state: FlickableElementState
+        rule.setContent {
+            MaterialTheme {
+                val remembered = remember { FlickableElementState() }
+                remembered.contentWidth.bind { 200f }
+                remembered.contentHeight.bind { 400f }
+                remembered.attach(rememberSlintFlickableState())
+                state = remembered
+                Box(Modifier.requiredSize(200.dp, 100.dp).background(Color.White).testTag("root")) {
+                    SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
+                        Box(Modifier.fillMaxSize()) {
+                            FlickableChild("top", 0f, 0f, 200f, 40f)
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        // Every node inside the case that announces a vertical scroll stop.
+        val stops = rule.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange),
+            useUnmergedTree = true,
+        ).fetchSemanticsNodes()
+        if (stops.size != 1) {
+            throw AssertionError("one Flickable should expose one scroll stop, found ${stops.size}")
+        }
     }
 
     // What: `scrollViewDrawsItsBarsAndDragsThem` checks a ScrollView bar is drawn, follows the content and moves it.
