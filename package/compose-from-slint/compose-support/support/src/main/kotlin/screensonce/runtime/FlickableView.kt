@@ -255,6 +255,8 @@ private fun SlintFlickableSurface(
     val runtime = element.runtimeState ?: return
     // Current density converts logical units and device pixels.
     val density = LocalDensity.current
+    // The device's reading direction, which the scrolling content keeps while the scroll axes stay physical.
+    val deviceLayoutDirection = LocalLayoutDirection.current
     // Initial offsets read from bound content-x and content-y before the runtime takes over;
     // an unbound offset reads the stored value so scrolling does not recompose the surface.
     val initialX = if (element.contentX.hasBinding()) element.contentX.value else element.storedContentX
@@ -373,7 +375,7 @@ private fun SlintFlickableSurface(
             }
         }
     // Slint's Flickable is physical left to right, so the reading direction never reverses its scroll axis;
-    // generated layouts mirror themselves from the device answer.
+    // the scrolling content below gets the device's own reading direction back so its layouts can mirror.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         // Box around the viewport so the finite viewport measures both the scrolling content and the bars.
         Box(modifier = viewportModifier) {
@@ -441,7 +443,9 @@ private fun SlintFlickableSurface(
                     runtime.recordContent(size.width / density.density, size.height / density.density)
                 }
                 Box(modifier = contentModifier) {
-                    content()
+                    CompositionLocalProvider(LocalLayoutDirection provides deviceLayoutDirection) {
+                        content()
+                    }
                 }
             }
             // ScrollView draws its two bars over the viewport.

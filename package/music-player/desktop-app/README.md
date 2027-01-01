@@ -2418,7 +2418,9 @@ and while a number is being typed it changes to a 2 px `primary` outline over a 
 so the field reads as an input before focus and typing differs from rest by color,
 weight and fill;
 keyboard focus still draws the player's focus ring and changes nothing else (D117).
-In a page under 404 px wide the stepper sits under the name and the row grows to hold both.
+In a page under 404 px wide,
+or where the name and the stepper do not fit side by side at the system's text size,
+the stepper sits under the name and the row grows to hold both.
 The Reset text sizes row sits under the four sizes and puts them all back to their defaults with one save;
 at the defaults it is faded,
 says so in its line,
@@ -2487,6 +2489,7 @@ and measures the folder names at the same scaled size (`src/ui_picker.rs`).
 `src/ui_text_size.rs` writes the global from the session and applies button and reset changes,
 and `src/ui_text_size_page.rs` opens and closes the page and applies typed numbers.
 `ui/text_size_page.slint` holds the four rows and Reset,
+placed by layouts (D214),
 and `ui/number_stepper.slint` holds the reusable stepper.
 The drawn folder name and the Rust width measurement use the same scaled size,
 so selecting a name,
@@ -2516,7 +2519,8 @@ it follows the system font size.
 the typing and stepping rules,
 the saves,
 the target sizes,
-the fixed row geometry,
+the row geometry,
+the room a fold needs,
 and the layout at 10 and at 32 px in both forms.
 `ui_number_stepper_window_tests.rs` checks the centring of the number and unit for a text size and for six-digit megabytes in the caller's width,
 and the step and button descriptions the caller sets.
@@ -2641,6 +2645,11 @@ and [`ui/row_clear_of_lying_fold.slint`](ui/row_clear_of_lying_fold.slint)
 moves a row below a lying fold's band
 and carries the rows after it,
 as Android's tabletop rule does (E3).
+The template editor,
+Text size,
+the memory page and Licenses are built from the same three,
+and Search takes the last one,
+because its header holds the query field.
 `src/ui_permissions.rs` opens and closes it,
 and `ui_permissions_window_tests` covers the row,
 both ways of opening,
@@ -2715,7 +2724,10 @@ The empty field draws the `Search music` placeholder only while it has no commit
 and no unfinished letters from an input method,
 so the invitation is not drawn behind a composition;
 the query's spoken value is its committed text.
-The result list's scrollbar track starts where the rounded shape ends.
+The header,
+the text of an empty state and the result rows keep clear of a lying fold (E3).
+The result list has a scrollbar only while the results do not fit,
+and its track starts where the rounded shape ends.
 
 ### The Search index
 

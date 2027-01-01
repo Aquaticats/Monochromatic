@@ -103,6 +103,7 @@ moved there on 2026-12-15.
 - [`music-player-what-the-lists-of-the-two-apps-do-differently-2026-12-31.md`](music-player-what-the-lists-of-the-two-apps-do-differently-2026-12-31.md)
 - [`music-player-what-the-settings-of-the-two-apps-do-differently-2026-12-31.md`](music-player-what-the-settings-of-the-two-apps-do-differently-2026-12-31.md)
 - [`music-player-desktop-song-list-as-slints-listview-2027-01-01.md`](music-player-desktop-song-list-as-slints-listview-2027-01-01.md)
+- [`music-player-desktop-song-list-written-for-android-2027-01-01.md`](music-player-desktop-song-list-written-for-android-2027-01-01.md)
 - [`music-player-desktop-what-the-installed-fonts-cost-at-start-2027-01-01.md`](music-player-desktop-what-the-installed-fonts-cost-at-start-2027-01-01.md)
 - [`oxlint-unused-disable-directives.md`](oxlint-unused-disable-directives.md)
 - [`pitchfork-jdx.md`](pitchfork-jdx.md)
