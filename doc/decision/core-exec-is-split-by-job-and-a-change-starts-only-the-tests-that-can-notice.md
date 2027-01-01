@@ -48,7 +48,12 @@ in `package/pi-shared/subagent-driver` 72%.
 4.  In every TypeScript package a change starts only the test files that can reach the changed file,
     by imports and by the file names a test mentions.
     A change outside the source folder starts all of them,
-    except a new version number alone.
+    except a new version number alone,
+    and except a page of documentation (a `.md` file):
+    it starts only the tests that name it or read pages,
+    because most landings of a package change a page too.
+    The exception for pages is **Written by Claude** on 2027-01-01,
+    and the owner has not accepted or rejected it.
 
 The daily run goes on testing everything,
 because a connection the program does not see shows only there.
