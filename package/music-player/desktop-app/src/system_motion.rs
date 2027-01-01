@@ -16,7 +16,7 @@
 //!   The deck's component is told whether to move and never which system it runs on.
 //! - Slint is kept at "no preference",
 //!   so it drops no animation of its own accord.
-//!   Slint 1.19.1 compiles every `animate` block so that it is off while the preference reads "reduced"
+//!   Slint compiles every `animate` block so that it is off while the preference reads "reduced"
 //!   (`i-slint-compiler` `llr/lower_expression.rs`,
 //!   `honor_reduced_motion`),
 //!   and its winit backend sets that preference on Windows,
@@ -121,7 +121,16 @@ pub(crate) fn keep_small_animations() -> ChangeTracker {
     let_small_animations_run();
     let tracker = ChangeTracker::default();
     // The first function reads the preference, which makes the tracker watch it; the second runs after a change.
-    tracker.init((), watched_reading, after_a_change);
+    if let Err(error) = with_existing_context(|context| {
+        tracker.init(
+            context.change_handler_queue(),
+            (),
+            watched_reading,
+            after_a_change,
+        );
+    }) {
+        tracing::debug!(%error, "Slint has no platform here, so it drops no animation");
+    }
     return tracker;
 }
 

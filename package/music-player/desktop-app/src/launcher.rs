@@ -4,12 +4,10 @@
 //! Two small concerns share one identifier (`APP_ID`),
 //!  so they live together:
 //!
-//! - `set_window_app_id` is a winit window-attributes hook that stamps the Wayland app id onto the window at creation.
+//! - The Wayland app id is stamped with `slint::set_xdg_app_id` in `src/main_startup_backend.rs`
+//!    before the first window is shown;
 //!    KDE matches a running window to a `.desktop` file by that id,
 //!    which is how the progress badge finds the window.
-//!    app id can only be set at creation (it is an `xdg_toplevel` property),
-//!    so this must run via the backend hook,
-//!    not after the fact.
 //! - `Launcher` emits the `com.canonical.Unity.LauncherEntry` `Update` signal on the session bus,
 //!    the de-facto Linux protocol for taskbar progress (KDE Plasma supports it natively;
 //!    GNOME needs Dash-to-Dock).
@@ -56,44 +54,6 @@ pub mod taskbar_state;
 /// ```
 #[cfg(target_os = "linux")]
 use std::collections::HashMap;
-
-/// What:
-///      `use i_slint_backend_winit::winit::platform::wayland::WindowAttributesExtWayland;`.
-///           The extension trait adding `with_name` to `WindowAttributes`.
-///  Pulled from Slint's RE-EXPORTED winit (`i_slint_backend_winit::winit`),
-///  not a separate `winit` crate,
-///  so the type matches the hook's parameter.
-/// Why:
-///       `with_name(general, instance)` sets the Wayland app id (`general`);
-///  the same field also becomes the X11 `WM_CLASS`,
-///  so one call covers both.
-/// What:
-///      `#[cfg(target_os = "linux")]`:
-///  compile this Wayland-only import on Linux builds only (see the first gated import for the full explanation of the
-///           attribute).
-/// Why:
-///       `with_name` (Wayland app id) exists only on the Linux winit backend;
-///  on macOS the trait is absent,
-///  so the import would not resolve.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // no equivalent: a Wayland-only mixin, absent on macOS
-/// ```
-#[cfg(target_os = "linux")]
-use i_slint_backend_winit::winit::platform::wayland::WindowAttributesExtWayland;
-
-/// What:
-///      `use i_slint_backend_winit::winit::window::WindowAttributes;`.
-///  The winit window-creation settings struct the hook receives and returns.
-/// Why:
-///       `set_window_app_id`'s signature names it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { WindowAttributes } from "winit";
-/// ```
-use i_slint_backend_winit::winit::window::WindowAttributes;
 
 /// What:
 ///      `use zbus::Connection;`.
@@ -230,72 +190,6 @@ const LAUNCHER_INTERFACE: &str = "com.canonical.Unity.LauncherEntry";
 /// ```
 #[cfg(target_os = "linux")]
 const UPDATE_MEMBER: &str = "Update";
-
-/// What:
-///      `pub fn set_window_app_id(attributes: WindowAttributes) -> WindowAttributes`.
-///           A winit window-attributes hook:
-///  stamp the app id onto the window being created and return the adjusted attributes (taken and returned BY VALUE).
-/// Why:
-///       Passed to `Backend::builder().with_window_attributes_hook(...)`.
-///  KDE needs the app id at creation to associate the window with the launcher entry;
-///           nothing can set it afterward.
-/// What:
-///      `#[cfg(target_os = "linux")]`:
-///  this is the LINUX version of the hook,
-///           compiled only on Linux.
-///  The non-Linux pass-through version follows.
-/// Why:
-///       `with_name` (the Wayland app id) exists only on the Linux winit backend;
-///           the macOS build gets the stub below instead.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function setWindowAppId(attributes: WindowAttributes): WindowAttributes {
-///   return attributes.withName(appId(), appId()); // Linux build
-/// }
-/// ```
-#[cfg(target_os = "linux")]
-pub fn set_window_app_id(attributes: WindowAttributes) -> WindowAttributes {
-    // What:     `attributes.with_name(app_id(), app_id())`. Set the name pair (Wayland app
-    //           id = first arg; the same field feeds the X11 `WM_CLASS`). Tail
-    //           expression -> return value.
-    // Why:      One call sets the id under whichever display server is in use.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return attributes.withName(appId(), appId());
-    // ```
-    return attributes.with_name(app_id(), app_id());
-}
-
-/// What:
-///      `pub fn set_window_app_id(attributes: WindowAttributes) -> WindowAttributes`
-///           guarded by `#[cfg(not(target_os = "linux"))]`:
-///  the NON-Linux version of the hook (macOS here),
-///  compiled on every target except Linux.
-///  It returns the window attributes unchanged.
-/// Why:
-///       The Wayland app id is a Linux display-server concept with no macOS analogue,
-///  so the hook is a pass-through;
-///  the caller in main.rs registers it identically on both platforms.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function setWindowAppId(attributes: WindowAttributes): WindowAttributes {
-///   return attributes; // non-Linux: no-op
-/// }
-/// ```
-#[cfg(not(target_os = "linux"))]
-pub fn set_window_app_id(attributes: WindowAttributes) -> WindowAttributes {
-    // What:     `return attributes;` returns the input untouched.
-    // Why:      Nothing to stamp on a non-Wayland platform.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return attributes;
-    // ```
-    return attributes;
-}
 
 /// What:
 ///      `#[derive(Clone)] pub struct Launcher { ... }`.

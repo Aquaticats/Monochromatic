@@ -1,8 +1,7 @@
 # music-player
 
 A minimal native music player built with the Slint GUI toolkit.
-On Linux it pairs a winit window (Wayland,
-or X11 when no Wayland display is set) with a native PipeWire client;
+On Linux it pairs a Wayland winit window with a native PipeWire client;
 on macOS (Apple Silicon) and Windows it pairs a winit window with the OS audio engine through cpal (CoreAudio on macOS,
 WASAPI on Windows).
 The window layer is winit on every platform,
@@ -18,15 +17,12 @@ a single watched Source Root and broad codec coverage.
    Builds made with the `alsa-fallback` cargo feature
   (the Alpine build,
    see [Alpine Linux](#alpine-linux)) also open the default ALSA device when no PipeWire daemon answers.
-   The window runs on Wayland when `WAYLAND_DISPLAY` (or `WAYLAND_SOCKET`) is set and otherwise on X11 when `DISPLAY` is
-  set,
-  because the Slint `backend-winit` feature turns on both of winit's Linux window systems;
-   with neither variable set,
+   The window speaks Wayland and nothing else on Linux
+  ([no X11](../../../doc/decision/no-x11.md)):
+   the player names Slint's `backend-winit-wayland` feature,
+  so it never opens an X11 window;
+   with no Wayland display,
   startup fails with winit's error.
-   The X11 libraries (`libX11`,
-  `libxcb`,
-  `libxkbcommon-x11`) are loaded at run time,
-  not linked.
    macOS and Windows use a winit window and the OS audio engine via cpal (CoreAudio on macOS,
    WASAPI on Windows).
    The window is winit on every platform,
@@ -65,7 +61,7 @@ a single watched Source Root and broad codec coverage.
    and Shuffle all.
    The mode control takes the fewest rows whose labels fit,
    and on a row of its own its edges line up with the elapsed and total time labels (D136).
-   Both clocks use Inter's tabular digits and reserve just the minute places in the track duration.
+   Both clocks use Roboto Flex's equal-width digits and reserve just the minute places in the track duration.
    The slider stays put while that track plays.
    A screen reader hears the seek bar as `Track position` with the time,
    such as `0:03 of 3:20`.
@@ -736,7 +732,10 @@ the single file is replaced and holds only the newest.
 Remove `dist/flatpak/repo` to start a repository over.
 It needs `flatpak`,
 `flatpak-builder`,
-`git` and a network for the runtime and the crates of `Cargo.lock`;
+`git`,
+`cargo` (host cargo only resolves the Slint,
+glutin and accesskit Git forks' manifests)
+and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
 The release job also sets `FLATPAK_GPG_PRIVATE_KEY`,
 whose public halves must be the committed key file,
@@ -895,7 +894,7 @@ sh -c 'export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"; mkdir
 ### Build from source on Alpine
 
 ```sh
-apk add rust cargo build-base pkgconf linux-headers clang21-libclang pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
+apk add rust cargo git ca-certificates-bundle build-base pkgconf linux-headers clang21-libclang pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
 cd package/music-player/desktop-app
 env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked --features alsa-fallback
 ```
@@ -1572,8 +1571,6 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    a unit test asserts the macOS `Info.plist` and the Linux `.desktop` file still carry the centralized values.
 - `src/launcher.rs`:
    Linux desktop-shell integration.
-   `set_window_app_id` is a winit window-attributes hook that stamps the Wayland app id (`monochromatic.music-player`,
-  which winit also uses as the X11 `WM_CLASS`);
    `Launcher` emits the
   `com.canonical.Unity.LauncherEntry` `Update` signal on the session bus to drive the taskbar progress;
    what the bar shows is decided by the state machine in `src/launcher/taskbar_state.rs`,
@@ -1582,9 +1579,12 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    no session bus or an unsupporting shell silently disables progress.
    KDE Plasma renders it natively;
    GNOME needs Dash-to-Dock.
-   Both are Linux-only
-  and compile to no-ops on macOS and Windows,
-   where the Wayland app id and the D-Bus signal have no analogue.
+  The Wayland app id (`monochromatic.music-player`,
+   which winit also uses as the X11 `WM_CLASS`) is stamped with
+  `slint::set_xdg_app_id` in `src/main_startup_backend.rs`.
+   The taskbar signal is Linux-only
+  and compiles to a no-op on macOS and Windows,
+   where the D-Bus signal has no analogue.
   Windows still gets a taskbar progress bar,
    driven natively through the `ITaskbarList3` COM interface in
   `src/ui_progress.rs` (the Windows counterpart to the Linux LauncherEntry signal);
@@ -1595,7 +1595,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and `main_running_the_window.rs` builds the Slint window,
    spawns the engine,
    and wires callbacks to commands and updates to properties.
-   It installs the winit backend with the app-id hook before creating the window,
+   It installs Slint's winit backend,
+   stamps the Wayland app id through Slint's API and fits the first window to the screen before creating it,
    creates the `Launcher`,
    and hands every engine message to `src/ui_progress.rs`,
    which feeds the taskbar state machine and the seek bar.
@@ -1630,8 +1631,11 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    Scrolling is animated by the Flickable itself:
    touchpad and touchscreen gestures fling with momentum,
    and mouse-wheel notches ease in over a short duration rather than snapping.
-   The wheel animation is why the app depends on Slint 1.17 or newer (it is absent from the 1.16 releases);
+   The wheel animation needs Slint 1.17 or newer (it is absent from the 1.16 releases);
    see `../../../doc/troubleshooting/slint-flickable-smooth-scroll.md`.
+   The player takes Slint from this project's fork,
+   on its `music-player` branch (D218),
+   and its AccessKit crates from the project's `accesskit` fork (D218).
    The track list shows one folder's rows:
    a track row has a cleaned title and a supporting line,
    and a subfolder header labels the tracks under it (D86),
@@ -1845,8 +1849,7 @@ the self-pointing junction,
 the late answer about a removed playing track,
 and the million-track add and delete),
 and the hidden window of the Windows motion setting because Wine creates no window without an X11 display.
-The image installs `noto-fonts`,
-`noto-fonts-cjk` and `inter-font` and runs `fc-cache --force`,
+The image installs `noto-fonts` and `noto-fonts-cjk` and runs `fc-cache --force`,
 because Slint's software renderer finds no fallback font without them under Wine.
 `doc/troubleshooting/music-player-windows-build-and-test.md` records the Wine answers and the probes behind them.
 `nextest.windows-gnu.toml` ends a hung test after five minutes.
@@ -2346,7 +2349,6 @@ Each contour drops the line back to its start before `Z` for the Slint femtovg d
 [the femtovg note](../../../doc/troubleshooting/slint-femtovg-path-closing-line-before-z.md),
 and a test pins the form of the data.
 Their license text is `LICENSES/Apache-2.0.txt` in this package,
-next to the font license,
 and the same file sits at the repository root.
 
 ## Text size
@@ -3306,12 +3308,21 @@ otherwise it prints the same text on stderr (the `panic` step prints the standar
 
 ## Typeface
 
-The window draws its text in Inter Variable,
-bundled from `ui/fonts/InterVariable.ttf`
+The window draws its text in Roboto Flex,
+bundled from `package/font/roboto-flex/android-res/font/roboto_flex.ttf`
 and registered by the `import` at the top of `ui/app_window.slint`,
 so Latin text looks the same on every machine.
-Inter has no CJK glyphs,
-so Japanese and other scripts still fall back to a system font.
+Every text sets its optical size (`opsz`) to the size it is drawn at and keeps letter spacing 0 and kerning on;
+with the same settings both players draw the same text equally wide.
+A text that turns bold while it stands on screen (the playing song,
+a match in Search,
+the chosen folder or the chosen Settings row) keeps weight 400 and sets `GRAD` 150,
+which changes no glyph's width,
+so a name's line break and row height stay put (D218).
+Roboto Flex has no CJK glyphs,
+so Japanese and other scripts still fall back to a system font;
+that fallback has no grade axis and keeps its plain weight,
+as Android's fallback does.
 On Windows,
 the player adds the installed Chinese families Microsoft YaHei UI,
 Microsoft YaHei,
@@ -3324,7 +3335,7 @@ the Japanese,
 Korean and traditional rows stayed pixel-identical to version 0.2.1-alpha.6,
 and the startup log named the added families;
 see [the audit record](../../../doc/audit/music-player-chinese-song-names-seen-on-windows-with-the-mend-2026-12-28.md)).
-Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
+Roboto Flex is licensed under the SIL Open Font License 1.1 (`package/font/roboto-flex/roboto-flex-license.txt`).
 Text sizes are the logical pixel sizes at 100 percent in `ui/theme.slint`,
 and main text is 16px.
 The four sizes a person can change are in `ui/text_size.slint`.
@@ -3342,7 +3353,7 @@ so no line is cut and none overlaps another at 100,
 130 or 200 percent.
 The template editor's template field,
 help signature and field insert column take the window's own font,
-Inter Variable,
+Roboto Flex,
 with no family of their own (D143);
 the package bundles no monospace face.
 
@@ -3447,7 +3458,7 @@ The player follows the setting at the start and at every change while it runs:
   read with `SystemParametersInfoW` and read again at `WM_SETTINGCHANGE`
   ([`src/system_motion_from_the_windows_setting.rs`](src/system_motion_from_the_windows_setting.rs)).
 
-Slint 1.19.1 would on its own drop every animation on Windows while "Animation effects" is off,
+Slint would on its own drop every animation on Windows while "Animation effects" is off,
 the small ones too.
 The player keeps Slint's preference at "no preference" ([`src/system_motion.rs`](src/system_motion.rs)),
 so lists also glide after a flick on Windows as they do on Linux and macOS.
@@ -4183,7 +4194,7 @@ The overlay's list property holds one model for the window's lifetime,
 and a projection rewrites only the rows whose message changed,
 `reconcile_rows` in `src/ui_overlays_rows.rs` doing the writing,
 because Slint's repeater drops every row of a list whose model is replaced:
-`Repeater::model` in `i-slint-core` 1.19.1 `src/model/repeater.rs` compares models by identity,
+`Repeater::model` in `i-slint-core` `src/model/repeater.rs` compares models by identity,
 so a card built again starts with no hover and no focus.
 Until that was fixed,
 the analysis sweep's own projection left a held pill with nothing that could release it,

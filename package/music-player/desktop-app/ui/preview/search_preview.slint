@@ -1,5 +1,6 @@
 // Preview windows for the Search page, drawn from the Camellia cover and inner captures. Each window fixes the
 // scheme through Theme.scheme-override so that dark and light cases render separately.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 import { Theme } from "../theme.slint";
 import { SearchPage, SearchRow, SearchSegment } from "../search.slint";
 
@@ -20,6 +21,8 @@ component CamResults inherits SearchPage {
 
 // Cover results in dark, 443 px wide with the 62 px status bar gap above the header.
 export component SearchCoverResultsDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 994px;
     init => { Theme.scheme-override = 2; }
@@ -38,6 +41,8 @@ export component SearchCoverResultsDark inherits Window {
 
 // Cover results in light.
 export component SearchCoverResultsLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 994px;
     init => { Theme.scheme-override = 1; }
@@ -56,6 +61,8 @@ export component SearchCoverResultsLight inherits Window {
 
 // Inner right pane results in dark, with the content inset that clears half the crease (39 px).
 export component SearchInnerResultsDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 446px;
     height: 882px;
     init => { Theme.scheme-override = 2; }
@@ -82,6 +89,8 @@ component CoverStatus inherits SearchPage {
 
 // Unqueried prompt in dark on the cover.
 export component SearchCoverEmptyDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 994px;
     init => { Theme.scheme-override = 2; }
@@ -102,6 +111,8 @@ export component SearchCoverEmptyDark inherits Window {
 
 // Completed no-match state in dark on the cover, naming the entered text.
 export component SearchCoverNoneDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 994px;
     init => { Theme.scheme-override = 2; }
@@ -123,6 +134,8 @@ export component SearchCoverNoneDark inherits Window {
 
 // Known source failure in dark on the cover.
 export component SearchCoverUnavailableDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 994px;
     init => { Theme.scheme-override = 2; }

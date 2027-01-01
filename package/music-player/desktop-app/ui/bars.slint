@@ -137,6 +137,7 @@ component OpenPill inherits Rectangle {
     // Probe for the label's own width while the glyph-only pill hides the label: an element that is not drawn still lays
     // out, so the pill's labelled width stays readable and the header's decision never feeds back on itself.
     m-label := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
         text: "Open folder";
@@ -178,6 +179,7 @@ component OpenPill inherits Rectangle {
             }
             // The Open folder button speaks its own name, so the drawn label adds no accessible text.
             open-label := Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 text: "Open folder";
                 accessible-role: none;
                 font-size: Theme.label-large;
@@ -249,6 +251,7 @@ export component CoverTopRow inherits Rectangle {
     property <length> title-room-icon: max(0px, (root.show-search ? root.pill-x-icon - 56px : root.pill-x-icon) - 8px - 16px - 24px);
     // Probe for the folder title's own width, so the header can tell when the title is cut.
     m-title := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
         text: root.folder-title;
@@ -293,6 +296,7 @@ export component CoverTopRow inherits Rectangle {
                 spacing: 0px;
                 cross-axis-alignment: center;
                 title := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     horizontal-stretch: 0;
                     min-width: 0px;
                     text: root.folder-title;
@@ -423,6 +427,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     callback open();
     // Probe for the folder title's own width, so the header can tell when the title is cut.
     m-title := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
         accessible-role: none;
         text: root.title;
@@ -450,6 +455,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
         // The title of the pane: a person who goes through the window piece by piece hears here which pane begins. The row of
         // the open folder can be out of view, so it does not stand in for this.
         title-text := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             min-width: 0px;
             text: root.title;
@@ -494,6 +500,7 @@ export component UnfoldedTrackHeader inherits Rectangle {
         // The title of the pane: a person who goes through the window piece by piece hears here which pane begins. The row of
         // the open folder can be out of view, so it does not stand in for this.
         pane-title := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             min-width: 0px;
             text: root.folder-title;

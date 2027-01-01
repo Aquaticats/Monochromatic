@@ -214,14 +214,21 @@ zruntime = ">=0.3.0"
 [catalogs.bincode-1]
 bincode = "^1.3.3"
 
+# Slint crates of the music player's own fork (D218): every one comes from one fixed commit of the fork's
+# `music-player` branch, which carries the `font-variations` property the player needs. The other Slint programs stay on
+# the crates.io release in [catalog] and [catalogs.pinned]. package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts
+# moves `rev` to the newest commit of `music-player`.
+[catalogs.slint-fork]
+i-slint-backend-testing = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+i-slint-backend-winit = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+i-slint-core = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+slint = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+slint-build = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+
 # Exact pins. Each one's reason sits beside the dependency in the crate that selects it.
 [catalogs.pinned]
-# Slint's testing backend has no semver guarantee and must equal the resolved slint release
-# (package/ide/app, package/music-player/desktop-app).
+# Slint's testing backend has no semver guarantee and must equal the resolved slint release (package/ide/app).
 i-slint-backend-testing = "=1.19.1"
-# The music player measures Shuffle labels with the same Slint font context that lays them out
-# (package/music-player/desktop-app), so it must equal the resolved slint release.
-i-slint-core = "=1.19.1"
 # All rust-analyzer crates share one exact release (package/linter/monochromatic-lint and its fuzz sidecar).
 ra_ap_hir = "=0.0.336"
 ra_ap_hir_ty = "=0.0.336"

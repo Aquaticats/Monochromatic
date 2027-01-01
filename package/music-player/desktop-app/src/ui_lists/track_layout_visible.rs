@@ -118,18 +118,12 @@ pub(crate) fn measure_visible_rows_exact(
                 continue;
             }
             let old_widths: RowTextWidths = stored.widths[index];
-            let bold_title: Option<f32> = match stored.bold_title {
-                Some(bold) if bold.row == index && rows[index].current => Some(bold.width),
-                _ => None,
-            };
-            let old_lines: RowLines =
-                row_lines_from_widths(&rows[index], old_widths, bold_title, text_width);
+            let old_lines: RowLines = row_lines_from_widths(&rows[index], old_widths, text_width);
             let widths: RowTextWidths = {
                 let refinement = stored.refinement.as_mut()?;
                 measure_row_widths(&mut refinement.measurer, &rows[index], &metrics)
             };
-            let new_lines: RowLines =
-                row_lines_from_widths(&rows[index], widths, bold_title, text_width);
+            let new_lines: RowLines = row_lines_from_widths(&rows[index], widths, text_width);
             if old_lines.title != new_lines.title || old_lines.supporting != new_lines.supporting {
                 changed = true;
             }
@@ -233,20 +227,14 @@ fn refine_step(
                 continue;
             }
             let old_widths: RowTextWidths = stored.widths[index];
-            let bold_title: Option<f32> = match stored.bold_title {
-                Some(bold) if bold.row == index && rows[index].current => Some(bold.width),
-                _ => None,
-            };
-            let old_lines: RowLines =
-                row_lines_from_widths(&rows[index], old_widths, bold_title, text_width);
+            let old_lines: RowLines = row_lines_from_widths(&rows[index], old_widths, text_width);
             let widths: RowTextWidths = match stored.refinement.as_mut() {
                 Some(refinement) => {
                     measure_row_widths(&mut refinement.measurer, &rows[index], &metrics)
                 }
                 None => return,
             };
-            let new_lines: RowLines =
-                row_lines_from_widths(&rows[index], widths, bold_title, text_width);
+            let new_lines: RowLines = row_lines_from_widths(&rows[index], widths, text_width);
             if old_lines.title != new_lines.title || old_lines.supporting != new_lines.supporting {
                 changed = true;
             }

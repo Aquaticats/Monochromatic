@@ -42,14 +42,18 @@ use crate::ui_render_support::{
 
 // The height a message's words take when they are wrapped at a width, asked of a text with nothing holding its height.
 slint::slint! {
-    #[edition = "1.19"]
+    #[edition = "1.20"]
+    import "../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+    import { Theme } from "../ui/theme.slint";
+
     export component MessageHeightProbe inherits Window {
         in property <string> message;
         in property <length> text-width;
         in property <length> font-size;
-        default-font-family: "Inter Variable";
+        default-font-family: "Roboto Flex";
         out property <length> needed: probe.preferred-height;
         probe := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             width: root.text-width;
             text: root.message;
             font-size: root.font-size;

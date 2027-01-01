@@ -1,5 +1,6 @@
 // Preview windows for the folder picker against the Fold captures: cover picker open in dark and light, and the inner left pane.
 // Each window is rendered by name with `slint-viewer --component`; the window sets the scheme before it draws.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 import { Theme } from "../theme.slint";
 import { FolderPickerPane, FolderRailCell, FolderName, PickerLayout } from "../folders.slint";
 import { CoverTopRow, UnfoldedFoldersHeader } from "../bars.slint";
@@ -57,6 +58,8 @@ global FolderSample {
 
 // Cover, picker open, dark: the top row with the caret up, then the picker below it (capture cover-round-cover-picker-p4-s100).
 export component CoverPickerDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 727px;
     background: Theme.canvas;
@@ -86,6 +89,8 @@ export component CoverPickerDark inherits Window {
 
 // Cover, picker open, light (capture cover-round-cover-picker-p4-light-s100).
 export component CoverPickerLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 727px;
     background: Theme.canvas;
@@ -115,6 +120,8 @@ export component CoverPickerLight inherits Window {
 
 // Inner left pane, dark, 414 wide: the Folders header with Open, then the rail and names (capture fold-search-inner-player-dark-s100).
 export component InnerLeftPaneDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 414px;
     height: 640px;
     background: Theme.canvas;

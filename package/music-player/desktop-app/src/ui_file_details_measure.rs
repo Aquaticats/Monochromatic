@@ -21,10 +21,6 @@ use crate::{
 /// The body text size of the dialog,
 /// matching `Theme.body-medium` in `ui/theme.slint`.
 const BODY_PX: f32 = 14.0;
-/// The dialog's font family,
-/// matching `default-font-family` of the window.
-const FONT_FAMILY: &str = "Inter Variable";
-
 /// Clones the current Slint context so `with_existing_context` can return it.
 fn clone_context(
     context: &i_slint_core::context::SlintContext
@@ -56,7 +52,6 @@ impl FactMeasure for SlintFactMeasure<'_> {
             self.layout_context,
             text,
             body_px,
-            FONT_FAMILY,
             weight,
             0.0,
         )

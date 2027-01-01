@@ -39,11 +39,10 @@ monochromatic-media-controls = { path = "../../media-controls/core-rust", versio
 swash = { workspace = true }
 # `anyhow` carries application-level startup and Slint event-loop errors.
 anyhow = { workspace = true }
-# Slint 1.17.0 is the first crates.io release with Flickable mouse-wheel
-# animation (slint-ui/slint#11338, fixing #11312), so this package no longer
-# needs the former master-revision pin. Slint is now on 1.19.1. Keep slint, i-slint-backend-winit, and
-# slint-build on the same release family because the runtime, explicit winit
-# backend, and markup compiler are versioned together.
+# The player takes every Slint crate from our own fork at one fixed commit (D218), selected from
+# [catalogs.slint-fork]: the fork's `music-player` branch carries the `font-variations` property the title needs.
+# slint, i-slint-core, i-slint-backend-winit, i-slint-backend-testing and slint-build stay on the same revision
+# because the runtime, explicit winit backend, testing backend and markup compiler are versioned together.
 # Command-line argument parsing (src/cli.rs). The `derive` feature lets the `Cli`
 # struct declare the `--start-playing` flag and the file/folder positionals via
 # `#[derive(Parser)]`, replacing hand-rolled argv scanning and generating
@@ -52,38 +51,17 @@ clap = { workspace = true, features = ["derive"] }
 directories = { workspace = true }
 # Formats file dates in the person's own time zone (src/ui_file_details.rs). The catalog already holds jiff.
 jiff = { workspace = true, default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
-# Same Slint release family as slint: the Shuffle label is split and balanced through the
+# Same Slint revision as slint: the Shuffle label is split and balanced through the
 # parley font context Slint lays it out in, so measured widths match drawn widths (issue 6942).
-# Exact pinned in the catalog because the public sharedparley API moves with Slint releases.
+# Pinned to the fork's commit in the catalog because the public sharedparley API moves with Slint releases.
 i-slint-core = { workspace = true, features = ["shared-parley"] }
-# Same Slint release family as the slint dependency in this file: the winit
+# Same Slint revision as the slint dependency in this file: the winit
 # backend is constructed explicitly (not via the default backend selector) so a
 # window-attributes hook can set the Wayland app_id, which KDE needs to attach
 # taskbar progress to the running window. Its re-exported `winit`
 # (`i_slint_backend_winit::winit`) is reused for the WindowAttributes ext trait,
 # so no separate `winit` dependency is added.
-# The catalog's floor here is `>=1.18.1`, a rust-catalog range rather than an
-# exact pin: unlike pnpm, where a bare version string pins the exact release,
-# `cargo update` may move it to any newer 1.x release at or above that floor.
 i-slint-backend-winit = { workspace = true }
-# Not called from our code: a feature-unification shim. icu_provider reaches the
-# tree transitively (slint -> parley -> icu_segmenter -> icu_provider). With its
-# `logging` feature OFF, a DEBUG build routes ICU's internal `warn!` to a raw
-# `std::eprintln!` (icu_provider 2.3.1 src/lib.rs:188-202; re-checked at that release, the
-# mechanism is unchanged from 2.2), so opening a folder with
-# Japanese (or Thai/Khmer/etc.) filenames floods stderr with
-# "ICU4X data error: No segmentation model for complex script: Chinese/Japanese" (icu_segmenter 2.3;
-# 2.2 printed "No segmentation model for language: ja") once per layout pass:
-# parley builds LineSegmenter::new_for_non_complex_scripts, which bundles no CJK
-# dictionary, so icu_segmenter warns it cannot dictionary-segment the run (text
-# still renders, breaking between graphemes). Release builds already no-op those
-# warns; turning on `logging` makes debug builds route through the real `log`
-# facade too, so the flood stops in both. src/logging.rs bridges that facade and
-# turns these two targets off, so the flood would stay out even if it came back.
-# RUST_LOG cannot suppress it (the eprintln shim ignores log filtering). The
-# version must stay compatible with the transitive pin so cargo unifies, not
-# duplicates. See doc/troubleshooting/slint-parley-icu-cjk-segmentation.md.
-icu_provider = { workspace = true, features = ["logging"] }
 # Where one character a reader sees ends and the next begins, for the round button that stands for the deck (D162).
 icu_segmenter = { workspace = true }
 # The shared Rust packet decoder also supplies the samples for peak measurements.
@@ -92,13 +70,13 @@ rfd = { workspace = true }
 ringbuf = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-# "1.18.1" here is Cargo's default caret requirement (">=1.18.1, <2.0.0"), not an
-# exact pin, the same as i-slint-backend-winit and slint-build in this file.
-# `unstable-fontique-012` exposes Slint's shared fontique collection so the Windows build can append
+# `backend-winit-wayland` keeps X11 out of the Linux window (doc/decision/no-x11.md); the general
+# `backend-winit` feature would bring winit's X11 side too.
+# `unstable-fontique-013` exposes Slint's shared fontique collection so the Windows build can append
 # installed Chinese font families to the Han fallback list (slint-ui/slint#14829). Remove the feature
 # and the call in src/main_startup_backend.rs once a parley release after 0.14.0 (or the Slint release
 # carrying it) includes parley PR #689.
-slint = { workspace = true, features = [ "backend-winit", "renderer-femtovg", "renderer-software", "unstable-fontique-012", ] }
+slint = { workspace = true, features = [ "backend-winit-wayland", "renderer-femtovg", "renderer-software", "unstable-fontique-013", ] }
 # A file read into memory ahead of whoever reads it (package/file-read-ahead/core-rust): the playing track
 # and the next one are held through it (src/read_ahead.rs). A path dependency like truepeak-core because it
 # is an unpublished in-repo crate with its own empty [workspace] table.
@@ -148,9 +126,7 @@ play-queue = { path = "../play-queue", version = "=0.1.0" }
 # (RUST_LOG, default `info`). The subscriber is installed with `try_init`, so the
 # `tracing-log` bridge from tracing-subscriber's default features turns `log` records into
 # tracing events too (issue 1010: the file dialog library reports a folder chooser's failure
-# only through `log`). ICU's `log`-routed CJK-segmentation warnings stay silent because the
-# filter turns `icu_provider` and `icu_segmenter` off, and an operator who names one of those
-# targets in RUST_LOG hears it again (see the icu_provider note below).
+# only through `log`).
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
 # Shared true-peak core: the true-peak meter and attenuate-only normalization gain
@@ -285,8 +261,8 @@ alsa-fallback = ["dep:cpal"]
 # including the seek handle whose thumb tracks engine-pushed `position` writes. The default
 # testing backend simulates a windowing system with a mock renderer, so these run with no
 # X/Wayland/display.
-# This crate is "preliminary" and does NOT follow semver, so it MUST be pinned with
-# `=` to the exact slint release family (1.19.1) it is versioned against.
+# This crate is "preliminary" and does NOT follow semver, so it MUST come from the same Slint
+# revision as the runtime it tests.
 [dev-dependencies]
 # The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
 monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
@@ -298,6 +274,9 @@ monochromatic-desktop-notification = { path = "../../desktop-notification/core-r
 search-core = { path = "../search-core", version = "=0.1.0", features = ["testing"] }
 # Takes the turns of the speed test and judges its ratios.
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
+# Re-exports the `log` facade so `logging_tests` sends a real `log` record through the bridge (issue 1010);
+# the crate is already in the tree through tracing-subscriber's `tracing-log` feature.
+tracing-log = { workspace = true }
 
 # Which processes hold a file under a folder, for the test that nothing is held after an eject. That test reads /proc,
 # and the crate builds on Linux only.
@@ -311,10 +290,9 @@ monochromatic-hidden-kwin-session-starting-a-program-in-a-test = { path = "../..
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 [build-dependencies]
-# Must match the `slint` release family used for this crate's slint and
+# Must match the `slint` revision used for this crate's slint and
 # i-slint-backend-winit dependencies because the compiler and runtime are
-# versioned together. `">=1.19.0"` here is the rust-catalog floor, not an exact
-# pin, so `cargo update` may move it to any newer 1.x release at or above it.
+# versioned together.
 slint-build = { workspace = true }
 
 # Windows-only build dependency: embeds asset/music-player.ico into the .exe so
@@ -348,8 +326,11 @@ codegen-units = 1
 
 # Named catalogs this crate selects from rust-catalog.toml (doc/decision/rust-dependency-catalog.md).
 [package.metadata.rust-catalog.catalogs]
-i-slint-backend-testing = "pinned"
-i-slint-core = "pinned"
+i-slint-backend-testing = "slint-fork"
+i-slint-backend-winit = "slint-fork"
+i-slint-core = "slint-fork"
+slint = "slint-fork"
+slint-build = "slint-fork"
 
 # Generated by file-enforcer from rust-catalog.toml; edit the catalog, not this table (doc/decision/rust-dependency-catalog.md).
 [workspace.dependencies]
@@ -360,10 +341,9 @@ clap = ">=4.6.10"
 cpal = ">=0.18.2"
 directories = ">=6"
 futures-util = { version = ">=0.3.34", default-features = false }
-i-slint-backend-testing = "=1.19.1"
-i-slint-backend-winit = ">=1.19.1"
-i-slint-core = "=1.19.1"
-icu_provider = ">=2.4.0"
+i-slint-backend-testing = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+i-slint-backend-winit = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+i-slint-core = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
 icu_segmenter = ">=2.4.0"
 jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.192"
@@ -374,10 +354,11 @@ rfd = ">=0.18.0"
 ringbuf = ">=0.6.1"
 serde = ">=1.0.230"
 serde_json = ">=1.0.157"
-slint = ">=1.19.1"
-slint-build = ">=1.19.1"
+slint = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+slint-build = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
 swash = ">=0.2.11"
 tracing = ">=0.1.45"
+tracing-log = ">=0.2"
 tracing-subscriber = ">=0.3.24"
 wayland-backend = ">=0.3.17"
 wayland-client = ">=0.31.15"

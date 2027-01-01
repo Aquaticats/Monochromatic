@@ -97,9 +97,6 @@ struct FontMetrics<'a> {
     ctx: parley::LayoutContext<()>,
     /// Display size in physical pixels applied to every shaped run.
     size: f32,
-    /// Font family the window uses for heading text,
-    /// borrowed from the binding call.
-    family: &'a str,
 }
 
 /// Shape heading runs through Slint's Parley context with the weight each face uses.
@@ -123,7 +120,6 @@ impl FontMetrics<'_> {
             &mut self.ctx,
             text,
             self.size,
-            self.family,
             weight,
             spacing,
         );
@@ -305,7 +301,6 @@ pub(super) fn heading(
     width: f32,
     size: f32,
     gap: f32,
-    family: SharedString,
     colors: HeadingColors,
 ) -> HeadingPlan {
     let Ok(context) = with_existing_context(existing_context_clone) else {
@@ -319,7 +314,6 @@ pub(super) fn heading(
         fonts: &mut fonts,
         ctx: parley::LayoutContext::new(),
         size,
-        family: family.as_str(),
     };
     let space = Space {
         width: width.round() as i32,

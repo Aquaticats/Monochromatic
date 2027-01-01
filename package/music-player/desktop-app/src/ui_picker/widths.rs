@@ -2,7 +2,7 @@
 //!
 //! What:
 //! `NameWidths` shapes a name with a copy of the window's own font context,
-//! at the heavier weight of the selected name.
+//! at the weight both states draw.
 //! Why:
 //! lines are broken before any name is built,
 //! so the widths come from here and not from the built texts,
@@ -20,9 +20,6 @@ use i_slint_core::textlayout::sharedparley::parley;
 use super::data::Measure;
 /// Shapes one unwrapped line as Slint does.
 use crate::ui_deck_labels::layout_text;
-
-/// The family the window draws with (`default-font-family` in `app_window.slint`).
-const FONT_FAMILY: &str = "Inter Variable";
 
 /// What measuring needs,
 /// owned so it can move to another thread.
@@ -58,8 +55,7 @@ impl Measure for NameWidths {
             &mut self.layouts,
             name,
             self.size,
-            FONT_FAMILY,
-            parley::style::FontWeight::MEDIUM,
+            parley::style::FontWeight::NORMAL,
             0.0,
         )
         .full_width()

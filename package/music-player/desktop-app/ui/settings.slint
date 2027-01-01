@@ -209,6 +209,7 @@ component SettingsSwitchRow inherits Rectangle {
                 spacing: 0px;
                 // The switch row itself speaks its title and supporting line.
                 switch-title := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     text: root.label;
                     accessible-role: none;
                     font-size: Theme.body-large;
@@ -217,6 +218,7 @@ component SettingsSwitchRow inherits Rectangle {
                     wrap: word-wrap;
                 }
                 switch-line := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     text: root.supporting;
                     accessible-role: none;
                     font-size: Theme.body-medium;
@@ -575,8 +577,6 @@ export component SettingsPage inherits Rectangle {
     property <length> joint-radius: 2px;
     // Corner radius of the selected row's pill: 21 px, inside the stock 21 to 22 dp.
     property <length> pill-radius: 21px;
-    // Bold weight of a selected title, the second channel beside the selected row's pill.
-    property <int> bold-weight: 700;
 
     // The list has no hidden stops: each row is one stop.
     property <int> focus-index: 0;
@@ -772,6 +772,7 @@ export component SettingsPage inherits Rectangle {
             }
         }
         header-title := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             min-height: Theme.title-large-line;
             text: "Settings";
@@ -895,6 +896,7 @@ export component SettingsPage inherits Rectangle {
                                 }
                             }
                             keystore-notice-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 horizontal-stretch: 1;
                                 text: root.keyring-waiting-line != "" ? root.keyring-waiting-line : root.keystore-notice;
                                 color: Theme.on-secondary-container;
@@ -918,6 +920,7 @@ export component SettingsPage inherits Rectangle {
                                     }
                                     // The Unlock button speaks its own name, so the drawn label adds no accessible text.
                                     unlock-text := Text {
+                                        font-variations: Theme.variations(self.font-size, 0);
                                         text: "Unlock";
                                         accessible-role: none;
                                         font-size: Theme.label-large;
@@ -964,6 +967,7 @@ export component SettingsPage inherits Rectangle {
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.label-large-line;
                         text: "Templates";
                         font-size: Theme.label-large;
@@ -1046,16 +1050,18 @@ export component SettingsPage inherits Rectangle {
                                 alignment: center;
                                 spacing: 0px;
 row-title := Text {
+                                font-variations: Theme.variations(self.font-size, row-box.selected ? 150 : 0);
                                 min-height: Theme.body-large-line;
                                 text: row.label;
                                 accessible-role: none;
                                 font-size: Theme.body-large;
-                                font-weight: row-box.selected ? root.bold-weight : 400;
+                                font-weight: 400;
                                 color: row-box.selected ? Theme.on-secondary-container : Theme.on-surface;
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
                             row-line := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.body-medium-line;
                                 text: row.line;
                                 accessible-role: none;
@@ -1098,6 +1104,7 @@ row-title := Text {
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.label-large-line;
                         text: "Playback";
                         font-size: Theme.label-large;
@@ -1196,6 +1203,7 @@ row-title := Text {
                                 alignment: start;
                                 // The Volume row is its slider, which speaks the name and percentage.
                                 volume-title := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
                                     min-height: Theme.body-large-line;
                                     text: "Volume";
                                     accessible-role: none;
@@ -1205,6 +1213,7 @@ row-title := Text {
                                     overflow: elide;
                                 }
                                 volume-percent-text := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
                                     min-height: Theme.body-medium-line;
                                     text: root.volume-text;
                                     accessible-role: none;
@@ -1235,6 +1244,7 @@ row-title := Text {
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.label-large-line;
                         text: "Appearance";
                         font-size: Theme.label-large;
@@ -1319,6 +1329,7 @@ row-title := Text {
                                     border-radius: root.icon-circle / 2;
                                     background: SettingsColors.appearance;
                                     Text {
+                                        font-variations: Theme.variations(self.font-size, 0);
                                         text: "Aa";
                                         color: SettingsColors.on-appearance;
                                         font-size: Theme.body-large;
@@ -1333,16 +1344,18 @@ row-title := Text {
                                 alignment: center;
                                 spacing: 0px;
 size-title := Text {
+                                font-variations: Theme.variations(self.font-size, size-toggle.selected ? 150 : 0);
                                 min-height: Theme.body-large-line;
                                 text: "Text size";
                                 accessible-role: none;
                                 font-size: Theme.body-large;
-                                font-weight: size-toggle.selected ? root.bold-weight : 400;
+                                font-weight: 400;
                                 color: size-toggle.selected ? Theme.on-secondary-container : Theme.on-surface;
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
                             size-line := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.body-medium-line;
                                 text: root.text-size-summary;
                                 accessible-role: none;
@@ -1384,6 +1397,7 @@ size-title := Text {
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.label-large-line;
                         text: "Memory";
                         font-size: Theme.label-large;
@@ -1461,16 +1475,18 @@ size-title := Text {
                                 alignment: center;
                                 spacing: 0px;
 memory-title := Text {
+                                font-variations: Theme.variations(self.font-size, memory-row.selected ? 150 : 0);
                                 min-height: Theme.body-large-line;
                                 text: "Memory for track levels";
                                 accessible-role: none;
                                 font-size: Theme.body-large;
-                                font-weight: memory-row.selected ? root.bold-weight : 400;
+                                font-weight: 400;
                                 color: memory-row.selected ? Theme.on-secondary-container : Theme.on-surface;
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
                             memory-line := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 min-height: max(20px, root.wide ? Theme.body-small-line : Theme.body-medium-line);
                                 text: root.memory-summary;
                                 accessible-role: none;
@@ -1513,6 +1529,7 @@ memory-title := Text {
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.label-large-line;
                         text: "About";
                         font-size: Theme.label-large;
@@ -1589,16 +1606,18 @@ memory-title := Text {
                                 alignment: center;
                                 spacing: 0px;
 permissions-title := Text {
+                                font-variations: Theme.variations(self.font-size, permissions-row.selected ? 150 : 0);
                                 min-height: Theme.body-large-line;
                                 text: "Permissions";
                                 accessible-role: none;
                                 font-size: Theme.body-large;
-                                font-weight: permissions-row.selected ? root.bold-weight : 400;
+                                font-weight: 400;
                                 color: permissions-row.selected ? Theme.on-secondary-container : Theme.on-surface;
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
                             permissions-line := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.body-medium-line;
                                 text: "What the player may access";
                                 accessible-role: none;
@@ -1695,16 +1714,18 @@ permissions-title := Text {
                                 alignment: center;
                                 spacing: 0px;
 licenses-title := Text {
+                                font-variations: Theme.variations(self.font-size, licenses-row.selected ? 150 : 0);
                                 min-height: Theme.body-large-line;
                                 text: "Licenses";
                                 accessible-role: none;
                                 font-size: Theme.body-large;
-                                font-weight: licenses-row.selected ? root.bold-weight : 400;
+                                font-weight: 400;
                                 color: licenses-row.selected ? Theme.on-secondary-container : Theme.on-surface;
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
                             licenses-line := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.body-medium-line;
                                 text: "Third-party notices";
                                 accessible-role: none;

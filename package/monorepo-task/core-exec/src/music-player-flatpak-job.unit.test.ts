@@ -55,11 +55,11 @@ const APP = 'package/music-player/desktop-app';
 
  @returns the offline manifest generator
  */
-async function loadCargoSources(): Promise<(lockText: string,) => readonly object[]> {
+async function loadCargoSources(): Promise<(input: { readonly lockText: string; readonly work: string; },) => readonly object[]> {
   const module = await import(
     new URL('../../../music-player/desktop-app/bin/build-flatpak-from-the-commit.ts', import.meta.url,).href,
   ) as {
-    readonly cargoSourcesFromLock: (lockText: string,) => readonly object[];
+    readonly cargoSourcesFromLock: (input: { readonly lockText: string; readonly work: string; },) => readonly object[];
   };
   return module.cargoSourcesFromLock;
 }
@@ -606,7 +606,7 @@ await describe({
           `checksum = "${checksum}"`,
         ].join('\n',);
         const dest = 'cargo/vendor/opus1-1.0.0';
-        expect(cargoSourcesFromLock(lock,),).toEqual([
+        expect(cargoSourcesFromLock({ lockText: lock, work: '/unused', },),).toEqual([
           {
             type: 'archive',
             'archive-type': 'tar-gzip',
@@ -636,15 +636,172 @@ await describe({
       },
     },),
     it({
-      name: 'rejects even the formerly allowed pinned Git source and gives the offline alternatives',
-      fn: async function gitDependency() {
+      name: 'vendors the locked Slint, glutin and accesskit Git revisions with Cargo-resolved manifests',
+      fn: async function gitSources() {
+        await using fixture = await createStepFixture();
+        const work = join(
+          fixture.checkout,
+          'package/music-player/desktop-app/target/flatpak',
+        );
+        await mkdir(work, { recursive: true, },);
+        const slintRevision = 'a'.repeat(40,);
+        const glutinRevision = 'b'.repeat(40,);
+        const accesskitRevision = 'c'.repeat(40,);
+        const lockText = [
+          '[[package]]',
+          'name = "slint"',
+          'version = "1.20.0"',
+          `source = "git+https://github.com/Aquaticat/slint?rev=${slintRevision}#${slintRevision}"`,
+          '[[package]]',
+          'name = "glutin"',
+          'version = "0.32.3"',
+          `source = "git+https://github.com/slint-ui/glutin?rev=${glutinRevision}#${glutinRevision}"`,
+          '[[package]]',
+          'name = "accesskit"',
+          'version = "0.25.2"',
+          `source = "git+https://github.com/Aquaticat/accesskit?branch=winit-0.31#${accesskitRevision}"`,
+          '',
+        ].join('\n',);
+        await fixture.writeProgram({
+          name: 'cargo',
+          source: `
+const fs = require('node:fs');
+const path = require('node:path');
+const args = process.argv.slice(2);
+if (args[0] === 'vendor') {
+  const manifestPath = args[args.indexOf('--manifest-path') + 1];
+  const vendor = args[args.indexOf('--versioned-dirs') + 1];
+  const manifest = fs.readFileSync(manifestPath, 'utf8');
+  fs.writeFileSync(path.join(process.env.RECORD, 'cargo-manifest.txt'), manifest);
+  if (!manifest.includes('[workspace]')) {
+    console.error("error: current package believes it's in a workspace when it's not");
+    process.exit(101);
+  }
+  for (const [name, version] of [['slint', '1.20.0'], ['glutin', '0.32.3'], ['accesskit', '0.25.2']]) {
+    const crate = path.join(vendor, name + '-' + version);
+    fs.mkdirSync(crate, { recursive: true });
+    fs.writeFileSync(path.join(crate, 'Cargo.toml'), '[package]\\nname = "' + name + '"\\nversion = "' + version + '"\\n');
+  }
+}
+else if (args[0] === 'metadata') {
+  console.log(JSON.stringify({ packages: [
+    {
+      name: 'slint',
+      version: '1.20.0',
+      source: 'git+https://github.com/Aquaticat/slint?rev=${slintRevision}#${slintRevision}',
+      manifest_path: '/fake-cargo/checkouts/slint-abc/${slintRevision.slice(0, 7,)}/api/rs/slint/Cargo.toml',
+    },
+    {
+      name: 'glutin',
+      version: '0.32.3',
+      source: 'git+https://github.com/slint-ui/glutin?rev=${glutinRevision}#${glutinRevision}',
+      manifest_path: '/fake-cargo/checkouts/glutin-abc/${glutinRevision.slice(0, 7,)}/glutin/Cargo.toml',
+    },
+    {
+      name: 'accesskit',
+      version: '0.25.2',
+      source: 'git+https://github.com/Aquaticat/accesskit?branch=winit-0.31#${accesskitRevision}',
+      manifest_path: '/fake-cargo/checkouts/accesskit-abc/${accesskitRevision.slice(0, 7,)}/accesskit/Cargo.toml',
+    },
+  ] }));
+}
+`,
+        },);
+        const run = await fixture.run({
+          command: [
+            process.execPath,
+            '--input-type=module-typescript',
+            '-e',
+            `const { pathToFileURL } = await import('node:url');
+const { cargoSourcesFromLock } = await import(pathToFileURL(process.env.BUILD_SCRIPT).href);
+console.log(JSON.stringify(cargoSourcesFromLock({ lockText: process.env.LOCK_TEXT, work: process.env.WORK })));`,
+          ],
+          env: {
+            BUILD_SCRIPT: join(
+              REPOSITORY,
+              'package/music-player/desktop-app/bin/build-flatpak-from-the-commit.ts',
+            ),
+            LOCK_TEXT: lockText,
+            WORK: work,
+            RECORD: fixture.records,
+          },
+        },);
+        expect(run.status,).toBe(0,);
+        expect(await readFile(
+          join(fixture.records, 'cargo-manifest.txt',),
+          'utf8',
+        ),).toContain('[workspace]',);
+        const sources = JSON.parse(run.stdout,) as readonly {
+          readonly type?: string;
+          readonly url?: string;
+          readonly commit?: string;
+          readonly contents?: string;
+          readonly dest?: string;
+          readonly 'dest-filename'?: string;
+          readonly commands?: readonly string[];
+        }[];
+        expect(sources,).toContainEqual({
+          type: 'git',
+          url: 'https://github.com/Aquaticat/slint',
+          commit: slintRevision,
+          dest: 'cargo/git-sources/0',
+        },);
+        expect(sources,).toContainEqual({
+          type: 'git',
+          url: 'https://github.com/slint-ui/glutin',
+          commit: glutinRevision,
+          dest: 'cargo/git-sources/1',
+        },);
+        expect(sources,).toContainEqual({
+          type: 'git',
+          url: 'https://github.com/Aquaticat/accesskit',
+          commit: accesskitRevision,
+          dest: 'cargo/git-sources/2',
+        },);
+        const shellCommands = sources.flatMap(function commandsOf(source,) {
+          return source.type === 'shell' ? source.commands ?? [] : [];
+        },);
+        expect(shellCommands,).toContain(
+          'cp --recursive --dereference "cargo/git-sources/0/api/rs/slint" "cargo/vendor/slint-1.20.0"',
+        );
+        expect(shellCommands,).toContain(
+          'cp --recursive --dereference "cargo/git-sources/1/glutin" "cargo/vendor/glutin-0.32.3"',
+        );
+        expect(shellCommands,).toContain(
+          'cp --recursive --dereference "cargo/git-sources/2/accesskit" "cargo/vendor/accesskit-0.25.2"',
+        );
+        const manifests = sources
+          .filter(function inlineManifest(source,) {
+            return source.type === 'inline' && (source['dest-filename'] === 'Cargo.toml');
+          },)
+          .map(function contentsOf(source,) {
+            return source.contents ?? '';
+          },);
+        expect(manifests.some(function slintManifest(text,) {
+          return text.includes('name = "slint"');
+        },),).toBe(true,);
+        expect(manifests.some(function glutinManifest(text,) {
+          return text.includes('name = "glutin"');
+        },),).toBe(true,);
+        const config = sources.find(function configSource(source,) {
+          return source.type === 'inline' && (source.dest === 'cargo') && (source.contents?.includes('vendored-sources'));
+        },)?.contents ?? '';
+        expect(config,).toContain(`[source."git+https://github.com/Aquaticat/slint?rev=${slintRevision}"]`);
+        expect(config,).toContain(`[source."git+https://github.com/slint-ui/glutin?rev=${glutinRevision}"]`);
+        expect(config,).toContain(`[source."git+https://github.com/Aquaticat/accesskit?branch=winit-0.31"]`);
+        expect(config,).toContain('branch = "winit-0.31"');
+      },
+    },),
+    it({
+      name: 'rejects a Git source outside the Slint, glutin and accesskit forks and names the allowed repositories',
+      fn: async function unsupportedGitDependency() {
         const cargoSourcesFromLock = await loadCargoSources();
         const revision = 'a'.repeat(40,);
         const source = `git+https://github.com/Aquaticat/Symphonia?rev=${revision}#${revision}`;
         const lock = `[[package]]\nname = "decoder"\nversion = "1.0.0"\nsource = "${source}"\n`;
         expect(function unsupported() {
-          cargoSourcesFromLock(lock,);
-        },).toThrow(`Cargo.lock takes decoder 1.0.0 from ${source}. For the offline Flatpak build, use a local path or a checksummed crates.io release.`,);
+          cargoSourcesFromLock({ lockText: lock, work: '/unused', },);
+        },).toThrow(`Cargo.lock takes decoder 1.0.0 from ${source}; only crates.io crates with a checksum and the Slint, glutin and accesskit Git repositories (https://github.com/Aquaticat/slint, https://github.com/slint-ui/glutin, https://github.com/Aquaticat/accesskit) can be vendored`,);
       },
     },),
     it({
@@ -653,7 +810,7 @@ await describe({
         const cargoSourcesFromLock = await loadCargoSources();
         const lock = '[[package]]\nname = "opus1"\nversion = "1.0.0"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n';
         expect(function incomplete() {
-          cargoSourcesFromLock(lock,);
+          cargoSourcesFromLock({ lockText: lock, work: '/unused', },);
         },).toThrow('Cargo.lock has no crates.io checksum for opus1 1.0.0.',);
       },
     },),

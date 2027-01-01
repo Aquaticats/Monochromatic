@@ -178,7 +178,8 @@ fn row_around(
 /// Why:
 /// the longest word wins the first line's width check and wraps inside the word.
 fn long_word() -> String {
-    return "Moonlight".repeat(9);
+    // Ten copies are about 630 px wide at 14 px in Roboto Flex, wider than the 568 px text box of the wide pane.
+    return "Moonlight".repeat(10);
 }
 
 /// A title that fits on one line keeps that line and its row keeps the 48 px target.
@@ -393,10 +394,9 @@ fn only_a_cut_name_offers_the_full_name_tooltip() {
 /// A track row that starts playing keeps its height and its line break,
 /// with no room kept for a bold copy.
 #[test]
-#[ignore = "needs Roboto Flex's grade (D218), so the bold title wraps today"]
 fn a_track_row_keeps_its_height_and_its_line_break_when_its_song_starts() {
-    // The title is 411 px wide at the regular weight, fitting the 411 px text box, and 425 px wide at weight 700,
-    // where it would need a second line; Roboto Flex's grade keeps one width for both (D218).
+    // The title fits the pane's text box on one line while it is plain; turning bold by its grade keeps one width
+    // for both states (D218).
     let title = "Silver river carries every lantern home again and again tonight";
     let names = vec![
         format!("Aster Vale/{title}.flac"),
