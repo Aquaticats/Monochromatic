@@ -3193,6 +3193,14 @@ fn a_service_whose_start_was_slow_that_is_stopped_on_a_full_pipe_still_exits() {
 /// and short enough that a landing that does not wait finishes well inside `PATIENCE`.
 const SLOW_STAND_IN_SECONDS: u64 = 4;
 
+/// How long a full-pipe landing control gives its commit.
+/// Why:
+///  Above the slow stand-in's sleep and the landing's own start,
+///  and below the watch's end bound,
+///  which a watcher held by its notice's writer reaches,
+///  so a landing held by its log's reader is red.
+const FULL_PIPE_LANDING_BOUND: Duration = Duration::from_secs(10);
+
 /// What:
 ///  A stand-in Git program that runs `body` before every call and then hands the call to real Git.
 /// Why:
@@ -3346,7 +3354,7 @@ fn repository_behind_its_origin(fixture: &Fixture) -> (PathBuf, PathBuf) {
 /// What:
 ///  A landing whose Git step is ended for showing no sign of work and run again,
 ///  with its service's standard error a full pipe nobody drains,
-///  lands within the bound the other controls of this file use.
+///  lands within `FULL_PIPE_LANDING_BOUND`.
 /// Why:
 ///   The notice that the step is run again is one line of the landing's own,
 ///  and a line that waits for the journal's reader holds the landing and every commit behind it.
@@ -3385,8 +3393,8 @@ fn a_landing_whose_git_step_is_run_again_does_not_wait_for_its_log_reader() {
         repo.as_path(),
         runtime_for(name.as_str()).as_path(),
     );
-    let output = output_of_within_bound(&mut command, PATIENCE)
-        .expect("the landing ends within the bound the other controls use");
+    let output = output_of_within_bound(&mut command, FULL_PIPE_LANDING_BOUND)
+        .expect("the run-again line goes off the landing's thread: the commit ends within the landing bound");
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -3404,7 +3412,7 @@ fn a_landing_whose_git_step_is_run_again_does_not_wait_for_its_log_reader() {
 /// What:
 ///  A landing whose Git step runs past the first notice of its wait,
 ///  with its service's standard error a full pipe nobody drains,
-///  lands within the bound the other controls of this file use.
+///  lands within `FULL_PIPE_LANDING_BOUND`.
 /// Why:
 ///   The watch's notice is a line of the landing's own,
 ///  and a line that waits for the journal's reader holds the landing and every commit behind it.
@@ -3443,8 +3451,8 @@ fn a_landing_whose_slow_git_step_announces_its_wait_does_not_wait_for_its_log_re
         repo.as_path(),
         runtime_for(name.as_str()).as_path(),
     );
-    let output = output_of_within_bound(&mut command, PATIENCE)
-        .expect("the landing ends within the bound the other controls use");
+    let output = output_of_within_bound(&mut command, FULL_PIPE_LANDING_BOUND)
+        .expect("the wait notice goes off the landing's thread: the commit ends within the landing bound");
     assert_eq!(
         output.status.code(),
         Some(0),
