@@ -201,6 +201,32 @@ an empty command,
 another logger level or destination,
 or a malformed Podman command variable.
 
+### `libvirt exec`
+
+`--backend libvirt exec <name> -- <command…>` is answered here for a Linux machine with a usable `meta.json` record:
+the command runs through the QEMU guest agent as today's marked shell command,
+the guest's captured standard output and standard error come back apart and its exit status becomes this program's status,
+with today's quit sentences for a refused or unconfirmed launch,
+a result carrying no marker,
+a result too large for libvirt to hand over,
+a domain that is gone or has not answered for five minutes,
+a missing session daemon and a virsh call stopped at the deadline of its request plus thirty seconds.
+The words after `--` reach the guest's shell the way every backend quotes them,
+and the call is handed over before libvirt is asked for `--stdin`,
+an invalid machine name,
+an empty command,
+`--verbose`,
+`--host`,
+another logger level or destination,
+a malformed virsh or qemu-img command variable,
+a `meta.json` record that cannot be read or does not pass today's checks,
+a Windows or ReactOS machine,
+or a call when no session daemon answers the daemon question.
+Today's logger warning line for a discarded result is not printed;
+the failure sentence under it is today's.
+A session daemon that leaves between the launch and a status request prints today's session-unavailable sentence here,
+where today's program restarts the daemon and repeats the request once.
+
 ### `libvirt destroy`
 
 `--backend libvirt destroy <name>` and its hidden `rm` alias are answered here for one named machine:
@@ -245,6 +271,24 @@ when no session daemon answers the daemon question,
 or when the daemon leaves between that question and the listing;
 today's program starts the daemon in its own user unit in those last two cases.
 
+### `hyper-v list`
+
+`--backend hyper-v list` and its `ls` alias are answered here from the hosts file's entries,
+each host's notes and one PowerShell state question over the kept SSH connection,
+with the same socket name and `ssh` words today's program uses:
+the same rows,
+owner,
+provider and region,
+prefix filter and count,
+note migration and ended-machine clean-up,
+failure words and exit status are printed without Node,
+and the call is handed over before any host is asked when the call is verbose,
+the provider records need today's program,
+the hosts file is damaged in a way this reader does not word,
+several hosts offer the backend,
+an SSH setting is malformed,
+or the socket folder is unusable.
+
 ### `gcloud list`
 
 `--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
@@ -267,6 +311,38 @@ when the call named a host alias,
 when `MVM_GCLOUD_COMMAND` names a stand-in command,
 when gcloud's configuration carries an auth setting or cannot be read,
 or when the configured project or sign-in cannot be read.
+
+### `aws list`
+
+`--backend aws list` and its `ls` alias are answered here from Amazon EC2's signed HTTPS reads,
+with the role credentials read from the AWS CLI's cached Identity Center role-credentials file and kept in memory for one listing,
+the enabled regions,
+the standing machines asked side by side up to today's line of twenty-four requests,
+every page followed and the local records read for memory and worktrees:
+the same rows,
+states,
+sizes,
+zone names,
+gone times,
+duplicate-name identifiers,
+prefix filter and count,
+record and request failure words,
+masking of account numbers,
+ARNs,
+access key ids and tokens,
+and exit status are printed without Node,
+signed with HMAC-SHA256 and SHA-256 through the TLS client of rustls.
+The call is handed over before any request when a sweep line waits,
+when a run-owned record of this computer names an owner that ended,
+when the call is verbose,
+when the call named a host alias,
+when `MVM_AWS_COMMAND` names a stand-in command,
+when the local API address is not today's loopback root,
+when the profile is not a plain Identity Center profile,
+when the cached role credentials are missing or within botocore's fifteen-minute renewal window,
+when a local machine record cannot be read plainly,
+or when the sign-in would need a token,
+a browser or a store write.
 
 ### Every other call
 
@@ -375,7 +451,10 @@ which the branch scan's own parser refuses),
 `mvm --backend beam destroy` over the Beam stand-in,
 `mvm --backend beam exec` over the Beam stand-in,
 and `mvm --backend podman list`,
-`mvm --backend libvirt list`
-and `mvm --backend libvirt destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+`mvm --backend libvirt list`,
+`mvm --backend libvirt destroy`,
+`mvm --backend libvirt exec`,
+`mvm --backend hyper-v list`
+and `mvm --backend aws list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.
