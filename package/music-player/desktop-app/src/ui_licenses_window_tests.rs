@@ -62,6 +62,7 @@ use crate::ui_test_support::{
     chord,
     focus_label,
     fresh_window_at,
+    only_under,
     settle,
     tap,
 };
@@ -264,8 +265,11 @@ fn the_licenses_row_is_a_labelled_button_under_an_about_heading_in_both_forms() 
 fn the_licenses_row_icon_and_title_sit_where_a_template_row_puts_them() {
     let app = open_settings_at(443.0);
     let (row_x, row_y, _width, _height) = box_of(&only(&app, "SettingsPage::licenses-touch"));
-    let (icon_x, icon_y, icon_width, icon_height) =
-        box_of(&only(&app, "SettingsPage::licenses-icon"));
+    let (icon_x, icon_y, icon_width, icon_height) = box_of(&only_under(
+        &app,
+        "SettingsPage::licenses-row",
+        "SettingsListRow::row-icon",
+    ));
     assert_eq!(
         (icon_x, icon_width, icon_height),
         (ICON_X_FROM_EDGE, ICON_DIAMETER, ICON_DIAMETER)
@@ -276,7 +280,12 @@ fn the_licenses_row_icon_and_title_sit_where_a_template_row_puts_them() {
         "the circle is centered on the row"
     );
     assert_eq!(
-        box_of(&only(&app, "SettingsPage::licenses-title")).0,
+        box_of(&only_under(
+            &app,
+            "SettingsPage::licenses-row",
+            "SettingsListRow::row-title"
+        ))
+        .0,
         TITLE_X_FROM_EDGE
     );
     assert_eq!(row_x, SIDE_MARGIN);
