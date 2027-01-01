@@ -722,7 +722,7 @@ class SlintTextInputState(
     // The clipboard manager attached by the composable, for copy and paste.
     private var clipboardManager: ClipboardManager? = null
     // The current text layout provider captured from the field's layout callback, or null before layout.
-    internal var textLayoutResult: (() -> TextLayoutResult)? = null
+    internal var textLayoutResult: (() -> TextLayoutResult?)? = null
 
     // What: `var text` reads or writes Slint's text property.
     // Why: reading gives committed text without preedit; writing follows Slint's clamp-and-keep-selection rule.
@@ -1541,7 +1541,7 @@ fun SlintTextInput(
         val textOffset = when (state.verticalAlignment) {
             VerticalAlignment.Top -> 0f
             VerticalAlignment.Center -> max(0f, (fieldHeightPx - layout.size.height) / 2f)
-            VerticalAlignment.Bottom -> max(0f, fieldHeightPx - layout.size.height)
+            VerticalAlignment.Bottom -> max(0f, (fieldHeightPx - layout.size.height).toFloat())
         }
         bringIntoViewRequester.bringIntoView(
             Rect(cursor.left, cursor.top + textOffset, cursor.right, cursor.bottom + textOffset),
@@ -1643,7 +1643,7 @@ fun SlintTextInput(
                 textStyle = textStyle,
                 keyboardOptions = keyboardOptions,
                 onKeyboardAction = keyboardActionHandler,
-                onTextLayout = { _, layoutResult -> state.textLayoutResult = layoutResult },
+                onTextLayout = { layoutResult -> state.textLayoutResult = layoutResult },
                 cursorBrush = SolidColor(textColor),
                 decorator = decorator,
                 textObfuscationMode = TextObfuscationMode.Hidden,
@@ -1664,7 +1664,7 @@ fun SlintTextInput(
                 } else {
                     TextFieldLineLimits.MultiLine()
                 },
-                onTextLayout = { _, layoutResult -> state.textLayoutResult = layoutResult },
+                onTextLayout = { layoutResult -> state.textLayoutResult = layoutResult },
                 cursorBrush = SolidColor(textColor),
                 outputTransformation = outputTransformation,
                 decorator = decorator,
