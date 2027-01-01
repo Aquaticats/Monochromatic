@@ -326,7 +326,7 @@ export component CoverTopRow inherits Rectangle {
     // Room the 24 px caret takes beside the title.
     property <length> caret-room: 24px;
     // Height of the row before a lying-fold strip: the least bar height or its controls with their vertical room.
-    in property <length> row-min-height: Theme.touch-target + 2 * root.vertical-padding;
+    in-out property <length> row-min-height: Theme.touch-target + 2 * root.vertical-padding;
     property <length> row-height: max(root.row-min-height, row.preferred-height);
     // Width the Open pill takes between the search and settings targets on the folded layout.
     out property <length> search-spacer: open-pill.width;
@@ -588,7 +588,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     in property <length> vertical-padding: 4px;
     property <length> row-padding-end: max(root.row-spacing, root.end-inset);
     // Room the pane title keeps from the pane's end edge, and the least bar height or its controls with their room.
-    in property <length> row-min-height: Theme.touch-target + 2 * root.vertical-padding;
+    in-out property <length> row-min-height: Theme.touch-target + 2 * root.vertical-padding;
     property <length> row-height: max(root.row-min-height, row.preferred-height);
     // The pane title's line, 24 px at 100 percent and grown with the system text size; Android takes its Material line.
     in property <length> title-line: TextSize.line-height(TextSize.pane-title);
@@ -695,7 +695,7 @@ export component UnfoldedTrackHeader inherits Rectangle {
     // Extra gap Android keeps between the pane title and the first action target; zero on the desktop.
     in property <length> title-action-gap: 0px;
     // The least bar height or its controls with their vertical room.
-    in property <length> row-min-height: Theme.touch-target + 2 * root.vertical-padding;
+    in-out property <length> row-min-height: Theme.touch-target + 2 * root.vertical-padding;
     property <length> row-height: max(root.row-min-height, row.preferred-height);
     // The pane title's line, 24 px at 100 percent and grown with the system text size; Android takes its Material line.
     in property <length> title-line: TextSize.line-height(TextSize.pane-title);
