@@ -2389,6 +2389,8 @@ The leave-out of a snapshot finds what to set aside before it moves any of it.
 It lists the snapshot's folders one depth after another,
 up to eight at once within the host's CPU and memory budget,
 and each folder once.
+In a ZFS clone it begins at the untracked and ignored folders the clone's own `git status` names,
+so a folder that holds only tracked files is not listed.
 It does not list the snapshot's own Git directory,
 the trash parent,
 a folder it sets aside by name,

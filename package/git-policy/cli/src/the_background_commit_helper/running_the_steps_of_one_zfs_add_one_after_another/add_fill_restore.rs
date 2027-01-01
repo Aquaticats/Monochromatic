@@ -158,14 +158,26 @@ fn restore_and_name_what_was_kept(
     // if (freshProof) publishCleanRemoves(home, slot, nonce, stageQuestions(...).untracked);
     // ```
     input.stops.hold("restore")?;
+    let clean_list = begin_step("zfsCleanList");
+    // A look that fails proves nothing about the clone (a folder replaced by a link is one such case), so Git is asked again.
+    let still_true: Option<StageQuestions> = match questions_before {
+        Some(found) => match clone_changed_since_questions(input, &found) {
+            Ok(false) => Some(found),
+            Ok(true) => None,
+            Err(error) => {
+                debug(
+                    TAG,
+                    format!("the clone's earlier questions are asked again ({error})").as_str(),
+                );
+                None
+            }
+        },
+        None => None,
+    };
     let questions: StageQuestions = end_step_with(
-        begin_step("zfsCleanList"),
-        match questions_before {
-            Some(found) => match clone_changed_since_questions(input, &found) {
-                Ok(false) => Ok(found),
-                Ok(true) => stage_questions(input.context, target, input.clone_root),
-                Err(error) => Err(error),
-            },
+        clean_list,
+        match still_true {
+            Some(found) => Ok(found),
             None => stage_questions(input.context, target, input.clone_root),
         },
     )?;

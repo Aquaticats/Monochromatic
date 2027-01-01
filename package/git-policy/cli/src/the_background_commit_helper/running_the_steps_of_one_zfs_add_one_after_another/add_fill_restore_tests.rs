@@ -1122,3 +1122,39 @@ fn writes_after_the_clone_questions_are_set_aside_and_named() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A link that stands where the earlier questions named a folder makes the restore ask Git again,
+///  and the restore ends well.
+/// Why:
+///  The look for changed folders follows no link,
+///  so it fails there,
+///  and a failed look may not refuse the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// questions.untracked.push('linked/inner/file');
+/// symlinkSync(elsewhere, join(slot, 'linked'));
+/// await expect(restoreTheClone(input, questions)).resolves.toBeDefined();
+/// ```
+#[test]
+fn a_link_in_place_of_a_folder_the_questions_named_asks_git_again() {
+    let root: PathBuf = fixture("fill-restore-link-for-a-folder");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let elsewhere: PathBuf = root.join("elsewhere");
+    std::fs::create_dir_all(elsewhere.join("inner")).expect("the folder the link leads to");
+    std::fs::write(elsewhere.join("inner/file"), b"elsewhere\n").expect("its file");
+    let context: GitContext = git_context();
+    let stops: Stops = Stops::none();
+    let input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
+    let mut questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
+    questions.untracked.push(b"linked/inner/file".to_vec());
+    std::os::unix::fs::symlink(elsewhere.as_path(), f.slot.join("linked")).expect("the link");
+    let restored = restore_the_clone(&input, false, None, Some(questions));
+    assert!(restored.is_ok(), "{restored:?}");
+    assert_eq!(
+        std::fs::read(elsewhere.join("inner/file")).expect("the file behind the link stays"),
+        b"elsewhere\n"
+    );
+    remove(root.as_path());
+}
