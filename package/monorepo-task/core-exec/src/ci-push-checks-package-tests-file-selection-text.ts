@@ -1,11 +1,23 @@
 /**
  The text the plan step writes and the job step reads for a package's unit test file selection.
 
+ It is compressed, because it travels in the environment of a step and Linux gives one variable 128 KiB. Written out, the
+ selection of 51 packages took 118,199 characters on 2027-01-01, and the job that gives the one status, which gets every
+ output of the plan in one variable, could not start its shell any more ("Argument list too long", run 53180517917).
+ Compressed it is a ninth of that or less.
+
  Imports only `node:` builtins and sibling modules that do, because the plan and the job run it with the runner's own
  Node.
 
  @module
  */
+
+import { Buffer, } from 'node:buffer';
+import { promisify, } from 'node:util';
+import {
+  brotliCompress,
+  brotliDecompress,
+} from 'node:zlib';
 
 import type {
   PackageTestFileSelection,
@@ -14,6 +26,16 @@ import type {
 } from './ci-push-checks-package-tests-file-selection.ts';
 
 //region Reading and writing the selection text
+
+/**
+ Compresses bytes.
+ */
+const compressed = promisify(brotliCompress,);
+
+/**
+ Gives the bytes back that were compressed.
+ */
+const decompressed = promisify(brotliDecompress,);
 
 /**
  Whether text is a parsed object with named fields.
@@ -37,25 +59,29 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
 
  @param selections - the selection by package folder
 
- @returns one JSON line
+ @returns the JSON text, compressed and written in Base64
 
  @example
  ```ts
- encodeTestFileSelections({ selections: new Map([['package/a/core', { all: true, reason: 'the daily run' }]]) });
+ await encodeTestFileSelections({ selections: new Map([['package/a/core', { all: true, reason: 'the daily run' }]]) });
  ```
  */
-export function encodeTestFileSelections({
+export async function encodeTestFileSelections({
   selections,
 }: {
   readonly selections: PackageTestFileSelections;
-}): string {
-  return JSON.stringify(Object.fromEntries(selections,),);
+}): Promise<string> {
+  /**
+   The selections as JSON.
+   */
+  const text = JSON.stringify(Object.fromEntries(selections,),);
+  return (await compressed(text,)).toString('base64',);
 }
 
 /**
  Reads the package test file selection map the plan step wrote for the job step.
 
- @param text - the JSON text, empty when the plan wrote none
+ @param text - what {@link encodeTestFileSelections} wrote, empty when the plan wrote none
 
  @returns the selection by package folder, empty when the text is empty
 
@@ -63,19 +89,26 @@ export function encodeTestFileSelections({
 
  @example
  ```ts
- decodeTestFileSelections({ text: '{}' });
+ await decodeTestFileSelections({ text: '' }); // an empty map
  ```
  */
-export function decodeTestFileSelections({
+export async function decodeTestFileSelections({
   text,
 }: {
   readonly text: string;
-}): PackageTestFileSelections {
+}): Promise<PackageTestFileSelections> {
   if (text === '') return new Map();
+  /**
+   The bytes the text stands for.
+   */
+  const bytes = await decompressed(Buffer.from(
+    text,
+    'base64',
+  ),);
   /**
    The parsed text.
    */
-  const parsed: unknown = JSON.parse(text,);
+  const parsed: unknown = JSON.parse(bytes.toString('utf8',),);
   if (!isRecord(parsed,)) throw new Error('the package test file selection is not a JSON object',);
   /**
    The decoded selections.

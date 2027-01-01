@@ -217,9 +217,12 @@ await describe({
       name: 'lies where Pants does not look, because a changed input starts the task again without end',
       fn: async () => {
         /**
-         The folders Pants leaves alone.
+         The folders Pants leaves alone. Its rules name them without the `/` an upload's path has at its end
+         (`pants.toml` says why).
          */
-        const paths = await ignoredByPants();
+        const paths = (await ignoredByPants()).map(function asAFolder(rule,): string {
+          return rule.endsWith('/',) ? rule : `${rule}/`;
+        },);
         expect(takes({
           paths,
           file: 'package/xml-edit/core-rust.fuzz/artifacts/fuzz_parse_roundtrip/crash-1',
