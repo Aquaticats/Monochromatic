@@ -19,14 +19,13 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 };
 /// Import where the invocation was started and what it was started with.
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
-/// Import the shared ceiling for one plumbing question a program answers.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+/// Import the one chromapm cache-folder question and its answer reader.
+use crate::waits_logs_names_and_checksums_used_everywhere::asking_chromapm_for_cache_folders::asking_chromapm_for_cache_folders::{
+    CacheFolder,
+    cache_folders,
+};
 /// Import the program's one warning line and the place it is written.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
-/// Import the shared finder of chromapm for a folder.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::find_chromapm_for_folder;
-/// Import the bounded wait that captures a program's output.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
@@ -38,17 +37,10 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// // process.env values, but byte-preserving.
 /// ```
 use std::ffi::OsString;
-/// Import the byte-to-`OsString` constructor for a decoded non-UTF-8 path.
-use std::os::unix::ffi::OsStringExt;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.
 use std::path::{
     Path,
     PathBuf,
-};
-/// Import the child process builder and the null standard input.
-use std::process::{
-    Command,
-    Stdio,
 };
 /// Import reading at most the bytes of CACHEDIR.TAG's signature.
 use std::io::Read;
@@ -218,23 +210,38 @@ impl AllowedWorktreeDirs {
         identity: &WorktreeIdentity,
     ) -> &[ToolCacheDirectory] {
         // `if let Some(question) = self.question.take()` answers the question once and removes it.
+        if matches!(identity, WorktreeIdentity::OutsideWorktree) {
+            return self.directories.as_slice();
+        }
         if let Some(question) = self.question.take() {
             // A bare repository has no worktree root, and its common directory is the folder chromapm answers for.
             let folder: Option<PathBuf> = worktree_root(identity)
                 .or_else(|| common_directory(identity))
                 .map(|found| return found.to_path_buf());
-            let answer: Result<Vec<ToolCacheDirectory>, String> = match folder {
-                Some(found) => ask_chromapm_for_cache_folders(
-                    found.as_path(),
-                    question.environment.as_slice(),
-                    &question.start_directory,
-                ),
+            let search_path: Option<OsString> =
+                environment_value(question.environment.as_slice(), "PATH");
+            let start_outcome: Result<PathBuf, String> =
+                question.start_directory.clone().into_outcome();
+            let answer: Result<Vec<CacheFolder>, String> = match folder {
+                Some(found) => {
+                    cache_folders(found.as_path(), search_path.as_deref(), &start_outcome)
+                }
                 None => Err(String::from(
                     "this invocation names no folder to ask chromapm about",
                 )),
             };
             match answer {
-                Ok(directories) => self.directories = directories,
+                Ok(folders) => {
+                    self.directories = folders
+                        .into_iter()
+                        .map(|folder| {
+                            return ToolCacheDirectory {
+                                path: folder.path,
+                                named_by: format!("{} {}", folder.owner, folder.kind),
+                            };
+                        })
+                        .collect();
+                }
                 Err(line) => {
                     warn(
                         TAG,
@@ -254,216 +261,6 @@ impl AllowedWorktreeDirs {
             }
         }
         return self.directories.as_slice();
-    }
-}
-
-/// What:
-///  Ask `chromapm cache-folders --folder <folder>` for the exempt folders of one invocation.
-/// Why:
-///   Chromapm owns every package manager's cache,
-///  store and build folder rule,
-///  so the guard names no such folder itself;
-///  a missing,
-///  old,
-///  slow or failing chromapm gives one plain line and no folders.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function askChromapmForCacheFolders(folder: string, environment: [string,string][], startDirectory: StartDirectory): { ok: true; folders: ToolCacheDirectory[] } | { ok: false; line: string };
-/// ```
-fn ask_chromapm_for_cache_folders(
-    folder: &Path,
-    environment: &[(OsString, OsString)],
-    start_directory: &StartDirectory,
-) -> Result<Vec<ToolCacheDirectory>, String> {
-    // `.clone()` copies the borrowed start directory into the result the finder takes.
-    let start_outcome: Result<PathBuf, String> = start_directory.clone().into_outcome();
-    let search_path: Option<OsString> = environment_value(environment, "PATH");
-    // `let Some(...) = ... else { ... };` unwraps the program or returns its one line.
-    let Some(program): Option<PathBuf> =
-        find_chromapm_for_folder(folder, search_path.as_deref(), &start_outcome)
-    else {
-        return Err(String::from("chromapm was not found"));
-    };
-    let mut command: Command = Command::new(program.as_path());
-    command
-        .arg("cache-folders")
-        .arg("--folder")
-        .arg(folder)
-        .stdin(Stdio::null());
-    if let Ok(directory) = start_outcome.as_ref() {
-        command.current_dir(directory.as_path());
-    }
-    let output: std::process::Output =
-        match output_of_within_bound(&mut command, PLUMBING_STEP_CEILING) {
-            Ok(output) => output,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                return Err(String::from("chromapm was not found"));
-            }
-            Err(error) => {
-                return Err(format!(
-                    "chromapm cache-folders --folder {} could not be run ({error})",
-                    folder.display()
-                ));
-            }
-        };
-    if output.status.success() {
-        return parse_cache_folders(output.stdout.as_slice()).map_err(|reason| {
-            return format!(
-                "chromapm cache-folders --folder {} answered: {reason}",
-                folder.display()
-            );
-        });
-    }
-    if output.status.code() == Some(2) {
-        return Err(String::from(
-            "chromapm is too old to answer cache-folders; update chromapm and run the command again",
-        ));
-    }
-    let reason: String = first_failure_line(output.stderr.as_slice(), output.stdout.as_slice());
-    return Err(format!(
-        "chromapm cache-folders --folder {} failed ({}): {reason}",
-        folder.display(),
-        output.status.code().map_or_else(
-            || return String::from("signal"),
-            |code| return code.to_string(),
-        )
-    ));
-}
-
-/// What:
-///  The first non-empty failure line of one chromapm run,
-///  with its line breaks turned into spaces.
-/// Why:
-///  A person reads one plain line that names chromapm's own reason.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const firstFailureLine = (stderr: Buffer, stdout: Buffer): string => (stderr.trim() || stdout.trim()).replace(/[\r\n]+/g, ' ').trim();
-/// ```
-fn first_failure_line(
-    stderr: &[u8],
-    stdout: &[u8],
-) -> String {
-    let spelled: String = match String::from_utf8_lossy(stderr).trim().is_empty() {
-        true => String::from_utf8_lossy(stdout).into_owned(),
-        false => String::from_utf8_lossy(stderr).into_owned(),
-    };
-    let mut line: String = String::with_capacity(spelled.len());
-    for character in spelled.trim().chars() {
-        line.push(match character {
-            '\n' | '\r' => ' ',
-            other => other,
-        });
-    }
-    return line;
-}
-
-/// What:
-///  The folders of chromapm's tab-separated report,
-///  with each path percent-decoded to its bytes.
-/// Why:
-///  The guard compares folder paths byte for byte through links,
-///  and chromapm writes paths as ASCII with the bytes outside its kept set percent-encoded
-///  (`package/chromapm/cli/src/toolchain/cache_folders.rs`,
-///  `push_percent_encoded`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function parseCacheFolders(answer: Buffer): ToolCacheDirectory[];
-/// ```
-fn parse_cache_folders(answer: &[u8]) -> Result<Vec<ToolCacheDirectory>, String> {
-    if !answer.is_empty() && !answer.ends_with(b"\n") {
-        return Err(String::from(
-            "the folder list does not end with a line break",
-        ));
-    }
-    let mut directories: Vec<ToolCacheDirectory> = Vec::new();
-    for line in answer.split(|byte| return *byte == b'\n') {
-        if line.is_empty() {
-            continue;
-        }
-        let mut fields = line.splitn(3, |byte| return *byte == b'\t');
-        let Some(owner) = fields.next() else {
-            return Err(String::from("a line holds no owner"));
-        };
-        let Some(kind) = fields.next() else {
-            return Err(String::from("a line holds no kind"));
-        };
-        let Some(encoded_path) = fields.next() else {
-            return Err(String::from("a line holds no folder"));
-        };
-        if owner.is_empty() || kind.is_empty() || encoded_path.is_empty() {
-            return Err(String::from("a line holds an empty owner, kind or folder"));
-        }
-        let path_bytes: Vec<u8> = decode_percent_encoded_path(encoded_path)?;
-        let named_by: String = format!(
-            "{} {}",
-            String::from_utf8_lossy(owner),
-            String::from_utf8_lossy(kind)
-        );
-        directories.push(ToolCacheDirectory {
-            path: PathBuf::from(OsString::from_vec(path_bytes)),
-            named_by,
-        });
-    }
-    return Ok(directories);
-}
-
-/// What:
-///  One percent-encoded path's bytes.
-/// Why:
-///  Chromapm's report keeps only ASCII letters,
-///  digits and `-._~/` literal,
-///  and a path may hold any byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const decodePercentEncodedPath = (encoded: Buffer): Buffer => { let out = Buffer.alloc(0); for (let i = 0; i < encoded.length;) { if (encoded[i] === 0x25) { out = Buffer.concat([out, Buffer.from([parseInt(encoded.subarray(i + 1, i + 3).toString(), 16)])]); i += 3; } else { out = Buffer.concat([out, encoded.subarray(i, i + 1)]); i += 1; } } return out; };
-/// ```
-fn decode_percent_encoded_path(encoded: &[u8]) -> Result<Vec<u8>, String> {
-    let mut decoded: Vec<u8> = Vec::new();
-    let mut index: usize = 0;
-    while index < encoded.len() {
-        if encoded[index] == b'%' {
-            if index + 2 >= encoded.len() {
-                return Err(String::from(
-                    "a percent sign does not start a two-digit byte",
-                ));
-            }
-            let high: u8 = hex_digit(encoded[index + 1])?;
-            let low: u8 = hex_digit(encoded[index + 2])?;
-            // `<<` shifts the high nibble four bits left; `|` joins it with the low one.
-            decoded.push((high << 4) | low);
-            index += 3;
-        } else {
-            decoded.push(encoded[index]);
-            index += 1;
-        }
-    }
-    return Ok(decoded);
-}
-
-/// What:
-///  One hex digit's value.
-/// Why:
-///  Chromapm writes uppercase hex,
-///  and a hand-written or wrong answer must be refused rather than guessed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const hexDigit = (byte: number): number => { const c = String.fromCharCode(byte); if (/[0-9a-fA-F]/.test(c)) return parseInt(c, 16); throw new Error('not hex'); };
-/// ```
-fn hex_digit(byte: u8) -> Result<u8, String> {
-    match byte {
-        b'0'..=b'9' => return Ok(byte - b'0'),
-        b'a'..=b'f' => return Ok(byte - b'a' + 10),
-        b'A'..=b'F' => return Ok(byte - b'A' + 10),
-        _ => {
-            return Err(String::from(
-                "a percent-encoded byte holds a character that is not a hex digit",
-            ));
-        }
     }
 }
 
