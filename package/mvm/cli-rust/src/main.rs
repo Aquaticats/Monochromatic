@@ -376,7 +376,7 @@ mod beam_exec_answer;
 mod podman_command;
 
 /// What:
-///     Answers `mvm --backend podman create <name>` for the plain image and sizes.
+///     Answers a plain create at the Podman backend for the plain image and sizes.
 /// Why:
 ///     The plain create makes today's machine without Node and cleans up when it fails or stops.
 ///
