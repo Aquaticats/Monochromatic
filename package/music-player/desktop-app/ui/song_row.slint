@@ -172,10 +172,9 @@ export component SongRow inherits Rectangle {
                 root.clicked();
             }
         }
-    }
 
     // Track content: the playing mark and the title column sit side by side; the layouts place them and the mark
-    // takes no title width.
+    // takes no title width. It lives inside the tap target so a screen reader's row node holds the visible texts.
     row-content := HorizontalLayout {
         // The content starts at the row's start edge.
         x: 0px;
@@ -260,6 +259,7 @@ export component SongRow inherits Rectangle {
                 }
             }
         }
+    }
     }
 
     // Keyboard ring around the row under the ring. A track row is as wide as the pane, and the pane ends at the
