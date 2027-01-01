@@ -24,6 +24,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -494,7 +495,8 @@ class AutoPlaySettingWiringTest {
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performTextInput(title)
-        val resultRow = hasClickAction() and hasText(title, substring = true) and !hasSetTextAction()
+        val resultRow = hasClickAction() and !hasSetTextAction() and
+            (hasText(title, substring = true) or hasContentDescription(title, substring = true))
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(resultRow).fetchSemanticsNodes().isNotEmpty()
         }
@@ -524,11 +526,15 @@ class AutoPlaySettingWiringTest {
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performTextInput(title)
-        val resultRow = hasClickAction() and hasText(title, substring = true) and !hasSetTextAction()
+        val resultRow = hasClickAction() and !hasSetTextAction() and
+            (hasText(title, substring = true) or hasContentDescription(title, substring = true))
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(resultRow).fetchSemanticsNodes().isNotEmpty()
         }
-        return composeTestRule.onAllNodes(resultRow)[0].fetchSemanticsNode().config[SemanticsActions.OnClick].label
+        // The generated row puts its action word last in the single spoken label it gives TalkBack.
+        val label = composeTestRule.onAllNodes(resultRow)[0].fetchSemanticsNode()
+            .config[SemanticsActions.OnClick].label.orEmpty()
+        return label.substringAfterLast(", ")
     }
 
     /** The spoken action of another track's result is Select track with the setting off. */

@@ -2544,7 +2544,7 @@ fun playerHost(
                             failed = controller.loadFailure != null,
                             creaseWidthPx = creaseWidthPx,
                         ) { deckSlot ->
-                            searchPage(
+                            searchRoute(
                                 creaseWidthPx = creaseWidthPx,
                                 state = results,
                                 query = query,
@@ -2576,6 +2576,7 @@ fun playerHost(
                                         )
                                     }
                                 },
+                                fold = crease,
                             )
                         }
                     }
