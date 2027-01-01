@@ -815,7 +815,14 @@ class UndoTrashedSongWiringTest {
         // ```
         provider.deleteFailsAfterRemoving = IOException("invented existence read failure")
         composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
-        awaitErrorShown()
+        try {
+            awaitErrorShown()
+        } catch (timeout: Throwable) {
+            throw AssertionError(
+                ShadowLog.getLogs().joinToString(separator = "\n") { line -> line.tag + ": " + line.msg },
+                timeout,
+            )
+        }
         releaseUndoWalk.countDown()
         /** Number of songs the library holds before anything is trashed. */
         val bothSongs: Int = library().size
