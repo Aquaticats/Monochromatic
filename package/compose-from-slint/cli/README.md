@@ -842,7 +842,8 @@ the two still meet at `TextInputState.hasFocus`,
 its `focus()` and `clearFocus()` methods,
 and the host's scope registry:
 a text field is not yet a scope in that registry,
-so a forwarded focus target that is a field and a Tab walk across a field need that bridge.
+so a forwarded focus target that is a field still needs that bridge;
+Tab from a focused field continues from the last Slint scope's declaration-order place.
 The popup piece's return-focus path meets the same host when a menu closes,
 and the text field and popup writers own those two joins.
 
@@ -945,6 +946,10 @@ and each component,
 `if` branch and repeated row carries its declaration-order path,
 so Tab and Shift+Tab walk the order in the file across component calls,
 branches and rows.
+The app that places a generated screen sets `LocalSlintFocusWholeWindow`:
+its default `true` keeps Slint's wrapping inside the host,
+while `false` hands Tab and Shift+Tab on to Compose's own window focus order at the host's edges,
+so a page placed beside hand-written controls does not trap the keyboard.
 Key callbacks receive Slint's `KeyEvent` text,
 modifiers and `repeat`,
 answer `accept` or `reject`,
