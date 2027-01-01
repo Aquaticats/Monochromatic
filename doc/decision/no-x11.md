@@ -69,8 +69,8 @@ Slint 1.19.1 already copies the second way for its text fields
 and says why there:
 "the core wl_data_device protocol works on every compositor and in sandboxes,
 unlike the data-control protocol that a separate connection needs."
-So "Copy file name" is to go through the window's own clipboard,
-and the permission goes.
+So "Copy file name" goes through the window's own clipboard,
+and the permission is gone.
 
 ## What stood against it on that day
 
@@ -79,6 +79,8 @@ and the permission goes.
   the IDE and the browser selector are built with `backend-winit`,
   the feature of Slint that brings Wayland and X11;
   `backend-winit-wayland` brings Wayland alone.
+  Changed the same night:
+  all four are built with it.
 - The desktop music player raises its window with X11 calls where there is no Wayland,
   and its Flatpak asks for `--socket=x11` and `--share=ipc`.
 - The game `package/game/gold-inside-out` turns on Bevy's `x11` feature beside `wayland`,

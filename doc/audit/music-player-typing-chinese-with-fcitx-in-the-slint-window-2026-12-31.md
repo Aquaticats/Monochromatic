@@ -564,9 +564,9 @@ Named `<field>-<method>-scale-<scale>[-dark]-<step>.png`.
 5. Plain `fcitx` (no profile) composes no Chinese.
    By the nested session's documented design (see above),
    not a fault of the player or of Slint.
-6. **The "Search music" placeholder was drawn behind unfinished letters in
+6. The "Search music" placeholder was drawn behind unfinished letters in
    the Search field,
-   fixed on this branch on 2026-12-31.**
+   fixed on this branch on 2026-12-31.
    Evidence:
    the before compose pictures in
    `placeholder-during-composition/before/`
@@ -586,7 +586,7 @@ Named `<field>-<method>-scale-<scale>[-dark]-<step>.png`.
    and `TextInput` exposes `preedit-text` as an `out property`
    (`i-slint-compiler` 1.19.1,
    `builtin_elements.rs:2482`).
-   **The player's to mend.**
+   The player's to mend.
    Fixed at `ab034690fc4`:
    the placeholder now tests
    `field.text == "" && field.preedit-text == ""`.

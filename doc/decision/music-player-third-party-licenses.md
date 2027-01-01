@@ -528,7 +528,7 @@ the runbook says to reread both
   in the repository and in each program:
   `LGPL-3.0-or-later`.
 - Slint (the crates Cargo.lock names,
-  from the fork https://github.com/Aquaticat/slint since D218):
+  from the fork [`Aquaticat/slint`](https://github.com/Aquaticat/slint) since D218):
   `LicenseRef-Slint-Royalty-free-2.0`,
   chosen from the crates' own `GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-4.0`.
 - Every other Rust crate:
