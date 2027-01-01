@@ -261,12 +261,20 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     val expanded = state.accessibleExpanded.value
     // Whether the element can be expanded.
     val expandable = state.accessibleExpandable.value == true
-    // The spoken name; the description stays out of the name and is spoken as a state.
+    // The spoken name; the description stays out of the name except where stateDescription is the On or Off state.
     val spokenNames = ArrayList<String>()
     // The label is the spoken name, or the description when the source gave no label.
     val name = label ?: description
     // Add the name when the source wrote one.
     if (name != null) spokenNames.add(name)
+    // A switch and a checkbox use stateDescription for their On or Off state, so their description stays beside the name.
+    val toggleable = roleValue == AccessibleRole.Switch || roleValue == AccessibleRole.Checkbox
+    // Whether the description is spoken as a state part rather than beside the name.
+    val descriptionIsState = description != null && description != name && description != value && !toggleable
+    // Add a description beside the name only for a toggleable control.
+    if (!descriptionIsState && description != null && description != name && description != value) {
+        spokenNames.add(description)
+    }
     // Attach the list only when it has a part.
     if (spokenNames.isNotEmpty()) this[SemanticsProperties.ContentDescription] = spokenNames
     // The state description parts, joined in the order they are spoken.
@@ -274,7 +282,7 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     // The authored value is spoken as the state.
     if (value != null) stateParts.add(value)
     // Add a description that does not repeat the name or the value.
-    if (description != null && description != name && description != value) stateParts.add(description)
+    if (descriptionIsState) stateParts.add(description)
     // An expandable element says whether it is open or closed.
     if (expandable || expanded != null) {
         // The open state is spoken as Expanded, otherwise Collapsed.

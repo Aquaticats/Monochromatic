@@ -203,12 +203,12 @@ class AccessibilitySemanticsTest {
         val switch = nodeWithLabel("Play on select")
         // The switch role is a switch.
         assertEquals(Role.Switch, switch.config.getOrNull(SemanticsProperties.Role))
-        // The name and the supporting description are separate fields.
+        // A switch keeps its supporting text beside its name so its On or Off state stays the state.
         assertEquals(
-            listOf("Play on select"),
+            listOf("Play on select", "Starts the chosen song"),
             switch.config.getOrNull(SemanticsProperties.ContentDescription),
         )
-        assertEquals("Starts the chosen song", switch.config.getOrNull(SemanticsProperties.StateDescription))
+        assertNull(switch.config.getOrNull(SemanticsProperties.StateDescription))
         // It starts off.
         assertEquals(
             ToggleableState.Off,
@@ -509,11 +509,15 @@ class AccessibilitySemanticsTest {
             button.config.getOrNull(SemanticsProperties.ContentDescription),
         )
         assertEquals("Shows the chosen folder", button.config.getOrNull(SemanticsProperties.StateDescription))
-        // The switch keeps its role, state and separate description.
+        // The switch keeps its role, its On or Off state and its supporting text beside its name.
         val switch = nodeWithLabel("Play on select")
         assertEquals(Role.Switch, switch.config.getOrNull(SemanticsProperties.Role))
         assertEquals(ToggleableState.Off, switch.config.getOrNull(SemanticsProperties.ToggleableState))
-        assertEquals("Starts the chosen song", switch.config.getOrNull(SemanticsProperties.StateDescription))
+        assertEquals(
+            listOf("Play on select", "Starts the chosen song"),
+            switch.config.getOrNull(SemanticsProperties.ContentDescription),
+        )
+        assertNull(switch.config.getOrNull(SemanticsProperties.StateDescription))
         // The list keeps its count and each row keeps its place and separate description.
         assertEquals(
             CollectionInfo(2, 1),

@@ -510,6 +510,8 @@ with `list-item` becoming a button and `spinbox` a value picker;
 and `slider` and `spinbox` ranges to `ProgressBarRangeInfo`.
 `accessible-label` is the content description and `accessible-description` is the state description,
 so a description stays out of the name;
+a switch or checkbox keeps its description beside its name instead,
+because its state description is its On or Off state;
 a radio button reports `selected` and a switch or checkbox `toggleableState`,
 and only roles that offer a click get the default action.
 `accessible-action-set-value` becomes the progress action,

@@ -136,7 +136,8 @@ Screen reader:
 the volume slider has no Compose slider role and offers no click,
 with its range,
 progress action and percentage state description;
-switch rows keep their explanations as state descriptions and report On or Off;
+switch rows keep their explanations beside their names as the hand-written rows do,
+with On or Off as their state;
 row descriptions are state descriptions instead of names;
 `body-flick` is missing (Flickable tag),
 `volume-path` is missing (Path tag),
@@ -698,6 +699,7 @@ or before `init`.
    maps a radio button's authored checked flag to `selected` instead of `toggleableState`,
    makes a `groupbox` a named traversal group,
    keeps every authored description in the state description instead of the name,
+   except a switch or checkbox whose state description is its On or Off state,
    and adds the default click action only for roles that offer one;
    lists,
    list items,
