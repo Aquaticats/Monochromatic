@@ -13,25 +13,15 @@
 //! ```
 
 /// What:
-///     `super` is the parent `matroska_tests` module.
-///     From it this module imports `Case`,
-///     the record describing one fixture for the speed harness,
-///     and `time`,
-///     and from `matroska_tests` also `verify`,
-///     the shared turn-taking comparison that checks samples and time.
+///     `matroska_pcm_tests` is the sidecar child module that feeds these generated recordings
+///     into the Matroska sample check and timing comparison.
 /// Why:
-///     The generated recordings are fed into the same Matroska comparison as the stored fixtures,
-///     so they reuse its case record and timing rule.
+///     The generated recordings reuse the case record and timing rule the stored fixtures use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Case, time, verify } from "./matroska_tests.ts";
+/// // import "./matroska_pcm_tests.ts"; // tests only
 /// ```
-use super::{
-    Case,
-    time,
-    verify,
-};
 
 /// What:
 ///     `RATE: u32 = 48_000` is the sample rate of the fixed-size generated recordings.

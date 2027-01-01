@@ -22,6 +22,11 @@
 /// import * as pcm from "./matroska_pcm.ts";
 /// ```
 use super::*;
+use crate::matroska_tests::{
+    Case,
+    time,
+    verify,
+};
 
 /// What:
 ///     `cases` names each synthetic PCM width,

@@ -42,8 +42,7 @@ fn samples(bytes: &[u8]) -> (Vec<f32>, usize) {
 
 /// Validate the whole waveform and the true peak before speed is measured.
 /// The historical reader ignored fl32's big-endian declaration.
-/// Keep that
-/// control and check the actual PCM using the source WAVE samples.
+/// Keep that control and check the actual PCM using the source WAVE samples.
 #[test]
 fn quicktime_and_mp4_audio_match_the_source() {
     static INPUTS: OnceLock<Vec<fixture::Case>> = OnceLock::new();

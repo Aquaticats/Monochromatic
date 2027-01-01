@@ -269,8 +269,7 @@ fn time(
 }
 
 /// AAC-LC contributes one complete packet of encoder delay.
-/// Vorbis removes
-/// its own first overlap.
+/// Vorbis removes its own first overlap.
 /// Positive DiscardPadding is measured separately.
 macro_rules! recording {
     ($name:literal, $rate:literal, $channels:literal, $frames:literal, $front:literal, $back:literal, $exact:literal) => {

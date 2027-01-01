@@ -1,7 +1,10 @@
 # Compare Music Player decoder speed
 
-Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust.bench:test`.
-It compares an optimized [shared decoder](../core-rust/README.md)
+Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust.bench:test` for the sample,
+count and rule checks on a build with no optimizations.
+Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust.bench:test.speed`
+for the timing comparisons on the optimized build a release hands out.
+The speed comparisons compare the optimized [shared decoder](../core-rust/README.md)
 with the previously shipped Symphonia and C Opus paths.
 Fixtures are in memory.
 This isolates the time to open a stream and turn packets into sound from the storage device.
@@ -289,8 +292,8 @@ All 106 decoder tests and both release comparison tests passed on Linux.
 The [clock tests](../core-rust/src/mp4_clock_tests.rs) include fractional time scales,
 invalid tables,
 wide offsets and conflicting iTunes metadata.
-The reverse lookup timing measures the in-memory clock alone.
-It does not establish a speed comparison for reading or decoding an MP4 file.
+The clock test checks the in-memory clock alone without timing it;
+speed comparisons for reading or decoding an MP4 file are in `test.speed`.
 
 ## Progressive MP4 release comparison, 2026-12-31T08:23:14-05:00
 

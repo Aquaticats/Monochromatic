@@ -930,7 +930,7 @@ pub(super) fn verify(
     // ```
     for (phase, held) in [("held", true), ("peak", false)] {
         // What:
-        //     `let mut batch = Batch { bytes, held }` constructs one reusable batch for this phase.
+        //     `let batch = Batch { bytes, held }` constructs one reusable batch for this phase.
         // Why:
         //     Both the equality check and the timing comparison must run the same batch configuration.
         //
@@ -938,7 +938,7 @@ pub(super) fn verify(
         // ```ts
         // const batch = { bytes, held };
         // ```
-        let mut batch = Batch {
+        let batch = Batch {
             bytes,
             held,
         };
