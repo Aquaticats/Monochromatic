@@ -46,7 +46,7 @@ type Step = {
   readonly uses?: string;
   readonly run?: string;
   readonly env?: Readonly<Record<string, string>>;
-  readonly with?: Readonly<Record<string, unknown>>;
+  readonly with?: Readonly<Record<string, string>>;
 };
 
 /**
@@ -357,7 +357,7 @@ await describe({
           return (step.uses ?? '').startsWith('./.github/actions/repo-tools-setup',);
         },);
         expect(tools,).toBeDefined();
-        expect(String(tools?.with?.tools ?? ''),).toContain('nextest',);
+        expect(tools?.with?.tools,).toContain('nextest',);
       },
     },),
     it({
