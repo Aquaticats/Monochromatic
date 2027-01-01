@@ -2290,6 +2290,11 @@ with animator animations switched off it appears at once.
 The shared card has no drop shadow,
 where the old hand-written card drew a 3 dp elevation;
 its 24 dp corners and colour roles stay.
+On Android the message text takes Material's body line height and the Undo label its label line height;
+the desktop keeps the font's own.
+A tap on a message's words or empty space stays on the card:
+the shared card's touch-area shield keeps it from the list row underneath,
+where the old hand-written card let the tap through.
 Where the room above the deck is lower than the messages,
 they come down over the deck by what is missing
 (`OpeningTrackWiringTest`).
@@ -3292,7 +3297,9 @@ The shared `overlays.slint` holds those two Android-only properties,
 the finger-held pill and the explicit widths its root needs as a placed component,
 with the desktop's defaults keeping its own look.
 The wrapper calls `generatedScreenHost` only while a message is visible,
-so no generated class of the overlay is touched before the first message appears.
+so no generated class of the overlay is touched before the first message appears;
+[`FeedbackOverlayFirstMessageWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/FeedbackOverlayFirstMessageWiringTest.kt)
+checks that on a fresh class loader.
 [`FeedbackOverlayWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/FeedbackOverlayWiringTest.kt)
 draws the overlay through the real host:
 its touch hold,
@@ -3303,7 +3310,7 @@ the action and dismiss callbacks with 48 dp targets,
 the lying fold hop,
 right-to-left order,
 200 percent text,
-the fade's painted card in light and dark,
+the painted fade and both card fills in their theme roles in light and dark,
 and the error card's keyboard hold.
 [`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
 opens it through the real app and checks both presses,
