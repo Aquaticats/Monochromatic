@@ -145,6 +145,10 @@ export type WorldListArrival = 'cut' | 'hangs' | 'killed' | 'pieces';
 export type GcloudWorld = {
   readonly project?: string;
   readonly instances?: readonly WorldInstance[];
+  /**
+   Machines whose create operation Google accepted and whose instance is not listed yet; listing operations answers an insert operation for each and makes them listed.
+   */
+  readonly pendingCreates?: readonly WorldInstance[];
   readonly rawInstances?: readonly unknown[];
   readonly disks?: readonly WorldDisk[];
   readonly images?: readonly WorldImage[];
