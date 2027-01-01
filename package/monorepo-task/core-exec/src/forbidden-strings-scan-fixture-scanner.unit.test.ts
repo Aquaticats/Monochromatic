@@ -1,6 +1,6 @@
 /**
- The scanner the forbidden-strings scan fixture chooses: the released scanner on `PATH` first, the checkout's built
- scanner when `PATH` has none, and a red refusal naming both ways to get one when neither exists.
+ The scanner the forbidden-strings scan fixture chooses: the released scanner on `PATH` first, then the checkout's built
+ scanner, then the main checkout's, and a red refusal naming both ways to get one when none exists.
 
  Each case gives `findScanner` a disposable checkout root and search path, so no scanner of the machine running these
  tests can hide a missing one.
@@ -11,6 +11,7 @@
 import {
   mkdir,
   mkdtempDisposable,
+  writeFile,
 } from 'node:fs/promises';
 import {
   dirname,
@@ -29,6 +30,7 @@ import {
   type ScannerSearch,
 } from './forbidden-strings-scan-fixture-machine-reads.ts';
 import {
+  collect,
   writeScript,
 } from './github-actions-step-fixture-process.ts';
 
@@ -71,7 +73,8 @@ async function writeScanner(path: string,): Promise<void> {
 }
 
 /**
- A disposable checkout root with a programs folder beside it.
+ A disposable checkout root with a programs folder beside it. It is a repository of its own, so Git never answers with
+ the checkout these tests run in.
 
  @returns The checkout root and programs folder, removed when the case ends
  */
@@ -111,6 +114,24 @@ async function scannerFolders(): Promise<{
       { recursive: true, },
     ),
   ],);
+  /**
+   How making the repository ended.
+   */
+  const made = await collect({
+    command: [
+      'git',
+      'init',
+      '--quiet',
+    ],
+    env: {
+      HOME: directory.path,
+      PATH: process.env
+        .PATH
+        ?? '',
+    },
+    cwd: checkout,
+  },);
+  if (made.status !== 0) throw new Error(`git init in ${checkout} ended with ${String(made.status,)}: ${made.stderr}`,);
   return {
     checkout,
     programs,
@@ -216,6 +237,84 @@ await describe({
           path: folders.programs,
         },),);
         expect(choice,).toStrictEqual({
+          path: built,
+          version: FAKE_VERSION,
+        },);
+      },
+    },),
+    it({
+      name: 'takes the main checkout built scanner in a linked worktree that built none',
+      fn: async function scannerOfTheMainCheckout() {
+        await using folders = await scannerFolders();
+        /**
+         The linked worktree, with the files `git worktree add` leaves there and in the repository folder.
+         */
+        const worktree = join(
+          folders.checkout,
+          '.claude/worktrees/fresh',
+        );
+        /**
+         The worktree's own record inside the main checkout's repository folder.
+         */
+        const record = join(
+          folders.checkout,
+          '.git/worktrees/fresh',
+        );
+        await Promise.all([
+          mkdir(
+            worktree,
+            { recursive: true, },
+          ),
+          mkdir(
+            record,
+            { recursive: true, },
+          ),
+        ],);
+        await Promise.all([
+          writeFile(
+            join(
+              worktree,
+              '.git',
+            ),
+            `gitdir: ${record}\n`,
+          ),
+          writeFile(
+            join(
+              record,
+              'gitdir',
+            ),
+            `${join(
+              worktree,
+              '.git',
+            )}\n`,
+          ),
+          writeFile(
+            join(
+              record,
+              'commondir',
+            ),
+            '../..\n',
+          ),
+          writeFile(
+            join(
+              record,
+              'HEAD',
+            ),
+            'ref: refs/heads/fresh\n',
+          ),
+        ],);
+        /**
+         The main checkout's built scanner.
+         */
+        const built = join(
+          folders.checkout,
+          BUILT_SCANNER_PATH,
+        );
+        await writeScanner(built,);
+        expect(await findScanner({
+          repositoryRoot: worktree,
+          path: folders.programs,
+        },),).toStrictEqual({
           path: built,
           version: FAKE_VERSION,
         },);
