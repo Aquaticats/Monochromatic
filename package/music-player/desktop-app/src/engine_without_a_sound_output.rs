@@ -67,6 +67,25 @@ use crate::peakcache::CacheHandle;
 ///     A test thread is never raised to a decode priority.
 fn leave_the_thread_as_it_is() {}
 
+/// What:
+///     `refuse_to_open` answers every attempt to open a sound output with the test's error.
+/// Why:
+///     A window test has no sound server,
+///     and the engine's opener takes a named function in place of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refuseToOpen(_worker: Thread): SoundOutput { throw new Error("no sound output in this test"); }
+/// ```
+fn refuse_to_open(
+    _worker: std::thread::Thread
+) -> Result<Box<dyn monochromatic_sound_engine::SoundOutput>, monochromatic_sound_engine::OutputError>
+{
+    return Err(monochromatic_sound_engine::OutputError::from(
+        PlayerError::Audio("no sound output in this test".to_string()),
+    ));
+}
+
 /// Methods of `Engine` that build a worker for a window test.
 impl Engine {
     /// Start the real engine worker with its cache under the test profile and an output opener that always refuses.
@@ -74,8 +93,7 @@ impl Engine {
     ///     `on_update` receives every update the worker emits.
     /// Why:
     ///     A window test wired to this engine exercises the real controller,
-    /// file watcher and command channel
-    ///     without needing a sound server.
+    /// file watcher and command channel without needing a sound server.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -86,12 +104,7 @@ impl Engine {
     where
         F: Fn(Update) + Send + 'static,
     {
-        let open: monochromatic_sound_engine::OpenSoundOutput =
-            std::sync::Arc::new(|_worker: std::thread::Thread| {
-                return Err(monochromatic_sound_engine::OutputError::from(
-                    PlayerError::Audio("no sound output in this test".to_string()),
-                ));
-            });
+        let open: monochromatic_sound_engine::OpenSoundOutput = std::sync::Arc::new(refuse_to_open);
         let setup_audio: super::AudioSetup = (leave_the_thread_as_it_is, open);
         let updates: std::sync::Arc<UpdateRelay> =
             std::sync::Arc::new(UpdateRelay::new(Box::new(on_update)));
