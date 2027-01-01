@@ -91,10 +91,10 @@ export component PermissionsPage inherits Rectangle {
             y: 0px;
             width: root.width;
             start-inset: root.start-inset;
-            // Embedded, the page body stands at the pane's start edge and each row keeps the heading's shared text
-            // start; narrow, the page keeps the 16 px margin and the rows their own 16 px start padding.
+            // Embedded, the page body spans the pane and each row keeps the heading's shared text start;
+            // narrow, the page keeps the 16 px margin and the rows their own 16 px start padding.
             side-margin: root.embedded ? 0px : 16px;
-            end-padding: 16px;
+            end-padding: root.embedded ? 0px : 16px;
             inner-start-padding: root.embedded ? header.embedded-start-inset : 16px;
             padding-top: 0px;
             padding-bottom: 0px;
@@ -136,7 +136,7 @@ export component PermissionsPage inherits Rectangle {
                         width: parent.width;
                         height: parent.height;
                         padding-left: root.embedded ? header.embedded-start-inset : 16px;
-                        padding-right: 16px;
+                        padding-right: root.embedded ? header.embedded-start-inset : 16px;
                         padding-top: 12px;
                         padding-bottom: 12px;
                         // 12 px beside the circle, as in every row of Settings.
@@ -273,7 +273,7 @@ export component PermissionsPage inherits Rectangle {
                         width: parent.width;
                         height: parent.height;
                         padding-left: root.embedded ? header.embedded-start-inset : 16px;
-                        padding-right: 16px;
+                        padding-right: root.embedded ? header.embedded-start-inset : 16px;
                         padding-top: 12px;
                         padding-bottom: 12px;
                         // 12 px beside the circle, as in every row of Settings.

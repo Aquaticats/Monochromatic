@@ -78,7 +78,7 @@ component TextSizeRow inherits Rectangle {
         alignment: stretch;
         cross-axis-alignment: center;
         padding-left: root.embedded ? root.embedded-start-padding : 8px;
-        padding-right: 8px;
+        padding-right: root.embedded ? root.embedded-start-padding : 8px;
         padding-top: 8px;
         padding-bottom: 8px;
         spacing-horizontal: 12px;
@@ -90,7 +90,7 @@ component TextSizeRow inherits Rectangle {
             min-width: max(0px, root.stack-below - row-content.padding-left - row-content.padding-right
                 - row-content.spacing-horizontal - controls.preferred-width);
             padding-left: root.embedded ? 0px : 8px;
-            padding-right: 8px;
+            padding-right: root.embedded ? 0px : 8px;
             padding-top: root.stacked ? 4px : 0px;
             // The number stepper speaks the setting's name and value, so the drawn label adds no accessible text.
             label-line := Text {
@@ -242,10 +242,10 @@ export component TextSizePage inherits Rectangle {
             // The page content fills the scrolled body's width.
             width: root.width;
             start-inset: root.start-inset;
-            // Embedded, the page body stands at the pane's start edge and each row keeps the heading's shared text
-            // start; narrow, the page keeps the 16 px margin and the rows their own 8 px start padding.
+            // Embedded, the page body spans the pane and each row keeps the heading's shared text start;
+            // narrow, the page keeps the 16 px margin and the rows their own 8 px start padding.
             side-margin: root.embedded ? 0px : 16px;
-            end-padding: 16px;
+            end-padding: root.embedded ? 0px : 16px;
             inner-start-padding: root.embedded ? header.embedded-start-inset : 8px;
             spacing: root.row-gap;
             padding-top: 16px;
@@ -421,7 +421,7 @@ export component TextSizePage inherits Rectangle {
                         // The content spans the row's width so both lines wrap inside it.
                         width: parent.width;
                         padding-left: root.embedded ? header.embedded-start-inset : 16px;
-                        padding-right: 16px;
+                        padding-right: root.embedded ? header.embedded-start-inset : 16px;
                         padding-top: 14px;
                         padding-bottom: 14px;
                         alignment: start;
