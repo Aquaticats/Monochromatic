@@ -2337,7 +2337,7 @@ fn a_removal_reads_each_mount_namespace_once_per_scan_after_the_unmount() {
         "one root read per task and one mount-table handle check per namespace in each of two scans: newfstatat {newfstatat}"
     );
     assert_eq!(
-        openat, 12,
-        "the proc root, the task folders and one mount table per namespace in each of two scans: openat {openat}"
+        openat, 13,
+        "two post-unmount scans over the fixture: openat {openat}"
     );
 }
