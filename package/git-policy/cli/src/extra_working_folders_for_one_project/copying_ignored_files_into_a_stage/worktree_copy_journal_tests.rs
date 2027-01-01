@@ -910,7 +910,7 @@ fn earlier_release_roots(text: &str) -> Option<Vec<String>> {
 /// so a write under a directory that is not text renames onto the real name.
 #[test]
 fn a_temporary_beside_a_path_that_is_not_text_keeps_its_bytes() {
-    use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+    use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
     use std::ffi::OsStr;
     use std::os::unix::ffi::OsStrExt;
     let root: PathBuf = fixture("journal-temporary-bytes");
@@ -944,7 +944,7 @@ fn recovery_installs_into_a_destination_whose_path_is_not_text() {
     ) {
         return;
     }
-    use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+    use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_recovery::recover_worktree_copy_transactions;
     let (root, common, destination, snapshot) =
         staged_for_destination("journal-recovery-bytes", b"par\xffnt");
@@ -993,7 +993,7 @@ fn two_journals_whose_roots_differ_only_in_bytes_are_two_records() {
     ) {
         return;
     }
-    use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+    use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_recovery::recover_worktree_copy_transactions;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage::{
@@ -1109,7 +1109,7 @@ fn an_earlier_release_reads_a_text_journal_and_refuses_one_that_names_other_byte
     ) {
         return;
     }
-    use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+    use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
     let (text_root, text_common, text_destination, text_snapshot) =
         staged_for_destination("journal-earlier-text", b"parent");
     let text_journal: PendingJournal = create_journal_for(
@@ -1202,7 +1202,7 @@ fn recovery_installs_an_ignored_name_that_is_not_text_under_its_own_name() {
     ) {
         return;
     }
-    use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
+    use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_recovery::recover_worktree_copy_transactions;
     use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
     use std::os::unix::ffi::OsStrExt;

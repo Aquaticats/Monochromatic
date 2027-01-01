@@ -70,7 +70,7 @@ fn pipe_where_a_record_goes(
     let folder: PathBuf = intent_directory(world.git_dir.as_path());
     create_private_directory(folder.as_path()).expect("the record folder");
     let pipe: PathBuf = intent_path(world.git_dir.as_path(), transaction_id);
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         pipe.as_path(),
         0o600,
     )
@@ -223,7 +223,7 @@ fn a_landed_reading_that_is_a_named_pipe_is_no_reading() {
         world.git_dir.as_path(),
         "55555555-0000-4000-8000-000000000015",
     );
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         landed.as_path(),
         0o600,
     )

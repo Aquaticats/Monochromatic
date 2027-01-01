@@ -1,0 +1,8 @@
+{
+  "native/what_the_wrapper_and_the_commit_helper_say_to_each_other/the_names_states_lease_and_verdicts_of_a_queued_work_item/work_item_holding_the_verdicts_and_the_promotion_tests.rs": {
+    "crate": "cli",
+    "folder": "the_names_states_lease_and_verdicts_of_a_queued_work_item",
+    "file": "work_item_holding_the_verdicts_and_the_promotion_tests",
+    "why": "It controls the record writer that puts a holding into a queued item, so it stands beside that writer."
+  }
+}
