@@ -47,6 +47,36 @@ impl ReadsWrittenSpace for APool {
     ) -> Result<u64, String> {
         return self.0.clone();
     }
+
+    fn written_after_the_clone_request(
+        &self,
+        _clone: &str,
+        _snapshot: &str,
+    ) -> Result<u64, String> {
+        return self.0.clone();
+    }
+}
+
+/// A pool that refuses to sync while a new copy's space is recorded.
+struct ACloneMadePool;
+
+impl ReadsWrittenSpace for ACloneMadePool {
+    fn written_after_a_sync(
+        &self,
+        _pool: &str,
+        _clone: &str,
+        _snapshot: &str,
+    ) -> Result<u64, String> {
+        panic!("the record of a newly made clone must not sync the pool");
+    }
+
+    fn written_after_the_clone_request(
+        &self,
+        _clone: &str,
+        _snapshot: &str,
+    ) -> Result<u64, String> {
+        return Ok(8192);
+    }
 }
 
 /// The record of one add whose copy stands.
@@ -107,6 +137,21 @@ fn the_written_space_of_a_new_copy_reads_back_only_for_that_copy() {
             None
         );
     }
+    remove(home.as_path());
+}
+
+/// The record of a new copy reads its space right after the clone request,
+/// without syncing the pool.
+#[test]
+fn the_record_of_a_new_copy_reads_the_space_without_a_sync() {
+    let home: PathBuf = fixture("untouched-clone-no-sync");
+    let record: BindingRecord = a_record();
+    record_the_written_space_of_a_new_clone(&ACloneMadePool, home.as_path(), "one", &record)
+        .expect("the record is written without a pool sync");
+    assert_eq!(
+        written_space_when_made(home.as_path(), "one", &record),
+        Some(8192)
+    );
     remove(home.as_path());
 }
 
