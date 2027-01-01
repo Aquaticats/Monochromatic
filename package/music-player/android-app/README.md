@@ -3120,8 +3120,10 @@ The list of components the build writes is `composeFromSlintScreens`
 in [`app/build.gradle.kts`](app/build.gradle.kts).
 It holds `QuarterMark`,
 which no person sees,
-and `PermissionsPage`,
-which the app's Settings page shows.
+`PermissionsPage`,
+which the app's Settings page shows,
+and `SongRow` and `HeadingRow`,
+which stand as the items of the track list's `LazyColumn` in `TrackListPane.kt`.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3129,8 +3131,9 @@ enum and struct,
 so a component shared by screens exists once and a global keeps one Kotlin object for the whole window.
 Gradle tracks the list and every output file as the task's inputs and output folder.
 `TrackListPane` does not become an Android screen:
-the app draws the list itself with the shared row in it,
-so a whole-window generation names it with the generator's `--app-drawn` option.
+the app keeps the `LazyColumn` with its keys,
+scroll and keyboard handling and draws each item with the shared `SongRow` and `HeadingRow`,
+so a whole-window generation names `TrackListPane` with the generator's `--app-drawn` option.
 It still compiles in the compile-test check below so nothing in its file is lost unseen.
 Every generated screen is wrapped in
 [`generatedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),

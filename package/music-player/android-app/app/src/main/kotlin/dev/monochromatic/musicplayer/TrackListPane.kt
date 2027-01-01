@@ -1007,6 +1007,8 @@ private fun sharedTrackRow(
     val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     /** Platform touch-and-hold time, which opens the row's menu on Android. */
     val longPressMs: Float = LocalViewConfiguration.current.longPressTimeoutMillis.toFloat()
+    /** System text scale, which grows the row's line minima as it grows the drawn text. */
+    val fontScale: Float = LocalDensity.current.fontScale
     /** Material supporting style of the row's second line. */
     val smallStyle = MaterialTheme.typography.bodySmall
     /** Window-space bounds of this row from its last layout, used to anchor its menu. */
@@ -1045,12 +1047,12 @@ private fun sharedTrackRow(
             this.endClearance.value = endClearanceDp
             this.textInset.value = ROW_HORIZONTAL_PADDING.value
             this.titleFont.value = titleStyle.fontSize.value
-            this.titleLine.value = titleStyle.lineHeight.value
+            this.titleLine.value = titleStyle.lineHeight.value * fontScale
             this.titleFactor.value = titleFactor
             this.smallFont.value = smallStyle.fontSize.value
-            this.smallLine.value = smallStyle.lineHeight.value
+            this.smallLine.value = smallStyle.lineHeight.value * fontScale
             this.smallFactor.value = smallFactor
-            this.supportingLeastHeight.value = ROW_MIN_HEIGHT.value
+            this.supportingLeastHeight.value = 12f + titleStyle.lineHeight.value * fontScale + TEXT_SPACING.value + smallStyle.lineHeight.value * fontScale + 12f
             this.markInset.value = markInset
             this.rightToLeft.value = rightToLeft
             this.longPressTime.value = longPressMs
@@ -1075,12 +1077,12 @@ private fun sharedTrackRow(
         if (state.endClearance.value != endClearanceDp) state.endClearance.value = endClearanceDp
         if (state.textInset.value != ROW_HORIZONTAL_PADDING.value) state.textInset.value = ROW_HORIZONTAL_PADDING.value
         if (state.titleFont.value != titleStyle.fontSize.value) state.titleFont.value = titleStyle.fontSize.value
-        if (state.titleLine.value != titleStyle.lineHeight.value) state.titleLine.value = titleStyle.lineHeight.value
+        if (state.titleLine.value != titleStyle.lineHeight.value * fontScale) state.titleLine.value = titleStyle.lineHeight.value * fontScale
         if (state.titleFactor.value != titleFactor) state.titleFactor.value = titleFactor
         if (state.smallFont.value != smallStyle.fontSize.value) state.smallFont.value = smallStyle.fontSize.value
-        if (state.smallLine.value != smallStyle.lineHeight.value) state.smallLine.value = smallStyle.lineHeight.value
+        if (state.smallLine.value != smallStyle.lineHeight.value * fontScale) state.smallLine.value = smallStyle.lineHeight.value * fontScale
         if (state.smallFactor.value != smallFactor) state.smallFactor.value = smallFactor
-        if (state.supportingLeastHeight.value != ROW_MIN_HEIGHT.value) state.supportingLeastHeight.value = ROW_MIN_HEIGHT.value
+        if (state.supportingLeastHeight.value != 12f + titleStyle.lineHeight.value * fontScale + TEXT_SPACING.value + smallStyle.lineHeight.value * fontScale + 12f) state.supportingLeastHeight.value = 12f + titleStyle.lineHeight.value * fontScale + TEXT_SPACING.value + smallStyle.lineHeight.value * fontScale + 12f
         if (state.markInset.value != markInset) state.markInset.value = markInset
         if (state.rightToLeft.value != rightToLeft) state.rightToLeft.value = rightToLeft
         if (state.longPressTime.value != longPressMs) state.longPressTime.value = longPressMs
@@ -1139,6 +1141,8 @@ private fun sharedHeadingRow(
     val labelFactor = lineHeightFactor(labelStyle)
     /** Count line's line-height factor. */
     val smallFactor = lineHeightFactor(smallStyle)
+    /** System text scale, which grows the heading's line minima as it grows the drawn text. */
+    val fontScale: Float = LocalDensity.current.fontScale
     /** Shared heading state of this item, kept across redraws and filled on its first composition. */
     val state = remember {
         HeadingRowState().apply {
@@ -1148,10 +1152,10 @@ private fun sharedHeadingRow(
             this.endClearance.value = endClearanceDp
             this.textInset.value = ROW_HORIZONTAL_PADDING.value
             this.labelFont.value = labelStyle.fontSize.value
-            this.labelLine.value = labelStyle.lineHeight.value
+            this.labelLine.value = labelStyle.lineHeight.value * fontScale
             this.labelFactor.value = labelFactor
             this.smallFont.value = smallStyle.fontSize.value
-            this.smallLine.value = smallStyle.lineHeight.value
+            this.smallLine.value = smallStyle.lineHeight.value * fontScale
             this.smallFactor.value = smallFactor
         }
     }
@@ -1162,10 +1166,10 @@ private fun sharedHeadingRow(
         if (state.endClearance.value != endClearanceDp) state.endClearance.value = endClearanceDp
         if (state.textInset.value != ROW_HORIZONTAL_PADDING.value) state.textInset.value = ROW_HORIZONTAL_PADDING.value
         if (state.labelFont.value != labelStyle.fontSize.value) state.labelFont.value = labelStyle.fontSize.value
-        if (state.labelLine.value != labelStyle.lineHeight.value) state.labelLine.value = labelStyle.lineHeight.value
+        if (state.labelLine.value != labelStyle.lineHeight.value * fontScale) state.labelLine.value = labelStyle.lineHeight.value * fontScale
         if (state.labelFactor.value != labelFactor) state.labelFactor.value = labelFactor
         if (state.smallFont.value != smallStyle.fontSize.value) state.smallFont.value = smallStyle.fontSize.value
-        if (state.smallLine.value != smallStyle.lineHeight.value) state.smallLine.value = smallStyle.lineHeight.value
+        if (state.smallLine.value != smallStyle.lineHeight.value * fontScale) state.smallLine.value = smallStyle.lineHeight.value * fontScale
         if (state.smallFactor.value != smallFactor) state.smallFactor.value = smallFactor
     }
     HeadingRow(state = state, modifier = Modifier.fillMaxWidth())
