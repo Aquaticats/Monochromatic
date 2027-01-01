@@ -45,6 +45,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::note;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders::worktree_folders;
 /// Import the counts of the walk.
@@ -66,6 +67,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::sync::Arc;
 
 #[path = "../the_trash_a_worktree_removal_sets_aside/worktree_trash_set_aside_entries.rs"]
 mod set_aside_entries;
@@ -178,7 +180,26 @@ pub(crate) fn prune_snapshot_beside_destination(
     source: &SnapshotSource,
     destination: &Path,
 ) -> Result<Pruned, String> {
-    return prune_snapshot_with(stage, source, destination);
+    return prune_snapshot_with(stage, source, destination, None);
+}
+
+/// What:
+///  The same leave-out with chromapm's answer for this source's package and build state.
+/// Why:
+///  A snapshot route asks chromapm before it prunes,
+///  and a test without an answer leaves out only what the wrapper names itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { count, trash } = pruneSnapshotBesideDestinationWith({ stage, source, destination, packageLeaveOuts });
+/// ```
+pub(crate) fn prune_snapshot_beside_destination_with(
+    stage: &Path,
+    source: &SnapshotSource,
+    destination: &Path,
+    package_leave_outs: Option<Arc<PackageLeaveOuts>>,
+) -> Result<Pruned, String> {
+    return prune_snapshot_with(stage, source, destination, package_leave_outs);
 }
 
 /// The kept trash a previous attempt of this add left in the snapshot,
@@ -221,14 +242,18 @@ fn prune_snapshot_with(
     stage: &Path,
     source: &SnapshotSource,
     destination: &Path,
+    package_leave_outs: Option<Arc<PackageLeaveOuts>>,
 ) -> Result<Pruned, String> {
     // A linked or bare source hands over everything it ignores, so the main checkout's cache and run-record rule is not its own;
     //  the stage-container exclusion is, because such a container is never state of any source.
-    let prune: Prune = if source.git_dir == source.common_dir {
+    let mut prune: Prune = if source.git_dir == source.common_dir {
         Prune::main_checkout()
     } else {
-        Prune::Never
+        Prune::never()
     };
+    if let Some(leave_outs) = package_leave_outs {
+        prune = prune.with_package_leave_outs(leave_outs);
+    }
     let tracked: HashSet<Vec<u8>> = tracked_paths(source)?;
     let nested_copies: Vec<PathBuf> =
         protected_nested_copies(source, stage, destination, &tracked)?;

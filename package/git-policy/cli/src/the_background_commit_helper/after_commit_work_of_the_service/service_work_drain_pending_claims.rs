@@ -271,6 +271,12 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
             Some(back) => held = back,
             None => break 'round,
         }
+        // What: every waiting maintenance record hands its slot's try count to the upkeep that covers it.
+        // Why:  one upkeep run covers all maintenance records of a repository, and each one's tries still count.
+        // In TS: `for (const item of upkeep) noteUnfinishedAddTry(item.item);`
+        for item in &upkeep {
+            super::service_work_maintenance::note_unfinished_add_try(&item.item);
+        }
         // The housekeeping this round runs, and the items it leaves for a later round, are one step of their own
         //  (`service_work_drain_housekeeping_and_upkeep.rs`).
         match upkeep_the_held_items_awaiting(

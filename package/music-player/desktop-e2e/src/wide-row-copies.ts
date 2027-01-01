@@ -30,6 +30,7 @@ import {
   TRACK_ROW_STEP_PX,
   WIDE_POINTS,
 } from './layout.ts';
+import { numbersBelow, } from './numbers-below.ts';
 import {
   closeMenuIfOpen,
   press,
@@ -187,7 +188,11 @@ export async function checkRowCopies(
         until: menuHasFirstRow,
         what: 'the menu opening on that row',
       },);
-      for (let row = 1; row <= COPY_FILENAME_MENU_ROW_INDEX; row += 1) {
+      for (const rowAbove of numbersBelow(COPY_FILENAME_MENU_ROW_INDEX,)) {
+        /**
+         Menu row the ring stands on after this Down.
+         */
+        const row = rowAbove + 1;
         // oxlint-disable-next-line eslint/no-await-in-loop -- each Down moves the menu ring one row down
         await press({
           session,

@@ -189,7 +189,7 @@ impl MeasuredTree {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// tree.holdingDataset('/fixture/home/.local/share/pnpm/store'); // 'tank/home'
+    /// tree.holdingDataset('/fixture/home/fixture-store'); // 'tank/home'
     /// ```
     pub fn holding_dataset(
         &self,

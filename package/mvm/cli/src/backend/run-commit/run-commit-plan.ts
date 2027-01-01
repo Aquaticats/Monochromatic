@@ -59,6 +59,7 @@ const l = tagged({ tag: 'mvm', },);
  The parsed arguments one `run-commit` call carries.
  */
 export type RunCommitArguments = {
+  readonly againWhenTakenAway?: boolean;
   readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly image?: string;
@@ -69,6 +70,7 @@ export type RunCommitArguments = {
   readonly rental?: RentalKind;
   readonly vcpus?: number;
   readonly memoryGiB?: number;
+  readonly diskGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly pull?: readonly string[];
   readonly quietReport?: boolean;
@@ -96,6 +98,10 @@ export type RunCommitAttemptsInput = {
     readonly words: string;
   };
   readonly args: RunCommitArguments;
+  /**
+   Place of the last machine a provider took away, to try after every other place.
+   */
+  readonly lostPlace?: string;
 };
 
 /**

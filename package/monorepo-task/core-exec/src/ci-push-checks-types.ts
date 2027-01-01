@@ -69,6 +69,15 @@ export const NOTHING_FOUND: Absence<never> = { present: false, };
 export const WHOLE_TREE_START = 'whole-tree';
 
 /**
+ The environment variable that keeps the lint check to the files its range changed, also when the range changes what the
+ linter reports on other files.
+
+ The quick checks before `main` set it, because they run on a person's computer. The run GitHub starts for the push to
+ `main` does not have it, so the whole tree is still linted once.
+ */
+export const LINT_CHANGED_FILES_ONLY = 'LINT_CHANGED_FILES_ONLY';
+
+/**
  The operating systems a check runs its job on.
 
  A push starts `linux` checks; `macos` and `windows` are the jobs the daily run starts when something they read changed

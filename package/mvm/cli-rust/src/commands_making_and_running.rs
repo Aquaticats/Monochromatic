@@ -47,6 +47,7 @@ use clap::{
 use crate::command_options::{
     MINIMUM_COUNT,
     MINIMUM_QUOTA_WAIT_SECONDS,
+    disk_option,
     flag_option,
     from_option,
     image_option,
@@ -100,6 +101,7 @@ pub(crate) fn create_command() -> Command {
         .arg(screen_option())
         .arg(vcpus_option())
         .arg(memory_option())
+        .arg(disk_option())
         .arg(required_argument("name", "NAME"))
         ;
 }
@@ -131,6 +133,7 @@ pub(crate) fn sizes_command() -> Command {
         .arg(rental_option())
         .arg(vcpus_option())
         .arg(memory_option())
+        .arg(disk_option())
         ;
 }
 
@@ -236,6 +239,7 @@ pub(crate) fn run_commit_command() -> Command {
     // ```
     return subcommand("run-commit")
         .about("Run a command line on a fresh machine in a checkout of the caller's pushed commit")
+        .arg(flag_option("again-when-taken-away", "Run the command again from the beginning on another machine when its provider took the machine back or it went away for a reason that is not the command's own; after a second machine is taken away the next is not spot unless --rental spot was asked, and a provider that answers only a status cannot tell the command's own 121 apart from a gone machine; runs with --backend auto, --backend gcloud, --backend aws and --backend beam, and is refused on backends whose machines nobody takes away"))
         .arg(flag_option("as-normal-user", "Run the command line as a normal user account that can use sudo without a password, instead of as root; mvm's own steps before the command still run as root, and the checkout, home and temporary folders belong to the account; the default stays root"))
         .arg(value_option("commit", "REVISION", "Commit to run in the checkout, as any revision git rev-parse takes; omitted runs the worktree's HEAD and refuses uncommitted changes; the commit must be pushed to the remote"))
         .arg(value_option("image", "NAME", "Guest system a run-commit machine boots: windows makes a Windows machine under the hyper-v backend; leave out --image for a Linux machine"))
@@ -247,6 +251,7 @@ pub(crate) fn run_commit_command() -> Command {
         .arg(rental_option())
         .arg(ranged_integer_option("vcpus", "COUNT", "Fewest virtual CPUs a fresh machine may have", MINIMUM_COUNT))
         .arg(ranged_integer_option("memory", "GIB", "Least memory a fresh machine may have, in gibibytes", MINIMUM_COUNT))
+        .arg(ranged_integer_option("disk-gib", "GIB", "Least disk a fresh machine may have, in gibibytes", MINIMUM_COUNT))
         .arg(value_option("pull", "PATH", "Copy this guest file to the caller's working folder before the machine is destroyed; repeat for more files, and a relative path starts at the checkout root").action(Append))
         .arg(no_run_report_option())
         .arg(repeated_argument("command", "COMMAND"))

@@ -1,12 +1,12 @@
 # Available images
 
 - **ubuntu** (default):
-   Ubuntu 24.04 LTS (Noble Numbat) with the repository's dev tools baked in,
+   Ubuntu 26.04 LTS (Resolute Raccoon) with the repository's dev tools baked in,
    user:
    `ubuntu`
    (see [Dev tools in the Ubuntu and CachyOS images](#dev-tools-in-the-ubuntu-and-cachyos-images))
 - ubuntu-plain:
-   plain Ubuntu 24.04 LTS (Noble Numbat) without the repository's dev tools,
+   plain Ubuntu 26.04 LTS (Resolute Raccoon) without the repository's dev tools,
    user:
    `ubuntu`;
    ask for it with `--image ubuntu-plain`
@@ -345,6 +345,9 @@ and the fixed unit name and the host hold let only one base be made at a time.
 `mvm --backend utm run-commit` prepares its guest with the Arm recipe so it skips the install when the base's manifest matches.
 
 The recipe's Git stands at `/usr/local/bin/git` and at `/usr/bin/git`.
+It reads its system settings where Ubuntu's own Git does,
+in `/etc/gitconfig`,
+so `git config --system` and packages that call it work.
 On Ubuntu the recipe diverts `/usr/bin/git` locally with `dpkg-divert` to `/usr/bin/git.distrib`,
 then links `/usr/bin/git` to `/opt/mvm-dev-tools/git/bin/git`.
 The diversion survives an upgrade or reinstall of Ubuntu's `git` package,
@@ -552,7 +555,7 @@ and the last line lists the packages of the system the template prepares.
 The same marker is inside the local Podman images,
 `localhost/mvm-dev-tools:<digest>` for Ubuntu and `localhost/mvm-dev-tools-cachyos:<digest>` for CachyOS.
 `mvm --backend podman` and `run-commit` there use the Ubuntu image by default,
-built on first use from `docker.io/library/ubuntu:24.04`.
+built on first use from `docker.io/library/ubuntu:26.04`.
 `--image cachyos` chooses the CachyOS image instead,
 built on first use from the CachyOS image for the processor's x86-64 level
 (`docker.io/cachyos/cachyos-v4:latest`,

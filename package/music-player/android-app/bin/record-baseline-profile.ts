@@ -9,7 +9,7 @@
 
  @example
  ```bash
- pants --no-pantsd run //package/music-player/android-app:profile
+ pants --no-pantsd export-codegen //package/music-player/android-app:profile
  ```
  */
 

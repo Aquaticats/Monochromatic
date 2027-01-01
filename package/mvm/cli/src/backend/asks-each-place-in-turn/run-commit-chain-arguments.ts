@@ -12,6 +12,7 @@ import type { VirtualMachineNeed, } from '../machine-kind.ts';
 The parsed arguments one virtual `run-commit` receives.
  */
 export type VirtualRunCommitArgs = {
+  readonly againWhenTakenAway?: boolean;
   readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly name?: string;
@@ -20,6 +21,7 @@ export type VirtualRunCommitArgs = {
   readonly rental?: RentalKind;
   readonly vcpus?: number;
   readonly memoryGiB?: number;
+  readonly diskGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly pull?: readonly string[];
   readonly quietReport?: boolean;

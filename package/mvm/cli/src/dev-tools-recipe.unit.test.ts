@@ -251,6 +251,8 @@ await describe({
         expect(explicit,).toEqual(recipe,);
         expect(recipe.script,).toContain('apt-get',);
         expect(recipe.script,).not.toContain('pacman',);
+        // Placed after podman's settings, so a later `apt-get install podman` keeps them instead of asking nobody.
+        expect(recipe.script.indexOf('"--force-confold"',),).toBeGreaterThan(recipe.script.indexOf('/etc/containers/registries.conf',),);
       },
     },),
     it({
@@ -334,6 +336,8 @@ await describe({
           'fi',
         ],);
         expect(ubuntu.script,).toContain('link_tool /opt/mvm-dev-tools/git/bin/git /usr/local/bin/git',);
+        // Git reads its system settings where Ubuntu's own Git does, not in a folder of its prefix that nobody makes.
+        expect(ubuntu.script,).toContain('prefix=/opt/mvm-dev-tools/git sysconfdir=/etc ',);
         expect(cachyos.script,).not.toContain('dpkg-divert',);
         expect(cachyos.script,).not.toContain('/usr/bin/git',);
       },
@@ -646,6 +650,7 @@ await describe({
             cleanup: machineTracesRemovalScript(),
             packages: DEV_TOOLS_PACKAGES,
             system: 'ubuntu',
+            ubuntuRelease: '26.04',
           },
           {
             cleanup: [
@@ -670,6 +675,7 @@ await describe({
                 compiledProgramDeliveryVersion: 1,
                 packages,
                 pins,
+                ...('ubuntuRelease' in entry ? { ubuntuRelease: entry.ubuntuRelease, } : {}),
               },),)
               .update('\n',)
               .update(script.replaceAll(digest, '__MVM_DEV_TOOLS_DIGEST__',),)

@@ -237,7 +237,7 @@ the full anonymous checkout of the commit and every tool the command's preparati
 rather than booting a prepared template.
 The Linux base itself carries the repository's dev tools from the shared recipe and the same package lists as the other Linux images.
 Its file name and `.json` record carry the recipe digest,
-`ubuntu-24.04-amd64-<UTC timestamp>-<digest12>.vhdx`,
+`ubuntu-26.04-amd64-<UTC timestamp>-<digest12>.vhdx`,
 and a base older than one day or made from another recipe is baked again in the background unit `mvm-hyper-v-dev-tools-base-bake.service` beside the run that found it,
 while that run keeps using the standing base.
 A run never takes a plain base while a base with this recipe's dev tools stands,

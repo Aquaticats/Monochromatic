@@ -263,7 +263,7 @@ function lockedCrates(lockText: string,): ParsedCrates {
       ?.groups?.['rev'];
     const branchQuery = /^branch=(?<branch>[A-Za-z0-9._/-]+)$/u.exec(query,)
       ?.groups?.['branch'];
-    if ((url === '') || (rev === '') || ((revQuery === undefined) && (branchQuery === undefined)) || ((revQuery !== undefined) && (revQuery !== rev))) {
+    if ((rev === '') || ((revQuery === undefined) && (branchQuery === undefined)) || ((revQuery !== undefined) && (revQuery !== rev))) {
       throw new FlatpakSourceError(
         `Cargo.lock takes ${name} ${version} from ${source}, which names no single fixed revision; give the fork entry a 40-hex rev or branch and commit fragment that match`,
       );

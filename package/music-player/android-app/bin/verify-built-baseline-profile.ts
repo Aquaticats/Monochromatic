@@ -207,7 +207,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       .map(rowSource => `${rowSource.row} (${rowSource.functionName} in ${rowSource.source})`,);
     throw new Error(
       `The release baseline profile names no function that draws ${missingRows.join(', ',)}; record it again with `
-        + '`pants --no-pantsd run //package/music-player/android-app:profile`. '
+        + '`pants --no-pantsd export-codegen //package/music-player/android-app:profile`. '
         + `The built profile is ${profilePath}.`,
     );
   }

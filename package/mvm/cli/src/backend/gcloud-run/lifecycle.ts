@@ -14,6 +14,7 @@ import {
   removeContainerRouteRecord,
 } from '../container-routes/route-store.ts';
 import { refusingClone, } from '../container-routes/unsupported-clone.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import { waitUntilGone, } from '../container-routes/wait-until-gone.ts';
 import { runGcloud, } from '../gcloud-command-runner.ts';
 import { maskGcloudText, } from '../gcloud-command-masking.ts';
@@ -399,6 +400,10 @@ export async function gcloudRunDestroyAll(): Promise<void> {
  ```
  */
 export async function gcloudRunSizes(args: SizesRequest,): Promise<SizesAnswer> {
+  refuseDiskSizeOnProvider({
+    ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
+    provider: 'gcloud-run',
+  },);
   if (args.rental !== undefined)
     refuseSpotOnOnDemandBackend({
       backend: 'gcloud-run',

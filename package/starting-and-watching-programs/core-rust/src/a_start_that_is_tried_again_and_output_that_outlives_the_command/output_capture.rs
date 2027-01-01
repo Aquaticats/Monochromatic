@@ -144,6 +144,31 @@ impl Capture {
     }
 
     /// What:
+    ///  An anonymous file holding `bytes` as a child's standard input from its first byte,
+    ///  with no writing thread behind it.
+    /// Why:
+    ///   A child reads a frame and stops on a short one,
+    ///  so bytes on a pipe need a writer
+    ///  and a child that never reads holds that writer up;
+    ///  a file is complete before the start and reaches its end at the last byte.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const input = await writeTempFile(bytes); // open for reading at offset 0
+    /// ```
+    pub fn standard_input(bytes: &[u8]) -> std::io::Result<Stdio> {
+        use std::io::{
+            Seek,
+            SeekFrom,
+            Write,
+        };
+        let mut file: File = anonymous_file()?;
+        file.write_all(bytes)?;
+        file.seek(SeekFrom::Start(0))?;
+        return Ok(Stdio::from(file));
+    }
+
+    /// What:
     ///  A snapshot of what the child wrote so far to each stream:
     /// the last `limit` bytes of what was there when the snapshot began,
     ///  and a note for everything that was left out.

@@ -41,6 +41,8 @@ use std::path::{
 
 /// The entries on disk and how their folders' evidence stands.
 mod the_entries_it_reads;
+/// The question of whether a missing folder's entry counts as deleted.
+mod the_entry_provably_deleted;
 
 /// Imports what answers the recorded evidence of every folder.
 pub use self::the_entries_it_reads::{

@@ -429,6 +429,7 @@ fn finish_one(
     }
     // Git removes the `worktrees` directory when the last registration goes; a directory that still holds others stays.
     let _kept = std::fs::remove_dir(worktrees_path.as_path());
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(read.target.as_path());
     forget_destroy(common_dir, id);
     debug(
         TAG,

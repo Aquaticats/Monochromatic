@@ -170,16 +170,6 @@ impl ReadAhead {
         return room_bytes();
     }
 
-    /// Fixes the room for a test,
-    /// so that what fits and what does not is the same on every machine.
-    #[cfg(test)]
-    pub(crate) fn set_room(
-        &mut self,
-        room: usize,
-    ) {
-        self.room = Some(room);
-    }
-
     /// The held file of the track that is about to be heard from an open file,
     /// listed under that file's identity so a second open finds the same bytes.
     ///
@@ -509,29 +499,15 @@ impl ReadAhead {
             .as_ref()
             .is_some_and(|kept| return kept.file.is_whole());
     }
-
-    /// A test's drive carrying the identity of a real open file.
-    #[cfg(test)]
-    pub(crate) fn play_drive_with_identity(
-        &mut self,
-        token: u64,
-        drive: Box<dyn Drive>,
-        length: Option<u64>,
-        identity: Option<FileIdentity>,
-    ) -> HeldSource {
-        return self.play_held(token, drive, length, identity);
-    }
-
-    /// The playing and the next held file,
-    /// each with its token,
-    /// for tests.
-    #[cfg(test)]
-    pub(crate) fn held(&self) -> [Option<(u64, HeldFile)>; 2] {
-        return [self.playing.as_ref(), self.next.as_ref()]
-            .map(|slot| return slot.map(|kept| return (kept.token, kept.file.clone())));
-    }
 }
 
+/// What only tests ask of the held files:
+/// a fixed room,
+/// a drive of their own,
+/// and a look at what is held.
+#[cfg(test)]
+#[path = "read_ahead_asked_by_tests.rs"]
+mod asked_by_tests;
 /// Tests with a real file and the real list of open files.
 #[cfg(test)]
 #[path = "read_ahead_tests.rs"]

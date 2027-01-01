@@ -45,12 +45,29 @@ import {
   noRunReportOption,
   rentalOption,
 } from './index-parsers-run-options.ts';
+import { runCommitDiskOption, } from './index-parsers-disk.ts';
 
 /**
  TODO: deprecate Optique
  Value parser for individual command tokens after `--`, displayed as COMMAND in help.
  */
 const commandToken = string({ metavar: 'COMMAND', },);
+
+/**
+ TODO: deprecate Optique
+ Option parser for `--again-when-taken-away`, which runs the command again
+ from the beginning on another machine when its provider takes the machine back.
+ */
+const againWhenTakenAwayOption = withDefault(
+  flag(
+    '--again-when-taken-away',
+    {
+      description:
+        message`Run the command again from the beginning on another machine when its provider took the machine back or it went away for a reason that is not the command's own; after a second machine is taken away the next is not spot unless --rental spot was asked, and a provider that answers only a status cannot tell the command's own 121 apart from a gone machine; runs with --backend auto, --backend gcloud, --backend aws and --backend beam, and is refused on backends whose machines nobody takes away`,
+    },
+  ),
+  false,
+);
 
 /**
  TODO: deprecate Optique
@@ -191,6 +208,7 @@ export const runCommitCmd: SubcommandParser = command(
   'run-commit',
   map(
     object({
+      againWhenTakenAway: againWhenTakenAwayOption,
       asNormalUser: asNormalUserOption,
       commitOption,
       imageOption,
@@ -229,6 +247,7 @@ export const runCommitCmd: SubcommandParser = command(
       rental: rentalOption,
       vcpus: vcpusOption,
       memory: memoryOption,
+      disk: runCommitDiskOption,
       pull: pullOption,
       noRunReport: noRunReportOption,
       args: multiple(argument(commandToken,),),
@@ -238,6 +257,7 @@ export const runCommitCmd: SubcommandParser = command(
         cmd: 'runCommit',
         words: v.args,
         needs: v.needs,
+        ...(v.againWhenTakenAway ? { againWhenTakenAway: true, } : {}),
         ...(v.asNormalUser ? { asNormalUser: true, } : {}),
         ...(v.commitOption === undefined ? {} : { commit: v.commitOption, }),
         ...(v.imageOption === undefined ? {} : { image: v.imageOption, }),
@@ -248,6 +268,7 @@ export const runCommitCmd: SubcommandParser = command(
         ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
+        ...(v.disk === undefined ? {} : { diskGiB: v.disk, }),
         ...((v.noRunReport === true) ? { quietReport: true, } : {}),
         pull: v.pull,
       };

@@ -50,6 +50,8 @@ import {
   tryHostPlaces,
 } from './host-places.ts';
 import type { VirtualContext, } from './chain-types.ts';
+import { PROVIDER_NAMES, } from '../provider-record-types.ts';
+import { providersWithoutDiskSize, } from '../disk-size-providers.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -136,11 +138,17 @@ export async function createOverChain({
   /**
    Places that cannot make this image, left out before they are asked.
    */
-  const exclusions = imageExclusions({
-    image,
-    kind,
-    providers: ctx.providers,
-  },);
+  const exclusions = new Map([
+    ...imageExclusions({
+      image,
+      kind,
+      providers: ctx.providers,
+    },),
+    ...providersWithoutDiskSize({
+      ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
+      providers: PROVIDER_NAMES,
+    },),
+  ],);
   refuseImageNoPlaceMakes({
     exclusions,
     image,

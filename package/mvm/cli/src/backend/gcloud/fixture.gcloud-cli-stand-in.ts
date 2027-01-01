@@ -136,6 +136,7 @@ type StandInDisk = {
   readonly zone: string;
   readonly status?: string;
   readonly type?: string;
+  readonly sizeGb?: number | string;
   readonly labels?: Readonly<Record<string, string>>;
   readonly creationTimestamp?: string;
   readonly lastDetachTimestamp?: string;
@@ -374,6 +375,11 @@ type StandInWorld = {
   readonly pullContents?: string;
   readonly guestFolder?: string;
   readonly guestVanishesWithTheCommand?: boolean;
+  /**
+   Whether the command phase removes the machine from the world just after
+   the pretend guest answers it, once, as Google taking it back before a pull.
+   */
+  readonly guestVanishesAfterCommand?: boolean;
 };
 
 //endregion State
@@ -871,6 +877,7 @@ async function listDisks({
         }),
         name: disk.name,
         selfLink: `${API_BASE}/${project}/zones/${disk.zone}/disks/${disk.name}`,
+        ...((disk.sizeGb === undefined) ? {} : { sizeGb: String(disk.sizeGb,), }),
         status: disk.status ?? 'READY',
         type: `${API_BASE}/${project}/zones/${disk.zone}/diskTypes/${disk.type ?? 'hyperdisk-balanced'}`,
         zone: `${API_BASE}/${project}/zones/${disk.zone}`,
@@ -2454,6 +2461,13 @@ message: The zone 'projects/stand-in/zones/${zone}' does not have
     return;
   }
   /**
+   Size word of this disk create, empty when none was named.
+   */
+  const sizeWord = flagValue({
+    argv,
+    name: 'size',
+  },);
+  /**
    What adding this disk found in the world as it stood under the lock.
    */
   const outcome = await changeWorld(function addDisk(current,) {
@@ -2473,6 +2487,14 @@ message: The zone 'projects/stand-in/zones/${zone}' does not have
             creationTimestamp: new Date().toISOString(),
             labels: labelsFromArgs(argv,),
             name,
+            ...((sizeWord === '')
+              ? {}
+              : {
+                sizeGb: Number(sizeWord.slice(
+                  0,
+                  -2,
+                ),),
+              }),
             type: flagValue({
               argv,
               name: 'type',
@@ -3010,7 +3032,7 @@ function imageDescribe(world: StandInWorld,): void {
     return;
   }
   answerJson({
-    name: world.imageName ?? 'ubuntu-2404-noble-amd64-v20261217',
+    name: world.imageName ?? 'ubuntu-2604-resolute-amd64-v20261217',
     status: 'READY',
   },);
 }
@@ -3171,6 +3193,15 @@ async function computeSsh({
         command,
         folder: world.guestFolder,
       },);
+      if (world.guestVanishesAfterCommand === true) {
+        await editWorld(function vanishAfterCommand(current,) {
+          return {
+            ...current,
+            guestVanishesAfterCommand: false,
+            instances: [],
+          };
+        },);
+      }
       return;
     }
     /**

@@ -420,6 +420,8 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
                     &mut self.content,
                     &self.candidates,
                     &mut self.facts,
+                    self.environment.as_slice(),
+                    &self.start_directory,
                 );
             }
             PolicyId::ForbiddenStrings => {

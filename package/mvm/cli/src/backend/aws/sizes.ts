@@ -19,6 +19,7 @@ import { priceListClause, } from '../price-lists/price-list-clause.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import {
   describeFloors,
+  diskGiBArgument,
   floorsInEffect,
   memoryGiBArgument,
   overrideWords,
@@ -109,6 +110,7 @@ function hourlyPrice(offer: AwsOffer,): number | typeof NO_PRICE_RATE {
  ```
  */
 export async function awsSizes({
+  diskGiB,
   image,
   location,
   memoryGiB,
@@ -121,6 +123,7 @@ export async function awsSizes({
    Floors this listing asks about, read as a create reads them.
    */
   const request: SizeRequest = sizeRequest({
+    diskGiB: diskGiBArgument(diskGiB,),
     memoryGiB: memoryGiBArgument(memoryGiB,),
     vcpus: vcpusArgument(vcpus,),
   },);

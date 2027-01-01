@@ -71,6 +71,7 @@ export type WorldDisk = {
   readonly zone: string;
   readonly status?: string;
   readonly type?: string;
+  readonly sizeGb?: number | string;
   readonly labels?: Readonly<Record<string, string>>;
   readonly creationTimestamp?: string;
   readonly lastDetachTimestamp?: string;
@@ -284,6 +285,11 @@ export type GcloudWorld = {
    */
   readonly guestFolder?: string;
   readonly guestVanishesWithTheCommand?: boolean;
+  /**
+   Whether the command phase removes the machine from the world just after
+   the pretend guest answers it, once, as Google taking it back before a pull.
+   */
+  readonly guestVanishesAfterCommand?: boolean;
 };
 
 /**

@@ -8,7 +8,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
 
 /// A bare repository with no worktree.
 fn bare(
@@ -78,10 +77,7 @@ fn main_worktree_is_observed_with_the_main_checkout_selection() {
     assert_eq!(observation.common_dir, common);
     assert_eq!(observation.selection, CopySelection::MainCheckout);
     assert!(
-        matches!(
-            observation.selection.prune(),
-            Prune::CopyMainCheckout { .. }
-        ),
+        observation.selection.prune().is_copy_main_checkout(),
         "a copy from the main checkout leaves out what only a build of its own can use"
     );
     remove(root.as_path());
@@ -115,12 +111,8 @@ fn linked_and_bare_observations_keep_the_standard_selection() {
     .expect("applicable");
     assert_eq!(linked_observation.selection, CopySelection::Ignored);
     assert!(
-        matches!(
-            linked_observation.selection.prune(),
-            Prune::CopyMainCheckout {
-                run_records: false,
-            }
-        ),
+        linked_observation.selection.prune().is_copy_main_checkout()
+            && !linked_observation.selection.prune().copies_run_records(),
         "a linked worktree's copy leaves out what can wait, as the main checkout's copy does"
     );
     let bare_root: PathBuf = bare(root.as_path(), "shared.git");

@@ -15,8 +15,23 @@ A wrong call clap can refuse is refused with clap's own message on standard erro
 with exit status 1 and nothing on standard output,
 without starting Node.
 A missing,
-retired or unknown backend word keeps today's sentence,
-and every other call is handed over to today's TypeScript program unchanged.
+retired or unknown backend word keeps today's sentence.
+`scan-a-branch` is answered here when a listing file is handed with `--live-listing`:
+its own strict parser,
+its Git reads and its findings and counts print today's words and exit with today's statuses,
+without starting Node.
+Without a listing file the command still hands the call over,
+because only today's TypeScript asks the providers which machines exist now.
+`spot-providers` is answered here from the spot-machine log:
+its folder and `MVM_SPOT_MACHINE_LOG_DIR` override,
+its JSON line shape,
+torn and unknown lines skipped,
+both log files read in today's order,
+and today's verdict,
+counts and naughty window printed.
+`MVM_TEST_CLOCK_MS` fixes the moment a test judges the log at.
+TypeScript stays the log's only writer.
+Every other call is handed over to today's TypeScript program unchanged.
 
 Checked by its own Rust tests in `package/mvm/cli-rust` on a rented machine,
 including a test that compares every command name,
@@ -40,7 +55,8 @@ the usage and a suggestion,
 except a missing,
 retired or unknown backend word,
 which keeps today's sentence.
-`scan-a-branch` calls and the hidden worker words are handed over.
+The hidden worker words and a `scan-a-branch` call with no `--live-listing` file are handed over.
+`spot-providers` reads the log without a backend and without Node.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
@@ -106,7 +122,8 @@ Run the mvm suite through it:
 MVM_PROGRAM_UNDER_TEST="$PWD/package/mvm/cli-rust/target/release/mvm" pants --no-pantsd export-codegen //package/mvm/cli:test.unit
 ```
 
-Its speed test compares a call it hands over (`mvm scan-a-branch --bogus`,
-which the branch scan's own parser refuses) with the same call to `node package/mvm/cli/src/cli.ts` directly,
+Its speed tests compare a call it hands over (`mvm scan-a-branch --bogus`,
+which the branch scan's own parser refuses) and `mvm spot-providers`
+with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
-and holds the program to at most `1.25` times the direct program's time.
+and hold the program to at most `1.25` times the direct program's time.
