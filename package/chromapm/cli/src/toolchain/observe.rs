@@ -62,6 +62,12 @@ use crate::version::compare_versions;
 /// Imports `Ordering` from `std::cmp`.
 use std::cmp::Ordering;
 
+/// The versions `bin`'s own configuration records.
+mod the_bin_install_record;
+/// One manager listing per run.
+mod the_manager_listings_cached_for_one_run;
+/// Re-exports the guard that keeps one manager listing per run.
+pub(crate) use self::the_manager_listings_cached_for_one_run::cache_the_manager_listings_for_this_run;
 /// What a program prints about the tools it installed.
 mod what_a_program_prints;
 /// What the parts of a `rustup` toolchain are,
@@ -326,6 +332,7 @@ pub fn observe_all(
     ctx: &Context,
     tools: &[LockedTool],
 ) -> Result<Vec<Observation>, ToolchainError> {
+    let _listings = cache_the_manager_listings_for_this_run();
     let mut observations: Vec<Observation> = Vec::new();
     for tool in tools {
         if !applies_to_family(&tool.declaration.os, ctx.host.family) {

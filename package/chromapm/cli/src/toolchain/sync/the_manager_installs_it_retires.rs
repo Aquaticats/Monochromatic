@@ -24,8 +24,9 @@ use super::super::context::Context;
 /// and the shape of what this run's install step did.
 use super::super::manager_installs::{
     ThisRun,
-    leftovers_nothing_records,
-    retire_with,
+    held_records_and_evidence,
+    leftovers_nothing_records_from,
+    retire_with_held,
 };
 /// Imports the report a sync answers with.
 use super::what_the_sync_did::SyncReport;
@@ -79,16 +80,23 @@ pub(super) fn retire_the_manager_installs(
     // ```ts
     // report.managerInstallsLeft.push(...leftoversNothingRecords(ctx));
     // ```
-    report
-        .manager_installs_left
-        .extend(leftovers_nothing_records(ctx));
-    match retire_with(ctx, false, Some(this_run), &[]) {
-        Ok(retirement) => {
-            report.manager_install_notices = retirement.notices;
-            report.removed_manager_installs = retirement.removed;
-            report.manager_installs_left.extend(retirement.left);
-            report.manager_installs_forgotten = retirement.forgotten;
-            report.failed.extend(retirement.failed);
+    match held_records_and_evidence(ctx) {
+        Ok((held, evidence)) => {
+            report
+                .manager_installs_left
+                .extend(leftovers_nothing_records_from(ctx, &held));
+            match retire_with_held(ctx, held, Some(&evidence), false, Some(this_run), &[]) {
+                Ok(retirement) => {
+                    report.manager_install_notices = retirement.notices;
+                    report.removed_manager_installs = retirement.removed;
+                    report.manager_installs_left.extend(retirement.left);
+                    report.manager_installs_forgotten = retirement.forgotten;
+                    report.failed.extend(retirement.failed);
+                }
+                Err(error) => report
+                    .failed
+                    .push(("manager installs".to_string(), error.text())),
+            }
         }
         Err(error) => report
             .failed

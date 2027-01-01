@@ -120,6 +120,7 @@ use super::super::the_command_a_remedy_prints::the_command;
 use super::super::worktrees::{
     KnownLocks,
     known_locks,
+    known_locks_with_evidence,
 };
 /// Imports the predicate that leaves a dated nightly to `cargo-shadow lean`.
 use super::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
@@ -184,6 +185,27 @@ pub fn plan_the_retirement(
     held: &[HeldRecord],
     this_run: Option<ThisRun<'_>>,
     extra_locks: &[PathBuf],
+) -> Result<Plan, ToolchainError> {
+    return plan_the_retirement_with_evidence(ctx, held, this_run, extra_locks, None);
+}
+
+/// What:
+/// The plan for the records a run reads,
+/// using the folder record evidence it already read when it has it.
+/// Why:
+/// A full install read that evidence while finding the records,
+/// and reading it again costs a second walk of the folder record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function planTheRetirementWithEvidence(ctx, held, thisRun, extraLocks, evidence): Plan  // throws
+/// ```
+pub fn plan_the_retirement_with_evidence(
+    ctx: &Context,
+    held: &[HeldRecord],
+    this_run: Option<ThisRun<'_>>,
+    extra_locks: &[PathBuf],
+    evidence: Option<&super::super::installed_folders::FolderEvidence>,
 ) -> Result<Plan, ToolchainError> {
     // What: every scope root whose record this run reads, resolved, so an entry of one of them is judged from
     //  that record's own file and a copy of it elsewhere is left alone.
@@ -373,11 +395,12 @@ pub fn plan_the_retirement(
     if judged.is_empty() {
         return Ok(plan);
     }
-    let locks: KnownLocks = known_locks(
+    let locks: KnownLocks = known_locks_with_evidence(
         ctx.scope,
         ctx.runner,
         extra_locks,
         &the_command(ctx.scope.kind, "prune", ""),
+        evidence,
     )?;
     // What: the host tuple rustup resolves a channel with, asked only when this run judges a rustup entry that is
     //  not a dated nightly.

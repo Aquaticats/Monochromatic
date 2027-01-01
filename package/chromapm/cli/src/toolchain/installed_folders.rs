@@ -375,6 +375,9 @@ pub(in crate::toolchain::installed_folders) fn write_the_entry(
             )));
         }
     };
+    if fs::read(file).ok().as_deref() == Some(text.as_bytes()) {
+        return Ok(());
+    }
     if let Some(parent) = file.parent()
         && let Err(error) = fs::create_dir_all(parent)
     {

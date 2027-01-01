@@ -34,7 +34,10 @@ use std::path::PathBuf;
 use serde_json::Value;
 
 /// The record of the folders chromapm installed for.
-use super::installed_folders::evidence_of;
+use super::installed_folders::{
+    FolderEvidence,
+    evidence_of,
+};
 /// A checkout may still use the previous lock or carry both names during an upgrade.
 use super::scope::LOCK_FILE_NAME;
 /// The record of the locks a run of this tool has read or written,
@@ -249,14 +252,37 @@ pub struct KnownLocks {
 /// ```
 pub fn known_locks(
     scope: &Scope,
+    runner: &dyn Runner,
+    extra_locks: &[PathBuf],
+    command: &str,
+) -> Result<KnownLocks, ToolchainError> {
+    let evidence: FolderEvidence = evidence_of(scope, false)?;
+    return known_locks_with_evidence(scope, runner, extra_locks, command, Some(&evidence));
+}
+
+/// What:
+/// `known_locks` for a caller that already read the folder record evidence.
+/// Why:
+/// The folder record is read once per run and every reader of the same list uses that answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function knownLocksWithEvidence(scope, runner, extra, command, evidence): KnownLocks
+/// ```
+pub fn known_locks_with_evidence(
+    scope: &Scope,
     _runner: &dyn Runner,
     extra_locks: &[PathBuf],
     _command: &str,
+    evidence: Option<&FolderEvidence>,
 ) -> Result<KnownLocks, ToolchainError> {
     let mut discovered: Vec<PathBuf> = vec![scope.lock_file.clone()];
     let mut unreadable: Vec<UnreadableLock> = Vec::new();
     let mut recorded: Vec<RecordedLock> = Vec::new();
-    let evidence = evidence_of(scope, false)?;
+    let evidence: FolderEvidence = match evidence {
+        Some(found) => found.clone(),
+        None => evidence_of(scope, false)?,
+    };
     let mut seen: std::collections::BTreeSet<PathBuf> = std::collections::BTreeSet::new();
     let own_physical: PathBuf = fs::canonicalize(&scope.lock_file)
         .or_else(|_| {
@@ -264,7 +290,7 @@ pub fn known_locks(
         })
         .unwrap_or_else(|_| return scope.lock_file.clone());
     seen.insert(own_physical);
-    for entry in evidence.existing {
+    for entry in &evidence.existing {
         let lock: PathBuf = entry.folder.join(LOCK_FILE_NAME);
         if is_this_scopes_or_the_other_scopes(scope, &entry.folder, &lock) {
             continue;
@@ -283,7 +309,7 @@ pub fn known_locks(
             discovered.push(lock);
         }
     }
-    for entry in evidence.kept {
+    for entry in &evidence.kept {
         let lock: PathBuf = entry.folder.join(LOCK_FILE_NAME);
         if is_this_scopes_or_the_other_scopes(scope, &entry.folder, &lock) {
             continue;
@@ -311,9 +337,9 @@ pub fn known_locks(
             ),
         });
     }
-    for file in evidence.unreadable {
+    for file in &evidence.unreadable {
         unreadable.push(UnreadableLock {
-            file,
+            file: file.clone(),
             state: "is not a folder record entry this release can read".to_string(),
             remedy: "restore it from a copy, or delete it and run `chromapm install` again"
                 .to_string(),

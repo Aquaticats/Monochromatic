@@ -14,8 +14,8 @@ use super::fakes::{
     Rig,
     write_executable,
 };
-use super::installed_folders::record_folder;
 use super::install_support::atomic_symlink;
+use super::installed_folders::record_folder;
 use super::launcher::{
     ensure_launcher,
     record_path,
@@ -48,6 +48,8 @@ fn a_lock_naming_a_pnpm_package(package: &str) -> String {
 /// An empty plan and lock in the rig's checkout,
 /// so a run has nothing to install.
 fn write_an_empty_project(rig: &Rig) {
+    fs::create_dir_all(&rig.scope.exposure_dir)
+        .expect("make the exposure folder so the leftovers scan runs");
     fs::write(&rig.scope.plan_file, "{\"schemaVersion\":1,\"tools\":{}}")
         .expect("write the empty plan");
     let lock = Lock {
@@ -82,8 +84,7 @@ fn record_folders_with_one_kept_install(
         .expect("write the manager install record");
         let lock = a_lock_naming_a_pnpm_package(&package);
         fs::write(folder.join("chromapm.lock.json"), &lock).expect("write the other lock");
-        record_folder(&rig.scope.state_dir, &folder, Some(&lock))
-            .expect("record the other folder");
+        record_folder(&rig.scope.state_dir, &folder, Some(&lock)).expect("record the other folder");
     }
 }
 
@@ -102,14 +103,8 @@ fn counts_of_an_idle_install(
     }
     reset_read_counts();
     let host = Host::current();
-    run_sync(
-        &rig.scope,
-        &rig.env,
-        &rig.runner,
-        &rig.http,
-        &host,
-    )
-    .expect("the idle install succeeds");
+    run_sync(&rig.scope, &rig.env, &rig.runner, &rig.http, &host)
+        .expect("the idle install succeeds");
     return (read_counts(), rig.runner.lines());
 }
 
