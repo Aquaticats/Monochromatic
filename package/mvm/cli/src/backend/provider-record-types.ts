@@ -8,6 +8,7 @@ import { join, } from 'node:path';
 
 import { DATA_DIR, } from '../config.ts';
 import { validateGcloudName, } from './machine-name-rules.ts';
+import type { RentalKind, } from './rental-kind.ts';
 
 //region Constants
 
@@ -205,6 +206,10 @@ export type ProviderRecord = {
    Provider holding the machine.
    */
   readonly provider: RecordProviderName;
+  /**
+   Whether the machine was rented as spot or on-demand, when the backend knows.
+   */
+  readonly rental?: RentalKind;
   /**
    What owned the machine: present only for a machine a run made for itself,
    which a later command of the same provider ends when its owner is gone.
@@ -482,6 +487,9 @@ export function isProviderRecord(value: unknown,): value is ProviderRecord {
   if (('owner' in value) && (value.owner !== 'run')) {
     return false;
   }
+  if (('rental' in value) && ((value.rental !== 'spot') && (value.rental !== 'on-demand'))) {
+    return false;
+  }
   if (('computer' in value) && ((typeof value.computer) !== 'string')) {
     return false;
   }
@@ -556,6 +564,8 @@ export function recordText(record: ProviderRecord,): string {
     plain.processNamespace = record.processNamespace;
   if (record.host !== undefined)
     plain.host = record.host;
+  if (record.rental !== undefined)
+    plain.rental = record.rental;
   return `${JSON.stringify(
     plain,
     null,

@@ -23,6 +23,7 @@ import {
   type RunJob,
 } from './job.ts';
 import type { RunUsage, } from './run-usage.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -80,6 +81,10 @@ export type RunRecord = {
    Whether the machine was a virtual machine or a container.
    */
   readonly kind: 'container' | 'virtual-machine';
+  /**
+   Whether the machine was rented as spot or on-demand, when it was rented.
+   */
+  readonly rental?: RentalKind;
   /**
    Size facts the create knew, absent when it knew none.
    */

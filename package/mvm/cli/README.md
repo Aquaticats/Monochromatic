@@ -155,11 +155,45 @@ mvm --backend auto exec dev-01 -- uname -a
 mvm --backend auto destroy dev-01
 ```
 
+`create`,
+`run`,
+`run-commit` and `sizes` take `--rental spot|on-demand` to rent only a machine billed that way:
+`spot` is spare capacity a provider may take back,
+and `on-demand` is a machine it keeps.
+Omitted keeps today's order at every place;
+a backend that rents nothing refuses the option when named alone,
+and `sizes` lists and prices only the kind asked for.
+
+`run-commit --as-normal-user` runs the command line as an ordinary account that
+can use `sudo` without a password instead of root.
+The checkout,
+home and temporary folders of the command belong to that account,
+while mvm's own checkout,
+tool and cache steps still run as root.
+
 [Commands with examples](doc/commands-with-examples.md) shows the others,
 and `mvm --help` lists them all.
 What a place needs before its first machine,
 such as a sign-in or a program,
 is in [What each backend needs first](doc/what-each-backend-needs-first.md).
+
+## Which spot providers are good or naughty
+
+`mvm spot-providers` prints one line per provider whose spot machines this computer rented:
+whether it is good or naughty now,
+how many machines were kept and taken away over the last day and over all log lines,
+when one was last taken away,
+and for a naughty one the moment its window ends.
+A provider is good again as soon as it lets a later machine end by itself.
+
+```sh
+# package/mvm/cli/README.md
+mvm spot-providers
+```
+
+The log lives at `~/.local/share/mvm/spot-machine-log.jsonl`,
+beside its older rotated file `~/.local/share/mvm/spot-machine-log.1.jsonl`.
+`MVM_SPOT_MACHINE_LOG_DIR` moves both files to another folder.
 
 ## Where a machine can run
 

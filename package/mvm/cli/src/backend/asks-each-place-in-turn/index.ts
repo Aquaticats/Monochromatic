@@ -257,10 +257,8 @@ export {
   updateOverChain,
 } from './operations.ts';
 export { placesTooOldForTheBuildTools, } from './run-commit-places-too-old-for-the-build-tools.ts';
-export {
-  runCommitOverChain,
-  type VirtualRunCommitArgs,
-} from './run-commit-chain.ts';
+export { runCommitOverChain, } from './run-commit-chain.ts';
+export type { VirtualRunCommitArgs, } from './run-commit-chain-arguments.ts';
 export {
   defaultRunCommitPorts,
   RUN_COMMIT_PODMAN_IMAGE,

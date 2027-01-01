@@ -33,6 +33,7 @@ import {
 import { hetznerLeftovers, } from './leftover-folders.ts';
 import { hetznerSizes, } from './sizes.ts';
 import { hetznerUpdate, } from './update.ts';
+import { refuseSpotOnOnDemandBackend, } from '../rental-kind.ts';
 
 /**
  Hetzner Cloud backend implementing the full {@link Backend} contract.
@@ -50,6 +51,11 @@ export const hetznerBackend: Backend = {
       ...((args.needs === undefined) ? {} : { needs: args.needs, }),
       provider: 'hetzner',
     },);
+    if (args.rental !== undefined)
+      refuseSpotOnOnDemandBackend({
+        backend: 'hetzner',
+        rental: args.rental,
+      },);
     return await hetznerCreate(args,);
   },
   destroy: hetznerDestroy,

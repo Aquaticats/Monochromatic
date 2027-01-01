@@ -253,6 +253,7 @@ export function buildRunReportFromUsage({
       job,
       kind: created.machineKind ?? kindOfProvider(provider,),
       provider,
+      ...(created.rental === undefined ? {} : { rental: created.rental, }),
       ...(size === undefined
         ? {}
         : {

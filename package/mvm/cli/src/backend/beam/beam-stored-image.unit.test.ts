@@ -936,6 +936,7 @@ await describe({
             return fixtureGcloudPriceListRead();
           },
           records: createProviderRecordStore({ dir, },),
+          spotProviderVerdicts: () => Promise.resolve(new Map(),),
           toolchain: async function toolchainAnswer() {
             return toolchain;
           },

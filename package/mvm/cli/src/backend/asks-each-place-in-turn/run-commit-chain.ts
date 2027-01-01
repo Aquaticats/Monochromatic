@@ -30,6 +30,7 @@ import { localDateString, } from '../price-lists/price-list-types.ts';
 import type { ProviderName, } from '../provider-records.ts';
 import { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
+import { attemptsThatCanRunAsNormalUser, } from '../run-commit/normal-user.ts';
 import type { RunCommitOutcome, } from '../run-commit/run-commit-outcome.ts';
 import type {
   RunCommitAttempt,
@@ -45,6 +46,7 @@ import { gatherCloudOffers, } from './gather-offers.ts';
 import { askOrder, } from './creation-order.ts';
 import { admitThisWorkstation, } from './run-commit-local-admission.ts';
 import { placesTooOldForTheBuildTools, } from './run-commit-places-too-old-for-the-build-tools.ts';
+import type { VirtualRunCommitArgs, } from './run-commit-chain-arguments.ts';
 import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
 
@@ -52,25 +54,6 @@ import { recordedRunCommitPort, } from './run-commit-record.ts';
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
-
-//region Arguments
-
-/**
- The parsed arguments one virtual `run-commit` receives.
- */
-export type VirtualRunCommitArgs = {
-  readonly commit?: string;
-  readonly name?: string;
-  readonly prefix?: string;
-  readonly quotaWaitSeconds?: number;
-  readonly vcpus?: number;
-  readonly memoryGiB?: number;
-  readonly needs?: readonly VirtualMachineNeed[];
-  readonly pull?: readonly string[];
-  readonly quietReport?: boolean;
-  readonly words: readonly string[];
-};
-
 
 //region Attempts
 
@@ -284,6 +267,7 @@ async function buildRunCommitAttempts({
     needs,
     ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
     ...(args.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
+    ...(args.rental === undefined ? {} : { rental: args.rental, }),
     ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
   };
   /**
@@ -436,9 +420,21 @@ export async function runCommitOverChain({
       },);
       // With no offer at all, the core says so itself.
       if (attempts.length === 0) return attempts;
+      /**
+       Offers that may run a command as the normal account.
+       */
+      const allowedAttempts = attemptsThatCanRunAsNormalUser({
+        asNormalUser: args.asNormalUser === true,
+        attempts,
+        notePassover: function notePassoverForNormalUser(reason: string,): void {
+          passovers.push(reason,);
+          notePassover(reason,);
+        },
+        rl,
+      },);
       return [
         await attemptWithRoom({
-          attempts,
+          attempts: allowedAttempts,
           ctx,
           localHadNoRoom: workstation.hadNoRoom,
           lockHolder,

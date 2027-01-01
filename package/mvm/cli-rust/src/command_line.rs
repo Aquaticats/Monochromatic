@@ -115,5 +115,6 @@ pub fn command() -> Command {
         .subcommand(screenshot_command())
         .subcommand(shell_command())
         .subcommand(sizes_command())
+        .subcommand(spot_providers_command())
         .subcommand(update_command());
 }

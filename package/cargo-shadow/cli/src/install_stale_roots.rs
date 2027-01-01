@@ -275,20 +275,18 @@ pub fn is_continuous_integration(ci_value: &str) -> bool {
     return !NOT_CI_VALUES.contains(&ci_value.to_lowercase().as_str());
 }
 
-/// Runs cargo in a crate root;
+/// Runs cargo in a crate root with the given offline choice;
 /// a start failure is an `Io` error.
 fn run_cargo(
     request: &InstallRequest,
     crate_dir: &str,
     args: &[&str],
+    offline: bool,
 ) -> Result<CargoOutcome, InstallError> {
     return request
         .runner
         // Borrow `&request.root.join`: lends the value without copying or giving it away.
-        .run(
-            &request.root.join(crate_dir),
-            &arguments_for(args, request.offline),
-        )
+        .run(&request.root.join(crate_dir), &arguments_for(args, offline))
         // Closure `|message|`: an anonymous function, like a TS arrow function.
         // What:     `.map_err(f)` converts the error type of a `Result` with the function `f` and leaves a success untouched.
         // Why:      `io_message` converts the `String` error of `read_locks` into `InstallError::Io`, the error type `install_rust_lockfiles` returns, so `?` can pass it on.
@@ -316,7 +314,7 @@ pub fn is_stale(
     // ```
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
     // Borrow `&CHECK_ARGS`: lends the value without copying or giving it away.
-    return Ok(!run_cargo(request, crate_dir, &CHECK_ARGS)?.ok);
+    return Ok(!run_cargo(request, crate_dir, &CHECK_ARGS, request.check_offline)?.ok);
 }
 
 /// What:
@@ -359,7 +357,7 @@ fn run_or_fail(
     // ```ts
     // const name: Type = value;
     // ```
-    let outcome: CargoOutcome = run_cargo(request, crate_dir, args)?;
+    let outcome: CargoOutcome = run_cargo(request, crate_dir, args, request.offline)?;
     if !outcome.ok {
         // `Err(...)`: builds the success or the failure variant of a `Result`.
         return Err(InstallError::Cargo {
@@ -437,10 +435,10 @@ pub(crate) fn check_lockfiles(
     let mut reason = String::new();
     for crate_dir in request.crate_dirs {
         // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-        let outcome = run_cargo(request, crate_dir, &CHECK_ARGS)?;
+        let outcome = run_cargo(request, crate_dir, &CHECK_ARGS, request.check_offline)?;
         if !outcome.ok {
             if stale.is_empty() {
-                let command = arguments_for(&CHECK_ARGS, request.offline).join(" ");
+                let command = arguments_for(&CHECK_ARGS, request.check_offline).join(" ");
                 reason = format!("cargo-shadow: `cargo {command}` failed in {crate_dir}.");
                 let reply = outcome.output.trim();
                 if !reply.is_empty() {
