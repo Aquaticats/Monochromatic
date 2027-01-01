@@ -31,7 +31,7 @@ use std::path::{
 /// Why:
 ///  Such a copy is that worktree's own work and has a future there,
 /// so this command must neither settle the obligation nor drop the claim that names it;
-/// the pending check writes one line naming the worktree instead,
+/// the pending check prints nothing about it and `doctor` names the worktree instead,
 /// and the first command run there makes the copy or names why it cannot.
 /// A destination that is not a worktree of this repository,
 /// or one whose checkout is not whole,

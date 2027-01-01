@@ -977,8 +977,8 @@ fn an_interrupted_main_checkout_copy_is_made_by_the_first_command_in_its_worktre
         &dead_copy_owner(),
     )
     .expect("journal");
-    // A creation in the main checkout is a command in another worktree: it names the worktree whose files are missing,
-    // writes nothing there, and copies the main checkout's state into its own new worktree only.
+    // A creation in the main checkout is a command in another worktree: it says nothing of the worktree whose files are
+    // missing, writes nothing there, and copies the main checkout's state into its own new worktree only.
     let elsewhere: Observed = run_wrapped(
         &fixture,
         repo.as_path(),
@@ -995,12 +995,11 @@ fn an_interrupted_main_checkout_copy_is_made_by_the_first_command_in_its_worktre
         "{}",
         stderr_of(&elsewhere)
     );
+    let said_elsewhere: String = stderr_of(&elsewhere);
     assert!(
-        stderr_of(&elsewhere).contains(
-            "the first command run in that worktree makes it, and this command does not wait for it"
-        ),
-        "the line says which worktree makes it and that nothing waits here: {}",
-        stderr_of(&elsewhere)
+        !said_elsewhere.contains(one.to_string_lossy().as_ref())
+            && !said_elsewhere.contains("is still owed"),
+        "a command in another worktree says nothing of the copy owed there: {said_elsewhere}"
     );
     assert_eq!(
         read_pending_journals(common.as_path())
@@ -1014,6 +1013,21 @@ fn an_interrupted_main_checkout_copy_is_made_by_the_first_command_in_its_worktre
         "the creating command still copies into its own worktree"
     );
     assert!(fixture.root.join("two").join("heavy/data").exists());
+    let diagnosed: Observed = run_wrapped(
+        &fixture,
+        fixture.root.join("two").as_path(),
+        &["monochromatic-git-policy-cli", "doctor"],
+    );
+    let diagnosis: String = stderr_of(&diagnosed);
+    assert_eq!(diagnosed.code, Some(0), "{diagnosis}");
+    assert!(
+        diagnosis.contains(one.to_string_lossy().as_ref()),
+        "doctor names the worktree whose copy is owed: {diagnosis}"
+    );
+    assert!(
+        diagnosis.contains("the first command run in that worktree makes it"),
+        "doctor names the way on: {diagnosis}"
+    );
     // The first command run in `one` makes the copy that worktree owes, before it does anything of its own.
     let made: Observed = run_wrapped(
         &fixture,

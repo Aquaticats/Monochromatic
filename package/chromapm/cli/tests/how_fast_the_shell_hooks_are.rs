@@ -129,14 +129,30 @@ const ROUNDS: usize = 5;
 /// What:
 /// The most times as long as the shell without the hook the shell with it may take on a prompt refresh.
 /// Why:
-/// Measured with this test's own printout on 2026-12-27 on this machine:
-/// bash took 1.81 times the control (113 us more per prompt),
-/// zsh took 2.94 times (126 us more per prompt),
-/// fish took 1.00 times (9 us more per prompt),
-/// and pwsh took 1.06 times (985 us more per prompt).
-/// zsh's control is only 6.5 ms for a hundred prompts,
-/// so its ratio is the one that sets the bound.
-/// Reading the two files one character after the other took zsh 34 ms more per prompt.
+/// The control reads the checkout list and its allowed copy each prompt as the hook does.
+/// On GitHub a control that ran no file call gave bash 9.40 times on 2026-12-31:
+/// 4.491 ms against 42.201 ms,
+/// 377.1 us more per prompt,
+/// while the same hook code passed an earlier run there.
+/// Measured with the same-work control on a rented 4-processor machine on 2026-12-31:
+/// bash took 2.31 times:
+/// 17.352 ms control,
+/// 40.025 ms hook,
+/// 226.7 us more per prompt;
+/// zsh took 2.24 times:
+/// 21.277 ms control,
+/// 47.704 ms hook,
+/// 264.3 us more per prompt;
+/// and fish took 1.00 times:
+/// 273.154 ms control,
+/// 274.176 ms hook,
+/// 10.2 us more per prompt.
+/// On a machine of GitHub's that day,
+/// which has all four shells,
+/// the same control gave bash 2.66,
+/// zsh 2.16,
+/// fish 1.00
+/// and pwsh 1.01 times.
 /// 8 leaves room for a loaded machine while catching a hook that starts a program.
 ///
 /// In TS you'd write (pseudocode):
@@ -213,11 +229,170 @@ fn median(times: &[Duration]) -> Duration {
     return sorted[sorted.len() / 2];
 }
 
+/// The word a control writes once it has read both files whole and found them equal.
+/// Why:
+/// A control that breaks off half way is quicker than the hook for the wrong reason,
+/// so every timed control run is asked for this word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const READ_BOTH = 'control read-both';
+/// ```
+const READ_BOTH: &str = "control read-both";
+
+/// The line both shells run last,
+/// which prints [`READ_BOTH`] in a control that did its work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ASK_THE_CONTROL = 'echo "control $__speed_control"\n';
+/// ```
+const ASK_THE_CONTROL: &str = "echo \"control $__speed_control\"\n";
+
+/// Bash's control:
+/// what the hook's read of the list and its allowed copy cannot avoid.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BASH_CONTROL = '…';
+/// ```
+const BASH_CONTROL: &str = r#"
+__speed_prompt_control() {
+  local list_text='' allowed_text=''
+  [[ -f '@LIST@' ]] && IFS= read -r -d '' list_text < '@LIST@'
+  [[ -f '@ALLOWED@' ]] && IFS= read -r -d '' allowed_text < '@ALLOWED@'
+  [[ -n $list_text && $list_text == "$allowed_text" ]] && __speed_control=read-both
+}
+PROMPT_COMMAND=__speed_prompt_control
+"#;
+
+/// Zsh's control,
+/// with the same large reads as the hook.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ZSH_CONTROL = '…';
+/// ```
+const ZSH_CONTROL: &str = r#"
+zmodload zsh/system
+__speed_read_whole() {
+  local piece='' read_status=0
+  REPLY=''
+  while (( read_status == 0 )); do
+    sysread -s 65536 piece
+    read_status=$?
+    if (( read_status == 0 )); then REPLY+=$piece; fi
+  done
+}
+__speed_prompt_control() {
+  emulate -L zsh
+  local list_text='' allowed_text='' REPLY=''
+  if [[ -f '@LIST@' ]]; then __speed_read_whole < '@LIST@'; list_text=$REPLY; fi
+  if [[ -f '@ALLOWED@' ]]; then __speed_read_whole < '@ALLOWED@'; allowed_text=$REPLY; fi
+  if [[ -n $list_text && $list_text == "$allowed_text" ]]; then typeset -g __speed_control=read-both; fi
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook preexec __speed_prompt_control
+"#;
+
+/// Fish's control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FISH_CONTROL = '…';
+/// ```
+const FISH_CONTROL: &str = r#"
+function __speed_prompt_control --on-event fish_preexec
+    set --local list_text ''
+    set --local list_rest ''
+    set --local allowed_text ''
+    set --local allowed_rest ''
+    if test -f '@LIST@'
+        begin
+            read -z list_text
+            read -z list_rest
+        end < '@LIST@'
+    end
+    if test -f '@ALLOWED@'
+        begin
+            read -z allowed_text
+            read -z allowed_rest
+        end < '@ALLOWED@'
+    end
+    if test -n "$list_text"; and test "x$list_text" = "x$allowed_text"
+        set --global __speed_control read-both
+    end
+end
+"#;
+
+/// PowerShell's control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PWSH_CONTROL = '…';
+/// ```
+const PWSH_CONTROL: &str = r#"
+function global:__speed_read_whole([string]$file) {
+  $bytes = [System.IO.File]::ReadAllBytes($file)
+  if ([System.Array]::IndexOf($bytes, [byte]0) -ge 0) { return '' }
+  $null = [System.Text.Encoding]::UTF8.GetString($bytes)
+  return [System.Convert]::ToBase64String($bytes)
+}
+function global:prompt {
+  $list_key = ''
+  $allowed_key = ''
+  if ([System.IO.File]::Exists('@LIST@')) { $list_key = __speed_read_whole '@LIST@' }
+  if ([System.IO.File]::Exists('@ALLOWED@')) { $allowed_key = __speed_read_whole '@ALLOWED@' }
+  if ($list_key -ne '' -and $list_key -ceq $allowed_key) { $global:__speed_control = 'read-both' }
+  return ''
+}
+"#;
+
+/// What:
+/// The start-file text of a control shell that does the same file work a prompt refresh cannot avoid:
+/// it checks the checkout's list and its allowed copy and reads both in one piece with the shell's own builtins,
+/// as the hook's read of them does.
+/// Why:
+/// A control that only runs typed no-op lines pays no file call,
+/// so a machine where file calls cost more than on the measuring computer made the hook's ratio rise
+/// with no change to the hook.
+/// Giving the control the same file calls keeps the ratio about the hook's own work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function promptControl(fixture: Fixture, shell: string): string { ... }
+/// ```
+fn prompt_control(
+    fixture: &shell_hooks::Fixture,
+    shell: &str,
+) -> String {
+    let list: String = fixture
+        .project
+        .join(".chromapm")
+        .join("environment.list")
+        .display()
+        .to_string();
+    let allowed: String = shell_hooks::allowed_file(&fixture.state, &fixture.project)
+        .display()
+        .to_string();
+    let template: &str = match shell {
+        "bash" => BASH_CONTROL,
+        "zsh" => ZSH_CONTROL,
+        "fish" => FISH_CONTROL,
+        _ => PWSH_CONTROL,
+    };
+    return template
+        .replace("@LIST@", &list)
+        .replace("@ALLOWED@", &allowed);
+}
+
 /// What:
 /// Times the interactive shell with and without the hook on the same typed lines,
-/// in alternating order.
+/// in alternating order,
+/// starting in the checkout.
 /// Why:
-/// The prompt refresh's cost is the difference between the two totals.
+/// The prompt refresh's cost is the difference between the two totals,
+/// and the control does the same list and allowed-copy file reads the hook cannot avoid.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,25 +404,39 @@ fn prompt_times(
     fixture: &shell_hooks::Fixture,
     shell: &str,
 ) -> (Duration, Duration) {
-    let commands: String = format!("{}\n", shell_hooks::noop_line(shell)).repeat(PROMPT_LINES);
+    let mut commands: String = format!("{}\n", shell_hooks::noop_line(shell)).repeat(PROMPT_LINES);
+    commands.push_str(ASK_THE_CONTROL);
+    let control: String = prompt_control(fixture, shell);
     let mut control_times: Vec<Duration> = Vec::new();
     let mut hook_times: Vec<Duration> = Vec::new();
     for round in 0..ROUNDS {
-        let control_first: bool = round % 2 == 0;
-        if control_first {
-            let started = Instant::now();
-            let _ = shell_hooks::run_shell_arm(fixture, shell, &[], "", &commands, false);
-            control_times.push(started.elapsed());
-            let started_hook = Instant::now();
-            let _ = shell_hooks::run_shell_arm(fixture, shell, &[], "", &commands, true);
-            hook_times.push(started_hook.elapsed());
+        let arms: [bool; 2] = if round % 2 == 0 {
+            [false, true]
         } else {
-            let started_hook = Instant::now();
-            let _ = shell_hooks::run_shell_arm(fixture, shell, &[], "", &commands, true);
-            hook_times.push(started_hook.elapsed());
+            [true, false]
+        };
+        for with_hook in arms {
+            let prelude: &str = if with_hook { "" } else { &control };
             let started = Instant::now();
-            let _ = shell_hooks::run_shell_arm(fixture, shell, &[], "", &commands, false);
-            control_times.push(started.elapsed());
+            let output: String = shell_hooks::run_shell_arm_from(
+                fixture,
+                shell,
+                &fixture.project,
+                &[],
+                prelude,
+                &commands,
+                with_hook,
+            );
+            let took: Duration = started.elapsed();
+            if with_hook {
+                hook_times.push(took);
+                continue;
+            }
+            assert!(
+                output.contains(READ_BOTH),
+                "{shell}'s control did not read the list and its allowed copy whole:\n{output}"
+            );
+            control_times.push(took);
         }
     }
     return (median(&control_times), median(&hook_times));
