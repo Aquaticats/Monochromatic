@@ -76,6 +76,14 @@ import androidx.compose.material3.MaterialTheme
 // // a component function
 // ```
 import androidx.compose.runtime.Composable
+// What:     `import androidx.compose.runtime.CompositionLocalProvider` hands a value to everything drawn inside it.
+// Why:      the generated view reads there whether it fills the whole window.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // <WholeWindowContext.Provider value={false}>…</WholeWindowContext.Provider>
+// ```
+import androidx.compose.runtime.CompositionLocalProvider
 // What:     `import androidx.compose.runtime.LaunchedEffect` brings in an effect that runs when its keys change.
 // Why:      It times the loading notice and hands TalkBack the words.
 //
@@ -264,6 +272,14 @@ import dev.monochromatic.musicplayer.generated.FirstRunPane
 // import { FirstRunPaneState } from './generated/FirstRunPane';
 // ```
 import dev.monochromatic.musicplayer.generated.FirstRunPaneState
+// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host's window decision.
+// Why:      the view is one area among others, so Tab must leave it instead of starting again at its first stop.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalSlintFocusWholeWindow } from './generated/support/SlintFocusHost';
+// ```
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
 // What:     `import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL` brings in the label of the action that
 //           asks for music access.
 // Why:      It tells the two actions apart.
@@ -595,8 +611,11 @@ internal fun trackListPlaceholder(
             page.primary.f = { message?.onPrimary?.invoke() }
             page.secondary.f = { message?.onSecondary?.invoke() }
         }
-        generatedScreenHost {
-            FirstRunPane(page, Modifier.fillMaxSize())
+        // The view stands between the header and the player panel, so Tab walks on into them at its first and last stop.
+        CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
+            generatedScreenHost {
+                FirstRunPane(page, Modifier.fillMaxSize())
+            }
         }
     }
 }
