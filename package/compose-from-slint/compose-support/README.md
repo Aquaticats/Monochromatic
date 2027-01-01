@@ -307,7 +307,8 @@ Existing tests still draw a separate `SlintScrollbar` where they drive the bar d
 `width`,
 `height` and `close-policy`,
 the window size,
-system insets and a fold band.
+system insets and a fold band that lies across the height or stands upright across the width.
+Giving both fold kinds at once is refused.
 
 - Slint 1.19.1's viewer clamps a popup inside its window.
   The measured fixtures are in `fixtures/slint_popup_measurements.json`,
@@ -318,8 +319,18 @@ system insets and a fold band.
   one at -40 by -30 stops at 0 by 0,
   and one 500 by 400 fills 0 by 0 at 400 by 300.
 - Android additionally clamps the popup inside the safe area left by system insets
-  and keeps it on the side of a fold band it opened on.
-  A popup taller than the screen or the chosen side of the fold is capped there and scrolls inside itself.
+  and keeps it on the side of a fold band it opened on,
+  whether the fold lies across the height or stands upright across the width.
+  A popup is no wider than the chosen side of an upright fold,
+  and one taller than the screen or the chosen side of a lying fold is capped there and scrolls inside itself.
+- A menu that scrolls stays open when the finger lifts.
+  The popup closes on a tap only,
+  so a scroll,
+  a drag away from a row,
+  or a tap that only stops a fling leaves it open;
+  a tap on a row still runs the row first and closes after it.
+  This goes beyond Slint,
+  whose popup itself never scrolls.
 - The three `close-policy` values follow Slint's builtin documentation and runtime.
   The viewer measured the default `close-on-click` closing after a click inside (the row's click ran first)
   and after a click outside,
@@ -340,9 +351,11 @@ system insets and a fold band.
 `SlintPopupLayoutNumericTest` holds the four popup fixtures against Slint's numbers.
 `SlintPopupBehaviorTest` exercises the close policies,
 Escape,
-Android's back gesture and focus round trip with real clicks and keys.
+Android's back gesture and focus round trip with real clicks and keys,
+and drags,
+row taps and fling stops on a tall menu.
 `SlintPopupPlayerMenuTest` holds the player song menu at system insets,
-a fold,
+a lying fold and an upright fold on either side of the menu's wish,
 200 percent text and right to left,
 and checks its TalkBack group name and the Tab order inside it.
 `SlintPopupPerformanceTest` changes one menu row and counts its composition and measures.
@@ -507,3 +520,79 @@ moving the caret:
 The tests ran with
 `../../music-player/android-app/gradlew :support:testDebugUnitTest --tests "screensonce.runtime.SlintTextInput*" --no-daemon --console=plain`
 and all passed after the red commit recorded the missing field.
+
+## Flickable and ScrollView
+
+`FlickableProperties.kt`,
+`FlickableState.kt` and
+`FlickableView.kt`
+map Slint's `Flickable` and std-widget `ScrollView` to Compose scroll state.
+The state classes are `FlickableElementState` and `ScrollViewElementState` over `SlintFlickableState`,
+created by `rememberSlintFlickableState()`.
+They expose `contentX`,
+`contentY`,
+`contentWidth`,
+`contentHeight`,
+`viewportX`,
+`viewportY`,
+`viewportWidth`,
+`viewportHeight`,
+`interactive`,
+`mouseDragPanEnabled`,
+`flicked`,
+and,
+on ScrollView,
+`enabled`,
+`verticalScrollbarPolicy`,
+`horizontalScrollbarPolicy`,
+`visibleWidth`,
+`visibleHeight` and `scrolled`.
+`SlintFlickableElement` and `SlintScrollViewElement` draw the clipped scrolling content.
+Scroll state is Compose `ScrollState`,
+so a finger flings with Android's fling.
+Wheel scrolling works even when `interactive` is false,
+Page Up,
+Page Down,
+Home and End scroll a focused view,
+a focused child scrolls into view,
+and TalkBack receives a scroll range and a scroll action.
+ScrollView draws Material 3 colored bars and lets a pointer drag and page them.
+
+The fixtures `flickable_vertical.slint`,
+`flickable_horizontal.slint`,
+`flickable_auto_content.slint` and
+`flickable_scroll_view.slint`
+were drawn with `slint-viewer 1.19.1` in the nested Wayland session,
+and `slint_flickable_measurements.json` holds the numbers.
+`SlintFlickableNumericTest` compares the drawn bounds with those numbers,
+and checks content writes and clamping,
+a finger swipe's fling and `flicked` callback,
+wheel scrolling with `interactive: false`,
+page keys and focus reveal,
+the screen-reader scroll range and action,
+ScrollView bar drawing and dragging,
+mouse drag panning only while `mouse-drag-pan-enabled` is true,
+mouse drag pan disabled leaving touch panning on,
+text growth at 200 percent keeping the top place,
+clipping and state restoration,
+and right-to-left drawing.
+`SlintFlickablePerformanceTest` changes content-y by 40 px and measured
+0 content compositions,
+0 child measures and 51,096 bytes allocated on the test thread
+on the rented 4-vCPU Beam machine on 2027-01-01.
+
+The listing run of the merged generator over the player's twenty screens
+on the fix branch player tree refuses no `Flickable` or `ScrollView` place.
+The `Flickable.scroll-to` function is refused by name and line.
+`scroll-event` on `TouchArea` and `animate content-y` stay refused by the
+touch-events and animations pieces.
+
+Some behavior differs from Slint on purpose:
+ScrollView bars use Material 3 colors and overlay the viewport,
+Page Up,
+Page Down,
+Home and End are handled by the scroll support as well as by authored handlers,
+and a mouse drag pans without Slint's fling momentum.
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.

@@ -154,24 +154,18 @@ enum class ImageFit {
     Preserve,
 }
 
-// What: `enum class CrossAxisAlignment` is Slint's `CrossAxisAlignment`.
-// Why: a box layout's `cross-axis-alignment` property holds it.
+// What: `enum class SlintScrollBehavior` names instant or animated programmatic scrolling.
+// Why: Slint's ScrollBehavior values map by name onto this enum for scroll calls.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// enum CrossAxisAlignment { Auto, Stretch, Start, End, Center }
+// enum SlintScrollBehavior { Instant, Animated }
 // ```
-enum class CrossAxisAlignment {
-    // Defer to the container or fall back to stretch.
-    Auto,
-    // Fill the inner cross axis.
-    Stretch,
-    // Place at the cross-axis start.
-    Start,
-    // Place at the cross-axis end.
-    End,
-    // Center on the cross axis.
-    Center,
+enum class SlintScrollBehavior {
+    // Jump immediately to the target offset.
+    Instant,
+    // Animate to the target offset.
+    Animated,
 }
 
 // What: `enum class MouseCursor` is Slint's built-in mouse cursor names.

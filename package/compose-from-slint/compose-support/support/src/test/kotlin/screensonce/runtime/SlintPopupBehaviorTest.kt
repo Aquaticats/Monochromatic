@@ -17,7 +17,7 @@ import androidx.activity.ComponentActivity
 // In TS you'd write (pseudocode):
 // ```ts
 // import { background, clickable } from '@compose/foundation';
-// import { Box, requiredSize, size } from '@compose/foundation/layout';
+// import { Box, Column, requiredSize, size } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +26,7 @@ import android.view.MotionEvent
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowWindowManagerImpl
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
@@ -72,8 +73,9 @@ import androidx.compose.ui.semantics.semantics
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { assertDoesNotExist, assertIsFocused, assertIsNotFocused, assertTextEquals, click, createAndroidComposeRule, onNodeWithTag, performClick, performKeyInput, performTouchInput, pressKey, requestFocus } from '@compose/ui-test';
+// import { assertDoesNotExist, assertIsDisplayed, assertIsFocused, assertIsNotFocused, assertTextEquals, click, createAndroidComposeRule, onNodeWithTag, performClick, performKeyInput, performTouchInput, pressKey, requestFocus, swipeUp, swipeWithVelocity } from '@compose/ui-test';
 // ```
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextEquals
@@ -85,6 +87,8 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipeWithVelocity
 // What: `androidx.compose.ui.unit.dp` sizes the test window and popup in logical pixels.
 // Why: at mdpi one dp equals one Slint logical pixel.
 //
@@ -123,6 +127,20 @@ private class PopupBehaviorState {
     var rowClicked: Boolean = false
     // Whether the background area outside the popup was clicked.
     var backgroundClicked: Boolean = false
+}
+
+// What: `TallPopupState` holds one tall-menu screen's popup state and the row that was clicked.
+// Why: a drag and a tap on the same tall menu must show whether the popup stayed open and which row ran.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type TallPopupState = { popup: SlintPopupWindowState; clickedRow: number };
+// ```
+private class TallPopupState {
+    // The popup state the tall menu shows.
+    lateinit var popup: SlintPopupWindowState
+    // Index of the menu row last clicked, or -1 before any row ran.
+    var clickedRow: Int = -1
 }
 
 // What: `tapOutsidePopup` sends the outside touch Android delivers to the popup window's own view.
@@ -242,6 +260,61 @@ class SlintPopupBehaviorTest {
                                 .semantics { contentDescription = "Play" }
                                 .clickable { behavior.rowClicked = true },
                         )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        return behavior
+    }
+
+    // What: `setTallMenuScreen(policy)` draws a twelve-row menu taller than the 400 by 300 window.
+    // Why: scrolling a tall menu is the case where a lift after a drag accidentally closed the popup.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function setTallMenuScreen(policy: SlintPopupClosePolicy): TallPopupState { ... }
+    // ```
+    private fun setTallMenuScreen(policy: SlintPopupClosePolicy): TallPopupState {
+        // The state the test inspects after its gestures.
+        val behavior = TallPopupState()
+        rule.setContent {
+            MaterialTheme {
+                val popup = remember {
+                    SlintPopupWindowState(initialOpen = true).also { behavior.popup = it }
+                }
+                Box(
+                    Modifier
+                        .requiredSize(400.dp, 300.dp)
+                        .background(Color.White)
+                        .testTag("background"),
+                ) {
+                    Text(
+                        text = if (popup.isOpen) "OPEN" else "CLOSED",
+                        modifier = Modifier.offset(10.dp, 270.dp).testTag("status"),
+                    )
+                    SlintPopupWindow(
+                        state = popup,
+                        x = 20f,
+                        y = 20f,
+                        windowWidth = 400f,
+                        windowHeight = 300f,
+                        width = 280f,
+                        height = Float.NaN,
+                        closePolicy = policy,
+                        modifier = Modifier.testTag("popup"),
+                    ) {
+                        Column(Modifier.background(Color(0xFFFFFF00))) {
+                            for (index in 0 until 12) {
+                                Box(
+                                    Modifier
+                                        .size(280.dp, 40.dp)
+                                        .testTag("menu-row$index")
+                                        .semantics { contentDescription = "Row $index" }
+                                        .clickable { behavior.clickedRow = index },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -390,5 +463,99 @@ class SlintPopupBehaviorTest {
         rule.waitForIdle()
         rule.onNodeWithTag("status").assertTextEquals("CLOSED")
         rule.onNodeWithTag("trigger").assertIsFocused()
+    }
+
+    // What: `draggingATallMenuLeavesItOpenAndShowsOtherRows` scrolls the tall menu with a real touch.
+    // Why: lifting the finger after a scroll must not close the menu under the listener.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('dragging a tall menu leaves it open', () => { ... });
+    // ```
+    @Test
+    fun draggingATallMenuLeavesItOpenAndShowsOtherRows() {
+        // The tall menu screen under the default close policy.
+        val behavior = setTallMenuScreen(SlintPopupClosePolicy.CloseOnClick)
+        rule.onNodeWithTag("popup", useUnmergedTree = true).performTouchInput {
+            swipeUp(startY = bottom - 10f, endY = top + 10f, durationMillis = 300L)
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("status").assertTextEquals("OPEN")
+        if (!behavior.popup.isOpen) throw AssertionError("the dragged menu closed")
+        rule.onNodeWithTag("menu-row11", useUnmergedTree = true).assertIsDisplayed()
+        if (behavior.clickedRow != -1) {
+            throw AssertionError("the drag ran row ${behavior.clickedRow}")
+        }
+    }
+
+    // What: `tappingARowInATallMenuRunsItAndClosesTheMenu` checks a real tap still selects a row.
+    // Why: a tap on a row must run the row first and close the menu after it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('tapping a row runs it and closes the menu', () => { ... });
+    // ```
+    @Test
+    fun tappingARowInATallMenuRunsItAndClosesTheMenu() {
+        // The tall menu screen under the default close policy.
+        val behavior = setTallMenuScreen(SlintPopupClosePolicy.CloseOnClick)
+        rule.onNodeWithTag("menu-row0", useUnmergedTree = true).performTouchInput { click() }
+        rule.waitForIdle()
+        if (behavior.clickedRow != 0) throw AssertionError("row 0 did not run, clicked ${behavior.clickedRow}")
+        rule.onNodeWithTag("status").assertTextEquals("CLOSED")
+        rule.onNodeWithTag("popup").assertDoesNotExist()
+    }
+
+    // What: `draggingAwayFromARowLeavesTheMenuOpen` drags a finger off the row it went down on.
+    // Why: a finger dragged away cancels the row's click, so the release must not close the menu either.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('dragging away from a row leaves the menu open', () => { ... });
+    // ```
+    @Test
+    fun draggingAwayFromARowLeavesTheMenuOpen() {
+        // The one-row behavior screen under the default close policy.
+        val behavior = setBehaviorScreen(SlintPopupClosePolicy.CloseOnClick)
+        rule.onNodeWithTag("trigger").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("row0").performTouchInput {
+            down(Offset(centerX, centerY))
+            advanceEventTime(16L)
+            moveTo(Offset(centerX + 50f, centerY + 30f))
+            advanceEventTime(16L)
+            up()
+        }
+        rule.waitForIdle()
+        if (behavior.rowClicked) throw AssertionError("the dragged-away row click ran")
+        rule.onNodeWithTag("status").assertTextEquals("OPEN")
+    }
+
+    // What: `tappingTheMenuToStopAFlingLeavesItOpen` stops a fling with a real tap.
+    // Why: a tap that only stops a fling must not close the menu as a row click would.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('tapping to stop a fling leaves the menu open', () => { ... });
+    // ```
+    @Test
+    fun tappingTheMenuToStopAFlingLeavesItOpen() {
+        // The tall menu screen under the default close policy.
+        val behavior = setTallMenuScreen(SlintPopupClosePolicy.CloseOnClick)
+        rule.onNodeWithTag("popup", useUnmergedTree = true).performTouchInput {
+            swipeWithVelocity(
+                start = Offset(centerX, bottom - 10f),
+                end = Offset(centerX, top + 10f),
+                endVelocity = 12_000f,
+                durationMillis = 40L,
+            )
+            advanceEventTime(16L)
+            down(Offset(centerX, centerY))
+            advanceEventTime(16L)
+            up()
+        }
+        rule.waitForIdle()
+        if (!behavior.popup.isOpen) throw AssertionError("the tap that stopped the fling closed the menu")
+        rule.onNodeWithTag("status").assertTextEquals("OPEN")
     }
 }

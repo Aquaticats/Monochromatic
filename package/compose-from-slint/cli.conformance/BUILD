@@ -177,6 +177,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         "//:workspace_sources_package_compose-from-slint_cli.conformance",
+        "//package/compose-from-slint/cli:build",
     ],
     workdir=".",
     environment="workspace",

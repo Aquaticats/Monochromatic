@@ -54,6 +54,9 @@ import androidx.compose.ui.text.TextStyle
 // ```
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+// What: `androidx.compose.ui.text.style.TextMotion` turns on Android's linear subpixel advances.
+// Why: Slint lays text out with fractional advances, so measurement must use the same motion setting.
+import androidx.compose.ui.text.style.TextMotion
 // What: `androidx.compose.ui.text.style.TextOverflow` chooses clipping for text too long for its width.
 // Why: Slint's default overflow is clip.
 //
@@ -115,6 +118,7 @@ class SlintTextMetrics(
         fontSize = fontSize.sp,
         fontWeight = FontWeight(fontWeight),
         letterSpacing = letterSpacing.sp,
+        textMotion = TextMotion.Animated,
     )
 }
 

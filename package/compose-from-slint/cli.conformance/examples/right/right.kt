@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ExampleContent(dark: Boolean, rtl: Boolean) {
+fun ExampleContent(dark: Boolean, rtl: Boolean, textScale: Float) {
     val canvas = if (dark) Color(0xFF14181F) else Color(0xFFFFFFFF)
     val ink = if (dark) Color(0xFFE2E2E6) else Color(0xFF1A1C1E)
     val panelColor = if (dark) Color(0xFF2B3445) else Color(0xFFD7E3F4)

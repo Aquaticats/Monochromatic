@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ExampleContent(dark: Boolean, rtl: Boolean) {
+fun ExampleContent(dark: Boolean, rtl: Boolean, textScale: Float) {
     val canvas = if (dark) Color(0xFF14181F) else Color(0xFFFFFFFF)
     val trackColor = if (dark) Color(0xFF44464F) else Color(0xFFC5C6D0)
     val fillColor = if (dark) Color(0xFFBAC5EE) else Color(0xFF455481)

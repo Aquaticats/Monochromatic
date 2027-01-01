@@ -251,14 +251,16 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     assert!(text.contains("val openStop = PlayerStopState()"));
     // Properties are one `Prop` type, read as `.value` and bound with `bind`.
     assert!(text.contains("mLabel.opacity.bind { 0f }"));
-    assert!(text.contains("mLabel.fontSize.bind { Theme.labelLarge.value }"));
+    assert!(text.contains("mLabel.fontSize.bind { labelSize.value }"));
     assert!(text.contains("pill.height.bind {"));
     assert!(text.contains("pill.borderRadius.bind { (pill.height.value / 2f) }"));
     assert!(text.contains("pill.y.bind { ((assignedHeight - pill.height.value) / 2f) }"));
     assert!(!text.contains("pill.height = {"));
     // Written layout and visibility become the support calls.
     assert!(text.contains("SlintHorizontalLayout(state.pillRow)"));
-    assert!(text.contains("Cell(visible = state.openLabel.visible.value)"));
+    assert!(
+        text.contains("Cell(source = state.openLabel, visible = state.openLabel.visible.value")
+    );
     // Role, name and action come from FocusStop, which PlayerStop inherits, not from the use site.
     assert!(text.contains("accessibleRole.bind { AccessibleRole.Button }"));
     assert!(text.contains("accessibleLabel.bind { spokenName.value }"));
@@ -306,12 +308,95 @@ fn parent_writes_child_bindings_in_the_state_init() {
     assert!(!body.contains("child.badge"));
 }
 
-// What: FlexboxLayout, an empty ListView, Timer, TextInput and GridLayout are refused by name and line.
+// What: the generated OpenPill calls the real layout support and gives each cell its layout info.
+// Why: a layout cannot place a cell correctly when the cell reports zero size and the support is only a stand-in.
+#[test]
+fn open_pill_calls_the_real_layout_support_with_cell_info() {
+    // Generated window text and support files.
+    let (text, support, _name) = generate_with("open_pill.slint", "OpenPill");
+    // The layout solver and box layout composables are copied into the output.
+    for file in ["SlintBoxLayout.kt", "SlintBoxSolver.kt", "LayoutInfo.kt"] {
+        assert!(
+            support
+                .iter()
+                .any(|(path, _)| return path == &format!("support/{file}")),
+            "missing support/{file}"
+        );
+    }
+    // Each layout child passes its own state as the cell's layout-info source.
+    assert!(
+        text.contains("Cell(source = state.openGlyph"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("Cell(source = state.openLabel"),
+        "text: {text}"
+    );
+}
+
+// What: a FlexboxLayout emits the real flexbox layout call with its written properties and cells.
+// Why: its direction, wrap, gaps and alignments must reach the support flexbox and its `for` rows are its cells.
+#[test]
+fn flex_rows_call_the_real_flexbox_support_with_its_cells() {
+    // Generated window text and support files.
+    let (text, support, _name) = generate("flex_rows.slint");
+    // The real flexbox solver and layout sources travel with the output.
+    for file in [
+        "SlintFlexboxLayout.kt",
+        "SlintFlexboxSolver.kt",
+        "SlintFlexboxInfo.kt",
+        "SlintFlexboxTypes.kt",
+    ] {
+        assert!(
+            support
+                .iter()
+                .any(|(path, _)| return path == &format!("support/{file}")),
+            "missing support/{file}"
+        );
+    }
+    // The written layout state and its properties feed the support call.
+    assert!(
+        text.contains("val flex = FlexboxLayoutState()"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("SlintFlexboxLayout(state.flex)"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.flexDirection.bind { FlexDirection.Row }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.flexWrap.bind { FlexWrap.Wrap }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.crossAxisAlignment.bind { CrossAxisAlignment.Start }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.crossAxisLineAlignment.bind { BoxAlignment.Start }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.spacingHorizontal.bind { 10f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.spacingVertical.bind { 6f }"),
+        "text: {text}"
+    );
+    // A direct child, the conditional cell and the repeated rows are cells of the real flexbox.
+    assert!(text.contains("Cell(source = state.first"), "text: {text}");
+    assert!(text.contains("Cell(source = "), "text: {text}");
+}
+
+// What: an empty ListView, Timer, TextInput and GridLayout are refused by name and line.
 // Why: those features stay out of this piece and must never be skipped silently.
 #[test]
 fn unsupported_elements_are_refused_by_name_and_line() {
     // Each left-out element names itself at line 3.
-    refused_fixture("FlexboxLayout { Rectangle { } }", "FlexboxLayout");
     refused_fixture("ListView { }", "ListView");
     refused_fixture("Timer { interval: 100ms; }", "Timer");
     refused_fixture("TextInput { }", "TextInput");
@@ -785,6 +870,134 @@ fn a_missing_component_name_is_refused() {
     assert!(refusal.contains("NoSuchWindow"), "refusal: {refusal}");
     assert!(
         refusal.contains("one_rectangle.slint"),
+        "refusal: {refusal}"
+    );
+}
+
+// What: a Flickable example writes its content bounds, read and written offsets, interaction flags and callback.
+// Why: the player's screens live in Flickables, so the generator maps Slint Flickable to its scroll element.
+#[test]
+fn flickable_writes_content_bounds_offsets_and_callback() {
+    // Generated window text from the example cut from the player's Settings page.
+    let (text, _support, name) = generate("flickable.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "FlickablePane.kt");
+    // One Flickable state field under the written id.
+    assert!(
+        text.contains("val flick = FlickableElementState()"),
+        "text: {text}"
+    );
+    // The content size and offsets are bound under their written names.
+    assert!(
+        text.contains("flick.contentWidth.bind { 260f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentHeight.bind { 240f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentX.bind { scrollX.value }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.contentY.bind { scrollY.value }"),
+        "text: {text}"
+    );
+    // The interaction flags and the flicked callback travel with the element.
+    assert!(
+        text.contains("flick.interactive.bind { true }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flick.mouseDragPanEnabled.bind { false }"),
+        "text: {text}"
+    );
+    assert!(text.contains("flick.flicked.f = {"), "text: {text}");
+    // The composable calls the scroll support and attaches the remembered runtime state.
+    assert!(
+        text.contains("SlintFlickableElement(state.flick)"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("rememberSlintFlickableState()"),
+        "text: {text}"
+    );
+    // Writing content-y in a callback reaches the live scroll property.
+    assert!(text.contains("flick.contentY.set("), "text: {text}");
+    // A changed content-y handler registers on the live scroll property and observes it in composition.
+    assert!(text.contains("flick.contentY.onChanged {"), "text: {text}");
+    assert!(
+        text.contains("state.flick.contentY.observe()"),
+        "text: {text}"
+    );
+}
+
+// What: a ScrollView example writes the scroll view element with its policies and bars over the content.
+// Why: Slint std-widgets ScrollView is a scroll container with its own bars, which the support draws.
+#[test]
+fn scroll_view_writes_policies_and_content() {
+    // Generated window text from the ScrollView example.
+    let (text, _support, name) = generate("scroll_view.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "ScrollViewPane.kt");
+    // The ScrollView is one state field with its scroll view support class.
+    assert!(
+        text.contains("val view = ScrollViewElementState()"),
+        "text: {text}"
+    );
+    // Policies, content size and offset and the mouse drag flag bind under their written names.
+    assert!(
+        text.contains("view.verticalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOn }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.horizontalScrollbarPolicy.bind { ScrollBarPolicy.AsNeeded }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.contentWidth.bind { 300f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.contentHeight.bind { 300f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.contentY.bind { scrollY.value }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("view.mouseDragPanEnabled.bind { false }"),
+        "text: {text}"
+    );
+    // The composable calls the ScrollView support with its bars.
+    assert!(
+        text.contains("SlintScrollViewElement(state.view)"),
+        "text: {text}"
+    );
+}
+
+// What: a Flickable function Slint allows but this piece does not write is refused by name and line.
+// Why: scroll-to takes a point and a scroll behavior; neither has a Compose mapping in this piece.
+#[test]
+fn flickable_scroll_to_is_refused_by_name() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture inside it.
+    let fixture = folder.path().join("flickable_scroll_to.slint");
+    // The unsupported call stands on line 7.
+    let source = "export component ScrollToFixture inherits Window {\n    width: 100px;\n    height: 100px;\n    flick := Flickable {\n        content-height: 200px;\n        init => {\n            flick.scroll-to({ x: 0px, y: 50px }, ScrollBehavior.instant);\n        }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let result = window_to_kotlin(&options_for(fixture));
+    // It must be refused.
+    let refusal = result.expect_err("the fixture must be refused");
+    // The refusal names the scroll-to function and its init binding line.
+    assert!(refusal.contains("scroll-to"), "refusal: {refusal}");
+    assert!(
+        refusal.contains("flickable_scroll_to.slint:6"),
         "refusal: {refusal}"
     );
 }

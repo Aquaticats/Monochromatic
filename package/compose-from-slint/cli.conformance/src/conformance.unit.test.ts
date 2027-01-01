@@ -116,6 +116,9 @@ await describe({
           expect(lines.includes('PASS right text-130-dark-ltr',),).toBe(true,);
           expect(lines.includes('PASS right text-200-light-ltr',),).toBe(true,);
           expect(lines.includes('PASS status text-130-dark-rtl',),).toBe(true,);
+          expect(lines.includes('PASS open_pill text-100-light-ltr',),).toBe(true,);
+          expect(lines.includes('PASS open_pill text-130-dark-rtl',),).toBe(true,);
+          expect(lines.includes('PASS open_pill_icon text-200-light-rtl',),).toBe(true,);
           /**
            The failure line the listener reads: file, element, both places, both sizes, and the variant.
            */
@@ -195,6 +198,29 @@ await describe({
             return e.name === 'fill';
           },);
           expect(fill?.x,).toBe(240,);
+          // Every generated OpenPill variant passes at 100, 130 and 200 percent text in light and dark.
+          const openPillVariants = report.variants.filter(function isOpenPillVariant(v,) {
+            return (v.example === 'open_pill') || (v.example === 'open_pill_icon');
+          },);
+          expect(openPillVariants.length,).toBe(24,);
+          expect(openPillVariants.every(function passed(v,) {
+            return v.passed;
+          },),).toBe(true,);
+          // The generated OpenPill draws the same named elements in the same screen-reader order.
+          const openPill = report.variants.find(function isGeneratedOpenPill(v,) {
+            return (v.example === 'open_pill') && (v.variant === 'text-100-light-ltr');
+          },);
+          expect(openPill?.passed,).toBe(true,);
+          expect(openPill?.slint.elements.map(function nameOf(e,) {
+            return e.name;
+          },),).toEqual(openPill?.compose.elements.map(function nameOf(e,) {
+            return e.name;
+          },),);
+          const openStop = openPill?.compose.elements.find(function isStop(e,) {
+            return e.name === 'open-stop';
+          },);
+          expect(openStop?.role?.toLowerCase(),).toBe('button',);
+          expect(openStop?.label,).toBe('Open folder',);
         } catch (error) {
           await rm(work, { recursive: true, force: true, },);
           throw error;

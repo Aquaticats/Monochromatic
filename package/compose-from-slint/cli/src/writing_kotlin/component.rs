@@ -37,6 +37,8 @@ use super::element::{
 // ```
 use super::{
     Writer,
+    element_ptr,
+    literals::kotlin_string,
     names,
 };
 
@@ -198,6 +200,26 @@ impl Writer {
             "@Composable\nfun {compose_name}(state: {state_class}, modifier: Modifier = Modifier) {{"
         )
         .expect("writing into a String cannot fail");
+        // Text states measure with the same font and density the composable draws with.
+        let text_fields: Vec<String> = ctx.scopes[0]
+            .fields
+            .iter()
+            .filter(|field| return field.state_class == "TextState")
+            .map(|field| {
+                if field.is_root {
+                    return "state".to_string();
+                }
+                return format!("state.{}", field.field);
+            })
+            .collect();
+        if !text_fields.is_empty() {
+            writeln!(out, "    val metrics = rememberSlintTextMetrics()")
+                .expect("writing into a String cannot fail");
+            for target in text_fields {
+                writeln!(out, "    {target}.metrics = metrics")
+                    .expect("writing into a String cannot fail");
+            }
+        }
         // Read every property with a changed callback so its change is seen during composition.
         self.emit_changed_observes(&ctx, 0, out, "    ");
         match &base_type {
@@ -210,7 +232,7 @@ impl Writer {
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
                 self.in_composable = true;
-                let attachments = self.list_view_attachments(&ctx, 0);
+                let attachments = self.scope_attachments(&ctx, 0);
                 let children = self.render_children(&component.root_element, &ctx);
                 self.in_composable = false;
                 let body = if attachments.is_empty() {
@@ -333,10 +355,30 @@ impl Writer {
             "@Composable\nprivate fun {view_name}(state: {state_class}) {{"
         )
         .expect("writing into a String cannot fail");
+        // Text states in a nested scope also measure with the font and density they draw with.
+        let text_fields: Vec<String> = ctx.scopes[scope_index]
+            .fields
+            .iter()
+            .filter(|field| return field.state_class == "TextState")
+            .map(|field| {
+                if field.is_root {
+                    return "state".to_string();
+                }
+                return format!("state.{}", field.field);
+            })
+            .collect();
+        if !text_fields.is_empty() {
+            writeln!(out, "    val metrics = rememberSlintTextMetrics()")
+                .expect("writing into a String cannot fail");
+            for target in text_fields {
+                writeln!(out, "    {target}.metrics = metrics")
+                    .expect("writing into a String cannot fail");
+            }
+        }
         // Read every property with a changed callback so its change is seen during composition.
         self.emit_changed_observes(ctx, scope_index, out, "    ");
         self.in_composable = true;
-        let attachments = self.list_view_attachments(ctx, scope_index);
+        let attachments = self.scope_attachments(ctx, scope_index);
         let root_field = ctx.scopes[scope_index].fields[0].clone();
         let root_view = self.render_view_call(&root_field, ctx);
         self.in_composable = false;
@@ -349,6 +391,33 @@ impl Writer {
         out.push_str("}\n\n");
         // Return to the component root scope for any further emission.
         self.current_scope = 0;
+    }
+
+    // What: `scope_attachments(ctx, scope_index)` writes the list and scroll runtime lines of one scope.
+    // Why: a ListView, Flickable or ScrollView needs its live Compose state before any binding in the scope reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // scopeAttachments(ctx: ComponentCtx, scopeIndex: number): string {
+    //   return [listViewAttachments(ctx, scopeIndex), flickableAttachments(ctx, scopeIndex)].filter(Boolean).join('\n');
+    // }
+    // ```
+    fn scope_attachments(
+        &self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+    ) -> String {
+        // Both runtimes are remembered once, and an empty set contributes no line.
+        let mut lines: Vec<String> = Vec::new();
+        let list_lines = self.list_view_attachments(ctx, scope_index);
+        if !list_lines.is_empty() {
+            lines.push(list_lines);
+        }
+        let flickable_lines = self.flickable_attachments(ctx, scope_index);
+        if !flickable_lines.is_empty() {
+            lines.push(flickable_lines);
+        }
+        return lines.join("\n");
     }
 
     // What: `list_view_attachments(ctx, scope_index)` writes the `rememberSlintListViewState` and `attach` lines of one scope.
@@ -383,6 +452,44 @@ impl Writer {
                 )
             };
             lines.push(format!("val {variable} = rememberSlintListViewState()"));
+            lines.push(format!("{target}.attach({variable})"));
+        }
+        return lines.join("\n");
+    }
+
+    // What: `flickable_attachments(ctx, scope_index)` writes the remembered scroll runtime and attach lines of one scope.
+    // Why: a Flickable or ScrollView element needs its live Compose scroll state before any binding or child reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // flickableAttachments(ctx, scopeIndex): string {
+    //   return ctx.scopes[scopeIndex].fields.filter(isFlickable).map(f => `val s = rememberSlintFlickableState()\nstate.${f.field}.attach(s)`).join('\n');
+    // }
+    // ```
+    fn flickable_attachments(
+        &self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+    ) -> String {
+        // One pair of lines per Flickable or ScrollView element owned by this scope.
+        let mut lines: Vec<String> = Vec::new();
+        for field in &ctx.scopes[scope_index].fields {
+            // Only the scroll element states need a remembered runtime.
+            if field.state_class != "FlickableElementState"
+                && field.state_class != "ScrollViewElementState"
+            {
+                continue;
+            }
+            // The local variable and state path of a named field or the scope's root element.
+            let (variable, target) = if field.field.is_empty() {
+                ("flickableStateRoot".to_string(), "state".to_string())
+            } else {
+                (
+                    format!("flickableState{}", names::pascal(&field.field)),
+                    format!("state.{}", field.field),
+                )
+            };
+            lines.push(format!("val {variable} = rememberSlintFlickableState()"));
             lines.push(format!("{target}.attach({variable})"));
         }
         return lines.join("\n");
@@ -467,6 +574,12 @@ impl Writer {
         for (name, binding) in bindings {
             // The refusal location is the binding's own source line.
             self.current_location = location_of_binding(&binding, &element.borrow());
+            // A library style component's inherited bindings are not the screen's source.
+            if field.state_class == "ScrollViewElementState"
+                && self.current_location.starts_with("builtin:")
+            {
+                continue;
+            }
             // The target field prefix: empty for the root or a global, `field.` for a child.
             let prefix = if field.is_root {
                 String::new()
@@ -511,6 +624,66 @@ impl Writer {
                 writeln!(out, "{indent}{target}.bind {{ {value} }}")
                     .expect("writing into a String cannot fail");
             }
+        }
+        // A written element id becomes a test tag on the drawn element.
+        let written_id = element.borrow().id.to_string();
+        let base_type = element.borrow().base_type.clone();
+        if field.is_root {
+            // Only the selected window's root is named root in Slint's debug tree.
+            let is_global = matches!(base_type, ElementType::Global);
+            let is_window = matches!(
+                &base_type,
+                ElementType::Builtin(builtin)
+                    if builtin.name == "Window" || builtin.name == "WindowItem"
+            );
+            let owner_ptr = element
+                .borrow()
+                .enclosing_component
+                .upgrade()
+                .map(|component| return Rc::as_ptr(&component) as usize);
+            let is_selected_root = owner_ptr == self.root_component;
+            if is_selected_root && !is_global && !is_window {
+                writeln!(out, "{indent}slintTestId.init(\"root\")")
+                    .expect("writing into a String cannot fail");
+            }
+        } else if !written_id.is_empty() {
+            writeln!(
+                out,
+                "{indent}{}.slintTestId.init({})",
+                field.field,
+                kotlin_string(&written_id)
+            )
+            .expect("writing into a String cannot fail");
+        }
+        // A layout state holds the cells its pure info functions and its composable solve.
+        let is_layout = matches!(
+            &base_type,
+            ElementType::Builtin(builtin)
+                if matches!(
+                    builtin.name.as_str(),
+                    "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout"
+                )
+        );
+        if is_layout && !field.is_root {
+            let children = element.borrow().children.clone();
+            let mut cell_infos: Vec<String> = Vec::new();
+            for child in children {
+                let child_ptr = element_ptr(&child);
+                let Some(child_index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr) else {
+                    continue;
+                };
+                let child_field = &ctx.scopes[scope_index].fields[*child_index];
+                if !child_field.field.is_empty() {
+                    cell_infos.push(format!("SlintBoxCell(source = {})", child_field.field));
+                }
+            }
+            writeln!(
+                out,
+                "{indent}{}.cells = {{ listOf({}) }}",
+                field.field,
+                cell_infos.join(", ")
+            )
+            .expect("writing into a String cannot fail");
         }
     }
 }

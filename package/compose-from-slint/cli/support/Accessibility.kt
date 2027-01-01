@@ -364,24 +364,29 @@ fun Modifier.slintSemantics(
 // function slintTextSemantics(modifier: Modifier, state: TextState): Modifier
 // ```
 fun Modifier.slintTextSemantics(state: TextState): Modifier {
+    // The written element id stays a test tag even when the text clears its semantics.
+    val testId = state.slintTestId.value
     // An explicit none clears the text's own semantics.
     if (state.accessibleRole.value == AccessibleRole.None) {
-        return Modifier.clearAndSetSemantics { }
+        return Modifier.clearAndSetSemantics {
+            if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
+        }
     }
     // Without authored semantics MaterialText keeps its own text semantics.
     if (!state.hasAccessibleSemantics()) {
-        return Modifier
+        return Modifier.slintTestTag(state)
     }
     // An authored label replaces the drawn characters as the spoken name.
     if (state.accessibleLabel.value != null) {
         return Modifier.clearAndSetSemantics {
+            if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
             applySlintAccessibility(state, null)
         }
     }
     // Other authored semantics, such as a live region, keep the text semantics beside them.
     return Modifier.semantics {
         applySlintAccessibility(state, null)
-    }
+    }.slintTestTag(state)
 }
 
 // What: `@Composable fun SlintSemantics(state, content)` wraps a layout element with its authored semantics.

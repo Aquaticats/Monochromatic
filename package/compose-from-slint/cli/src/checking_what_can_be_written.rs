@@ -60,16 +60,16 @@ use std::rc::Rc;
 use std::cell::RefCell;
 
 // What: `ALLOWED_ELEMENTS` lists the builtin element kinds the writer has item classes for.
-// Why: any other builtin, including FlexboxLayout, GridLayout, ListView, Timer, TextInput and PopupWindow,
+// Why: any other builtin, including GridLayout, ListView, Timer, TextInput and PopupWindow,
 // is refused by its own name at its own line.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const ALLOWED_ELEMENTS = new Set(['Window', 'Rectangle', 'Text', 'Image', 'TouchArea', 'Empty', 'HorizontalLayout', 'VerticalLayout']);
+// const ALLOWED_ELEMENTS = new Set(['Window', 'Rectangle', 'Text', 'Image', 'TouchArea', 'Empty', 'HorizontalLayout', 'VerticalLayout', 'FlexboxLayout']);
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -90,7 +90,7 @@ pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker 
 // ```ts
 // const COMMON_PROPERTIES = 'x y width height visible opacity accessible-role ...';
 // ```
-const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step";
+const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order";
 
 // What: `RECTANGLE_PROPERTIES` adds fill, border and corner properties to the common ones.
 // Why: rectangles draw fills and outlines and clip their children.
@@ -99,7 +99,7 @@ const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-rol
 // ```ts
 // const RECTANGLE_PROPERTIES = COMMON + ' background border-color border-width border-radius ...';
 // ```
-const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip";
+const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip";
 
 // What: `TEXT_PROPERTIES` adds the characters, font, colour, alignment and wrap to the common ones.
 // Why: those are what Compose's text draws and what a screen reader reads.
@@ -108,7 +108,7 @@ const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-
 // ```ts
 // const TEXT_PROPERTIES = COMMON + ' text color font-size font-weight ...';
 // ```
-const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step text color font-size font-weight font-italic letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor";
+const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order text color font-size font-weight font-italic letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor";
 
 // What: `IMAGE_PROPERTIES` adds picture source and fit to the common ones.
 // Why: those decide which picture is drawn and how it fills its cell.
@@ -117,7 +117,7 @@ const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role 
 // ```ts
 // const IMAGE_PROPERTIES = COMMON + ' source image-fit';
 // ```
-const IMAGE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step source image-fit";
+const IMAGE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order source image-fit";
 
 // What: `TOUCH_PROPERTIES` adds pointer state to the common ones.
 // Why: a touch area reports clicks, presses and hover.
@@ -126,7 +126,7 @@ const IMAGE_PROPERTIES: &str = "x y width height visible opacity accessible-role
 // ```ts
 // const TOUCH_PROPERTIES = COMMON + ' enabled pressed mouse-cursor has-hover';
 // ```
-const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step enabled pressed mouse-cursor has-hover";
+const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order enabled pressed mouse-cursor has-hover";
 
 // What: `LAYOUT_PROPERTIES` lists what a box layout may set.
 // Why: layout children and their alignment and padding are written by SlintHorizontalLayout and SlintVerticalLayout.
@@ -135,7 +135,34 @@ const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role
 // ```ts
 // const LAYOUT_PROPERTIES = COMMON + ' padding padding-left padding-right padding-top padding-bottom spacing alignment cross-axis-alignment';
 // ```
-const LAYOUT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step padding padding-left padding-right padding-top padding-bottom spacing alignment cross-axis-alignment";
+const LAYOUT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order padding padding-left padding-right padding-top padding-bottom spacing alignment cross-axis-alignment";
+
+// What: `FLEXBOX_PROPERTIES` lists what a flexbox layout may set.
+// Why: direction, wrap, gaps, padding and line alignment are written by SlintFlexboxLayout.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FLEXBOX_PROPERTIES = COMMON + ' padding ... spacing alignment cross-axis-alignment cross-axis-line-alignment flex-direction flex-wrap';
+// ```
+const FLEXBOX_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order padding padding-left padding-right padding-top padding-bottom spacing spacing-horizontal spacing-vertical alignment cross-axis-alignment cross-axis-line-alignment flex-direction flex-wrap";
+
+// What: `FLICKABLE_PROPERTIES` lists the Flickable properties the generator writes.
+// Why: the player's scrolling panes and the compile-test example use content offsets, content size, the interaction flags and the viewport aliases.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FLICKABLE_PROPERTIES = COMMON + ' content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height interactive mouse-drag-pan-enabled';
+// ```
+const FLICKABLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height interactive mouse-drag-pan-enabled";
+
+// What: `SCROLLVIEW_PROPERTIES` lists the std-widget ScrollView properties the generator writes.
+// Why: ScrollView adds its visible size, enabled flag, bar policies and scrolled callback over content offsets and size.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SCROLLVIEW_PROPERTIES = COMMON + ' enabled content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height visible-width visible-height vertical-scrollbar-policy horizontal-scrollbar-policy mouse-drag-pan-enabled';
+// ```
+const SCROLLVIEW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step enabled content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height visible-width visible-height vertical-scrollbar-policy horizontal-scrollbar-policy mouse-drag-pan-enabled";
 
 // What: `LISTVIEW_PROPERTIES` lists the properties of Slint's ListView the generator writes.
 // Why: the player's lists use content-y, content-height, visible-height, viewport-y, viewport-width,
@@ -154,7 +181,7 @@ const LISTVIEW_PROPERTIES: &str = "x y width height visible opacity accessible-r
 // ```ts
 // const WINDOW_PROPERTIES = COMMON + ' background clip title preferred-width preferred-height default-font-size';
 // ```
-const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step background clip title preferred-width preferred-height default-font-size";
+const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background clip title preferred-width preferred-height default-font-size";
 
 // What: `use crate::checking_expressions::check_expression;` imports the expression check.
 // Why: check_element sends each binding expression to the sibling module that knows expression shapes.
@@ -286,6 +313,13 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
     if class_name == "ListView" {
         return Some(LISTVIEW_PROPERTIES);
     }
+    // A Flickable and the std-widget ScrollView have checked property lists of their own.
+    if class_name == "Flickable" {
+        return Some(FLICKABLE_PROPERTIES);
+    }
+    if class_name == "ScrollView" {
+        return Some(SCROLLVIEW_PROPERTIES);
+    }
     // Match each builtin family to its property list.
     match class_name {
         // Windows carry the common properties plus background, clip and title settings.
@@ -302,6 +336,8 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         "TouchArea" => return Some(TOUCH_PROPERTIES),
         // Box layouts carry padding, spacing and alignment.
         "HorizontalLayout" | "VerticalLayout" => return Some(LAYOUT_PROPERTIES),
+        // Flexbox layouts carry direction, wrap, gaps, padding and alignments.
+        "FlexboxLayout" => return Some(FLEXBOX_PROPERTIES),
         // Empty placeholders carry only the common item properties.
         "Empty" => return Some(COMMON_PROPERTIES),
         // Anything else has no table.
@@ -351,7 +387,7 @@ fn check_element(
     // Features left out for now are refused by their own written name and line.
     if matches!(
         class_name.as_str(),
-        "FlexboxLayout" | "GridLayout" | "Flickable" | "Timer" | "TextInput" | "PopupWindow"
+        "GridLayout" | "Timer" | "TextInput" | "PopupWindow"
     ) {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
@@ -398,6 +434,12 @@ fn check_element(
             ));
             continue;
         }
+        // A library style component's inherited bindings are not the screen's source.
+        if class_name == "ScrollView"
+            && location_of_binding(&binding, element).starts_with("builtin:")
+        {
+            continue;
+        }
         // Determine whether the written name is allowed on this element.
         let allowed = match properties {
             // User components declare their own members.
@@ -405,6 +447,7 @@ fn check_element(
             // Builtins compare against their list, their callbacks and their own declarations.
             Some(list) => {
                 has_name(list, name_text)
+                    || name_text == "init"
                     || is_callback_name(&class_name, name_text)
                     || name_text == "init"
                     || element.property_declarations.contains_key(name_text)
@@ -496,6 +539,14 @@ fn is_callback_name(
     if class_name == "TouchArea" {
         // Check the three builtin callback names.
         return matches!(name, "clicked" | "pressed" | "released");
+    }
+    // A Flickable fires flicked when a user action moves its content.
+    if class_name == "Flickable" {
+        return name == "flicked";
+    }
+    // A ScrollView forwards the inner Flickable's flicked callback as scrolled.
+    if class_name == "ScrollView" {
+        return name == "scrolled";
     }
     // Other supported builtins have no builtin callbacks.
     return false;
