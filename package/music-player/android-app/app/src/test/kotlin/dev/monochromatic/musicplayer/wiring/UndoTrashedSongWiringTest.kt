@@ -106,7 +106,6 @@ import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.Track
-import dev.monochromatic.musicplayer.TrackCacheMetadata
 import dev.monochromatic.musicplayer.TrashUndoStore
 import dev.monochromatic.musicplayer.TruePeakGain
 import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
@@ -303,8 +302,8 @@ class UndoTrashedSongWiringTest {
      */
     private var savedFolderWalksReceiver: ((String, FolderWalkResult) -> Unit)? = null
 
-    /** Query gate held open by a case so a background read waits while the stand-ins are put back. */
-    private var blockedProviderQuery: CountDownLatch? = null
+    /** Folder-walk gate held open by a case so a background read waits while the stand-ins are put back. */
+    private var heldFolderWalk: CountDownLatch? = null
 
     /** Prepares the provider, the picked-folder grant, and fresh settings before each case. */
     @Before
@@ -347,8 +346,8 @@ class UndoTrashedSongWiringTest {
         PrivateCacheCalls.resetForTests()
         provider.entered = null
         provider.hangLatch = null
-        blockedProviderQuery?.countDown()
-        blockedProviderQuery = null
+        heldFolderWalk?.countDown()
+        heldFolderWalk = null
         TrashUndoStore.replace(null)
         app.contentResolver.releasePersistableUriPermission(
             tree,
@@ -856,32 +855,26 @@ class UndoTrashedSongWiringTest {
                 hasText(TRASHED_TITLE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
             ).fetchSemanticsNodes().size,
         )
-        // What:     The host takes a plain two-song library and the next page read waits in the provider until after
-        //           the stand-ins are put back.
+        // What:     The receiver holds the next trash's folder read until after the stand-ins are put back.
         // Why:      The read still runs in the host's background when the case's tear-down runs.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // const entered = latch(); const release = latch();
-        // provider.entered = entered; provider.hangLatch = release;
-        // TrackCacheMetadata.clear();
-        // controller.reconcileLibrary([{ uri: uriOf(OTHER_NAME), displayPath: "Other/Track 01.mp3" }, ...]);
+        // ChosenFolderWalks.receiver = () => { entered.countDown(); release.await(); };
+        // openMenuFor(OTHER_TITLE);
+        // composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick();
         // assertTrue(entered.await());
         // ```
-        val queryEntered: CountDownLatch = CountDownLatch(1)
-        val releaseQuery: CountDownLatch = CountDownLatch(1)
-        provider.entered = queryEntered
-        provider.hangLatch = releaseQuery
-        blockedProviderQuery = releaseQuery
-        composeTestRule.runOnIdle {
-            TrackCacheMetadata.clear()
-            controller.reconcileLibrary(
-                listOf(
-                    Track(uri = uriOf("$ALBUM_ID/$OTHER_NAME"), displayPath = "Other/$OTHER_NAME"),
-                    Track(uri = uriOf("$ALBUM_ID/$TRASHED_NAME"), displayPath = "Other/$TRASHED_NAME"),
-                ),
-            )
+        val readEntered: CountDownLatch = CountDownLatch(1)
+        val releaseRead: CountDownLatch = CountDownLatch(1)
+        ChosenFolderWalks.receiver = { _, _ ->
+            readEntered.countDown()
+            releaseRead.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS)
         }
-        assertTrue("the page read reached the provider query", queryEntered.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS))
+        heldFolderWalk = releaseRead
+        openMenuFor(OTHER_TITLE)
+        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        assertTrue("the folder read reached the receiver", readEntered.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS))
     }
 }
