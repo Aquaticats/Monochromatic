@@ -1391,20 +1391,26 @@ fn an_ordinary_call_from_below_or_with_a_manifest_path_gets_the_copy() {
     );
 
     let manifest: FakeWorld = fake_world();
-    let source: PathBuf = cargo_named_folder(&manifest.base, &manifest.main);
-    put(&source.join("debug/deps/libdep.rlib"), b"dependency");
-    let output: Output = ordinary_fake_shadow_command(
+    let manifest_source: PathBuf = cargo_named_folder(&manifest.base, &manifest.main);
+    put(
+        &manifest_source.join("debug/deps/libdep.rlib"),
+        b"dependency",
+    );
+    let manifest_output: Output = ordinary_fake_shadow_command(
         &manifest,
         &manifest.root,
         &["run", "--manifest-path", "worktree/Cargo.toml"],
     )
     .output()
     .expect("start the shadow");
-    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
-    assert!(output.status.success(), "the shadow failed: {stderr}");
-    let destination: PathBuf = cargo_named_folder(&manifest.base, &manifest.worktree);
+    let manifest_stderr: String = String::from_utf8_lossy(&manifest_output.stderr).to_string();
+    assert!(
+        manifest_output.status.success(),
+        "the shadow failed: {manifest_stderr}"
+    );
+    let manifest_destination: PathBuf = cargo_named_folder(&manifest.base, &manifest.worktree);
     assert_eq!(
-        fs::read(destination.join("debug/deps/libdep.rlib")).expect("the copied file"),
+        fs::read(manifest_destination.join("debug/deps/libdep.rlib")).expect("the copied file"),
         b"dependency",
         "a call with --manifest-path did not get the copy"
     );
