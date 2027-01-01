@@ -155,7 +155,10 @@ export function devToolsRecipeTemplateOf({
       remove: [],
       values: componentValues,
     },),
-    ...lockComponentLinesOf({ componentValues, pins, },),
+    ...lockComponentLinesOf({
+      componentValues,
+      pins,
+    },),
     ...componentLinesOf({
       body: cargoShadowInstallLinesOf({ release: pins.cargoShadow, }),
       entries: { 'cargo-shadow': pins.cargoShadow

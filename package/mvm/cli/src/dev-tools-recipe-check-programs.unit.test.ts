@@ -271,7 +271,7 @@ function requestedLabelsOf(block: string,): readonly string[] {
     argument: 'runnable',
     block,
   },);
-  if (typeof runnable === 'string')
+  if ((typeof runnable) === 'string')
     labels.push(runnable,);
   labels.push(...listAssignmentOf({
     argument: 'runnable_dependencies',
@@ -305,7 +305,7 @@ function systemBinariesOf(rootBuildText: string,): ReadonlyMap<string, string> {
       argument: 'name',
       block,
     },);
-    if (typeof name !== 'string')
+    if ((typeof name) !== 'string')
       continue;
     const binaryName = stringAssignmentOf({
       argument: 'binary_name',
@@ -313,7 +313,7 @@ function systemBinariesOf(rootBuildText: string,): ReadonlyMap<string, string> {
     },);
     labels.set(
       `//:${name}`,
-      (typeof binaryName === 'string') ? binaryName : name,
+      ((typeof binaryName) === 'string') ? binaryName : name,
     );
   }
   return labels;
@@ -336,7 +336,7 @@ function checkProgramsOf({
         argument: 'name',
         block,
       },);
-      if (typeof name !== 'string')
+      if ((typeof name) !== 'string')
         continue;
       if (!CHECK_TARGET_WORDS.some(function namesCheck(word,) {
         return name.includes(word,);
@@ -353,7 +353,7 @@ function checkProgramsOf({
           label,
           systemBinaryLabels,
         },);
-        if ((typeof program === 'string') && (!requested.has(program,)))
+        if (((typeof program) === 'string') && (!requested.has(program,)))
           requested.set(program, address,);
       }
     }
