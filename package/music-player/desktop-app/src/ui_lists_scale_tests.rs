@@ -61,6 +61,16 @@ fn names(count: usize) -> Vec<String> {
 /// A window showing one folder page of `count` invented songs,
 /// each with a second line.
 fn shown_window(count: usize) -> (crate::AppWindow, Vec<String>) {
+    return shown_window_at(1200.0, 800.0, count);
+}
+
+/// A window of the given size showing one folder page of `count` invented songs,
+/// each with a second line.
+fn shown_window_at(
+    width: f32,
+    height: f32,
+    count: usize,
+) -> (crate::AppWindow, Vec<String>) {
     let names: Vec<String> = names(count);
     let paths: Arc<Vec<PathBuf>> = Arc::new(
         names
@@ -68,7 +78,7 @@ fn shown_window(count: usize) -> (crate::AppWindow, Vec<String>) {
             .map(|name| return PathBuf::from("/invented-library").join(name))
             .collect(),
     );
-    let (app, _host) = fresh_window_at(1200.0, 800.0);
+    let (app, _host) = fresh_window_at(width, height);
     apply_update(&app, &Update::Library(Arc::clone(&paths)));
     update_state(|state| {
         for path in paths.iter() {
@@ -255,6 +265,69 @@ fn a_song_change_costs_the_same_in_a_list_ten_times_as_long() {
     assert!(
         many.allocations < few.allocations * 2 + 64,
         "one song change: {} allocations at 10,000 songs, {} at 100,000",
+        few.allocations,
+        many.allocations
+    );
+}
+
+/// What one pixel of scrolling inside a row asks of the allocator in a window of the given height.
+/// Why:
+/// a frame in which no new row comes into view must not pay for the rows in the pane,
+/// so a pane with a few rows and one with eighteen must cost the same for that pixel.
+fn one_pixel_scroll_cost(height: f32) -> Cost {
+    let (app, _names) = shown_window_at(1200.0, height, 1_000);
+    let position = slint::LogicalPosition::new(900.0, 80.0);
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position,
+        });
+    // Warm up the row widgets and the timers; this moves ten pixels within the first row.
+    app.window()
+        .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
+            position,
+            delta_x: 0.0,
+            delta_y: -10.0,
+        });
+    settle();
+    advance(400);
+    let before_scroll: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
+    let before_built: i32 = app.global::<crate::TrackLayout>().get_built_rows();
+    let cost: Cost = cost_of(|| {
+        app.window()
+            .dispatch_event(slint::platform::WindowEvent::PointerScrolled {
+                position,
+                delta_x: 0.0,
+                delta_y: -1.0,
+            });
+        settle();
+        advance(400);
+    });
+    let after_scroll: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
+    let after_built: i32 = app.global::<crate::TrackLayout>().get_built_rows();
+    assert!(
+        after_scroll > before_scroll + 0.5,
+        "one pixel of wheel scrolling moved the list from {before_scroll} to {after_scroll}"
+    );
+    assert_eq!(
+        (before_scroll / 48.0).floor(),
+        (after_scroll / 48.0).floor(),
+        "the measured pixel stayed inside one row"
+    );
+    assert_eq!(
+        before_built, after_built,
+        "the measured pixel built no new row"
+    );
+    return cost;
+}
+
+#[test]
+fn one_pixel_of_scrolling_costs_the_same_with_few_rows_and_a_full_pane() {
+    let few: Cost = one_pixel_scroll_cost(120.0);
+    let many: Cost = one_pixel_scroll_cost(800.0);
+    println!("one pixel of scrolling: {few:?} in a short pane, {many:?} in a full pane");
+    assert!(
+        many.allocations < few.allocations * 2 + 64,
+        "one pixel of scrolling asked {} allocations in a short pane and {} in a full pane",
         few.allocations,
         many.allocations
     );

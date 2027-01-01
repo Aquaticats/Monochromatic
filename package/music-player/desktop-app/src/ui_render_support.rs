@@ -738,6 +738,29 @@ impl Rendered {
         });
     }
 
+    /// Moves the clock on by `milliseconds`,
+    /// runs the pending timers and change handlers,
+    /// and gives the picture the next frame draws.
+    /// Why:
+    /// a test of the first frame after a move must read the pixels of that frame.
+    pub(crate) fn frame_image_after(
+        &self,
+        milliseconds: u64,
+    ) -> Frame {
+        CLOCK.set(CLOCK.get() + std::time::Duration::from_millis(milliseconds));
+        slint::platform::update_timers_and_animations();
+        self.window.request_redraw();
+        let mut pixels = vec![Rgb8Pixel::default(); self.width * self.height];
+        self.window.draw_if_needed(|renderer| {
+            renderer.render(&mut pixels, self.width);
+        });
+        return Frame {
+            width: self.width,
+            height: self.height,
+            pixels,
+        };
+    }
+
     /// What:
     /// `pub(crate) fn new(width: usize, height: usize) -> Self` builds the window at a size,
     /// in the light scheme,
