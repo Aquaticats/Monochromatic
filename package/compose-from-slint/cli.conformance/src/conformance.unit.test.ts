@@ -227,9 +227,13 @@ await describe({
             return e.name === 'swatch';
           },);
           /** Compose's drawing of the 120 ms fade at 100 percent light. */
-          const animatedCompose = await decodePng(await readFile(join(output, 'compose', 'animated', 'text-100-light-ltr', 'compose.png',),),);
+          const animatedCompose = await decodePng(
+            await readFile(join(output, 'compose', 'animated', 'text-100-light-ltr', 'compose.png',),),
+          );
           /** Slint's drawing of the same fade. */
-          const animatedSlint = await decodePng(await readFile(join(output, 'slint', 'animated', 'text-100-light-ltr.png',),),);
+          const animatedSlint = await decodePng(
+            await readFile(join(output, 'slint', 'animated', 'text-100-light-ltr.png',),),
+          );
           // The red swatch is fully shown on both sides, so neither picture came from the first frame of the fade.
           expect(pixelColour({
             picture: animatedCompose,
@@ -242,13 +246,21 @@ await describe({
             y: Math.round((swatchSlint?.y ?? 0) + ((swatchSlint?.height ?? 0) / 2)),
           },)[1],).toBeLessThan(90,);
           /** Compose's variants drawing at 100 percent light. */
-          const variantsLightCompose = await decodePng(await readFile(join(output, 'compose', 'variants', 'text-100-light-ltr', 'compose.png',),),);
+          const variantsLightCompose = await decodePng(
+            await readFile(join(output, 'compose', 'variants', 'text-100-light-ltr', 'compose.png',),),
+          );
           /** Compose's variants drawing at 100 percent dark. */
-          const variantsDarkCompose = await decodePng(await readFile(join(output, 'compose', 'variants', 'text-100-dark-ltr', 'compose.png',),),);
+          const variantsDarkCompose = await decodePng(
+            await readFile(join(output, 'compose', 'variants', 'text-100-dark-ltr', 'compose.png',),),
+          );
           /** Slint's variants drawing at 100 percent light. */
-          const variantsLightSlint = await decodePng(await readFile(join(output, 'slint', 'variants', 'text-100-light-ltr.png',),),);
+          const variantsLightSlint = await decodePng(
+            await readFile(join(output, 'slint', 'variants', 'text-100-light-ltr.png',),),
+          );
           /** Slint's variants drawing at 100 percent dark. */
-          const variantsDarkSlint = await decodePng(await readFile(join(output, 'slint', 'variants', 'text-100-dark-ltr.png',),),);
+          const variantsDarkSlint = await decodePng(
+            await readFile(join(output, 'slint', 'variants', 'text-100-dark-ltr.png',),),
+          );
           // The dark variant paints a different background corner than the light one on both sides.
           expect(pixelColour({ picture: variantsLightCompose, x: 0, y: 0, }),).not.toEqual(pixelColour({ picture: variantsDarkCompose, x: 0, y: 0, },),);
           expect(pixelColour({ picture: variantsLightSlint, x: 0, y: 0, }),).not.toEqual(pixelColour({ picture: variantsDarkSlint, x: 0, y: 0, },),);

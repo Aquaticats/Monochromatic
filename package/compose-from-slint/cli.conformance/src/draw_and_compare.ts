@@ -421,19 +421,22 @@ export async function drawAndCompareExample({
           `FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint picture is ${String(slintPicture.width)}x${String(slintPicture.height)}; Compose picture is ${String(composePicture.width)}x${String(composePicture.height)}; picture sizes differ`,
         );
       }
-      drawnVariants.set(variant.name, {
-        drawing: {
-          variant,
-          slint,
-          compose: composeResult.measurement,
-          slintPicture,
-          composePicture,
+      drawnVariants.set(
+        variant.name,
+        {
+          drawing: {
+            variant,
+            slint,
+            compose: composeResult.measurement,
+            slintPicture,
+            composePicture,
+          },
+          slintPicturePath,
+          composePicturePath: composeResult.picturePath,
+          slintPng,
+          composePng,
         },
-        slintPicturePath,
-        composePicturePath: composeResult.picturePath,
-        slintPng,
-        composePng,
-      },);
+      );
     }
     comparisons.push({
       ...comparison,
@@ -464,7 +467,10 @@ export async function drawAndCompareExample({
     /**
      Every failure line of this variant, including the cross-variant ones.
      */
-    const failures = [...comparison.failures, ...(extraFailures.get(comparison.variant,) ?? []),];
+    const failures = [
+      ...comparison.failures,
+      ...(extraFailures.get(comparison.variant,) ?? []),
+    ];
     if (failures.length === 0) {
       console.log(`PASS ${example.name} ${comparison.variant}`,);
     } else {
@@ -474,6 +480,10 @@ export async function drawAndCompareExample({
        */
       const drawn = drawnVariants.get(comparison.variant,);
       if (drawn !== undefined) {
+        /**
+         Both sides' decoded pictures of this drawn variant.
+         */
+        const { drawing } = drawn;
         await writeFailurePictures({
           output: options.output,
           example: example.name,
@@ -481,8 +491,8 @@ export async function drawAndCompareExample({
           slintPicturePath: drawn.slintPicturePath,
           composePicturePath: drawn.composePicturePath,
           slintPng: drawn.slintPng,
-          slintPicture: drawn.drawing.slintPicture,
-          composePicture: drawn.drawing.composePicture,
+          slintPicture: drawing.slintPicture,
+          composePicture: drawing.composePicture,
         },);
       }
     }

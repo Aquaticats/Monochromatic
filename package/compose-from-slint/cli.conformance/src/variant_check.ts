@@ -22,9 +22,7 @@ import {
 } from './semantics.ts';
 import {
   TEXT_SCALE_PERCENT_100,
-} from './variants.ts';
-import type {
-  Variant,
+  type Variant,
 } from './variants.ts';
 
 /**
@@ -173,18 +171,45 @@ function elementsByName(measurement: SideMeasurement,): ReadonlyMap<string, Elem
  textElementKeys({ base, scaled });
  ```
  */
+/**
+ Both sides' measurements of one drawing pair.
+ */
+type DrawingMeasurements = {
+  readonly slint: SideMeasurement;
+  readonly compose: SideMeasurement
+};
+
+/**
+ Keys of the elements that draw text on either side of one drawing pair.
+
+ @param base - both sides' measurements at 100 percent text
+
+ @param scaled - both sides' measurements at a larger text scale
+
+ @returns keys of elements that are text on either side
+
+ @example
+ ```ts
+textElementKeys({ base, scaled });
+```
+ */
 function textElementKeys({
   base,
   scaled,
 }: {
-  readonly base: Readonly<{ readonly slint: SideMeasurement; readonly compose: SideMeasurement }>;
-  readonly scaled: Readonly<{ readonly slint: SideMeasurement; readonly compose: SideMeasurement }>;
+  readonly base: Readonly<DrawingMeasurements>;
+  readonly scaled: Readonly<DrawingMeasurements>;
 },): Set<string> {
   /**
    Keys that draw text on either side.
    */
   const keys = new Set<string>();
-  for (const measurement of [base.slint, base.compose, scaled.slint, scaled.compose,]) {
+  for (const measurement of [
+    base.slint,
+    base.compose,
+    scaled.slint,
+    scaled.compose,
+  ]) {
     /**
      Occurrences of each name already collected.
      */
@@ -258,15 +283,30 @@ function textSizeChanged({
   }
   if (measuredText.length === 0) return true;
   return measuredText.some(function changedFromBase(entry,): boolean {
-    return (Math.abs(entry.scaledElement.width - entry.baseElement.width) > TEXT_SIZE_TOLERANCE_PX)
-      || (Math.abs(entry.scaledElement.height - entry.baseElement.height) > TEXT_SIZE_TOLERANCE_PX);
+    /**
+     Base and scaled element of this pair.
+     */
+    const {
+      baseElement,
+      scaledElement,
+    } = entry;
+    /**
+     Width difference beyond the text-size tolerance.
+     */
+    const widthDifference = Math.abs(scaledElement.width - baseElement.width);
+    /**
+     Height difference beyond the text-size tolerance.
+     */
+    const heightDifference = Math.abs(scaledElement.height - baseElement.height);
+    return (widthDifference > TEXT_SIZE_TOLERANCE_PX)
+      || (heightDifference > TEXT_SIZE_TOLERANCE_PX);
   },);
 }
 
 /**
  Stands for an example that did not ask for a matching drawing.
  */
-const NO_DRAWING: unique symbol = Symbol('no drawing matched',);
+const NO_DRAWING: unique symbol = Symbol('No drawing matched the asked text scale, palette and reading direction',);
 
 /**
  Finds drawings with one text scale, palette and direction.
@@ -298,9 +338,13 @@ function findDrawing({
   readonly rtl: boolean;
 },): VariantDrawing | typeof NO_DRAWING {
   return drawings.find(function matches(drawing,) {
-    return (drawing.variant.textScale === textScale)
-      && (drawing.variant.dark === dark)
-      && (drawing.variant.rtl === rtl);
+    /**
+     Variant of this drawing.
+     */
+    const { variant } = drawing;
+    return (variant.textScale === textScale)
+      && (variant.dark === dark)
+      && (variant.rtl === rtl);
   },) ?? NO_DRAWING;
 }
 
@@ -356,14 +400,22 @@ export function variantFailures({
   const baseScale = TEXT_SCALE_PERCENT_100 / 100;
   for (const drawing of drawings) {
     /**
+     Variant of this drawing.
+     */
+    const drawingVariant = drawing.variant;
+    /**
+     Name of this drawing's variant for failure lines.
+     */
+    const drawingName = drawingVariant.name;
+    /**
      The light partner at the same text scale and direction, for a dark variant.
      */
-    const lightPartner = drawing.variant.dark
+    const lightPartner = drawingVariant.dark
       ? findDrawing({
         drawings,
-        textScale: drawing.variant.textScale,
+        textScale: drawingVariant.textScale,
         dark: false,
-        rtl: drawing.variant.rtl,
+        rtl: drawingVariant.rtl,
       },)
       : NO_DRAWING;
     if (lightPartner !== NO_DRAWING) {
@@ -384,9 +436,17 @@ export function variantFailures({
         y: CORNER_Y,
       },);
       if (slintLight === slintDark) {
+        /**
+         Light partner's variant.
+         */
+        const { variant: lightPartnerVariant } = lightPartner;
+        /**
+         Name of the light partner's variant for the failure line.
+         */
+        const lightPartnerName = lightPartnerVariant.name;
         addFailure({
-          variantName: drawing.variant.name,
-          line: `FAIL ${slintFile} element=background variant=${drawing.variant.name}: Slint background corner (${slintDark}) is the same as ${lightPartner.variant.name}; the dark palette changed no background`,
+          variantName: drawingName,
+          line: `FAIL ${slintFile} element=background variant=${drawingName}: Slint background corner (${slintDark}) is the same as ${lightPartnerName}; the dark palette changed no background`,
         },);
       }
       /**
@@ -406,23 +466,39 @@ export function variantFailures({
         y: CORNER_Y,
       },);
       if (composeLight === composeDark) {
+        /**
+         Light partner's variant.
+         */
+        const { variant: lightPartnerVariant } = lightPartner;
+        /**
+         Name of the light partner's variant for the failure line.
+         */
+        const lightPartnerName = lightPartnerVariant.name;
         addFailure({
-          variantName: drawing.variant.name,
-          line: `FAIL ${slintFile} element=background variant=${drawing.variant.name}: Compose background corner (${composeDark}) is the same as ${lightPartner.variant.name}; the dark palette changed no background`,
+          variantName: drawingName,
+          line: `FAIL ${slintFile} element=background variant=${drawingName}: Compose background corner (${composeDark}) is the same as ${lightPartnerName}; the dark palette changed no background`,
         },);
       }
     }
-    if (drawing.variant.textScale > baseScale) {
+    if (drawingVariant.textScale > baseScale) {
       /**
        The 100 percent partner in the same palette and direction.
        */
       const basePartner = findDrawing({
         drawings,
         textScale: baseScale,
-        dark: drawing.variant.dark,
-        rtl: drawing.variant.rtl,
+        dark: drawingVariant.dark,
+        rtl: drawingVariant.rtl,
       },);
       if (basePartner !== NO_DRAWING) {
+        /**
+         100 percent partner's variant.
+         */
+        const { variant: basePartnerVariant } = basePartner;
+        /**
+         Name of the 100 percent partner's variant for failure lines.
+         */
+        const basePartnerName = basePartnerVariant.name;
         /**
          Keys of the elements that draw text on either side.
          */
@@ -442,8 +518,8 @@ export function variantFailures({
           keys,
         },)) {
           addFailure({
-            variantName: drawing.variant.name,
-            line: `FAIL ${slintFile} element=text variant=${drawing.variant.name}: Slint shows no text whose measured size changes from ${basePartner.variant.name}; the larger text scale changed no text`,
+            variantName: drawingName,
+            line: `FAIL ${slintFile} element=text variant=${drawingName}: Slint shows no text whose measured size changes from ${basePartnerName}; the larger text scale changed no text`,
           },);
         }
         if (!textSizeChanged({
@@ -452,8 +528,8 @@ export function variantFailures({
           keys,
         },)) {
           addFailure({
-            variantName: drawing.variant.name,
-            line: `FAIL ${slintFile} element=text variant=${drawing.variant.name}: Compose shows no text whose measured size changes from ${basePartner.variant.name}; the larger text scale changed no text`,
+            variantName: drawingName,
+            line: `FAIL ${slintFile} element=text variant=${drawingName}: Compose shows no text whose measured size changes from ${basePartnerName}; the larger text scale changed no text`,
           },);
         }
       }
