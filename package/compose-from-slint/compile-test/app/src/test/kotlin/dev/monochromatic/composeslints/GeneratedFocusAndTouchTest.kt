@@ -276,6 +276,7 @@ class GeneratedFocusAndTouchTest {
         composeTestRule.onNodeWithTag("clear-hit", useUnmergedTree = true).performTouchInput { click() }
         composeTestRule.waitForIdle()
         val afterClear = snapshot(fixture, "after_clear_click")
+        println("DEBUG focusRow afterClear owner=${state.owner.value} changes=${state.changes.value} log=${state.log.value}")
         assertText(afterClear, "owner", state.owner.value)
         assertInt(afterClear, "changes", state.changes.value)
         assertTrue("clear-focus logs the loss", state.log.value.endsWith("L(alpha:programmatic);"))
@@ -485,6 +486,7 @@ class GeneratedFocusAndTouchTest {
         composeTestRule.onNodeWithTag("release-hit", useUnmergedTree = true).performTouchInput { click() }
         composeTestRule.waitForIdle()
         val afterClear = snapshot(fixture, "after_clear_click")
+        println("DEBUG rootKey afterClear owner=${state.owner.value} log=${state.log.value} row0=${composeTestRule.onNodeWithContentDescription("Row stop 0").fetchSemanticsNode().boundsInRoot}")
         assertText(afterClear, "owner", state.owner.value)
         assertTrue("clear-focus logs the root loss", state.log.value.endsWith("L(root);"))
         // The handler focus call takes the keyboard back programmatically.
