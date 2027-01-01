@@ -30,10 +30,10 @@ fun VariantsExample(dark: Boolean, rtl: Boolean, textScale: Float) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         VariantsPaneState()
     }
-    // The player's sizes pass through sp under the bench font scale, which the wrapper leaves unscaled.
+    // The player's sizes pass through sp under the bench font scale, matching the Sp table Slint uses.
     val density = LocalDensity.current
     CompositionLocalProvider(
-        LocalDensity provides Density(density.density, 1f),
+        LocalDensity provides Density(density.density, textScale),
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
         Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {

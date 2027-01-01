@@ -67,6 +67,15 @@ const VIEWER_LOG_LIMIT = 20_000;
 const VIEWER_ERROR_TAIL_LENGTH = 2_000;
 
 /**
+ How long the viewer waits for a screen's animations to end before the bench reads its tree and picture.
+
+ Measured from the player's longest written animation, DeckAsAButton's 50 ms delay plus 383 ms travel
+ (`package/music-player/desktop-app/ui/deck_as_a_button.slint`), with room for the 150 ms check mark and the
+ 120 ms fades beside it.
+ */
+const SETTLE_WAIT_MS = 600;
+
+/**
  Draws one example in one variant with Slint and measures it.
 
  @param example - example folder name
@@ -363,6 +372,8 @@ export async function measureSlint({
         },);
       }
     }
+    // Let every animation the example started end, so the tree and picture are the settled screen.
+    await delay(SETTLE_WAIT_MS,);
     /* oxlint-disable typescript/no-unsafe-type-assertion -- callTool returns unknown; the viewer's response shape is fixed by slint-viewer's MCP server. */
     /**
      Full element tree of the root.

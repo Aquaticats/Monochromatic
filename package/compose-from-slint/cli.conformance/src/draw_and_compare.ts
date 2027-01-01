@@ -42,6 +42,10 @@ import type {
 import type {
   SideMeasurement,
 } from './measurement.ts';
+import {
+  variantFailures,
+  type VariantDrawing,
+} from './variant_check.ts';
 
 /**
  One variant's comparison for the report.
@@ -87,8 +91,13 @@ export type ExampleComparison = {
 
 /**
  Longest a side may take to draw one variant before the screen counts as not drawing.
+
+ Measured on 2027-01-01: the whole player window took 15,810 ms for Slint to draw in
+ `doc/audit/compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01.md`, so the
+ earlier 10,000 ms limit failed it although its picture was drawn. 30,000 ms leaves room for a slower
+ rented machine and the 600 ms settle wait the Slint side adds.
  */
-const DRAW_LIMIT_MS = 10_000;
+const DRAW_LIMIT_MS = 30_000;
 
 /**
  Tells whether a picture is one solid colour, which is an empty drawing.
@@ -159,6 +168,32 @@ export type ExampleRun = {
  Number of Slint viewers the bench runs at once: enough to hide startup, few enough for a small machine.
  */
 const SLINT_CONCURRENCY = 3;
+
+/**
+ One variant's drawings and their files, kept for cross-variant checks and failure pictures.
+ */
+type DrawnVariant = {
+  /**
+   Slint's drawing of the variant.
+   */
+  readonly drawing: VariantDrawing;
+  /**
+   Path of Slint's picture file.
+   */
+  readonly slintPicturePath: string;
+  /**
+   Path of Compose's picture file.
+   */
+  readonly composePicturePath: string;
+  /**
+   Slint's PNG bytes.
+   */
+  readonly slintPng: Buffer;
+  /**
+   Compose's PNG bytes.
+   */
+  readonly composePng: Buffer;
+};
 
 /**
  Draws one example in every variant on both sides, compares them, and records each variant's result.
@@ -260,6 +295,10 @@ export async function drawAndCompareExample({
    Comparison records for this example's variants.
    */
   const comparisons: ExampleComparison[] = [];
+  /**
+   Drawings of the variants both sides drew, by variant name.
+   */
+  const drawnVariants = new Map<string, DrawnVariant>();
   /* oxlint-disable eslint/no-await-in-loop -- variants are compared in fixed order so PASS lines and failure folders follow variant order. */
   for (let index = 0; index < variants.length; index += 1) {
     /**
@@ -382,23 +421,19 @@ export async function drawAndCompareExample({
           `FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Slint picture is ${String(slintPicture.width)}x${String(slintPicture.height)}; Compose picture is ${String(composePicture.width)}x${String(composePicture.height)}; picture sizes differ`,
         );
       }
-      if (failures.length > 0) {
-        await writeFailurePictures({
-          output: options.output,
-          example: example.name,
-          variant: variant.name,
-          slintPicturePath,
-          composePicturePath: composeResult.picturePath,
-          slintPng,
+      drawnVariants.set(variant.name, {
+        drawing: {
+          variant,
+          slint,
+          compose: composeResult.measurement,
           slintPicture,
           composePicture,
-        },);
-      }
-    }
-    if (failures.length === 0) {
-      console.log(`PASS ${example.name} ${variant.name}`,);
-    } else {
-      for (const line of failures) console.log(line,);
+        },
+        slintPicturePath,
+        composePicturePath: composeResult.picturePath,
+        slintPng,
+        composePng,
+      },);
     }
     comparisons.push({
       ...comparison,
@@ -407,6 +442,55 @@ export async function drawAndCompareExample({
       ...(slintError === undefined ? {} : { slintError, }),
       ...(composeError === undefined ? {} : { composeError, }),
     },);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  /**
+   Variant failures that come from comparing variants against each other, keyed by variant name.
+   */
+  const extraFailures = variantFailures({
+    slintFile: example.slintDisplayPath,
+    drawings: [...drawnVariants.values(),]
+      .map(function drawingOf(drawn,) {
+        return drawn.drawing;
+      },),
+  },);
+  /* oxlint-disable eslint/no-await-in-loop -- failures print and write their pictures in variant order. */
+  for (let index = 0; index < comparisons.length; index += 1) {
+    /**
+     Comparison being finalized.
+     */
+    const comparison = comparisons[index];
+    if (comparison === undefined) throw new Error(`no comparison at index ${String(index)}`,);
+    /**
+     Every failure line of this variant, including the cross-variant ones.
+     */
+    const failures = [...comparison.failures, ...(extraFailures.get(comparison.variant,) ?? []),];
+    if (failures.length === 0) {
+      console.log(`PASS ${example.name} ${comparison.variant}`,);
+    } else {
+      for (const line of failures) console.log(line,);
+      /**
+       Pictures kept for this variant, when both sides drew it.
+       */
+      const drawn = drawnVariants.get(comparison.variant,);
+      if (drawn !== undefined) {
+        await writeFailurePictures({
+          output: options.output,
+          example: example.name,
+          variant: comparison.variant,
+          slintPicturePath: drawn.slintPicturePath,
+          composePicturePath: drawn.composePicturePath,
+          slintPng: drawn.slintPng,
+          slintPicture: drawn.drawing.slintPicture,
+          composePicture: drawn.drawing.composePicture,
+        },);
+      }
+    }
+    comparisons[index] = {
+      ...comparison,
+      failures,
+      passed: failures.length === 0,
+    };
   }
   /* oxlint-enable eslint/no-await-in-loop */
   /**

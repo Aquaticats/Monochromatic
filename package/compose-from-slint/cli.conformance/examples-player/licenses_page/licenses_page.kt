@@ -33,10 +33,10 @@ fun LicensesPageExample(dark: Boolean, rtl: Boolean, textScale: Float) {
         lines.set(listOf("Notices", "This program is free software.", "", "Roboto Flex: SIL Open Font License 1.1", "Slint: Royalty-free license"))
         }
     }
-    // The player's sizes already follow the bench scale, so sp stays unscaled.
+    // The player's sizes pass through sp under the bench font scale, matching the Sp table Slint uses.
     val density = LocalDensity.current
     CompositionLocalProvider(
-        LocalDensity provides Density(density.density, 1f),
+        LocalDensity provides Density(density.density, textScale),
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
         Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
