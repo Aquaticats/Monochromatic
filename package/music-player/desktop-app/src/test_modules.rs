@@ -330,6 +330,16 @@ mod ui_message_fit_window_tests;
 #[path = "ui_overlay_colours_tests.rs"]
 mod ui_overlay_colours_tests;
 
+/// Window tests of the deck's mode buttons and the line of states under the track title (D214,
+/// D150):
+/// their growth with the text,
+/// the 48 by 48 targets,
+/// the fold clearance,
+/// the keyboard order and what a screen reader hears.
+#[cfg(test)]
+#[path = "ui_deck_mode_and_state_line_window_tests.rs"]
+mod ui_deck_mode_and_state_line_window_tests;
+
 /// Rendered tests of the colours of every tip and of selected text in Search and the template editor.
 #[cfg(test)]
 #[path = "ui_tip_and_selection_colours_tests.rs"]
