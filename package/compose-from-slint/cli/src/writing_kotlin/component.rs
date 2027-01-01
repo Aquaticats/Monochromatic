@@ -413,7 +413,7 @@ impl Writer {
                 matches!(
                     declared
                         .property_declarations
-                        .get(&name)
+                        .get(name.as_str())
                         .map(|declaration| return &declaration.property_type),
                     Some(Type::Function(_))
                 )
