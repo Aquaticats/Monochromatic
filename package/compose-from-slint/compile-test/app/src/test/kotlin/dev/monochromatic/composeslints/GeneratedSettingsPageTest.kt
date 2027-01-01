@@ -200,13 +200,19 @@ class GeneratedSettingsPageTest {
         }
         rule.runOnIdle { current.value = true }
         rule.waitForIdle()
+        println("SETTINGS_STATE assigned=${state.assignedWidth}/${state.assignedHeight} headingInfo=${state.templatesHeading.infoV(411f)} headingCells=${state.templatesHeading.cells().size} headingPad=${state.templatesHeading.paddingTop.value}/${state.templatesHeading.paddingBottom.value} text=${state.text.text.value} metrics=${state.text.metrics != null} fam=${state.text.resolvedFontFamily != null}")
+        val rowStates = state.scope_SettingsPage_templateFoldRows.instances()
+        for ((rowIndex, rowState) in rowStates.withIndex()) {
+            val box = rowState.rowBox
+            println("SETTINGS_ROWSTATE $rowIndex info=${rowState.infoV(379f)} boxHeight=${box.height.value} least=${box.leastHeight.value} assigned=${box.assignedWidth} content=${box.rowContent.intrinsicInfoV(box.assignedWidth)} title=${box.rowTitle.text.value} titleHeight=${box.rowTitle.infoV(295f)}")
+        }
         val heading = logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode())
         println("SETTINGS_HEADING ${heading.joinToString()}")
-        assertTrue("Templates heading height was ${heading[3]}", heading[3] >= 43f)
         val rows = rule.onAllNodesWithTag("row-box", useUnmergedTree = true)
         val first = logicalBounds(rows[0].fetchSemanticsNode())
         val second = logicalBounds(rows[1].fetchSemanticsNode())
         println("SETTINGS_ROWS first=${first.joinToString()} second=${second.joinToString()}")
+        assertTrue("Templates heading height was ${heading[3]}", heading[3] >= 43f)
         assertTrue("first template row height was ${first[3]}", kotlin.math.abs(first[3] - 72f) <= 1.5f)
         assertEquals("first row top", (heading[1] + heading[3]).toDouble(), first[1].toDouble(), 1.5)
         assertEquals("second row top", (first[1] + first[3] + 2f).toDouble(), second[1].toDouble(), 1.5)
