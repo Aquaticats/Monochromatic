@@ -188,12 +188,11 @@ impl TakeATurn for Batch {
     }
 }
 
-/// Verify all PCM and run a repeated control on either side of the candidate.
-pub(super) fn check(
+/// Verify all PCM against the previous player.
+pub(super) fn verify(
     name: &str,
     source: &'static [u8],
     access: Access,
-    failures: &mut Vec<String>,
 ) {
     let expected = previous_player::decode(source, false);
     assert!(!expected.is_empty());
@@ -224,7 +223,18 @@ pub(super) fn check(
         assert_eq!(actual, previous.at(target));
     }
     eprintln!("{name}: {frames} frames, {channels} channels, every sample equal");
-    measure(name, source, access, expected.len(), failures);
+}
+
+/// Time the route against the previous player after its samples matched.
+pub(super) fn time(
+    name: &str,
+    source: &'static [u8],
+    access: Access,
+    failures: &mut Vec<String>,
+) {
+    let samples = previous_player::decode(source, false).len();
+    assert!(samples != 0);
+    measure(name, source, access, samples, failures);
 }
 
 /// Run identical interleaved control turns for every ISO audio description.
@@ -260,15 +270,29 @@ pub(super) fn measure(
 }
 
 #[test]
-fn apple_lossless_matches_all_samples_and_meets_previous_player_speed() {
+fn apple_lossless_matches_all_samples() {
+    verify(
+        "tone.alac.m4a",
+        include_bytes!("../../../music-player/desktop-app/fixture/tone.alac.m4a"),
+        Access::Complete,
+    );
+    verify(
+        "seek.alac.m4a",
+        include_bytes!("../../../music-player/desktop-app/fixture/seek.alac.m4a"),
+        Access::Complete,
+    );
+}
+
+#[test]
+fn how_fast_apple_lossless_is() {
     let mut failures = Vec::new();
-    check(
+    time(
         "tone.alac.m4a",
         include_bytes!("../../../music-player/desktop-app/fixture/tone.alac.m4a"),
         Access::Complete,
         &mut failures,
     );
-    check(
+    time(
         "seek.alac.m4a",
         include_bytes!("../../../music-player/desktop-app/fixture/seek.alac.m4a"),
         Access::Complete,

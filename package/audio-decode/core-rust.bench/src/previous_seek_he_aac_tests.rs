@@ -26,19 +26,17 @@
 use super::*;
 
 /// What:
-///     `he_aac_seek_meets_previous_player_speed` checks two HE-AAC fixtures:
+///     `how_fast_he_aac_seeks` times two HE-AAC fixtures:
 ///     for each,
 ///     it opens the old path and shared MP4 track once,
-///     decodes the whole fixture with the previous player as the sample reference,
 ///     builds four targets including the fixture's boundary frame,
-///     validates every jump's presented samples against the reference,
 ///     and times cold and replay seeks with `compare_turns`.
 ///     `failures` collects timing failures for the final assertion.
 /// Why:
 ///     Each jump includes packet lookup,
 ///     decoder reset,
 ///     hidden packet synthesis and first samples,
-///     and the shared player must match the old control's audible samples and speed on both cold and replay paths.
+///     and the shared player must match the old control's speed on both cold and replay paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -47,7 +45,7 @@ use super::*;
 /// });
 /// ```
 #[test]
-fn he_aac_seek_meets_previous_player_speed() {
+fn how_fast_he_aac_seeks() {
     // What:
     //     `let mut failures = Vec::new()` creates the shared mutable list of timing failure lines.
     // Why:
@@ -169,75 +167,6 @@ fn he_aac_seek_meets_previous_player_speed() {
             targets: [frames * 3 / 4, frames / 3, frames - 1, boundary],
         };
         // What:
-        //     `for target in batch.targets` iterates the four targets by value to validate samples before timing.
-        // Why:
-        //     A speed comparison is trusted only after every presented sample matches the reference.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const target of batch.targets) { ... }
-        // ```
-        for target in batch.targets {
-            // What:
-            //     `let first = batch.jump(target)` seeks the shared track and returns the first chunk after the seek;
-            //     `let baseline = batch.old.he_at(target)` runs the old HE-AAC control's jump.
-            // Why:
-            //     The first chunk lengths and samples must agree before the batch is timed.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const first = batch.jump(target);
-            // const baseline = batch.old.heAt(target);
-            // ```
-            let first = batch.jump(target);
-            let baseline = batch.old.he_at(target);
-            // What:
-            //     `assert!(!first.is_empty())` requires the shared seek to present sound,
-            //     and `assert_eq!(first.len(), baseline.len())` requires both arms to present the same number of samples.
-            // Why:
-            //     An empty or differently sized chunk would make the sample comparison pass or fail for the wrong reason.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // expect(first.length).toBeGreaterThan(0);
-            // expect(first.length).toBe(baseline.length);
-            // ```
-            assert!(!first.is_empty());
-            assert_eq!(first.len(), baseline.len());
-            // What:
-            //     `offset = target as usize * width` is the sample index of the target frame in the whole-file reference;
-            //     `expected = &reference[offset..offset + first.len()]` borrows the same number of samples from that offset.
-            // Why:
-            //     The jump's presented samples must equal the whole-track decoded samples at the same frame position.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const offset = target * width;
-            // const expected = reference.slice(offset, offset + first.length);
-            // ```
-            let offset = target as usize * width;
-            let expected = &reference[offset..offset + first.len()];
-            // What:
-            //     The assertion zips `first` with `expected`, checks every pair's absolute difference is at most
-            //     `0.001 + 0.000035`, and prints any failure.
-            //     The comment records the two bounds: the existing 0.001 cold seek limit plus the HE-AAC v2
-            //     full-stream bound in `mp4_original_aac.rs` (0.000035).
-            //     `.all(...)` returns true only when every pair is within tolerance, and `(a - b).abs()` uses `f32` absolute difference.
-            // Why:
-            //     HE-AAC lossy decoding may differ slightly from the reference, but never beyond the documented decoder bounds.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // expect(first.every((a, i) => Math.abs(a - expected[i]) <= 0.001 + 0.000035)).toBe(true);
-            // ```
-            assert!(
-                first
-                    .iter()
-                    .zip(expected)
-                    .all(|(a, b)| return (a - b).abs() <= 0.001 + 0.000035)
-            );
-        }
-        // What:
         //     `compare_turns(&format!("{name} seek"), &mut batch, &mut failures)` times both arms' cold jumps in turns
         //     and records any median slowdown under the fixture's seek label.
         // Why:
@@ -284,4 +213,50 @@ fn he_aac_seek_meets_previous_player_speed() {
     // expect(failures).toEqual([]);
     // ```
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// What:
+///     `he_aac_seek_matches_previous_player_samples` checks every jump's presented samples
+///     for the two HE-AAC fixtures against the whole-file previous-player reference.
+/// Why:
+///     A listener must hear the same samples at the target after a seek before its speed is compared.
+#[test]
+fn he_aac_seek_matches_previous_player_samples() {
+    let tone = include_bytes!("../../../music-player/desktop-app/fixture/tone.he-aac.m4a");
+    let ticks = include_bytes!("../../../music-player/desktop-app/fixture/ticks.he-aac-v2.m4a");
+    for (name, bytes, boundary) in [
+        ("tone.he-aac.m4a", tone.as_slice(), 33_792 - 1),
+        ("ticks.he-aac-v2.m4a", ticks.as_slice(), 96_256 - 1),
+    ] {
+        let old = Previous::open_he(bytes);
+        let Opened::Ready(candidate) =
+            Opened::open(Cursor::new(bytes), Access::Complete).expect("MP4")
+        else {
+            panic!("declined {name}");
+        };
+        let reference = crate::previous_player::decode(bytes, false);
+        let width = old.width;
+        let frames = (reference.len() / width) as i64;
+        assert_eq!(old.rate, candidate.rate());
+        assert_eq!(width, usize::from(candidate.channels()));
+        let mut batch = Jumps {
+            candidate,
+            old,
+            targets: [frames * 3 / 4, frames / 3, frames - 1, boundary],
+        };
+        for target in batch.targets {
+            let first = batch.jump(target);
+            let baseline = batch.old.he_at(target);
+            assert!(!first.is_empty());
+            assert_eq!(first.len(), baseline.len());
+            let offset = target as usize * width;
+            let expected = &reference[offset..offset + first.len()];
+            assert!(
+                first
+                    .iter()
+                    .zip(expected)
+                    .all(|(a, b)| return (a - b).abs() <= 0.001 + 0.000035)
+            );
+        }
+    }
 }
