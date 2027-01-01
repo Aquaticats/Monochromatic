@@ -39,6 +39,7 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { keepOnlyUbuntusPrograms, } from './ci-rented-machine-keeps-ubuntus-programs.ts';
 import { installUbuntuPackages, } from './namespace-machine-setup-machine.ts';
 
 /**
@@ -60,48 +61,6 @@ const RUSTUP_PROGRAMS = join(
   PREPARED_TOOLS,
   'rustup-cargo/bin',
 );
-
-/**
- The programs `mvm` links into `/usr/local/bin` although Ubuntu brings them too. A machine of GitHub has each of them once,
- and a program of ours that looks in the usual folders without a search path would find another version than its test.
- */
-const PROGRAMS_THAT_ARE_THERE_TWICE = [
-  'crun',
-  'fuse-overlayfs',
-  'fusermount3',
-  'git',
-  'git-lfs',
-  'passt',
-  'passt.avx2',
-  'pasta',
-  'pasta.avx2',
-  'podman',
-  'runc',
-  'scp',
-  'sftp',
-  'ssh',
-  'ssh-add',
-  'ssh-agent',
-  'ssh-keygen',
-  'ssh-keyscan',
-] as const;
-
-/**
- The settings `mvm` places for the Podman it brings. Ubuntu's Podman would read them too, and start a helper that was
- built without the system's journal.
- */
-const SETTINGS_OF_THE_OTHER_PODMAN = [
-  'containers.conf',
-  'policy.json',
-  'registries.conf',
-  'storage.conf',
-] as const;
-
-/**
- The setting with which Google's Ubuntu asks for packages built for newer processors. The source of the newer Git has none
- of those, so Git would stay as old as Ubuntu's own.
- */
-const SETTING_FOR_NEWER_PROCESSORS = '/etc/apt/apt.conf.d/90arch-variant';
 
 /**
  The system's own folders of programs. They come first, as on a machine of GitHub, because tests name programs such as
@@ -356,45 +315,6 @@ async function runOneStep({
       environment.PATH ?? '',
     ].join(delimiter,),
   };
-}
-
-/**
- Takes away what `mvm` brought although Ubuntu has it too, before Ubuntu's packages are installed. `mvm` also puts its own
- Git in the place of `/usr/bin/git`, and Ubuntu's comes back there.
-
- @example
- ```ts
- await keepOnlyUbuntusPrograms();
- ```
- */
-async function keepOnlyUbuntusPrograms(): Promise<void> {
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'rm',
-      '--force',
-      '/usr/bin/git',
-      SETTING_FOR_NEWER_PROCESSORS,
-      ...PROGRAMS_THAT_ARE_THERE_TWICE.map(function linkOf(program,) {
-        return `/usr/local/bin/${program}`;
-      },),
-      ...SETTINGS_OF_THE_OTHER_PODMAN.map(function settingsOf(name,) {
-        return `/etc/containers/${name}`;
-      },),
-    ],
-    cwd: process.cwd(),
-  },);
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'dpkg-divert',
-      '--local',
-      '--rename',
-      '--remove',
-      '/usr/bin/git',
-    ],
-    cwd: process.cwd(),
-  },);
 }
 
 /**
