@@ -392,7 +392,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/ci-rented-machine-keeps-ubuntus-programs.ts',
     // The table of the quick checks looks for the word `podman` in a changed file; it starts nothing.
     'package/monorepo-task/core-exec/src/quick-checks-table.data.ts',
-    'package/monorepo-task/core-exec/src/depends.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
     // This stand-in names `podman` only as a provider key and a refusal label; it starts no container.

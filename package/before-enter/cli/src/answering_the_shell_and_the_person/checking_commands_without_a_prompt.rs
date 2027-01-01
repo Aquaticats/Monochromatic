@@ -1,0 +1,252 @@
+//! What:
+//! Switches the check on and off for commands that run without a prompt,
+//! as `bash -c` does.
+//! Why:
+//! bash reads the file that `BASH_ENV` names before such a command,
+//! so the hook stands in a file of its own,
+//! and a setting of the login names that file to every program.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! function checkCommandsWithoutAPrompt(): void;
+//! function stopCheckingCommandsWithoutAPrompt(): void;
+//! ```
+
+/// What:
+/// The functions for files.
+/// Why:
+/// Two files are written,
+/// and the others beside them are read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+/// ```
+use std::fs;
+
+/// What:
+/// The kinds of failure of a file function.
+/// Why:
+/// A file that is not there is no failure when it should go.
+use std::io::ErrorKind;
+
+/// What:
+/// Paths,
+/// lent and kept.
+/// Why:
+/// The places depend on the variables of the person.
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// What:
+/// The hook as text.
+/// Why:
+/// It is written into its file as `init` prints it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hookTextWithoutAPrompt } from './hook_text_for_each_shell.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_text_without_a_prompt;
+
+/// What:
+/// The shells.
+/// Why:
+/// Only bash has such a hook so far.
+use crate::reading_shell_text::shell_names::Shell;
+
+/// What:
+/// The variable that names the file bash reads first.
+/// Why:
+/// It is written here and looked for in the files beside ours.
+const VARIABLE: &str = "BASH_ENV";
+
+/// What:
+/// The name of our file in `environment.d`.
+/// Why:
+/// The files there are read in the order of their names,
+/// and a person has to see whose it is.
+const SETTING_NAME: &str = "60-monochromatic-before-enter.conf";
+
+/// What:
+/// Where the hook and the setting stand.
+/// Why:
+/// Both are written and removed together.
+struct Places {
+    /// The file bash reads.
+    hook: PathBuf,
+    /// The folder with the variables of the login.
+    settings: PathBuf,
+}
+
+/// What:
+/// Writes the hook and then the setting that names it.
+/// It gives the lines to tell the person,
+/// none when everything stood there already.
+/// Why:
+/// In this order the variable never names a file that is not there.
+pub fn check_commands_without_a_prompt() -> Result<Vec<String>, String> {
+    // Only systemd reads the folder of settings.
+    if !cfg!(target_os = "linux") {
+        return Ok(Vec::new());
+    }
+    let places: Places = places()?;
+    if let Some(other) = other_file_with_the_variable(&places.settings)? {
+        return Err(format!(
+            "{} already sets {VARIABLE}, and bash reads only one such file; \
+             take it out there, or leave commands without a prompt unchecked",
+            other.display()
+        ));
+    }
+    let hook_changed: bool = write_when_different(&places.hook, &hook_text_without_a_prompt(Shell::Bash)?)?;
+    let setting: PathBuf = places.settings.join(SETTING_NAME);
+    let setting_changed: bool = write_when_different(&setting, &setting_text(&places.hook)?)?;
+    if !setting_changed {
+        return Ok(if hook_changed {
+            vec![format!("{}: updated.", places.hook.display())]
+        } else {
+            Vec::new()
+        });
+    }
+    return Ok(vec![
+        format!(
+            "{}: from your next login on, commands that programs run with bash -c are checked too.",
+            setting.display()
+        ),
+        String::from("Nobody can be asked there, so a command that a rule holds does not run."),
+    ]);
+}
+
+/// What:
+/// Takes the setting away and then the hook.
+/// Why:
+/// In this order the variable never names a file that is gone.
+/// Programs that run already keep the variable,
+/// and bash passes over a file that is not there.
+pub fn stop_checking_commands_without_a_prompt() -> Result<Vec<String>, String> {
+    if !cfg!(target_os = "linux") {
+        return Ok(Vec::new());
+    }
+    let places: Places = places()?;
+    let setting: PathBuf = places.settings.join(SETTING_NAME);
+    let mut told: Vec<String> = Vec::new();
+    for path in [setting, places.hook] {
+        match fs::remove_file(&path) {
+            Ok(()) => told.push(format!("{} is gone.", path.display())),
+            Err(problem) if problem.kind() == ErrorKind::NotFound => {}
+            Err(problem) => return Err(format!("cannot remove {}: {problem}", path.display())),
+        }
+    }
+    return Ok(told);
+}
+
+/// What:
+/// Finds both places from the variables of the person.
+/// Why:
+/// A person can have moved either folder.
+fn places() -> Result<Places, String> {
+    let home: PathBuf = std::env::var_os("HOME")
+        .filter(|value| return !value.is_empty())
+        .map(PathBuf::from)
+        .ok_or_else(|| return String::from("HOME is not set, so the settings of the login cannot be found"))?;
+    let folder = |name: &str, usual: &[&str]| -> PathBuf {
+        return std::env::var_os(name)
+            .filter(|value| return !value.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| return usual.iter().fold(home.clone(), |path, part| return path.join(part)));
+    };
+    return Ok(Places {
+        hook: folder("XDG_DATA_HOME", &[".local", "share"])
+            .join("monochromatic-dev")
+            .join("before-enter")
+            .join("before-a-command-without-a-prompt.bash"),
+        settings: folder("XDG_CONFIG_HOME", &[".config"]).join("environment.d"),
+    });
+}
+
+/// What:
+/// The text of the setting.
+/// Why:
+/// systemd reads it,
+/// and Plasma can be made to read the same file as shell code,
+/// so it has to mean the same to both.
+fn setting_text(hook: &Path) -> Result<String, String> {
+    let path: &str = hook
+        .to_str()
+        .filter(|path| return !path.contains(['"', '\\', '$', '`', '\n']))
+        .ok_or_else(|| {
+            return format!(
+                "{} has a character that the settings of the login cannot hold",
+                hook.display()
+            );
+        })?;
+    return Ok(format!(
+        "# bash reads this file before a command that a program runs with bash -c, and before-enter checks it there.\n\
+         # To take it out, type: before-enter init --no-shell\n\
+         {VARIABLE}=\"{path}\"\n"
+    ));
+}
+
+/// What:
+/// Finds a file beside ours that sets the variable as well.
+/// Why:
+/// The later one would win without a word,
+/// and either the other hook or ours would be dead.
+fn other_file_with_the_variable(settings: &Path) -> Result<Option<PathBuf>, String> {
+    let entries = match fs::read_dir(settings) {
+        Ok(entries) => entries,
+        Err(problem) if problem.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(problem) => return Err(format!("cannot read {}: {problem}", settings.display())),
+    };
+    for entry in entries {
+        let path: PathBuf = entry
+            .map_err(|problem| return format!("cannot read {}: {problem}", settings.display()))?
+            .path();
+        let is_setting: bool = path.extension().is_some_and(|ending| return ending == "conf");
+        if !is_setting || path.ends_with(SETTING_NAME) {
+            continue;
+        }
+        let text: String = fs::read_to_string(&path)
+            .map_err(|problem| return format!("cannot read {}: {problem}", path.display()))?;
+        let sets_it: bool = text.lines().any(|line| {
+            return line
+                .trim_start()
+                .strip_prefix(VARIABLE)
+                .is_some_and(|rest| return rest.starts_with('='));
+        });
+        if sets_it {
+            return Ok(Some(path));
+        }
+    }
+    return Ok(None);
+}
+
+/// What:
+/// Writes a file when it does not hold this text yet,
+/// and says whether it did.
+/// Why:
+/// A bash that starts meanwhile reads the old file or the new one and never half of it.
+fn write_when_different(
+    path: &Path,
+    text: &str,
+) -> Result<bool, String> {
+    if fs::read_to_string(path).is_ok_and(|there| return there == text) {
+        return Ok(false);
+    }
+    let failed = |problem: std::io::Error| -> String {
+        return format!("cannot write {}: {problem}", path.display());
+    };
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder).map_err(failed)?;
+    }
+    let beside: PathBuf = path.with_extension(format!("new-{}", std::process::id()));
+    fs::write(&beside, text).map_err(failed)?;
+    if let Err(problem) = fs::rename(&beside, path) {
+        // The first failure is the one to tell.
+        let _ = fs::remove_file(&beside);
+        return Err(failed(problem));
+    }
+    return Ok(true);
+}
