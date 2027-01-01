@@ -30,7 +30,6 @@ import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.seekStateDescription
 import dev.monochromatic.musicplayer.transportDeck
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -68,6 +67,17 @@ private const val FIRST_TRACK: String = "One"
 
 /** Title of the second invented track. */
 private const val SECOND_TRACK: String = "Two"
+
+/** Formats whole seconds as the deck's `m:ss` clock. */
+private fun clockLabel(seconds: Double): String {
+    /** Whole seconds with negatives clamped to zero. */
+    val total: Long = seconds.toLong().coerceAtLeast(0L)
+    return "${total / 60}:${(total % 60).toString().padStart(2, '0')}"
+}
+
+/** Words the slider's spoken position and total time, such as `0:03 of 0:12`. */
+private fun seekStateDescription(positionSec: Double, durationSec: Double): String =
+    "${clockLabel(positionSec)} of ${clockLabel(durationSec)}"
 
 /** A deck snapshot of [durationSec] seconds at [positionSec] on the track [trackKey]. */
 private fun song(

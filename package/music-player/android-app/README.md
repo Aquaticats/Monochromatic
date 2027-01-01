@@ -2927,9 +2927,11 @@ The full name stays available to a screen reader.
 
 The [paired text library](../paired-text/README.md) chooses line breaks and positions.
 `HeadingMetrics.kt` measures the actual Compose typefaces,
-including punctuation and fallback characters.
-`PairedHeading.kt` aligns the baselines,
-keeps the spaces beside the slash equal and reserves the same height across track changes.
+including punctuation and fallback characters,
+and `DeckLabelsHost.kt` answers the generated heading's callback with that plan at the drawn text scale.
+The generated `DeckHeading` from `deck_heading.slint` aligns the baselines,
+keeps the spaces beside the slash equal,
+and lets a second line grow the deck upward by one line of text.
 The two tap targets can use the outer margins without moving the text.
 
 ## The deck's mode control, and the examples in Settings (D135 to D139)
@@ -2938,9 +2940,8 @@ The mode control's Shuffle segment names the folder that shuffling is scoped to,
 and its width follows the window and the arrangement,
 never the folder name (D1,
 D18).
-[`TransportDeck.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TransportDeck.kt) asks
-[`core/DeckLayoutRules.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/DeckLayoutRules.kt) for three widths:
-the reference label's width,
+The generated [`deck.slint`](../desktop-app/ui/deck.slint) and [`mode_segment.slint`](../desktop-app/ui/mode_segment.slint)
+ask `DeckLabelsHost.kt` for the Shuffle cut and work out the reference label's width,
 the room a label leaves for the folder name,
 and whether an own-row one row still holds the reference name.
 Each segment centers the check mark and label together when selected and the label alone otherwise.
@@ -2959,11 +2960,8 @@ TalkBack reads each of the four play orders with its place,
 from **1 of 4** to **4 of 4**,
 in the reading order,
 in every arrangement of the mode control.
-`TransportDeck.kt` marks the group as a vertical list of four rows and gives each segment its row,
-because Compose's automatic `selectableGroup` positions count placement order among layout siblings,
-which in the two-by-two arrangement came out 0,
-2,
-0, 2.
+The generated `PlayerStop` of `deck.slint` marks the group as a vertical list of four rows and each
+`ModeSegment` carries its place from 0 to 3 in the group.
 `PlayOrderPlacesWiringTest` checks the nodes Android receives in the one-row,
 two-row and four-row arrangements.
 
@@ -3254,6 +3252,8 @@ which draws the track menu itself,
 which the player without tracks shows,
 `FeedbackOverlay`,
 the transient messages,
+`TransportDeck`,
+which the player panel draws,
 and `SearchPage`,
 which the player's Search destination shows.
 One generator run receives every name in that list;
@@ -3288,6 +3288,11 @@ The `Sp` table's `to` side holds what Android's own text curve makes of each bas
 and the generated area draws under a density with the same pixel density and a font scale of one,
 so line heights,
 row heights and insets grow with the letters and no letter is enlarged twice.
+The generated `TransportDeck` is drawn by `transportDeck` in `GeneratedTransportDeck.kt`,
+which passes the playback snapshot and actions,
+seeds the root width before the first frame,
+moves the deck by a lying fold's strip,
+and answers the deck's heading and Shuffle-cut callbacks through `DeckLabelsHost.kt`.
 The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.
