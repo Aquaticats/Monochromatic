@@ -49,16 +49,16 @@ use crate::ssh_to_a_host::{
 /// ```ts
 /// type MakerProcess = { readonly pid: number; readonly startedAt: string };
 /// ```
-pub(super) struct MakerProcess {
+pub(crate) struct MakerProcess {
     /// Process number the record names.
-    pub(super) pid: i64,
+    pub(crate) pid: i64,
     /// Start time as `ps -o lstart=` printed it.
-    pub(super) started_at: String,
+    pub(crate) started_at: String,
 }
 
 /// Parse one process record.
 /// What:
-///     `pub(super) fn parse_maker_process` answers nothing for empty text,
+///     `pub(crate) fn parse_maker_process` answers nothing for empty text,
 ///     a process for `<pid><TAB><start time>`,
 ///     and today's failure sentence for a damaged record.
 ///     Its sibling is today's `parseMakerProcess`.
@@ -69,7 +69,7 @@ pub(super) struct MakerProcess {
 /// ```ts
 /// function parseMakerProcess(text) { const trimmed = text.trim(); if (trimmed === '') return NO_MAKER_PROCESS; ... }
 /// ```
-pub(super) fn parse_maker_process(text: &str) -> Result<Option<MakerProcess>, String> {
+pub(crate) fn parse_maker_process(text: &str) -> Result<Option<MakerProcess>, String> {
     let trimmed: String = trim_javascript(text).to_owned();
     if trimmed.is_empty() {
         return Ok(Option::None);
@@ -107,7 +107,7 @@ pub(super) fn parse_maker_process(text: &str) -> Result<Option<MakerProcess>, St
 /// Read the maker process record of a cut-off create,
 /// when the attempt folder holds one.
 /// What:
-///     `pub(super) fn read_maker_process` reads `maker-process` and parses it.
+///     `pub(crate) fn read_maker_process` reads `maker-process` and parses it.
 ///     Its sibling is today's `readMakerProcess`.
 /// Why:
 ///     Ending a machine first ends any maker process the attempt recorded.
@@ -116,7 +116,7 @@ pub(super) fn parse_maker_process(text: &str) -> Result<Option<MakerProcess>, St
 /// ```ts
 /// async function readMakerProcess({ alias, folder }) { return parseMakerProcess(await readHostText({ alias, os: 'macos', path: `${folder}/maker-process` })); }
 /// ```
-pub(super) fn read_maker_process(
+pub(crate) fn read_maker_process(
     host: &mut HostSsh,
     alias: &str,
     folder: &str,
@@ -128,7 +128,7 @@ pub(super) fn read_maker_process(
 
 /// Read the starter process record of a Mac guest attempt.
 /// What:
-///     `pub(super) fn read_mac_starter_process` reads `guest-process` and parses it.
+///     `pub(crate) fn read_mac_starter_process` reads `guest-process` and parses it.
 ///     Its sibling is today's `readMacStarterProcess`.
 /// Why:
 ///     A starter machine's state comes from whether this recorded process still runs.
@@ -137,7 +137,7 @@ pub(super) fn read_maker_process(
 /// ```ts
 /// async function readMacStarterProcess({ alias, folder }) { return parseMakerProcess(await readHostText({ alias, os: 'macos', path: `${folder}/guest-process` })); }
 /// ```
-pub(super) fn read_mac_starter_process(
+pub(crate) fn read_mac_starter_process(
     host: &mut HostSsh,
     alias: &str,
     folder: &str,
@@ -191,7 +191,7 @@ fn answer_word(
 
 /// Ask the Mac whether an attempt folder still stands.
 /// What:
-///     `pub(super) fn folder_stands` runs a `sh -c` existence test and reads YES or NO.
+///     `pub(crate) fn folder_stands` runs a `sh -c` existence test and reads YES or NO.
 ///     Its sibling is today's `folderStands`.
 /// Why:
 ///     An attempt folder gone means the machine's files are gone.
@@ -200,7 +200,7 @@ fn answer_word(
 /// ```ts
 /// async function folderStands({ alias, folder }) { return answerWord({ allowed: ['YES', 'NO'], answer: await runOnHost({ alias, words: ['sh', '-c', posixQuote(`if [ -e ${posixQuote(folder)} ]; then printf YES; else printf NO; fi`)] }), question: `whether folder ${folder} stands` }) === 'YES'; }
 /// ```
-pub(super) fn folder_stands(
+pub(crate) fn folder_stands(
     host: &mut HostSsh,
     alias: &str,
     folder: &str,
@@ -227,7 +227,7 @@ pub(super) fn folder_stands(
 
 /// Ask the Mac whether a recorded process is still alive.
 /// What:
-///     `pub(super) fn recorded_process_alive` compares both process number and start time there and reads ALIVE or GONE.
+///     `pub(crate) fn recorded_process_alive` compares both process number and start time there and reads ALIVE or GONE.
 ///     Its sibling is today's `recordedProcessAlive`.
 /// Why:
 ///     A reused process number must never read as the recorded process still running.
@@ -236,7 +236,7 @@ pub(super) fn folder_stands(
 /// ```ts
 /// async function recordedProcessAlive({ alias, pid, startedAt }) { ... }
 /// ```
-pub(super) fn recorded_process_alive(
+pub(crate) fn recorded_process_alive(
     host: &mut HostSsh,
     alias: &str,
     pid: i64,
@@ -266,7 +266,7 @@ pub(super) fn recorded_process_alive(
 /// a bounded wait,
 /// then KILL.
 /// What:
-///     `pub(super) fn end_recorded_process` runs that script within its bound and answers whether the process is gone.
+///     `pub(crate) fn end_recorded_process` runs that script within its bound and answers whether the process is gone.
 ///     Its sibling is today's `endRecordedProcess`.
 /// Why:
 ///     A process that ignores TERM is still ended after its wait.
@@ -275,7 +275,7 @@ pub(super) fn recorded_process_alive(
 /// ```ts
 /// async function endRecordedProcess({ alias, pid, startedAt, waitTicks }) { ... }
 /// ```
-pub(super) fn end_recorded_process(
+pub(crate) fn end_recorded_process(
     host: &mut HostSsh,
     alias: &str,
     pid: i64,
@@ -302,7 +302,7 @@ pub(super) fn end_recorded_process(
 
 /// Run one POSIX shell script on the Mac and answer what it printed.
 /// What:
-///     `pub(super) fn run_mac_script` runs `sh -c` with the quoted script and refuses a nonzero status in today's words.
+///     `pub(crate) fn run_mac_script` runs `sh -c` with the quoted script and refuses a nonzero status in today's words.
 ///     Its sibling is today's `runMacScript`.
 /// Why:
 ///     Ending a machine removes its folder and launch agents through such scripts.
@@ -311,7 +311,7 @@ pub(super) fn end_recorded_process(
 /// ```ts
 /// async function runMacScript({ alias, script }) { const answer = await runOnHost({ alias, words: ['sh', '-c', posixQuote(script)] }); if (answer.status !== 0) throw new Error(...); return answer.stdout; }
 /// ```
-pub(super) fn run_mac_script(
+pub(crate) fn run_mac_script(
     host: &mut HostSsh,
     alias: &str,
     script: &str,
@@ -324,15 +324,7 @@ pub(super) fn run_mac_script(
             Err(error) => return Err(error.message),
         };
     if answer.status != 0 {
-        let stderr_trimmed: String = trim_javascript(answer.stderr.as_str()).to_owned();
-        let stdout_trimmed: String = trim_javascript(answer.stdout.as_str()).to_owned();
-        let said: String = if !stderr_trimmed.is_empty() {
-            stderr_trimmed
-        } else if !stdout_trimmed.is_empty() {
-            stdout_trimmed
-        } else {
-            String::from("no output")
-        };
+        let said: String = crate::utm_on_a_mac::failure_detail(&answer);
         return Err(format!(
             "script on host {alias} failed with status {}: {said}",
             answer.status
