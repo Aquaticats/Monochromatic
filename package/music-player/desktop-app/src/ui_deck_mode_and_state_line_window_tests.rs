@@ -421,10 +421,10 @@ fn a_screen_reader_hears_the_same_state_line_and_mode_buttons() {
             }
             let deck_box = box_of(&deck);
             for element in ElementHandle::find_by_element_id(&app, "ModeSegment::segment-touch") {
-                let (x, y, width, height) = box_of(&element);
+                let (x, y, box_width, box_height) = box_of(&element);
                 if x < -0.5
-                    || width <= 0.0
-                    || height <= 0.0
+                    || box_width <= 0.0
+                    || box_height <= 0.0
                     || y < deck_box.1 - 1.0
                     || y > deck_box.1 + deck_box.3 + 1.0
                 {
@@ -454,12 +454,12 @@ fn a_screen_reader_hears_the_same_state_line_and_mode_buttons() {
             }
         }
     }
-    let heard = heard.expect("the first width gave what a screen reader hears");
+    let heard_names = heard.expect("the first width gave what a screen reader hears");
     assert!(
-        heard
+        heard_names
             .iter()
             .any(|name| return name.contains("No sound output")),
-        "the state line's words are heard: {heard:?}"
+        "the state line's words are heard: {heard_names:?}"
     );
     for expected in [
         "radio-button:Repeat track",
@@ -467,8 +467,8 @@ fn a_screen_reader_hears_the_same_state_line_and_mode_buttons() {
         "radio-button:Shuffle all folders",
     ] {
         assert!(
-            heard.iter().any(|name| return name == expected),
-            "a screen reader hears {expected}: {heard:?}"
+            heard_names.iter().any(|name| return name == expected),
+            "a screen reader hears {expected}: {heard_names:?}"
         );
     }
 }
@@ -504,12 +504,13 @@ fn the_mode_group_selects_another_mode_from_the_keyboard() {
         let after_right = sent.len();
         tap(&app, "Left");
         settle();
-        let sent = host.sent_texts();
+        let sent_after_left = host.sent_texts();
         assert!(
-            sent.iter()
+            sent_after_left
+                .iter()
                 .skip(after_right)
                 .any(|text| return text.starts_with("mode ")),
-            "at {width} px Left asks for the previous mode, sent {sent:?}"
+            "at {width} px Left asks for the previous mode, sent {sent_after_left:?}"
         );
     }
 }
