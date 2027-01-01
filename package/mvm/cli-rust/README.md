@@ -146,6 +146,26 @@ an unknown record folder,
 `--host`,
 another logger level or destination,
 or a malformed Podman command variable.
+`--backend podman exec <name> -- <command…>` is answered here for a command without `--stdin` in a valid machine name:
+today's program captures the command's streams and prints them only once it ends,
+while this program passes its bytes through to standard output and standard error as they arrive,
+as the Beam exec does;
+the person sees the same bytes for text the two agree on,
+and bytes that are not valid UTF-8 reach the caller unchanged.
+It runs `podman exec mvm-<name> /bin/sh -c <line>` with today's one word or quoted several words,
+as the container's own user and in its own folder,
+with an empty standard input,
+and exits with the container command's own status;
+a container that is gone keeps Podman's own error words and status,
+and a command Podman could not start prints today's two-line sentence and exits 1.
+Before Podman is asked,
+the call is handed over for `--stdin`,
+an invalid machine name,
+an empty command,
+`--verbose`,
+`--host`,
+another logger level or destination,
+or a malformed Podman command variable.
 `--backend libvirt list` and its `ls` alias are answered here from one `virsh list --all` call after the daemon question,
 with the same words,
 environment,
@@ -235,6 +255,8 @@ and hands over every other form before starting Beam.
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
 `--backend podman destroy <name>` removes the named container and its Podman provider record without Node,
 and hands over every other form before Podman removes anything.
+`--backend podman exec <name> -- <command…>` streams the container command's output and exit status without Node,
+and hands over every other form before starting Podman.
 `--backend gcloud list` reads the zones side by side,
 instances and machine types from Compute Engine's HTTPS API through one ureq agent without Node,
 reads gcloud's cached access token from its read-only SQLite database before starting gcloud,
