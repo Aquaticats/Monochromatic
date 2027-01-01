@@ -39,11 +39,7 @@
 
 use super::add_route_report::end_step_with;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::{
-    package_leave_outs_from_index,
-    package_leave_outs_from_index_in_thread,
-};
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::package_leave_outs_from_index_in_thread;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     marker_is_ours,
@@ -53,8 +49,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_check::check_the_result;
 use super::add_fill_leave_outs::{
     ProofBeside,
-    clone_questions,
-    leave_out_the_clone,
+    fill_the_leave_outs,
     prove_clone_beside,
     the_existing_trash,
 };
@@ -63,7 +58,6 @@ use super::add_fill_restore::{
     the_restore_still_runs,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::StageQuestions;
-use super::add_proof_origin_records::publish_left_out_changes;
 use super::add_proof_tree::{
     copied_git_before_fill,
     record_fill_change,
@@ -199,6 +193,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     let mut leave_outs_beside_proof: Option<Arc<PackageLeaveOuts>> = None;
     if !already_exchanged && !proved {
         if !capture_is_the_snapshot {
+            let proved_step = begin_step("zfsProofBesidePackageLeaveOuts");
             let (leave_outs_joined, proof_outcome) = run_beside_caller(
                 (
                     (
@@ -216,16 +211,12 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                     prove_clone_beside,
                 ),
             );
-            end_step_with(
-                begin_step("zfsProof"),
-                match proof_outcome {
-                    Ok(()) => Ok(()),
-                    Err(message) => Err(FillRefusal {
-                        message,
-                        proof: true,
-                    }),
-                },
-            )?;
+            if let Err(message) = end_step_with(proved_step, proof_outcome) {
+                return Err(FillRefusal {
+                    message,
+                    proof: true,
+                });
+            }
             leave_outs_beside_proof = Some(match leave_outs_joined {
                 Ok(found) => found,
                 Err(payload) => std::panic::resume_unwind(payload),
@@ -241,7 +232,11 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 )));
             }
         };
-        if let Err(error) = publish_marker(&home, input.slot, input.nonce) {
+        let marked = end_step_with(
+            begin_step("zfsFillRecords"),
+            publish_marker(&home, input.slot, input.nonce),
+        );
+        if let Err(error) = marked {
             return Err(FillRefusal::from(format!(
                 "the proof's marker cannot be published ({error})"
             )));
@@ -260,62 +255,23 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     let original_git: Option<String> = if only_exchange || fresh_proof {
         None
     } else {
-        Some(copied_git_before_fill(
-            input.home,
-            input.slot,
-            input.nonce,
-            input.clone_root,
+        Some(end_step_with(
+            begin_step("zfsFillTreeDigest"),
+            copied_git_before_fill(input.home, input.slot, input.nonce, input.clone_root),
         )?)
     };
     let mut questions_before: Option<StageQuestions> = None;
     let mut manifest: Option<TrashManifest> = if only_exchange {
         the_existing_trash(input.clone_root)?
     } else {
-        let package_leave_outs: Arc<PackageLeaveOuts> = match leave_outs_beside_proof {
-            Some(found) => found,
-            None => package_leave_outs_from_index(
-                input.clone_root,
-                input.source.clean.index_bytes.as_slice(),
-                input.source.clean.hash_length,
-            ),
-        };
-        if input.clone_root.join(".git/index").is_file() {
-            match clone_questions(input) {
-                Ok(found) => questions_before = Some(found),
-                Err(error) => {
-                    debug(
-                        "addFill",
-                        format!(
-                            "the clone's questions were not asked before the leave-out ({error})"
-                        )
-                        .as_str(),
-                    );
-                }
-            }
-        }
-        let left_out: Option<TrashManifest> = end_step_with(
-            begin_step("zfsLeaveOuts"),
-            leave_out_the_clone(input, package_leave_outs, questions_before.as_ref()),
-        )?;
-        if fresh_proof {
-            publish_left_out_changes(
-                input.home,
-                input.slot,
-                input.nonce,
-                input.clone_root,
-                left_out.as_ref(),
+        let (left_out, questions): (Option<TrashManifest>, Option<StageQuestions>) =
+            fill_the_leave_outs(
+                input,
+                leave_outs_beside_proof,
+                fresh_proof,
+                original_git.as_deref(),
             )?;
-        } else if let Some(administration) = original_git.as_deref() {
-            record_fill_change(
-                input.home,
-                input.slot,
-                input.nonce,
-                input.clone_root,
-                administration,
-            )?;
-        }
-        input.stops.hold("leave-outs").map_err(FillRefusal::from)?;
-        input.stops.after("leave-outs");
+        questions_before = questions;
         left_out
     };
     if !only_exchange && !published_stands(input.admin_path) && !pending_stands(input.admin_path) {
@@ -365,7 +321,10 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 )));
             }
         };
-        write_the_private_index(&admin, bytes.as_slice())?;
+        end_step_with(
+            begin_step("zfsPrivateIndexWrite"),
+            write_the_private_index(&admin, bytes.as_slice()),
+        )?;
         input.stops.after("index");
     }
     if !only_exchange
@@ -373,12 +332,15 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     {
         manifest = restore_the_clone(input, fresh_proof, manifest, questions_before)?;
         if !fresh_proof && let Some(administration) = original_git.as_deref() {
-            record_fill_change(
-                input.home,
-                input.slot,
-                input.nonce,
-                input.clone_root,
-                administration,
+            end_step_with(
+                begin_step("zfsFillTreeDigest"),
+                record_fill_change(
+                    input.home,
+                    input.slot,
+                    input.nonce,
+                    input.clone_root,
+                    administration,
+                ),
             )?;
         }
         input.stops.after("restore");
@@ -399,18 +361,26 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         }
     };
     if !published_stands(input.admin_path) {
-        publish_the_private_index(&admin, input.admin_path)?;
+        end_step_with(
+            begin_step("zfsExchange"),
+            publish_the_private_index(&admin, input.admin_path),
+        )?;
     }
     input.stops.after("publish");
-    exchange_the_git_entry(input.clone_root, &prepared)?;
+    end_step_with(
+        begin_step("zfsExchange"),
+        exchange_the_git_entry(input.clone_root, &prepared),
+    )?;
     input.stops.after("exchange");
     input.stops.hold("exchange").map_err(FillRefusal::from)?;
-    check_the_result(input)?;
+    end_step_with(begin_step("zfsExchange"), check_the_result(input))?;
     // The filled worktree is no resumable state, so the proof's records go in
     // the design's order: the marker first, then the capture. A kill between
     // them leaves a capture whose nonce the next add clears.
+    let cleanup = begin_step("zfsExchange");
     crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture(input.home, input.slot);
     crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_kept_path::remove_kept_path(input.home, input.slot);
+    end_step_with(cleanup, ());
     input.stops.after("capture-removed");
     return Ok(Filled {
         trash: Some(PendingTrash {

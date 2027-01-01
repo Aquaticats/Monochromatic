@@ -98,17 +98,6 @@ fn read_the_fence((source, context): (&SnapshotSource, &GitContext)) -> Result<F
 }
 
 /// What:
-///  The restore itself:
-///  list what the clean removes,
-///  set aside what a writer left,
-///  and reset the clone to the commit;
-///  it answers what was kept.
-/// Why:
-///  It is the caller's half of `run_beside_caller`,
-///  so it takes its state in one value.
-///
-/// # Errors
-/// What:
 ///  The untracked paths the clone still holds.
 /// Why:
 ///  The questions were asked before the leave-out moved paths into its trash,
@@ -136,6 +125,17 @@ fn untracked_still_present(
         .collect();
 }
 
+/// What:
+///  The restore itself:
+///  list what the clean removes,
+///  set aside what a writer left,
+///  and reset the clone to the commit;
+///  it answers what was kept.
+/// Why:
+///  It is the caller's half of `run_beside_caller`,
+///  so it takes its state in one value.
+///
+/// # Errors
 /// The clean,
 /// the reset or its own proof refused.
 fn restore_and_name_what_was_kept(
@@ -170,7 +170,10 @@ fn restore_and_name_what_was_kept(
     let untracked: Vec<Vec<u8>> =
         untracked_still_present(input.clone_root, questions.untracked.as_slice());
     if fresh_proof {
-        publish_clean_removes(input.home, input.slot, input.nonce, untracked.as_slice())?;
+        end_step_with(
+            begin_step("zfsFillRecords"),
+            publish_clean_removes(input.home, input.slot, input.nonce, untracked.as_slice()),
+        )?;
     }
     let conversion: ConversionEnvironment = for_context(input.context);
     let mut runner: RouteGit<'_> = RouteGit {
@@ -248,13 +251,17 @@ pub(super) fn restore_the_clone(
     let (read, restored): (
         std::thread::Result<Result<Fence, String>>,
         Result<Option<TrashManifest>, String>,
-    ) = run_beside_caller(
-        ((input.source, input.context), read_the_fence),
-        (
-            (input, &target, fresh_proof, carried, questions_before),
-            restore_and_name_what_was_kept,
-        ),
-    );
+    ) = {
+        let entered = begin_step("zfsRestoreBesideConversionFence");
+        let (read, restored) = run_beside_caller(
+            ((input.source, input.context), read_the_fence),
+            (
+                (input, &target, fresh_proof, carried, questions_before),
+                restore_and_name_what_was_kept,
+            ),
+        );
+        end_step_with(entered, (read, restored))
+    };
     let with_kept: Option<TrashManifest> = restored?;
     let fence: Fence = match read {
         Ok(answer) => answer?,
@@ -275,13 +282,16 @@ pub(super) fn restore_the_clone(
         check_the_written_paths((input.admin_path, input.clone_root), input.hash_length),
     )?;
     if fresh_proof {
-        publish_restore_changes(
-            input.home,
-            input.slot,
-            input.nonce,
-            input.clone_root,
-            input.admin_path,
-            input.hash_length,
+        end_step_with(
+            begin_step("zfsFillRecords"),
+            publish_restore_changes(
+                input.home,
+                input.slot,
+                input.nonce,
+                input.clone_root,
+                input.admin_path,
+                input.hash_length,
+            ),
         )?;
     }
     debug(
