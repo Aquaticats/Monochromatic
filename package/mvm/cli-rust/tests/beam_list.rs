@@ -63,8 +63,7 @@ const BIN: &str = env!("CARGO_BIN_EXE_mvm");
 const TRAP_NODE_STATUS: i32 = 23;
 
 /// Shortest a listing that never answers may run before the Rust program ends it:
-/// half of today's sixty-second deadline in
-/// `package/mvm/cli/src/backend/beam/machine-presence.ts:46`,
+/// half of today's sixty-second deadline in `package/mvm/cli/src/backend/beam/machine-presence.ts:46`,
 /// chosen to catch a deadline shortened to a second or so.
 const LEAST_HANGING_MILLIS: u128 = 30_000;
 
@@ -298,8 +297,7 @@ fn program_command(
     return command;
 }
 
-/// Run both programs over one world and assert the Rust one prints the same
-/// bytes and status without starting Node.
+/// Run both programs over one world and assert the Rust one prints the same bytes and status without starting Node.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

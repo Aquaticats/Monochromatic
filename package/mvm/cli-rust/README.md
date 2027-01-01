@@ -48,8 +48,7 @@ unreadable or older than a day;
 a disk size,
 named server type or location is refused in today's words without Node.
 No request to Beam is written here.
-`--backend beam list` and its `ls` alias are answered here from one
-`beam vm list` call with the same words,
+`--backend beam list` and its `ls` alias are answered here from one `beam vm list` call with the same words,
 environment and sixty-second deadline today's program uses:
 the same rows,
 prefix filter and count,
@@ -162,7 +161,6 @@ which the branch scan's own parser refuses),
 `mvm spot-providers`,
 `mvm --backend gcloud sizes`,
 `mvm --backend beam sizes`
-and `mvm --backend beam list`
-with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend beam list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.
