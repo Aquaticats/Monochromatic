@@ -43,7 +43,12 @@ pub(super) fn leaves_out_verb(matches: &ArgMatches) -> i32 {
         .get_one::<String>("tracked-paths")
         .map(String::as_str)
         .unwrap_or("");
-    return match paths_a_copy_may_leave_out(Path::new(folder), Path::new(tracked_paths_file)) {
+    let whole_build_folders: bool = matches.get_flag("whole-build-folders");
+    return match paths_a_copy_may_leave_out(
+        Path::new(folder),
+        Path::new(tracked_paths_file),
+        whole_build_folders,
+    ) {
         Ok(answer) => crate::notices::report_bytes(answer.as_slice())
             .the_status_when_the_report_is_the_only_product(0),
         Err(reason) => {

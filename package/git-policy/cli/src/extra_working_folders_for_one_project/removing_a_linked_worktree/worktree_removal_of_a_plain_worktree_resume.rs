@@ -218,6 +218,7 @@ fn finish_a_plain_registration(
         Ok(found) => found,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             forget_plain_record(common_dir, target);
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(target);
             return RemoveOutcome::RemovedFileByFile;
         }
         Err(error) => {
@@ -231,6 +232,7 @@ fn finish_a_plain_registration(
         Ok(found) => found,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             forget_plain_record(common_dir, target);
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(target);
             return RemoveOutcome::RemovedFileByFile;
         }
         Err(error) => {
@@ -287,6 +289,7 @@ fn finish_a_plain_registration(
     }
     let _kept = std::fs::remove_dir(worktrees_path.as_path());
     forget_plain_record(common_dir, target);
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(target);
     debug(
         TAG,
         format!(

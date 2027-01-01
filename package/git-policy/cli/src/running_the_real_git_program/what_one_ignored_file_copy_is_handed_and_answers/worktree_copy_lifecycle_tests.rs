@@ -19,6 +19,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 /// The one way a control runs its body in a child of its own,
 /// with an environment of the fixture's naming.
@@ -260,6 +261,25 @@ fn added_worktree_receives_ignored_state_without_a_lock() {
     remove(root.as_path());
 }
 
+/// A stand-in chromapm inside a source folder that names these package paths.
+fn stand_in_chromapm(
+    folder: &Path,
+    paths: &[&str],
+) {
+    let bin: PathBuf = folder.join(".cache/chromapm-bin");
+    std::fs::create_dir_all(bin.as_path()).expect("stand-in folder");
+    let mut answer: Vec<u8> = Vec::new();
+    for path in paths {
+        answer.extend_from_slice(path.as_bytes());
+        answer.push(0);
+    }
+    std::fs::write(bin.join("answer"), answer.as_slice()).expect("stand-in answer");
+    executable(
+        bin.join("chromapm").as_path(),
+        b"#!/bin/sh\nif [ \"$1\" = \"leaves-out\" ]; then exec cat \"$(dirname \"$0\")/answer\"; fi\nexit 1\n",
+    );
+}
+
 /// A worktree added from a linked worktree gets what it needs at once and leaves out caches,
 /// run records and another checkout,
 /// which the clone route leaves to the commit service.
@@ -302,6 +322,7 @@ fn linked_worktree_source_leaves_out_caches_run_records_and_checkouts() {
     std::fs::create_dir_all(source_canonical.join("other")).expect("other checkout");
     std::fs::write(source_canonical.join("other/.git"), b"gitdir: elsewhere\n")
         .expect("checkout marker");
+    stand_in_chromapm(source_canonical.as_path(), &[".pnpm-store"]);
     let topic: PathBuf = root.join("topic");
     let identity: WorktreeIdentity = WorktreeIdentity::LinkedWorktree {
         common_dir: common.clone(),
@@ -3287,6 +3308,14 @@ fn main_checkout_source_carries_dependencies_and_builds() {
 fn main_checkout_source_leaves_out_checkouts_caches_and_run_records() {
     let root: PathBuf = fixture("lifecycle-main-leaves-out");
     let (main, common) = main_with_state(root.as_path());
+    stand_in_chromapm(
+        main.as_path(),
+        &[
+            "node_modules/.pnpm-store",
+            "target/debug/incremental",
+            ".pnpm-store",
+        ],
+    );
     let (settlement, stderr, topic) = add_from_main(
         root.as_path(),
         main.as_path(),

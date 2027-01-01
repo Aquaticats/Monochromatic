@@ -106,6 +106,37 @@ use std::path::{
 };
 
 /// What:
+///  Delete one handed-over record's folder and,
+///  when the record removed a whole worktree folder,
+///  tell chromapm that folder is gone.
+/// Why:
+///  A whole-worktree removal and a cut-short finish name the worktree's original folder,
+///  while a record of a renamed subvolume names only its hidden place;
+///  this wrapper is the one place the service's finished worktree removal ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const verdict = deleteSubvolumeOfWithoutForgetting(given, item, procRoot);
+/// if (verdict === 'done' && namesTheWorktreeFolder(item)) forgetTheRemovedFolder(item.parent, item.gitDir);
+/// return verdict;
+/// ```
+pub(crate) fn delete_subvolume_of_with(
+    given: Option<&GitContext>,
+    item: &WorkItem,
+    proc_root: &Path,
+) -> Verdict {
+    let verdict: Verdict = delete_subvolume_of_without_forgetting(given, item, proc_root);
+    if verdict == Verdict::Done
+        && (item.branch_ref == WORKTREE_REMOVAL_REFERENCE
+            || item.branch_ref == CUT_SHORT_REMOVAL_REFERENCE
+            || item.branch_ref == LEFTOVER_WORKTREE_REFERENCE)
+    {
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(Path::new(item.parent.as_str()));
+    }
+    return verdict;
+}
+
+/// What:
 ///  The service's own delete of one handed-over record:
 ///  Git's own removal of a whole worktree read against `proc_root`,
 ///  or the kernel's destroy of the renamed subvolume the record names.
@@ -130,7 +161,7 @@ use std::path::{
 /// ```ts
 /// deleteSubvolumeOfWith(given, item, procRoot): Verdict
 /// ```
-pub(crate) fn delete_subvolume_of_with(
+fn delete_subvolume_of_without_forgetting(
     given: Option<&GitContext>,
     item: &WorkItem,
     proc_root: &Path,

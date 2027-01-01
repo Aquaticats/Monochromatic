@@ -38,6 +38,7 @@ use super::commit::wrapped_commit;
 use crate::support_fixture_directories::{
     fixture,
     remove,
+    wait_for_chromapm_forget_calls,
 };
 /// What:
 ///  `Fixture` is the record of that folder and the service started for it.
@@ -312,6 +313,12 @@ fn a_branch_merged_into_the_base_it_was_made_from_loses_its_worktree() {
     let scene: Scene = scene("binary-base-branch-topic-lands", true);
     let said: String = merge_and_settle(&scene, scene.base.as_path(), TOPIC);
     assert!(!scene.topic.exists(), "the topic's worktree goes: {said}");
+    let calls: Vec<String> = wait_for_chromapm_forget_calls(&scene.fixture);
+    assert_eq!(
+        calls,
+        vec![scene.topic.to_string_lossy().into_owned()],
+        "the sweep's removal asks chromapm to forget the topic's folder"
+    );
     assert!(
         !said.contains("is now on main"),
         "the work did not land on main: {said}"
