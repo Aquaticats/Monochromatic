@@ -258,6 +258,7 @@ import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindo
 // const NO_CREASE = { present: false, reportedWidthPx: 0, fold: null, source: CreaseSource.FoldingFeature,
 //   tabletopBand: null };
 // ```
+/** The no-fold window report the header wrappers read when no host passes one. */
 internal val NO_CREASE: CreaseState = CreaseState(
     present = false,
     reportedWidthPx = 0f,
@@ -346,7 +347,8 @@ internal fun coverTopRow(
             settings.f = { onSettings() }
         }
     }
-    // Read the row height and the action row's place during composition, so a fold change or text-size change moves them.
+    // Read the row height and the action row's place during composition, so a fold change or a text-size
+    // change moves them.
     /** Height of the whole header row, including the top inset and any fold strip. */
     val totalHeightDp: Float = state.height.value
     /** Height of the header row without the top inset and fold strip. */
@@ -491,7 +493,8 @@ internal fun unfoldedTrackHeader(
             settings.f = { onSettings() }
         }
     }
-    // Read the row height and the action row's place during composition, so a fold change or text-size change moves them.
+    // Read the row height and the action row's place during composition, so a fold change or a text-size
+    // change moves them.
     /** Height of the whole header row, including the top inset and any fold strip. */
     val totalHeightDp: Float = state.height.value
     /** Height of the header row without the top inset and fold strip. */
