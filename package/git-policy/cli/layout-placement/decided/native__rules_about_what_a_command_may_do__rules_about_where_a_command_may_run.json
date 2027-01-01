@@ -1,0 +1,8 @@
+{
+  "native/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/conflicted_files_message_text.rs": {
+    "crate": "cli",
+    "folder": "rules_about_where_a_command_may_run",
+    "file": "conflicted_files_message_text",
+    "why": "It is the wording of the refusal this folder's linked-worktree rule gives when a command would replace a conflicted or edited file."
+  }
+}
