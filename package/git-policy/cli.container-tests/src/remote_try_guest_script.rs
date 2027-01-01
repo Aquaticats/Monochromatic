@@ -251,6 +251,12 @@ fn setup_lines(
             "clean() { sed 's/\\x1b\\[[0-9;]*m//g' \"$1\" | grep -av 'File system loop found'; }",
         ),
         String::from(
+            "mkdir -p /opt/lfs-3.7.1 && curl -fsSL -o /opt/lfs-3.7.1/t.tgz https://github.com/git-lfs/git-lfs/releases/download/v3.7.1/git-lfs-linux-amd64-v3.7.1.tar.gz && echo '1c0b6ee5200ca708c5cebebb18fdeb0e1c98f1af5c1a9cba205a4c0ab5a5ec08  /opt/lfs-3.7.1/t.tgz' | sha256sum -c - && tar -xzf /opt/lfs-3.7.1/t.tgz -C /opt/lfs-3.7.1 --strip-components=1 && /opt/lfs-3.7.1/git-lfs version && export PATH=/opt/lfs-3.7.1:$PATH",
+        ),
+        String::from(
+            r#"lg_probe() { as_a_person cargo nextest run --locked --offline --features test-only-switches --no-fail-fast --no-tests=fail --status-level fail --final-status-level fail --failure-output final -E 'test(lg_probe_3_7_1_login_refusal_typed_and_service)' > /tmp/g.log 2>&1; s=$?; echo "PROBE $s"; clean /tmp/g.log; }"#,
+        ),
+        String::from(
             r#"clippy() { s=0; as_a_person cargo clippy --locked --offline --all-targets -- -D warnings > /tmp/c.log 2>&1; c=$?; if [ $c -ne 0 ]; then s=$c; fi; clean /tmp/c.log | grep -aE '^(error|warning)' -A9 | grep -avE '^(warning: build failed|--)' | head -n 140; as_a_person cargo clippy --locked --offline --tests --features test-only-switches -- -D warnings > /tmp/c2.log 2>&1; c=$?; if [ $c -ne 0 ]; then s=$c; fi; clean /tmp/c2.log | grep -aE '^(error|warning)' -A9 | grep -avE '^(warning: build failed|--)' | head -n 140; if [ $s -eq 0 ]; then echo "CLIPPY $s"; else echo "CLIPPY $s $P/cli"; fi; }"#,
         ),
     ];
@@ -297,7 +303,7 @@ fn step_lines(include_changed_checks: bool) -> Vec<String> {
     };
     return vec![
         format!(
-            "case \"$1\" in compile) clippy{changed_calls} ;; siblings) back; others ;; tests) shift; tests \"$@\" ;; container-tests) shift; container_tests \"$@\" ;; whole) tests; clippy{changed_calls}; container_tests; back; for c in cli.container-tests cli.e2e; do pants --no-pantsd export-codegen //$P/$c:lint.types > /tmp/l.log 2>&1; s=$?; echo \"TYPES $s $c\"; done; others ;; esac"
+            "case \"$1\" in compile) lg_probe; clippy{changed_calls} ;; siblings) back; others ;; tests) shift; tests \"$@\" ;; container-tests) shift; container_tests \"$@\" ;; whole) tests; clippy{changed_calls}; container_tests; back; for c in cli.container-tests cli.e2e; do pants --no-pantsd export-codegen //$P/$c:lint.types > /tmp/l.log 2>&1; s=$?; echo \"TYPES $s $c\"; done; others ;; esac"
         ),
         String::from("echo \"END 0\""),
     ];
