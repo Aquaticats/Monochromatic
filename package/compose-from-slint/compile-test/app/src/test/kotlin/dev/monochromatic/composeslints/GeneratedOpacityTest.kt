@@ -165,10 +165,13 @@ class GeneratedOpacityTest {
     fun opacityDimsBackgroundBorderShadowAndGroup() {
         // The generated state for the opacity example.
         val state = OpacityState()
+        // Counts how many times the generated screen composes while its opacity changes.
+        var screenCompositions = 0
         // Draw the generated window at its written logical size.
         composeTestRule.setContent {
             MaterialTheme {
                 Box(Modifier.requiredSize(420.dp, 360.dp)) {
+                    screenCompositions += 1
                     Opacity(state)
                 }
             }
@@ -223,6 +226,18 @@ class GeneratedOpacityTest {
             }
         }
         assertEquals("a Text at half opacity draws half-gray ink", 127f, darkest.toFloat(), 20f)
+        // A layout, a Flickable and a ListView at half opacity fade their cells too.
+        assertPixelNear(bitmap, 165, 315, halfRed, "a layout at half opacity fades its cell")
+        assertPixelNear(bitmap, 225, 315, halfRed, "a Flickable at half opacity fades its content")
+        assertPixelNear(bitmap, 285, 315, halfRed, "a ListView at half opacity fades its rows")
+        // Changing opacity halfway through a fade redraws the fill without composing the screen again.
+        screenCompositions = 0
+        composeTestRule.runOnIdle { state.fillHalf.opacity.set(0.25f) }
+        composeTestRule.waitForIdle()
+        // The picture after the fade moved.
+        val faded = composeTestRule.onRoot().captureToImage().asAndroidBitmap()
+        assertPixelNear(faded, 100, 40, blended(white, red, 0.25f), "a fade to a quarter dims the fill")
+        assertEquals("an opacity change should not compose the screen again", 0, screenCompositions)
         // An element at opacity 0 still takes a real press; the square beside it turns green.
         assertPixelNear(bitmap, 100, 310, red, "the click square starts red")
         composeTestRule.onNodeWithTag("zero-touch", useUnmergedTree = true).performTouchInput { click() }

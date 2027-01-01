@@ -306,8 +306,8 @@ private fun layoutModifier(
     if (state.x.value != 0f || state.y.value != 0f) {
         result = result.then(Modifier.absoluteOffset(state.x.value.dp, state.y.value.dp))
     }
-    // Record where the layout placed this element so a row that learns its own place and changed handlers follow it.
-    return result.slintAssignedSize(state).slintTestTag(state).onGloballyPositioned { coordinates ->
+    // Apply the layout's opacity outside its drawn cells, then record its place for changed handlers.
+    return result.slintOpacity(state).slintAssignedSize(state).slintTestTag(state).onGloballyPositioned { coordinates ->
         val place = coordinates.positionInRoot()
         val logicalX = place.x / density.density
         val logicalY = place.y / density.density

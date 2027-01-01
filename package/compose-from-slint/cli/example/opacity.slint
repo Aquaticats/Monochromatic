@@ -1,5 +1,7 @@
 // Shows `opacity` dimming a rectangle's background, border and drop shadow with its children as one group,
 // including overlapping children, a nested opacity, clipping, a Path, a Text and a TouchArea at opacity 0.
+import { ListView } from "std-widgets.slint";
+
 export component Opacity inherits Window {
     width: 420px;
     height: 360px;
@@ -72,5 +74,19 @@ export component Opacity inherits Window {
     click-square := Rectangle {
         x: 80px; y: 290px; width: 50px; height: 50px;
         background: root.clicks > 0 ? #00ff00 : #ff0000;
+    }
+
+    // A layout, a Flickable and a ListView each at opacity 0.5 dim their own cells.
+    half-column := VerticalLayout {
+        x: 140px; y: 290px; width: 50px; height: 50px; opacity: 0.5;
+        Rectangle { height: 50px; background: #ff0000; }
+    }
+    half-flick := Flickable {
+        x: 200px; y: 290px; width: 50px; height: 50px; opacity: 0.5;
+        Rectangle { width: 50px; height: 50px; background: #ff0000; }
+    }
+    half-list := ListView {
+        x: 260px; y: 290px; width: 50px; height: 50px; opacity: 0.5;
+        for row in 1 : Rectangle { height: 50px; background: #ff0000; }
     }
 }
