@@ -86,8 +86,14 @@ class GeneratedFunctionsAndHandlersTest {
         assertEquals(9, state.shared.value)
         assertEquals(0.75f, state.halved.value, 0.0001f)
         assertEquals(15f, state.measured.value, 0.0001f)
+        // Slint's floor, round and ceil return ints, with round halfway away from zero.
+        assertEquals(-2, state.cutOff.value)
+        assertEquals(-3, state.halfRounded.value)
+        assertEquals(2, state.risen.value)
         // The unwired pure callback returns its default empty string, so tag falls back to the value.
         assertEquals("leaf", state.tagLine.text.value)
+        // A property binding block with a local and a return yields its value.
+        assertEquals("oak!", state.labelled.value)
         // Two real clicks call the function, whose assignment is read at once before the callback is called.
         val button = composeTestRule.onNodeWithContentDescription("Run")
         button.performClick()
@@ -124,6 +130,7 @@ class GeneratedFunctionsAndHandlersTest {
         composeTestRule.waitForIdle()
         assertEquals(4, state.value.value)
         assertEquals(4, state.seen.value)
+        assertEquals(7, state.budget.value)
         assertTrue(state.allowed.value)
         assertEquals(1, state.changes.value)
         assertEquals(4, state.later.value)

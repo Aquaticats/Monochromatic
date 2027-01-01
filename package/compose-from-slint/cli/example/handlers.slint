@@ -6,6 +6,7 @@ export component Handlers inherits Window {
     in-out property <int> seen: 0;
     in-out property <int> later: 0;
     in-out property <int> changes: 0;
+    in-out property <int> budget: 10;
     out property <bool> allowed: false;
     callback accepted(string) -> bool;
 
@@ -25,6 +26,7 @@ export component Handlers inherits Window {
     function apply(next: int) {
         root.value = next;
         root.seen = root.value;
+        root.budget -= 3;
         if next < 0 {
             return;
         }

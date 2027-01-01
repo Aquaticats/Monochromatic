@@ -34,6 +34,18 @@ export global Tally {
         let grown = value * count / 2;
         return grown;
     }
+
+    public pure function floored(value: float) -> int {
+        return floor(value / 2);
+    }
+
+    public pure function rounded(value: float) -> int {
+        return round(value);
+    }
+
+    public pure function risen(value: float) -> int {
+        return ceil(value);
+    }
 }
 
 export component Functions inherits Window {
@@ -43,6 +55,13 @@ export component Functions inherits Window {
     in-out property <int> shared: Tally.share(7, 2);
     in-out property <float> halved: Tally.half(1.5);
     in-out property <length> measured: Tally.line(10px, 3);
+    in-out property <int> cut-off: Tally.floored(-3);
+    in-out property <int> half-rounded: Tally.rounded(-2.5);
+    in-out property <int> risen: Tally.risen(1.2);
+    in-out property <string> labelled: {
+        let prefix = Tally.tag("oak");
+        return prefix + "!";
+    };
     callback chosen(int);
 
     tag-line := Text {

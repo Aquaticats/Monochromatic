@@ -77,6 +77,19 @@ The supported subset of this piece:
   conditions,
   `min` and `max`,
   user callbacks and callbacks invoked from them
+- bodies:
+  `function` and `public pure function` with parameters and results,
+  `let`,
+  `if`,
+  blocks as statements and values,
+  `return`,
+  compound assignments,
+  callback handlers with results and early returns,
+  `init =>` run inside out,
+  `changed property =>` queued for a later turn,
+  calls of functions and callbacks on this component,
+  a child and a global,
+  and an element reference handed on as a value
 - what a screen reader hears through `accessible-role`,
   `accessible-label`,
   `accessible-description`,
@@ -94,13 +107,14 @@ never skipped:
   `TextInput` and `PopupWindow`
 - states,
   transitions and animations,
-  two-way bindings and change callbacks
+  two-way bindings
 - popups,
   menus,
   focus scopes,
   custom fonts,
   paths,
   embedded pictures and any element or function outside the list above
+  (a function on a child element is refused by its name and line)
 
 ## Running it
 
@@ -141,6 +155,7 @@ with `Theme`,
 `StateLayer`,
 `FolderOpenGlyph` and `FocusStop` as the smallest stand-ins under the written names.
 `tests/writing_a_window.rs` checks the generated names and bindings and every refusal.
+`tests/writing_functions_and_handlers.rs` checks the body examples and the element reference listing.
 
 ## Checks
 
@@ -150,11 +165,14 @@ pants --no-pantsd export-codegen //package/compose-from-slint/cli:test
 ```
 
 `compile-test` is a small Gradle Android module of its own.
-Its `generateKotlin` task runs the generator on `OpenPill` and the four other examples,
+Its `generateKotlin` task runs the generator on `OpenPill` and the other examples,
 compiles the output with the Kotlin compiler and Compose,
-and runs one Robolectric test that draws `OpenPill`,
-reads its one TalkBack button named "Open folder",
-clicks it and changes `icon-only`.
+and runs Robolectric tests that draw the generated screens,
+read "Open folder" as one TalkBack button,
+click it and change `icon-only`,
+and check functions,
+handlers,
+init callbacks and global callbacks.
 Run it after building the generator:
 
 ```sh
@@ -168,3 +186,31 @@ cd ../compile-test
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
 no reviewer from another vendor has read it.
+
+## Functions, handlers and callbacks
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+
+Function declarations become methods on the state class or global object.
+Handlers become lambdas,
+labeled when they return early.
+A callback with a result returns its type's default when no handler is set.
+`init` callbacks run after bindings,
+children before their parent.
+`changed` callbacks register on their prop after bindings and run from `SlintChangeQueue`
+in the next composition turn,
+at most ten passes,
+only when the value differs from the value at the last run.
+An element reference becomes the path of that element's state object.
+Slint's floor,
+ceil and round return `Int`,
+round is halfway away from zero,
+and `/` is Float division that truncates toward zero when cast to `Int`.
+The examples `functions.slint`,
+`handlers.slint`,
+`init_callback.slint`,
+`global_callback.slint` and `element_reference.slint` show each shape.
+`element_reference.slint` still lists the timer and its restart function as refused
+by the timers piece,
+while the element reference itself is no longer refused.

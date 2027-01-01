@@ -95,6 +95,20 @@ fn functions_write_methods_and_slint_numbers() {
         text.contains("fun line(value: Float, count: Int): Float"),
         "text: {text}"
     );
+    assert!(
+        text.contains("fun floored(value: Float): Int"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("fun rounded(value: Float): Int"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("fun risen(value: Float): Int"),
+        "text: {text}"
+    );
+    // A block used as a value runs its statements in a Kotlin run block.
+    assert!(text.contains("run block@{"), "text: {text}");
     // The global object is emitted because calls reference it.
     assert!(text.contains("object Tally {"), "text: {text}");
     // A local variable is a Kotlin val.
