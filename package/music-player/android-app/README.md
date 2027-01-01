@@ -1932,7 +1932,8 @@ A resting stream,
 one that plays out its last samples and one that waits for a slow drive are never called lost,
 because the first two are asked about by their own state
 and the third is still asked for samples and answers with silence.
-A paused player waits on its command channel with a one second timeout rather than taking a timer turn every few milliseconds,
+A paused player waits on its command channel with a one second timeout
+rather than taking a timer turn every few milliseconds,
 so a paused player in the foreground service uses next to nothing;
 a command wakes it at once.
 One second is **Written by Claude**.
