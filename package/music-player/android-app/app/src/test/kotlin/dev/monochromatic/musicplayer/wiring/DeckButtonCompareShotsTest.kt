@@ -64,11 +64,8 @@ private const val WIDE_LIGHT: String = "w851dp-h411dp-mdpi"
 /** The short two-pane window in dark. */
 private const val WIDE_DARK: String = "w851dp-h411dp-night-mdpi"
 
-/** Time from a press until the halfway picture, half of the 383 ms travel. */
-private const val HALFWAY_MS: Long = 192L
-
-/** One frame of the test clock. */
-private const val FRAME_MS: Long = 16L
+/** Frames from a press until the halfway picture, half of the 383 ms travel in 16 ms frames. */
+private const val HALFWAY_FRAMES: Int = 12
 
 /** Longer than every part of the motion. */
 private const val SETTLED_MS: Long = 1_000L
@@ -199,10 +196,11 @@ class DeckButtonCompareShotsTest {
         if (!open) return
         rule.mainClock.autoAdvance = false
         rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
-        rule.mainClock.advanceTimeByFrame()
         rule.waitForIdle()
-        rule.mainClock.advanceTimeBy(HALFWAY_MS - FRAME_MS)
-        rule.waitForIdle()
+        repeat(HALFWAY_FRAMES) {
+            rule.mainClock.advanceTimeByFrame()
+            rule.waitForIdle()
+        }
         capture(caseName, "halfway")
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         rule.waitForIdle()
