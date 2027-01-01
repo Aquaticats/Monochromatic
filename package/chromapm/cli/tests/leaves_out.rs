@@ -304,6 +304,7 @@ fn every_kind_fixture() -> Fixture {
     fixture.write("workspace/profile/debug/.cargo-build-lock", b"");
     fixture.mkdir("workspace/profile/debug/incremental/unit");
     fixture.mkdir("workspace/profile/debug/build/member/hash");
+    fixture.write("workspace/profile-only/.cargo-build-lock", b"");
     fixture.write(
         "kept/Cargo.toml",
         b"[package]\nname = \"kept\"\nversion = \"0.1.0\"\n",
@@ -345,6 +346,10 @@ fn every_kind_fixture() -> Fixture {
     fixture.write("tracked/member.txt", b"tracked\n");
     tracked.push(String::from("tracked/member.txt"));
     fixture.mkdir("tracked/node_modules/inner/.cache");
+    // A tracked child folder is gone while an untracked one stands beside it,
+    // so the parent's link count fits the tracked count by chance.
+    tracked.push(String::from("chance/one/file.txt"));
+    fixture.write("chance/two/note.txt", b"note\n");
     fixture.write("vendor/other/.git", b"gitdir: elsewhere\n");
     fixture.mkdir("vendor/other/.pnpm-store");
     fixture.mkdir("loose/leaf_a");
@@ -443,11 +448,15 @@ fn only_folders_whose_contents_can_change_the_answer_are_opened() {
 
 /// What:
 /// Over a tree holding every kind of folder,
-/// both answers equal the program of `origin/main`.
+/// both answers equal the program of `origin/main`
+/// except a folder holding only a Cargo profile lock file,
+/// which is copied along.
 /// Why:
-/// The walk may open fewer folders but must not change one byte of the paths it prints.
+/// The walk may open fewer folders and must not drop build state;
+/// a lock file without `deps`,
+/// `build` or `.fingerprint` is no build state worth leaving out.
 #[test]
-fn every_kind_of_folder_gives_the_same_answer_as_the_program_of_origin_main() {
+fn every_kind_of_folder_gives_the_old_answer_except_a_lone_profile_lock() {
     let fixture: Fixture = every_kind_fixture();
     // The answer the program of origin/main, commit 354b14169115efe727bb4d5227377a9c6468dd47,
     // built and run on this fixture on 2027-01-01, printed without --whole-build-folders.
@@ -484,7 +493,9 @@ fn every_kind_of_folder_gives_the_same_answer_as_the_program_of_origin_main() {
         String::from_utf8_lossy(&without_whole.stderr)
     );
     assert_eq!(named_paths(&without_whole), parts);
-    // The same program's answer with --whole-build-folders.
+    // The same program's answer with --whole-build-folders,
+    // without `workspace/profile-only`, which the old program named because of its lone lock file.
+    // A copy carries that folder and its lock file along, and loses no build state.
     let whole: Vec<String> = expected_paths(&[
         ".cache/sub/.cache",
         ".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/.gradle",
@@ -512,7 +523,9 @@ fn every_kind_of_folder_gives_the_same_answer_as_the_program_of_origin_main() {
         "{}",
         String::from_utf8_lossy(&with_whole.stderr)
     );
-    assert_eq!(named_paths(&with_whole), whole);
+    let whole_named: Vec<String> = named_paths(&with_whole);
+    assert!(!whole_named.contains(&String::from("workspace/profile-only")));
+    assert_eq!(whole_named, whole);
 }
 
 /// What:
