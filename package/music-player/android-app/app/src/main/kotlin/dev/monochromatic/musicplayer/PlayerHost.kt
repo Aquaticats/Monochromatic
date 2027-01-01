@@ -2681,6 +2681,7 @@ fun playerHost(
                                         actions = actionsFor(paneState),
                                         embedded = true,
                                         startInset = startInset,
+                                        fold = crease,
                                     )
                                 }
                             },
@@ -2710,7 +2711,7 @@ fun playerHost(
                     } else if (routeKind != null) {
                         /** Editor view of the route's template. */
                         val pageState: TemplateEditorState = openedOn(shownKind)
-                        templateEditor(state = pageState, actions = actionsFor(pageState))
+                        templateEditor(state = pageState, actions = actionsFor(pageState), fold = crease)
                     } else {
                         settingsPageContent(
                             // The open folder cannot be written: the line stands for as long as that holds.

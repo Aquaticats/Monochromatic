@@ -168,6 +168,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 // What: `androidx.compose.ui.unit.sp` scales the font size by the system text size.
@@ -770,6 +771,8 @@ class SlintTextInputState(
     var wrap: TextWrap by mutableStateOf(TextWrap.NoWrap)
     // What kind of keyboard and filtering the field uses.
     var inputType: InputType by mutableStateOf(InputType.Text)
+    // Whether the keyboard leaves the text as typed, with no suggestions or auto-capitalisation.
+    var plainKeyboard: Boolean by mutableStateOf(false)
     // Horizontal alignment of the text inside the field.
     var horizontalAlignment: HorizontalAlignment by mutableStateOf(HorizontalAlignment.Start)
     // Vertical alignment of the text inside the field.
@@ -1414,7 +1417,16 @@ fun SlintTextInput(
         state.inputType == InputType.Search -> ImeAction.Search
         else -> ImeAction.Done
     }
-    val keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction)
+    val keyboardOptions = if (state.plainKeyboard) {
+        KeyboardOptions(
+            keyboardType = KeyboardType.Ascii,
+            imeAction = imeAction,
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+        )
+    } else {
+        KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction)
+    }
     val inputType = state.inputType
     val inputTransformation = remember(inputType) { inputTransformationFor(inputType) }
     val fieldState = state.fieldState

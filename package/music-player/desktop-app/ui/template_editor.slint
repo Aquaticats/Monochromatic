@@ -83,6 +83,14 @@ export component TemplateEditor inherits Rectangle {
     // Opacity of the whole page, 1 at rest. The host lowers it to 0 when the selected template changes and raises it
     // back to 1 over 150 ms, which is the cross-fade between the old and the new template.
     in property <float> pane-opacity: 1;
+    // Caret and selection anchor the host places in the template field after a host text change, as UTF-8 byte offsets.
+    // -1 leaves the field's own selection; Android sets them so an inserted field or Reset keeps the caret the shared
+    // state computed, while the desktop leaves them -1.
+    in property <int> selection-anchor-byte: -1;
+    in property <int> selection-cursor-byte: -1;
+    // True when the system keyboard leaves the text as typed, without suggestions, auto-capitalisation or completion.
+    // Android sets it for template text; the desktop leaves it false.
+    in property <bool> plain-keyboard: false;
 
     // Fires after each edit and each caret or selection move. Arguments are the whole text, then the selection
     // start and end as UTF-8 byte offsets into that text. Slint 1.17 has no substring call, so the host converts
@@ -131,6 +139,9 @@ export component TemplateEditor inherits Rectangle {
     changed text => {
         if (field-input.text != root.text) {
             field-input.text = root.text;
+            if (root.selection-anchor-byte >= 0 && root.selection-cursor-byte >= 0) {
+                field-input.set-selection-offsets(root.selection-anchor-byte, root.selection-cursor-byte);
+            }
         }
     }
 
@@ -513,6 +524,8 @@ export component TemplateEditor inherits Rectangle {
                             field-input := TextInput {
                                 font-variations: Theme.variations(self.font-size, 0);
                                 horizontal-stretch: 1;
+                                // The host's keyboard answer for template text: no suggestions, capitalisation or completion.
+                                property <bool> plain-keyboard: root.plain-keyboard;
                                 accessible-role: text-input;
                                 accessible-label: "Template";
                                 font-size: Theme.body-large;
