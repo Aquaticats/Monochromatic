@@ -280,10 +280,10 @@ so no provider is waited for while another has room.
   Beam and Google Cloud are all full sends the owner's notification,
   once for the run.
 - When every offer it asked refused for lack of machines or did not answer its create,
-  or every offer was passed over because its provider's listing could not be read,
+  or no offer was left to ask and the listing of at least one provider could not be read,
   the run ends with status 120 and started no command;
   a refusal about something other than room or an outage,
-  or a job whose no-offer reason is the size asked for,
+  or a job no provider has an offer for although every listing was read,
   keeps status 1,
   and a command whose own status is 120 is returned as it is.
 

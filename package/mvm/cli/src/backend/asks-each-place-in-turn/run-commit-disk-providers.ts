@@ -38,25 +38,6 @@ export function listingFailedPassover(reason: string,): Passover {
   };
 }
 
-/**
- Passover for an offer left out because of the size asked for.
-
- @param reason - sentence naming the provider and the size reason
-
- @returns the passover record
-
- @example
- ```ts
- sizeAskedPassover('the beam provider: cannot choose a disk size');
- ```
- */
-export function sizeAskedPassover(reason: string,): Passover {
-  return {
-    kind: 'size-asked',
-    reason,
-  };
-}
-
 //region Sentences
 
 /**
@@ -113,7 +94,7 @@ export function diskProvidersPassedOver({
   },);
   for (const [provider, reason] of diskExcluded) {
     rl.info(`not trying the ${provider} provider for this run-commit: ${reason}`,);
-    notePassover(sizeAskedPassover(`the ${provider} provider: ${reason}`,),);
+    notePassover(`the ${provider} provider: ${reason}`,);
   }
   return diskExcluded;
 }
@@ -172,7 +153,6 @@ export async function admitRunCommitWorkstation({
     return {
       order: 'never',
       reason: diskReason,
-      sizeAsked: true,
     };
   }
   return await admitThisWorkstation({

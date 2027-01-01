@@ -473,7 +473,7 @@ await describe({
       },
     },),
     it({
-      name: 'stays at status 1 when the no-offer reason is the size asked for',
+      name: 'ends with the no-machine status when a listing could not be read although the size left another provider out',
       fn: async () => {
         const ran = await runOver({
           awsListingFails: true,
@@ -487,7 +487,7 @@ await describe({
         },);
         expect(ran.stderr,).toContain('no provider offer can run this job',);
         expect(ran.stderr,).toContain('cannot choose a disk size',);
-        expect(ran.exitCode,).toBe(1,);
+        expect(ran.exitCode,).toBe(RUN_COMMIT_NO_MACHINE_EXIT_STATUS,);
       },
     },),
   ],

@@ -81,7 +81,8 @@ A run that gives up because no machine could be had ends with status 120 and a s
 the quota was still full at its `--quota-wait-seconds` deadline,
 no zone or machine type had room,
 a provider did not answer its create,
-every place `--backend auto` asked refused for lack of machines or was passed over because its listing could not be read,
+every place `--backend auto` asked refused for lack of machines,
+no place was left to ask and the listing of at least one provider could not be read,
 or a provider refused its create for lack of machines.
 Such a run started no command,
 so a caller may run the command elsewhere.
@@ -96,7 +97,7 @@ a missing tool,
 an unpushed commit,
 a setup failure,
 a signal,
-and a job with no provider offer when the reason is the size asked for.
+and a job no provider has an offer for although every listing was read.
 A command whose own exit status is 120 is returned as it is,
 and the refusal sentence on standard error tells that apart from a run that rented no machine,
 as the gone sentence does for 121.

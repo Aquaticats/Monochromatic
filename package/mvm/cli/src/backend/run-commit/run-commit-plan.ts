@@ -82,7 +82,7 @@ export type RunCommitArguments = {
  One offer passed over, with why, and the reason kind when it matters.
  */
 export type Passover = string | {
-  readonly kind: 'listing-failed' | 'size-asked';
+  readonly kind: 'listing-failed';
   readonly reason: string;
 };
 
@@ -112,7 +112,7 @@ export type RunCommitAttemptsInput = {
   readonly lockHolder: RunCommitLockHolder;
   /**
    Records one offer that cannot run the job, with why it was passed over and
-   whether the reason was an unreadable provider listing or the size asked for.
+   whether its provider's listing could not be read.
    */
   readonly notePassover: (passover: Passover,) => void;
   readonly plan: {

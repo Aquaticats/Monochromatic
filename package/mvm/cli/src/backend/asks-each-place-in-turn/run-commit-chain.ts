@@ -33,7 +33,6 @@ import {
   listingFailedPassover,
   passoverReasonOf,
   runCommitPortAbsenceReason,
-  sizeAskedPassover,
 } from './run-commit-disk-providers.ts';
 import type { Passover, } from '../run-commit/run-commit-plan.ts';
 import { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
@@ -210,7 +209,7 @@ async function buildRunCommitAttempts({
   },);
   if (admission.order === 'never') {
     rl.info(`not trying this workstation for a ${kind} run-commit: ${admission.reason}`,);
-    notePassover(admission.sizeAsked === true ? sizeAskedPassover(`this workstation (${route}): ${admission.reason}`,) : `this workstation (${route}): ${admission.reason}`,);
+    notePassover(`this workstation (${route}): ${admission.reason}`,);
     noteLocalHadNoRoom();
   }
   if (admission.order === 'last')

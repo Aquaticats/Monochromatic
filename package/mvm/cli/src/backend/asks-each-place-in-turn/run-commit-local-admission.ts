@@ -27,10 +27,6 @@ export type LocalAdmission =
      */
     readonly order: 'never';
     readonly reason: string;
-    /**
-     Whether the size asked for left this workstation out.
-     */
-    readonly sizeAsked?: true;
   }
     | {
       readonly order: 'first';

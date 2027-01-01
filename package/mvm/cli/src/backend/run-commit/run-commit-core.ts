@@ -156,12 +156,10 @@ export async function runCommitWithPorts({
      */
     const passovers: string[] = [];
     /**
-     How many passovers were unreadable provider listings or the size asked for.
+     Whether a provider's listing could not be read, so nobody knows whether it
+     had a machine for the job.
      */
-    const passoverKinds = {
-      listingFailed: 0,
-      sizeAsked: 0,
-    };
+    const listings = { oneFailed: false, };
     /**
      Provider attempts in the order they are tried.
      */
@@ -171,12 +169,8 @@ export async function runCommitWithPorts({
       lockHolder,
       ...((previousLoss?.place === undefined) ? {} : { lostPlace: previousLoss.place, }),
       notePassover: function notePassover(passover: Passover,): void {
-        if ((typeof passover) !== 'string') {
-          if (passover.kind === 'listing-failed')
-            passoverKinds.listingFailed += 1;
-          else
-            passoverKinds.sizeAsked += 1;
-        }
+        if ((typeof passover) !== 'string')
+          listings.oneFailed = true;
         passovers.push(passoverReasonOf(passover,),);
       },
       plan: {
@@ -196,7 +190,7 @@ export async function runCommitWithPorts({
         machineName: plan.machineName,
         passovers,
       },);
-      if ((passoverKinds.listingFailed > 0) && (passoverKinds.sizeAsked === 0))
+      if (listings.oneFailed)
         throw new RunCommitNoMachineError({ message, },);
       throw new Error(message,);
     }
