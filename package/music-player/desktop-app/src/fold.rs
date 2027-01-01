@@ -180,7 +180,13 @@ pub enum FoldAnswer {
     #[default]
     NoFoldKnown,
     /// The system reports one fold.
-    Fold(Fold),
+    Fold(
+        /// The one fold crossing this window,
+        /// with its rectangle,
+        /// direction,
+        /// separating flag and occlusion.
+        Fold,
+    ),
 }
 
 /// What:
@@ -396,17 +402,33 @@ pub fn apply_tabletop_hop(
     insert_before: usize,
     height: f32,
 ) -> Vec<f32> {
-    return tops
-        .iter()
-        .enumerate()
-        .map(|(index, top)| {
-            return if index >= insert_before {
-                top + height
-            } else {
-                *top
-            };
-        })
-        .collect();
+    // What:     `hopped` starts as a copy of every row top.
+    // Why:      the rows before the crossing row keep their top as they are.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hopped = [...tops];
+    // ```
+    let mut hopped: Vec<f32> = tops.to_vec();
+    // What:     every top from `insert_before` onward moves down by `height`.
+    // Why:      the strip is inserted once before the crossing row,
+    //           so that row and every later row move together.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let index = insertBefore; index < hopped.length; index++) hopped[index] += height;
+    // ```
+    for row_top in hopped.iter_mut().skip(insert_before) {
+        *row_top += height;
+    }
+    // What:     `hopped` is the function's tail expression.
+    // Why:      hand the shifted tops to the caller.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return hopped;
+    // ```
+    return hopped;
 }
 
 /// Unit tests of the fold answer and its placement rules,

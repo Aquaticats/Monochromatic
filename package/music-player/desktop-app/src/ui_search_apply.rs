@@ -137,7 +137,8 @@ fn search_text_width(window: &AppWindow) -> f32 {
         logical_width / 2.0,
     );
     let clearance: f32 = music_player::fold::upright_crease(&answer, logical_width, logical_height)
-        .map(|fold| return music_player::fold::crease_half_clearance(&fold))
+        .as_ref()
+        .map(music_player::fold::crease_half_clearance)
         .unwrap_or(0.0);
     let page_width: f32 = if window.get_unfolded() {
         logical_width - split

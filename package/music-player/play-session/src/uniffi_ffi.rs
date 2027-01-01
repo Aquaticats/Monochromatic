@@ -7,17 +7,22 @@
 //! Android reaches one shared crate through UniFFI as it does `play-queue`,
 //! while its preference files and key store stay in the app.
 
+/// Import the playback mode enum returned by the default-mode export.
 use play_queue::PlaybackMode;
 
+/// Import Android's session record and its first-run constructor,
+/// which the exported `default_session` wraps so the generated bindings see one name.
 use crate::android::{
     Session,
     default_session as default_session_value,
 };
+/// Import the start-place and Play-request answer types the exported functions return.
 use crate::restore::{
     FolderPlace,
     PlaceSource,
     Resumption,
 };
+/// Import the shared stored-value defaults and readers the exported functions wrap.
 use crate::stored;
 
 /// The first-run Android session record.

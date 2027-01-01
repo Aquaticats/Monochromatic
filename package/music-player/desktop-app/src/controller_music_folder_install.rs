@@ -125,7 +125,17 @@ impl Controller {
         &self,
         position: f64,
     ) -> f64 {
-        let duration_secs: Option<f64> = self.audio.spec().map(|spec| return spec.duration_secs);
+        // What:     `duration_secs` is the loaded track's duration when its stream spec is known.
+        // Why:      `resolve_position` starts a saved position past that end from the beginning.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const durationSecs = this.audio.spec()?.durationSecs ?? undefined;
+        // ```
+        let duration_secs: Option<f64> = match self.audio.spec() {
+            Some(spec) => Some(spec.duration_secs),
+            None => None,
+        };
         return play_session::stored::resolve_position(position, duration_secs);
     }
 

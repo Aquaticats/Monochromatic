@@ -8,16 +8,24 @@
 //! the desktop file keeps the names and defaults of version 0.2.1-alpha.6,
 //! and one broken field must fall back alone instead of losing the rest of the file.
 
+/// Import the owned filesystem path that holds the opened folder in the record;
+/// the borrowed `&Path` sibling cannot be stored because the record outlives one call.
 use std::path::PathBuf;
 
+/// Import the playback mode enum the record stores by its wire name.
 use play_queue::PlaybackMode;
+/// Import serde's traits so the record derives its writing and reading.
 use serde::{
     Deserialize,
     Serialize,
 };
 
+/// Import the desktop field-name constants under the short name `key` the field readers pass to `get`.
 use crate::keys::desktop as key;
+/// Import the shared stored-value defaults,
+/// so first-run values come from the one session crate.
 use crate::stored;
+/// Import the four text-size types and the fallback reader the record stores through.
 use crate::text_size::{
     TextElement,
     TextSizes,
@@ -26,7 +34,9 @@ use crate::text_size::{
 
 /// Serializes `PlaybackMode` as its stored name.
 mod playback_mode_wire {
+    /// Import the playback mode enum whose stored name this module serializes.
     use play_queue::PlaybackMode;
+    /// Import the serializer trait the wire function is generic over.
     use serde::Serializer;
 
     /// Write a mode as its stored name.
@@ -102,6 +112,16 @@ pub struct Session {
     pub app_volume_percent: u8,
 }
 
+/// What:
+/// Supplies the first-run desktop session values this record starts from.
+/// Why:
+/// `Session::default()` builds the shared record's defaults through the conversion below,
+/// so both apps start with one set of values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function defaultSession(): Session { return fromShared(sharedDefaultSession()); }
+/// ```
 impl Default for Session {
     /// Returns first-run desktop session values.
     fn default() -> Session {
