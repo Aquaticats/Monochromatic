@@ -1,0 +1,55 @@
+// Shows a popup whose place is animated between two authored edges. The shapes come from the player's
+// app_window.slint and menu.slint with invented words.
+
+export component PopupAnimatedPlace inherits Window {
+    width: 320px;
+    height: 240px;
+    background: white;
+    in-out property <bool> moved: false;
+
+    card-popup := PopupWindow {
+        x: root.moved ? 160px : 20px;
+        y: 24px;
+        width: 120px;
+        height: 48px;
+        close-policy: PopupClosePolicy.no-auto-close;
+        animate x {
+            duration: 100ms;
+            easing: linear;
+        }
+
+        body := Rectangle {
+            width: 120px;
+            height: 48px;
+            background: #FFDDEEFF;
+            row-text := Text {
+                x: 4px;
+                y: 4px;
+                text: root.moved ? "Second place" : "First place";
+                font-size: 14px;
+            }
+            close-row := TouchArea {
+                x: 0px;
+                y: 24px;
+                width: 120px;
+                height: 24px;
+                accessible-role: button;
+                accessible-label: "Close moving menu";
+                clicked => { card-popup.close(); }
+            }
+        }
+    }
+
+    open-touch := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 100px;
+        height: 40px;
+        accessible-role: button;
+        accessible-label: "Open moving menu";
+        clicked => {
+            card-popup.show();
+            root.moved = !root.moved;
+        }
+    }
+}

@@ -360,6 +360,18 @@ impl Writer {
                         .to_string(),
                 );
             }
+            // A popup with states initializes its state machine before any binding reads it.
+            if self.has_states_or_transitions(&owner) {
+                self.current_location = location_of_element(&owner.borrow());
+                self.refuse_foreign_state_changes(&owner);
+                let machine_field = self.state_machine_state_path(&owner, ctx);
+                let selection = self.state_selection_expression(&owner, ctx);
+                writeln!(
+                    out,
+                    "        {machine_field} = SlintStateSelection {{ {selection} }}"
+                )
+                .expect("writing into a String cannot fail");
+            }
             self.emit_popup_element_bindings(&owner, ctx, &mut *out, "        ");
         }
         for index in 0..field_count {
@@ -440,6 +452,8 @@ impl Writer {
             }
             collected
         };
+        // Remember which properties got a source binding so state-only ones are emitted once.
+        let mut emitted_properties: Vec<String> = Vec::new();
         for (name, binding) in bindings {
             // init runs after the children; is-open is a read-only output and its binding is refused by the checker.
             if name == "init" || name == "is-open" {
@@ -453,11 +467,36 @@ impl Writer {
                 writeln!(out, "{indent}{target}.f = {lambda}")
                     .expect("writing into a String cannot fail");
             } else {
-                let target = format!("{prefix}{}", names::property_field(&name));
-                let value = self.ex(&binding.expression, ctx);
-                writeln!(out, "{indent}{target}.bind {{ {value} }}")
-                    .expect("writing into a String cannot fail");
+                emitted_properties.push(name.clone());
+                self.emit_property_binding(
+                    out,
+                    indent,
+                    &prefix,
+                    element,
+                    &name,
+                    Some(&binding),
+                    ctx,
+                );
             }
+        }
+        // A popup property changed only by its states still needs a binding from the written default.
+        for name in self.state_property_names(element) {
+            if emitted_properties.contains(&name) {
+                continue;
+            }
+            let base_binding = element
+                .borrow()
+                .binding(&name)
+                .map(|binding| return binding.clone());
+            self.emit_property_binding(
+                out,
+                indent,
+                &prefix,
+                element,
+                &name,
+                base_binding.as_ref(),
+                ctx,
+            );
         }
     }
 

@@ -73,6 +73,12 @@ open class PopupWindowState {
     val width = Prop(0f)
     // Authored popup height in logical pixels; its binding is read when the popup opens.
     val height = Prop(0f)
+    // Percent popup width binding, or NaN when the width is a length or absent.
+    val widthPercent = Prop(Float.NaN)
+    // Percent popup height binding, or NaN when the height is a length or absent.
+    val heightPercent = Prop(Float.NaN)
+    // The selected state machine when the popup writes states or transitions.
+    var stateInfo: SlintStateMachine? = null
     // When a click or Escape closes the popup.
     val closePolicy = Prop<SlintPopupClosePolicy>(SlintPopupClosePolicy.CloseOnClick)
 
