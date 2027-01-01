@@ -880,3 +880,34 @@ fn calls_left_to_todays_program_still_reach_node() {
         );
     }
 }
+
+/// `--no-spot` beside `--rental spot` is refused naming both words without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('refuses --no-spot beside --rental spot naming both words', () => { ... });
+/// ```
+#[test]
+fn no_spot_beside_spot_is_refused_naming_both_words() {
+    let trap = make_trap();
+    let conflicting: &[&[&str]] = &[
+        &["create", "vm", "--no-spot", "--rental", "spot"],
+        &["run", "--no-spot", "--rental", "spot", "--", "true"],
+        &["run-commit", "--no-spot", "--rental", "spot", "--", "true"],
+        &["sizes", "--no-spot", "--rental", "spot"],
+    ];
+    for &args in conflicting {
+        clear_marker(&trap);
+        let output: Output = run_rust(args, &trap);
+        let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+        assert!(
+            !trap.marker.exists(),
+            "mvm {args:?} must be refused without starting Node: {stderr}",
+        );
+        assert_eq!(output.status.code(), Some(1), "mvm {args:?} must exit one");
+        assert!(
+            stderr.contains("--no-spot") && stderr.contains("--rental spot"),
+            "mvm {args:?} must name both words: {stderr}",
+        );
+    }
+}

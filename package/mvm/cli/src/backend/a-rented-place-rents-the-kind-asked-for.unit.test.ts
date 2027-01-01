@@ -117,6 +117,61 @@ await describe({
         expect(spot.stdout,).toContain('by the spot rate',);
       },
     },),
+    it({
+      name: 'Google Cloud sizes answers --no-spot byte for byte like --rental on-demand',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const state = await prepareGcloudWorld({ sandbox, world: gcloudWorld(), },);
+        const env = gcloudEnv({ state, },);
+        const onDemand = await runCli({
+          args: ['sizes', '--rental', 'on-demand', '--location', 'northamerica-northeast1-a',],
+          backendWords: ['--backend', 'gcloud',],
+          env,
+          sandbox,
+        },);
+        const noSpot = await runCli({
+          args: ['sizes', '--no-spot', '--location', 'northamerica-northeast1-a',],
+          backendWords: ['--backend', 'gcloud',],
+          env,
+          sandbox,
+        },);
+        expect(noSpot.exitCode,).toBe(0,);
+        expect(noSpot.stdout,).toBe(onDemand.stdout,);
+        expect(noSpot.stderr,).toBe(onDemand.stderr,);
+      },
+    },),
+    it({
+      name: 'Google Cloud create makes the same kept machine for --no-spot as for --rental on-demand',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const state = await prepareGcloudWorld({ sandbox, world: gcloudWorld(), },);
+        const env = { ...gcloudEnv({ state, }), ...await gcloudHostKeyEnv({ sandbox, }), };
+        const onDemand = await runCli({
+          args: ['create', 'dev-od', '--rental', 'on-demand', '--location', 'northamerica-northeast1-a',],
+          backendWords: ['--backend', 'gcloud',],
+          env,
+          sandbox,
+        },);
+        const noSpot = await runCli({
+          args: ['create', 'dev-ns', '--no-spot', '--location', 'northamerica-northeast1-a',],
+          backendWords: ['--backend', 'gcloud',],
+          env,
+          sandbox,
+        },);
+        expect(onDemand.exitCode,).toBe(0,);
+        expect(noSpot.exitCode,).toBe(0,);
+        expect(`${onDemand.stdout}${onDemand.stderr}`,).toContain('rented as on-demand',);
+        expect(`${noSpot.stdout}${noSpot.stderr}`,).toContain('rented as on-demand',);
+        const creates = (await gcloudCalls({ state, },)).filter(function isCreate(call: readonly string[],) {
+          return (call[0] === 'compute') && (call[1] === 'instances') && (call[2] === 'create');
+        },);
+        const onDemandCall = creates.find((call) => call.includes('mvm-dev-od'),);
+        const noSpotCall = creates.find((call) => call.includes('mvm-dev-ns'),);
+        expect(onDemandCall,).toContain('--provisioning-model=STANDARD',);
+        expect(noSpotCall,).toContain('--provisioning-model=STANDARD',);
+        expect(noSpotCall,).not.toContain('--provisioning-model=SPOT',);
+      },
+    },),
 
     //endregion Google Cloud
 
@@ -223,6 +278,7 @@ await describe({
         const cases = [
           { backend: 'libvirt', args: ['create', 'dev-01', '--rental', 'spot',], phrase: 'the libvirt backend rents nothing: its machines run on this computer', },
           { backend: 'podman', args: ['sizes', '--rental', 'on-demand',], phrase: 'the podman backend rents nothing: its machines run on this computer', },
+          { backend: 'podman', args: ['sizes', '--no-spot',], phrase: 'the podman backend rents nothing: its machines run on this computer', },
           { backend: 'hyper-v', args: ['run-commit', '--rental', 'spot', '--', 'true',], phrase: 'the hyper-v backend rents nothing: its machines run on the Windows computer', },
           { backend: 'utm', args: ['run', '--rental', 'on-demand', '--', 'true',], phrase: 'the utm backend rents nothing: its machines run on the Mac', },
         ];
@@ -238,6 +294,21 @@ await describe({
           expect(result.stderr,).toContain(entry.phrase,);
           expect(result.stderr,).toContain(`--rental ${entry.args.includes('spot',) ? 'spot' : 'on-demand'}`,);
         }
+      },
+    },),
+    it({
+      name: '--no-spot beside --rental spot is refused naming both words',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const result = await runCli({
+          args: ['create', 'dev-01', '--no-spot', '--rental', 'spot',],
+          backendWords: ['--backend', 'gcloud',],
+          env: {},
+          sandbox,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('--no-spot',);
+        expect(result.stderr,).toContain('--rental spot',);
       },
     },),
 

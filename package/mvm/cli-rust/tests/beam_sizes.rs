@@ -88,7 +88,7 @@ struct Scenario {
 }
 
 /// The scenarios both programs answer.
-const SCENARIOS: [Scenario; 15] = [
+const SCENARIOS: [Scenario; 16] = [
     Scenario {
         name: "default floors",
         args: &[],
@@ -128,6 +128,12 @@ const SCENARIOS: [Scenario; 15] = [
     Scenario {
         name: "on-demand rental",
         args: &["--rental", "on-demand"],
+        price_age_ms: Some(FRESH_AGE_MS),
+        expect_handover: false,
+    },
+    Scenario {
+        name: "no-spot rental",
+        args: &["--no-spot"],
         price_age_ms: Some(FRESH_AGE_MS),
         expect_handover: false,
     },
@@ -319,6 +325,43 @@ fn clear_marker(sandbox: &Sandbox) {
     if sandbox.node_args.exists() {
         fs::remove_file(sandbox.node_args.as_path()).expect("the old args must be removable");
     }
+}
+
+/// The Rust program answers `--no-spot` byte for byte as `--rental on-demand` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('answers --no-spot like --rental on-demand', () => { ... });
+/// ```
+#[test]
+fn no_spot_answers_like_on_demand() {
+    let sandbox: Sandbox = make_sandbox("mvm-beam-no-spot-");
+    write_price_list(sandbox.home.as_path(), FRESH_AGE_MS);
+    let no_spot: Output = run_program(Path::new(BIN), &[], &Scenario {
+        name: "no-spot rental",
+        args: &["--no-spot"],
+        price_age_ms: Some(FRESH_AGE_MS),
+        expect_handover: false,
+    }, &sandbox);
+    let on_demand: Output = run_program(Path::new(BIN), &[], &Scenario {
+        name: "on-demand rental",
+        args: &["--rental", "on-demand"],
+        price_age_ms: Some(FRESH_AGE_MS),
+        expect_handover: false,
+    }, &sandbox);
+    assert_eq!(
+        (
+            no_spot.status.code(),
+            String::from_utf8_lossy(no_spot.stdout.as_slice()),
+            String::from_utf8_lossy(no_spot.stderr.as_slice()),
+        ),
+        (
+            on_demand.status.code(),
+            String::from_utf8_lossy(on_demand.stdout.as_slice()),
+            String::from_utf8_lossy(on_demand.stderr.as_slice()),
+        ),
+        "--no-spot must answer byte for byte like --rental on-demand",
+    );
 }
 
 /// Both programs print the same streams and status for every fresh-list case,
