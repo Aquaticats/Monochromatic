@@ -30,6 +30,7 @@ use monochromatic_waiting_in_tests::{
     A_HANG,
     returns_while_held,
     returns_within_a_hang,
+    wait_for,
 };
 
 fn identity() -> Identity {
@@ -172,18 +173,24 @@ fn a_delivered_notification_stays_quiet_after_restart_and_a_changed_situation_po
 #[test]
 fn the_history_file_holds_no_readable_folder_name() {
     let bus = PrivateBus::start();
+    // The stand-in records the call, then holds its reply for a moment, as a loaded desktop may delay it.
     let (_service, calls) =
-        bus.serve_notifications_with_capabilities(Behavior::default(), &["actions"]);
+        bus.serve_notifications_holding_reply_after_recording(Duration::from_secs(1));
+    // The call is recorded before the reply is held, so the history check cannot rely on the reply.
     let place = PathBuf::from("/invented/library/Secret Album Folder");
     let full = notice(FolderWriteFailureSituation::FullDrive);
     let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     notifier.notify(&place, &full);
     wait_for_calls(&calls, 1);
-    notifier.shutdown();
     let directory = crate::identity::config_dir().expect("the disposable profile exists");
     assert!(directory.starts_with(crate::test_scratch::scratch_root()));
-    let saved = std::fs::read_to_string(directory.join("folder-write-notices.json"))
-        .expect("the history file is written");
+    let path = directory.join("folder-write-notices.json");
+    // The history write happens before closing waits for the service, so the check waits for the file itself.
+    wait_for("the history file is written", || {
+        return path.exists().then_some(());
+    });
+    notifier.shutdown();
+    let saved = std::fs::read_to_string(&path).expect("the history file is written");
     assert!(
         !saved.contains("Secret") && !saved.contains("Album") && !saved.contains("/invented"),
         "the remembered history holds no readable path: {saved}"
