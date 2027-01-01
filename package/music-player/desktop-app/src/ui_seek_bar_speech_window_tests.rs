@@ -243,8 +243,16 @@ fn a_song_whose_length_is_not_known_yet_speaks_only_its_elapsed_time() {
     let item = focused_item(&app);
     assert_eq!(item.role, AccessibleRole::Slider);
     assert_eq!(item.label.as_deref(), Some("Track position"));
-    assert_eq!(item.value.as_deref(), Some("0:36"), "no invented total is spoken");
-    let expected_description = if cfg!(target_os = "linux") { "0:36" } else { "" };
+    assert_eq!(
+        item.value.as_deref(),
+        Some("0:36"),
+        "no invented total is spoken"
+    );
+    let expected_description = if cfg!(target_os = "linux") {
+        "0:36"
+    } else {
+        ""
+    };
     assert_eq!(
         item.description.as_deref().unwrap_or_default(),
         expected_description,

@@ -171,10 +171,10 @@ fn a_song_of_unknown_length_shows_only_its_place_and_an_empty_total_until_the_le
         0,
         "the total clock place is empty while the length is unknown"
     );
-    let thumb = element_box(app, "SeekRow::seek-thumb");
+    let unknown_thumb = element_box(app, "SeekRow::seek-thumb");
     assert!(
-        (thumb.0 - touch.0).abs() <= 1.0,
-        "the handle stands at the start while the length is unknown: {thumb:?} in {touch:?}"
+        (unknown_thumb.0 - touch.0).abs() <= 1.0,
+        "the handle stands at the start while the length is unknown: {unknown_thumb:?} in {touch:?}"
     );
     crate::ui_screen::apply_update(app, &Update::Duration(90.0));
     settle();
@@ -184,10 +184,10 @@ fn a_song_of_unknown_length_shows_only_its_place_and_an_empty_total_until_the_le
         ink(&known, total) > 0,
         "the total clock 1:30 is drawn once the length is known"
     );
-    let thumb = element_box(app, "SeekRow::seek-thumb");
+    let known_thumb = element_box(app, "SeekRow::seek-thumb");
     let fraction = 36.0_f32 / 90.0_f32;
-    let expected_center = touch.0 + thumb.2 / 2.0 + (touch.2 - thumb.2) * fraction;
-    let center = thumb.0 + thumb.2 / 2.0;
+    let expected_center = touch.0 + known_thumb.2 / 2.0 + (touch.2 - known_thumb.2) * fraction;
+    let center = known_thumb.0 + known_thumb.2 / 2.0;
     assert!(
         (center - expected_center).abs() <= 1.0,
         "the handle stands at the saved place once both numbers are known: {center} vs {expected_center}"

@@ -1738,8 +1738,11 @@ fn a_track_whose_decoder_reports_no_length_is_announced_with_the_lists_known_len
     let now_playing: Vec<f64> = seen
         .iter()
         .filter_map(|update| match update {
-            Update::NowPlaying { duration, .. } => Some(*duration),
-            _ => None,
+            Update::NowPlaying {
+                duration,
+                ..
+            } => return Some(*duration),
+            _ => return None,
         })
         .collect();
     assert_eq!(
@@ -1750,8 +1753,11 @@ fn a_track_whose_decoder_reports_no_length_is_announced_with_the_lists_known_len
     let reconciled: Vec<f64> = seen
         .iter()
         .filter_map(|update| match update {
-            Update::Reconciled { duration, .. } => Some(*duration),
-            _ => None,
+            Update::Reconciled {
+                duration,
+                ..
+            } => return Some(*duration),
+            _ => return None,
         })
         .collect();
     assert_eq!(
