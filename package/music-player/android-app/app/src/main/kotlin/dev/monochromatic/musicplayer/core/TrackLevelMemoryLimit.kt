@@ -82,6 +82,9 @@ internal const val TRACK_LEVEL_MEMORY_GROUP_HEADING: String = "Memory"
 /** Title of the memory limit row. */
 internal const val TRACK_LEVEL_MEMORY_SETTING_TITLE: String = "Memory for track levels"
 
+/** Label and spoken name of the row's Reset to Automatic button. */
+internal const val TRACK_LEVEL_MEMORY_RESET_LABEL: String = "Reset to Automatic"
+
 // What:     `sealed interface TrackLevelMemoryLimit` is either Automatic or one chosen whole-MB size.
 // Why:      The setting has two kinds of answer, and the applier function takes exactly that answer: Automatic, or a
 //           number of megabytes, so the mode is never lost in a plain optional number.
@@ -525,6 +528,44 @@ internal fun trackLevelMemorySupportingLine(limit: TrackLevelMemoryLimit, device
             "Automatic, up to $shownMb $TRACK_LEVEL_MEMORY_UNIT on this device"
         is TrackLevelMemoryLimit.Chosen -> "Up to $shownMb $TRACK_LEVEL_MEMORY_UNIT"
     }
+}
+
+// What:     `internal fun trackLevelMemoryStepMb(limit, deviceMemoryMb): Int` gives the step a screen reader announces.
+// Why:      The stepper reports one increment that follows the powers of two its buttons lead to.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const stepMb = (limit, deviceMemoryMb) => {
+//   const shown = effective(limit, deviceMemoryMb);
+//   const next = nextLarger(shown, deviceMemoryMb);
+//   if (next !== null) return next - shown;
+//   const previous = nextSmaller(shown);
+//   return previous !== null ? shown - previous : 1;
+// };
+// ```
+/**
+ * Step in whole megabytes a screen reader reports for one increment of [limit] on a device with [deviceMemoryMb] megabytes.
+ *
+ * @param limit the setting's current choice.
+ * @param deviceMemoryMb the device's total memory in whole megabytes, as the app read it from the system.
+ */
+internal fun trackLevelMemoryStepMb(limit: TrackLevelMemoryLimit, deviceMemoryMb: Int): Int {
+    // What:     `shownMb` is the whole-MB size both buttons step from.
+    // Why:      The step follows the same power-of-two targets the buttons use.
+    val shownMb: Int = effectiveTrackLevelMemoryLimitMb(limit = limit, deviceMemoryMb = deviceMemoryMb)
+    // What:     `largerMb` is the next larger power of two, or null at the top of the range.
+    // Why:      A larger target gives the announced step first.
+    val largerMb: Int? = nextLargerPowerOfTwoMb(megabytes = shownMb, deviceMemoryMb = deviceMemoryMb)
+    if (largerMb != null) {
+        return largerMb - shownMb
+    }
+    // What:     `smallerMb` is the next smaller power of two, or null at the one-megabyte floor.
+    // Why:      At the top of the range the distance to the smaller target is the step.
+    val smallerMb: Int? = nextSmallerPowerOfTwoMb(megabytes = shownMb)
+    if (smallerMb != null) {
+        return shownMb - smallerMb
+    }
+    return 1
 }
 
 // What:     `internal fun trackLevelMemoryStepDescription(larger, targetMb, deviceMemoryMb): String` names a button.

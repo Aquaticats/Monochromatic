@@ -662,6 +662,8 @@ fun playerHost(
     var textSizes: TextSizes by remember { mutableStateOf(SessionStore.loadTextSizes(context)) }
     /** Holds the open Text size page's state so another Settings row can apply its open draft first. */
     val textSizePageHolder: TextSizeAccess = remember { TextSizeAccess() }
+    /** Holds the generated Settings page's state and the row a returning detail page asks it to focus. */
+    val settingsPageHolder: SettingsAccess = remember { SettingsAccess() }
     /** Device memory in whole megabytes read from the system, remembered for this host composition. */
     val detectedDeviceMemoryMb: Int = remember { deviceMemoryMegabytes(context) }
     /** Device memory in whole megabytes that bounds the memory limit setting. */
@@ -1057,6 +1059,13 @@ fun playerHost(
         Log.i(LOG_TAG, "player host route=${PlayerRouteRules.encode(next)}")
         if (next == PlayerRoute.Settings && route != PlayerRoute.Settings) {
             settingsSelection = TemplateKind.entries.first()
+            // Returning from a detail page puts the keyboard back on its row when the list is shown again.
+            when (route) {
+                PlayerRoute.Licenses -> settingsPageHolder.requestReturnRow("licenses")
+                PlayerRoute.Permissions -> settingsPageHolder.requestReturnRow("permissions")
+                PlayerRoute.TextSize -> settingsPageHolder.requestReturnRow("text-size")
+                else -> { }
+            }
         }
         routeToken = PlayerRouteRules.encode(next)
     }
@@ -2329,8 +2338,14 @@ fun playerHost(
     }
 
     BackHandler(enabled = route != PlayerRoute.Player) {
-        // On wide screens the editor and Licenses share the Settings list and its Back action.
-        go(PlayerRouteRules.backFromHost(route = route, settingsIsWide = settingsIsWide))
+        if (trackLevelMemoryEditing) {
+            // Back while a memory number is typed puts the old number back and stays on Settings.
+            settingsPageHolder.cancelMemoryEditing()
+            trackLevelMemoryEditing = false
+        } else {
+            // On wide screens the editor and Licenses share the Settings list and its Back action.
+            go(PlayerRouteRules.backFromHost(route = route, settingsIsWide = settingsIsWide))
+        }
     }
 
     // What:     `LaunchedEffect(nextExpiry)` waits until the earliest visible message is due and then expires it.
@@ -2644,6 +2659,8 @@ fun playerHost(
                             onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
                             onTrackLevelMemoryEdit = { editing -> trackLevelMemoryEditing = editing },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
+                            holder = settingsPageHolder,
+                            fold = crease,
                             editor = { kind, link, startInset ->
                                 if (link == SettingsLink.TEXT_SIZE) {
                                     textSizeRoute(
@@ -2733,6 +2750,8 @@ fun playerHost(
                             onChooseTrackLevelMemoryLimit = { next -> chooseTrackLevelMemoryLimit(next) },
                             onTrackLevelMemoryEdit = { editing -> trackLevelMemoryEditing = editing },
                             showNoKeystoreNotice = keystoreDecision.noKeyring,
+                            holder = settingsPageHolder,
+                            fold = crease,
                         )
                     }
                 }
