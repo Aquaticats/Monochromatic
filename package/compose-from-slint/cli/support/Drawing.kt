@@ -490,7 +490,7 @@ fun Text(state: TextState) {
             softWrap = wraps,
             maxLines = state.maxLines.value,
             modifier = Modifier.alpha(state.opacity.value).then(
-                slintSemantics(state, spokenText = AnnotatedString(state.text.value)),
+                Modifier.slintSemantics(state, spokenText = AnnotatedString(state.text.value)),
             ),
         )
         return

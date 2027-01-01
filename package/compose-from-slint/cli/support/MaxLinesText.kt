@@ -258,7 +258,7 @@ fun MaxLinesText(
                 drawText(layoutResult, color = color, topLeft = Offset.Zero)
             }
             // Place the ellipsis right after the kept letter, aligned on the same baseline.
-            val ellipsisTop = layoutResult.getLineBaseline(plan.lastLine) - ellipsisLayout.getFirstBaseline()
+            val ellipsisTop = layoutResult.getLineBaseline(plan.lastLine) - ellipsisLayout.firstBaseline
             drawText(ellipsisLayout, color = color, topLeft = Offset(plan.cutX, ellipsisTop))
         }
     }
