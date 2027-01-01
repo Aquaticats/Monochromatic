@@ -246,8 +246,9 @@ fn probe_daemon(tool: &VirshTool) -> ProbeOutcome {
         env_entries.as_slice(),
         Some(deadline_ms),
     );
-    let Some(finished) = answer else {
-        return ProbeOutcome::CannotStart;
+    let finished = match answer {
+        Ok(finished) => finished,
+        Err(_cannot_start) => return ProbeOutcome::CannotStart,
     };
     if finished.timed_out {
         return ProbeOutcome::Absent;
@@ -337,8 +338,9 @@ pub(crate) fn run_listing() -> ListingAnswer {
         env_entries.as_slice(),
         Some(VIRSH_DEADLINE_MS),
     );
-    let Some(finished) = answer else {
-        return ListingAnswer::HandOver;
+    let finished = match answer {
+        Ok(finished) => finished,
+        Err(_cannot_start) => return ListingAnswer::HandOver,
     };
     if finished.timed_out {
         let invoked: Vec<String> = invoked_words(&tool, tool_args.as_slice());

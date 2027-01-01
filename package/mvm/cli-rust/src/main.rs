@@ -168,6 +168,70 @@ mod beam_list_display;
 mod beam_list_answer;
 
 /// What:
+///     Answers `mvm --backend beam destroy <name>` from Beam's listing,
+///     delete and provider-record order.
+/// Why:
+///     The plain destroy prints today's lines and exits with today's status without starting Node,
+///     and every other form is handed over before anything changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
+/// ```
+#[cfg(unix)]
+mod beam_destroy_answer;
+
+/// What:
+///     Decides whether a Beam destroy call is the plain case this program answers.
+/// Why:
+///     Name rules,
+///     logger settings,
+///     HOME and a standing host folder all hand the call over before Beam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { validateBeamName } from './backend/beam/config.ts';
+/// ```
+#[cfg(unix)]
+mod beam_destroy_checks;
+
+/// What:
+///     Removes the provider record today's wrapper removes after a confirmed Beam destroy.
+/// Why:
+///     A valid record of the Beam provider goes with its temporary files,
+///     and every other file stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createProviderRecordStore } from './backend/provider-records.ts';
+/// ```
+#[cfg(unix)]
+mod beam_destroy_records;
+
+/// What:
+///     Builds the lines,
+///     refusals and failure sentences today's Beam destroy prints.
+/// Why:
+///     Every printed byte outside the clock reading matches today's logger and failure report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyNotConfirmedMessage } from './backend/beam/machine-presence.ts';
+/// ```
+#[cfg(unix)]
+mod beam_destroy_text;
+
+/// What:
+///     Waits until two listing reads in a row find the Beam machine gone.
+/// Why:
+///     A destroy says the machine is destroyed only after Beam's listing lets it go.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitUntilBeamGone } from './backend/beam/machine-presence.ts';
+/// ```
+#[cfg(unix)]
+mod beam_destroy_waiting;
 ///     Runs one Podman listing command with today's words,
 ///     environment and deadline.
 /// Why:

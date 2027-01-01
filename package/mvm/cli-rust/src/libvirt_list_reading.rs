@@ -117,108 +117,39 @@ use crate::beam_list_reading::Machine;
 /// ```
 use crate::beam_list_reading::VM_PREFIX;
 
-/// Whether a character is the ASCII whitespace `splitOnWhitespace` splits on.
-/// What:
-///     `fn is_whitespace_character` accepts space,
-/// tab,
-/// newline,
-/// carriage return,
-/// form feed and vertical tab.
-///     Its sibling is Unicode whitespace,
-///which JavaScript's regex `\s` and `str::split_whitespace` also match.
-/// Why:
-///     Today's `splitOnWhitespace` splits only on these six ASCII characters.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isWhitespaceChar = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f' || c === '\v';
-/// ```
-fn is_whitespace_character(character: char) -> bool {
-    return matches!(
-        character,
-        ' ' | '\t' | '\n' | '\r' | '\u{000c}' | '\u{000b}'
-    );
-}
-
-/// Split a virsh row on runs of ASCII whitespace.
-/// What:
-///     `fn split_on_whitespace` collects the non-empty runs of characters between the six ASCII whitespace characters.
-///     Its sibling is today's `splitOnWhitespace`.
-/// Why:
-///     The row's id,
-/// name and state words come from this split.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const splitOnWhitespace = (s) => s.split(/[ \t\n\r\f\v]+/).filter((token) => token !== '');
-/// ```
-fn split_on_whitespace(text: &str) -> Vec<String> {
-    let mut tokens: Vec<String> = Vec::new();
-    let mut current: String = String::new();
-    for character in text.chars() {
-        if is_whitespace_character(character) {
-            if !current.is_empty() {
-                tokens.push(current);
-                current = String::new();
-            }
-        } else {
-            current.push(character);
-        }
-    }
-    if !current.is_empty() {
-        tokens.push(current);
-    }
-    return tokens;
-}
-
-/// Whether a token is a non-empty string of ASCII digits.
-/// What:
-///     `fn is_digit_string` checks each character is between `0` and `9`.
-///     Its sibling is a token that is the literal `-` for a machine with no id.
-/// Why:
-///     virsh prints a machine's id as digits or a dash in the first column.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isDigitString = (s) => s.length > 0 && [...s].every((c) => c >= '0' && c <= '9');
-/// ```
-fn is_digit_string(text: &str) -> bool {
-    if text.is_empty() {
-        return false;
-    }
-    for character in text.chars() {
-        if !character.is_ascii_digit() {
-            return false;
-        }
-    }
-    return true;
-}
-
 /// Parse one line of `virsh list --all` into its name and state.
 /// What:
-///     `fn parse_virsh_row` answers the second token as name and the remaining tokens joined by single spaces as state,
-///     or nothing for header,
+///     `fn parse_virsh_row` splits on whitespace,
+///     answers the second word as name and the remaining words joined by single spaces as state,
+///     and answers nothing for header,
 /// separator and other non-data rows.
 ///     Its sibling is today's `parseVirshRow`.
 /// Why:
-///     The table has header and separator lines that must not become machines.
+///     virsh's table is plain whitespace-separated text,
+///     and its header and separator lines must not become machines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function parseVirshRow(line) { const tokens = splitOnWhitespace(line); if (tokens.length < 3) return undefined; const [id, name, ...state] = tokens; if (id !== '-' && !isDigitString(id)) return undefined; return { name, state: state.join(' ') }; }
 /// ```
 fn parse_virsh_row(line: &str) -> Option<(String, String)> {
-    let tokens: Vec<String> = split_on_whitespace(line);
-    if tokens.len() < 3 {
+    // What: the row's whitespace-separated words.
+    // Why:  the id, name and state words are read in order from them.
+    let mut words = line.split_whitespace();
+    let id: &str = words.next()?;
+    let name: &str = words.next()?;
+    // What: every remaining word of the state column.
+    // Why:  a header or separator row has fewer than three words.
+    let state: Vec<&str> = words.collect();
+    if state.is_empty() {
         return None;
     }
-    let id: &String = &tokens[0];
-    if id != "-" && !is_digit_string(id.as_str()) {
+    // What: a data row's id is a dash or every byte is an ASCII digit.
+    // Why:  the header's `Id` and a separator's dashes are not machine rows.
+    if id != "-" && !id.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
     }
-    let name: String = tokens[1].clone();
-    let state: String = tokens[2..].join(" ");
-    return Some((name, state));
+    return Some((name.to_owned(), state.join(" ")));
 }
 
 /// Read one optional whole positive number from a metadata object.
@@ -265,11 +196,15 @@ fn optional_whole_number(
 /// function isValidVmMeta(object) { ... }
 /// ```
 fn is_valid_vm_meta(object: &serde_json::Map<String, Value>) -> bool {
-    for field in ["createdAt", "defaultUser", "image", "shell"] {
-        match object.get(field).and_then(Value::as_str) {
-            Some(text) if !text.is_empty() => {}
-            _ => return false,
-        }
+    // What: every required field holds non-empty text.
+    // Why:  today's metadata reader refuses a record missing any one of them.
+    let required_present: bool = ["createdAt", "defaultUser", "image", "shell"]
+        .iter()
+        .all(|field| {
+            matches!(object.get(*field).and_then(Value::as_str), Some(text) if !text.is_empty())
+        });
+    if !required_present {
+        return false;
     }
     let os_family: &str = match object.get("osFamily").and_then(Value::as_str) {
         Some(text) => text,
@@ -359,7 +294,7 @@ fn sizes_of_machine(machine_name: &str) -> (Option<f64>, Option<f64>) {
 pub(crate) fn libvirt_list(answer: &ProgramAnswer) -> Vec<Machine> {
     let trimmed: String = trim_javascript(answer.stdout.as_str()).to_owned();
     let mut machines: Vec<Machine> = Vec::new();
-    for line in trimmed.split('\n') {
+    for line in trimmed.lines() {
         let Some((full_name, state)) = parse_virsh_row(line) else {
             continue;
         };

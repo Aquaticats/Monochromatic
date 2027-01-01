@@ -39,6 +39,20 @@ use serde_json::Value;
 /// ```
 use std::env;
 
+/// Import the error kind that names a program not found.
+/// What:
+///     `ErrorKind::NotFound` is the standard library's name for a path with no entry.
+///     Its sibling `ErrorKind::PermissionDenied` names a program that exists but may not run.
+/// Why:
+///     Beam's destroy prints today's missing-program sentence only for `NotFound`,
+/// and quotes another start failure as it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: error.code === 'ENOENT'.
+/// ```
+use std::io::ErrorKind;
+
 /// Import the standard-input kind.
 /// What:
 ///     `Stdio::null` gives a child an empty standard input.
@@ -117,6 +131,44 @@ pub(crate) struct ProgramAnswer {
     pub(crate) stderr: String,
     /// Whether this call's deadline ended the program.
     pub(crate) timed_out: bool,
+}
+
+/// Why one program call did not start.
+/// What:
+///     `NotFound` means no executable stood at the named path or on `PATH`,
+///     and `Other` carries the operating system's own failure text.
+///     Its sibling is the TypeScript `ExecutableNotFoundError` and raw spawn error pair.
+/// Why:
+///     A listing hands over for either kind,
+/// while Beam's destroy writes today's missing-program sentence only for `NotFound`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProgramStartFailure = { kind: 'notFound' } | { kind: 'other'; message: string };
+/// ```
+pub(crate) enum ProgramStartFailure {
+    /// No executable stood at the chosen name or path.
+    NotFound,
+    /// Starting failed for another reason.
+    Other(String),
+}
+
+/// Turn one failed start into the two cases callers tell apart.
+/// What:
+///     `fn start_failure_of` answers `NotFound` for a missing executable and `Other` with the error text otherwise.
+///     Its sibling is the two branches of `run_program` that call it.
+/// Why:
+///     Both the deadline path and the no-deadline path report start failures the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const startFailureOf = (error) => error.code === 'ENOENT' ? { kind: 'notFound' } : { kind: 'other', message: String(error) };
+/// ```
+fn start_failure_of(error: std::io::Error) -> ProgramStartFailure {
+    if error.kind() == ErrorKind::NotFound {
+        return ProgramStartFailure::NotFound;
+    }
+    return ProgramStartFailure::Other(error.to_string());
 }
 
 /// Read a configured command from its text value.
@@ -222,11 +274,12 @@ fn answer_from_output(
 ///     `pub(crate) fn run_program` starts `executable` with `leading` and `args`,
 ///     overlays `env` on the inherited environment,
 ///     waits with the deadline when one is given and answers its streams and status,
-///     or nothing when the runtime or program could not start.
+///     or the reason it could not start.
 ///     Its sibling is today's `spawn`,
 ///which also trims its standard output and raises typed errors.
 /// Why:
-///     Every listing needs one complete answer or a hand-over before the program starts.
+///     Every listing needs one complete answer or a hand-over before the program starts,
+/// and destroy needs to know whether the program was missing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,7 +291,7 @@ pub(crate) fn run_program(
     args: &[&str],
     env_entries: &[(&str, &str)],
     deadline_ms: Option<u64>,
-) -> Option<ProgramAnswer> {
+) -> Result<ProgramAnswer, ProgramStartFailure> {
     // What: the complete command builder with the executable and leading words.
     // Why:  the caller's own words and environment entries follow it.
     let mut command: Command = Command::new(executable);
@@ -250,12 +303,15 @@ pub(crate) fn run_program(
     }
     // A program given up at the deadline is killed instead of running on.
     command.kill_on_drop(true);
-    // What: the loop that waits for the program and for the clock on this thread; `.ok()?` hands over without one.
+    // What: the loop that waits for the program and for the clock on this thread.
     // Why:  one call needs no second thread.
-    let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
+    let runtime: tokio::runtime::Runtime = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .ok()?;
+    {
+        Ok(built) => built,
+        Err(error) => return Err(ProgramStartFailure::Other(error.to_string())),
+    };
     // What: the child's answer when a deadline was given.
     // Why:  the deadline ends a program that never answers.
     match deadline_ms {
@@ -266,11 +322,11 @@ pub(crate) fn run_program(
             });
             return match ended {
                 // The program ended by itself or by a signal; its streams are decoded like Node's collector.
-                Ok(Ok(output)) => Some(answer_from_output(output, false)),
-                // The program could not start, so the caller hands over to today's precise refusal.
-                Ok(Err(_cannot_start)) => None,
+                Ok(Ok(output)) => Ok(answer_from_output(output, false)),
+                // The program could not start; the caller decides whether a missing program reads differently.
+                Ok(Err(cannot_start)) => Err(start_failure_of(cannot_start)),
                 // The deadline ended the program; the caller words the timeout itself.
-                Err(_deadline) => Some(ProgramAnswer {
+                Err(_deadline) => Ok(ProgramAnswer {
                     status: None,
                     stdout: String::new(),
                     stderr: String::new(),
@@ -286,9 +342,9 @@ pub(crate) fn run_program(
             });
             return match waited {
                 // The program ended by itself or by a signal.
-                Ok(output) => Some(answer_from_output(output, false)),
+                Ok(output) => Ok(answer_from_output(output, false)),
                 // The program could not start.
-                Err(_cannot_start) => None,
+                Err(cannot_start) => Err(start_failure_of(cannot_start)),
             };
         }
     }

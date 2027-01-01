@@ -78,5 +78,6 @@ pub(crate) fn run_listing() -> Option<ProgramAnswer> {
         ],
         &[],
         Some(LIST_TIMEOUT_MS),
-    );
+    )
+    .ok();
 }

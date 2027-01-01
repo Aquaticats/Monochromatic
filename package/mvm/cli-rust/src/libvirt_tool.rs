@@ -163,9 +163,11 @@ pub(crate) struct VirshTool {
 /// JSON.stringify(virsh.argv)
 /// ```
 pub(crate) fn tool_json(tool: &VirshTool) -> String {
-    let mut words: Vec<String> = Vec::with_capacity(tool.leading.len() + 1);
-    words.push(tool.executable.clone());
-    words.extend(tool.leading.iter().cloned());
+    // What: the executable followed by its leading arguments, borrowed in order.
+    // Why:  serde writes the JSON array today's advice prints.
+    let words: Vec<&str> = std::iter::once(tool.executable.as_str())
+        .chain(tool.leading.iter().map(String::as_str))
+        .collect();
     return serde_json::to_string(&words).unwrap_or_default();
 }
 
@@ -181,10 +183,7 @@ pub(crate) fn tool_json(tool: &VirshTool) -> String {
 /// async function isExecutable(path) { try { await access(path, constants.X_OK); return true; } catch { return false; } }
 /// ```
 fn is_executable(path: &Path) -> bool {
-    match fs::metadata(path) {
-        Ok(metadata) => return (metadata.permissions().mode() & 0o111) != 0,
-        Err(_) => return false,
-    }
+    return fs::metadata(path).is_ok_and(|metadata| (metadata.permissions().mode() & 0o111) != 0);
 }
 
 /// Whether a bare executable name resolves through `PATH`.
@@ -203,16 +202,9 @@ fn is_on_path(name: &str) -> bool {
     let Some(path) = env::var_os("PATH") else {
         return false;
     };
-    for directory in env::split_paths(path.as_os_str()) {
-        if directory.as_os_str().is_empty() {
-            continue;
-        }
-        let candidate = directory.join(name);
-        if is_executable(candidate.as_path()) {
-            return true;
-        }
-    }
-    return false;
+    return env::split_paths(path.as_os_str())
+        .filter(|directory| !directory.as_os_str().is_empty())
+        .any(|directory| is_executable(directory.join(name).as_path()));
 }
 
 /// Whether the virt-manager Flatpak is installed.
@@ -236,8 +228,8 @@ fn is_flatpak_installed() -> bool {
         None,
     );
     return match answer {
-        Some(finished) => finished.status == Some(0),
-        None => false,
+        Ok(finished) => finished.status == Some(0),
+        Err(_cannot_start) => false,
     };
 }
 
