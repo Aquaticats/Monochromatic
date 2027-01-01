@@ -1,0 +1,60 @@
+// What: a page column whose header row holds a control with a Path and a stretching field, above a stretching body.
+// Why: Slint caps the header at the side control's content maximum, so the body takes the free room.
+export component NestedHeaderShare inherits Window {
+    width: 200px;
+    height: 300px;
+    background: white;
+
+    page := VerticalLayout {
+        width: 100%;
+        height: 100%;
+
+        header := VerticalLayout {
+            row := HorizontalLayout {
+                width: parent.width;
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 12px;
+                padding-bottom: 12px;
+                cross-axis-alignment: center;
+
+                back := Rectangle {
+                    horizontal-stretch: 0;
+                    min-width: 48px;
+                    min-height: 48px;
+                    preferred-height: back-content.preferred-height;
+                    background: #AA0000;
+
+                    back-content := HorizontalLayout {
+                        padding: 12px;
+                        alignment: center;
+                        cross-axis-alignment: center;
+
+                        glyph := Path {
+                            width: 24px;
+                            height: 24px;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            commands: "M0 0L24 0L24 24L0 24Z";
+                            fill: #FF0000;
+                        }
+                    }
+                }
+                field := Rectangle {
+                    horizontal-stretch: 1;
+                    min-height: 48px;
+                    preferred-height: 48px;
+                    background: #EEEEEE;
+                }
+            }
+        }
+        divider := Rectangle {
+            height: 1px;
+            background: #000000;
+        }
+        body := Rectangle {
+            vertical-stretch: 1;
+            background: #00FF00;
+        }
+    }
+}
