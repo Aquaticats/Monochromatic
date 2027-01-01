@@ -1223,6 +1223,12 @@ if (verb === 'list') {
 }
 
 if (verb === 'create') {
+  // The name rule of the real one for Google Cloud (`package/mvm/cli/src/backend/gcloud`), met by the first real run of the
+  // rented suite on 2027-01-01: a share named after a Rust module asked for a machine with underscores.
+  if (/[^a-z0-9-]/.test(name ?? '',)) {
+    console.error(`mvm: invalid VM name "${name ?? ''}": only lowercase letters, digits and hyphens are allowed for Google Compute Engine machine names`,);
+    process.exit(1,);
+  }
   if ((await control({ controlName: 'require-archive-listed', },)) === 'yes') {
     /**
      Name of the archive machine a scenario says must stand before any guest is asked for.

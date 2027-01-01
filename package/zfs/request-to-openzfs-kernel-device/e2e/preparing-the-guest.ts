@@ -32,6 +32,7 @@ import {
   templateRustChecks
 } from './fixture.rust-tools-for-guest-builds.ts';
 import { ubuntuGuestZfsDeviceLines, } from './expose-the-zfs-device-to-the-delegated-account.ts';
+import { DEV_TOOLS_ROOT, } from './dev-tools-marker-for-the-guest.ts';
 import {
   UBUNTU_GUEST_PACKAGES,
   ubuntuGuestInstallLines,
@@ -45,6 +46,17 @@ import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region Preparing the guest
+
+/**
+ Where the image of `mvm` keeps git-lfs, which no usual search path names
+ (`DEV_TOOLS_GIT_LFS_PREFIX` in `package/mvm/cli/src/dev-tools-recipe-paths.ts`).
+ */
+const GIT_LFS_OF_THE_IMAGE: string = `${DEV_TOOLS_ROOT}/git-lfs/git-lfs`;
+
+/**
+ Where a machine of GitHub has git-lfs, and so where the tests of large files find it.
+ */
+const GIT_LFS_OF_A_GITHUB_MACHINE = '/usr/bin/git-lfs';
 
 /**
  Assert what a custom template must already carry, instead of installing it.
@@ -267,7 +279,17 @@ async function prepareUbuntu({
   },);
   await guest({
     options,
-    script: install.join('\n',),
+    script: [
+      ...install,
+      `if ! test -e ${GIT_LFS_OF_A_GITHUB_MACHINE}; then`,
+      `  if test -x ${GIT_LFS_OF_THE_IMAGE}; then`,
+      `    ln --symbolic ${GIT_LFS_OF_THE_IMAGE} ${GIT_LFS_OF_A_GITHUB_MACHINE}`,
+      '  else',
+      '    apt-get --option Acquire::Retries=2 --yes install git-lfs >> /root/zfs-prepare.log 2>&1',
+      '  fi',
+      'fi',
+      `${GIT_LFS_OF_A_GITHUB_MACHINE} version`,
+    ].join('\n',),
     log: 'guest-prepare.log',
     timeout: PREPARE_PACKAGES_TIMEOUT_MS,
   },);

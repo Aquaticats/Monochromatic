@@ -87,7 +87,8 @@ export function guestNameOfShare({
     return `${runName}-part-${String(share.index + 1,)}`;
   if (share.module === ADD_ACCOUNT_SHARE_MODULE)
     return `${runName}-account`;
-  return `${runName}-${share.module}`;
+  // Providers take lowercase letters, digits and hyphens in a machine's name, and Rust modules are written with underscores.
+  return `${runName}-${share.module.replaceAll('_', '-',)}`;
 }
 
 /**
