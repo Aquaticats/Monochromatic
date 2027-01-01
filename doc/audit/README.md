@@ -33,6 +33,7 @@ moved there on 2026-12-15.
 - [`account-tool-migration-2026-10-28.md`](account-tool-migration-2026-10-28.md)
 - [`agents-md-machine-parsability-2026-10-31.md`](agents-md-machine-parsability-2026-10-31.md)
 - [`an-archive-rebuilt-from-the-ledger-is-not-the-archive.md`](an-archive-rebuilt-from-the-ledger-is-not-the-archive.md)
+- [`browser-selector-how-long-a-person-waits-for-the-first-link-2027-01-01.md`](browser-selector-how-long-a-person-waits-for-the-first-link-2027-01-01.md)
 - [`browser-selector-why-the-first-link-costs-more-on-the-owners-computer-2027-01-01.md`](browser-selector-why-the-first-link-costs-more-on-the-owners-computer-2027-01-01.md)
 - [`chain-flatten-skewed-tree.md`](chain-flatten-skewed-tree.md)
 - [`choosing-technology-skill-validation.md`](choosing-technology-skill-validation.md)
