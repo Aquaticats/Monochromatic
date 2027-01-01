@@ -1,0 +1,26 @@
+// Measured key names: every Slint key constant the player's keyboard map and shortcuts read, exposed
+// through @testable so slint-viewer reports the exact text a key event carries on the Slint side.
+export component KeyNames inherits Window {
+    width: 80px;
+    height: 40px;
+    @testable in-out property <string> return-key: Key.Return;
+    @testable in-out property <string> escape-key: Key.Escape;
+    @testable in-out property <string> tab-key: Key.Tab;
+    @testable in-out property <string> backtab-key: Key.Backtab;
+    @testable in-out property <string> space-key: Key.Space;
+    @testable in-out property <string> up-arrow-key: Key.UpArrow;
+    @testable in-out property <string> down-arrow-key: Key.DownArrow;
+    @testable in-out property <string> left-arrow-key: Key.LeftArrow;
+    @testable in-out property <string> right-arrow-key: Key.RightArrow;
+    @testable in-out property <string> home-key: Key.Home;
+    @testable in-out property <string> end-key: Key.End;
+    @testable in-out property <string> page-up-key: Key.PageUp;
+    @testable in-out property <string> page-down-key: Key.PageDown;
+    @testable in-out property <string> delete-key: Key.Delete;
+    @testable in-out property <string> backspace-key: Key.Backspace;
+    @testable in-out property <string> menu-key: Key.Menu;
+    @testable in-out property <string> letter-a: Key.A;
+    @testable in-out property <string> letter-z: Key.Z;
+    @testable in-out property <string> digit-1: Key.Digit1;
+    @testable in-out property <string> digit-4: Key.Digit4;
+}
