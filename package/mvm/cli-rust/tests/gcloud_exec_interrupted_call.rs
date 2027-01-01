@@ -18,7 +18,9 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
-/// Declare the shared sandbox and stand-ins.
+/// Declare the shared sandbox and stand-ins;
+/// this binary uses only the subset the interrupted call needs.
+#[allow(dead_code)]
 mod gcloud_exec_support;
 
 /// Import the shared helpers.
@@ -46,7 +48,6 @@ use std::path::{
 /// Import the child handle and standard-stream kinds the interrupted call needs.
 use std::process::{
     Child,
-    Command,
     Output,
     Stdio,
 };
@@ -101,8 +102,10 @@ fn interrupt_the_call(
     sandbox: &Sandbox,
     server: &TestServer,
 ) -> Output {
+    fs::remove_file(sandbox.state.join("guest-ran.jsonl").as_path()).ok();
+    fs::remove_dir_all(sandbox.state.join("guest").as_path()).ok();
     let args: [&str; 4] = ["exec", NAME, "--", GUEST_COMMAND];
-    let mut child: Child = program_command(program, words, args.as_slice(), sandbox, server, &[])
+    let child: Child = program_command(program, words, args.as_slice(), sandbox, server, &[])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -126,25 +129,28 @@ fn interrupt_the_call(
 fn an_interrupted_call_leaves_no_message_file_beside_the_connection() {
     let node: PathBuf = node_on_path();
     let server: TestServer = start_server(vec![ordinary_instance()]);
-    let rust_sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-interrupted-", node.as_path());
-    let ts_sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-interrupted-ts-", node.as_path());
-    open_kept_connection(&rust_sandbox, &server, node.as_path());
-    open_kept_connection(&ts_sandbox, &server, node.as_path());
-    let rust_output: Output = interrupt_the_call(Path::new(BIN), &[], &rust_sandbox, &server);
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-interrupted-", node.as_path());
+    open_kept_connection(&sandbox, &server, node.as_path());
     let cli: String = cli_path_text();
-    let ts_output: Output =
-        interrupt_the_call(node.as_path(), &[cli.as_str()], &ts_sandbox, &server);
+    let ts_output: Output = interrupt_the_call(node.as_path(), &[cli.as_str()], &sandbox, &server);
+    let ts_entries: Vec<String> = folder_entries(&sandbox);
+    let rust_output: Output = interrupt_the_call(Path::new(BIN), &[], &sandbox, &server);
+    let rust_entries: Vec<String> = folder_entries(&sandbox);
     assert_eq!(rust_output.status.signal(), Some(libc::SIGINT));
     assert_eq!(ts_output.status.signal(), Some(libc::SIGINT));
-    let rust_entries: Vec<String> = folder_entries(&rust_sandbox);
-    let ts_entries: Vec<String> = folder_entries(&ts_sandbox);
     assert_eq!(
         rust_entries, ts_entries,
         "an interrupted call must leave the same entries in both programs' runtime folder"
     );
     assert!(
-        rust_entries.iter().all(|name| return !name.starts_with("log-")),
+        rust_entries
+            .iter()
+            .all(|name| return !name.starts_with("log-")),
         "an interrupted call must leave no ssh message file: {rust_entries:?}"
     );
-    assert_eq!(rust_entries.len(), 1, "only the connection socket must stand");
+    assert_eq!(
+        rust_entries.len(),
+        1,
+        "only the connection socket must stand"
+    );
 }
