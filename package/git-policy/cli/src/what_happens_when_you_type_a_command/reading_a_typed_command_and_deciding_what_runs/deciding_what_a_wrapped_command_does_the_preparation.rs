@@ -62,7 +62,10 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_command_input::CommitCommand;
 use crate::the_commit_command::running_the_commit_command_and_saying_what_the_service_answered::commit_command::run_commit_command;
 /// Import the loaded configuration these steps answer with.
-use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::CliGitConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
+    CliGitConfig,
+    PolicyConfig,
+};
 /// Import the read of the worktree's configuration and the event an invalid one raises.
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::settings_of_the_worktree_a_command_runs_in::{
     config_invalid_event,
@@ -79,8 +82,25 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 /// Import the settlement of the worktree's held commits,
 ///  which runs before saved merges are made again.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::wrapped_command_notices_snapshots_and_manual_push_the_held_commits::show_held_commits;
-/// Import the ending these steps answer with.
-use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does_the_endings::WrappedOutcome;
+/// Import the ending these steps answer with,
+///  and the builder of a stage ending.
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_wrapped_command_does_the_endings::{
+    WrappedOutcome,
+    stage_ending,
+};
+/// Import the policy stage the early home gate runs.
+use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::{
+    StageRequest,
+    StageResult,
+    run_policy_stage,
+};
+/// Import the lifecycle point the gate runs at.
+use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
+/// Import the decision which commands need no repository.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_require_root::{
+    RequireRootDecision,
+    decide_require_root,
+};
 /// Import the invocation without its wrapper controls,
 ///  and the command word and region it holds.
 use crate::extra_working_folders_for_one_project::reading_the_wrapper_words_out_of_one_invocation::wrapper_invocation::{
@@ -304,6 +324,47 @@ pub(super) fn run_commit_if_real<F: RepositoryFacts>(
         code: ending.code,
         stderr: String::new(),
     });
+}
+
+/// What:
+///  Stop a command that would serve this repository from another home than the account's,
+///  before anything of the command asks the commit service or writes wrapper state there.
+///  `&PolicyConfig` borrows the settings in force for this invocation;
+///  `Option<WrappedOutcome>` is the ending,
+///  or nothing when the command may go on.
+/// Why:
+///   The policy pass runs after the commit transaction is prepared,
+///  so a commit would start its service in the throwaway home before the policy refused it (issue 7386).
+///  This gate asks the real-home policy alone,
+///  before the notices and the commit path,
+///  and an error finding stops the command here;
+///  a warning finding is left for the normal pass to print once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stopWhenTheHomeIsNotTheAccounts(stripped, config, checks); // WrappedOutcome | undefined
+/// ```
+pub(super) fn stop_when_the_home_is_not_the_accounts<F: RepositoryFacts>(
+    stripped: &StrippedInvocation,
+    config: &PolicyConfig,
+    checks: &mut ShippedChecks<F>,
+) -> Option<WrappedOutcome> {
+    // What: A command that needs no repository never serves one.
+    // Why:  `git config --global`, `git init`, `git clone`, `git version` and `git help` start no Git query and no service.
+    if decide_require_root(stripped.arguments.as_slice(), &[])
+        != RequireRootDecision::NeedsRepositoryRoot
+    {
+        return None;
+    }
+    let request: StageRequest = StageRequest {
+        trigger: Trigger::PreForward,
+        config: config.clone(),
+        controls: stripped.controls.clone(),
+        selected: vec![PolicyId::RealHome],
+    };
+    let stage: StageResult = run_policy_stage(&request, &[PolicyId::RealHome], checks);
+    let command: String = String::from_utf8_lossy(command_word(stripped)).into_owned();
+    return stage_ending(stage.events.as_slice(), stage.end, command.as_str());
 }
 
 /// What:

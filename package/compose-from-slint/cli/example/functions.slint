@@ -1,0 +1,90 @@
+// Shows user functions with parameters and results, locals, early returns, global calls and Slint's number rules.
+export global Tally {
+    pure callback stamp(string) -> string;
+    in-out property <int> marks: 0;
+
+    public pure function tag(value: string) -> string {
+        if value == "" {
+            return "blank";
+        }
+        let face = stamp(value);
+        return face == "" ? value : face;
+    }
+
+    // Slint's `/` yields a float; returning an int truncates toward zero after all the float math.
+    public pure function share(part: int, whole: int) -> int {
+        let ratio = part / whole;
+        let doubled = ratio * 2;
+        let total = doubled + whole;
+        return total;
+    }
+
+    public pure function half(seconds: float) -> float {
+        if !(seconds > 0) {
+            return 0;
+        }
+        let fraction = seconds / 2;
+        if fraction > 1 {
+            return 1;
+        }
+        return fraction;
+    }
+
+    public pure function line(value: length, count: int) -> length {
+        let grown = value * count / 2;
+        return grown;
+    }
+
+    public pure function floored(value: float) -> int {
+        return floor(value / 2);
+    }
+
+    public pure function rounded(value: float) -> int {
+        return round(value);
+    }
+
+    public pure function risen(value: float) -> int {
+        return ceil(value);
+    }
+}
+
+export component Functions inherits Window {
+    width: 240px;
+    height: 120px;
+    in-out property <int> clicks: 0;
+    in-out property <int> shared: Tally.share(7, 2);
+    in-out property <float> halved: Tally.half(1.5);
+    in-out property <length> measured: Tally.line(10px, 3);
+    in-out property <int> cut-off: Tally.floored(-3);
+    in-out property <int> half-rounded: Tally.rounded(-2.5);
+    in-out property <int> risen: Tally.risen(1.2);
+    in-out property <string> labelled: {
+        let prefix = Tally.tag("oak");
+        return prefix + "!";
+    };
+    callback chosen(int);
+
+    tag-line := Text {
+        x: 8px;
+        y: 8px;
+        text: Tally.tag("leaf");
+    }
+
+    function step(by: int) -> int {
+        root.clicks += by;
+        return root.clicks;
+    }
+
+    ta := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        accessible-role: button;
+        accessible-label: "Run";
+        clicked => {
+            let next = root.step(2);
+            root.chosen(next);
+        }
+    }
+}

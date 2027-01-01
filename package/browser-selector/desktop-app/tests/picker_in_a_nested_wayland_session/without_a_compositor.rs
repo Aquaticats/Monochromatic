@@ -450,6 +450,7 @@ pub fn libraries_named_in(text: &str) -> Vec<String> {
 /// What:
 ///     The libraries of `loaded` that are not the C library's own:
 ///     the C library,
+///     its mathematics library (which the linker names on arm64 and not on x64),
 ///     its loader,
 ///     the kernel's shared page and the compiler's runtime library,
 ///     which the C library's own build and Rust's standard library use.
@@ -468,6 +469,7 @@ pub fn libraries_beyond_the_c_library_s_own(loaded: &[String]) -> Vec<String> {
         .iter()
         .filter(|name| {
             return !(*name == "libc.so.6"
+                || *name == "libm.so.6"
                 || *name == "libgcc_s.so.1"
                 || name.starts_with("ld-linux")
                 || name.starts_with("linux-vdso"));

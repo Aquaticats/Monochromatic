@@ -177,3 +177,168 @@ pub fn window_to_kotlin(options: &GeneratorOptions) -> Result<Vec<(String, Strin
     // ```
     return writing_kotlin::write(&components, options);
 }
+
+// What: `pub fn list_what_is_missing(options)` returns every refusal for the selected components,
+// each naming its file, line and kind, once per place and with nothing written.
+// Why: the count of what each screen still needs asks one run for every gap instead of stopping at the first.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function listWhatIsMissing(options: GeneratorOptions): string[] {
+//   const file = readSlintFile(options);
+//   const components = select(file, options);
+//   const refusals = [...collectRefusals(components), ...tryWriteKotlin(components, options)];
+//   return dedupeByPlaceAndKind(refusals);
+// }
+// ```
+pub fn list_what_is_missing(options: &GeneratorOptions) -> Result<Vec<String>, String> {
+    // What: `let file = ...?;` reads the root `.slint` file and its imports into the early document.
+    // Why: the checker and writer read the same resolved document as normal generation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = readSlintFile(options);
+    // ```
+    let file = reading_a_slint_file::read(options)?;
+    // What: `let components = ...?;` chooses the requested components and everything they reach.
+    // Why: the list covers the same components the generator would write.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const components = select(file, options);
+    // ```
+    let components = selection::select(&file, options)?;
+    // What: `let mut refusals = ...` collects every checker refusal first.
+    // Why: the checker finds element, property, animation, state and expression gaps at their lines.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const refusals = collectRefusals(components);
+    // ```
+    let mut refusals: Vec<String> = checking_what_can_be_written::collect_refusals(&components);
+    // What: `match writing_kotlin::write(...)` also runs the writer to collect the gaps only it sees.
+    // Why: user function calls, function declarations, types and some expression shapes are refused there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { writeKotlin(components, options); } catch (e) { refusals.push(...String(e).split('\n')); }
+    // ```
+    match writing_kotlin::write(&components, options) {
+        // `Ok(_files)` means the writer found no further gap.
+        Ok(_files) => {}
+        // `Err(writer_refusals)` carries the writer's joined refusal lines.
+        Err(writer_refusals) => {
+            // Add each writer refusal line to the checker's list.
+            for line in writer_refusals.lines() {
+                refusals.push(line.to_string());
+            }
+        }
+    }
+    // What: `seen_keys` remembers the place and kind of each refusal already kept.
+    // Why: shared and inherited components are walked for several selected screens, and both stages may name one gap.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seen = new Set<string>();
+    // ```
+    let mut seen_keys: Vec<String> = Vec::new();
+    // What: `unique_refusals` holds one refusal line per place and kind in first-seen order.
+    // Why: the listing names every missing piece once for each place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unique: string[] = [];
+    // ```
+    let mut unique_refusals: Vec<String> = Vec::new();
+    // Walk each refusal in the order the two stages found it.
+    for refusal in refusals {
+        // Build the dedupe key from its location and kind.
+        let key = refusal_place_and_kind(&refusal);
+        // Skip a place and kind already listed.
+        if seen_keys.contains(&key) {
+            continue;
+        }
+        // Remember the key and keep the refusal line.
+        seen_keys.push(key);
+        unique_refusals.push(refusal);
+    }
+    // What: `Ok(unique_refusals)` hands back the deduplicated refusal lines.
+    // Why: the command line prints them to standard output without writing files.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return unique;
+    // ```
+    return Ok(unique_refusals);
+}
+
+// What: `fn refusal_place_and_kind(refusal)` builds a dedupe key of the refusal's `file:line` and missing kind.
+// Why: one element, property, function, type or expression at one place is one missing piece even when two walks find it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function refusalPlaceAndKind(refusal: string): string {
+//   const [location, message] = splitLocation(refusal);
+//   return `${location}: ${kindOf(message)}`;
+// }
+// ```
+fn refusal_place_and_kind(refusal: &str) -> String {
+    // What: `(location, message)` splits `file:line: message` at its first `: ` separator.
+    // Why: the location alone does not tell two different gaps on one line apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [location, message] = refusal.split(': ', 2);
+    // ```
+    let (location, message) = match refusal.split_once(": ") {
+        // A refusal with a message keeps both parts.
+        Some((refusal_location, refusal_message)) => (refusal_location, refusal_message),
+        // A line without a separator is its own location and has no kind text.
+        None => (refusal, ""),
+    };
+    // What: `first_backticked` takes the name between the first pair of backticks.
+    // Why: checker and writer word the same missing name differently but both put it in backticks.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const firstBackticked = message.split('`')[1] ?? '';
+    // ```
+    let first_backticked = message.split('`').nth(1).unwrap_or("");
+    // What: `kind` is the missing piece's kind and name, or the whole message when it names no name.
+    // Why: two stages naming the same piece at the same line must collapse to one key.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const kind = message.includes('property `') ? `property:${name}` : ...;
+    // ```
+    let kind = if message.contains("property `") {
+        format!("property:{first_backticked}")
+    } else if message.contains("function `")
+        || message.contains("builtin function `")
+        || (message.starts_with('`') && message.contains("needs "))
+    {
+        format!("function:{first_backticked}")
+    } else if message.starts_with('`') && message.contains("can't be written") {
+        format!("element:{first_backticked}")
+    } else if message.contains("type `") {
+        format!("type:{first_backticked}")
+    } else if message.contains("cast to `") {
+        format!("cast:{first_backticked}")
+    } else if message.contains("expression `") {
+        format!("expression:{first_backticked}")
+    } else if message.contains("animation on `") {
+        format!("animation:{first_backticked}")
+    } else if message.contains("two-way binding on `") {
+        format!("two-way:{first_backticked}")
+    } else {
+        message.to_string()
+    };
+    // What: `format!("{location}: {kind}")` is the refusal's dedupe key.
+    // Why: the same place and kind keep only the first refusal line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `${location}: ${kind}`;
+    // ```
+    return format!("{location}: {kind}");
+}

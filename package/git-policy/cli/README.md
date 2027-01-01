@@ -179,17 +179,55 @@ which the repository configuration allows by turning `add-explicit` off.
 A commit without a pathspec is refused;
 the same commit with `-- notes.txt` succeeds,
 `git show --stat` lists only `notes.txt`,
-and `git status --short` and `cat todo.txt` show `todo.txt` still staged.
+and `git status --short` and `bat todo.txt` show `todo.txt` still staged.
 `--no-only` commits the whole index instead.
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-still-light.svg">
-<img src="asset/readme/commit-named-files-animated-light.svg" width="1024" height="662" alt="Terminal recording: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-zsh-still-light.svg">
+<img src="asset/readme/commit-named-files-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-bash-still-light.svg">
+<img src="asset/readme/commit-named-files-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-fish-still-light.svg">
+<img src="asset/readme/commit-named-files-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-pwsh-still-light.svg">
+<img src="asset/readme/commit-named-files-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+</picture>
+</a>
+
+</details>
 
 The JSON line is the wrapper's finding on standard error,
 and the refused commit is not made.
@@ -203,14 +241,52 @@ Following the refusal's advice,
 `git restore --no-enforce-worktree -- notes.txt` discards it,
 and `git apply backup.patch` brings the edit back:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-still-light.svg">
-<img src="asset/readme/refuse-discarding-edit-animated-light.svg" width="1024" height="816" alt="Terminal recording: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-zsh-still-light.svg">
+<img src="asset/readme/refuse-discarding-edit-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-bash-still-light.svg">
+<img src="asset/readme/refuse-discarding-edit-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-fish-still-light.svg">
+<img src="asset/readme/refuse-discarding-edit-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-pwsh-still-light.svg">
+<img src="asset/readme/refuse-discarding-edit-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+</picture>
+</a>
+
+</details>
 
 Every Git command goes through the wrapper first.
 Read-only commands,
@@ -246,6 +322,17 @@ run the real Git unchanged.
   a tag or a dry run passes.
   The rule does not look at deletions.
   `shallow-fetch` refuses a `git fetch` or `git pull` that would make a repository with linked worktrees shallow.
+  `real-home` refuses a command in a repository the account's home has served when `HOME` is another folder.
+- A named commit and changed `.gitattributes`.
+  A commit that names files records every named file under the changed `.gitattributes` rules it brings,
+  or a `.gitattributes` changed in the worktree above a named path,
+  even when the file's stat data still matches its index entry.
+  Native Git leaves such a file as its old blob with exit status 0 and no message;
+  the wrapper re-reads only the named files through `git add --renormalize`.
+  When tracked files were not named whose rules differ between the commit before and now,
+  it prints one line with their number,
+  the first few names,
+  and the command that takes them (`git add --renormalize -- <paths>`).
 - Closing words in commit and merge messages.
   A commit or merge message in which one of GitHub's closing keywords
   (`close`,
@@ -5946,6 +6033,8 @@ A wrapper-only option is removed before Git sees the arguments and applies to th
 - `--no-enforce-bulk-add` skips `add-explicit`.
 - `--no-enforce-shallow-fetch` skips `shallow-fetch`,
    written directly after `fetch` or `pull`.
+- `--no-enforce-real-home` skips `real-home` for one command,
+   written directly after the subcommand or before it.
 - `--no-worktree-copy` lets Git make an ordinary directory and skips the copy of ignored files.
   Put it before Git's worktree options,
   as in `git worktree add --no-worktree-copy --detach ../topic HEAD`.
@@ -8646,7 +8735,8 @@ a wrong type or an unknown policy id is a configuration failure that exits `2` b
 ### Policies
 
 The wrapper ships these policies and no others.
-The first five and `shallow-fetch` run at their default severity without being listed.
+The first five,
+`shallow-fetch` and `real-home` run at their default severity without being listed.
 The remaining policies run only where the file lists them.
 Listing one with a severity is the only way to turn it on,
 and a configuration that does not name a policy behaves exactly as it did before the policy shipped.
@@ -8726,6 +8816,16 @@ and a configuration that does not name a policy behaves exactly as it did before
    because it would write `shallow` into the Git directory all worktrees share.
   `--no-enforce-shallow-fetch` directly after `fetch` or `pull` lets one command through.
   See [`The shallow-fetch policy`](SPEC.md#the-shallow-fetch-policy) in `SPEC.md` for the exact rule and its edge cases.
+- `real-home`:
+   default `error`,
+   no options,
+   and on without being listed.
+  Refuses at `pre-forward` a command whose `HOME` is another folder than the account's
+  when the account's home has served the repository
+  and the command's own home has not,
+  before anything of the command asks the commit service.
+  `--no-enforce-real-home` directly after the subcommand (or before it) lets one command through.
+  See [`The real-home policy`](SPEC.md#the-real-home-policy) in `SPEC.md` for the exact rule and its edge cases.
 - `markdown/autofix`:
    default `warn`.
   Runs the linked `monochromatic-lint` fix engine over the changed files a commit contains,
@@ -10886,11 +10986,14 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   also while checks run;
   `--wait-for-checks` waits for the long checks too.
   A rehearsal's publish run is found on its dry-run branch,
-  and starts both checks in the same run too;
+  and starts both checks in the same run too,
+  unless `--build-and-test-only` was given to `native.release` with `--dry-run`,
+  in which case it starts only the archive builds and crate tests;
   `native.release.wait` names each check green,
   red,
   still going or not run,
   waits for them by default and ends red when one is red or not run,
+  and with `--build-and-test-only` and `--dry-run` waits for neither,
   while `--no-wait-for-checks` stops it at the deciding jobs.
   Each run is read from what it says about itself with `gh run view --json=createdAt,status,conclusion,jobs`:
   a release run that passed is reported as passed,

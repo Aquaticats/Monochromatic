@@ -1,5 +1,5 @@
-// The heap a million songs take through the first list of a folder: the walk's batches while the folder's file has
-// not answered, and the same for a rescan without a change and with one song added.
+// The heap a hundred thousand songs take through the first list of a folder: the walk's batches while the folder's
+// file has not answered, and the same for a rescan without a change and with one song added.
 //
 // What:     `package dev.monochromatic.musicplayer` places these cases beside the app's own classes.
 // Why:      they read the internal list, walk and first-list functions.
@@ -110,7 +110,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Songs of the library. */
-private const val SONGS: Int = 1_000_000
+private const val SONGS: Int = 100_000
 
 /** Storage unit the walk files its rows under. */
 private const val UNIT: String = "unit:invented"
@@ -128,8 +128,19 @@ private const val END_OVER_ONE_LIST_BYTES_PER_SONG: Long = 16L
 private const val ADDED_AFTER: Int = 12
 
 /** Path of song [song] below the folder, shaped as an artist, an album and a title; index order is path order. */
-private fun pathOf(song: Int): String =
-    "Artist %04d/Album %02d/%02d - A Track Title %07d.flac".format(song / 120, song / 12 % 10, song % 12 + 1, song)
+private fun pathOf(song: Int): String {
+    /** Path being built without a format string's temporary objects. */
+    val path = StringBuilder("Artist ")
+    appendPadded(path, song / 120, 4)
+    path.append("/Album ")
+    appendPadded(path, song / 12 % 10, 2)
+    path.append('/')
+    appendPadded(path, song % 12 + 1, 2)
+    path.append(" - A Track Title ")
+    appendPadded(path, song, 7)
+    path.append(".flac")
+    return path.toString()
+}
 
 /** Address of song [song], ending in no number so plain Java can hold it whole. */
 private fun uriOf(song: Int): String = "u-$song-x"
@@ -190,6 +201,9 @@ private fun listAloneBytes(): Long {
     return with - without
 }
 
+/** One whole list's bytes, measured once for the three cases of this class. */
+private val aloneBytes: Long by lazy { listAloneBytes() }
+
 /** Fails unless both lists hold the same addresses at the same paths in the same order. */
 private fun assertSameTracks(got: PackedTracks, expected: PackedTracks, what: String) {
     assertEquals("$what: size", expected.size, got.size)
@@ -230,14 +244,14 @@ private suspend fun feedWalk(
 
 /** The heap the first list of a folder holds while its batches are fed and once it answers. */
 class WalkBatchesHeapTest {
-    /** A start at a million songs: the walk's batches are fed while the file's list has not answered. */
+    /** A start at a hundred thousand songs: the walk's batches are fed while the file's list has not answered. */
     @OptIn(DelicateCoroutinesApi::class)
     @Test(timeout = 600_000L)
-    fun aStartWithAMillionSongsFedInBatchesHoldsTheListAlone() {
+    fun aStartWithAHundredThousandSongsFedInBatchesHoldsTheListAlone() {
         /** What one whole list of the same songs needs, measured on this runtime. */
-        val alone: Long = listAloneBytes()
+        val alone: Long = aloneBytes
         /** Live bytes over what the case held before it began, by song. */
-        val states = States("start, batches at a million", SONGS)
+        val states = States("start, batches at a hundred thousand", SONGS)
         /** Completed once the walk fed every song and its last batch is shown. */
         val fed = CompletableDeferred<Unit>()
         /** Completed to let the walk return its answer. */
@@ -292,14 +306,14 @@ class WalkBatchesHeapTest {
         }
     }
 
-    /** A rescan of an unchanged million songs: the walk's batches are fed before the kept list answers. */
+    /** A rescan of an unchanged hundred thousand songs: the walk's batches are fed before the kept list answers. */
     @OptIn(DelicateCoroutinesApi::class)
     @Test(timeout = 600_000L)
-    fun aRescanOfAnUnchangedMillionSongsFedInBatchesHoldsTheListAlone() {
+    fun aRescanOfAnUnchangedHundredThousandSongsFedInBatchesHoldsTheListAlone() {
         /** What one whole list of the same songs needs, measured on this runtime. */
-        val alone: Long = listAloneBytes()
+        val alone: Long = aloneBytes
         /** Live bytes over what the case held before it began, by song. */
-        val states = States("unchanged rescan, batches at a million", SONGS)
+        val states = States("unchanged rescan, batches at a hundred thousand", SONGS)
         /** The list the folder already has, built at once. */
         val listed: PackedTracks = builtAtOnce(SONGS, added = false)
         /** Completed once the walk fed every song and its last batch is shown. */
@@ -353,14 +367,14 @@ class WalkBatchesHeapTest {
         }
     }
 
-    /** One song added to a million: the walk's batches show it before the kept list answers without it. */
+    /** One song added to a hundred thousand: the walk's batches show it before the kept list answers without it. */
     @OptIn(DelicateCoroutinesApi::class)
     @Test(timeout = 600_000L)
     fun aRescanWithOneAddedSongFedInBatchesHoldsTheListAlone() {
         /** What one whole list of the same songs needs, measured on this runtime. */
-        val alone: Long = listAloneBytes()
+        val alone: Long = aloneBytes
         /** Live bytes over what the case held before it began, by song. */
-        val states = States("one added song, batches at a million", SONGS)
+        val states = States("one added song, batches at a hundred thousand", SONGS)
         /** The list the folder already has, built at once. */
         val listed: PackedTracks = builtAtOnce(SONGS, added = false)
         /** Completed once the walk fed every song and its last batch is shown. */

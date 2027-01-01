@@ -279,18 +279,12 @@ older sources,
 or an older build tool,
 which changes the hashed names a file imports.
 
-Name one task in each command.
-No task lists what its own steps write,
-which the guard named under "Verified workarounds" checks,
-so nothing changes a listed file while that command reads it.
-The push checks already run this way.
-Tradeoffs:
-each further command took 1.2 to 1.8 seconds more than the same tasks together
+One task in each command avoids it where Pants reads built files.
+Each further command took 1.2 to 1.8 seconds more than the same tasks together
 (two tasks and a build in turns,
-runs without a disturbance),
-shared builds are checked again,
-and it does not cover the aggregate tasks of the repository root
-or two Pants commands at once in one checkout.
+runs without a disturbance).
+This repository needs that no longer:
+Pants sees none of its built files.
 
 `--no-watch-filesystem` is no replacement:
 without the watcher a file that a build removes ends the run,
@@ -494,19 +488,17 @@ What works:
 
 ## Verified workarounds
 
-- Leave the folders a task's build steps write out of the task's lists,
-  which the committed `BUILD` files do.
-  A list named `..._without_built_...` or `..._without_generated_...` keeps every other built folder.
-  Where a step listed a folder that only another step of the same task built,
-  it now runs that build too,
-  which Pants runs once in an invocation.
+- Hide every built folder from Pants,
+  which `pants_ignore` of the root `pants.toml` does since 2026-12-31
+  ([decision](../decision/pants-takes-no-file-that-a-build-writes.md)).
+  Pants then neither reads a built file nor hears of its change,
+  whichever command or session runs the build.
   Tradeoffs:
-  the built files are no longer part of the task's input digest,
-  which keeps a cached answer honest only while every step that writes the folder is `cache_scope="session"`
-  and the task declares what that step reads
+  a cached answer no longer depends on a built file,
+  so Pants keeps the answer of a task that reads one only when the task builds it first
   (the cache side of this is in
-  [Pants replays a workspace success result without writing the checkout](pants-workspace-cache-replay-skips-checkout-writes.md));
-  the number of list targets grows.
+  [Pants replays a workspace success result without writing the checkout](pants-workspace-cache-replay-skips-checkout-writes.md)).
+  Type checks and Oxlint tasks whose package imports a built file are answered anew in every run.
 - For a task that runs in a sandbox and reads a built folder,
   take the folder from a step that runs after the build and copies it into `{chroot}`.
   A workspace process's outputs are collected from its sandbox and not from the checkout
@@ -521,19 +513,19 @@ What works:
   which took under half a second in the runs here,
   and the folder is copied once more.
 
-The guard is `package/monorepo-task/pants-build/src/no-task-lists-a-folder-while-it-is-built.unit.test.ts`.
-It reads every committed `BUILD` file and names the task,
-the build step and the list.
+The guard is `package/monorepo-task/pants-build/src/pants-takes-no-file-that-a-build-writes.unit.test.ts`.
+It reads every committed `BUILD` file and names the list or the task,
+and the file a step writes.
 The `BUILD` files are written by hand,
 so the guard is what keeps a new task from being set up this way.
 
-On the mended branch,
+An earlier mend of 2026-12-24 left a built folder out of a list only where the same task built it.
+On its branch,
 GitHub run 51725482061 passed check `logger-fuzz`,
 `//package/logger/core.fuzz:test:unit` with it.
 One green run shows nothing about a race that did not strike every time.
-The claim that these lists can no longer end a task rests on the guard,
-which shows that no task names a list holding what its steps write,
-and on the throwaway project.
+The claim that no list can end a task this way any more rests on the guard,
+which shows that no list a task names holds what any step writes.
 
 ## What does not work
 
@@ -607,53 +599,13 @@ if (mode === 'clean') {
 
 ## What stays exposed
 
-A listed file that the build still makes is never missing,
-though two lists can read different versions of it
-([two reads of one file](#two-reads-of-one-file-with-a-rebuild-between-them)).
-A file a rebuild no longer makes is missing,
-and with the builds as they are that takes a checkout whose built files are older than its sources:
-a chunk is named by a hash of its content,
-so a changed chunk gets another name and the old one is removed.
-A CI job starts from a fresh checkout and builds from one set of sources,
-so it does not meet this.
-The one build whose chunk names changed from unchanged sources was mended
-([the declaration plugin's early load](rolldown-with-rolldown-plugin-dts-builds-different-javascript-from-the-same-sources.md)).
+Pants still reads sources while a command runs.
+A source that someone edits at that moment can be read in two versions,
+and Pants retries or ends the command.
 
-Because of that case the lists stay as they are.
-The throwaway project removes the old name early in the build,
-where a real build removes it at its end,
-so how often a real task still reads its list that late was not measured.
-
-Outside a task's own steps,
-the same case is all that is left:
-
-- The repository root's aggregate tasks run many packages' tasks in one invocation,
-  where one package's task lists a folder that another package's task builds.
-  On 2026-12-25,
-  `//:test.unit` and `//:_test_step_0` had 198 lists holding 21 built folders that steps of the same task write,
-  three of them with a hashed chunk name
-  (`logger/core`'s two and `desktop-notification/core`'s Node output);
-  `//:lint` and `//:_lint_step_0` had 221 lists and 21 folders,
-  six with a hashed chunk name
-  (`config/oxlint`,
-  `css/cli`,
-  `mvm/cli`,
-  `mutation-test/cli`,
-  `terminal-exec/cli` and `test-harness/core-matrix`).
-  No step of any of them deletes before it writes.
-  The push checks run one task in each invocation and do not meet the pairing at all.
-- `package/config/oxlint:lint` lists the package's `dist` in `lint.types` beside `lint.oxlint`,
-  which builds the shared Oxlint configuration only when it is missing or older than its sources.
-  A type check builds nothing here,
-  so the guard leaves that one pairing out.
-- Two Pants processes working in one checkout,
-  where one rebuilds a folder while the other reads its list.
-
-Some writers put a file in place by writing over it,
-TypeScript compiles and a few Rolldown configurations of their own among them.
-A listed file is then there but may be read half written,
-which the run under "What renaming into place changes" showed can end a task with `Missing digest`
-when it happens again and again.
+A step that writes a file outside `dist` is known to the guard by its kind,
+which `package/monorepo-task/pants-build/src/what-a-step-writes-fixture.ts` holds.
+A new kind of generator that writes elsewhere is unknown until it is added there.
 
 ## Upstream filing decision
 

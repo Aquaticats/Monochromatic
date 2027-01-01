@@ -30,6 +30,20 @@ rename its family or change its bytes:
 the music player's bold title sets `GRAD` on this 3.200 file
 (D218 in [`package/music-player/design/decisions.md`](../../music-player/design/decisions.md)).
 
+## Text settings for the same width
+
+Roboto Flex's `opsz` axis defaults to 14,
+so text that sets no axis draws every size at optical size 14.
+A program that wants optical sizing sets `opsz` from the text's size:
+Android's player does in its `FontVariation.opticalSizing(fontSize)`,
+and desktop Slint texts need the same value through `font-variations`
+once the copy of Slint in D218 has that property.
+`wght` changes glyph widths,
+so bold that keeps one width uses `GRAD` 150 at weight 400 (D218).
+Both programs also use the same letter spacing (0 where Slint sets none),
+and Android draws with `TextMotion.Animated` (linear and subpixel advances)
+so its glyph widths match Slint's fractional ones.
+
 ## A Rust program
 
 Include the file where the program is built;

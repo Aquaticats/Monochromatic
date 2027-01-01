@@ -251,14 +251,16 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     assert!(text.contains("val openStop = PlayerStopState()"));
     // Properties are one `Prop` type, read as `.value` and bound with `bind`.
     assert!(text.contains("mLabel.opacity.bind { 0f }"));
-    assert!(text.contains("mLabel.fontSize.bind { Theme.labelLarge.value }"));
+    assert!(text.contains("mLabel.fontSize.bind { labelSize.value }"));
     assert!(text.contains("pill.height.bind {"));
     assert!(text.contains("pill.borderRadius.bind { (pill.height.value / 2f) }"));
     assert!(text.contains("pill.y.bind { ((assignedHeight - pill.height.value) / 2f) }"));
     assert!(!text.contains("pill.height = {"));
     // Written layout and visibility become the support calls.
     assert!(text.contains("SlintHorizontalLayout(state.pillRow)"));
-    assert!(text.contains("Cell(visible = state.openLabel.visible.value)"));
+    assert!(
+        text.contains("Cell(source = state.openLabel, visible = state.openLabel.visible.value")
+    );
     // Role, name and action come from FocusStop, which PlayerStop inherits, not from the use site.
     assert!(text.contains("accessibleRole.bind { AccessibleRole.Button }"));
     assert!(text.contains("accessibleLabel.bind { spokenName.value }"));
@@ -306,12 +308,95 @@ fn parent_writes_child_bindings_in_the_state_init() {
     assert!(!body.contains("child.badge"));
 }
 
-// What: FlexboxLayout, ListView, Timer, TextInput and GridLayout are refused by name and line.
+// What: the generated OpenPill calls the real layout support and gives each cell its layout info.
+// Why: a layout cannot place a cell correctly when the cell reports zero size and the support is only a stand-in.
+#[test]
+fn open_pill_calls_the_real_layout_support_with_cell_info() {
+    // Generated window text and support files.
+    let (text, support, _name) = generate_with("open_pill.slint", "OpenPill");
+    // The layout solver and box layout composables are copied into the output.
+    for file in ["SlintBoxLayout.kt", "SlintBoxSolver.kt", "LayoutInfo.kt"] {
+        assert!(
+            support
+                .iter()
+                .any(|(path, _)| return path == &format!("support/{file}")),
+            "missing support/{file}"
+        );
+    }
+    // Each layout child passes its own state as the cell's layout-info source.
+    assert!(
+        text.contains("Cell(source = state.openGlyph"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("Cell(source = state.openLabel"),
+        "text: {text}"
+    );
+}
+
+// What: a FlexboxLayout emits the real flexbox layout call with its written properties and cells.
+// Why: its direction, wrap, gaps and alignments must reach the support flexbox and its `for` rows are its cells.
+#[test]
+fn flex_rows_call_the_real_flexbox_support_with_its_cells() {
+    // Generated window text and support files.
+    let (text, support, _name) = generate("flex_rows.slint");
+    // The real flexbox solver and layout sources travel with the output.
+    for file in [
+        "SlintFlexboxLayout.kt",
+        "SlintFlexboxSolver.kt",
+        "SlintFlexboxInfo.kt",
+        "SlintFlexboxTypes.kt",
+    ] {
+        assert!(
+            support
+                .iter()
+                .any(|(path, _)| return path == &format!("support/{file}")),
+            "missing support/{file}"
+        );
+    }
+    // The written layout state and its properties feed the support call.
+    assert!(
+        text.contains("val flex = FlexboxLayoutState()"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("SlintFlexboxLayout(state.flex)"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.flexDirection.bind { FlexDirection.Row }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.flexWrap.bind { FlexWrap.Wrap }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.crossAxisAlignment.bind { CrossAxisAlignment.Start }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.crossAxisLineAlignment.bind { BoxAlignment.Start }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.spacingHorizontal.bind { 10f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("flex.spacingVertical.bind { 6f }"),
+        "text: {text}"
+    );
+    // A direct child, the conditional cell and the repeated rows are cells of the real flexbox.
+    assert!(text.contains("Cell(source = state.first"), "text: {text}");
+    assert!(text.contains("Cell(source = "), "text: {text}");
+}
+
+// What: ListView, Timer, TextInput and GridLayout are refused by name and line.
 // Why: those features stay out of this piece and must never be skipped silently.
 #[test]
 fn unsupported_elements_are_refused_by_name_and_line() {
     // Each left-out element names itself at line 3.
-    refused_fixture("FlexboxLayout { Rectangle { } }", "FlexboxLayout");
     refused_fixture("ListView { }", "ListView");
     refused_fixture("Timer { interval: 100ms; }", "Timer");
     refused_fixture("TextInput { }", "TextInput");
@@ -421,6 +506,239 @@ fn repeated_sources_are_written() {
     assert!(
         text.contains("state.words.value).forEachIndexed"),
         "text: {text}"
+    );
+}
+
+// What: `--list-what-is-missing` writes no output folder and lists every refusal once, including one the writer finds.
+// Why: the count of what each screen still needs comes from one run over a shared component that is reachable several ways.
+#[test]
+fn list_what_is_missing_names_every_refusal_once_without_writing() {
+    // A disposable folder for the fixture and the output folder that must stay absent.
+    let folder = fixture_folder();
+    // Path of the fixture `.slint` file.
+    let fixture = folder.path().join("missing.slint");
+    // Path of the output folder the listing mode must not create.
+    let output = folder.path().join("out");
+    // Shared is inherited by both exported screens, so the Path refusal is reached more than once.
+    // Second also carries Timer and a function on a child element that the writer alone refuses.
+    let source = "component Shared inherits Rectangle {\n    Path { }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    Timer { interval: 100ms; }\n    TouchArea {\n        function helper() { }\n        clicked => { self.helper(); }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Run the real command a person runs, with the listing flag.
+    let result = std::process::Command::new(env!("CARGO_BIN_EXE_compose-from-slint"))
+        .args([
+            "--slint-file",
+            fixture.to_str().expect("a UTF-8 fixture path"),
+            "--component",
+            "*",
+            "--kotlin-package",
+            "test.screens",
+            "--output-folder",
+            output.to_str().expect("a UTF-8 output path"),
+            "--list-what-is-missing",
+        ])
+        .output()
+        .expect("running the generator");
+    // A listing that ran to its end is a successful command.
+    assert!(
+        result.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    // Writing nothing means the output folder is not created.
+    assert!(!output.exists(), "the listing mode wrote an output folder");
+    // The list is on standard output so a script reads it without errors mixed in.
+    let listed = String::from_utf8(result.stdout).expect("UTF-8 listing");
+    // The Path refusal appears once even though First, Second and Shared all reach the same place.
+    let path_lines: Vec<&str> = listed
+        .lines()
+        .filter(|line| return line.contains("`Path`"))
+        .collect();
+    assert_eq!(path_lines.len(), 1, "listing: {listed}");
+    assert!(
+        path_lines[0].contains("missing.slint:2"),
+        "listing: {listed}"
+    );
+    // The Timer element is refused by the checker at its own line.
+    assert!(
+        listed
+            .lines()
+            .any(|line| return line.contains("missing.slint:9") && line.contains("`Timer`")),
+        "listing: {listed}"
+    );
+    // The writer's own gaps appear even though the checker already refused the file.
+    assert!(
+        listed.lines().any(|line| {
+            return line.contains("missing.slint:11") && line.contains("function `helper`");
+        }),
+        "listing: {listed}"
+    );
+}
+
+// What: `accessibility_properties_and_actions_are_written` generates the accessibility example.
+// Why: every accessibility property and action the player uses must reach the generated Kotlin
+// under the written names, never refused and never dropped.
+#[test]
+fn accessibility_properties_and_actions_are_written() {
+    // Generated window text, support files and file name.
+    let (text, support, name) = generate("accessibility.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "AccessibilitySample.kt");
+    // The state class and composable keep the written names.
+    assert!(text.contains("open class AccessibilitySampleState : SlintRootState()"));
+    assert!(text.contains(
+        "fun AccessibilitySample(state: AccessibilitySampleState, modifier: Modifier = Modifier)"
+    ));
+    // Roles and names.
+    assert!(text.contains("openButton.accessibleRole.bind { AccessibleRole.Button }"));
+    assert!(text.contains("openButton.accessibleLabel.bind { \"Open folder\" }"));
+    assert!(text.contains("openButton.accessibleDescription.bind { \"Shows the chosen folder\" }"));
+    // Checkable, checked, item place and enabled state.
+    assert!(text.contains("playSwitch.accessibleCheckable.bind { true }"));
+    assert!(text.contains("playSwitch.accessibleChecked.bind { playOnSelect.value }"));
+    assert!(text.contains("folderA.accessibleItemIndex.bind {"));
+    assert!(text.contains("folderA.accessibleItemCount.bind {"));
+    assert!(text.contains("folderA.accessibleItemSelectable.bind { true }"));
+    assert!(text.contains("folderA.accessibleItemSelected.bind { false }"));
+    assert!(text.contains("triggerButton.accessibleEnabled.bind { enabled.value }"));
+    // Expandable and expanded state with its action.
+    assert!(text.contains("triggerButton.accessibleExpandable.bind { true }"));
+    assert!(text.contains("triggerButton.accessibleExpanded.bind { folderOpen.value }"));
+    assert!(text.contains("triggerButton.actionExpand.f = {"));
+    // List and radio-group delegated focus and item count.
+    assert!(text.contains("folderList.accessibleDelegateFocus.bind {"));
+    assert!(text.contains("modeGroup.accessibleItemCount.bind {"));
+    assert!(text.contains("modeGroup.accessibleDelegateFocus.bind { modeIndex.value }"));
+    // Slider and spinbox values, limits, step and actions.
+    assert!(text.contains("volumeSlider.accessibleValue.bind { \"25\" }"));
+    assert!(text.contains("volumeSlider.accessibleValueMinimum.bind {"));
+    assert!(text.contains("volumeSlider.accessibleValueMaximum.bind {"));
+    assert!(text.contains("volumeSlider.accessibleValueStep.bind {"));
+    assert!(
+        text.contains("volumeSlider.actionSetValue.f = { a0 -> valueSet.f?.invoke(a0); Unit }")
+    );
+    assert!(text.contains("volumeSlider.actionIncrement.f = {"));
+    assert!(text.contains("volumeSlider.actionDecrement.f = {"));
+    assert!(text.contains("sizeSpinbox.accessibleReadOnly.bind { false }"));
+    // Text input wrapper properties and live regions.
+    assert!(text.contains("templateField.accessiblePlaceholderText.bind { \"Type a template\" }"));
+    assert!(text.contains("templateField.accessibleReadOnly.bind { true }"));
+    assert!(text.contains("politeNote.accessibleLiveRegion.bind { AccessibleLiveness.Polite }"));
+    assert!(text.contains("alertNote.accessibleLiveRegion.bind { AccessibleLiveness.Assertive }"));
+    assert!(text.contains("quietNote.accessibleLiveRegion.bind { AccessibleLiveness.Off }"));
+    // The support file for the new state names is emitted with the same package and licence.
+    assert!(
+        support
+            .iter()
+            .any(|(path, _)| return path == "support/Accessibility.kt")
+    );
+}
+
+// What: `all_accessible_role_values_are_written` generates one rectangle per Slint accessible role.
+// Why: the role property accepts every value Slint's AccessibleRole enum names, not only the roles the player uses today.
+#[test]
+fn all_accessible_role_values_are_written() {
+    // The roles in the compiler's order, each written as a source value and its Kotlin constant.
+    let roles: [(&str, &str); 30] = [
+        ("none", "None"),
+        ("button", "Button"),
+        ("checkbox", "Checkbox"),
+        ("combobox", "Combobox"),
+        ("groupbox", "Groupbox"),
+        ("image", "Image"),
+        ("list", "List"),
+        ("slider", "Slider"),
+        ("spinbox", "Spinbox"),
+        ("tab", "Tab"),
+        ("tab-list", "TabList"),
+        ("tab-panel", "TabPanel"),
+        ("text", "Text"),
+        ("table", "Table"),
+        ("tree", "Tree"),
+        ("progress-indicator", "ProgressIndicator"),
+        ("text-input", "TextInput"),
+        ("switch", "Switch"),
+        ("list-item", "ListItem"),
+        ("radio-button", "RadioButton"),
+        ("radio-group", "RadioGroup"),
+        ("window-title-bar", "WindowTitleBar"),
+        ("banner", "Banner"),
+        ("complementary", "Complementary"),
+        ("content-info", "ContentInfo"),
+        ("form", "Form"),
+        ("main", "Main"),
+        ("navigation", "Navigation"),
+        ("region", "Region"),
+        ("search", "Search"),
+    ];
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture file.
+    let fixture = folder.path().join("roles.slint");
+    // Build one rectangle per role.
+    let mut source = String::from("export component Roles inherits Window {\n    width: 100px;\n");
+    for (written, _constant) in roles {
+        source.push_str(&format!(
+            "    Rectangle {{ accessible-role: {written}; }}\n"
+        ));
+    }
+    source.push_str("}\n");
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Generate every exported component.
+    let files = window_to_kotlin(&options_for(fixture)).expect("every role is written");
+    // The window text.
+    let text = &files[0].1;
+    // Each written role becomes its Kotlin constant.
+    for (_written, constant) in roles {
+        assert!(
+            text.contains(&format!(
+                "accessibleRole.bind {{ AccessibleRole.{constant} }}"
+            )),
+            "missing role {constant}: {text}"
+        );
+    }
+}
+
+// What: `refused_property_fixture(property, expected_name)` checks one property at line 4 is refused by name and line.
+// Why: Slint's accessibility surface has parts the player does not use, and they stay refused rather than skipped.
+fn refused_property_fixture(
+    property: &str,
+    expected_name: &str,
+) {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture file.
+    let fixture = folder.path().join("fixture.slint");
+    // The property stands on line 4 of the fixture.
+    let source = format!(
+        "export component Refused inherits Window {{\n    width: 100px;\n    Rectangle {{\n        {property}\n    }}\n}}\n"
+    );
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let refusal =
+        window_to_kotlin(&options_for(fixture)).expect_err("the property must be refused");
+    // The refusal names the property and its line.
+    assert!(refusal.contains(expected_name), "refusal: {refusal}");
+    assert!(refusal.contains("fixture.slint:4"), "refusal: {refusal}");
+}
+
+// What: `unused_accessibility_properties_stay_refused_by_name_and_line` checks three Slint accessibility parts left out.
+// Why: the player never sets orientation, id or selection offsets, so they stay refused instead of written unreliably.
+#[test]
+fn unused_accessibility_properties_stay_refused_by_name_and_line() {
+    // A text-orientation property the player never writes.
+    refused_property_fixture(
+        "accessible-orientation: Orientation.horizontal;",
+        "accessible-orientation",
+    );
+    // An element id the player never writes.
+    refused_property_fixture("accessible-id: \"node\";", "accessible-id");
+    // A selection-offsets action the player never writes.
+    refused_property_fixture(
+        "accessible-action-set-selection-offsets(a, b) => { }",
+        "accessible-action-set-selection-offsets",
     );
 }
 

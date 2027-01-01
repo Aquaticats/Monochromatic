@@ -39,6 +39,7 @@ use clap::Parser;
 // ```
 use compose_from_slint::{
     GeneratorOptions,
+    list_what_is_missing,
     window_to_kotlin,
 };
 
@@ -121,6 +122,15 @@ struct Cli {
     // ```
     #[arg(long = "app-drawn", value_name = "COMPONENT")]
     app_drawn: Vec<String>,
+    // What: `--list-what-is-missing` is a switch that prints every refusal and writes no file.
+    // Why: a count of what each screen still needs asks the generator for all its gaps without an output folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // listWhatIsMissing: boolean; // --list-what-is-missing
+    // ```
+    #[arg(long)]
+    list_what_is_missing: bool,
 }
 
 // What: `fn main()` parses the command line, generates the files and writes them, or prints a refusal.
@@ -160,6 +170,69 @@ fn main() {
         style_folder: cli.style_folder.clone(),
         app_drawn_components: cli.app_drawn.clone(),
     };
+    // What: `if cli.list_what_is_missing` runs the listing branch instead of writing output files.
+    // Why: the listing mode prints every refusal to standard output and creates no output folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (cli.listWhatIsMissing) {
+    //   for (const line of listWhatIsMissing(options)) console.log(line);
+    //   return;
+    // }
+    // ```
+    if cli.list_what_is_missing {
+        // What: `match list_what_is_missing(&options)` collects every refusal or a reading error.
+        // Why: a listing that ran prints its lines and ends successfully; a file or component error ends nonzero.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let lines;
+        // try { lines = listWhatIsMissing(options); } catch (e) { console.error(e); process.exitCode = 1; return; }
+        // for (const line of lines) console.log(line);
+        // ```
+        match list_what_is_missing(&options) {
+            // `Ok(refusals)` carries one line per unique missing place.
+            Ok(refusals) => {
+                // What: `for refusal in refusals` prints each line on standard output.
+                // Why: a script reads the list without error text mixed in.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // for (const line of refusals) console.log(line);
+                // ```
+                for refusal in refusals {
+                    println!("{refusal}");
+                }
+                // What: `return` leaves `main` without creating the output folder.
+                // Why: the listing mode writes nothing.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // return;
+                // ```
+                return;
+            }
+            // `Err(error)` carries a reading, selection or compiler error rather than a missing piece.
+            Err(error) => {
+                // What: `eprintln!("{error}")` writes the error to standard error.
+                // Why: the failure is not a missing-piece line and must not be mixed into the list.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // console.error(error);
+                // ```
+                eprintln!("{error}");
+                // What: `std::process::exit(1)` ends the program with the standard failure status.
+                // Why: the list could not be produced.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // process.exitCode = 1; return;
+                // ```
+                std::process::exit(1);
+            }
+        }
+    }
     // What: `match window_to_kotlin(&options)` runs the generator and branches on success or refusal.
     // Why: a refusal prints once to standard error with status 1, and nothing is written.
     //

@@ -1,0 +1,64 @@
+// Shows handler bodies with locals, early returns, a callback with a result, and a changed handler queued later.
+export component Handlers inherits Window {
+    width: 240px;
+    height: 120px;
+    in-out property <int> value: 0;
+    in-out property <int> seen: 0;
+    in-out property <int> later: 0;
+    in-out property <int> changes: 0;
+    in-out property <int> budget: 10;
+    out property <bool> allowed: false;
+    callback accepted(string) -> bool;
+
+    changed value => {
+        root.changes += 1;
+        root.later = root.seen;
+    }
+
+    accepted(text) => {
+        if text == "" {
+            return false;
+        }
+        let first = text;
+        return first == "a" || first == "b";
+    }
+
+    function apply(next: int) {
+        root.value = next;
+        root.seen = root.value;
+        root.budget -= 3;
+        if next < 0 {
+            return;
+        }
+        root.allowed = root.accepted("b");
+    }
+
+    function blink() {
+        root.value = 9;
+        root.value = 0;
+    }
+
+    run := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 60px;
+        accessible-role: button;
+        accessible-label: "Run";
+        clicked => {
+            root.apply(4);
+        }
+    }
+
+    blink-target := TouchArea {
+        x: 0px;
+        y: 60px;
+        width: parent.width;
+        height: 60px;
+        accessible-role: button;
+        accessible-label: "Blink";
+        clicked => {
+            root.blink();
+        }
+    }
+}

@@ -25,7 +25,6 @@ import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scr
 
 import {
   GRADLE_BUILD_CACHE_ENTRY_NAMES_FILE_NAME,
-  GRADLE_BUILD_CACHE_KEY_FAMILY,
   gradleBuildCacheDigestOf,
   gradleBuildCacheDirectoryOf,
   gradleBuildCacheEntryNamesFileOf,
@@ -60,6 +59,11 @@ const STORED_ENTRY = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
  A second cache entry name the build logs as loaded.
  */
 const LOADED_ENTRY = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+
+/**
+ A made-up cache family.
+ */
+const FAMILY = 'some-results-v1';
 
 /**
  The message Gradle logs at info level for a task output it loads from the local build cache.
@@ -124,27 +128,33 @@ await describe({
       name: gradleBuildCacheKeyOf.name,
       children: [
         it({
-          name: 'puts the fixed family and the runner system and architecture before the digest of the file names',
+          name: 'puts the family and the runner system and architecture before the digest of the file names, and needs all three',
           fn: async () => {
             /**
              A digest of two file names.
              */
             const digest = gradleBuildCacheDigestOf({ fileNames: ['a', 'b',], },);
             expect(gradleBuildCacheKeyOf({
+              family: FAMILY,
               os: 'Linux',
               arch: 'X64',
               fileNames: ['b', 'a',],
-            },),).toBe(`${GRADLE_BUILD_CACHE_KEY_FAMILY}-Linux-X64-${digest}`,);
+            },),).toBe(`${FAMILY}-Linux-X64-${digest}`,);
             expect(gradleBuildCacheKeyOf({
+              family: FAMILY,
               os: 'Linux',
               arch: 'X64',
               fileNames: ['a', 'b', 'c',],
-            },),).not.toBe(`${GRADLE_BUILD_CACHE_KEY_FAMILY}-Linux-X64-${digest}`,);
-            expect(() => gradleBuildCacheKeyOf({
-              os: '',
-              arch: 'X64',
-              fileNames: ['a',],
-            },),).toThrow('runner system and architecture',);
+            },),).not.toBe(`${FAMILY}-Linux-X64-${digest}`,);
+            for (const missing of [{ os: '', }, { arch: '', }, { family: '', },]) {
+              expect(() => gradleBuildCacheKeyOf({
+                family: FAMILY,
+                os: 'Linux',
+                arch: 'X64',
+                fileNames: ['a',],
+                ...missing,
+              },),).toThrow('are all needed',);
+            }
           },
         },),
       ],
@@ -331,6 +341,7 @@ await describe({
               fixture,
               program: 'ci-push-checks-android-app-gradle-build-cache.ts',
               env: {
+                GRADLE_FAMILY: FAMILY,
                 RUNNER_OS: 'Linux',
                 RUNNER_ARCH: 'X64',
               },
@@ -339,7 +350,7 @@ await describe({
             /**
              The key the first run printed.
              */
-            const key = `${GRADLE_BUILD_CACHE_KEY_FAMILY}-Linux-X64-${gradleBuildCacheDigestOf({
+            const key = `${FAMILY}-Linux-X64-${gradleBuildCacheDigestOf({
               fileNames: [
                 'build-cache-1.lock',
                 'gc.properties',
@@ -361,6 +372,7 @@ await describe({
               fixture,
               program: 'ci-push-checks-android-app-gradle-build-cache.ts',
               env: {
+                GRADLE_FAMILY: FAMILY,
                 RUNNER_OS: 'Linux',
                 RUNNER_ARCH: 'X64',
                 RESTORED_KEY: key,

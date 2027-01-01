@@ -1,10 +1,9 @@
 /**
- The "Package (Linux tarball)" step of a product's release workflow: stages the built program with its launcher entry,
+ The "Package (Linux tarball)" step of a product's release workflow: stages the built programs with their launcher entry,
  licenses, notices and install notes, and writes the archive with fixed modes, order, owner and timestamps, so the same
  inputs give the same tar stream.
 
- `cp`, `find`, `chmod`, `git`, `tar` and `gzip` run as they did in the shell step, so the bytes of the archive are
- theirs.
+ `cp`, `git`, `tar` and `gzip` run as they did in the shell step, so the bytes of the archive are theirs.
 
  It imports `music-player-release-action-support.ts`, which Node before 24 cannot parse, so run it after the step that
  installs the pinned Node.
@@ -17,8 +16,12 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
+import { builtProgramPaths, } from './built-release-programs.ts';
 import {
   requiredEnvironment,
   runProgram,
@@ -29,6 +32,7 @@ import {
 import { runTwoProgramPipelineOrEnd, } from './music-player-release-action-support.ts';
 import {
   type ReleaseProduct,
+  releaseArchivePathOf,
   releaseNoticesName,
   releaseStageName,
 } from './product-release-layout.ts';
@@ -95,26 +99,60 @@ async function commitEpoch(): Promise<string> {
 }
 
 /**
- Sets every folder to 755, every file to 644 and the program to 755.
+ Copies one file to a staged path, making its folders first.
 
- @param stage - The staged top folder
+ @param source - File to copy
 
- @param program - The staged program
+ @param destination - Staged file path
 
  @throws {@link StepExitError} With the failing command's status
 
  @example
  ```ts
- await setModes({ stage: 'stage', program: 'stage/bin/monochromatic-ide', },);
+ await copyOrEnd({ source: 'LICENSE', destination: 'stage/LICENSE', });
+ ```
+ */
+async function copyOrEnd({
+  source,
+  destination,
+}: {
+  readonly source: string;
+  readonly destination: string;
+}): Promise<void> {
+  await mkdir(
+    dirname(destination,),
+    { recursive: true, },
+  );
+  await programOrEnd({
+    file: 'cp',
+    args: [
+      source,
+      destination,
+    ],
+  },);
+}
+
+/**
+ Sets every folder to 755, every file to 644 and each program to 755.
+
+ @param stage - The staged top folder
+
+ @param programs - The staged programs
+
+ @throws {@link StepExitError} With the failing command's status
+
+ @example
+ ```ts
+ await setModes({ stage: 'stage', programs: ['stage/bin/monochromatic-ide',], },);
  ```
  */
 async function setModes(
   {
     stage,
-    program,
+    programs,
   }: {
     readonly stage: string;
-    readonly program: string;
+    readonly programs: readonly string[];
   },
 ): Promise<void> {
   await programOrEnd({
@@ -143,18 +181,21 @@ async function setModes(
       '+',
     ],
   },);
-  await programOrEnd({
-    file: 'chmod',
-    args: [
-      '755',
-      program,
-    ],
-  },);
+  await Promise.all(programs.map(async function chmodProgram(program: string,): Promise<void> {
+    await programOrEnd({
+      file: 'chmod',
+      args: [
+        '755',
+        program,
+      ],
+    },);
+  },),);
 }
 
 /**
- Stages and packs the product's archive. Reads `VERSION`, `ARCH`, `MACHINE`, `PROGRAM` (the built executable) and
- `RUNNER_TEMP`, whose `<product.id>-assets` folder holds the notices and receives the archive.
+ Stages and packs the product's archive. Reads `VERSION`, `ARCH`, `MACHINE`, `RUNNER_TEMP`, whose `<product.id>-assets`
+ folder holds the notices and receives the archive, and `PROGRAM` (one built program) or `PROGRAM_DIR` (a folder holding
+ each built program by its name).
 
  @param product - The product released
 
@@ -204,9 +245,18 @@ export async function packageReleaseArchive(product: ReleaseProduct,): Promise<v
     stageName,
   );
   /**
-   The staged program.
+   Each staged program.
    */
-  const program = `${stage}/bin/${product.programName}`;
+  const programs = product.programs
+    .map(function staged(name: string,): string {
+      return join(
+        stage,
+        releaseArchivePathOf({
+          product,
+          fileName: name,
+        },),
+      );
+    },);
   await rm(
     stageRoot,
     {
@@ -214,59 +264,88 @@ export async function packageReleaseArchive(product: ReleaseProduct,): Promise<v
       force: true,
     },
   );
-  await Promise.all([
-    `${stage}/bin`,
-    `${stage}/share/applications`,
-  ].map(async function make(folder: string,): Promise<void> {
-    await mkdir(
-      folder,
-      { recursive: true, },
-    );
+  await mkdir(
+    stage,
+    { recursive: true, },
+  );
+  /**
+   Each built program's source path.
+   */
+  const built = builtProgramPaths(product,);
+  await Promise.all(programs.map(async function copyProgram(
+    destination: string,
+    index: number,
+  ): Promise<void> {
+    await copyOrEnd({
+      source: built[index] ?? '',
+      destination,
+    },);
   },),);
-  await programOrEnd({
-    file: 'cp',
-    args: [
-      requiredEnvironment('PROGRAM',),
-      program,
-    ],
+  await copyOrEnd({
+    source: `${product.appFolder}/share/applications/${product.desktopEntry}`,
+    destination: join(
+      stage,
+      releaseArchivePathOf({
+        product,
+        fileName: product.desktopEntry,
+      },),
+    ),
   },);
-  await programOrEnd({
-    file: 'cp',
-    args: [
-      `${product.appFolder}/share/applications/${product.desktopEntry}`,
-      `${stage}/share/applications/`,
-    ],
-  },);
-  await programOrEnd({
-    file: 'cp',
-    args: [
-      'LICENSE',
-      `${stage}/LICENSE`,
-    ],
-  },);
-  await programOrEnd({
-    file: 'cp',
-    args: [
-      '--recursive',
-      `${product.appFolder}/LICENSES`,
-      `${stage}/LICENSES`,
-    ],
-  },);
-  await programOrEnd({
-    file: 'cp',
-    args: [
-      join(
-        assets,
-        releaseNoticesName({
-          product,
-          version,
-        },),
+  if (product.archiveFiles
+    .includes('./LICENSE',)) {
+    await copyOrEnd({
+      source: 'LICENSE',
+      destination: join(
+        stage,
+        'LICENSE',
       ),
-      `${stage}/THIRD-PARTY-LICENSES.txt`,
-    ],
+    },);
+  }
+  if (product.archiveFiles
+    .includes('./README.md',)) {
+    await copyOrEnd({
+      source: `${product.appFolder}/README.md`,
+      destination: join(
+        stage,
+        'README.md',
+      ),
+    },);
+  }
+  /**
+   Whether the archive carries the application's license files.
+   */
+  const carriesLicenses = product.archiveFiles
+    .some(function underLicenses(file: string,): boolean {
+      return file.startsWith('./LICENSES/',);
+    },);
+  if (carriesLicenses) {
+    await programOrEnd({
+      file: 'cp',
+      args: [
+        '--recursive',
+        `${product.appFolder}/LICENSES`,
+        `${stage}/LICENSES`,
+      ],
+    },);
+  }
+  await copyOrEnd({
+    source: join(
+      assets,
+      releaseNoticesName({
+        product,
+        version,
+      },),
+    ),
+    destination: join(
+      stage,
+      'THIRD-PARTY-LICENSES.txt',
+    ),
   },);
   await writeFile(
-    `${stage}/INSTALL.txt`,
+    join(
+      stage,
+      'INSTALL.txt',
+    ),
     product.installText
       .split('@MACHINE@',)
       .join(requiredEnvironment('MACHINE',),),
@@ -274,7 +353,7 @@ export async function packageReleaseArchive(product: ReleaseProduct,): Promise<v
   );
   await setModes({
     stage,
-    program,
+    programs,
   },);
   /**
    The archive.

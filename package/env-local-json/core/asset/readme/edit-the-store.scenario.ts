@@ -11,16 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented home folder.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
- Prompt of the recorded shell inside the invented project folder.
- */
-const APP_PROMPT = 'recorder@recording:~/app$ ';
-
-/**
  Line the scripted editor prints through the sops child.
  */
 const EDITOR_LINE = 'the editor wrote the new LINKUP_API_KEY value';
@@ -107,8 +97,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -116,8 +105,7 @@ const scenario: Scenario = {
       text: 'cd app',
     },
     {
-      kind: 'waitFor',
-      text: APP_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt in the project folder',
     },
     {
@@ -130,13 +118,12 @@ const scenario: Scenario = {
       label: 'encrypted entry of the store',
     },
     {
-      kind: 'waitFor',
-      text: APP_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the encrypted store',
     },
     {
       kind: 'type',
-      text: 'cat change-value.mjs',
+      text: 'bat change-value.mjs',
     },
     {
       kind: 'waitFor',
@@ -144,8 +131,7 @@ const scenario: Scenario = {
       label: 'shown scripted editor',
     },
     {
-      kind: 'waitFor',
-      text: APP_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the shown editor',
     },
     {
@@ -158,13 +144,15 @@ const scenario: Scenario = {
       label: 'length of the stored value before the edit',
     },
     {
-      kind: 'waitFor',
-      text: APP_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the length before the edit',
     },
     {
       kind: 'type',
       text: 'EDITOR="node change-value.mjs" env-local-json edit .env.local.json',
+      inShell: {
+        pwsh: '$env:EDITOR = "node change-value.mjs"; env-local-json edit .env.local.json',
+      },
     },
     {
       kind: 'waitFor',
@@ -172,8 +160,7 @@ const scenario: Scenario = {
       label: 'line printed by the scripted editor',
     },
     {
-      kind: 'waitFor',
-      text: APP_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the edit',
     },
     {
@@ -186,8 +173,7 @@ const scenario: Scenario = {
       label: 'length of the stored value after the edit',
     },
     {
-      kind: 'waitFor',
-      text: APP_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the length after the edit',
       readingPauseMs: 1_500,
     },

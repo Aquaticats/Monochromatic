@@ -16,12 +16,6 @@ export const INVENTED_IDENTITY = {
 } as const;
 
 /**
- Prompt the invented bash shell shows, with `\w` expanding to the current
- folder and `\$` to `$` for the invented non-root user.
- */
-export const INVENTED_PROMPT: string = String.raw`recorder@recording:\w\$ `;
-
-/**
  Runtime folder the invented user owns inside the throwaway home.
 
  Programs that keep runtime sockets or private per-run folders, such as shell

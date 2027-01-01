@@ -34,6 +34,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::process::Command;
 use std::sync::Mutex;
 
 /// Bytes of the tracked image fixture and their independently measured SHA-256.
@@ -419,6 +420,83 @@ fn candidates_come_from_images_and_definitions() {
         LfsImageTarget::Lfs {
             oid: String::from(IMAGE_OID)
         }
+    );
+}
+
+/// Run Git in a fixture repository and require success.
+fn git(
+    root: &Path,
+    arguments: &[&str],
+) {
+    let status: std::process::ExitStatus = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args([
+            "-c",
+            "user.name=fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+        ])
+        .args(arguments)
+        .stdout(std::process::Stdio::null())
+        .status()
+        .expect("git starts");
+    assert!(status.success(), "git {arguments:?} succeeds");
+}
+
+/// A tracked file that a sparse checkout leaves out is still in the repository:
+///  its pointer in the index names the object,
+///  and a path Git does not track stays missing.
+#[test]
+fn a_file_left_out_by_a_sparse_checkout_is_read_from_the_index() {
+    let fixture: Fixture = Fixture::new();
+    let root: PathBuf = fixture.path.join("repo");
+    write_tree(&root);
+    let declared: &str = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
+    std::fs::write(
+        root.join("pkg/asset/shot.png"),
+        format!("version https://git-lfs.github.com/spec/v1\noid sha256:{declared}\nsize 11\n"),
+    )
+    .expect("pointer");
+    git(&root, &["init", "--quiet"]);
+    git(
+        &root,
+        &["add", "--", "pkg/asset/shot.png", "pkg/asset/plain.svg"],
+    );
+    git(
+        &root,
+        &[
+            "commit",
+            "--quiet",
+            "--message",
+            "fixture",
+            "--",
+            "pkg/asset/shot.png",
+            "pkg/asset/plain.svg",
+        ],
+    );
+    git(
+        &root,
+        &["sparse-checkout", "set", "--no-cone", "/*", "!/pkg/asset/"],
+    );
+    assert!(!root.join("pkg/asset/shot.png").exists());
+    let repo: LfsImageRepo = repository(&root);
+    assert_eq!(
+        repo.resolve_target("pkg/asset/shot.png", DEFAULT_MAX_IMAGE_BYTES)
+            .expect("left-out image"),
+        LfsImageTarget::Lfs {
+            oid: String::from(declared)
+        }
+    );
+    assert_eq!(
+        repo.resolve_target("pkg/asset/plain.svg", DEFAULT_MAX_IMAGE_BYTES)
+            .expect("left-out plain file"),
+        LfsImageTarget::Plain
+    );
+    assert_eq!(
+        repo.resolve_target("pkg/asset/gone.png", DEFAULT_MAX_IMAGE_BYTES)
+            .expect("untracked path"),
+        LfsImageTarget::Missing
     );
 }
 

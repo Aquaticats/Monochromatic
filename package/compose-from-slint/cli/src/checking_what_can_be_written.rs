@@ -51,16 +51,16 @@ use i_slint_compiler::object_tree::Component;
 use std::rc::Rc;
 
 // What: `ALLOWED_ELEMENTS` lists the builtin element kinds the writer has item classes for.
-// Why: any other builtin, including FlexboxLayout, GridLayout, ListView, Timer, TextInput and PopupWindow,
+// Why: any other builtin, including GridLayout, ListView, Timer, TextInput and PopupWindow,
 // is refused by its own name at its own line.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const ALLOWED_ELEMENTS = new Set(['Window', 'Rectangle', 'Text', 'Image', 'TouchArea', 'Empty', 'HorizontalLayout', 'VerticalLayout']);
+// const ALLOWED_ELEMENTS = new Set(['Window', 'Rectangle', 'Text', 'Image', 'TouchArea', 'Empty', 'HorizontalLayout', 'VerticalLayout', 'FlexboxLayout']);
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -81,7 +81,7 @@ pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker 
 // ```ts
 // const COMMON_PROPERTIES = 'x y width height visible opacity accessible-role ...';
 // ```
-const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step";
+const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order";
 
 // What: `RECTANGLE_PROPERTIES` adds fill, border and corner properties to the common ones.
 // Why: rectangles draw fills and outlines and clip their children.
@@ -90,7 +90,7 @@ const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-rol
 // ```ts
 // const RECTANGLE_PROPERTIES = COMMON + ' background border-color border-width border-radius ...';
 // ```
-const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip";
+const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip";
 
 // What: `TEXT_PROPERTIES` adds the characters, font, colour, alignment and wrap to the common ones.
 // Why: those are what Compose's text draws and what a screen reader reads.
@@ -99,7 +99,7 @@ const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-
 // ```ts
 // const TEXT_PROPERTIES = COMMON + ' text color font-size font-weight ...';
 // ```
-const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step text color font-size font-weight font-italic letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor";
+const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order text color font-size font-weight font-italic letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor";
 
 // What: `IMAGE_PROPERTIES` adds picture source and fit to the common ones.
 // Why: those decide which picture is drawn and how it fills its cell.
@@ -108,7 +108,7 @@ const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role 
 // ```ts
 // const IMAGE_PROPERTIES = COMMON + ' source image-fit';
 // ```
-const IMAGE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step source image-fit";
+const IMAGE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order source image-fit";
 
 // What: `TOUCH_PROPERTIES` adds pointer state to the common ones.
 // Why: a touch area reports clicks, presses and hover.
@@ -117,7 +117,7 @@ const IMAGE_PROPERTIES: &str = "x y width height visible opacity accessible-role
 // ```ts
 // const TOUCH_PROPERTIES = COMMON + ' enabled pressed mouse-cursor has-hover';
 // ```
-const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step enabled pressed mouse-cursor has-hover";
+const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order enabled pressed mouse-cursor has-hover";
 
 // What: `LAYOUT_PROPERTIES` lists what a box layout may set.
 // Why: layout children and their alignment and padding are written by SlintHorizontalLayout and SlintVerticalLayout.
@@ -126,7 +126,16 @@ const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role
 // ```ts
 // const LAYOUT_PROPERTIES = COMMON + ' padding padding-left padding-right padding-top padding-bottom spacing alignment cross-axis-alignment';
 // ```
-const LAYOUT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step padding padding-left padding-right padding-top padding-bottom spacing alignment cross-axis-alignment";
+const LAYOUT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order padding padding-left padding-right padding-top padding-bottom spacing alignment cross-axis-alignment";
+
+// What: `FLEXBOX_PROPERTIES` lists what a flexbox layout may set.
+// Why: direction, wrap, gaps, padding and line alignment are written by SlintFlexboxLayout.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FLEXBOX_PROPERTIES = COMMON + ' padding ... spacing alignment cross-axis-alignment cross-axis-line-alignment flex-direction flex-wrap';
+// ```
+const FLEXBOX_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order padding padding-left padding-right padding-top padding-bottom spacing spacing-horizontal spacing-vertical alignment cross-axis-alignment cross-axis-line-alignment flex-direction flex-wrap";
 
 // What: `WINDOW_PROPERTIES` adds window settings to the common ones.
 // Why: a window's size, title and background are Compose window settings and root fills.
@@ -135,7 +144,7 @@ const LAYOUT_PROPERTIES: &str = "x y width height visible opacity accessible-rol
 // ```ts
 // const WINDOW_PROPERTIES = COMMON + ' background clip title preferred-width preferred-height default-font-size';
 // ```
-const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step background clip title preferred-width preferred-height default-font-size";
+const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background clip title preferred-width preferred-height default-font-size";
 
 // What: `use crate::checking_expressions::check_expression;` imports the expression check.
 // Why: check_element sends each binding expression to the sibling module that knows expression shapes.
@@ -189,15 +198,15 @@ pub fn check_document(document: &Document) -> Result<(), String> {
     return check_components(document.inner_components.as_slice());
 }
 
-// What: `pub fn check_components(components: &[Rc<Component>]) -> Result<(), String>` walks each selected
-// component, its element tree and its base components, collecting a refusal for every unsupported shape.
-// Why: calling this once before writing makes every gap stop the run with the file and line where it is.
+// What: `pub fn collect_refusals(components)` walks each selected component, its element tree and its
+// base components, returning one refusal line for every unsupported shape it finds.
+// Why: both the normal run and the listing mode need the same complete set of checker refusals.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// export function checkComponents(components: Component[]): void { ... }
+// export function collectRefusals(components: Component[]): string[] { ... }
 // ```
-pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
+pub fn collect_refusals(components: &[Rc<Component>]) -> Refusals {
     // One collected refusal line per gap.
     let mut refusals: Refusals = Vec::new();
     // Walk each selected component and its inherited base components.
@@ -232,6 +241,21 @@ pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
             };
         }
     }
+    // Hand back every collected refusal line.
+    return refusals;
+}
+
+// What: `pub fn check_components(components: &[Rc<Component>]) -> Result<(), String>` walks each selected
+// component, its element tree and its base components, collecting a refusal for every unsupported shape.
+// Why: calling this once before writing makes every gap stop the run with the file and line where it is.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export function checkComponents(components: Component[]): void { ... }
+// ```
+pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
+    // Collect every refusal the checker finds.
+    let refusals = collect_refusals(components);
     // Any gap returns the whole block of refusal lines.
     if !refusals.is_empty() {
         return Err(refusals.join("\n"));
@@ -264,6 +288,8 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         "TouchArea" => return Some(TOUCH_PROPERTIES),
         // Box layouts carry padding, spacing and alignment.
         "HorizontalLayout" | "VerticalLayout" => return Some(LAYOUT_PROPERTIES),
+        // Flexbox layouts carry direction, wrap, gaps, padding and alignments.
+        "FlexboxLayout" => return Some(FLEXBOX_PROPERTIES),
         // Empty placeholders carry only the common item properties.
         "Empty" => return Some(COMMON_PROPERTIES),
         // Anything else has no table.
@@ -305,13 +331,7 @@ fn check_element(
     // Features left out for now are refused by their own written name and line.
     if matches!(
         class_name.as_str(),
-        "FlexboxLayout"
-            | "GridLayout"
-            | "ListView"
-            | "Flickable"
-            | "Timer"
-            | "TextInput"
-            | "PopupWindow"
+        "GridLayout" | "ListView" | "Flickable" | "Timer" | "TextInput" | "PopupWindow"
     ) {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
@@ -351,6 +371,7 @@ fn check_element(
             Some(list) => {
                 has_name(list, name_text)
                     || is_callback_name(&class_name, name_text)
+                    || name_text == "init"
                     || element.property_declarations.contains_key(name_text)
             }
         };
@@ -429,6 +450,28 @@ pub fn location_of_element(element: &i_slint_compiler::object_tree::Element) -> 
         Some(debug) => return format_location(&debug.node.to_source_location()),
         // A compiler-made element has no written line.
         None => return "<compiler-made element>".to_string(),
+    }
+}
+
+// What: `location_of_property_declaration(declaration, element)` formats the declaration's own span, or the element's line when absent.
+// Why: a refused function or property declaration must name the line where it is written, not the component's first line.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function locationOfPropertyDeclaration(declaration: PropertyDeclaration, element: Element): string {
+//   return declaration.node ? formatLocation(declaration.node.toSourceLocation()) : locationOfElement(element);
+// }
+// ```
+pub fn location_of_property_declaration(
+    declaration: &i_slint_compiler::object_tree::PropertyDeclaration,
+    element: &i_slint_compiler::object_tree::Element,
+) -> String {
+    // Use the declaration's own syntax node when the compiler recorded one.
+    match declaration.node.as_ref() {
+        // This node carries the written declaration line.
+        Some(node) => return format_location(&node.to_source_location()),
+        // Without a node the element's line stands in.
+        None => return location_of_element(element),
     }
 }
 

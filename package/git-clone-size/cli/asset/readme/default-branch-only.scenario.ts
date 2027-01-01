@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the prepared sample repository.
- */
-const PROJECT_PROMPT = 'recorder@recording:~/Projects/demo-project$ ';
-
-/**
  Shell startup that prepares the sample repository before the first prompt.
 
  @returns `.bashrc` text for the invented home folder
@@ -26,7 +21,6 @@ function sampleRepositoryBashrc(): string {
     'git init -q -b main',
     'git config user.name demo',
     'git config user.email demo@example.invalid',
-    'git config color.ui false',
     'git config core.pager cat',
     "export GIT_AUTHOR_DATE='2020-01-01T00:00:00 +0000'",
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
@@ -71,8 +65,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROJECT_PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt in the prepared repository',
     },
     {
@@ -86,8 +79,7 @@ const scenario: Scenario = {
       readingPauseMs: INPUT_READING_PAUSE_MS,
     },
     {
-      kind: 'waitFor',
-      text: PROJECT_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the commit graph',
       readingPauseMs: 300,
     },
@@ -101,8 +93,7 @@ const scenario: Scenario = {
       label: 'default-branch-only measurement',
     },
     {
-      kind: 'waitFor',
-      text: PROJECT_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the measurement',
       readingPauseMs: 1_500,
     },

@@ -3,7 +3,6 @@
 package dev.monochromatic.conformance
 
 import android.graphics.Bitmap
-import android.graphics.Typeface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
@@ -29,7 +28,12 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
@@ -151,15 +155,36 @@ class ComposeBenchTest {
         val outDir = File(workDir, "compose")
         outDir.mkdirs()
         val cases = readCases(workDir)
-        val fontFamily = FontFamily(Typeface.createFromFile(File(cases.first().font)))
+        // Compose picks a family entry by the text's weight; one entry would draw weight 500 text at weight 400.
+        val fontFile = File(cases.first().font)
+        val fontFamily = FontFamily(
+            listOf(
+                FontWeight.Normal,
+                FontWeight.Medium,
+                FontWeight.SemiBold,
+                FontWeight.Bold,
+            ).map { weight ->
+                Font(
+                    fontFile,
+                    weight,
+                    FontStyle.Normal,
+                    FontVariation.Settings(FontVariation.weight(weight.weight)),
+                )
+            },
+        )
         val current = mutableStateOf<BenchCase?>(null)
         composeTestRule.setContent {
             MaterialTheme {
                 CompositionLocalProvider(
+                    // Slint's parley lays text out with fractional advances. Android's default hinted text rounds each
+                    // glyph advance to whole pixels, which came to 5 px over "42% done" at 130 percent and 7 px over a
+                    // long line at 130 percent. TextMotion.Animated turns on Android's linear and subpixel text flags
+                    // so both sides add the same advances; it changes no motion by itself.
                     LocalTextStyle provides TextStyle(
                         fontFamily = fontFamily,
                         letterSpacing = 0.sp,
                         lineHeight = TextUnit.Unspecified,
+                        textMotion = TextMotion.Animated,
                     ),
                 ) {
                     val benchCase = current.value
@@ -171,7 +196,7 @@ class ComposeBenchTest {
                             LocalLayoutDirection provides direction,
                         ) {
                             Box(Modifier.requiredSize(benchCase.width.dp, benchCase.height.dp).testTag("bench-root")) {
-                                drawExample(benchCase.entry, benchCase.dark, benchCase.rtl)
+                                drawExample(benchCase.entry, benchCase.dark, benchCase.rtl, benchCase.textScale)
                             }
                         }
                     } else {

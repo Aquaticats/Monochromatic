@@ -7,6 +7,7 @@ import type { Scenario, } from '../../src/index.ts';
 const scenario: Scenario = {
   name: 'missing-prompt',
   title: 'Missing prompt fixture',
+  shell: 'bash',
   steps: [
     {
       kind: 'waitFor',

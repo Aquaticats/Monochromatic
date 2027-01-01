@@ -20,6 +20,10 @@
 // import type { Component, ElementType } from 'i-slint-compiler/object_tree';
 // ```
 use i_slint_compiler::element_type::ElementType;
+use i_slint_compiler::expression_tree::{
+    Callable,
+    Expression,
+};
 use i_slint_compiler::object_tree::Component;
 
 // What: `use std::rc::Rc;` imports the reference-counted pointer every compiler component lives in.
@@ -219,29 +223,63 @@ fn scan_element_expressions(
         for (_name, cell) in borrowed.real_bindings() {
             expressions.push(cell.borrow().expression.clone());
         }
+        for callbacks in borrowed.change_callbacks.values() {
+            for expression in callbacks.borrow().iter() {
+                expressions.push(expression.clone());
+            }
+        }
         (expressions, borrowed.children.clone())
     };
     for expression in expressions {
-        // Every property reference names an element and through it a component.
+        // Every property or callable reference names an element and through it a component.
         expression.visit_recursive(&mut |node| {
-            if let i_slint_compiler::expression_tree::Expression::PropertyReference(reference) =
-                node
-            {
-                let target = reference.element();
-                let owner = target.borrow().enclosing_component.upgrade();
-                if let Some(component) = owner
-                    && component.is_global()
-                    && library
-                        .iter()
-                        .any(|known| return Rc::ptr_eq(known, &component))
-                {
-                    add_once(&component, selected, queue);
+            match node {
+                // A property read names the element that declares that property.
+                Expression::PropertyReference(reference) => {
+                    add_global_of_reference(reference, library, selected, queue);
                 }
+                // A function or callback call names the element that declares it, where a global is not a property read.
+                Expression::FunctionCall {
+                    function: Callable::Callback(reference) | Callable::Function(reference),
+                    ..
+                } => {
+                    add_global_of_reference(reference, library, selected, queue);
+                }
+                // Any other expression names no member to add here.
+                _ => {}
             }
         });
     }
     for child in children {
         scan_element_expressions(&child, library, selected, queue);
+    }
+}
+
+// What: `add_global_of_reference(reference, library, selected, queue)` adds the global a member reference names.
+// Why: a global callback or function called by a component needs its object emitted in the same file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function addGlobalOfReference(nr, library, selected, queue): void { const c = ownerComponent(nr.element()); if (c?.isGlobal) addOnce(c, selected, queue); }
+// ```
+fn add_global_of_reference(
+    reference: &i_slint_compiler::namedreference::NamedReference,
+    library: &[Rc<Component>],
+    selected: &mut Vec<Rc<Component>>,
+    queue: &mut Vec<Rc<Component>>,
+) {
+    // The element holding the referenced member.
+    let target = reference.element();
+    // The component that owns the target element, when it still exists.
+    let owner = target.borrow().enclosing_component.upgrade();
+    // Only a global found in the loaded library is added.
+    if let Some(component) = owner
+        && component.is_global()
+        && library
+            .iter()
+            .any(|known| return Rc::ptr_eq(known, &component))
+    {
+        add_once(&component, selected, queue);
     }
 }
 

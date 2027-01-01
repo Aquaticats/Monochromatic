@@ -80,6 +80,8 @@ export async function relaunchWithRootIfNeeded(): Promise<boolean> {
     ...processArguments,
   ];
   l.debug(`relaunching through sudo: ${process.execPath} ${scriptPath}`,);
+  // The day folder of the log belongs to whoever makes it. Made by root, it would refuse this process later.
+  await l.flush();
   /**
    Interactive privilege broker sharing terminal streams with invoking user.
    */

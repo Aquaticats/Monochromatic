@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Text of the labelled stand-in terminal emulator. It prints the arguments
  `terminal-exec` passes to it, one per line.
 
@@ -116,8 +111,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -130,8 +124,7 @@ const scenario: Scenario = {
       label: 'KDE default terminal ignored in favour of the explicit list',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the config files',
     },
     {
@@ -144,8 +137,7 @@ const scenario: Scenario = {
       label: 'desktop entry the explicit list names',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the desktop entry',
     },
     {
@@ -164,8 +156,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the terminal closed',
     },
     {

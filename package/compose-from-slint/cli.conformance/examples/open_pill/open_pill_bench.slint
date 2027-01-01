@@ -1,0 +1,21 @@
+// Draws cli/example/open_pill.slint inside a Window whose default font is Roboto Flex,
+// so Slint shapes the same letters as the Compose bench renderer.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { OpenPill } from "../../../cli/example/open_pill.slint";
+
+export component OpenPillBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+
+    default-font-family: "Roboto Flex";
+    background: #1C1C1C;
+    OpenPill {
+        x: 0px;
+        y: 0px;
+        icon-only: false;
+        bench-dark: root.bench-dark;
+        bench-text-scale: root.bench-text-scale;
+        bench-rtl: root.bench-rtl;
+    }
+}

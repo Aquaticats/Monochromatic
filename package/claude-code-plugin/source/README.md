@@ -19,14 +19,52 @@ The spawn identifier is different on every launch.
 
 Spawn a child session with a prompt:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-a-child-session.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-a-child-session-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-a-child-session-still-light.svg">
-<img src="asset/readme/spawn-a-child-session-animated-light.svg" width="1024" height="706" alt="Terminal recording: spawn-claude starts a child session for an invented prompt, the stand-ins show what it started and answered, fetch-page.ts gains a retry, and the spawn record holds the stopped result.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-a-child-session-in-zsh-still-light.svg">
+<img src="asset/readme/spawn-a-child-session-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: spawn-claude starts a child session for an invented prompt, the stand-ins show what it started and answered, fetch-page.ts gains a retry, and the spawn record holds the stopped result.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-a-child-session-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-a-child-session-in-bash-still-light.svg">
+<img src="asset/readme/spawn-a-child-session-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: spawn-claude starts a child session for an invented prompt, the stand-ins show what it started and answered, fetch-page.ts gains a retry, and the spawn record holds the stopped result.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-a-child-session-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-a-child-session-in-fish-still-light.svg">
+<img src="asset/readme/spawn-a-child-session-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: spawn-claude starts a child session for an invented prompt, the stand-ins show what it started and answered, fetch-page.ts gains a retry, and the spawn record holds the stopped result.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-a-child-session-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-a-child-session-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-a-child-session-in-pwsh-still-light.svg">
+<img src="asset/readme/spawn-a-child-session-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: spawn-claude starts a child session for an invented prompt, the stand-ins show what it started and answered, fetch-page.ts gains a retry, and the spawn record holds the stopped result.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -41,25 +79,101 @@ and the stopped record with its final message.
 
 `--cwd` chooses the child's working directory and `--extra-arguments` passes arguments to `claude`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-in-another-folder.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-in-another-folder-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-in-another-folder-still-light.svg">
-<img src="asset/readme/spawn-in-another-folder-animated-light.svg" width="1024" height="596" alt="Terminal recording: with --cwd and --extra-arguments, spawn-claude starts the child session in ~/Projects/notes with --model sonnet, the stand-in terminal shows the folder and arguments, and the spawn record holds the stopped result.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-in-another-folder-in-zsh-still-light.svg">
+<img src="asset/readme/spawn-in-another-folder-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: with --cwd and --extra-arguments, spawn-claude starts the child session in ~/Projects/notes with --model sonnet, the stand-in terminal shows the folder and arguments, and the spawn record holds the stopped result.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-in-another-folder-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-in-another-folder-in-bash-still-light.svg">
+<img src="asset/readme/spawn-in-another-folder-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: with --cwd and --extra-arguments, spawn-claude starts the child session in ~/Projects/notes with --model sonnet, the stand-in terminal shows the folder and arguments, and the spawn record holds the stopped result.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-in-another-folder-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-in-another-folder-in-fish-still-light.svg">
+<img src="asset/readme/spawn-in-another-folder-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: with --cwd and --extra-arguments, spawn-claude starts the child session in ~/Projects/notes with --model sonnet, the stand-in terminal shows the folder and arguments, and the spawn record holds the stopped result.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/spawn-in-another-folder-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-in-another-folder-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-in-another-folder-in-pwsh-still-light.svg">
+<img src="asset/readme/spawn-in-another-folder-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: with --cwd and --extra-arguments, spawn-claude starts the child session in ~/Projects/notes with --model sonnet, the stand-in terminal shows the folder and arguments, and the spawn record holds the stopped result.">
+</picture>
+</a>
+
+</details>
 
 A session at the spawn depth limit refuses another child before opening a terminal or writing a spawn record:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/refuse-past-the-depth-limit.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/refuse-past-the-depth-limit-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-past-the-depth-limit-still-light.svg">
-<img src="asset/readme/refuse-past-the-depth-limit-animated-light.svg" width="1024" height="398" alt="Terminal recording: at CLAUDE_SPAWN_DEPTH=3, spawn-claude refuses to spawn another child, exits with status 1, and creates no spawn record.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-past-the-depth-limit-in-zsh-still-light.svg">
+<img src="asset/readme/refuse-past-the-depth-limit-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: at CLAUDE_SPAWN_DEPTH=3, spawn-claude refuses to spawn another child, exits with status 1, and creates no spawn record.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/refuse-past-the-depth-limit-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-past-the-depth-limit-in-bash-still-light.svg">
+<img src="asset/readme/refuse-past-the-depth-limit-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: at CLAUDE_SPAWN_DEPTH=3, spawn-claude refuses to spawn another child, exits with status 1, and creates no spawn record.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/refuse-past-the-depth-limit-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-past-the-depth-limit-in-fish-still-light.svg">
+<img src="asset/readme/refuse-past-the-depth-limit-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: at CLAUDE_SPAWN_DEPTH=3, spawn-claude refuses to spawn another child, exits with status 1, and creates no spawn record.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/refuse-past-the-depth-limit-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-past-the-depth-limit-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-past-the-depth-limit-in-pwsh-still-light.svg">
+<img src="asset/readme/refuse-past-the-depth-limit-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: at CLAUDE_SPAWN_DEPTH=3, spawn-claude refuses to spawn another child, exits with status 1, and creates no spawn record.">
+</picture>
+</a>
+
+</details>
 
 A child session inherits `CLAUDE_SPAWN_DEPTH`;
 the default limit is three generations and `MONOCHROMATIC_SPAWN_MAX_DEPTH` changes it.
@@ -70,14 +184,52 @@ Without a parent session mapping,
 as when the `claude-spawn` plugin's SessionStart hook has not run,
 the command stops with an error and exit status 1:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/missing-plugin-mapping.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/missing-plugin-mapping-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-plugin-mapping-still-light.svg">
-<img src="asset/readme/missing-plugin-mapping-animated-light.svg" width="1024" height="376" alt="Terminal recording: with no claude-spawn session mapping in the home folder, spawn-claude stops with a SessionNotFoundError stack trace and exit status 1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-plugin-mapping-in-zsh-still-light.svg">
+<img src="asset/readme/missing-plugin-mapping-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: with no claude-spawn session mapping in the home folder, spawn-claude stops with a SessionNotFoundError stack trace and exit status 1.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/missing-plugin-mapping-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-plugin-mapping-in-bash-still-light.svg">
+<img src="asset/readme/missing-plugin-mapping-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: with no claude-spawn session mapping in the home folder, spawn-claude stops with a SessionNotFoundError stack trace and exit status 1.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/missing-plugin-mapping-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-plugin-mapping-in-fish-still-light.svg">
+<img src="asset/readme/missing-plugin-mapping-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: with no claude-spawn session mapping in the home folder, spawn-claude stops with a SessionNotFoundError stack trace and exit status 1.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/claude-code-plugin/source/asset/readme/missing-plugin-mapping-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-plugin-mapping-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-plugin-mapping-in-pwsh-still-light.svg">
+<img src="asset/readme/missing-plugin-mapping-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: with no claude-spawn session mapping in the home folder, spawn-claude stops with a SessionNotFoundError stack trace and exit status 1.">
+</picture>
+</a>
+
+</details>
 
 Known issue:
 with no parent session mapping,

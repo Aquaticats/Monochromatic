@@ -37,6 +37,8 @@ use super::element::{
 // ```
 use super::{
     Writer,
+    element_ptr,
+    literals::kotlin_string,
     names,
 };
 
@@ -50,6 +52,7 @@ use super::{
 use crate::checking_what_can_be_written::{
     location_of_binding,
     location_of_element,
+    location_of_property_declaration,
 };
 
 // What: `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
@@ -113,7 +116,7 @@ impl Writer {
         // The Kotlin object name from the written global name.
         let object_name = names::type_name(&component.id);
         // Build the component's scope table; globals have only their root scope.
-        let ctx = ComponentCtx::new(component, self);
+        let ctx = ComponentCtx::new(component);
         // Globals write their bindings inside their root state class, not inside compose.
         self.current_scope = 0;
         self.in_composable = false;
@@ -124,11 +127,16 @@ impl Writer {
             .expect("writing into a String cannot fail");
         // Declare every written property and callback of the global.
         self.emit_declared_fields(&component.root_element.borrow(), &mut *out, "    ");
+        // Write every written function as a method of the object.
+        self.emit_function_methods(&component.root_element, &ctx, &mut *out, "    ");
         // Install the written bindings once when the object is made.
         out.push_str("    init {\n");
         for field_index in 0..ctx.scopes[0].fields.len() {
             self.emit_bindings_for_field(&ctx, 0, field_index, out, "        ");
         }
+        // Register changed callbacks after the bindings and run any init bodies.
+        self.emit_change_callbacks_for_scope(&ctx, 0, out, "        ");
+        self.emit_init_callbacks_for_scope(&ctx, 0, out, "        ");
         out.push_str("    }\n");
         // Close the object.
         out.push_str("}\n\n");
@@ -147,7 +155,7 @@ impl Writer {
         out: &mut String,
     ) {
         // Collect the component's scopes and element lookup table.
-        let ctx = ComponentCtx::new(component, self);
+        let ctx = ComponentCtx::new(component);
         // Component declarations and the root view use the root scope.
         self.current_scope = 0;
         self.in_composable = false;
@@ -173,11 +181,16 @@ impl Writer {
             writeln!(out, "    val {} = {}()", field.field, field.state_class)
                 .expect("writing into a String cannot fail");
         }
+        // Write every written function as a method of the state class.
+        self.emit_function_methods(&component.root_element, &ctx, &mut *out, "    ");
         // Install every written binding once when the state is made.
         out.push_str("\n    init {\n");
         for index in 0..ctx.scopes[0].fields.len() {
             self.emit_bindings_for_field(&ctx, 0, index, out, "        ");
         }
+        // Register changed callbacks after the bindings and run init callbacks inside out.
+        self.emit_change_callbacks_for_scope(&ctx, 0, out, "        ");
+        self.emit_init_callbacks_for_scope(&ctx, 0, out, "        ");
         out.push_str("    }\n");
         // Close the state class.
         out.push_str("}\n\n");
@@ -187,6 +200,28 @@ impl Writer {
             "@Composable\nfun {compose_name}(state: {state_class}, modifier: Modifier = Modifier) {{"
         )
         .expect("writing into a String cannot fail");
+        // Text states measure with the same font and density the composable draws with.
+        let text_fields: Vec<String> = ctx.scopes[0]
+            .fields
+            .iter()
+            .filter(|field| return field.state_class == "TextState")
+            .map(|field| {
+                if field.is_root {
+                    return "state".to_string();
+                }
+                return format!("state.{}", field.field);
+            })
+            .collect();
+        if !text_fields.is_empty() {
+            writeln!(out, "    val metrics = rememberSlintTextMetrics()")
+                .expect("writing into a String cannot fail");
+            for target in text_fields {
+                writeln!(out, "    {target}.metrics = metrics")
+                    .expect("writing into a String cannot fail");
+            }
+        }
+        // Read every property with a changed callback so its change is seen during composition.
+        self.emit_changed_observes(&ctx, 0, out, "    ");
         match &base_type {
             // A component inheriting another component delegates to that component's composable.
             ElementType::Component(parent) => {
@@ -276,6 +311,8 @@ impl Writer {
         writeln!(out, ") : {base_class}() {{").expect("writing into a String cannot fail");
         // Declare the inline properties written on the scope's root element.
         self.emit_declared_fields(&owner.borrow(), &mut *out, "    ");
+        // Write every function declared on the scope's root element.
+        self.emit_function_methods(&owner, ctx, &mut *out, "    ");
         // Declare the row's item and index as ordinary generated state properties.
         if kind == ScopeKind::Repeater {
             let item_parameter = names::pascal(&model_field);
@@ -301,6 +338,9 @@ impl Writer {
         for index in 0..field_count {
             self.emit_bindings_for_field(ctx, scope_index, index, out, "        ");
         }
+        // Register changed callbacks after the bindings and run init callbacks inside out.
+        self.emit_change_callbacks_for_scope(ctx, scope_index, out, "        ");
+        self.emit_init_callbacks_for_scope(ctx, scope_index, out, "        ");
         out.push_str("    }\n");
         out.push_str("}\n\n");
         // Write the view composable that draws the scope's root element and its children.
@@ -309,6 +349,28 @@ impl Writer {
             "@Composable\nprivate fun {view_name}(state: {state_class}) {{"
         )
         .expect("writing into a String cannot fail");
+        // Text states in a nested scope also measure with the font and density they draw with.
+        let text_fields: Vec<String> = ctx.scopes[scope_index]
+            .fields
+            .iter()
+            .filter(|field| return field.state_class == "TextState")
+            .map(|field| {
+                if field.is_root {
+                    return "state".to_string();
+                }
+                return format!("state.{}", field.field);
+            })
+            .collect();
+        if !text_fields.is_empty() {
+            writeln!(out, "    val metrics = rememberSlintTextMetrics()")
+                .expect("writing into a String cannot fail");
+            for target in text_fields {
+                writeln!(out, "    {target}.metrics = metrics")
+                    .expect("writing into a String cannot fail");
+            }
+        }
+        // Read every property with a changed callback so its change is seen during composition.
+        self.emit_changed_observes(ctx, scope_index, out, "    ");
         self.in_composable = true;
         let root_field = ctx.scopes[scope_index].fields[0].clone();
         let root_view = self.render_view_call(&root_field, ctx);
@@ -339,8 +401,8 @@ impl Writer {
             if name.contains("layoutinfo") || name.contains("layout-info") {
                 continue;
             }
-            // Set the refusal location to the element's written line.
-            self.current_location = location_of_element(element);
+            // Set the refusal location to the declared member's written line.
+            self.current_location = location_of_property_declaration(&declaration, element);
             // Kotlin field name of this written member.
             let field = names::property_field(&name);
             match &declaration.property_type {
@@ -350,10 +412,8 @@ impl Writer {
                     writeln!(out, "{indent}val {field} = Cb<{callback_type}>()")
                         .expect("writing into a String cannot fail");
                 }
-                // A user function is not written as a method yet.
-                Type::Function(_) => {
-                    self.refuse(format!("function `{name}` can't be written as Compose yet"));
-                }
+                // A user function is written as a method on its state class or global object.
+                Type::Function(_) => {}
                 // A property becomes a `Prop` field with its Kotlin type and default.
                 property_type => {
                     let kotlin_type = self.ty(property_type);
@@ -406,34 +466,37 @@ impl Writer {
             } else {
                 format!("{}.", field.field)
             };
-            // An element's `init` callback runs its statements in the state's init block.
+            // A declared function's body is written as a method, not as a property binding.
+            let is_declared_function = {
+                let declared = element.borrow();
+                matches!(
+                    declared
+                        .property_declarations
+                        .get(name.as_str())
+                        .map(|declaration| return &declaration.property_type),
+                    Some(Type::Function(_))
+                )
+            };
+            if is_declared_function {
+                // A function on a child element has no generated state class of its own to hold a method.
+                if !field.is_root {
+                    self.current_location = location_of_binding(&binding, &element.borrow());
+                    self.refuse(format!(
+                        "function `{name}` on a child element can't be written as Compose yet"
+                    ));
+                }
+                continue;
+            }
+            // An `init` callback runs in the state's init block after the bindings, not here.
             if name == "init" {
-                let body = self.statements(&binding.expression, ctx);
-                writeln!(out, "{indent}{body}").expect("writing into a String cannot fail");
                 continue;
             }
             // A callback target becomes a handler lambda; a property target becomes a Prop binding.
             if let Some(signature) = callback_signature(&element, &name) {
-                let target_field = match name.as_str() {
-                    "accessible-action-default" => "actionDefault",
-                    "accessible-action-increment" => "actionIncrement",
-                    "accessible-action-decrement" => "actionDecrement",
-                    "accessible-action-set-value" => "actionSetValue",
-                    other => return_binding_field(other),
-                };
+                let target_field = binding_field_name(&name);
                 let target = format!("{prefix}{target_field}");
-                // Kotlin parameter names a0, a1, ... for the callback's arguments.
-                let parameters = (0..signature.args.len())
-                    .map(|position| return format!("a{position}"))
-                    .collect::<Vec<String>>()
-                    .join(", ");
-                let arrow = if parameters.is_empty() {
-                    String::new()
-                } else {
-                    format!("{parameters} -> ")
-                };
-                let body = self.statements(&binding.expression, ctx);
-                writeln!(out, "{indent}{target}.f = {{ {arrow}{body} }}")
+                let lambda = self.render_handler_lambda(&binding.expression, &signature, ctx);
+                writeln!(out, "{indent}{target}.f = {lambda}")
                     .expect("writing into a String cannot fail");
             } else {
                 let target = format!("{prefix}{}", names::property_field(&name));
@@ -442,23 +505,89 @@ impl Writer {
                     .expect("writing into a String cannot fail");
             }
         }
+        // A written element id becomes a test tag on the drawn element.
+        let written_id = element.borrow().id.to_string();
+        let base_type = element.borrow().base_type.clone();
+        if field.is_root {
+            // Only the selected window's root is named root in Slint's debug tree.
+            let is_global = matches!(base_type, ElementType::Global);
+            let is_window = matches!(
+                &base_type,
+                ElementType::Builtin(builtin)
+                    if builtin.name == "Window" || builtin.name == "WindowItem"
+            );
+            let owner_ptr = element
+                .borrow()
+                .enclosing_component
+                .upgrade()
+                .map(|component| return Rc::as_ptr(&component) as usize);
+            let is_selected_root = owner_ptr == self.root_component;
+            if is_selected_root && !is_global && !is_window {
+                writeln!(out, "{indent}slintTestId.init(\"root\")")
+                    .expect("writing into a String cannot fail");
+            }
+        } else if !written_id.is_empty() {
+            writeln!(
+                out,
+                "{indent}{}.slintTestId.init({})",
+                field.field,
+                kotlin_string(&written_id)
+            )
+            .expect("writing into a String cannot fail");
+        }
+        // A layout state holds the cells its pure info functions and its composable solve.
+        let is_layout = matches!(
+            &base_type,
+            ElementType::Builtin(builtin)
+                if matches!(
+                    builtin.name.as_str(),
+                    "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout"
+                )
+        );
+        if is_layout && !field.is_root {
+            let children = element.borrow().children.clone();
+            let mut cell_infos: Vec<String> = Vec::new();
+            for child in children {
+                let child_ptr = element_ptr(&child);
+                let Some(child_index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr) else {
+                    continue;
+                };
+                let child_field = &ctx.scopes[scope_index].fields[*child_index];
+                if !child_field.field.is_empty() {
+                    cell_infos.push(format!("SlintBoxCell(source = {})", child_field.field));
+                }
+            }
+            writeln!(
+                out,
+                "{indent}{}.cells = {{ listOf({}) }}",
+                field.field,
+                cell_infos.join(", ")
+            )
+            .expect("writing into a String cannot fail");
+        }
     }
 }
 
-// What: `return_binding_field(name)` keeps an ordinary callback binding on the field of its written name.
-// Why: a callback such as `clicked` or `activated` lives under its own camelCase name.
+// What: `binding_field_name(name)` names the Kotlin handler field of a written callback binding.
+// Why: a callback such as `clicked` or `open-requested` lives under its camelCase field name.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function returnBindingField(name: string): string { return name; }
+// function bindingFieldName(name: string): string { return ({ 'pressed': 'pressedCallback', 'released': 'releasedCallback' })[name] ?? camel(name); }
 // ```
-fn return_binding_field(name: &str) -> &str {
-    // The callback field name is the written name without separators.
+fn binding_field_name(name: &str) -> String {
+    // Built-in accessible actions and touch callbacks use their support field names.
     return match name {
-        "clicked" => "clicked",
-        "pressed" => "pressedCallback",
-        "released" => "releasedCallback",
-        "init" => "init",
-        _ => name,
+        // Accessible actions live on the support item state under these names.
+        "accessible-action-default" => "actionDefault".to_string(),
+        "accessible-action-increment" => "actionIncrement".to_string(),
+        "accessible-action-decrement" => "actionDecrement".to_string(),
+        "accessible-action-set-value" => "actionSetValue".to_string(),
+        "accessible-action-expand" => "actionExpand".to_string(),
+        // The touch area's press and release callbacks avoid the pressed property name.
+        "pressed" => "pressedCallback".to_string(),
+        "released" => "releasedCallback".to_string(),
+        // Other callbacks live under the camelCase of their written name.
+        other => names::property_field(other),
     };
 }

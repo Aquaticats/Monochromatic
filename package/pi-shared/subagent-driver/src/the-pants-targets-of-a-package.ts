@@ -64,7 +64,6 @@ const EXECUTION_DEPENDENCIES_OPEN = 'execution_dependencies=[';
  */
 const TARGET_NAMES_THAT_ARE_NOT_STEPS: ReadonlySet<string> = new Set<string>([
   'sources',
-  'build_outputs',
   'gitignore',
 ]);
 
