@@ -26,14 +26,14 @@ import androidx.compose.runtime.Composable
 // ```
 import androidx.compose.ui.Modifier
 
-// What:     `import dev.monochromatic.musicplayer.core.PlaybackMode` names the four-state playback mode enum.
+// What:     `import dev.monochromatic.musicplayer.queue.PlaybackMode` names the four-state playback mode enum.
 // Why:      The transport deck's empty model needs a concrete mode value to draw its control.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import { PlaybackMode } from "./core/PlaybackMode";
 // ```
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     `import dev.monochromatic.musicplayer.core.PlayerContentModel` is the plain snapshot the player
 //           screen draws.

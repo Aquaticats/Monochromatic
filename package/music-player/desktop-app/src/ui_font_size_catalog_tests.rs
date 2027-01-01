@@ -75,6 +75,17 @@ fn has_a_number(value: &str) -> bool {
     });
 }
 
+/// Says whether a font size value passes a catalog value through the system scale table `Sp.of`.
+/// Why:
+/// `Sp.of` takes a number,
+/// so a catalog length is divided by `1px` first;
+/// that unit conversion is the only number the value may hold.
+fn is_a_catalog_size_through_sp(value: &str) -> bool {
+    return value.starts_with("Sp.of(")
+        && value.ends_with(" / 1px)")
+        && !has_a_number(&value[6..value.len() - 7]);
+}
+
 /// No markup file outside the catalog types in a font size.
 #[test]
 fn no_font_size_is_typed_in_outside_the_catalog() {
@@ -94,7 +105,7 @@ fn no_font_size_is_typed_in_outside_the_catalog() {
         let markup: String = std::fs::read_to_string(&path).expect("the markup file reads");
         for (name, value) in font_sizes_in(&markup) {
             sizes_read += 1;
-            if has_a_number(&value) {
+            if has_a_number(&value) && !is_a_catalog_size_through_sp(&value) {
                 typed_in.push(format!("{file}: {name}: {value}"));
             }
         }
@@ -116,7 +127,9 @@ fn the_reading_tells_a_typed_size_from_one_of_the_catalog() {
     let typed = |markup: &str| -> bool {
         return font_sizes_in(markup)
             .iter()
-            .any(|(_, value): &(String, String)| -> bool { return has_a_number(value) });
+            .any(|(_, value): &(String, String)| -> bool {
+                return has_a_number(value) && !is_a_catalog_size_through_sp(value);
+            });
     };
     for markup in [
         "Text { font-size: 11px; }",
@@ -129,6 +142,7 @@ fn the_reading_tells_a_typed_size_from_one_of_the_catalog() {
     }
     for markup in [
         "Text { font-size: Theme.body-small; }",
+        "Text { font-size: Sp.of(TextSize.pane-title / 1px); }",
         "property <length> font-title: Theme.title-medium * root.text-scale;",
         "Text { font-weight: 700; }",
         "out property <length> os-font-size: 1rem;",
@@ -136,5 +150,11 @@ fn the_reading_tells_a_typed_size_from_one_of_the_catalog() {
         "Rectangle { height: 18px; }",
     ] {
         assert!(!typed(markup), "{markup}");
+    }
+    for markup in [
+        "Text { font-size: Sp.of(13 / 1px); }",
+        "Text { font-size: Sp.of(TextSize.pane-title * 1.5 / 1px); }",
+    ] {
+        assert!(typed(markup), "{markup}");
     }
 }

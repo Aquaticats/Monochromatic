@@ -82,6 +82,19 @@ mod decode;
 #[cfg(any(target_os = "android", test))]
 mod engine;
 /// What:
+///      `mod engine_handles_by_number;` declares the table of living playback engines
+///      (`engine_handles_by_number.rs`).
+/// Why:
+///      Every engine JNI entry looks its handle up there and holds the engine for its call;
+///      a released handle finds none and answers its no-engine value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as engineHandlesByNumber from "./engine_handles_by_number";
+/// ```
+#[cfg(any(target_os = "android", test))]
+mod engine_handles_by_number;
+/// What:
 ///      `mod engine_jni;` declares the playback-engine JNI entry points (`engine_jni.rs`):
 ///           the create,
 ///  load,
@@ -102,7 +115,7 @@ mod engine;
 /// ```ts
 /// import "./engine_jni"; // its exports register themselves
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod engine_jni;
 /// The entries Kotlin calls to read the next track ahead.
 /// Compiled for the tests on the host too,
@@ -111,22 +124,22 @@ mod engine_jni;
 mod engine_jni_read_ahead;
 /// What:
 ///     `mod engine_jni_read_stopped;` adds the file of that name to the crate,
-///     on Android only (`#[cfg(...)]`).
+///     on Android and in tests on the host.
 /// Why:
-///     The entry for a failed read stands beside `engine_jni.rs`,
-///     which is as long as a file may be.
+///     The entry for a failed read stands beside the other engine JNI entries,
+///     and the host test checks a released handle through it too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import "./engine_jni_read_stopped";
 /// ```
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod engine_jni_read_stopped;
 /// Closing every file this process holds on a card or drive that is about to be taken away.
 #[cfg(any(target_os = "android", test))]
 mod files_on_a_leaving_volume;
 /// The entry Kotlin calls for that.
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod files_on_a_leaving_volume_jni;
 /// Takes the interrupt of the volume service before it ends the process.
 /// Also compiled for the tests on Linux,
@@ -304,6 +317,15 @@ mod opening_probe;
 /// Host test of the stretch room a held film gets.
 #[cfg(test)]
 mod picture_room_tests;
+/// JNI entry points for the shared row-templates crate.
+mod template_jni;
+/// Reading and writing the arrays the template JNI entries pass.
+mod template_jni_read;
+/// Row batch,
+/// single evaluation and caret rule for the shared templates.
+mod template_jni_rows;
+/// One editor state's snapshot of derived template values.
+mod template_jni_snapshot;
 
 /// What:
 ///      `mod android_start_gain_matches_kotlin_tests;` declares the check that Kotlin's

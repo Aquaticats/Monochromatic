@@ -202,13 +202,15 @@ pub(super) trait LineSink {
 ///     `'a` is the borrow lifetime;
 ///     `&'a mut [i32; GRANULE_LINES]` is a mutable reference to a fixed-size array on the caller's stack.
 /// Why:
-///     `decode` returns the same array it fills;
+///     `decode` in `granule_decoder.rs` returns the same array it fills;
 ///     borrowing it through the sink avoids copying 576 coefficients.
+///     It exists only in test builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class IntSink { constructor(private out: Int32Array) {} }
 /// ```
+#[cfg(test)]
 pub(super) struct IntSink<'a>(
     /// What:
     ///     The borrowed 576-element coefficient array this sink writes into.
@@ -220,12 +222,14 @@ pub(super) struct IntSink<'a>(
 /// What:
 ///     The `impl LineSink for IntSink` block writes decoded values directly into the borrowed array.
 /// Why:
-///     This is the plain pre-requantization path used by short blocks and tests.
+///     This is the plain pre-requantization test oracle path;
+///     production short blocks use `ShortSink` and long blocks use `DeqSink`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // IntSink implements LineSink by assigning out[i] = v.
 /// ```
+#[cfg(test)]
 impl LineSink for IntSink<'_> {
     /// What:
     ///     `put` writes `v` at line `i` through the mutable borrow.

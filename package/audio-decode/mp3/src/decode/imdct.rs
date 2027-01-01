@@ -177,13 +177,14 @@ mod silent_subband;
 ///     its 576 spectral lines and the previous tail,
 ///     and returns the 576 subband time samples for synthesis.
 /// Why:
-///     Splitting the body into files must not change the path that `decode/mod.rs` and the tests import,
-///     so the re-export keeps the old public name in the old place.
+///     Splitting the body into files must not change the path that `decode_tests.rs` and `imdct_tests.rs` import,
+///     so the re-export keeps the old name in the old place in test builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { hybrid } from './imdct/granule_transform.ts';
+/// // test-only: export { hybrid } from './imdct/granule_transform.ts';
 /// ```
+#[cfg(test)]
 pub use self::granule_transform::hybrid;
 
 /// What:

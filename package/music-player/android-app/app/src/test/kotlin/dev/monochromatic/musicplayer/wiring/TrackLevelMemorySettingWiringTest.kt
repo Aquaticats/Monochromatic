@@ -194,7 +194,7 @@ class TrackLevelMemorySettingWiringTest {
     @Before
     fun resetState() {
         TrackLevelMemoryLimitProcess.resetForTests()
-        context.getSharedPreferences("session", Context.MODE_PRIVATE).edit()
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
             .remove("track_level_memory_limit")
             .commit()
         applied.clear()
@@ -206,7 +206,7 @@ class TrackLevelMemorySettingWiringTest {
     @After
     fun clearState() {
         TrackLevelMemoryLimitProcess.resetForTests()
-        context.getSharedPreferences("session", Context.MODE_PRIVATE).edit()
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
             .remove("track_level_memory_limit")
             .commit()
     }

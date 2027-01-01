@@ -831,8 +831,10 @@ impl HuffBook {
     ///     trying every code length from 1 to `max_len` and scanning the book for a match.
     ///     It is the original slow decoder and stays here only as the test oracle for `decode_long`.
     /// Why:
-    ///     A direct implementation of the standard's definition is the reference the fast tables are checked against;
-    ///     it may be slow because production never calls it.
+    ///     `long_lut_matches_linear_scan` and `lut_matches_linear_for_every_codeword` in `huffman_tests.rs`
+    ///     check the fast tables against the standard's definition;
+    ///     it may be slow because production never calls it,
+    ///     and it is compiled only for tests.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -896,8 +898,9 @@ impl HuffBook {
     ///     `kraft_sum(&self)` returns the sum of `2^(-length)` over every symbol in the book.
     ///     A complete prefix code has a Kraft sum of exactly 1.
     /// Why:
-    ///     The tests check every ISO book is complete,
-    ///     which catches a missing or mistranscribed codeword before a real stream decodes to noise.
+    ///     `all_codebooks_complete_and_prefix_free` in `huffman_tests.rs` checks every ISO book is complete,
+    ///     which catches a missing or mistranscribed codeword before a real stream decodes to noise;
+    ///     this method is compiled only for tests.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -929,8 +932,10 @@ impl HuffBook {
     ///     `is_prefix_free(&self)` checks that no codeword is the start of another.
     ///     It compares every pair of codes by shifting the longer one down to the shorter one's length.
     /// Why:
-    ///     Prefix freedom is what lets a decoder stop at the first matching length;
-    ///     a duplicate or prefix code would make two symbols ambiguous in the stream.
+    ///     `all_codebooks_complete_and_prefix_free` in `huffman_tests.rs` checks prefix freedom,
+    ///     which lets a decoder stop at the first matching length;
+    ///     a duplicate or prefix code would make two symbols ambiguous in the stream,
+    ///     and this method is compiled only for tests.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -1,0 +1,28 @@
+// One tip and one shortcut badge filling a window, so the window tests can measure both at every system
+// text scale on their own. The app never instantiates it.
+import { Theme } from "theme.slint";
+import { Tip } from "tip.slint";
+import { KeyBadge } from "focus.slint";
+
+export component TipWindow inherits Window {
+    // Text of the tip under test.
+    in property <string> tip-text: "";
+    // Text of the shortcut badge under test.
+    in property <string> badge-text: "";
+
+    width: 480px;
+    height: 320px;
+    background: Theme.canvas;
+    default-font-family: "Inter Variable";
+
+    tip := Tip {
+        x: 8px;
+        y: 8px;
+        text: root.tip-text;
+    }
+    badge := KeyBadge {
+        x: 8px;
+        y: 160px;
+        text: root.badge-text;
+    }
+}

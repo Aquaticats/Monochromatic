@@ -272,6 +272,37 @@ const DECLARED_AND_NOT_READ_BY: Readonly<Record<string, readonly string[]>> = {
     'pnpm-workspace.yaml',
     'unit_test_exempt_packages.json',
   ],
+  // The instrumented tasks' generated `BUILD` rows declare the same root files, which the Android build loads none of.
+  'music-player-android-device-tests': [
+    '.browserslistrc',
+    '.gitignore',
+    'browserslist-data.lock.json',
+    'oxlint.config.ts',
+    'pnpm-lock.yaml',
+    'pnpm-workspace.yaml',
+    'unit_test_exempt_packages.json',
+  ],
+  // The generated `BUILD` file declares the release workflow, the forwarded-argument runner and the root lint and
+  // workspace configuration for every task of the desktop app, and the keyboard suite's task loads none of them.
+  'music-player-desktop-e2e': [
+    '.browserslistrc',
+    '.github/workflows/music-player-release.yml',
+    '.gitignore',
+    'browserslist-data.lock.json',
+    'oxlint.config.ts',
+    'package/monorepo-task/core-exec/src/tsrs-filter.ts',
+    'unit_test_exempt_packages.json',
+  ],
+  // The same task declarations as the keyboard suite's task, and the sound tests' task loads none of them either.
+  'music-player-desktop-sound': [
+    '.browserslistrc',
+    '.github/workflows/music-player-release.yml',
+    '.gitignore',
+    'browserslist-data.lock.json',
+    'oxlint.config.ts',
+    'package/monorepo-task/core-exec/src/tsrs-filter.ts',
+    'unit_test_exempt_packages.json',
+  ],
 };
 
 //endregion What a task declares and no check reads

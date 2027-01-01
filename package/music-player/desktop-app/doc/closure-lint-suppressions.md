@@ -105,7 +105,7 @@ Replacing the derive with clap's builder API would trade the declaration for han
 finding about code the author did not write,
 so the suppression stays until the lint skips the closures that a derive generates.
 
-## The color derivation in `theme_roles.rs`
+## The color derivation in the moved `theme-roles` crate
 
 `derive_scheme` carries no suppression.
 It used to pass a closure to `fit_lightness` for each of seven roles,
@@ -114,5 +114,5 @@ because each fit measures contrast against colors that the function derived earl
 and the enum `FitRule` holds one variant per role with the colors that role is measured against.
 A plain function of the color is a `FitCheck` too (a blanket implementation),
 which the unit tests use for a positive control and an impossible target.
-`theme_roles_fixture_tests.rs` compares the derived palette with the Android `theme-roles-vector.txt` fixture,
+The crate's `src/theme_roles_fixture_tests.rs` compares the derived palette with the Android `theme-roles-vector.txt` fixture,
 so the move cannot change a color unnoticed.

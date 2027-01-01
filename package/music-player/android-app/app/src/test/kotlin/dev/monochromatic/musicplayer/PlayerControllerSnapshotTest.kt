@@ -1,6 +1,6 @@
 package dev.monochromatic.musicplayer
 
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.Session
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame

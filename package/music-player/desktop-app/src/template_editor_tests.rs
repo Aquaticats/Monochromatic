@@ -3,7 +3,7 @@
 // Covers the stand-in tracks, the caret clamp, the formula test, and the source each template reads.
 
 use super::*;
-use crate::template_model::TemplateResult;
+use row_templates::template_model::TemplateResult;
 
 // What: `fn sample_tracks_show_an_analysed_and_an_unanalysed_stand_in(...)` checks the two stand-in tracks.
 // Why: The empty-library preview shows one analyzed and one not yet analyzed track, as the study does.

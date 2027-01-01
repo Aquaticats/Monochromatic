@@ -15,7 +15,7 @@ import android.provider.DocumentsContract
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/** Songs of the library. */
+/** Songs of the library: enough for the per-song ceilings to catch an object for every song. */
 private const val SONGS: Int = 100_000
 
 /** Bytes a song the app may rest in with a listed folder; a second list is about 110 on top, a map of facts more. */
@@ -84,18 +84,11 @@ class FolderStartHeapTest {
         scanned.answer = null
         scanned.library = null
         val listed: PackedTracks = scanned.controller.listedRows()!!.packedRows()!!
-        states.settled("listed")
 
         val known = MusicFolderKnownLevels(later = { action -> action() })
         known.changed = { uris -> MeasureInvalidation.report(uris) }
-        var lookSampled = false
-        val native = AnsweringNative(beforeAdding = {
-            if (!lookSampled) {
-                lookSampled = true
-                states.between("the walk is sent to the folder's file")
-            }
-        })
-        val owner: MusicFolderOwner = heapTestOwner(application, native, known, states, NoHeldLists)
+        val native = AnsweringNative()
+        val owner: MusicFolderOwner = heapTestOwner(application, native, known, NoHeldLists)
         owner.follow { tree.toString() }
         known.adopt(listed)
         // Opened paths are below the chosen folder.
@@ -104,14 +97,10 @@ class FolderStartHeapTest {
                 states.between("all runs of the kept list but the last are in")
             }
         }
-        states.settled("kept list read")
-
         var walk: FolderWalkResult? = walkOver(listed, tree)
         states.between("the walk's answer is held")
         owner.offerWalk(tree.toString(), walk!!) { tree.toString() }
         walk = null
-        states.settled("walked")
-
         native.answer(::lookedAnswer)
         val levelled: Long = states.settled("levels known")
         assertEquals(0.5f, known.trackOf(listed.uriAt(0))?.gain)
@@ -139,7 +128,7 @@ class FolderStartHeapTest {
         val states = States("provider, no address known", SONGS)
         val native = AnsweringNative()
         val owner: MusicFolderOwner =
-            heapTestOwner(application, native, MusicFolderKnownLevels(later = { it() }), states, NoHeldLists)
+            heapTestOwner(application, native, MusicFolderKnownLevels(later = { it() }), NoHeldLists)
         owner.follow { tree.toString() }
         native.opens(SONGS, pathOf)
         val kept: Long = states.settled("kept list read, no address known")
@@ -154,14 +143,14 @@ class FolderStartHeapTest {
         LibraryRoot.save(application, tree)
         application.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         // The same songs listed once before the counting starts give the paths the kept list names.
-        val paths: List<String> = List(SONGS) { song -> listedFolderOf(song).removePrefix("Music/") + listedNameOf(song) }
+        val pathOf: (Int) -> String = { song -> listedFolderOf(song).removePrefix("Music/") + listedNameOf(song) }
         val states = States("index, kept list first", SONGS)
         val known = MusicFolderKnownLevels(later = { action -> action() })
         known.changed = { uris -> MeasureInvalidation.report(uris) }
         val native = AnsweringNative()
-        val owner: MusicFolderOwner = heapTestOwner(application, native, known, states, NoHeldLists)
+        val owner: MusicFolderOwner = heapTestOwner(application, native, known, NoHeldLists)
         owner.follow { tree.toString() }
-        native.opens(SONGS, paths::get)
+        native.opens(SONGS, pathOf)
         val early: Long = states.settled("kept list read, nothing installed")
         var listing = 0L
         val scanned: ListedScan = scanListing { onBatch ->
@@ -175,10 +164,9 @@ class FolderStartHeapTest {
         scanned.library = null
         val listed: PackedTracks = scanned.controller.listedRows()!!.packedRows()!!
         known.adopt(listed)
-        states.settled("installed")
         // Every level the file held is found under the installed list.
         for (song in 0 until SONGS step 997) {
-            val at: Int = listed.positionOfPath(paths[song])
+            val at: Int = listed.positionOfPath(pathOf(song))
             assertEquals(if (song % 2 == 0) 0.5f else null, known.trackOf(listed.uriAt(at))?.gain)
         }
         assertTrue("a kept list read first holds $early bytes a song", early <= EARLY_KEPT_CEILING)
@@ -216,21 +204,14 @@ class FolderStartHeapTest {
         val states = States(way, SONGS)
         val known = MusicFolderKnownLevels(later = { action -> action() })
         known.changed = { uris -> MeasureInvalidation.report(uris) }
-        var lookSampled = false
-        val native = AnsweringNative(beforeAdding = {
-            if (!lookSampled) {
-                lookSampled = true
-                states.between("the walk is sent to the folder's file")
-            }
-        })
-        val owner: MusicFolderOwner = heapTestOwner(application, native, known, states, heldLists)
+        val native = AnsweringNative()
+        val owner: MusicFolderOwner = heapTestOwner(application, native, known, heldLists)
         // The way of the player's first list: the owner's list, then the rows the player installs.
         /** Start of reading the held list, in nanoseconds. */
         val readStarted: Long = System.nanoTime()
         var pairs: List<Pair<String, String>>? = runBlocking { owner.listOf(tree.toString()).await() }
         /** Time reading the held list took, in milliseconds. */
         val readMs: Long = (System.nanoTime() - readStarted) / 1_000_000L
-        states.between("the held list is read")
         var rows: List<Track>? = rowsOfFileList(pairs!!, owner.takeFileFacts(tree.toString()), tree.toString())
         var scanned: ListedScan = scanListing { onBatch -> rows!!.also { onBatch(it) } }
         pairs = null
@@ -240,19 +221,12 @@ class FolderStartHeapTest {
         shadowOf(Looper.getMainLooper()).idle()
         var listed: PackedTracks? = scanned.controller.listedRows()!!.packedRows()!!
         known.adopt(listed)
-        states.settled("first list shown")
 
-        native.opens(SONGS, pathOf) { run ->
-            if (run == keptListRunCount(SONGS) - 2) {
-                states.between("all runs of the kept list but the last are in")
-            }
-        }
-        states.settled("kept list read")
+        native.opens(SONGS, pathOf)
 
         var walk: FolderWalkResult? = walkOver(listed!!, tree)
         // The test keeps no hold of the first list: whoever still has it is the app.
         listed = null
-        states.between("the walk's answer is held")
         owner.offerWalk(tree.toString(), walk!!) { tree.toString() }
         // The walk has sizes and times the held list lacked, so the player installs its list in place of the first.
         var walked: List<Track>? = walk!!.tracks

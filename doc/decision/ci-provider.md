@@ -208,6 +208,13 @@ What stays on GitHub's machines:
   `gh variable set PUSH_CHECKS_ON_GITHUB_MACHINES --body true`.
   When the plan is nearly used up,
   a timer sets it by itself.
+  The music player's Windows and Mac test workflow follows it too:
+  Windows takes GitHub's `windows-2025`,
+  the Mac takes GitHub's arm64 `macos-15` when started by hand,
+  and the Mac job does not start on the nightly schedule.
+  A release of the player takes GitHub's arm64 `macos-15` for its Mac leg too.
+  The nightly check records no pass for the skipped Mac,
+  so the first night after the variable is cleared runs both systems.
 
 ## The machines stop when the plan is used up
 
@@ -256,10 +263,6 @@ Namespace can enforce a limit of its own (`usageLimits` of a `UsagePolicy`),
 but only for a token with administrator rights:
 the owner's sign-in may read that policy and was refused when it tried to set it on 2026-12-31.
 That limit knows only unit minutes and not the cache.
-
-The jobs that name a Namespace machine without asking the variable go on after a stop:
-the Mac and Windows jobs of the music player
-(`music-player-release.yml` and `music-player-tests-on-windows-and-mac.yml`).
 
 What it costs:
 the plan holds 160 Linux processors at once and 250,000 unit minutes a month,
@@ -521,9 +524,9 @@ The owner corrected that:
 > because we're counting gh as if it has no free tier.
 
 At $0.006 a minute the waiting GitHub machine counts for about $7.50 a day and the spot machine for $1.50 to $3.
-The same tests on GitHub's machines of four processors would count for about $30 a day,
-if they take four times as long there,
-which is assumed and not measured.
+The same tests on GitHub's machines would count for about $45 a day,
+because they take six times as long there
+(`RUST_TESTS_TIMES_FASTER_ON_NAMESPACE` in `ci-push-checks-rust-tests-shards.ts`).
 
 > And you should have counted agents' time spent on waiting for gh.
 
@@ -595,7 +598,57 @@ on a spot machine with 16 processors and 64 GB.
 Each of these was measured once,
 so small differences between them say nothing.
 
-Nothing is switched over yet.
+### The first run from GitHub, and what moves when
+
+On 2026-12-31 a job on a GitHub machine signed in to Google,
+rented a spot machine and tested the same three packages there,
+all green.
+Its tests began about 240 s after the job did,
+of which 172 s were the renting and the preparation there.
+`mvm` stood 35 s of those while it looked for a region with a router.
+
+Asked which jobs go first,
+the owner answered:
+
+> 1,
+> and namespace is gonna be used up very soon and I'm not renewing.
+
+The first answer was "Branch runs first":
+runs started by hand for a branch go to spot machines,
+and `main` stays on Namespace until the plan is used up and then goes to spot too.
+The plan ends on 2027-01-26,
+so by then no job may need a Namespace machine,
+the small ones and those of the music player included.
+
+### How a job signs in to Google
+
+No key is stored at GitHub.
+GitHub gives a running job a signed note,
+and Google takes it only from this repository,
+only from `push-checks.yml` and only for a push or a run started by hand
+(`ci-google-sign-in.ts`).
+A pull request from a stranger gets nothing.
+The access runs out within an hour,
+and the job renews it while it runs.
+The job may create and delete machines,
+reach them through Google's tunnel,
+and set up the routers `mvm` uses,
+and nothing else.
+A rented machine itself carries no account at Google,
+and `ci-rented-machine-leg.ts` refuses to test on one that does.
+
+Asked whether CI should get a Google project of its own,
+the owner answered on 2026-12-31:
+
+> A project of its own if limit problem swap.
+
+> There's nothing I care about that isn't by mvm on my gcp anyway.
+
+A new project may rent 32 processors at once and the one `mvm` uses 128.
+One large run takes up to four machines of 16,
+so CI uses the project `mvm` uses,
+and the new one was deleted again.
+The 128 are shared with the machines of the agents.
 
 ## Kept open: GitHub self-hosted runners for ubuntu x86
 

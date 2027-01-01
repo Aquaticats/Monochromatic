@@ -174,6 +174,11 @@ mod ui_screen_reader_settings_window_tests;
 #[path = "ui_screen_reader_file_details_window_tests.rs"]
 mod ui_screen_reader_file_details_window_tests;
 
+/// Window tests that a screen reader walking every page meets each text once (D197).
+#[cfg(test)]
+#[path = "ui_screen_reader_each_text_once_window_tests.rs"]
+mod ui_screen_reader_each_text_once_window_tests;
+
 /// Window tests of the second polish review's interaction defects:
 /// click-through,
 /// menu position,
@@ -216,6 +221,18 @@ mod ui_folder_button_keyboard_tests;
 #[path = "ui_lists_render_tests.rs"]
 mod ui_lists_render_tests;
 
+/// Window tests of the song list's two-line names (D207) and rows that measure their own height.
+#[cfg(test)]
+#[path = "ui_track_list_names_window_tests.rs"]
+mod ui_track_list_names_window_tests;
+
+/// Rendered tests of the desktop seek bar:
+/// no loose dot or square rest near the end,
+/// and rounded ends beside the handle.
+#[cfg(test)]
+#[path = "ui_seek_bar_render_tests.rs"]
+mod ui_seek_bar_render_tests;
+
 /// Shared helpers of the rendered window tests:
 /// the software-rendered window,
 /// its pixels and rounded-box geometry.
@@ -248,6 +265,12 @@ mod ui_focus_ring_pages_tests;
 #[cfg(test)]
 #[path = "ui_search_restyle_tests.rs"]
 mod ui_search_restyle_tests;
+
+/// Rendered window tests of D207:
+/// names in Search and the folder picker take two lines at most.
+#[cfg(test)]
+#[path = "ui_names_two_lines_window_tests.rs"]
+mod ui_names_two_lines_window_tests;
 
 /// Rendered tests of the track menu:
 /// the ring on a row (D117) and the card's color and outline (D119).
@@ -288,6 +311,11 @@ mod ui_message_fit_window_tests;
 #[cfg(test)]
 #[path = "ui_overlay_colours_tests.rs"]
 mod ui_overlay_colours_tests;
+
+/// Rendered tests of the colours of every tip and of selected text in Search and the template editor.
+#[cfg(test)]
+#[path = "ui_tip_and_selection_colours_tests.rs"]
+mod ui_tip_and_selection_colours_tests;
 
 /// Window tests of the transport deck's decided geometry:
 /// the mode control's edges,
@@ -347,6 +375,11 @@ pub(crate) mod test_scratch;
 #[cfg(test)]
 #[path = "scale_tests.rs"]
 mod scale_tests;
+
+/// Cost tests of the song list's resize and update steps at 1k and 100k songs.
+#[cfg(test)]
+#[path = "ui_lists_scale_tests.rs"]
+mod ui_lists_scale_tests;
 
 /// Search page tests with the testing backend:
 /// refresh in place while a slow scan adds tracks (D111).
@@ -410,7 +443,47 @@ mod ui_rows_of_a_walk_tests;
 #[path = "ui_picker_behaviour_tests.rs"]
 mod ui_picker_behaviour_tests;
 
+/// Window tests of Undo after moving the playing song to the trash (D209).
+#[cfg(test)]
+#[path = "ui_trash_undo_tests.rs"]
+mod ui_trash_undo_tests;
+
+/// What a person sees on the folder picker's letter rail while the folder names scroll (D206).
+#[cfg(test)]
+#[path = "ui_picker_rail_follow_tests.rs"]
+mod ui_picker_rail_follow_tests;
+
 /// The Flatpak's change of zbus fits the zbus this app is built with.
 #[cfg(all(test, target_os = "linux"))]
 #[path = "flatpak_patch_of_zbus_tests.rs"]
 mod flatpak_patch_of_zbus_tests;
+
+/// Window tests of the shared text scale table and the texts that follow it.
+#[cfg(test)]
+#[path = "ui_text_scale_tests.rs"]
+mod ui_text_scale_tests;
+
+/// Window tests that no text is cut or overlaps another at 100,
+/// 130 and 200 percent.
+#[cfg(test)]
+#[path = "ui_text_fit_window_tests.rs"]
+mod ui_text_fit_window_tests;
+
+/// Window tests that the song list,
+/// the folder picker and Search hold every drawn line at 100,
+/// 130 and 200
+/// percent text scale.
+#[cfg(test)]
+#[path = "ui_text_growth_window_tests.rs"]
+mod ui_text_growth_window_tests;
+
+/// A walker over the drawn texts that refuses a cut or overlapping one.
+#[cfg(test)]
+#[path = "ui_text_fit.rs"]
+pub(crate) mod ui_text_fit;
+
+/// Window tests that Settings and each of its pages keep their texts whole at 100,
+/// 130 and 200 percent.
+#[cfg(test)]
+#[path = "ui_text_fit_settings_window_tests.rs"]
+mod ui_text_fit_settings_window_tests;

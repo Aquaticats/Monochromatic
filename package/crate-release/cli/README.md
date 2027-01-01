@@ -627,8 +627,9 @@ For every other version:
   the test record is a gate of its own,
   so a refused upload of a tested version leaves their release as it was.
 
-The `speed-crate` job beside the tests runs every speed task a crate's `BUILD` file declares
-(`measuresSpeed` of `package-test-kinds-rust-test-profile.ts`),
+The `speed-crate` job beside the tests runs every speed task
+that the `BUILD` files of a crate and of the `.bench` package beside it declare
+(`speedTasksOf` of `crate-publish-speed-tasks.ts`),
 for every version built for a release or a rehearsal,
 alphas and `--build-and-test-only` included.
 It exists only for crates with a speed task and no `speedCheck` job of their own,

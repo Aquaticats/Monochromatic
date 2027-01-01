@@ -46,7 +46,7 @@ await describe({
       name: speedTasksIn.name,
       children: [
         it({
-          name: 'finds every task whose name has a speed word, and marks which run nextest',
+          name: 'finds every test whose name has a speed word, marks which run nextest, and leaves out what only prints numbers',
           fn: async () => {
             /**
              The text of the made-up `BUILD` file.
@@ -86,22 +86,14 @@ await describe({
                 nextest: true,
               },
               {
-                task: '//package/a/cli:bench',
-                nextest: false,
-              },
-              {
                 task: '//package/a/cli:test.limits',
-                nextest: true,
-              },
-              {
-                task: '//package/a/cli:timing-report',
                 nextest: true,
               },
             ],);
           },
         },),
         it({
-          name: 'treats every task of a speed-named package folder as a speed task',
+          name: 'takes the optimized tests of a speed-named package folder, and none of its builds, lints and plain tests',
           fn: async () => {
             /**
              The text of the sidecar's `BUILD` file.
@@ -112,31 +104,41 @@ await describe({
                 args: ['build', '--release'],
               },),
               targetOf({
-                name: 'test',
-                args: ['nextest', 'run'],
+                name: 'format.rust',
+                args: ['fmt'],
               },),
               targetOf({
                 name: 'run',
                 args: ['run', '--release'],
               },),
+              targetOf({
+                name: 'test',
+                args: ['nextest', 'run', '--release'],
+              },),
+              targetOf({
+                name: 'test.unit',
+                args: ['nextest', 'run'],
+              },),
             ].join('',);
             expect(speedTasksIn({
               folder: 'package/a/core.bench',
               buildText,
-            },),).toEqual([
-              {
-                task: '//package/a/core.bench:build',
-                nextest: false,
-              },
-              {
-                task: '//package/a/core.bench:test',
-                nextest: true,
-              },
-              {
-                task: '//package/a/core.bench:run',
-                nextest: false,
-              },
-            ],);
+            },),).toEqual([{
+              task: '//package/a/core.bench:test',
+              nextest: true,
+            },],);
+          },
+        },),
+        it({
+          name: 'leaves out a speed test on the list of the tasks no job runs',
+          fn: async () => {
+            expect(speedTasksIn({
+              folder: 'package/browser-selector/desktop-app',
+              buildText: targetOf({
+                name: 'test.link-timing',
+                args: ['nextest', 'run', '--release'],
+              },),
+            },),).toEqual([],);
           },
         },),
       ],

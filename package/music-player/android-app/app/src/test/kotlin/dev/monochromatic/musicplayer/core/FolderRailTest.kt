@@ -1,7 +1,7 @@
-// Rail model cases, with expected values taken from running design/candidates/buckets.js on the same inputs.
+// Rail model cases, with expected values taken from the shared folder-rail crate and the JS model it was ported from.
 
-// What:     `package ...core` places these tests beside the rail model they exercise.
-// Why:      The tests reach `railFor` and `scriptOf` through the same package without imports.
+// What:     `package ...core` places these tests beside the rail binding they exercise.
+// Why:      The tests reach `railFor` and the rail records through the same package without imports.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -57,6 +57,26 @@ class FolderRailTest {
         assertEquals(names.reversed(), singleSection(names.reversed()).cells.map { cell -> cell.label })
     }
 
+    // What:     `@Test fun halfAnEmojiLeavesTheOtherFoldersInTheirPlaces()` builds a rail with a broken first name.
+    // Why:      The rail hands Rust one character per folder and gets positions back. Half an emoji is no character:
+    //           it either ended the app or moved every later folder by one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(cellOf("Z").names).toEqual(["Zulu"]);
+    // ```
+    /** Verifies a folder name that starts with half an emoji stands under `#` and moves no other folder. */
+    @Test
+    fun halfAnEmojiLeavesTheOtherFoldersInTheirPlaces() {
+        /** Half an emoji before a space, half an emoji before a letter, a whole emoji, and an ordinary name. */
+        val names = listOf("\uD83D mix", "\uD83DAbba", "😀 party", "Zulu")
+        /** The names each cell of the rail holds, by the cell's label. */
+        val held: Map<String, List<String>> = railFor(names)
+            .flatMap { section -> section.cells }
+            .associate { cell -> cell.label to cell.names.toList() }
+        assertEquals(mapOf("Z" to listOf("Zulu"), "#" to names.dropLast(1)), held)
+    }
+
     // What:     `@Test fun latinOnlyGivesOneSectionWithAtoZCellsInOrder()`` checks a Latin-only library.
     // Why:      The JS model shows a single Latin section with one cell per letter, sorted A to Z.
     //
@@ -90,8 +110,8 @@ class FolderRailTest {
         /** The rail built from one hiragana, one katakana, and one kanji name. */
         val section = singleSection(listOf("漢字", "あいさつ", "カラオケ"))
         assertEquals(RailScript.JAPANESE, section.script)
-        assertEquals(KANA_ROWS[0].first, section.label)
-        assertEquals(KANA_ROWS.take(2).map { row -> row.first } + KANJI_LABEL, section.cells.map { cell -> cell.label })
+        assertEquals("あ", section.label)
+        assertEquals(listOf("あ", "か", "漢"), section.cells.map { cell -> cell.label })
         assertEquals(listOf("あいさつ"), section.cells[0].names)
         assertEquals(listOf("カラオケ"), section.cells[1].names)
         assertEquals(listOf("漢字"), section.cells[2].names)
@@ -158,7 +178,7 @@ class FolderRailTest {
         /** One name per row, supplied out of order, plus one kanji name. */
         val names = listOf("わたし", "らくだ", "やさい", "まど", "なつ", "はる", "さくら", "たぬき", "かさ", "あさ", "漢字")
         assertEquals(
-            KANA_ROWS.map { row -> row.first } + KANJI_LABEL,
+            listOf("あ", "か", "さ", "た", "な", "は", "ま", "や", "ら", "わ", "漢"),
             singleSection(names).cells.map { cell -> cell.label },
         )
     }
@@ -178,7 +198,7 @@ class FolderRailTest {
     }
 
     // What:     `@Test fun katakanaOutsideKanaRowsFallsToKanjiCell()` checks katakana that no row lists.
-    // Why:      The JS model puts katakana missing from KANA_ROWS, such as ヴ and halfwidth forms, in the kanji cell.
+    // Why:      The shared kana rows leave katakana such as ヴ and halfwidth forms in the kanji cell.
     //
     // In TS you'd write (pseudocode):
     // ```ts
