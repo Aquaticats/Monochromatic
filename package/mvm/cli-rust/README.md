@@ -289,6 +289,35 @@ several hosts offer the backend,
 an SSH setting is malformed,
 or the socket folder is unusable.
 
+### `hyper-v exec`
+
+`--backend hyper-v exec <name> -- <command…>` is answered here for a machine whose ready note records it:
+a Linux machine runs the command through the PowerShell TCP relay and the local guest ssh client,
+and a Windows machine runs it through PowerShell Direct,
+streaming both streams while the command runs and exiting with the guest command's own status.
+A Linux machine refuses `--stdin` in today's words before the guest is asked,
+and a Windows machine forwards `--stdin` base64 in the host script.
+The program reads the same hosts file,
+notes,
+machine marker,
+PowerShell scripts,
+relay and guest ssh words as today's program,
+and the same failures keep today's sentences,
+including a command lost after it started,
+a relay or guest ssh connection that breaks in the middle,
+a machine whose VM is off,
+a name no ready note records,
+and a malformed marker.
+The call is handed over whole before any host is asked when the call is verbose,
+the command is empty,
+the host,
+guest ssh or upload command variable is malformed,
+the runtime folder is unusable,
+no home folder names the Hyper-V data folder,
+the provider records or a sweep line need today's program,
+the hosts file is damaged in a way this reader does not word,
+or several hosts offer the backend.
+
 ### `hyper-v destroy`
 
 `--backend hyper-v destroy <name>` and its hidden `rm` alias are answered here for one named machine:
@@ -407,6 +436,40 @@ when a local machine record cannot be read plainly,
 or when the sign-in would need a token,
 a browser or a store write.
 
+### `aws destroy`
+
+`--backend aws destroy <name>` and its hidden `rm` alias are answered here for the plain case from Amazon EC2's signed HTTPS requests,
+the schedule and launch-template removals,
+and today's local record and host-folder removals.
+The program reads the machine record for the region to ask first and the schedule name it carries,
+finds the named machine by `DescribeInstances` filters for `mvm=true`,
+its standing states and the exact `Name` tag,
+terminates it with `TerminateInstances`,
+and waits by polling `DescribeInstances` by instance id until Amazon says it is terminated or the deadline passes.
+It removes the record's schedule with `DeleteSchedule` carrying one client token,
+lists schedules with a signed GET with no body and left launch templates with direct signed requests,
+falling back to the `aws` command where today's program falls back,
+refuses a region that did not answer,
+removes the AWS machine record and the provider record,
+removes the leftover host folder with its shared-file line,
+refuses a folder holding a local machine's records,
+sends today's info and warning lines,
+and exits with today's status without starting Node.
+A change is sent again only where today's program sends it again:
+a retryable 5xx refusal or lost answer for a read or safe change,
+and up to ten tries for an unreadable accepted answer.
+The call is handed over whole before any changing request when it is `--all`,
+when it is verbose,
+when it named a host alias,
+when another logger level or destination is set,
+when `MVM_AWS_COMMAND` names a stand-in command,
+when the local API address is not today's loopback root,
+when the profile is not a plain Identity Center profile,
+when the cached role credentials are missing or within botocore's fifteen-minute renewal window,
+when the machine record is not JSON or the host folder cannot be probed,
+when the name reads `--by id` (refused in today's sentence),
+or when the name breaks today's name rules (refused in today's sentence).
+
 ### `gcloud destroy`
 
 `--backend gcloud destroy <name>` and its hidden `rm` alias are answered here for the plain case:
@@ -447,8 +510,6 @@ a stand-in gcloud command,
 gcloud's auth setting,
 an unreadable configuration or project,
 and a project id or sign-in this program cannot read.
-
-Every other call is handed over to today's TypeScript program unchanged.
 
 ### Every other call
 
@@ -560,7 +621,9 @@ and `mvm --backend podman list`,
 `mvm --backend libvirt list`,
 `mvm --backend libvirt destroy`,
 `mvm --backend libvirt exec`,
-`mvm --backend hyper-v list`
-and `mvm --backend aws list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+`mvm --backend hyper-v list`,
+`mvm --backend hyper-v exec`
+and `mvm --backend aws list`
+and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

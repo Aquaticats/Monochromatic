@@ -11,9 +11,9 @@
  `error sending request` (`reqwest/src/error.rs:261`, with `for url` at `:300`) and the body errors at `:262` and `:263`,
  while the other failures carry `no version matching requirement`, `Expected checksum` or `Failed to verify signature`.
 
- A failed transfer is asked again with `retryWithGrowingWaits` from `@monochromatic-dev/download-retry-core`, loaded by
- `load-download-retry.ts` as the neighboring step programs load it. The first pause is the shared delay in seconds, and
- the total pause bound is the geometric sum of the shared retry count with the helper's default doubling, so exactly
+ A failed transfer is asked again with `retryWithGrowingWaits` from `@monochromatic-dev/download-retry-core`, passed on
+ by `load-download-retry.ts` as the neighboring step programs import it. The first pause is the shared delay in seconds,
+ and the total pause bound is the geometric sum of the shared retry count with the helper's default doubling, so exactly
  `DOWNLOAD_RETRY_COUNT` retries fit. Tests hand in the wait so they do not sleep.
 
  The installer's streams are echoed as they arrive; before each pause a warning says that its transfer failed and that it
@@ -32,7 +32,11 @@ import {
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
-import { loadDownloadRetry, } from './load-download-retry.ts';
+import {
+  DOWNLOAD_RETRY_COUNT,
+  DOWNLOAD_RETRY_DELAY_SECONDS,
+  retryWithGrowingWaits,
+} from './load-download-retry.ts';
 
 //region Constants
 
@@ -189,14 +193,6 @@ export async function runCargoBinstall(
     wait: waitOption,
   }: CargoBinstallRequest,
 ): Promise<void> {
-  /**
-   The shared download retry policy and its growing-wait helper.
-   */
-  const {
-    DOWNLOAD_RETRY_COUNT,
-    DOWNLOAD_RETRY_DELAY_SECONDS,
-    retryWithGrowingWaits,
-  } = await loadDownloadRetry();
   /**
    First pause in milliseconds, from the shared policy's delay in seconds.
    */

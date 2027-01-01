@@ -56,6 +56,8 @@ fn record_in(
         lock_file: tree.join("chromapm.lock.json"),
         real: program.to_path_buf(),
         scope: ScopeKind::Repo,
+        source: None,
+        placed: None,
     };
 }
 

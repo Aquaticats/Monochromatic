@@ -105,7 +105,7 @@ export async function signedFetch({
   return await fetch(
     signed.url,
     {
-      body: signedBody,
+      ...((method === 'GET') ? {} : { body: signedBody, }),
       headers: signed.headers,
       method: signed.method,
       signal,

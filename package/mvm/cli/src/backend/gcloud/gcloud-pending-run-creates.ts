@@ -35,6 +35,23 @@ export type PendingCreate = {
 
 //endregion Shapes
 
+//region The question
+
+/**
+ Keeps the answer to the creates Google has not finished. Google applies it
+ itself: on 2027-01-01 it brought 719 bytes in 7 seconds, where the whole list
+ of the same project was over 16 million bytes after 60 seconds and grows with
+ every machine rented.
+ */
+const UNFINISHED_CREATES_FILTER = '--filter=operationType=insert AND status!=DONE';
+
+/**
+ The fields {@link pendingTargetsOf} reads.
+ */
+const OPERATION_FIELDS_FORMAT = '--format=json(operationType,status,targetLink,zone)';
+
+//endregion The question
+
 //region Reading operations
 
 /**
@@ -145,7 +162,7 @@ export function pendingTargetsOf({
 }
 
 /**
- Lists the pending insert operations across the selected zones.
+ Lists the insert operations Google has not finished across the selected zones.
 
  @param project - the project the commands run in
 
@@ -177,6 +194,8 @@ export async function listOperations({
       'list',
       ...project.projectArgs,
       gcloudZonesArgument(zones,),
+      UNFINISHED_CREATES_FILTER,
+      OPERATION_FIELDS_FORMAT,
       GCLOUD_KEEP_WARNINGS,
     ],
     deadlineMs: LIST_TIMEOUT_MS,
