@@ -116,6 +116,7 @@ export async function trimDesktopTargetDirectory(): Promise<void> {
     'librow_templates*',
     'folder_rail*',
     'folder-rail*',
+    'play-queue*',
     'libfolder_rail*',
     'theme_roles*',
     'theme-roles*',

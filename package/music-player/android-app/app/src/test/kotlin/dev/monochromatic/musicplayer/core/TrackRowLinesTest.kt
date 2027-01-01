@@ -9,6 +9,8 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+
 // What:     JUnit's assertions and test annotation register each line-source case.
 // Why:      Each case compares whole lists or counts, so text, order and the number of reads are checked together.
 //

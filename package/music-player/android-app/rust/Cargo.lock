@@ -928,6 +928,7 @@ dependencies = [
  "ndk",
  "paired-text",
  "paranoid-android",
+ "play-queue",
  "ringbuf",
  "row-templates",
  "search-core",
@@ -1107,6 +1108,13 @@ name = "plain"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
+
+[[package]]
+name = "play-queue"
+version = "0.1.0"
+dependencies = [
+ "uniffi",
+]
 
 [[package]]
 name = "png"

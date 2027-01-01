@@ -7,6 +7,8 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+
 // What:     `import dev.monochromatic.musicplayer.Track` brings in the library track type the rebuild returns.
 // Why:      The tests compare the rebuilt tracks with the expected ones.
 //
