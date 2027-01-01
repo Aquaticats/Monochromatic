@@ -11,6 +11,12 @@
  */
 
 import {
+  afterAMachine,
+  isSafeInACommandLine,
+  MACHINE_GONE_STATUS,
+  MOST_MACHINES,
+} from './ci-rented-machine-rules.ts';
+import {
   failWith,
   requiredEnvironment,
   runProgram,
@@ -18,22 +24,6 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
-
-/**
- What `mvm run-commit` ends with when the machine is gone and the command's own status with it, as the trial of
- 2026-12-31 showed.
- */
-const MACHINE_GONE_STATUS = 121;
-
-/**
- How many machines one leg may use up. Nothing measured yet says how often a second one is taken back too.
- */
-const MOST_MACHINES = 3;
-
-/**
- What a package list or shard may hold, since both go into a command line.
- */
-const SAFE_WORDS = /^[\w./ -]+$/u;
 
 /**
  Reads one of the two values that go into the command line and refuses anything a shell could read as more than words.
@@ -52,7 +42,7 @@ function wordsOf(name: string,): string {
    The value as it came.
    */
   const value = requiredEnvironment(name,);
-  if (!SAFE_WORDS.test(value,))
+  if (!isSafeInACommandLine(value,))
     failWith({
       message: `::error::${name} holds more than package folders, spaces and a shard, so it does not go into a command line.`,
       status: 1,
@@ -96,7 +86,10 @@ async function testOnARentedMachine(): Promise<void> {
       ],
       cwd: process.cwd(),
     },);
-    if (run.status !== MACHINE_GONE_STATUS) throw new StepExitError(run.status,);
+    if (afterAMachine({
+      status: run.status,
+      machine,
+    },) === 'ended') throw new StepExitError(run.status,);
     say(`::notice::Rented machine ${String(machine,)} of at most ${String(MOST_MACHINES,)} was taken back before the tests ended.`,);
   }
   failWith({

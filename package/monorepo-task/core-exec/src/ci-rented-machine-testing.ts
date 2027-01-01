@@ -1,0 +1,14 @@
+/**
+ What the unit test of the rented machines imports from the built package.
+
+ @module
+ */
+
+export { googleSignInConfigurationOf, } from './ci-google-sign-in-configuration.ts';
+export {
+  afterAMachine,
+  isSafeInACommandLine,
+  MACHINE_GONE_STATUS,
+  MOST_MACHINES,
+  valuesOfRunnerFile,
+} from './ci-rented-machine-rules.ts';

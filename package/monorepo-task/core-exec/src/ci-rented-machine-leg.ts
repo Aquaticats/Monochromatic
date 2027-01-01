@@ -29,6 +29,7 @@ import {
   join,
 } from 'node:path';
 
+import { valuesOfRunnerFile, } from './ci-rented-machine-rules.ts';
 import {
   failWith,
   requiredEnvironment,
@@ -176,19 +177,10 @@ async function becomeTheRunnerUser(): Promise<void> {
  ```
  */
 async function valuesIn(path: string,): Promise<Readonly<Record<string, string>>> {
-  return Object.fromEntries((await readFile(
+  return valuesOfRunnerFile(await readFile(
     path,
     'utf8',
-  )).split('\n',)
-    .filter(function isNamed(line,) {
-      return line.includes('=',);
-    },)
-    .map(function nameAndValue(line,) {
-      return [
-        line.slice(0, line.indexOf('=',),),
-        line.slice(line.indexOf('=',) + 1,),
-      ];
-    },),);
+  ),);
 }
 
 /**
