@@ -304,12 +304,12 @@ class RowHeightWiringTest {
         change {
             controller.mergeMeasures(
                 mapOf(
-                    controller.trackUriAt(0)!! to TrackMeasure(
+                    controller.uriAt(0)!! to TrackMeasure(
                         durationSec = PLAYING_DURATION_SEC,
                         peakDbtp = PLAYING_PEAK_DBTP,
                         peakExact = true,
                     ),
-                    controller.trackUriAt(2)!! to TrackMeasure(
+                    controller.uriAt(2)!! to TrackMeasure(
                         durationSec = SUBFOLDER_DURATION_SEC,
                         peakDbtp = SUBFOLDER_PEAK_DBTP,
                         peakExact = true,
