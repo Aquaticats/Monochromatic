@@ -144,6 +144,47 @@ pub(crate) async fn derived_names_awaiting(
 }
 
 /// What:
+///  Whether a merge,
+///  a cherry-pick or a revert state file still stands in the worktree's Git directory.
+/// Why:
+///  Unmerged entries belong to that open operation and are not the landing's to clear.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// conclusionStateLeft(repository)
+/// ```
+fn conclusion_state_left(repository: &Path) -> bool {
+    let dot_git: std::path::PathBuf = repository.join(".git");
+    let git_dir: std::path::PathBuf = match std::fs::read_to_string(dot_git.as_path()) {
+        Ok(pointer) => match pointer.trim().strip_prefix("gitdir: ") {
+            Some(target) if !target.is_empty() => {
+                let named: std::path::PathBuf = std::path::PathBuf::from(target);
+                if named.is_absolute() {
+                    named
+                } else {
+                    repository.join(named)
+                }
+            }
+            _ => dot_git,
+        },
+        Err(_) => dot_git,
+    };
+    for name in [
+        "MERGE_HEAD",
+        "MERGE_MSG",
+        "MERGE_MODE",
+        "CHERRY_PICK_HEAD",
+        "REVERT_HEAD",
+        "sequencer",
+    ] {
+        if git_dir.join(name).exists() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///  The names a derived update resets:
 ///  those the two commits differ on,
 ///  and every path the index still holds unmerged.
@@ -163,6 +204,9 @@ pub(crate) fn derived_names_with_unmerged(
     index: Option<&Path>,
 ) -> Result<Vec<u8>, FailureCode> {
     let derived: Vec<u8> = derived_names(git, repository, old, new)?;
+    if conclusion_state_left(repository) {
+        return Ok(derived);
+    }
     let unmerged: GitOutput = run(
         git,
         repository,
@@ -196,6 +240,9 @@ pub(crate) async fn derived_names_with_unmerged_awaiting(
     index: Option<&Path>,
 ) -> Result<Vec<u8>, FailureCode> {
     let derived: Vec<u8> = derived_names_awaiting(git, repository, old, new).await?;
+    if conclusion_state_left(repository) {
+        return Ok(derived);
+    }
     let unmerged: GitOutput = run_awaiting(
         git,
         repository,

@@ -136,18 +136,12 @@ impl Preparation {
         &self,
         context: &GitContext,
         cwd: &Path,
-        fresh: bool,
+        _fresh: bool,
     ) -> Result<(Vec<Vec<u8>>, Vec<Vec<u8>>), TransactionStop> {
         let unmerged_files: Vec<Vec<u8>> =
             list_unmerged_index_paths(context, cwd, self.indexes.commit_index.as_path())?;
         stage_the_unmerged_files(context, cwd, &self.indexes, unmerged_files.as_slice())?;
-        let note_deletions: bool = fresh
-            && !self.named
-            && !self.selection.staged_all
-            && matches!(
-                self.capture.layout.conclusion,
-                Conclusion::Merge | Conclusion::CherryPick | Conclusion::Revert
-            );
+        let note_deletions: bool = !self.named && !self.selection.staged_all;
         let left_out_deletions: Vec<Vec<u8>> = if note_deletions {
             list_unstaged_deletions(context, cwd, self.indexes.commit_index.as_path())?
         } else {
