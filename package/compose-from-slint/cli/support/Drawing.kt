@@ -512,17 +512,16 @@ fun SlintPlace(
         height > 0f -> Modifier.requiredHeight(height.dp)
         else -> Modifier
     }
-    // Percent sizing sits outside wrapContentSize so it reads the parent's bounded width and height.
+    // Percent sizing reads the parent's bounded width and height directly, without unbounded wrapping.
     val percentSized = Modifier
         .then(if (!widthPercent.isNaN()) Modifier.fillMaxWidth(widthPercent / 100f) else Modifier)
         .then(if (!heightPercent.isNaN()) Modifier.fillMaxHeight(heightPercent / 100f) else Modifier)
+        .then(sized)
     // Offset the cell at its physical top-left even when it is larger than its parent.
     val placed = if (hasPercent) {
         Modifier
             .absoluteOffset(x.dp, y.dp)
             .then(percentSized)
-            .then(if (widthPercent.isNaN() || heightPercent.isNaN()) sized else Modifier)
-            .wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
     } else {
         Modifier
             .absoluteOffset(x.dp, y.dp)
