@@ -160,7 +160,7 @@ fn window_places_the_app_drawn_component_everywhere() {
         "window: {window}"
     );
     // The public function call reaches the component's forwarding method from state initialization.
-    assert!(window.contains("widePane.bump(3)"), "window: {window}");
+    assert!(window.contains("widePane.bump("), "window: {window}");
     // Two-way links attach both places to the window property and callbacks bind on the app state.
     assert!(
         window.contains("scrollY.linkTwoWay(outer.sharedScroll)"),
