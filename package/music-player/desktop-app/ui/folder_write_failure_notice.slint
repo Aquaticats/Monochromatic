@@ -78,6 +78,9 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
                 color: Theme.on-surface;
                 font-size: Theme.body-medium;
                 wrap: word-wrap;
+                // The text box is at least the touch target so its single line stays centred at the same pixel as
+                // before and the flexbox's cross-axis centring has no fractional offset to round differently.
+                min-height: Theme.touch-target;
                 vertical-alignment: center;
             }
 
