@@ -200,3 +200,36 @@ fn platform_os_is_written_as_the_host_answer() {
     // The comparison uses Slint's own enum value name.
     assert!(text.contains("OperatingSystemType.Linux"), "text: {text}");
 }
+
+// What: `text_input_writes_font_family_and_variations` checks the font properties the player's fields bind.
+// Why: the player's TextInput binds font-variations like every Text, and the generator must pass it to the field.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test('writes TextInput font-family and font-variations', () => { ... });
+// ```
+#[test]
+fn text_input_writes_font_family_and_variations() {
+    // A disposable folder for one fixture.
+    let folder = fixture_folder();
+    // A TextInput carrying both font properties.
+    let fixture = folder.path().join("field_font.slint");
+    // Both properties are written on lines 5 and 6.
+    let source = "export component FieldFont inherits Window {\n    width: 120px;\n    height: 40px;\n    TextInput {\n        font-family: \"Roboto Flex\";\n        font-variations: [\"'opsz' 16\", \"'GRAD' 150\"];\n        text: \"Harbour\";\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Generate the window.
+    let files = match window_to_kotlin(&options_for(fixture)) {
+        // Success: the produced files.
+        Ok(files) => files,
+        // Failure: the refusal names the font property.
+        Err(refusal) => panic!("TextInput font properties were refused:\n{refusal}"),
+    };
+    // The generated state binds both font properties under their written names.
+    let text = &files[0].1;
+    assert!(
+        text.contains("fontFamily.bind { \"Roboto Flex\" }"),
+        "text: {text}"
+    );
+    assert!(text.contains("fontVariations.bind {"), "text: {text}");
+}
