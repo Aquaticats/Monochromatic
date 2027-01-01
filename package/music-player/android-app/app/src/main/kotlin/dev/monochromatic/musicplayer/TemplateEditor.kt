@@ -241,7 +241,7 @@ private fun previewRowsOf(
  * pane's left edge so text keeps clear of the crease.
  */
 @Composable
-fun templateEditor(
+internal fun templateEditor(
     state: TemplateEditorState,
     actions: TemplateEditorActions,
     modifier: Modifier = Modifier,
