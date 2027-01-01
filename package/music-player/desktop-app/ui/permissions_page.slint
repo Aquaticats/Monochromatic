@@ -72,8 +72,8 @@ export component PermissionsPage inherits Rectangle {
                 fold-row := RowClearOfLyingFold {
                     band-top: Fold.band-top(root.width, root.height);
                     band-bottom: Fold.band-bottom(root.width, root.height);
-                    // The row's words start 12 px below its top, inside the scrolled body.
-                    text-top: header.height + 12px + body-flick.content-y;
+                    // The row's words start below its top padding, inside the scrolled body.
+                    text-top: header.height + notice-content.padding-top + body-flick.content-y;
                     text-height: words.preferred-height;
 
                     notifications := Rectangle {
@@ -101,7 +101,7 @@ export component PermissionsPage inherits Rectangle {
                             cross-axis-alignment: start;
                             VerticalLayout {
                                 padding-top: 4px;
-                                Rectangle {
+                                bell-disc := Rectangle {
                                     // The 40 px bell disc keeps its size at every text size.
                                     width: 40px;
                                     height: 40px;
@@ -124,9 +124,10 @@ export component PermissionsPage inherits Rectangle {
                             }
                             words := VerticalLayout {
                                 horizontal-stretch: 1;
-                                // The width left after the 32 px padding, the 40 px disc and the 16 px gap, so the
-                                // text's height can be read for the lying fold's row hop.
-                                width: max(0px, parent.width - 88px);
+                                // The width the padding, the disc and the gap leave, so the text's height can be read
+                                // for the lying fold's row hop.
+                                width: max(0px, parent.width - notice-content.padding-left - notice-content.padding-right
+                                    - notice-content.spacing - bell-disc.width);
                                 spacing: 4px;
                                 // The notification row's button already speaks its title, explanation and status.
                                 title-text := Text {
