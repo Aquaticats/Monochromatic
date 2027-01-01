@@ -8,6 +8,7 @@
  */
 
 import { repositoryRootFrom, } from '../../repository-root.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import {
   readHostNotes,
@@ -32,6 +33,8 @@ import { findNotedMachine, } from './utm-target.ts';
  ```
  */
 export async function destroy(args: DestroyTarget,): Promise<void> {
+  if (args.by === 'run-name')
+    refuseRunNameReading({ kind: 'utm', },);
   /**
    Alias of the Mac.
    */
