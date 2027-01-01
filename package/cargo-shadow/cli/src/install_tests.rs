@@ -697,17 +697,16 @@ fn the_lock_check_may_fetch_while_the_update_stays_offline() {
 }
 
 /// What:
-/// A satisfied lockfile with a full cache costs the same two cargo calls as before:
-/// one lockfile check and one metadata call.
+/// A satisfied lockfile with a full cache costs the same one check cargo call as before.
 /// Why:
 /// Fetching missing sources through the check must not add a cargo invocation to a warm build.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('a satisfied lockfile costs one check and one metadata call', () => { ... })
+/// test('a satisfied lockfile costs one check call', () => { ... })
 /// ```
 #[test]
-fn a_satisfied_lockfile_costs_one_check_and_one_metadata_call() {
+fn a_satisfied_lockfile_costs_one_check_call() {
     let (root, dirs) = repository(&[("package/a/one", SATISFIED)]);
     let cargo: FakeCargo = cargo_that_writes(SATISFIED);
     let catalog_settings: Settings = settings();
@@ -733,10 +732,7 @@ fn a_satisfied_lockfile_costs_one_check_and_one_metadata_call() {
     assert!(report.stale.is_empty());
     assert_eq!(
         *cargo.commands.borrow(),
-        vec![
-            "one :: update --workspace --locked".to_string(),
-            "one :: metadata --locked --offline --format-version 1".to_string(),
-        ]
+        vec!["one :: update --workspace --locked".to_string()]
     );
 }
 

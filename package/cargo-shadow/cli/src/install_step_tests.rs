@@ -3072,6 +3072,44 @@ fn the_next_run_settles_the_journal_of_a_run_that_could_not_be_settled() {
     );
 }
 
+/// What:
+/// A satisfied lockfile with a full cache costs no extra cargo call:
+/// one online check and one offline metadata call.
+/// Why:
+/// Fetching missing sources through the check must not add a cargo invocation to a warm build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a satisfied lockfile costs one check and one metadata call', () => { ... })
+/// ```
+#[test]
+fn a_satisfied_lockfile_costs_one_check_and_one_metadata_call() {
+    let root = repository(SATISFIED);
+    let runner: FakeCargo = cargo(SATISFIED);
+    let start = root.path().join(CRATE_DIR);
+
+    let outcome = run_install_step(&StepRequest {
+        start_dir: &start,
+        frozen: false,
+        offline: true,
+        check_offline: false,
+        now: 0,
+        runner: &runner,
+        registry: &registry(),
+        lock_base: None,
+        trust_base: "HEAD",
+    });
+
+    assert_eq!(outcome, StepOutcome::Passed);
+    assert_eq!(
+        *runner.commands.borrow(),
+        vec![
+            "update --workspace --locked".to_string(),
+            "metadata --locked --offline --format-version 1".to_string(),
+        ]
+    );
+}
+
 /// A satisfied lockfile holding the given young packages.
 fn young_lock(packages: &[(&str, &str)]) -> String {
     let mut text: String = "# satisfied\nversion = 4\n".to_string();
