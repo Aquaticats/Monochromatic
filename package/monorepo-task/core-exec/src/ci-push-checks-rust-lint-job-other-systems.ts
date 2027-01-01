@@ -31,13 +31,6 @@ import {
   type OtherSystem,
   type OtherSystemPlace,
 } from './rust-code-for-other-systems.ts';
-import {
-  excuseKeepsMacReach,
-  macRefusalOf,
-  type ReleasedMacReach,
-  type ReleasedMacReachEntry,
-} from './rust-released-mac-programs.ts';
-import { readReleasedMacReachOfCheckout, } from './rust-released-mac-checkout.ts';
 
 //region What a crate needs beside its own targets
 
@@ -52,7 +45,7 @@ export type CratePlace = OtherSystemPlace & {
 };
 
 /**
- What the job does about one system a crate has its own code for, or leaves it without a macOS run.
+ What the job does about one system a crate has its own code for.
  */
 export type OtherSystemLint =
   & {
@@ -61,13 +54,9 @@ export type OtherSystemLint =
        */
     readonly system: OtherSystem;
       /**
-       The place that shows the crate has code for it, when its sources have one.
+       The place that shows the crate has code for it.
        */
-    readonly place?: CratePlace;
-      /**
-       The released Mac program that reaches it, when one does.
-       */
-    readonly reach?: ReleasedMacReachEntry;
+    readonly place: CratePlace;
   }
     & (
     | {
@@ -95,16 +84,6 @@ export type OtherSystemLint =
            The cargo arguments of each run.
            */
         readonly commands: readonly (readonly string[])[];
-      }
-      | {
-          /**
-           The excuse list contradicts a released Mac program reaching the crate.
-           */
-        readonly kind: 'refused';
-          /**
-           What is wrong and both ways out.
-           */
-        readonly problem: string;
       }
     );
 
@@ -252,13 +231,11 @@ export function otherSystemLintsOf({
   places,
   targets,
   excuses,
-  macReach = new Map(),
 }: {
   readonly folder: string;
   readonly places: readonly CratePlace[];
   readonly targets: CrateLintTargets;
   readonly excuses: readonly Excuse[];
-  readonly macReach?: ReleasedMacReach;
 },): readonly OtherSystemLint[] {
   return OTHER_SYSTEMS.flatMap(function lintOfSystem(system,): readonly OtherSystemLint[] {
     /**
@@ -267,67 +244,31 @@ export function otherSystemLintsOf({
     const place = places.find(function isOfSystem(one,): boolean {
       return one.system === system.id;
     },);
-    /**
-     The released Mac program that reaches the crate, when one does.
-     */
-    const reach = system.id === 'macos' ? macReach.get(folder,) : undefined;
-    if ((place === undefined) && (reach === undefined)) return [];
-    /**
-     What shows the crate needs the run.
-     */
-    const shown = {
-      ...(place === undefined ? {} : { place, }),
-      ...(reach === undefined ? {} : { reach, }),
-    };
-    /**
-     Whether the crate's own Clippy targets name a target of this system.
-     */
-    const declared = targets.compilerTargets
+    if (place === undefined) return [];
+    if (targets.compilerTargets
       .some(function isOfSystem(triple,): boolean {
         return triple.includes(system.tripleMarker,);
-      },);
+      },)) return [{
+        kind: 'declared',
+        system,
+        place,
+      },];
     /**
      The entry that leaves it out.
      */
     const excuse = excuses.find(function leavesOut(one,): boolean {
       return (one.folder === folder) && (one.kind === system.excuseKind);
     },);
-    if ((reach !== undefined) && (excuse !== undefined)) {
-      /**
-       The refusal of the crate's excuse, or an empty string.
-       */
-      const refusal = excuseKeepsMacReach({ why: excuse.why, },)
-        ? ''
-        : macRefusalOf({
-          folder,
-          excuseKind: system.excuseKind,
-          reach,
-          why: excuse.why,
-        },);
-      if (refusal !== '') {
-        return [{
-          kind: 'refused',
-          system,
-          ...shown,
-          problem: refusal,
-        },];
-      }
-    }
-    if (declared) return [{
-      kind: 'declared',
-      system,
-      ...shown,
-    },];
     if (excuse !== undefined) return [{
       kind: 'excused',
       system,
-      ...shown,
+      place,
       why: excuse.why,
     },];
     return [{
       kind: 'run',
       system,
-      ...shown,
+      place,
       commands: clippyCommandsFor({
         commands: targets.clippyCommands,
         triple: system.triple,
@@ -347,7 +288,6 @@ export type CrateOtherSystemReader = (request: {
   readonly folder: string;
   readonly cwd: string;
   readonly targets: CrateLintTargets;
-  readonly macReach: ReleasedMacReach;
 },) => Promise<readonly OtherSystemLint[]>;
 
 /**
@@ -426,11 +366,9 @@ export async function cratePlacesOf({
 
  @param targets - its lint targets
 
- @param macReach - each crate a released Mac program reaches, read from the checkout when left out
+ @returns one entry a system it has code for
 
- @returns one entry a system it has code for or a released Mac program reaches
-
- @throws Error when Git cannot list the folder, the excuse list is not JSON or Cargo cannot read a released program
+ @throws Error when Git cannot list the folder or the excuse list is not JSON
 
  @example
  ```ts
@@ -441,12 +379,10 @@ export async function otherSystemLintsOfCrate({
   folder,
   cwd,
   targets,
-  macReach,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly targets: CrateLintTargets;
-  readonly macReach?: ReleasedMacReach;
 },): Promise<readonly OtherSystemLint[]> {
   /**
    The excuse list's text, empty when the checkout holds none.
@@ -464,7 +400,6 @@ export async function otherSystemLintsOfCrate({
     targets,
     excuses: list === '' ? [] : excuseListOf({ text: list, },)
       .excuses,
-    macReach: macReach ?? await readReleasedMacReachOfCheckout({ cwd, },),
   },);
 }
 

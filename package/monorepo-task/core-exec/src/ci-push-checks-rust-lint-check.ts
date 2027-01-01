@@ -46,7 +46,6 @@ import {
   excuseListOf,
 } from './package-test-kinds-excuses.ts';
 import { OTHER_SYSTEMS, } from './rust-code-for-other-systems.ts';
-import { releasedMacSelectionOf, } from './rust-released-mac-selection.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -189,14 +188,6 @@ export type ToolLockReader = (request: {
 },) => Promise<string>;
 
 /**
- Reads many files' texts at one commit in one answer.
- */
-export type ToolLockTextsReader = (request: {
-  readonly commit: string;
-  readonly paths: readonly string[];
-},) => Promise<ReadonlyMap<string, string>>;
-
-/**
  Each crate's entries that leave code for another system unlinted, as one text a crate.
 
  @param text - the excuse list, or an empty string for a commit without one
@@ -286,8 +277,6 @@ function foldersWithChangedClippyExcuses({
 
  @param textAt - reads one file at one commit
 
- @param textsAt - reads many files' texts at one commit in one answer, when it was given
-
  @param listChanges - the changed list modules read by their entries, when they were read
 
  @param jobFiles - the files the job runs, when they were read
@@ -310,7 +299,6 @@ export async function selectRustLintCrates({
   cargoFolders,
   headCommit,
   textAt,
-  textsAt,
   listChanges,
   jobFiles,
   workflowJobChanged,
@@ -322,7 +310,6 @@ export async function selectRustLintCrates({
   readonly cargoFolders: ReadonlySet<string>;
   readonly headCommit: string;
   readonly textAt: ToolLockReader;
-  readonly textsAt?: ToolLockTextsReader;
   readonly listChanges?: PackageListChanges;
   readonly jobFiles?: readonly string[];
   readonly workflowJobChanged?: boolean;
@@ -428,45 +415,29 @@ export async function selectRustLintCrates({
   /**
    The crates selected before the sample.
    */
-  const selectedFolders = new Set([
-    ...reachedCratesOf({
-      changed: {
-        start: changed.start,
-        paths: new Set(paths,),
-      },
-      graph,
-      cargoFolders,
-      // A red or re-excused crate the tree no longer holds is let go: its step finds no target and Cargo no manifest,
-      // so it could only fail on it for ever.
-      redPackages: [
-        ...redPackages,
-        ...reExcused,
-      ].filter(function holdsACrate(folder: string,): boolean {
-        return cargoFolders.has(folder,);
+  const selected = orderedCrateFoldersOf([
+    ...new Set([
+      ...reachedCratesOf({
+        changed: {
+          start: changed.start,
+          paths: new Set(paths,),
+        },
+        graph,
+        cargoFolders,
+        // A red or re-excused crate the tree no longer holds is let go: its step finds no target and Cargo no manifest,
+        // so it could only fail on it for ever.
+        redPackages: [
+          ...redPackages,
+          ...reExcused,
+        ].filter(function holdsACrate(folder: string,): boolean {
+          return cargoFolders.has(folder,);
+        },),
+        isOwnCrate: isRustLintCrateFolder,
+        reachOf: rustLintReachOf,
       },),
-      isOwnCrate: isRustLintCrateFolder,
-      reachOf: rustLintReachOf,
-    },),
-    ...listed,
+      ...listed,
+    ],),
   ],);
-  /**
-   The crates the released Mac programs reach, selected when a manifest or lock change can change that reach.
-   */
-  const macReached = await releasedMacSelectionOf({
-    selectedNotEmpty: selectedFolders.size > 0,
-    paths,
-    cargoFolders,
-    headCommit,
-    textAt,
-    ...(textsAt === undefined ? {} : { textsAt, }),
-  },);
-  for (const folder of macReached) {
-    if (cargoFolders.has(folder,) && isRustLintCrateFolder(folder,)) selectedFolders.add(folder,);
-  }
-  /**
-   The crates selected before the sample.
-   */
-  const selected = orderedCrateFoldersOf(selectedFolders,);
   /**
    The changed job files that are no list read by its entries.
    */

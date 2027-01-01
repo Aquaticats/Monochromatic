@@ -158,33 +158,11 @@ export async function runOtherSystemLints({
     const {
       system,
       place,
-      reach,
     } = lint;
     /**
-     The code that shows the crate has some for the system, when its sources hold one.
+     The code that shows the crate has some for the system.
      */
-    const code = place === undefined
-      ? ''
-      : `code that ${system.triple} compiles and Linux does not (${place.path}:${String(place.line,)} ${place.predicate})`;
-    /**
-     The crate folders of the way, when a released program reaches the crate.
-     */
-    const wayParts = reach === undefined ? [] : reach.way;
-    /**
-     The way from the released program to the crate, written with arrows.
-     */
-    const way = wayParts.join(' -> ',);
-    /**
-     What shows the crate needs the run: the program that reaches it, its code, or both.
-     */
-    const shown = reach === undefined
-      ? code
-      : `the released program ${reach.program} reaching it through ${way}${code === '' ? '' : `, and ${code}`}`;
-    if (lint.kind === 'refused') {
-      print(`${folder}: ${lint.problem}`,);
-      problems.push(lint.problem,);
-      continue;
-    }
+    const shown = `code that ${system.triple} compiles and Linux does not (${place.path}:${String(place.line,)} ${place.predicate})`;
     if (lint.kind === 'declared') {
       print(`${folder} has ${shown}, which its own Clippy target lints`,);
       continue;

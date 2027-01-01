@@ -785,8 +785,8 @@ await describe({
             expect(lints.map(function shownOf(lint: OtherSystemLint,): string {
               return `${lint.kind} ${lint.system
                 .id} ${lint.place
-                ?.path}:${String(lint.place
-                ?.line,)}`;
+                .path}:${String(lint.place
+                .line,)}`;
             },),).toStrictEqual(['run macos src/system.rs:1',],);
           },
         },),

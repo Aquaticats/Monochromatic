@@ -27,7 +27,6 @@ import {
 } from './ci-push-checks-cargo-runner-settings.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import { otherSystemLintsOfCrate, } from './ci-push-checks-rust-lint-job-other-systems.ts';
-import { readReleasedMacReachOfCheckout, } from './rust-released-mac-checkout.ts';
 import {
   crateBuildText,
   crateLintTargetsOf,
@@ -59,10 +58,6 @@ await runStep(async function readyRustLintToolchain(): Promise<void> {
       ?? '', },),
   },);
   /**
-   Each crate a released Mac program reaches, read once for every crate of this leg.
-   */
-  const macReach = await readReleasedMacReachOfCheckout({ cwd, },);
-  /**
    The compiler targets their Clippy commands name, and those of the runs for another system.
    */
   const compilerTargets = [
@@ -84,7 +79,6 @@ await runStep(async function readyRustLintToolchain(): Promise<void> {
         folder,
         cwd,
         targets,
-        macReach,
       },);
       return [
         ...targets.compilerTargets,

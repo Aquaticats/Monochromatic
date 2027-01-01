@@ -21,7 +21,6 @@ import {
   rustLintCratesOf,
   selectRustLintCrates,
   type ToolLockReader,
-  type ToolLockTextsReader,
 } from './ci-push-checks-rust-lint-check.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
 import {
@@ -58,8 +57,6 @@ import type {
 
  @param textAt - reads one file at one commit
 
- @param textsAt - reads many files' texts at one commit in one answer, when it was given
-
  @param jobFilesFrom - reads the files the job runs, or nothing to keep the task folder as a shared input
 
  @param buildTextOf - reads one folder's `BUILD` file, for the Windows Clippy target
@@ -80,7 +77,6 @@ export async function decideRustLintCheck({
   cargoFolders,
   headCommit,
   textAt,
-  textsAt,
   jobFilesFrom,
   buildTextOf,
 }: {
@@ -92,7 +88,6 @@ export async function decideRustLintCheck({
   readonly cargoFolders: ReadonlySet<string>;
   readonly headCommit: string;
   readonly textAt: ToolLockReader;
-  readonly textsAt?: ToolLockTextsReader;
   readonly jobFilesFrom?: JobFilesReader;
   readonly buildTextOf?: (folder: string,) => string;
 },): Promise<PackageDecision> {
@@ -153,7 +148,6 @@ export async function decideRustLintCheck({
           cargoFolders,
           headCommit,
           textAt,
-          ...(textsAt === undefined ? {} : { textsAt, }),
           listChanges,
           ...(jobFiles === undefined ? {} : { jobFiles, }),
           ...workflowJob,

@@ -4082,13 +4082,6 @@ Clippy links nothing,
 so no Windows or macOS machine is needed,
 unless a dependency's build script compiles C for that system.
 
-A crate also gets the macOS run when a released Mac program reaches it,
-whether or not its sources hold a `cfg`:
-`releasable-crates.json` names the programs whose `githubRelease.builds` has an Apple target,
-and `cargo metadata --filter-platform aarch64-apple-darwin` names each path crate they reach
-through edges that are not only tests.
-The run prints the program and the way from it to the crate.
-
 A crate gets no such run for a system when one of these holds:
 
 - its own Clippy targets name a compiler target of that system,
@@ -4096,15 +4089,6 @@ A crate gets no such run for a system when one of these holds:
 - `unit_test_exempt_packages.json` holds `rust-windows-clippy` or `rust-macos-clippy` for it,
   with why.
   The run prints the reason each time it passes the crate over.
-
-An excuse frees a crate a released Mac program reaches only when it says a C library cannot be built for the Mac
-from Linux,
-which keeps `package/chromapm/cli` itself excused.
-Any other excuse of a reached crate is refused with the program,
-the way to the crate,
-and both ways out:
-move the dependency under `[target.'cfg(target_os = "linux")'.dependencies]`,
-or make the crate compile for the Mac.
 
 `package-test-kinds.ts` refuses an entry that no longer leaves anything out,
 and a changed entry lints its crate again.
@@ -4131,10 +4115,6 @@ so not covered:
   A red crate the tree no longer holds is let go,
   because its step could only fail on it for ever.
 - A crate whose `rust-windows-clippy` or `rust-macos-clippy` entry changed.
-- Every path crate a released Mac program reaches,
-  read from the crates' `Cargo.toml` paths that hold for the Mac,
-  when the push selects a crate or changes a `Cargo.toml` or `Cargo.lock`.
-  A crate already selected is linted once.
 - One crate for each way the job treats crates when its own program,
   a composite action it uses,
   or the lines of its job in `push-checks.yml` changed:
@@ -4149,7 +4129,7 @@ so not covered:
   the root `.cargo/config.toml`,
   `clippy.toml` or `rustfmt.toml`,
   the Rust toolchain action and `rust-toolchain-setup.ts`,
-  the release registry and the programs that decide which code other systems get or which crates they reach,
+  the programs that decide which code other systems get,
   the `rust` or `zig` row of `chromapm.lock.json`,
   and the lists read by their entries
   (`ci-push-checks-rust-lint-inputs.data.ts`,
@@ -5187,10 +5167,17 @@ unapproved and non-final,
 written by the round of 2026-12-24 for issue 1024,
 no review by another vendor has read it.
 
-`music-player-android-app` is one of the two checks of the job `music-player-android-app`,
+`music-player-android-app` is one of the three checks of the job `music-player-android-app`,
 which needs only `quick`;
-the other is `linter-kotlin`
-(see "The Kotlin linter's tests").
+the others are `linter-kotlin`
+(see "The Kotlin linter's tests")
+and `compose-from-slint-kotlin-tests`,
+which runs `//package/compose-from-slint/compose-support:test` and
+`//package/compose-from-slint/compile-test:test` on the leg that runs `test:unit:app`,
+only when the generator,
+its support code,
+its examples,
+the compile-test module or the player's `.slint` files changed.
 It runs every host check of `package/music-player/android-app`,
 each through its own task of that package's `BUILD`:
 
@@ -6988,6 +6975,8 @@ and the id in the step's name is what tells their records apart:
   `music-player-android-device-tests`.
 - `ci-push-checks-linter-kotlin-v1`:
   `linter-kotlin`.
+- `ci-push-checks-compose-from-slint-kotlin-tests-v1`:
+  `compose-from-slint-kotlin-tests`.
 - `ci-push-checks-windows-firewall-tests-v1`:
   `windows-firewall-tests`,
   the crates the check chooser selected,
@@ -7216,7 +7205,7 @@ What it reads is the union of three things:
   and the Rust dependency catalog only by `rust-frozen-lockfile`'s own reads.
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
-  which the two checks of the job `music-player-android-app`,
+  which the three checks of the job `music-player-android-app`,
   `music-player-android-device-tests`,
   `closure-rust`,
   `rust-lint`,

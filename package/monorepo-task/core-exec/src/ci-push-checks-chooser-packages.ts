@@ -292,7 +292,6 @@ export function packageChooserOf({
           cargoFolders,
           headCommit,
           textAt,
-          ...(textsAt === undefined ? {} : { textsAt, }),
           ...(buildTextOf === undefined ? {} : { buildTextOf, }),
         },);
       },
