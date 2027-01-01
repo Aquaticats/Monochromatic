@@ -436,7 +436,6 @@ function prompt {
       if ($rendered.Length -gt 0) {
         $reserved = [Math]::Max(0, $rendered.Split([char]"`n").Length - 1)
       }
-      $global:__async_prompt_render_width = $width
       $global:__async_prompt_render_status = $status
       $global:__async_prompt_render_started_at = $started_at
       $global:__async_prompt_render_appeared_at = $appeared_at
@@ -464,7 +463,7 @@ function prompt {
       '--shell',
       'powershell',
       '--window-width',
-      [string]$global:__async_prompt_render_width,
+      [string](__async_prompt_width),
       '--exit-status',
       [string]$global:__async_prompt_render_status,
       '--background-jobs',
@@ -833,7 +832,6 @@ if ($IsLinux) {
         if ($rendered.Length -gt 0) {
           $reserved = [Math]::Max(0, $rendered.Split([char]"`n").Length - 1)
         }
-        $global:__async_prompt_render_width = $width
         $global:__async_prompt_render_status = $status
         $global:__async_prompt_render_started_at = $started_at
         $global:__async_prompt_render_appeared_at = $appeared_at
@@ -861,7 +859,7 @@ if ($IsLinux) {
         '--shell',
         'powershell',
         '--window-width',
-        [string]$global:__async_prompt_render_width,
+        [string](__async_prompt_width),
         '--exit-status',
         [string]$global:__async_prompt_render_status,
         '--background-jobs',

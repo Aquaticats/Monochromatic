@@ -16,6 +16,9 @@
 //! so a path such an attribute applies to,
 //! and a file with a carriage return,
 //! are refused with that reason instead of guessed.
+//! A path whose only conversion is `filter=lfs` is the exception:
+//! its committed blob is a pointer that names the size and SHA-256 of the content,
+//! so the file is compared with those.
 //! The file is read through a handle opened below the worktree root without following a link,
 //! its type and mode are judged on that handle,
 //! and its state is compared before and after the read,
@@ -28,11 +31,7 @@
 //! ```
 
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_entries::{
-    entry_metadata_at,
-    read_link_at,
-};
-use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::{
     sha1,
     sha256,
@@ -46,23 +45,15 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
     CleanRefusal,
     CleanRefusalKind,
     StatEntry,
-    StatVerdict,
     file_changed,
-    metadata_verdict,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
 use std::collections::HashMap;
 use std::ffi::{
     OsStr,
     OsString,
 };
 use std::io::Read;
-use std::os::unix::ffi::OsStringExt;
-use std::os::unix::fs::MetadataExt;
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::Path;
 
 /// The largest file read into memory to be hashed;
 /// a larger one is refused with that reason.
@@ -110,54 +101,6 @@ pub fn read_at_most(
     } else {
         Some(data)
     });
-}
-
-/// Whether two metadata describe one unchanged file:
-/// same object,
-/// size,
-/// mode and times.
-pub(crate) fn same_state(
-    first: &std::fs::Metadata,
-    second: &std::fs::Metadata,
-) -> bool {
-    return first.dev() == second.dev()
-        && first.ino() == second.ino()
-        && first.size() == second.size()
-        && first.mode() == second.mode()
-        && first.mtime() == second.mtime()
-        && first.mtime_nsec() == second.mtime_nsec()
-        && first.ctime() == second.ctime()
-        && first.ctime_nsec() == second.ctime_nsec();
-}
-
-/// What:
-///  The refusal for a file that changed while it was examined.
-/// Why:
-///   A file that moves under the check cannot be proven equal to the committed content.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `${shown} changed while it was examined, so it cannot be proven equal to the committed content`
-/// ```
-fn changed_while_examined(shown: &str) -> String {
-    return format!(
-        "{shown} changed while it was examined, so it cannot be proven equal to the committed content"
-    );
-}
-
-/// What:
-///  The refusal for a file larger than the content check reads.
-/// Why:
-///   A bound on the bytes read keeps one huge file from holding the add.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// `${shown} is larger than ${CONTENT_LIMIT} bytes, ...`
-/// ```
-fn too_large_to_compare(shown: &str) -> String {
-    return format!(
-        "{shown} is larger than {CONTENT_LIMIT} bytes, which is more than is read to compare it by content"
-    );
 }
 
 /// What:
@@ -212,7 +155,7 @@ pub struct ContentJudge<'a> {
     /// Which files Git reads in this environment.
     pub(crate) environment: &'a ConversionEnvironment,
     /// The object format of the repository.
-    format: ObjectFormat,
+    pub(crate) format: ObjectFormat,
     /// The attributes files that do not depend on the path.
     pub(crate) fixed: Option<Result<FixedSources, String>>,
     /// The `.gitattributes` of each directory,
@@ -224,6 +167,9 @@ pub struct ContentJudge<'a> {
     /// when it bounds what it reads (`CONTENT_LIMIT` shared with the landing),
     /// so the attributes read here are part of that bound.
     pub(crate) budget: Option<&'a std::cell::Cell<u64>>,
+    /// The object database,
+    /// opened when a large file's pointer blob is first read.
+    pub(crate) database: Option<ObjectDatabase>,
     /// The read an attributes file is taken with,
     /// or nothing for the operating system's own;
     /// a control sets one that hands over the bytes of a file that grew under the read.
@@ -272,6 +218,7 @@ impl<'a> ContentJudge<'a> {
             fixed: None,
             directories: HashMap::new(),
             budget: None,
+            database: None,
             attribute_read: None,
         };
     }
@@ -321,103 +268,21 @@ impl<'a> ContentJudge<'a> {
         parents: &[OsString],
     ) -> Result<(), String> {
         let shown: String = String::from_utf8_lossy(path).into_owned();
-        return match self.converting_attribute(path, parents)? {
-            None => Ok(()),
-            Some((token, label)) if token == "a quoted line" => Err(format!(
+        // What: the converting attributes that may apply to this path.
+        // Why:  any one of them may change the bytes Git stores.
+        let found: Vec<(String, String)> = self.converting_attributes(path, parents)?;
+        if found.is_empty() {
+            return Ok(());
+        }
+        let (token, label): &(String, String) = &found[0];
+        return match token.as_str() {
+            "a quoted line" => Err(format!(
                 "{shown} cannot be proven unconverted: {label} has a quoted line, whose pattern and attributes are not modelled"
             )),
-            Some((token, label)) => Err(format!(
+            _ => Err(format!(
                 "{shown} cannot be proven unconverted: the attribute {token} from {label} may change its bytes on the way into the index"
             )),
         };
-    }
-
-    /// What:
-    ///  The bytes of the file at `place`,
-    /// judged to be the one file its entry describes:
-    /// opened below the held directory without following a link,
-    /// its type and mode judged on the open handle,
-    /// and its state the same before and after.
-    /// Why:
-    ///   A swap,
-    /// a `chmod` or a write while the file is read must refuse instead of passing,
-    /// and the read is bounded.
-    /// Gotcha:
-    ///  the comparison sees a write whose stamps differ from the state read before it,
-    /// and the kernel stamps the times from the coarse clock,
-    /// so a rewrite in place that keeps the size and lands in the same tick as the state compared
-    /// changes no field it reads and is not seen (issue 6483);
-    /// the bytes read were still this file's own,
-    /// and its content is what settles the entry,
-    /// as Git settles a racily clean one.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function readStable(place: Place, entry: StatEntry, indexSeconds: number): Buffer; // throws the reason
-    /// ```
-    fn read_stable(
-        place: &Place<'_>,
-        entry: &StatEntry,
-        index_seconds: u32,
-        shown: &str,
-        seams: &mut ReadSeams<'_>,
-    ) -> Result<Vec<u8>, String> {
-        let named: std::fs::Metadata = subject_failure(
-            entry_metadata_at(place.directory, place.name),
-            &shown,
-            "cannot be examined",
-        )?;
-        if let StatVerdict::Differs(refusal) = metadata_verdict(entry, &named, index_seconds) {
-            return Err(refusal.reason);
-        }
-        if named.file_type().is_symlink() {
-            let target: PathBuf = subject_failure(
-                read_link_at(place.directory, place.name),
-                &shown,
-                "cannot be read",
-            )?;
-            let Ok(again) = entry_metadata_at(place.directory, place.name) else {
-                return Err(changed_while_examined(shown));
-            };
-            if !same_state(&named, &again) {
-                return Err(changed_while_examined(shown));
-            }
-            return Ok(target.into_os_string().into_vec());
-        }
-        (seams.before_open)();
-        let file: std::fs::File = subject_failure(
-            open_file_at(place.directory, place.name),
-            &shown,
-            "cannot be opened without following a link",
-        )?;
-        let held: std::fs::Metadata =
-            subject_failure(file.metadata(), &shown, "cannot be examined")?;
-        if held.dev() != named.dev() || held.ino() != named.ino() {
-            return Err(changed_while_examined(shown));
-        }
-        if let StatVerdict::Differs(refusal) = metadata_verdict(entry, &held, index_seconds) {
-            return Err(refusal.reason);
-        }
-        if held.len() > CONTENT_LIMIT {
-            return Err(too_large_to_compare(shown));
-        }
-        (seams.before_read)();
-        let Some(data) =
-            subject_failure(read_at_most(&file, CONTENT_LIMIT), &shown, "cannot be read")?
-        else {
-            return Err(too_large_to_compare(shown));
-        };
-        (seams.after_read)();
-        let Ok(after) = file.metadata() else {
-            return Err(changed_while_examined(shown));
-        };
-        let Ok(by_name) = entry_metadata_at(place.directory, place.name) else {
-            return Err(changed_while_examined(shown));
-        };
-        if !same_state(&held, &after) || !same_state(&held, &by_name) {
-            return Err(changed_while_examined(shown));
-        }
-        return Ok(data);
     }
 
     /// What:
@@ -465,10 +330,28 @@ impl<'a> ContentJudge<'a> {
         // A filter can make a clean file differ from the stored bytes. Keep uncertainty
         // distinct from a confirmed edit all the way to the removal message.
         let shown: String = String::from_utf8_lossy(entry.path.as_slice()).into_owned();
-        if let Some((token, label)) = self
-            .converting_attribute(entry.path.as_slice(), place.parents)
-            .map_err(content_unproven)?
-        {
+        // What: every converting attribute that may apply to this path.
+        // Why:  only `filter=lfs` has a proof that needs no filter to run.
+        let found: Vec<(String, String)> = self
+            .converting_attributes(entry.path.as_slice(), place.parents)
+            .map_err(content_unproven)?;
+        if !found.is_empty() {
+            if found
+                .iter()
+                .all(|(token, _label)| return token == "filter=lfs")
+            {
+                let label: &str = found[0].1.as_str();
+                return self.agrees_with_pointer(
+                    place,
+                    entry,
+                    id,
+                    index_seconds,
+                    shown.as_str(),
+                    label,
+                    seams,
+                );
+            }
+            let (token, label): &(String, String) = &found[0];
             return Err(content_unproven(if token == "a quoted line" {
                 format!(
                     "{shown} cannot be compared by content: {label} has a quoted line, whose pattern and attributes are not modelled, so what it sets cannot be ruled out"
@@ -510,7 +393,7 @@ mod tests;
 ///   return new CleanRefusal(CleanRefusalKind.ContentUnproven, why);
 /// }
 /// ```
-fn content_unproven(why: String) -> CleanRefusal {
+pub(super) fn content_unproven(why: String) -> CleanRefusal {
     return CleanRefusal::new(CleanRefusalKind::ContentUnproven, why);
 }
 

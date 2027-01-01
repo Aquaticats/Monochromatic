@@ -5710,7 +5710,11 @@ so a same-size edit in the index's second is kept and Git refuses as today.
 Beside a volume a failed content proof refuses in place,
 as before.
 The reader compares a file's bytes with its blob when it can prove that comparison is valid.
-A possible conversion such as `filter=lfs` can prevent that proof.
+Where the only conversion is `filter=lfs`,
+the index blob's pointer names a size and SHA-256 the file must hold,
+and a file still holding the pointer itself equals the blob;
+the file's size is compared first and a matching file is hashed in pieces.
+Every other conversion prevents that proof.
 The removal reports an inconclusive comparison separately from a known edit,
 suggests checking the worktree with `git status` and leaves the files in place.
 The ordinary untracked scan still runs after the tracked files pass.
