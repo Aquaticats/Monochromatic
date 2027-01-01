@@ -31,6 +31,18 @@ and today's verdict,
 counts and naughty window printed.
 `MVM_TEST_CLOCK_MS` fixes the moment a test judges the log at.
 TypeScript stays the log's only writer.
+`--backend gcloud sizes` is answered here from the kept zone list,
+machine types and dated price list:
+the same files today's program reads,
+with today's lines and status,
+including a call with no named zones or with a region in `--location` or `MVM_GCLOUD_ZONES` while the kept zone list is fresh,
+and the whole call is handed over when any file is missing,
+unreadable,
+of another shape,
+from the future or older than today's program accepts.
+No request to Google is written here.
+The reading of a kept zone list,
+a kept machine-types list and a dated price list stand in their own modules for other backends to use.
 Every other call is handed over to today's TypeScript program unchanged.
 
 Checked by its own Rust tests in `package/mvm/cli-rust` on a rented machine,
@@ -57,6 +69,8 @@ retired or unknown backend word,
 which keeps today's sentence.
 The hidden worker words and a `scan-a-branch` call with no `--live-listing` file are handed over.
 `spot-providers` reads the log without a backend and without Node.
+`--backend gcloud sizes` reads the kept zone list,
+machine types and dated price list without Node when all three are young.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
@@ -123,7 +137,8 @@ MVM_PROGRAM_UNDER_TEST="$PWD/package/mvm/cli-rust/target/release/mvm" pants --no
 ```
 
 Its speed tests compare a call it hands over (`mvm scan-a-branch --bogus`,
-which the branch scan's own parser refuses) and `mvm spot-providers`
+which the branch scan's own parser refuses),
+`mvm spot-providers` and `mvm --backend gcloud sizes`
 with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

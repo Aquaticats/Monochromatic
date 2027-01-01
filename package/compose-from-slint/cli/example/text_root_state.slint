@@ -1,0 +1,19 @@
+// A component inheriting Text keeps the text, font and colour properties of its builtin root.
+component Headline inherits Text {
+    in property <string> words;
+    text: root.words;
+    font-size: 22px;
+    font-weight: 700;
+    color: #202020;
+    wrap: word-wrap;
+}
+
+export component TextRootState inherits Window {
+    width: 160px;
+    height: 60px;
+    Headline {
+        x: 8px;
+        y: 8px;
+        words: "Harbour";
+    }
+}

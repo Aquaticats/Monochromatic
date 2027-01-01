@@ -15,6 +15,7 @@ export type VirtualRunCommitArgs = {
   readonly againWhenTakenAway?: boolean;
   readonly asNormalUser?: boolean;
   readonly commit?: string;
+  readonly keepNoDisk?: boolean;
   readonly name?: string;
   readonly prefix?: string;
   readonly quotaWaitSeconds?: number;

@@ -6,12 +6,13 @@
 
 export { googleSignInConfigurationOf, } from './ci-google-sign-in-configuration.ts';
 export {
-  afterAMachine,
   isSafeInACommandLine,
-  MOST_MACHINES,
+  LARGE_MACHINE,
+  machineFor,
   PREPARATION_FAILED_STATUS,
-  rentalOf,
+  SMALL_MACHINE,
   valuesOfRunnerFile,
+  withoutAResult,
 } from './ci-rented-machine-rules.ts';
 export {
   decisionsOnARentedMachine,

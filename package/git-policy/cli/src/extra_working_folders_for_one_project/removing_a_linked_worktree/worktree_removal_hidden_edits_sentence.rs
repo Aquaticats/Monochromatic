@@ -39,9 +39,7 @@ pub(super) fn sentence(
     // The path is quoted where it enters the commands the person copies: a name with a space, a quote, a dollar sign
     // or a line break otherwise turns one of them into another one.
     let quoted: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            path,
-        );
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(path);
     return format!(
         "the tracked file {shown} in {inside} is marked assume-unchanged or skip-worktree, and its bytes are not the \
          ones its index entry names, so no command of Git sees that edit. Commit it, move it somewhere else, or remove \

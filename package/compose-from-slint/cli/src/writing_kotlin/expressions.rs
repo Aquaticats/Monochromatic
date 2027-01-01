@@ -18,22 +18,28 @@
 //! // methods on Writer rendering types and expressions
 //! ```
 
-// What: `use super::element::ComponentCtx;` imports the field table of the component being written.
-// Why: a property reference names an element by address and resolves to that element's Kotlin field.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { ComponentCtx } from './element';
-// ```
+/// What:
+/// `use super::element::ComponentCtx;` imports the field table of the component being written.
+/// Why:
+/// a property reference names an element by address and resolves to that element's Kotlin field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ComponentCtx } from './element';
+/// ```
 use super::element::ComponentCtx;
 
-// What: `use super::{Writer, element_ptr, names};` imports the writer state, address helper and naming helpers.
-// Why: expression rendering registers enums, records refusals and spells Kotlin identifiers.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Writer, elementPtr, names } from './mod';
-// ```
+/// What:
+/// `use super::{Writer, element_ptr, names};` imports the writer state,
+/// address helper and naming helpers.
+/// Why:
+/// expression rendering registers enums,
+/// records refusals and spells Kotlin identifiers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Writer, elementPtr, names } from './mod';
+/// ```
 use super::{
     Writer,
     bodies::local_variable_name,
@@ -48,38 +54,65 @@ use super::{
     names,
 };
 
-// What: `use i_slint_compiler::expression_tree::{Callable, Expression};` imports expression variants and call kinds.
-// Why: every variant is matched to its Kotlin text or refused by name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Callable, Expression } from 'i-slint-compiler/expression_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::expression_tree::{Callable, Expression};` imports expression variants and call kinds.
+/// Why:
+/// every variant is matched to its Kotlin text or refused by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Callable, Expression } from 'i-slint-compiler/expression_tree';
+/// ```
 use i_slint_compiler::expression_tree::{
     Callable,
     Expression,
 };
 
-// What: `use i_slint_compiler::expression_types::{MinMaxOp, MouseCursorInner};` imports min/max and cursor value kinds.
-// Why: `max`/`min` map to Kotlin's `maxOf`/`minOf` and a pointer cursor maps to the support enum.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { MinMaxOp, MouseCursorInner } from 'i-slint-compiler/expression_types';
-// ```
+/// What:
+/// `use i_slint_compiler::expression_types::{MinMaxOp, MouseCursorInner};` imports min/max and cursor value kinds.
+/// Why:
+/// `max`/`min` map to Kotlin's `maxOf`/`minOf` and a pointer cursor maps to the support enum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { MinMaxOp, MouseCursorInner } from 'i-slint-compiler/expression_types';
+/// ```
 use i_slint_compiler::expression_types::{
     MinMaxOp,
     MouseCursorInner,
 };
 
+/// What:
+/// `is_float_model_type(t)` says whether a Slint type is already a Kotlin Float.
+/// Why:
+/// Float,
+/// lengths,
+/// durations,
+/// angles and percentages all map to Float,
+/// so no conversion method is needed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isFloatModelType(t: Type): boolean { return t === Float32 || t.as_unit_product() !== undefined; }
+/// ```
+pub(super) fn is_float_model_type(t: &i_slint_compiler::langtype::Type) -> bool {
+    // Float32 and unit products other than Int32 become Kotlin Float.
+    return matches!(t, i_slint_compiler::langtype::Type::Float32)
+        || (t.as_unit_product().is_some()
+            && !matches!(t, i_slint_compiler::langtype::Type::Int32));
+}
+
 impl Writer {
-    // What: `ex(expression, ctx)` renders one resolved expression as a Kotlin expression string.
-    // Why: bindings and conditions need an expression value; statements are rendered by `statements`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // ex(expression: Expression, ctx: ComponentCtx): string
-    // ```
+    /// What:
+    /// `ex(expression, ctx)` renders one resolved expression as a Kotlin expression string.
+    /// Why:
+    /// bindings and conditions need an expression value;
+    /// statements are rendered by `statements`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// ex(expression: Expression, ctx: ComponentCtx): string
+    /// ```
     pub(super) fn ex(
         &mut self,
         expression: &Expression,
@@ -89,8 +122,13 @@ impl Writer {
         match expression {
             // A string literal becomes a Kotlin string literal with escapes.
             Expression::StringLiteral(text) => return kotlin_string(text),
-            // A number literal becomes a Float literal; casts convert it to Int where needed.
-            Expression::NumberLiteral(value, _unit) => return float_literal(*value),
+            // An Int number literal becomes a Kotlin Int literal; any other number becomes a Float literal.
+            Expression::NumberLiteral(value, _unit) => {
+                if matches!(expression.ty(), i_slint_compiler::langtype::Type::Int32) {
+                    return format!("{}", *value as i64);
+                }
+                return float_literal(*value);
+            }
             // A boolean literal becomes a Kotlin boolean.
             Expression::BoolLiteral(value) => {
                 if *value {
@@ -189,6 +227,10 @@ impl Writer {
             } => {
                 let list = self.ex(array, ctx);
                 let position = self.ex(index, ctx);
+                // An Int index needs no conversion; Kotlin lists already take an Int.
+                if matches!(index.ty(), i_slint_compiler::langtype::Type::Int32) {
+                    return format!("({list})[({position})]");
+                }
                 return format!("({list})[({position}).toInt()]");
             }
             // An array literal becomes a Kotlin list.
@@ -345,13 +387,18 @@ impl Writer {
         }
     }
 
-    // What: `cast_expression(from, to, ctx)` spells a Slint cast as Kotlin.
-    // Why: Slint inserts casts for colors, brushes, numbers and text, and each target has one Kotlin form.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // castExpression(from: Expression, to: Type, ctx: ComponentCtx): string
-    // ```
+    /// What:
+    /// `cast_expression(from, to, ctx)` spells a Slint cast as Kotlin.
+    /// Why:
+    /// Slint inserts casts for colors,
+    /// brushes,
+    /// numbers and text,
+    /// and each target has one Kotlin form.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// castExpression(from: Expression, to: Type, ctx: ComponentCtx): string
+    /// ```
     fn cast_expression(
         &mut self,
         from: &Expression,
@@ -382,13 +429,19 @@ impl Writer {
                 let inner = self.ex(from, ctx);
                 return format!("SolidColor({inner})");
             }
-            // A cast to int converts a Float value to Int.
+            // A cast to int converts a Float value to Int, or keeps an Int as it is.
             i_slint_compiler::langtype::Type::Int32 => {
+                if matches!(from.ty(), i_slint_compiler::langtype::Type::Int32) {
+                    return self.ex(from, ctx);
+                }
                 let inner = self.ex(from, ctx);
                 return format!("({inner}).toInt()");
             }
-            // A cast to float converts to Float.
+            // A cast to float converts to Float, or keeps a Float as it is.
             i_slint_compiler::langtype::Type::Float32 => {
+                if is_float_model_type(&from.ty()) {
+                    return self.ex(from, ctx);
+                }
                 let inner = self.ex(from, ctx);
                 return format!("({inner}).toFloat()");
             }
@@ -405,7 +458,13 @@ impl Writer {
                     i_slint_compiler::langtype::Type::Float32
                         | i_slint_compiler::langtype::Type::Int32
                 ) {
-                    return format!("List(maxOf(0f, ({inner}).toFloat()).toInt()) {{ it }}");
+                    // A Float count needs no Float conversion before the ceiling and Int cast.
+                    let count = if is_float_model_type(&from.ty()) {
+                        inner
+                    } else {
+                        format!("({inner}).toFloat()")
+                    };
+                    return format!("List(maxOf(0f, {count}).toInt()) {{ it }}");
                 }
                 return inner;
             }
@@ -431,13 +490,16 @@ impl Writer {
         }
     }
 
-    // What: `function_path(reference, ctx)` names the Kotlin method of a Slint function declaration.
-    // Why: a function may live on the component's own state class, a child component instance or a global object.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // functionPath(reference: NamedReference, ctx: ComponentCtx): string
-    // ```
+    /// What:
+    /// `function_path(reference, ctx)` names the Kotlin method of a Slint function declaration.
+    /// Why:
+    /// a function may live on the component's own state class,
+    /// a child component instance or a global object.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// functionPath(reference: NamedReference, ctx: ComponentCtx): string
+    /// ```
     fn function_path(
         &mut self,
         reference: &i_slint_compiler::namedreference::NamedReference,
@@ -461,13 +523,16 @@ impl Writer {
         return format!("{prefix}{}", names::property_field(&name));
     }
 
-    // What: `call_expression(function, arguments, ctx)` renders a callback, user function or builtin call.
-    // Why: callbacks become handler invocations and builtins become support helper calls.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // callExpression(function: Callable, arguments: Expression[], ctx: ComponentCtx): string
-    // ```
+    /// What:
+    /// `call_expression(function, arguments, ctx)` renders a callback,
+    /// user function or builtin call.
+    /// Why:
+    /// callbacks become handler invocations and builtins become support helper calls.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// callExpression(function: Callable, arguments: Expression[], ctx: ComponentCtx): string
+    /// ```
     fn call_expression(
         &mut self,
         function: &Callable,
@@ -716,13 +781,15 @@ impl Writer {
         }
     }
 
-    // What: `easing_text(curve)` spells one Slint easing curve as a runtime value.
-    // Why: named curves map to the runtime's curve constants and a cubic-bezier call keeps its four controls.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // easingText(curve: EasingCurve): string { ... }
-    // ```
+    /// What:
+    /// `easing_text(curve)` spells one Slint easing curve as a runtime value.
+    /// Why:
+    /// named curves map to the runtime's curve constants and a cubic-bezier call keeps its four controls.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// easingText(curve: EasingCurve): string { ... }
+    /// ```
     fn easing_text(
         &mut self,
         curve: &i_slint_compiler::expression_types::EasingCurve,
@@ -761,13 +828,15 @@ impl Writer {
     }
 }
 
-// What: `is_flickable_call_target(element)` says whether a function reference names a Flickable or ScrollView.
-// Why: scroll-to is refused by its own name instead of as an unknown user function.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isFlickableCallTarget(element: ElementRc): boolean { return element is builtin Flickable or component ScrollView; }
-// ```
+/// What:
+/// `is_flickable_call_target(element)` says whether a function reference names a Flickable or ScrollView.
+/// Why:
+/// scroll-to is refused by its own name instead of as an unknown user function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isFlickableCallTarget(element: ElementRc): boolean { return element is builtin Flickable or component ScrollView; }
+/// ```
 fn is_flickable_call_target(element: &i_slint_compiler::object_tree::ElementRc) -> bool {
     // Inspect the base type of the referenced element.
     match &element.borrow().base_type {
@@ -784,13 +853,17 @@ fn is_flickable_call_target(element: &i_slint_compiler::object_tree::ElementRc) 
     }
 }
 
-// What: `unsupported_markdown_feature(format)` names the first markdown feature outside the written subset.
-// Why: Slint allows more markup than this generator writes, and each one must be refused by name, never dropped.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function unsupportedMarkdownFeature(format: string): string | undefined
-// ```
+/// What:
+/// `unsupported_markdown_feature(format)` names the first markdown feature outside the written subset.
+/// Why:
+/// Slint allows more markup than this generator writes,
+/// and each one must be refused by name,
+/// never dropped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unsupportedMarkdownFeature(format: string): string | undefined
+/// ```
 fn unsupported_markdown_feature(format: &str) -> Option<&'static str> {
     // Walk each line for the block markers markdown gives meaning to.
     for line in format.lines() {
@@ -871,14 +944,17 @@ fn unsupported_markdown_feature(format: &str) -> Option<&'static str> {
     return None;
 }
 
-// What: `field_focus_target_is_text_input(arguments)` says whether a focus builtin call names a `TextInput`.
-// Why: only the text field support offers `focus()` and `clearFocus()`; focus on other elements waits for the
-// keyboard focus piece and stays refused.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function fieldFocusTargetIsTextInput(args: Expression[]): boolean { const first = args[0]; return first is ElementReference && first.element.baseType === 'TextInput'; }
-// ```
+/// What:
+/// `field_focus_target_is_text_input(arguments)` says whether a focus builtin call names a `TextInput`.
+/// Why:
+/// only the text field support offers `focus()` and `clearFocus()`;
+/// focus on other elements waits for the
+/// keyboard focus piece and stays refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fieldFocusTargetIsTextInput(args: Expression[]): boolean { const first = args[0]; return first is ElementReference && first.element.baseType === 'TextInput'; }
+/// ```
 fn field_focus_target_is_text_input(arguments: &[Expression]) -> bool {
     // The first argument of a member call is the element the function belongs to.
     let Some(Expression::ElementReference(weak_element)) = arguments.first() else {

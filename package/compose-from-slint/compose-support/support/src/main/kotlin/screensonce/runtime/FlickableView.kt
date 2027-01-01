@@ -239,6 +239,9 @@ fun SlintScrollViewElement(
 // ```ts
 // @Composable function SlintFlickableSurface(element, modifier, showScrollViewBars, content) { ... }
 // ```
+// What: `@Suppress("DEPRECATION")` keeps Compose's deprecated bring-into-view responder out of compiler warnings.
+// Why: this support still calls the responder API while the replacement brings scroll requests through the newer node API.
+@Suppress("DEPRECATION")
 @Composable
 private fun SlintFlickableSurface(
     element: FlickableElementState,
@@ -313,9 +316,9 @@ private fun SlintFlickableSurface(
     // A focusable child calls bringIntoViewRequester; this responder turns that into a scroll.
     val responder = remember(runtime) {
         object : BringIntoViewResponder {
-            override fun calculateRectForParent(rect: Rect): Rect = rect
-            override suspend fun bringChildIntoView(child: () -> Rect?) {
-                val rect = child() ?: return
+            override fun calculateRectForParent(localRect: Rect): Rect = localRect
+            override suspend fun bringChildIntoView(localRect: () -> Rect?) {
+                val rect = localRect() ?: return
                 runtime.bringRectIntoView(rect)
             }
         }

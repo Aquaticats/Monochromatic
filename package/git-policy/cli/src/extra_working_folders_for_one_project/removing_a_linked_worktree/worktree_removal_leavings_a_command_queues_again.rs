@@ -317,7 +317,7 @@ fn queue_one_leaving(
             answer.said.push(format!(
                 "{SAID} the removal that recorded {named} renamed the subvolume {recorded} aside, and a directory that is not that subvolume stands there now, so it was left exactly as it is; `btrfs subvolume delete {operand_named}` removes a directory of your own there.",
                 named = target.display(),
-                operand_named = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+                operand_named = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
             ));
             forget_the_leaving(common_dir, id);
             return;
@@ -326,7 +326,7 @@ fn queue_one_leaving(
             answer.said.push(format!(
                 "{SAID} {named} is where a removal renamed the subvolume of a worktree aside, and it cannot be looked at ({reason}), so no delete of it was queued; `btrfs subvolume delete {operand_named}` removes it by hand and frees the space it holds.",
                 named = target.display(),
-                operand_named = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
+                operand_named = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
             ));
             return;
         }

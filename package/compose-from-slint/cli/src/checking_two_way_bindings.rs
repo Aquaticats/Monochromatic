@@ -14,34 +14,40 @@
 //! export function checkTwoWayBindings(binding, location, refusals): void
 //! ```
 
-// What: `use i_slint_compiler::expression_tree::{BindingExpression, TwoWayBinding};` imports the binding and link types.
-// Why: the checker reads the right-hand side of each written `<=>` binding.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { BindingExpression, TwoWayBinding } from 'i-slint-compiler/expression_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::expression_tree::{BindingExpression, TwoWayBinding};` imports the binding and link types.
+/// Why:
+/// the checker reads the right-hand side of each written `<=>` binding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BindingExpression, TwoWayBinding } from 'i-slint-compiler/expression_tree';
+/// ```
 use i_slint_compiler::expression_tree::{
     BindingExpression,
     TwoWayBinding,
 };
 
-// What: `use i_slint_compiler::langtype::Type;` imports Slint's type enum.
-// Why: a callback alias has no property link the writer can make.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Type } from 'i-slint-compiler/langtype';
-// ```
+/// What:
+/// `use i_slint_compiler::langtype::Type;` imports Slint's type enum.
+/// Why:
+/// a callback alias has no property link the writer can make.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Type } from 'i-slint-compiler/langtype';
+/// ```
 use i_slint_compiler::langtype::Type;
 
-// What: `check_two_way_bindings(binding, location, refusals)` refuses unsupported written `<=>` targets.
-// Why: each refusal names the feature at the binding's own line before the writer runs.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function checkTwoWayBindings(binding: BindingExpression, location: string, refusals: string[]): void { ... }
-// ```
+/// What:
+/// `check_two_way_bindings(binding, location, refusals)` refuses unsupported written `<=>` targets.
+/// Why:
+/// each refusal names the feature at the binding's own line before the writer runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkTwoWayBindings(binding: BindingExpression, location: string, refusals: string[]): void { ... }
+/// ```
 pub(crate) fn check_two_way_bindings(
     binding: &BindingExpression,
     location: &str,

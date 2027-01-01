@@ -29,6 +29,10 @@
         {
           "block": "layout-starting-and-watching-programs",
           "job": "starting-and-watching-programs"
+        },
+        {
+          "block": "layout-cargo-build-folder-copy",
+          "job": "cargo-build-folder-copy"
         }
       ],
       "faults": []
