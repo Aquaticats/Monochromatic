@@ -123,7 +123,7 @@ async function takeOverTheOutputs(): Promise<boolean> {
 }
 
 /**
- Rents machines until one finishes the leg, and ends with the tests' own status.
+ Rents a machine for the leg, and ends with the tests' own status.
 
  @throws {@link StepExitError} With the status of red tests, or of a leg that found no machine
 
@@ -141,28 +141,6 @@ async function testOnARentedMachine(): Promise<void> {
     '/',
     '-of-',
     );
-  /**
-   The name of the disk `mvm` keeps of a run. It is this leg's alone, so that two runs never share one.
-   */
-  const disk = `ci-rust-tests-${wordsOf('GITHUB_RUN_ID',)}-${shardName}`;
-  /**
-   Removes the disk however the leg ends: it would cost money until it expires, and no later run knows its name.
-   */
-  await using _keptDisk = {
-    [Symbol.asyncDispose]: async function removeTheDisk(): Promise<void> {
-      await runProgram({
-        file: process.execPath,
-        args: [
-          MVM,
-          '--backend',
-          'gcloud',
-          'remove-template',
-          disk,
-        ],
-        cwd: process.cwd(),
-      },);
-    },
-  };
   /**
    What the machine runs in its checkout.
    */
@@ -186,7 +164,9 @@ async function testOnARentedMachine(): Promise<void> {
       '--again-when-taken-away',
       '--as-normal-user',
       '--name',
-      disk,
+      `ci-rust-tests-${wordsOf('GITHUB_RUN_ID',)}-${shardName}`,
+      // No later run knows this one's name, so a disk kept of it would only cost money.
+      '--keep-no-disk',
       '--vcpus',
       '16',
       '--memory',

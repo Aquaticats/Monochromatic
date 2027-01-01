@@ -62,6 +62,31 @@ const RUSTUP_PROGRAMS = join(
 );
 
 /**
+ The programs `mvm` links into `/usr/local/bin` although Ubuntu brings them too. A machine of GitHub has each of them once,
+ and a program of ours that looks in the usual folders without a search path would find another version than its test.
+ */
+const PROGRAMS_THAT_ARE_THERE_TWICE = [
+  'crun',
+  'fuse-overlayfs',
+  'fusermount3',
+  'git',
+  'git-lfs',
+  'passt',
+  'passt.avx2',
+  'pasta',
+  'pasta.avx2',
+  'podman',
+  'runc',
+  'scp',
+  'sftp',
+  'ssh',
+  'ssh-add',
+  'ssh-agent',
+  'ssh-keygen',
+  'ssh-keyscan',
+] as const;
+
+/**
  The system's own folders of programs. They come first, as on a machine of GitHub, because tests name programs such as
  `/usr/bin/git`; the folders `mvm` adds bring a Git and a Podman of their own.
  */
@@ -358,6 +383,17 @@ async function runLeg(): Promise<void> {
   // What a GitHub machine has on board, as a Namespace machine gets it too.
   await installUbuntuPackages({
     containers: true,
+    cwd: process.cwd(),
+  },);
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'rm',
+      '--force',
+      ...PROGRAMS_THAT_ARE_THERE_TWICE.map(function linkOf(program,) {
+        return `/usr/local/bin/${program}`;
+      },),
+    ],
     cwd: process.cwd(),
   },);
   // One after another: each step needs what the one before it left on the machine.
