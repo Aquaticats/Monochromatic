@@ -290,8 +290,13 @@ It starts the command from the beginning on the next offer,
 where the provider whose spot machine was just taken away comes last
 (the spot-machine log moves its spot offers behind the other spot offers).
 After a second machine is taken away the next machine is not spot,
-unless `--rental spot` was asked,
-so the chain ends by itself.
+and the run ends with status 121 when that one is lost too.
+With `--rental spot` only spot machines are asked for,
+and the run ends when a provider takes a second machine of it.
+A machine that shut itself down,
+or that somebody ended,
+is no loss of this kind:
+the command is not run again.
 Each new start prints one line naming the machine taken away,
 how long it ran and where the command runs now;
 the output printed before stays,

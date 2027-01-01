@@ -33,6 +33,7 @@ import type {
   RunCommitCreateRequest,
   RunCommitPort,
 } from '../../../dist/final/node/index.mjs';
+import type { RunCommitMachineGoneReason, } from '../run-commit/machine-gone.ts';
 
 /**
  Home folder for this test process, set before the package loads, so run records
@@ -76,11 +77,19 @@ type MadeUpOutcome =
     | {
       readonly code: number;
       readonly detail: string;
-      readonly goneReason?: {
-        readonly kind: 'spot-taken-back';
-      };
+      readonly goneReason?: RunCommitMachineGoneReason;
       readonly kind: 'connection-lost';
     };
+
+/**
+ A machine its provider took away while the command ran.
+ */
+const TAKEN_AWAY: MadeUpOutcome = {
+  code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  detail: 'the spot machine was taken away',
+  goneReason: { kind: 'spot-taken-back', },
+  kind: 'connection-lost',
+};
 
 /**
  One create call a stand-in port received.
@@ -366,15 +375,19 @@ async function buildWorld({
 
  @param pull - guest paths to bring back, when any
 
+ @param rental - rental kind the caller asks for, when any
+
  @returns the backend's answer
  */
 async function runAgainCase({
   again,
   pull,
+  rental,
   world,
 }: {
   readonly again: boolean;
   readonly pull?: readonly string[];
+  readonly rental?: 'spot' | 'on-demand';
   readonly world: Awaited<ReturnType<typeof buildWorld>>;
 },) {
   /**
@@ -405,6 +418,7 @@ async function runAgainCase({
     prefix: 'qt',
     ...(pull === undefined ? {} : { pull, }),
     quietReport: true,
+    ...(rental === undefined ? {} : { rental, }),
     words: ['true',],
   },);
 }
@@ -522,6 +536,97 @@ await describe({
         expect(world.creates[1]?.request.provisioningModel,).toBe('SPOT',);
         expect(world.creates[2]?.request.rental,).toBe('on-demand',);
         expect(world.creates[2]?.request.cpuTier,).toBe('shared',);
+      },
+    },),
+    it({
+      name: 'ends with status 121 when the machine that was not spot is lost too',
+      fn: async () => {
+        await using world = await buildWorld({
+          beamOutcomes: [
+            TAKEN_AWAY,
+            TAKEN_AWAY,
+          ],
+          gcloudOutcomes: [TAKEN_AWAY,],
+        },);
+        /**
+         Outcome of the run.
+         */
+        const outcome = await runAgainCase({
+          again: true,
+          world,
+        },);
+        expect(outcome?.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(world.creates[2]?.request.rental,).toBe('on-demand',);
+        expect(
+          world.creates
+            .length,
+        ).toBe(3,);
+      },
+    },),
+    it({
+      name: 'ends by itself when only spot is asked for and a provider takes a second machine',
+      fn: async () => {
+        await using world = await buildWorld({
+          beamOutcomes: [
+            TAKEN_AWAY,
+            TAKEN_AWAY,
+            TAKEN_AWAY,
+          ],
+          gcloudOutcomes: [
+            TAKEN_AWAY,
+            TAKEN_AWAY,
+            TAKEN_AWAY,
+          ],
+        },);
+        /**
+         Outcome of the run.
+         */
+        const outcome = await runAgainCase({
+          again: true,
+          rental: 'spot',
+          world,
+        },);
+        expect(outcome?.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        /**
+         Providers asked, in order.
+         */
+        const asked = world.creates.map(function providerOf(call,) {
+          return call.provider;
+        },);
+        expect(asked.slice(0, 2,),).toEqual(['beam', 'gcloud',],);
+        expect(asked.length,).toBe(3,);
+      },
+    },),
+    it({
+      name: 'runs once when the machine shut itself down',
+      fn: async () => {
+        await using world = await buildWorld({
+          beamOutcomes: [{
+            code: RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+            detail: 'the machine is gone',
+            goneReason: {
+              kind: 'because',
+              words: 'the machine shut itself down from inside',
+            },
+            kind: 'connection-lost',
+          },],
+          gcloudOutcomes: [{
+            code: 0,
+            kind: 'exited',
+          },],
+        },);
+        /**
+         Outcome of the run.
+         */
+        const outcome = await runAgainCase({
+          again: true,
+          world,
+        },);
+        expect(outcome?.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(
+          world.creates
+            .length,
+        ).toBe(1,);
       },
     },),
     it({

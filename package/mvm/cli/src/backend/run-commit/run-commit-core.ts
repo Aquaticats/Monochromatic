@@ -32,82 +32,18 @@ import {
 } from '../run-report/guest-metrics.ts';
 import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
 import { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, } from './machine-gone.ts';
+import {
+  LOSSES_BEFORE_NO_SPOT,
+  type LostMachine,
+  providerTookTheMachine,
+  startsAgainAfterALoss,
+} from './starting-again-after-a-machine-was-lost.ts';
 import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
-
-/**
- Disposable that ends no listening, for a run without retries.
- */
-const NO_LISTENING: Disposable = {
-  [Symbol.dispose](): void {
-    // No machine stands between starts when the run does not retry.
-  },
-};
-
-//region Signals between machines
-
-/**
- Listens for SIGINT and SIGTERM between two machines, re-raising the signal at
- once while no machine of a start stands.
-
- @returns listening that disposal ends
-
- @example
- ```ts
- using _gap = listenBetweenMachines();
- ```
- */
-function listenBetweenMachines(): Disposable {
-  /**
-   The signal listener while it is heard, absent once stopped.
-   */
-  const hearing: { listener?: (signal: NodeJS.Signals,) => void; } = {};
-  /**
-   Stops hearing both signals, so the re-raised signal ends the process.
-   */
-  function stop(): void {
-    if (hearing.listener === undefined)
-      return;
-    process.removeListener(
-      'SIGINT',
-      hearing.listener,
-    );
-    process.removeListener(
-      'SIGTERM',
-      hearing.listener,
-    );
-  }
-  /**
-   Ends the run with the signal that arrived between two starts.
-
-   @param signal - signal that arrived
-   */
-  function onSignal(signal: NodeJS.Signals,): void {
-    stop();
-    process.kill(
-      process.pid,
-      signal,
-    );
-  }
-  hearing.listener = onSignal;
-  process.on(
-    'SIGINT',
-    onSignal,
-  );
-  process.on(
-    'SIGTERM',
-    onSignal,
-  );
-  return {
-    [Symbol.dispose]: stop,
-  };
-}
-
-//endregion Signals between machines
 
 //region Core
 
@@ -193,25 +129,15 @@ export async function runCommitWithPorts({
    */
   const retryTakenAway = effectiveArgs.againWhenTakenAway === true;
   /**
-   Machines lost to their provider, for the retry line and the non-spot switch.
+   Machines the providers of this run took away, oldest first.
    */
-  const retryState: {
-    lostMachines: number;
-    previousLoss?: {
-      readonly durationSeconds: string;
-      readonly fullName: string;
-      readonly provider: string;
-    };
-  } = { lostMachines: 0, };
+  const lostMachines: LostMachine[] = [];
   for (;;) {
-    using gapSignals = retryTakenAway
-      ? listenBetweenMachines()
-      : NO_LISTENING;
     /**
-     Arguments this start reads: after two lost machines a non-spot machine,
-     unless the caller asked for spot.
+     Arguments this start reads: after enough lost machines one that is not
+     spot, unless the caller asked for spot.
      */
-    const attemptArgs = ((retryState.lostMachines >= 2) && (effectiveArgs.rental !== 'spot'))
+    const attemptArgs = ((lostMachines.length >= LOSSES_BEFORE_NO_SPOT) && (effectiveArgs.rental !== 'spot'))
       ? {
         ...effectiveArgs,
         rental: 'on-demand' as const,
@@ -221,10 +147,6 @@ export async function runCommitWithPorts({
      Offers passed over before any create, with why each could not run the job.
      */
     const passovers: string[] = [];
-    /**
-     Start of this start's machine-create measurement.
-     */
-    const createStartedAt = performance.now();
     /**
      Provider attempts in the order they are tried.
      */
@@ -263,6 +185,10 @@ export async function runCommitWithPorts({
       },
       rl,
     },);
+    /**
+     Start of the host's machine-create measurement.
+     */
+    const createStartedAt = performance.now();
     /**
      Attempts whose ports record the machine a run makes for itself before making
      it, unless the port already writes that record.
@@ -314,11 +240,11 @@ export async function runCommitWithPorts({
       answerLine,
       provider,
     } = chosen.attempt;
-    if (retryState.previousLoss !== undefined) {
-      /**
-       Machine taken away before this start.
-       */
-      const { previousLoss, } = retryState;
+    /**
+     Machine taken away before this start, absent at the first.
+     */
+    const previousLoss = lostMachines.at(-1,);
+    if (previousLoss !== undefined) {
       rl.info(
         `mvm: the machine ${previousLoss.fullName} on the ${previousLoss.provider} provider was taken away after ${previousLoss.durationSeconds} seconds; running the command again on ${fullName} on the ${provider} provider`,
       );
@@ -355,7 +281,6 @@ export async function runCommitWithPorts({
       plan,
       port,
     },);
-    gapSignals[Symbol.dispose]();
     /**
      Outcome of this start.
      */
@@ -383,16 +308,23 @@ export async function runCommitWithPorts({
      */
     const machineTakenAway = (outcome.exitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS)
       && outcome.machineGone
-      && ((outcome.goneReason !== undefined)
-        || (port.streamCommandOutcome === undefined));
+      && ((port.streamCommandOutcome === undefined)
+        || providerTookTheMachine(outcome.goneReason,));
     if (!(retryTakenAway && machineTakenAway))
       return outcome;
-    retryState.lostMachines += 1;
-    retryState.previousLoss = {
+    if (!startsAgainAfterALoss({
+      earlierLosses: lostMachines,
+      onlySpot: effectiveArgs.rental === 'spot',
+      provider,
+    },)) {
+      rl.info(`mvm: the machine ${fullName} on the ${provider} provider was taken away too, so the command is not started again`,);
+      return outcome;
+    }
+    lostMachines.push({
       durationSeconds: ((performance.now() - createStartedAt) / MS_PER_SECOND).toFixed(1,),
       fullName,
       provider,
-    };
+    },);
   }
 }
 
