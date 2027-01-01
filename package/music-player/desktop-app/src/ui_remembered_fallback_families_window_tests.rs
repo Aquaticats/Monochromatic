@@ -31,11 +31,8 @@ use slint::fontique_013::fontique::{
 
 /// Import the engine update type and its window application.
 use music_player::command::Update;
-/// Import the screen projection and update application.
-use crate::ui_screen::{
-    apply_update,
-    project,
-};
+/// Import the update application.
+use crate::ui_screen::apply_update;
 /// Import the window under test.
 use crate::AppWindow;
 /// Import the window-test helpers.
@@ -176,8 +173,9 @@ fn expected_names_for(
             .family_id(BUNDLED_FAMILY)
             .expect("the bundled font is registered");
         let bundled_font = {
-            let query = fontique_context.collection.query(&mut fontique_context.source_cache);
-            let mut query = query;
+            let mut query = fontique_context
+                .collection
+                .query(&mut fontique_context.source_cache);
             query.set_families(std::iter::once(QueryFamily::Id(bundled_id)));
             let mut found = None;
             query.matches_with(|font| {

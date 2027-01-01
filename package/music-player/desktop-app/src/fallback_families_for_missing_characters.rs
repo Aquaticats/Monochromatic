@@ -380,8 +380,8 @@ fn remember_in_font_context<'a>(
             let covered: bool = bundled_font.in_unicode_range(character)
                 && bundled_charmap
                     .as_ref()
-                    .and_then(|charmap| charmap.map(character))
-                    .is_some_and(|glyph| glyph != 0);
+                    .and_then(|charmap| return charmap.map(character))
+                    .is_some_and(|glyph| return glyph != 0);
             if !covered {
                 missing.push(character);
             }
@@ -428,8 +428,8 @@ fn remember_in_font_context<'a>(
                 let covers: bool = font.in_unicode_range(*character)
                     && font_charmap
                         .as_ref()
-                        .and_then(|charmap| charmap.map(*character))
-                        .is_some_and(|glyph| glyph != 0);
+                        .and_then(|charmap| return charmap.map(*character))
+                        .is_some_and(|glyph| return glyph != 0);
                 if covers {
                     resolved_any = true;
                     return false;
