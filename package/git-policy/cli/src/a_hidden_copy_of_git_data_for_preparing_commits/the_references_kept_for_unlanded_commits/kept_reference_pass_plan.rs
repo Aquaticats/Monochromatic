@@ -98,7 +98,7 @@ pub(super) async fn plan_the_pass(
     }
     let mut count: usize = 0;
     for at in order {
-        let why: Option<WhyPruned> = if false {
+        let why: Option<WhyPruned> = if reading[at].reached_a_branch {
             Some(WhyPruned::ReachedABranch)
         } else if age_at(records, at, now) > limits.max_age.as_millis() {
             Some(WhyPruned::TooOld)
