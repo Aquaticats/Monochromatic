@@ -47,7 +47,20 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
 /// ```
+use crate::hyper_v_deadline_task_script::remove_deadline_task_script;
+/// Import the note file path the destroy also removes.
+/// What:
+///     `note_file_path` names one attempt's note file under the host root.
+///     Its sibling is today's `hostNotePath`.
+/// Why:
+///     Only the ended attempt's own note is removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// hostNotePath({ attempt, os: 'windows' });
+/// ```
 use crate::notes_on_a_host::{
+    note_file_path,
     power_shell_quote,
     remove_host_file,
 };
@@ -185,24 +198,6 @@ fn end_maker_process_script(
         String::from("Write-Output 'MAKER_GONE'"),
     ]
     .join("\n");
-}
-
-/// PowerShell that removes one machine's deadline task.
-/// What:
-///     `fn remove_deadline_task_script(machine_id: &str) -> String` unregisters `mvm-deadline-<id>` quietly.
-///     Its sibling is today's `removeDeadlineTaskScript`.
-/// Why:
-///     Ending a machine takes its scheduled deadline task along.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const removeDeadlineTaskScript = ({ machineId }) => `Unregister-ScheduledTask -TaskName 'mvm-deadline-${machineId}' ...`;
-/// ```
-fn remove_deadline_task_script(machine_id: &str) -> String {
-    let task_name: String = power_shell_quote(format!("mvm-deadline-{machine_id}").as_str());
-    return format!(
-        "Unregister-ScheduledTask -TaskName {task_name} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null"
-    );
 }
 
 /// PowerShell that ends what a cut-off create left and removes its folder.
@@ -424,7 +419,7 @@ pub(super) fn clear_gone_notes(
         if !gone {
             continue;
         }
-        let path: String = note_path_for_remove(note.attempt.as_str());
+        let path: String = note_file_path(note.attempt.as_str());
         remove_host_file(host, alias, path.as_str())?;
         removed.push(note.attempt.clone());
     }
@@ -435,21 +430,4 @@ pub(super) fn clear_gone_notes(
         }
     }
     return Ok(kept);
-}
-
-/// Path of one note file to remove after clean-up proved its machine gone.
-/// What:
-///     `fn note_path_for_remove(attempt: &str) -> String` joins the attempt's file onto today's notes folder.
-///     Its sibling is today's `hostNotePath`.
-/// Why:
-///     Only the ended attempt's own file is removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// hostNotePath({ attempt, os: 'windows' });
-/// ```
-fn note_path_for_remove(attempt: &str) -> String {
-    let root: String = crate::notes_on_a_host::host_root_folder();
-    let folder: String = crate::notes_on_a_host::notes_folder_path(root.as_str());
-    return crate::notes_on_a_host::note_path(folder.as_str(), attempt);
 }
