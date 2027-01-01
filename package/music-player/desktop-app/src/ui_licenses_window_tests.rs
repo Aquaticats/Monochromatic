@@ -905,7 +905,12 @@ fn the_about_rows_rings_follow_their_group_corners_and_the_page_back_ring_is_a_c
     assert_eq!(rendered.app.get_route(), Route::Licenses.to_int());
     run_case(
         &rendered,
-        &case("licenses-back", "SettingsPageHeader::back-stop", (0.0, 0.0), 28.0),
+        &case(
+            "licenses-back",
+            "SettingsPageHeader::back-stop",
+            (0.0, 0.0),
+            28.0,
+        ),
     );
 }
 
@@ -996,7 +1001,9 @@ fn show_invented_notice_lines(app: &AppWindow) {
     let text: &'static str = Box::leak(
         (0..200)
             .map(|line| {
-                return format!("Invented notice line {line} with words to wrap on a narrow page\n");
+                return format!(
+                    "Invented notice line {line} with words to wrap on a narrow page\n"
+                );
             })
             .collect::<String>()
             .into_boxed_str(),

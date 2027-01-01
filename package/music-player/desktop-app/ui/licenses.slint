@@ -90,11 +90,16 @@ export component LicensesPage inherits Rectangle {
             row-height: root.about-height;
             text-height: root.about-height;
             strip-taken: fold-header.strip-taken-after;
-            // The attribution Slint's Royalty-free license asks for: its "Made with Slint" widget, in the page that is the
-            // program's About screen for licenses. The widget draws its own logo for the light and the dark scheme.
-            about-slint := AboutSlint {
-                // The attribution band keeps today's 112 px height at every text size.
-                height: root.about-height;
+            about-pad := HorizontalLayout {
+                // AboutSlint pads its own content 12 px; the row adds only the upright fold clearance beyond that.
+                padding-left: max(0px, root.start-inset - 12px);
+                // The attribution Slint's Royalty-free license asks for: its "Made with Slint" widget, in the page that is the
+                // program's About screen for licenses. The widget draws its own logo for the light and the dark scheme.
+                about-slint := AboutSlint {
+                    // The widget takes the row's width left by the fold clearance and keeps today's 112 px height.
+                    horizontal-stretch: 1;
+                    height: root.about-height;
+                }
             }
         }
 
