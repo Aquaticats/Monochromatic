@@ -13,14 +13,6 @@
 use std::thread;
 /// Import the clock span type for those pauses.
 use std::time::Duration;
-/// Import the filesystem-agnostic hasher that makes one client token.
-use std::{
-    collections::hash_map::RandomState,
-    hash::{
-        BuildHasher,
-        Hasher,
-    },
-};
 
 /// Import the JSON value type for accepted answers.
 use serde_json::Value;
@@ -40,28 +32,24 @@ use crate::aws_requests::aws_http_requests::AwsHttpContext;
 use crate::aws_requests::aws_list_requests::form_encode;
 /// Import today's `encodeURIComponent` for one path segment.
 use crate::gcloud_https_pages::encode_component;
-/// Import the system clock.
-use crate::gcloud_sizes_folders::system_clock_ms;
 
 /// Prefix every mvm schedule name carries.
 const VM_PREFIX: &str = "mvm-";
 
-/// Make one random client token in UUID form.
+/// Make one random client token in UUID form,
+/// or say why the operating system's random source failed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// randomUUID();
 /// ```
-fn random_uuid() -> String {
-    let mut one = RandomState::new().build_hasher();
-    one.write_u64(system_clock_ms() as u64);
-    one.write_u32(std::process::id());
-    let mut two = RandomState::new().build_hasher();
-    two.write_u64(system_clock_ms() as u64);
-    two.write_u32(std::process::id());
+fn random_uuid() -> Result<String, String> {
     let mut bytes: [u8; 16] = [0; 16];
-    bytes[..8].copy_from_slice(one.finish().to_le_bytes().as_slice());
-    bytes[8..].copy_from_slice(two.finish().to_le_bytes().as_slice());
+    if let Err(error) = getrandom::fill(&mut bytes) {
+        return Err(format!(
+            "the operating system's random source failed: {error}"
+        ));
+    }
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
     let hex: String = bytes
@@ -70,14 +58,14 @@ fn random_uuid() -> String {
             return format!("{byte:02x}");
         })
         .collect();
-    return format!(
+    return Ok(format!(
         "{}-{}-{}-{}-{}",
         &hex[0..8],
         &hex[8..12],
         &hex[12..16],
         &hex[16..20],
         &hex[20..32]
-    );
+    ));
 }
 
 /// Remove one schedule by name as today's `deleteEndSchedule` does.
@@ -94,7 +82,7 @@ fn delete_end_schedule(
     // What: the encoded schedule path and one client token for every attempt.
     // Why:  today's delete repeats the same token on every attempt.
     let path_suffix: String = format!("/schedules/{}", encode_component(schedule));
-    let query: String = format!("clientToken={}", random_uuid());
+    let query: String = format!("clientToken={}", random_uuid()?);
     let what: String = format!("scheduler delete-schedule in {region}");
     let mut attempt: u32 = 1;
     loop {
