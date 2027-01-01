@@ -6,6 +6,8 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 Unapproved and non-final.
 **Written by Claude** on 2026-12-31.
+The `gcloud exec` kept-connection answer was written by Claude on 2027-01-01;
+no owner acceptance is quoted.
 This is part of step 2 of [`doc/planning/mvm-in-rust.md`](../../../doc/planning/mvm-in-rust.md):
 the program defines every command of `mvm` with `clap`
 and answers `mvm --help` and `mvm <command> --help` from those declarations without starting Node.
@@ -226,6 +228,35 @@ Today's logger warning line for a discarded result is not printed;
 the failure sentence under it is today's.
 A session daemon that leaves between the launch and a status request prints today's session-unavailable sentence here,
 where today's program restarts the daemon and repeats the request once.
+
+### `gcloud exec`
+
+`--backend gcloud exec <name> -- <command…>` is answered here when a kept SSH connection to the machine already stands:
+the socket's path is named from what stands on this computer,
+exactly as today's program names it,
+the connection is asked to run `true`,
+and the command then travels the same socket with today's kept-only OpenSSH words,
+this crate's quoting,
+captured streams,
+exit status and one-hour deadline sentence.
+No Google request is made and no program other than `ssh` is started.
+When no kept connection stands,
+when the probe finds it dead,
+when it refuses another session,
+or for `--stdin`,
+`--verbose`,
+`--host`,
+`MONOCHROMATIC_VERBOSE`,
+an invalid name,
+an empty command,
+a malformed ssh command variable,
+a malformed `MVM_GCLOUD_NETWORK` route or an unusable socket folder,
+the whole call is handed over to today's program,
+which opens the connection and answers.
+Starting the connection,
+replacing a dead one,
+its waiting and retries through the tunnel,
+and its fallback through `gcloud compute ssh` stay today's program's.
 
 ### `libvirt destroy`
 

@@ -31,6 +31,18 @@ use monochromatic_empty_home as _;
 mod command_line_answer;
 
 /// What:
+///     Reads the `--no-spot` and `--rental` words and refuses asking for both kinds.
+/// Why:
+///     The shared reading keeps every command that answers a rental from drifting apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as rentalOptions from './rental-options.ts';
+/// ```
+#[cfg(unix)]
+mod rental_options;
+
+/// What:
 ///     Finds the module that answers one command for one backend.
 /// Why:
 ///     The file that reads the command line stays the same when another command moves here.
@@ -1010,6 +1022,32 @@ mod gcloud_destroy_waiting_and_kept_connections;
 /// ```
 #[cfg(unix)]
 mod gcloud_destroy_answer;
+
+/// What:
+///     Runs the ssh and gcloud connection calls a Google Cloud exec makes.
+/// Why:
+///     The exec answer shares today's key,
+///     route,
+///     kept socket and message handling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runOnGcloudMachine } from './backend/gcloud/kept-ssh-connection.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_exec_ssh;
+
+/// What:
+///     Answers `mvm --backend gcloud exec <name> -- <command…>` over today's listing and ssh call.
+/// Why:
+///     The plain exec runs the command in a Google machine without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudExec } from './backend/gcloud/ssh.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_exec_answer;
 
 /// What:
 ///     Answers `mvm --backend aws list` from Amazon EC2's signed HTTPS reads.

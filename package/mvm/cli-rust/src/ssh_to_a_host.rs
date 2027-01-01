@@ -105,6 +105,7 @@ pub(crate) use settings::SshSettings;
 pub(crate) use settings::{
     SocketFolder,
     kept_only_options,
+    short_hash,
     socket_folder,
     socket_path,
 };

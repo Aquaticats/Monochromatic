@@ -16,6 +16,7 @@ import { PROVIDER_NAMES, } from '../provider-record-types.ts';
 import type { ProviderName, } from '../provider-records.ts';
 import type { VirtualRunCommitArgs, } from './run-commit-chain-arguments.ts';
 import type { Passover, } from '../run-commit/run-commit-plan.ts';
+import { noRentedPlaceIsLeftReason, } from '../rental-kind.ts';
 
 export { passoverReasonOf, } from '../run-commit/run-commit-plan.ts';
 
@@ -133,6 +134,12 @@ export async function admitRunCommitWorkstation({
   readonly notePassover: (passover: Passover,) => void;
   readonly rl: { readonly info: (message: string,) => void; };
 },): Promise<LocalAdmission> {
+  if (args.rental !== undefined) {
+    return {
+      order: 'never',
+      reason: noRentedPlaceIsLeftReason(args.rental,),
+    };
+  }
   /**
    Providers left out because a disk size was asked and they cannot choose one.
    */
