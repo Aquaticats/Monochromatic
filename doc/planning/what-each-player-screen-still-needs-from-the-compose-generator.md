@@ -26,6 +26,12 @@ It writes nothing and prints every refusal with its file,
 line and kind,
 once for each place,
 including the gaps the checker finds and the ones only the writer finds.
+The review's sentence that the generator stops at its first refusal was checked in the code:
+the checker already collected all its checker-level refusals,
+but the writer's refusals were hidden whenever the checker refused anything,
+and shared and inherited components were walked more than once;
+that is what this option fixes,
+not a first-refusal stop that was already there.
 
 The run:
 
