@@ -17,6 +17,7 @@ import {
   CHECK_CATALOGUE,
   recordStepNameOf,
 } from './ci-push-checks-catalogue.ts';
+import { planOnItsMachine, } from './ci-push-checks-rents-the-rust-tests.ts';
 import {
   CHANGED_PACKAGES_WORD,
   mergeBaseWithMainOf,
@@ -533,7 +534,10 @@ export async function decideRun({
   /**
    Every check's answer for this run.
    */
-  const { decisions, } = planned;
+  const {
+    decisions,
+    rentedLine,
+  } = planOnItsMachine({ decisions: planned.decisions, },);
   /**
    Whether this run's jobs share the numbered nightly slots, which only a whole run does.
    */
@@ -555,7 +559,7 @@ export async function decideRun({
     recordsDetail: records.detail,
     bounded,
   },)
-      .join('\n',)}\n`,
+      .join('\n',)}\n${rentedLine}\n`,
     'utf8',
   );
   /**

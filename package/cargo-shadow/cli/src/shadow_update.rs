@@ -377,6 +377,7 @@ pub fn run_update_command(arguments: &[OsString]) -> Option<i32> {
                 crate_dirs: &crate_dirs,
                 frozen,
                 offline: prepared.offline,
+                check_offline: prepared.check_offline,
                 dry_run,
                 now: now_millis(),
                 // Borrow `&prepared.document.settings`: lends the value without copying or giving it away.
