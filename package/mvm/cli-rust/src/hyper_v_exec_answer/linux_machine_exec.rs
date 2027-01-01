@@ -22,43 +22,8 @@
 /// const address = text.trim();
 /// ```
 use monochromatic_javascript_text::trim_javascript;
-/// Import the environment reader and process,
-/// stream and thread calls.
-/// What:
-///     `std::env::var` reads the configured commands,
-///     `Command` starts ssh and the relay,
-///     and threads drain both output pipes.
-///     Their sibling is Node's child_process and streams.
-/// Why:
-///     Both the relay and the local guest ssh client are long-lived processes whose streams arrive live.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawn } from 'node:child_process';
-/// ```
-/// Import the stream traits for writing forwarded bytes and reading the relay's lines.
-use std::io::{
-    Read,
-    Write as _,
-};
 /// Import the path type for the machine's private key path.
 use std::path::Path;
-/// Import the process builder,
-/// child handle and stream wiring.
-use std::process::{
-    Command,
-    Stdio,
-};
-/// Import the channel,
-/// shared buffers and thread spawner for the relay and guest streams.
-use std::sync::{
-    Arc,
-    Mutex,
-};
-/// Import the thread spawner for the guest streams.
-use std::thread;
-/// Import the short wait between checks for the guest ssh exit or an ending signal.
-use std::time::Duration;
 
 /// Import the relay start,
 /// liveness and stop helpers.
@@ -98,8 +63,19 @@ use crate::notes_on_a_host::read_host_text;
 use crate::hyper_v_exec_answer::host_upload::hyper_v_data_dir;
 /// Import the configured command parser.
 use crate::running_a_program_with_a_deadline::command_from_variable;
+/// Import the shared pump for one started child's streams.
+use crate::running_a_program_with_streamed_output::{
+    StartedProgram,
+    StderrSink,
+    StdoutSink,
+    start_streaming_program,
+    stream_started_program,
+};
 /// Import the shared shell quoting.
-use crate::shell_line_from_exec_words::shell_line_from_words;
+use crate::shell_line_from_exec_words::{
+    posix_quoted_word,
+    shell_line_from_words,
+};
 
 /// Import the host SSH layer and its configured settings.
 /// What:
@@ -154,11 +130,6 @@ pub(crate) fn guest_ssh_command() -> Option<(String, Vec<String>)> {
     return command_from_variable(HYPER_V_GUEST_SSH_COMMAND_ENV, "ssh");
 }
 
-/// Quote one word for the local shell OpenSSH runs ProxyCommand with.
-fn quote_for_shell(word: &str) -> String {
-    return format!("'{}'", word.replace('\'', "'\\''"));
-}
-
 /// Build the local ssh options that reach the guest through the host relay.
 fn guest_ssh_options(
     host: &HostSsh,
@@ -179,7 +150,7 @@ fn guest_ssh_options(
     proxy_words.push(alias.to_owned());
     let mut quoted_words: Vec<String> = Vec::with_capacity(proxy_words.len());
     for word in proxy_words.iter() {
-        quoted_words.push(quote_for_shell(word.as_str()));
+        quoted_words.push(posix_quoted_word(word.as_str()));
     }
     let proxy: String = quoted_words.join(" ");
     let mut options: Vec<String> = Vec::new();
@@ -267,109 +238,51 @@ fn run_guest_ssh(
         .into_owned();
     let guest_target: String = format!("{HYPER_V_GUEST_USER}@{guest_address}");
     let remote_command: String = shell_line_from_words(words);
-    let mut args: Vec<String> = guest_tool.1.clone();
-    args.extend(guest_ssh_options(
+    let mut args: Vec<String> = guest_ssh_options(
         host,
         alias,
         reach_options.as_slice(),
         relay.port,
-    ));
+    );
     args.push(String::from("-i"));
     args.push(key_path);
     args.push(String::from("-T"));
     args.push(guest_target);
     args.push(remote_command);
-    let mut command = Command::new(guest_tool.0.as_str());
-    command.args(args.as_slice());
-    command.stdin(Stdio::null());
-    command.stdout(Stdio::piped());
-    command.stderr(Stdio::piped());
-    let started = command.spawn();
-    let Ok(mut child) = started else {
-        return Err(format!(
-            "the guest ssh program {} could not start",
-            guest_tool.0
-        ));
+    let child = match start_streaming_program(
+        guest_tool.0.as_str(),
+        guest_tool.1.as_slice(),
+        args.as_slice(),
+        Option::None,
+    ) {
+        Ok(started) => started,
+        Err(_error) => {
+            return Err(format!(
+                "the guest ssh program {} could not start",
+                guest_tool.0
+            ));
+        }
     };
-    let stderr_buffer: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(Vec::new()));
-    let stdout_pipe = child.stdout.take();
-    let stderr_pipe = child.stderr.take();
-    let stdout_handle = stdout_pipe.map(|mut pipe| {
-        return thread::spawn(move || {
-            let mut piece = [0u8; 8_192];
-            loop {
-                let result = pipe.read(piece.as_mut_slice());
-                let count: usize = match result {
-                    Ok(0) => break,
-                    Ok(found) => found,
-                    Err(_error) => break,
-                };
-                let mut output = std::io::stdout().lock();
-                let _ = output.write_all(&piece[..count]);
-                let _ = output.flush();
-            }
-        });
+    let mut should_abort = super::signals_asking_a_hyper_v_exec_to_end::asked_to_end;
+    let answer = stream_started_program(StartedProgram {
+        child,
+        input: Option::None,
+        deadline_ms: Option::None,
+        quiet_wait_ms: Option::None,
+        abort: Some(&mut should_abort),
+        stdout: StdoutSink::Forward,
+        stderr: StderrSink::Collected {
+            forward: true,
+        },
     });
-    let stderr_handle = match stderr_pipe {
-        Some(mut pipe) => {
-            let held = Arc::clone(&stderr_buffer);
-            Some(thread::spawn(move || {
-                let mut piece = [0u8; 8_192];
-                loop {
-                    let result = pipe.read(piece.as_mut_slice());
-                    let count: usize = match result {
-                        Ok(0) => break,
-                        Ok(found) => found,
-                        Err(_error) => break,
-                    };
-                    if let Ok(mut bytes) = held.lock() {
-                        bytes.extend_from_slice(&piece[..count]);
-                    }
-                    let mut output = std::io::stderr().lock();
-                    let _ = output.write_all(&piece[..count]);
-                    let _ = output.flush();
-                }
-            }))
-        }
-        None => Option::None,
-    };
-    let mut finished_status: Option<std::process::ExitStatus> = Option::None;
-    loop {
-        if super::signals_asking_a_hyper_v_exec_to_end::asked_to_end() {
-            let _ = child.kill();
-            let _ = child.wait();
-            break;
-        }
-        match child.try_wait() {
-            Ok(Some(finished)) => {
-                finished_status = Some(finished);
-                break;
-            }
-            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
-            Err(_error) => break,
-        }
-    }
-    let exit_code: i32 = if super::signals_asking_a_hyper_v_exec_to_end::asked_to_end() {
+    let exit_code: i32 = if answer.aborted || answer.wait_failure.is_some() {
         SIGINT_EXIT_STATUS
     } else {
-        match finished_status {
-            Some(finished) => finished.code().unwrap_or(255),
-            None => SIGINT_EXIT_STATUS,
-        }
-    };
-    if let Some(handle) = stdout_handle {
-        let _ = handle.join();
-    }
-    if let Some(handle) = stderr_handle {
-        let _ = handle.join();
-    }
-    let stderr: String = match stderr_buffer.lock() {
-        Ok(bytes) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
-        Err(_poisoned) => String::new(),
+        answer.status.unwrap_or(255)
     };
     return Ok(GuestSshAnswer {
         exit_code,
-        stderr,
+        stderr: answer.stderr_text,
     });
 }
 

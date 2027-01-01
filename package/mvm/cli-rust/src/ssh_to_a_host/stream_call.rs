@@ -13,9 +13,6 @@
 /// Import the borrowed path type.
 use std::path::Path;
 
-/// Import the clock span type for the direct reach bound.
-use std::time::Instant;
-
 /// Import the cached host answer type.
 use super::client::HostSshAnswer;
 
@@ -25,14 +22,14 @@ use super::connection_failures::{
     drop_kept_connection,
     host_connection_broke,
     host_was_never_sent,
-    no_answer_message,
 };
+/// Import the direct call words and bound helper.
+use super::direct_call::direct_call_parts;
 /// Import the host call failure type.
 use super::host_call::HostError;
 
-/// Import the kept-connection and direct option builders.
+/// Import the kept-connection option builder and socket path helper.
 use super::settings::{
-    direct_options,
     kept_only_options,
     socket_path,
 };
@@ -50,12 +47,6 @@ use super::stream_once::{
     HostSshStreamAnswer,
     run_stream_once,
 };
-
-/// The wait after ssh exited before its output pipes are given up.
-pub(super) const PIPE_QUIET_WAIT_MS: u64 = 300;
-
-/// How long one poll of the child and its streams waits.
-pub(super) const POLL_WAIT_MS: u64 = 10;
 
 /// What one streaming host command answered.
 /// What:
@@ -82,6 +73,16 @@ pub(crate) struct HostLinesAnswer {
     pub(crate) stderr: String,
     /// Whether the abort ended the call.
     pub(crate) aborted: bool,
+}
+
+/// Build the line caller's answer from one streaming ssh answer.
+fn lines_answer_of(answer: HostSshStreamAnswer) -> HostLinesAnswer {
+    return HostLinesAnswer {
+        status: answer.status,
+        messages: answer.messages,
+        stderr: answer.stderr,
+        aborted: answer.aborted,
+    };
 }
 
 /// What opening the connection answered for the streaming caller.
@@ -181,12 +182,7 @@ pub(crate) fn run_on_host_lines(
         should_abort,
     );
     if answer.aborted {
-        return Ok(HostLinesAnswer {
-            status: answer.status,
-            messages: answer.messages,
-            stderr: answer.stderr,
-            aborted: true,
-        });
+        return Ok(lines_answer_of(answer));
     }
     if !answer.received_stdout && host_was_never_sent(answer.messages.as_str()) {
         host.warn(
@@ -230,12 +226,7 @@ pub(crate) fn run_on_host_lines(
             should_abort,
         );
         if fresh.aborted {
-            return Ok(HostLinesAnswer {
-                status: fresh.status,
-                messages: fresh.messages,
-                stderr: fresh.stderr,
-                aborted: true,
-            });
+            return Ok(lines_answer_of(fresh));
         }
         if fresh.status.is_none() || host_connection_broke(fresh.messages.as_str()) {
             drop_kept_connection(host, alias, folder.as_path(), socket.as_str());
@@ -243,12 +234,7 @@ pub(crate) fn run_on_host_lines(
                 message: broke_message(alias),
             });
         }
-        return Ok(HostLinesAnswer {
-            status: fresh.status,
-            messages: fresh.messages,
-            stderr: fresh.stderr,
-            aborted: false,
-        });
+        return Ok(lines_answer_of(fresh));
     }
     if answer.status.is_none() || host_connection_broke(answer.messages.as_str()) {
         host.warn(
@@ -263,12 +249,7 @@ pub(crate) fn run_on_host_lines(
             message: broke_message(alias),
         });
     }
-    return Ok(HostLinesAnswer {
-        status: answer.status,
-        messages: answer.messages,
-        stderr: answer.stderr,
-        aborted: false,
-    });
+    return Ok(lines_answer_of(answer));
 }
 
 /// Open the kept connection when its socket does not stand.
@@ -338,7 +319,6 @@ fn opened_answer_lines(
 
 /// Send the streaming command directly,
 /// without a kept connection.
-#[allow(clippy::too_many_arguments)]
 fn send_directly_lines(
     host: &mut HostSsh,
     alias: &str,
@@ -348,48 +328,10 @@ fn send_directly_lines(
     on_line: &mut dyn FnMut(&str),
     should_abort: &mut dyn FnMut() -> bool,
 ) -> Result<HostLinesAnswer, HostError> {
-    let deadline_ms: u64 = host.settings.command_timeout_ms;
-    let reach_started_at: Instant = Instant::now();
-    let reach = super::host_reach(host, alias, deadline_ms);
-    let reach_options: Vec<String> = match &reach {
-        super::HostReach::NoneAnswered => {
-            return Err(HostError {
-                message: no_answer_message(alias, Option::None, deadline_ms),
-            });
-        }
-        super::HostReach::AsBefore => Vec::new(),
-        super::HostReach::Answered {
-            address: _address,
-            options,
-        } => options.clone(),
-    };
-    let answered_address: Option<String> = match &reach {
-        super::HostReach::Answered {
-            address,
-            options: _options,
-        } => Some(address.clone()),
-        _other => Option::None,
-    };
-    let remaining_ms: u64 = deadline_ms.saturating_sub(
-        reach_started_at
-            .elapsed()
-            .as_millis()
-            .try_into()
-            .unwrap_or(u64::MAX),
-    );
-    if remaining_ms == 0 {
-        return Err(HostError {
-            message: no_answer_message(alias, answered_address.as_deref(), deadline_ms),
-        });
-    }
-    let mut args: Vec<String> = direct_options();
-    args.extend_from_slice(reach_options.as_slice());
-    args.push(String::from("-T"));
-    args.push(alias.to_owned());
-    args.extend_from_slice(words);
+    let parts = direct_call_parts(host, alias, words, host.settings.command_timeout_ms)?;
     let direct: HostSshStreamAnswer = run_stream_once(
         &host.settings,
-        args.as_slice(),
+        parts.args.as_slice(),
         folder,
         input,
         on_line,
@@ -402,10 +344,5 @@ fn send_directly_lines(
             message: broke_message(alias),
         });
     }
-    return Ok(HostLinesAnswer {
-        status: direct.status,
-        messages: direct.messages,
-        stderr: direct.stderr,
-        aborted: direct.aborted,
-    });
+    return Ok(lines_answer_of(direct));
 }

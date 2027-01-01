@@ -328,6 +328,33 @@ pub(crate) fn standard_output_write_message(reason: &str) -> String {
     return format!("cannot write standard output: {reason}");
 }
 
+/// Read one chunk from a pipe while recording whether the read waits on it.
+/// What:
+///     `pub(crate) fn read_pipe_chunk` fills `buffer` and answers the bytes read,
+///     or zero at the pipe's end or on a read failure.
+///     Its sibling is a blocking `read` call that never records its wait.
+/// Why:
+///     Every stream reader shares the same wait record so a stuck pipe can be given up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readPipeChunk(stream, buffer, progress) { progress.beginRead(); const n = stream.read(buffer); progress.endRead(); return n; }
+/// ```
+pub(crate) fn read_pipe_chunk<R: Read>(
+    pipe: &mut R,
+    buffer: &mut [u8],
+    progress: &ReaderProgress,
+) -> usize {
+    progress.begin_read();
+    let read_result = pipe.read(buffer);
+    progress.end_read();
+    return match read_result {
+        Ok(0) => 0,
+        Ok(found) => found,
+        Err(_error) => 0,
+    };
+}
+
 /// Read standard output to its end,
 /// forwarding every byte and keeping only a bounded tail.
 ///
@@ -344,14 +371,10 @@ pub(crate) fn stream_stdout(
     let mut result = StdoutStream::default();
     let mut buffer = [0u8; READ_CHUNK_BYTES];
     loop {
-        progress.begin_read();
-        let read_result = pipe.read(buffer.as_mut_slice());
-        progress.end_read();
-        let count: usize = match read_result {
-            Ok(0) => break,
-            Ok(found) => found,
-            Err(_) => break,
-        };
+        let count: usize = read_pipe_chunk(&mut pipe, buffer.as_mut_slice(), progress);
+        if count == 0 {
+            break;
+        }
         let chunk: &[u8] = &buffer[..count];
         let text: String = String::from_utf8_lossy(chunk).into_owned();
         append_and_keep_tail(&mut result.tail, text.as_str(), STREAMED_STDERR_TAIL_CHARS);
@@ -405,14 +428,10 @@ pub(crate) fn stream_stderr_plain(
     let mut result = StreamedStderr::default();
     let mut buffer = [0u8; READ_CHUNK_BYTES];
     loop {
-        progress.begin_read();
-        let read_result = pipe.read(buffer.as_mut_slice());
-        progress.end_read();
-        let count: usize = match read_result {
-            Ok(0) => break,
-            Ok(found) => found,
-            Err(_) => break,
-        };
+        let count: usize = read_pipe_chunk(&mut pipe, buffer.as_mut_slice(), progress);
+        if count == 0 {
+            break;
+        }
         let chunk: &[u8] = &buffer[..count];
         let text: String = String::from_utf8_lossy(chunk).into_owned();
         append_and_keep_tail(&mut result.tail, text.as_str(), STREAMED_STDERR_TAIL_CHARS);
