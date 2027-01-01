@@ -1,13 +1,5 @@
 package dev.monochromatic.composeslints
 
-// What: `android.content.res.Configuration` carries Android's font scale beside the display metrics.
-// Why: the font file loader reads the context configuration's font scale when it resolves an sp optical size.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Android Configuration carries fontScale
-// ```
-import android.content.res.Configuration
 // What: `androidx.compose.material3.MaterialTheme` gives the generated screens their Material defaults.
 // Why: the windows draw inside the same theme the app supplies.
 //
@@ -83,16 +75,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-// What: `androidx.compose.ui.unit.Density`, `sp` and `dp` build the device answer and text sizes.
-// Why: the fixture runs at mdpi so logical pixels equal dp and sp at 100 percent.
+// What: `androidx.compose.ui.unit.Density` builds the device density and text scale answer.
+// Why: the fixture runs at mdpi and changes the text scale between 100 and 200 percent.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Density, dp, sp } from '@compose/ui/unit';
+// import { Density } from '@compose/ui/unit';
 // ```
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 // What: `dev.monochromatic.composeslints.screens.*` imports the generated windows under test.
 // Why: the test renders the exact Kotlin the generator wrote from the font and platform examples.
 //
@@ -150,7 +140,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -179,8 +168,8 @@ private fun robotoFlexFamilyFor(
             // Each requested axis becomes the same Compose variation setting.
             for (axis in request.axes) {
                 when (axis.tag.lowercase()) {
-                    // Optical size is a sp value in Compose, so system text scale grows it with the text.
-                    "opsz" -> settings.add(FontVariation.opticalSizing(axis.value.sp))
+                    // The support already resolved the optical size to the drawn logical size.
+                    "opsz" -> settings.add(FontVariation.Setting("opsz", axis.value))
                     // Grade changes stroke weight without moving widths.
                     "grad" -> settings.add(FontVariation.grade(axis.value.toInt()))
                     // Weight selects the wght axis.
@@ -290,14 +279,6 @@ class GeneratedFontsAndPlatformTest {
         val state = FontVariationsState()
         // The text scale drawn now: 1 is 100 percent and 2 is 200 percent.
         val scale = mutableStateOf(1f)
-        // Update Android's own font scale so the file font loader resolves an sp optical size at that scale.
-        fun setFontScale(value: Float) {
-            val application = RuntimeEnvironment.getApplication()
-            val config = Configuration(application.resources.configuration)
-            config.fontScale = value
-            application.resources.updateConfiguration(config, application.resources.displayMetrics)
-        }
-        setFontScale(1f)
         // Draw the generated window at the selected text scale.
         composeTestRule.setContent {
             val inherited = LocalDensity.current
@@ -315,23 +296,8 @@ class GeneratedFontsAndPlatformTest {
         val scripts = listOf("latin", "cyrillic", "greek")
         for (textScale in listOf(1, 2)) {
             // Select 100 or 200 percent text and let the window settle.
-            composeTestRule.runOnIdle {
-                setFontScale(textScale.toFloat())
-                scale.value = textScale.toFloat()
-            }
+            composeTestRule.runOnIdle { scale.value = textScale.toFloat() }
             composeTestRule.waitForIdle()
-            println("DEBUG scale=$textScale requests=$requests families=$familiesMade configFontScale=${RuntimeEnvironment.getApplication().resources.configuration.fontScale}")
-            for (tag in listOf("latinPlain", "latinGraded")) {
-                val results = ArrayList<TextLayoutResult>()
-                composeTestRule.runOnIdle {
-                    composeTestRule.onNodeWithTag(tag, useUnmergedTree = true)
-                        .fetchSemanticsNode()
-                        .config[SemanticsActions.GetTextLayoutResult]
-                        .action
-                        ?.invoke(results)
-                }
-                println("DEBUG $tag scale=$textScale width=${results[0].size.width} height=${results[0].size.height} density=${results[0].layoutInput.density} style=${results[0].layoutInput.style}")
-            }
             for (script in scripts) {
                 // Slint's width for this name at this size.
                 val expected = measurements.getJSONObject(script).getDouble((textScale * 100).toString()).toFloat()
