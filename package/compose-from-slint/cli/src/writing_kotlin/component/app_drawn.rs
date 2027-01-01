@@ -472,7 +472,7 @@ impl Writer {
                     continue;
                 }
             }
-            if !super::two_way::has_ordinary_expression(&binding) {
+            if !super::super::two_way::has_ordinary_expression(&binding) {
                 continue;
             }
             self.current_location = location_of_binding(&binding, &element.borrow());
