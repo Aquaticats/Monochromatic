@@ -34,7 +34,7 @@ and about 0.1 to 0.3 cents the second.
 The price was on our own page when the first way was chosen,
 and no one computed what it comes to for machines that fetch gigabytes each.
 `mvm` printed nothing of it.
-**Written by Claude.**
+These two sentences are **Written by Claude**.
 
 ## How it works
 
