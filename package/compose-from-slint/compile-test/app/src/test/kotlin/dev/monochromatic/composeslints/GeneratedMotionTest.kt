@@ -15,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import dev.monochromatic.composeslints.screens.Motion
 import dev.monochromatic.composeslints.screens.MotionState
 import dev.monochromatic.composeslints.screens.StatesAndTimer
@@ -230,26 +232,26 @@ class GeneratedMotionTest {
             current = times[frame - 1]
             rule.waitForIdle()
             if (frame == 4) {
-                rule.onNodeWithContentDescription("Restart timer").assert(hasClickAction()).performClick()
+                rule.onNodeWithContentDescription("Restart timer").assert(hasClickAction())
+                    .performSemanticsAction(SemanticsActions.OnClick)
                 rule.waitForIdle()
                 rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
             }
             if (frame == 14) {
-                rule.onNodeWithContentDescription("Stop timer").assert(hasClickAction()).performClick()
+                rule.onNodeWithContentDescription("Stop timer").assert(hasClickAction())
+                    .performSemanticsAction(SemanticsActions.OnClick)
                 rule.waitForIdle()
                 rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
             }
             if (frame == 15) {
-                rule.onNodeWithContentDescription("Start timer").assert(hasClickAction()).performClick()
+                rule.onNodeWithContentDescription("Start timer").assert(hasClickAction())
+                    .performSemanticsAction(SemanticsActions.OnClick)
                 rule.waitForIdle()
                 rule.mainClock.advanceTimeBy(0, ignoreFrameDuration = true)
             }
             val actual = rule.runOnIdle { return@runOnIdle state.count.value }
-            if (frame <= 8 || frame >= 21) {
-                println("generated timer debug frame=$frame clock=${rule.mainClock.currentTime} count=$actual")
-            }
             if (actual != expected[frame - 1]) {
-                throw AssertionError("timer frame $frame clock ${rule.mainClock.currentTime} expected ${expected[frame - 1]}, got $actual")
+                throw AssertionError("timer frame $frame expected ${expected[frame - 1]}, got $actual")
             }
         }
     }

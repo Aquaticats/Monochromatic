@@ -86,6 +86,7 @@ fun SlintTimerEffect(
         // change handler does. A timer running at composition anchors at its init instant.
         val pendingRestart = controller.pendingRestartAtNanos
         controller.pendingRestartAtNanos = null
+        val previousNow = SlintMotionRuntime.nowNanos
         val previousFrameStep = SlintMotionRuntime.lastFrameIntervalNanos
         val startNanos = when {
             generation > 0 && pendingRestart != null -> pendingRestart
@@ -95,7 +96,11 @@ fun SlintTimerEffect(
                     SlintMotionRuntime.observeFrame(nanos)
                     nanos
                 }
-                if (previousFrameStep > 0L) firstFrame - previousFrameStep else firstFrame
+                if (previousFrameStep > 0L) {
+                    maxOf(previousNow + previousFrameStep, firstFrame - previousFrameStep)
+                } else {
+                    firstFrame
+                }
             }
         }
         // Next deadline in frame nanoseconds.
