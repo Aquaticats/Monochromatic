@@ -174,6 +174,7 @@ fn the_command_table_says_which_wait_each_command_ends() {
         Command::Rescan,
         Command::SourceChanged(monochromatic_debounced_folder_watch::Change::Everything),
         Command::WindowLostFront,
+        Command::WindowCameFront,
         Command::RetryKeystoreUnlock,
     ] {
         assert_eq!(what_a_command_ends(&command), CommandEnds::Nothing);

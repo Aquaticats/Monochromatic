@@ -1,8 +1,12 @@
 # music-player: Live updating is one rescan-and-diff projection
 
 Status:
-decisions accepted;
-implementation not yet started.
+both apps follow this.
+On the desktop [D113](../../package/music-player/design/decisions.md) narrowed one point:
+only the paths the watcher named are looked at,
+and the whole library is walked only when events were lost
+(README of the desktop app,
+[`package/music-player/desktop-app/README.md`](../../package/music-player/desktop-app/README.md)).
 Date:
 2026-06-13.
 Applies to both `package/music-player/desktop-app` and `package/music-player/android-app`.

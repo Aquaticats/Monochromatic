@@ -29,8 +29,8 @@ fn page_scope_for_anchor_in(
     root: Option<&Path>,
 ) -> Option<Vec<usize>> {
     let list = crate::prepared_track_list::PreparedList::prepare(tracks.to_vec(), root);
-    let page: usize = list.index.page_of(anchor)?;
-    return Some(list.index.scope_of(page).to_vec());
+    let page: usize = list.index.pages.page_of(anchor)?;
+    return Some(list.index.pages.scope_of(page).to_vec());
 }
 
 // What:     `fn paths(list: &[&str]) -> Vec<PathBuf>` test helper: turn string

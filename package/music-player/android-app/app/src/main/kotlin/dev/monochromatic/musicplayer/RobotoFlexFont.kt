@@ -1,0 +1,191 @@
+// One place for the app's Compose font: Roboto Flex from package/font/roboto-flex, with its optical size following
+// each text style's own size and each weight through the weight axis. The material type ramp and the list names ask
+// here, so every text draws with the same file (D218).
+
+// What:     `package` places this file beside the theme that hands the typography to Compose.
+// Why:      The theme and the list names both build Roboto Flex families, and they belong in the app module.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the file path.
+// ```
+package dev.monochromatic.musicplayer
+
+// What:     `import androidx.compose.material3.Typography` reads Material 3's fifteen text roles.
+// Why:      The app's theme passes one typography whose roles each name Roboto Flex at their own size.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Typography } from "material3";
+// ```
+import androidx.compose.material3.Typography
+
+// What:     `import androidx.compose.ui.text.TextStyle` is the type carrying a role's size, weight and family.
+// Why:      Each role keeps its sizes and line heights and only swaps its font family for Roboto Flex.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TextStyle } from "compose/ui/text";
+// ```
+import androidx.compose.ui.text.TextStyle
+
+// What:     `import androidx.compose.ui.text.font.Font` is Compose's description of one font file and its axes.
+// Why:      A variable font's weight, grade and optical size are set on its Font entries.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Font } from "compose/ui/text/font";
+// ```
+import androidx.compose.ui.text.font.Font
+
+// What:     `import androidx.compose.ui.text.font.FontFamily` groups Font entries Compose selects between by weight.
+// Why:      A text style asks for a weight, and the family holds one entry per weight the app uses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FontFamily } from "compose/ui/text/font";
+// ```
+import androidx.compose.ui.text.font.FontFamily
+
+// What:     `import androidx.compose.ui.text.font.FontStyle` names normal and italic faces.
+// Why:      Roboto Flex stands upright here; the app asks for no italic face.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FontStyle } from "compose/ui/text/font";
+// ```
+import androidx.compose.ui.text.font.FontStyle
+
+// What:     `import androidx.compose.ui.text.font.FontVariation` builds the axis settings a variable font takes.
+// Why:      Weight, optical size and grade are axes of the one Roboto Flex file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FontVariation } from "compose/ui/text/font";
+// ```
+import androidx.compose.ui.text.font.FontVariation
+
+// What:     `import androidx.compose.ui.text.font.FontWeight` names the weights the app asks for.
+// Why:      Each family entry is selected by its weight and sets the same weight on the variable font.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FontWeight } from "compose/ui/text/font";
+// ```
+import androidx.compose.ui.text.font.FontWeight
+
+// What:     `import androidx.compose.ui.unit.TextUnit` is the size unit a text style carries.
+// Why:      The optical size axis takes the role's text size in sp, as Compose states its roles.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TextUnit } from "compose/ui/unit";
+// ```
+import androidx.compose.ui.unit.TextUnit
+
+// What:     `ROBOTO_FLEX_WEIGHTS` lists every weight the app's styles ask of Material roles and list names.
+// Why:      Each weight needs an entry whose declared weight matches the request, so Compose never fakes bold.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const ROBOTO_FLEX_WEIGHTS = [400, 500, 600, 700];
+// ```
+/** The text weights the app asks for, each with its own entry in a Roboto Flex family. */
+private val ROBOTO_FLEX_WEIGHTS: List<FontWeight> = listOf(
+    FontWeight.Normal,
+    FontWeight.Medium,
+    FontWeight.SemiBold,
+    FontWeight.Bold,
+)
+
+// What:     `robotoFlexFamily(fontSize, grade)` builds the Roboto Flex family for one text size and grade.
+// Why:      Compose cannot set the optical size axis per text style, so each size gets the family whose axis equals it;
+//           a grade above zero draws emphasis without moving any letter's width.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function robotoFlexFamily(fontSize: TextUnit, grade: number = 0): FontFamily {
+//   return FontFamily(ROBOTO_FLEX_WEIGHTS.map((weight) => new Font(R.font.roboto_flex, weight, normal, {
+//     axes: { wght: weight, opsz: fontSize, GRAD: grade },
+//   })));
+// }
+// ```
+/**
+ * Returns the shared Roboto Flex family for text of [fontSize], with [grade] applied to every weight.
+ *
+ * @param fontSize text size in sp, which also sets the optical size axis
+ * @param grade grade axis value, zero for plain text and 150 for emphasis (D218)
+ */
+internal fun robotoFlexFamily(fontSize: TextUnit, grade: Int = 0): FontFamily =
+    FontFamily(
+        ROBOTO_FLEX_WEIGHTS.map { weight ->
+            Font(
+                resId = R.font.roboto_flex,
+                weight = weight,
+                style = FontStyle.Normal,
+                variationSettings = FontVariation.Settings(
+                    FontVariation.weight(weight.weight),
+                    FontVariation.opticalSizing(fontSize),
+                    FontVariation.grade(grade),
+                ),
+            )
+        },
+    )
+
+// What:     `drawInRobotoFlex()` copies one text style with its role's size used as the optical size axis.
+// Why:      Every Material role keeps its own size, line height and weight and only draws with Roboto Flex.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const drawInRobotoFlex = (style: TextStyle): TextStyle =>
+//   ({ ...style, fontFamily: robotoFlexFamily(style.fontSize) });
+// ```
+/** Returns [this] style with its family replaced by Roboto Flex at the style's own text size. */
+private fun TextStyle.drawInRobotoFlex(): TextStyle =
+    copy(fontFamily = robotoFlexFamily(fontSize))
+
+// What:     `playerTypography` is the Material type ramp with every role drawing in Roboto Flex.
+// Why:      Material 3's own roles name the platform font; replacing their families in one place makes every
+//           component that reads MaterialTheme.typography draw the bundled font.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const playerTypography = Object.fromEntries(
+//   Object.entries(new Typography()).map(([role, style]) => [role, drawInRobotoFlex(style)]),
+// );
+// ```
+/** Material 3's text roles, each drawn in Roboto Flex at the optical size of its own text size. */
+internal val playerTypography: Typography = Typography().let { plain ->
+    plain.copy(
+        displayLarge = plain.displayLarge.drawInRobotoFlex(),
+        displayMedium = plain.displayMedium.drawInRobotoFlex(),
+        displaySmall = plain.displaySmall.drawInRobotoFlex(),
+        headlineLarge = plain.headlineLarge.drawInRobotoFlex(),
+        headlineMedium = plain.headlineMedium.drawInRobotoFlex(),
+        headlineSmall = plain.headlineSmall.drawInRobotoFlex(),
+        titleLarge = plain.titleLarge.drawInRobotoFlex(),
+        titleMedium = plain.titleMedium.drawInRobotoFlex(),
+        titleSmall = plain.titleSmall.drawInRobotoFlex(),
+        bodyLarge = plain.bodyLarge.drawInRobotoFlex(),
+        bodyMedium = plain.bodyMedium.drawInRobotoFlex(),
+        bodySmall = plain.bodySmall.drawInRobotoFlex(),
+        labelLarge = plain.labelLarge.drawInRobotoFlex(),
+        labelMedium = plain.labelMedium.drawInRobotoFlex(),
+        labelSmall = plain.labelSmall.drawInRobotoFlex(),
+        displayLargeEmphasized = plain.displayLargeEmphasized.drawInRobotoFlex(),
+        displayMediumEmphasized = plain.displayMediumEmphasized.drawInRobotoFlex(),
+        displaySmallEmphasized = plain.displaySmallEmphasized.drawInRobotoFlex(),
+        headlineLargeEmphasized = plain.headlineLargeEmphasized.drawInRobotoFlex(),
+        headlineMediumEmphasized = plain.headlineMediumEmphasized.drawInRobotoFlex(),
+        headlineSmallEmphasized = plain.headlineSmallEmphasized.drawInRobotoFlex(),
+        titleLargeEmphasized = plain.titleLargeEmphasized.drawInRobotoFlex(),
+        titleMediumEmphasized = plain.titleMediumEmphasized.drawInRobotoFlex(),
+        titleSmallEmphasized = plain.titleSmallEmphasized.drawInRobotoFlex(),
+        bodyLargeEmphasized = plain.bodyLargeEmphasized.drawInRobotoFlex(),
+        bodyMediumEmphasized = plain.bodyMediumEmphasized.drawInRobotoFlex(),
+        bodySmallEmphasized = plain.bodySmallEmphasized.drawInRobotoFlex(),
+        labelLargeEmphasized = plain.labelLargeEmphasized.drawInRobotoFlex(),
+        labelMediumEmphasized = plain.labelMediumEmphasized.drawInRobotoFlex(),
+        labelSmallEmphasized = plain.labelSmallEmphasized.drawInRobotoFlex(),
+    )
+}

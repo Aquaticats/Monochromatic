@@ -16,16 +16,17 @@ class SessionStoreAppVolumeTest {
     /** Application context whose preference file the cases use. */
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    /** Starts every case from an empty preference file. */
+    /** Starts every case from empty session and settings preference files. */
     @Before
     fun emptyThePreferenceFile() {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     /** Raw value under the setting's key, or null when the key is absent. */
     private fun rawValue(): Any? {
-        /** Preference file as the store opens it. */
-        val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        /** Settings preference file as the store opens it. */
+        val preferences = context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
         return if (preferences.contains(KEY)) preferences.all[KEY] else null
     }
 
@@ -49,11 +50,11 @@ class SessionStoreAppVolumeTest {
     /** An unreadable stored value counts as 100%, whether it is text or a negative number. */
     @Test
     fun anUnreadableValueCountsAsFull() {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString(KEY, "loud")
             .commit()
         assertEquals(100, SessionStore.loadAppVolumePercent(context))
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putInt(KEY, -5)
             .commit()
         assertEquals(100, SessionStore.loadAppVolumePercent(context))
@@ -62,7 +63,7 @@ class SessionStoreAppVolumeTest {
     /** A kept value over 100 counts as 100. */
     @Test
     fun aKeptValueOverFullCountsAsFull() {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putInt(KEY, 150)
             .commit()
         assertEquals(100, SessionStore.loadAppVolumePercent(context))
@@ -110,6 +111,9 @@ class SessionStoreAppVolumeTest {
     private companion object {
         /** Name of the preference file of the session. */
         const val PREFS_NAME: String = "session"
+
+        /** Name of the preference file of the settings. */
+        const val SETTINGS_PREFS_NAME: String = "settings"
 
         /** Key of the app-volume percentage. */
         const val KEY: String = "app_volume_percent"

@@ -106,7 +106,8 @@ const HOSTILE_PAGE: &str = "a \"b\" 'c' #d 雪.html";
 ///     its current folder,
 ///     one variable of its environment,
 ///     its parent's number and its own,
-///     and the two variables that can hold the permission to take the focus,
+///     Wayland's activation token,
+///     which holds the permission to take the focus,
 ///     then stays until a file named `<program>.stop` appears,
 ///     at most a minute.
 ///     `"$0"` is the script's own path.
@@ -326,8 +327,7 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
         .arg(HOSTILE_PAGE)
         .current_dir(&pages)
         .env("MARKER", "of the second \"client\" #2 雪")
-        .env("XDG_ACTIVATION_TOKEN", "a-permission-of-this-test")
-        .env("DESKTOP_STARTUP_ID", "a-startup-of-this-test");
+        .env("XDG_ACTIVATION_TOKEN", "a-permission-of-this-test");
     let mut second = desk.start(command);
     desk.hosting.wait_for_windows(1);
     desk.hosting.wait_for_text("Helium · Work");
@@ -461,10 +461,10 @@ fn a_plain_row_that_fails_shows_the_program_s_words_and_another_row_still_works(
 }
 
 /// What:
-///     The permission to take the focus reaches the window,
-///     from either variable a desktop sets.
+///     The permission to take the focus reaches the window from Wayland's activation token,
+///     and an older X11 startup identifier gives none.
 /// Why:
-///     The client reads it from its environment and puts it into the request.
+///     The client reads Wayland's variable from its environment and puts it into the request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -492,10 +492,10 @@ fn the_client_s_focus_permission_reaches_its_window() {
     assert_eq!(
         log.matches("window opened with its focus permission\n")
             .count(),
-        2,
+        1,
         "{log}"
     );
-    assert_eq!(log.matches("window opened\n").count(), 1, "{log}");
+    assert_eq!(log.matches("window opened\n").count(), 2, "{log}");
     for left in [2, 1, 0] {
         desk.hosting.key("esc");
         desk.hosting.wait_for_windows(left);
@@ -504,6 +504,53 @@ fn the_client_s_focus_permission_reaches_its_window() {
     for client in &mut clients {
         client.succeeded();
     }
+    desk.end_the_servers();
+}
+
+/// What:
+///     A client started without `WAYLAND_DISPLAY` or `WAYLAND_SOCKET` opens its picker
+///     through the socket named `wayland-0` in its runtime folder,
+///     and a second client with empty Wayland variables is served by the same server process.
+/// Why:
+///     Programs started through XWayland take `WAYLAND_DISPLAY` away and hand that environment to the program
+///     that opens a link;
+///     the link must still reach the desktop's browser selector.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a client without the Wayland variables reaches the server of the usual socket', () => { });
+/// ```
+#[test]
+#[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
+fn a_client_without_the_wayland_variables_reaches_the_server_of_the_usual_socket() {
+    let mut desk = Desk::new("client-without-wayland-variables");
+    desk.put_the_usual_wayland_socket_in_place();
+    let first_link = "https://example.test/without-wayland-variable";
+    let mut command = desk.command(Path::new(CLIENT_PROGRAM));
+    command.arg(first_link).env_remove("WAYLAND_DISPLAY");
+    let mut missing = desk.start(command);
+    desk.hosting.wait_for_windows(1);
+    desk.hosting.wait_for_text(first_link);
+    desk.hosting.key("enter");
+    missing.succeeded();
+    desk.hosting.wait_for_windows(0);
+    assert_eq!(desk.hosting.opened_by_the_plain_browser(), first_link);
+    let server = desk.listening_server();
+    let second_link = "https://example.test/without-wayland-variable-second";
+    let mut empty_command = desk.command(Path::new(CLIENT_PROGRAM));
+    empty_command
+        .arg(second_link)
+        .env("WAYLAND_DISPLAY", "")
+        .env("WAYLAND_SOCKET", "");
+    let mut empty = desk.start(empty_command);
+    desk.hosting.wait_for_windows(1);
+    desk.hosting.wait_for_text(second_link);
+    desk.hosting.key("esc");
+    empty.succeeded();
+    desk.hosting.wait_for_windows(0);
+    assert_eq!(desk.listening_server(), server);
+    assert_eq!(missing.said(), "");
+    assert_eq!(empty.said(), "");
     desk.end_the_servers();
 }
 

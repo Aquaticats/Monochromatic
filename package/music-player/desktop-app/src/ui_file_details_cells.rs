@@ -99,7 +99,9 @@ fn fits_cell(
         return true;
     }
     let count = value.chars().count() as f32;
-    if value.is_ascii() && count * ASCII_GLYPH_MAX_PX <= cell_width {
+    // A glyph can grow with the system text scale, so the quick bound follows the same table.
+    let glyph_max: f32 = crate::ui_text_scale::scaled_px_at_factor(ASCII_GLYPH_MAX_PX);
+    if value.is_ascii() && count * glyph_max <= cell_width {
         return true;
     }
     if count * GLYPH_MIN_PX > cell_width {

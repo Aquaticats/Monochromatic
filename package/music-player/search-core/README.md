@@ -103,7 +103,13 @@ checks and measurements live in the round's report.
 - `search_matcher`:
   normalization,
   query terms,
-  the rule for where a term may begin (including anywhere in a run of Chinese,
+  the rule for where a term may begin (after any character that is no letter,
+  no digit and no mark,
+  while an apostrophe or single quote (`'`,
+  `‘`,
+  `’` or `ʼ`) belongs to the word before it only when a letter,
+  a digit or a mark stands right before it,
+  and anywhere in a run of Chinese,
   Japanese or Korean characters,
   while a Korean match stays at a syllable start),
   relevance tiers and highlight ranges.
@@ -167,7 +173,9 @@ and a slowdown that repeats work per entry turns it red.
 `tests/million_track_index_bytes_half_japanese.rs` counts `SearchIndexParts::heap_bytes`
 after `replace_library` for one million invented names,
 every second one Japanese.
-Run it with:
+Run it before and after a change to how those runs are keyed or stored,
+never on every push,
+since it builds a million names:
 
 ```sh
 # package/music-player/search-core

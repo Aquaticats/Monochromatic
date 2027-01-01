@@ -8,9 +8,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { firstSet } from './picker_client_focus_permission_on_linux.ts';
+/// import { permissionNamedBy } from './picker_client_focus_permission_on_linux.ts';
 /// ```
-use super::first_set;
+use super::permission_named_by;
 /// Text of the operating system,
 /// owned.
 /// What:
@@ -33,7 +33,7 @@ use std::ffi::OsString;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const permissionFrom = (variables: [string, string][]) => firstSet((name) => Object.fromEntries(variables)[name]);
+/// const permissionFrom = (variables: [string, string][]) => permissionNamedBy((name) => Object.fromEntries(variables)[name]);
 /// ```
 fn permission_from(variables: &[(&str, &str)]) -> OsString {
     // What:     `.iter().find(|(key, _)| ...)` answers the first pair whose key matches; `.map(|(_, value)| ...)`
@@ -44,7 +44,7 @@ fn permission_from(variables: &[(&str, &str)]) -> OsString {
     // ```ts
     // return variables.find(([key]) => key === name)?.[1];
     // ```
-    return first_set(|name| {
+    return permission_named_by(|name| {
         return variables
             .iter()
             .find(|(key, _)| return *key == name)
@@ -53,36 +53,24 @@ fn permission_from(variables: &[(&str, &str)]) -> OsString {
 }
 
 /// What:
-///     The activation token is used before the startup identifier,
-///     and an empty one is passed over.
+///     Wayland's activation token is used,
+///     an empty one is passed over,
+///     and an older X11 startup identifier gives no permission.
 /// Why:
-///     A desktop may set both.
+///     The window speaks Wayland alone and takes the focus permission only from Wayland's variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('the token comes first', () => { });
+/// test('the activation token is used', () => { });
 /// ```
 #[test]
-fn the_token_comes_before_the_startup_identifier_and_an_empty_one_is_passed_over() {
+fn the_activation_token_is_used_and_empty_text_and_a_startup_identifier_are_no_permission() {
     // `assert_eq!` fails unless the two are equal; the `!` marks a macro, code that writes code.
     assert_eq!(
-        permission_from(&[
-            ("DESKTOP_STARTUP_ID", "startup"),
-            ("XDG_ACTIVATION_TOKEN", "token")
-        ]),
+        permission_from(&[("XDG_ACTIVATION_TOKEN", "token")]),
         "token"
     );
-    assert_eq!(
-        permission_from(&[
-            ("DESKTOP_STARTUP_ID", "startup"),
-            ("XDG_ACTIVATION_TOKEN", "")
-        ]),
-        "startup"
-    );
-    assert_eq!(
-        permission_from(&[("DESKTOP_STARTUP_ID", "startup")]),
-        "startup"
-    );
     assert_eq!(permission_from(&[("XDG_ACTIVATION_TOKEN", "")]), "");
+    assert_eq!(permission_from(&[("DESKTOP_STARTUP_ID", "startup")]), "");
     assert_eq!(permission_from(&[]), "");
 }

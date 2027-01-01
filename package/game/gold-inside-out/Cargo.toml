@@ -33,7 +33,7 @@ wgpu = { version = "30.0.2", default-features = false }
 [target.'cfg(target_os = "android")'.dependencies]
 bevy = { version = "0.20.1", default-features = false, features = ["android-native-activity"] }
 [target.'cfg(not(target_os = "android"))'.dependencies]
-bevy = { version = "0.20.1", default-features = false, features = ["bevy_gilrs", "x11", "wayland"] }
+bevy = { version = "0.20.1", default-features = false, features = ["bevy_gilrs", "wayland"] }
 # The shapes of everything that moves: the game draws larger pictures of them for large screens.
 bake = { path = "bake", version = "=0.1.0" }
 

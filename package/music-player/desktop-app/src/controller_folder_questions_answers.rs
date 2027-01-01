@@ -27,6 +27,8 @@ impl Controller {
                 drive,
             } => {
                 self.folder_questions.in_flight = None;
+                // The whole folder was walked again: ask the watcher whether the system refused it.
+                self.note_walk_ended();
                 self.apply_walk(relisted, observed, chunks, drive);
                 self.ask_next_folder_question();
             }
@@ -67,6 +69,10 @@ impl Controller {
                 let Some(question) = self.folder_questions.in_flight.take() else {
                     return;
                 };
+                // The plain open walked the folder when it was a folder: ask the watcher whether it was refused.
+                if was_folder {
+                    self.note_walk_ended();
+                }
                 let pressed: Option<PathBuf> = self.folder_questions.pressed.take();
                 self.forget_walked_rows();
                 if let Some(then) = question.open {

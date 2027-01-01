@@ -11,6 +11,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { nameTestsOf, } from './find-words-for-name-patterns.ts';
 import {
   requiredEnvironment,
   runProgram,
@@ -20,6 +21,7 @@ import {
 } from './github-actions-step-support.ts';
 import { ownArtifactPatternsOf, } from './music-player-app-packages-tests-artifacts.ts';
 import { readAppCargoMetadata, } from './music-player-app-packages-tests-metadata.ts';
+import { copyOfTheTestSongs, } from './music-player-windows-tests-action-copied-songs.ts';
 
 /**
  The desktop crate folder the window steps ran in.
@@ -56,6 +58,16 @@ const OWN_ARTIFACT_PATTERNS: readonly string[] = [
   'search_core-*',
   'libsearch_core-*',
   'search-core-*',
+  'row_templates-*',
+  'librow_templates-*',
+  'row-templates-*',
+  'folder_rail-*',
+  'libfolder_rail-*',
+  'folder-rail-*',
+  'play-queue-*',
+  'theme_roles-*',
+  'libtheme_roles-*',
+  'theme-roles-*',
   'truepeak_core-*',
   'libtruepeak_core-*',
   'truepeak-core-*',
@@ -75,40 +87,6 @@ const OWN_ARTIFACT_PATTERNS: readonly string[] = [
   'libmonochromatic_desktop_notification-*',
   'monochromatic-desktop-notification-*',
 ];
-
-/**
- The words with which `find` takes an entry that has any of these names.
-
- @param patterns - The `-name` patterns to match
-
- @returns The find expression's words
-
- @example
- ```ts
- const words = nameTestsOf(['music_player-*',]);
- ```
- */
-function nameTestsOf(patterns: readonly string[],): readonly string[] {
-  return [
-    '(',
-    ...patterns.flatMap(function nameTest(
-      pattern: string,
-      at: number,
-    ): readonly string[] {
-      return at === 0
-        ? [
-          '-name',
-          pattern,
-        ]
-        : [
-          '-o',
-          '-name',
-          pattern,
-        ];
-    },),
-    ')',
-  ];
-}
 
 /**
  The artifact patterns of this repository's packages, read from the app's Cargo metadata, for the tests-only cache trim.
@@ -174,6 +152,14 @@ export async function launchAndCheckStaysUp(): Promise<void> {
    */
   const logPath = `${runnerTemp}/launch.log`;
   /**
+   The copy of the test songs the player opens.
+   */
+  const music = await copyOfTheTestSongs({
+    appFolder: APP_FOLDER,
+    runnerTemp,
+    name: 'music-player-launch-fixture-copy',
+  },);
+  /**
    The open launch log both streams merge into.
    */
   await using logHandle = await open(
@@ -185,7 +171,7 @@ export async function launchAndCheckStaysUp(): Promise<void> {
    */
   const child = spawn(
     exe,
-    ['fixture',],
+    [music,],
     {
       cwd: APP_FOLDER,
       stdio: [

@@ -695,7 +695,7 @@ private fun templateEditorPreviewRowView(
             text = row.title,
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyLarge,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (row.supporting.isNotEmpty()) {
@@ -703,7 +703,7 @@ private fun templateEditorPreviewRowView(
                 text = row.supporting,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

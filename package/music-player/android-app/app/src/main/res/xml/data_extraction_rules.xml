@@ -1,26 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
-    <!-- Exclude device-bound keystore wrapper and legacy plain caches from cloud backups and device transfers (API 31+). -->
+    <!-- Cloud backup and device transfer copy only the settings file. The saved session, the opened folder, the
+         saved song and its place, the sealed key, the kept library copy, the ledger and every cache stay on the
+         old phone. Android backs up only the files its include rules name in each transfer mode. -->
     <cloud-backup>
-        <exclude domain="file" path="peak-cache/secret.sealed" />
-        <exclude domain="file" path="music-folder-library/" />
-        <exclude domain="file" path="decisions.db" />
-        <exclude domain="file" path="decisions.db-wal" />
-        <exclude domain="file" path="decisions.db-shm" />
-        <exclude domain="file" path="track-durations.tsv" />
-        <exclude domain="file" path="track-durations.tsv.tmp" />
-        <exclude domain="file" path="track-durations-v2.tsv" />
-        <exclude domain="file" path="track-durations-v2.tsv.tmp" />
+        <include domain="sharedpref" path="settings.xml" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="file" path="peak-cache/secret.sealed" />
-        <exclude domain="file" path="music-folder-library/" />
-        <exclude domain="file" path="decisions.db" />
-        <exclude domain="file" path="decisions.db-wal" />
-        <exclude domain="file" path="decisions.db-shm" />
-        <exclude domain="file" path="track-durations.tsv" />
-        <exclude domain="file" path="track-durations.tsv.tmp" />
-        <exclude domain="file" path="track-durations-v2.tsv" />
-        <exclude domain="file" path="track-durations-v2.tsv.tmp" />
+        <include domain="sharedpref" path="settings.xml" />
     </device-transfer>
+    <cross-platform-transfer platform="ios">
+        <include domain="sharedpref" path="settings.xml" />
+    </cross-platform-transfer>
 </data-extraction-rules>

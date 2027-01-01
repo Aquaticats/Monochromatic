@@ -39,7 +39,7 @@ use music_player::template_editor::TemplateEditorEdit;
 /// ```
 use music_player::template_editor_state::TemplateEditorState;
 /// What:
-///      `use music_player::template_model::TemplateKind` brings the two templates a row opens.
+///      `use row_templates::template_model::TemplateKind` brings the two templates a row opens.
 /// Why:
 ///      A Settings row names one template,
 ///  and its row index is converted to this kind.
@@ -48,7 +48,7 @@ use music_player::template_editor_state::TemplateEditorState;
 /// ```ts
 /// import { TemplateKind } from "music_player/template_model";
 /// ```
-use music_player::template_model::TemplateKind;
+use row_templates::template_model::TemplateKind;
 
 /// What:
 ///      `use crate::AppWindow` brings the window whose pages are opened and closed.

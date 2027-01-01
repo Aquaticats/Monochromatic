@@ -178,16 +178,24 @@ pub(crate) fn kind_of(path: &Path) -> Kind {
 ///     `paths: &[PathBuf]` is a borrowed list of named paths and `runtime_dir: Option<&Path>` is
 ///     `$XDG_RUNTIME_DIR` when the system names one.
 /// Why:
-///     A lent song lives below the runtime folder's `doc` folder and has no real folder of its own,
+///     A lent song is one file directly below its own document's folder,
+///     and has no real folder of its own,
 ///     so an opening that names one is a list of opened songs,
 /// never a folder (D171).
+///     A folder chosen in the file dialog is a document directory:
+///     its own name and every song below it have another part under that document id,
+///     and it stays an ordinary folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function hasLentSong(paths: string[], runtimeDir: string | undefined): boolean {
 ///   if (runtimeDir === undefined) return false;
 ///   const docFolder = path.join(runtimeDir, 'doc');
-///   return paths.some((one) => one.startsWith(docFolder + path.sep) && one !== docFolder);
+///   return paths.some((one) => {
+///     const relative = path.relative(docFolder, one);
+///     const parts = relative.split(path.sep);
+///     return parts.length === 2 && isAudioFile(one);
+///   });
 /// }
 /// ```
 pub fn has_lent_song(
@@ -213,15 +221,32 @@ pub fn has_lent_song(
     // ```
     let doc_folder: PathBuf = runtime.join("doc");
     for path in paths {
-        // What:     `starts_with` compares whole path components;
-        //           `path.as_path() != doc_folder.as_path()` excludes the folder itself.
-        // Why:      `documents` and `doc-other` are different names, and only a path strictly below `doc` is lent.
+        // What:     `strip_prefix` gives the part below the doc folder, or `Err` when the path is not below it.
+        // Why:      Only a path inside the mount has a document id as its first part.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (one.startsWith(docFolder) && one !== docFolder) return true;
+        // const below = relative(docFolder, one);
         // ```
-        if path.starts_with(&doc_folder) && path.as_path() != doc_folder.as_path() {
+        let Ok(below) = path.strip_prefix(&doc_folder) else {
+            continue;
+        };
+        // What:     `components().count()` counts the parts of that path; 2 means `<document id>/<file>`.
+        // Why:      A chosen folder has `<document id>/<folder>/<song>` or its own folder path, never one file of a song.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const isOneFileUnderItsDocument = below.components().count() === 2;
+        // ```
+        let is_one_file_under_its_document: bool = below.components().count() == 2;
+        // What:     `crate::playback::is_audio_file(path)` asks whether the file name has an audio extension.
+        // Why:      A chosen folder's own name may have two parts below doc too, and is not a lent song.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (isOneFileUnderItsDocument && isAudioFile(one)) return true;
+        // ```
+        if is_one_file_under_its_document && crate::playback::is_audio_file(path) {
             return true;
         }
     }

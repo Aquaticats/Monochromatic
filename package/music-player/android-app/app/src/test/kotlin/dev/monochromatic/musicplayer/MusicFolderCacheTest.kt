@@ -489,12 +489,14 @@ internal class MusicFolderTestProvider : ContentProvider() {
         selectionArgs: Array<out String>?,
     ): Int = 0
 
-    /** Answers create, rename and delete document calls from [DocumentsContract]. */
+    /** Answers create, rename, delete, child, and path document calls from [DocumentsContract]. */
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         return when (method) {
             "android:createDocument" -> createDocumentCall(extras)
             "android:renameDocument" -> renameDocumentCall(extras)
             "android:deleteDocument" -> deleteDocumentCall(extras)
+            "android:isChildDocument" -> isChildDocumentCall(extras)
+            "android:findDocumentPath" -> findDocumentPathCall(extras)
             else -> null
         }
     }
@@ -636,6 +638,53 @@ internal class MusicFolderTestProvider : ContentProvider() {
         return Bundle().apply { putBoolean("result", removed) }
     }
 
+    /** Answers whether the child document's parent chain passes through the parent document. */
+    private fun isChildDocumentCall(extras: Bundle?): Bundle {
+        /** Parent document URI carried under Android's own `uri` extra. */
+        val parentUri: Uri = extras?.getParcelable("uri", Uri::class.java)
+            ?: throw FileNotFoundException("missing parent")
+        /** Child document URI carried under Android's own `android.content.extra.TARGET_URI` extra. */
+        val childUri: Uri = extras?.getParcelable("android.content.extra.TARGET_URI", Uri::class.java)
+            ?: throw FileNotFoundException("missing child")
+        /** Parent document id the URI names. */
+        val parentId: String = documentIdOf(parentUri)
+        /** Child document id the URI names. */
+        val childId: String = documentIdOf(childUri)
+        /** Whether the document sits below the parent, found by walking its parent links. */
+        var contained: Boolean = false
+        /** Document whose ancestors are being checked, starting at the child. */
+        var current: FakeDocument? = documents[childId]
+        while (current != null && current.parentId.isNotEmpty()) {
+            if (current.parentId == parentId) {
+                contained = true
+                break
+            }
+            current = documents[current.parentId]
+        }
+        return Bundle().apply { putBoolean("result", contained) }
+    }
+
+    /** Answers the document ids on the path from the tree root down to one document. */
+    private fun findDocumentPathCall(extras: Bundle?): Bundle {
+        /** Document URI carried under Android's own `uri` extra. */
+        val uri: Uri = extras?.getParcelable("uri", Uri::class.java)
+            ?: throw FileNotFoundException("missing document")
+        /** Document id the URI names. */
+        val id: String = documentIdOf(uri)
+        /** Path ids from the root down, built from the child to the root. */
+        val path: MutableList<String> = mutableListOf()
+        /** Document whose ancestors are followed up to the root. */
+        var current: FakeDocument = documents[id] ?: throw FileNotFoundException("missing document")
+        while (true) {
+            path.add(0, current.id)
+            if (current.parentId.isEmpty()) {
+                break
+            }
+            current = documents[current.parentId] ?: throw FileNotFoundException("missing parent")
+        }
+        return Bundle().apply { putParcelable("result", DocumentsContract.Path(null, path)) }
+    }
+
     /** Opens the backing file of one document. */
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
         openFailure?.let { failure ->
@@ -655,6 +704,7 @@ internal class MusicFolderTestProvider : ContentProvider() {
             "rw" -> ParcelFileDescriptor.MODE_READ_WRITE
             "wa" -> ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_APPEND
             "wt" -> ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE
+            "w" -> ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE
             else -> throw IllegalArgumentException("mode $mode")
         }
         return ParcelFileDescriptor.open(doc.file, fileMode)

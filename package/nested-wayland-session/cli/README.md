@@ -14,7 +14,7 @@ deterministic screen on any machine,
 with no distro package manager
 and no system-wide changes.
 
-By default the tool opens a nested window inside the session you are running in,
+By default the tool opens a nested window inside the Wayland session you are running in,
 minimized on launch and restorable,
 so you can look at what the hosted app is doing.
 With `--headless` it renders without any display instead,
@@ -281,8 +281,8 @@ and `orca`,
 `bubblewrap`,
 `procps` (`pgrep`),
 and the Orca GSettings schema when `--screen-reader orca` is used,
-and either a running parent session
-(the default is a nested winit client of an existing compositor) or,
+and either a running Wayland session
+(the default is a nested winit client of an existing Wayland compositor) or,
 with `--headless`,
 a DRM render node that Mesa's EGL can open
 (a readable `/dev/dri/renderD*`) or Mesa's software rasterizer,
@@ -504,7 +504,7 @@ It opens no window,
 so nothing ever appears on the desktop of the machine it runs on,
 and it runs from a bare TTY,
 an SSH session,
-or a CI job that has no `WAYLAND_DISPLAY` or `DISPLAY`.
+or a CI job that has no Wayland desktop.
 The control socket,
 `screenshot`,
 `record`,
@@ -514,8 +514,8 @@ and the accessibility tree behave as in the nested window.
 Only the display and render backend differ.
 
 ```sh
-# No WAYLAND_DISPLAY, no DISPLAY: the app is drawn on the GPU and photographed.
-env --unset=WAYLAND_DISPLAY --unset=DISPLAY monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --size 800x600 -- my-app
+# No Wayland display: the app is drawn on the GPU and photographed.
+env --unset=WAYLAND_DISPLAY --unset=WAYLAND_SOCKET monochromatic-nested-wayland-session --headless --socket /tmp/nws.sock --size 800x600 -- my-app
 ```
 
 Headless is opt-in,
@@ -526,8 +526,8 @@ which is the way to see what a hosted app is doing while a test or a repro runs.
 A headless session has no window to restore,
 so the only view of it is a `screenshot` or a `record`.
 For that reason the tool never switches to headless by itself:
-with no parent display and no `--headless`,
-the start fails and the message names `--headless` as an option.
+with no Wayland desktop and no `--headless`,
+the start fails and the message says it needs a Wayland desktop and names `--headless` as an option.
 An explicit flag rather than detection is also the only choice that behaves the same for a script run from a desktop
 and the same script run in CI:
 a flag is visible in the command line,
@@ -535,7 +535,7 @@ whereas a choice made from whichever display variables happen to be set would ch
 depending on where it runs.
 A command line without `--headless` behaves exactly as before.
 
-When `--headless` is given and a parent display variable is set anyway,
+When `--headless` is given and a parent Wayland display variable is set anyway,
 the parent is left unused and the log says so.
 The hosted app never sees the parent display either way:
 the compositor strips `WAYLAND_SOCKET`,
@@ -557,7 +557,7 @@ a click that changes the second screenshot,
 `resize` and `scale`,
 the frame callback rate,
 that a decoy parent socket receives no connection,
-and that a start with no display and no flag fails with a message naming `--headless`.
+and that a start with no Wayland desktop and no flag fails saying it needs a Wayland desktop and naming `--headless`.
 It needs `slint-viewer`.
 
 ### Choosing the GPU
@@ -722,7 +722,8 @@ which is the pair libadwaita 1.10 unwraps before it applies a color scheme or an
 A GTK 4 dialog such as `zenity` reads that pair and draws its window in the nested session.
 
 Normal shutdown removes the private socket directory.
-A forced `SIGKILL` bypasses process cleanup and can leave its PID-named temporary directory behind.
+A forced `SIGKILL` bypasses directory cleanup and can leave its PID-named temporary directory behind,
+though the process group the session started ends with it.
 
 #### Switch appearance while the client runs
 
@@ -1708,8 +1709,11 @@ startup fails before any backend with one sentence naming what is missing.
 The desktop entry's `org_kde_plasma_window_management` interface is not advertised:
 one fullscreen program has no window list to manage.
 
-Keys from `key` and `type` reach fcitx's keyboard grab first,
-as in a real session.
+Keys from `key` and `type` reach fcitx's keyboard grab first
+while a text field is enabled,
+as in a real session;
+before any text field is enabled they reach the focused window,
+so shortcuts work before a field takes the keyboard.
 Fcitx commits text through `input-method-v2` to the client's `text-input-v3`
 and forwards unconsumed keys through the virtual keyboard.
 The `ime` control command reports what the compositor observed:
@@ -1910,9 +1914,13 @@ and a helper that exits while the session runs ends the session with an error na
 and makes `a11y` answer `err`.
 No helper process outlives the session,
 also when the compositor is killed:
-the private `dbus-daemon` processes receive the kernel's parent-death signal,
-and `at-spi2-registryd` runs under a supervisor process of the session binary that kills it when the session's pipe closes,
-because its AppArmor profile clears the parent-death signal at exec
+the session leads a process group of its own,
+and a guard process of the session binary kills that whole group when the session's pipe closes.
+The private `dbus-daemon` processes,
+`at-spi2-registryd`,
+fcitx and its launcher,
+and the hosted program all end with the session;
+the guard also covers helpers whose AppArmor profile clears the parent-death signal at exec
 (see `doc/troubleshooting/at-spi2-registryd-apparmor-profile-clears-the-parent-death-signal.md`).
 
 `a11y` asks the registry for the registered applications and walks each tree depth first,
@@ -2441,7 +2449,7 @@ so clippy and `cargo fmt` in it read the same repository configuration as the ho
 
 Two render backends share one control API.
 The default is the nested-winit path,
-which needs a running parent session at run time.
+which needs a running Wayland session at run time.
 The opt-in `--headless` path (issue #273) uses surfaceless EGL on the DRM render node for a bare machine
 with no display at all,
 such as a CI server or an SSH session;

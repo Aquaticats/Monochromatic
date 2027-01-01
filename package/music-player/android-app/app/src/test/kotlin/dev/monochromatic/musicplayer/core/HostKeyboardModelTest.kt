@@ -10,6 +10,8 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+
 // What:     `import org.junit.Assert.assertEquals` and `org.junit.Test` bring in the value check and the test marker.
 // Why:      Every case compares one command or owner by exact value.
 //

@@ -13,6 +13,8 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+
 // What:     `enum class HostKeyZone` names which list, if any, holds the keyboard focus on the player page.
 // Why:      D106 gives the list keys (arrows, Home, End, pages, Enter) to a focused list only, and the playback
 //           chords work while the playback area or a list has focus, so the host reports which one it is.

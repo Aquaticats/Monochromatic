@@ -480,6 +480,7 @@ impl Controller {
         // this.peakGeneration += 1; this.retirePendingPeak(); this.pendingPeak = null;
         // ```
         self.peak_generation = self.peak_generation.wrapping_add(1);
+        self.peak_measurements.begin(self.peak_generation);
         self.retire_pending_peak();
         self.pending_peak = None;
         self.pending_start_decision = None;
@@ -546,6 +547,7 @@ impl Controller {
                     std::sync::Arc::clone(&self.music_folder_start.private_levels),
                     self.music_folder_start.measure_notify.clone(),
                     fingerprint,
+                    &self.peak_measurements,
                 ));
             }
         }

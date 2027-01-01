@@ -14,6 +14,19 @@
 /// // Built in: a path is a string.
 /// ```
 use std::path::Path;
+/// Import the owned path type.
+/// What:
+///     `PathBuf` owns its bytes;
+///     its sibling `Path` only borrows them.
+/// Why:
+///     The way back reports where the restored file lies,
+///     and the caller keeps that path after the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a path is a string.
+/// ```
+use std::path::PathBuf;
 
 /// Imports the file actions and their error type.
 use crate::ui_files::{
@@ -41,11 +54,12 @@ pub(crate) trait Trash: Send + Sync {
         path: &Path,
     ) -> Result<bool, FileActionError>;
 
-    /// Put the file this player last moved from `path` back.
+    /// Put the file this player last moved from `path` back,
+    /// and answer the path where it lies now.
     fn put_back(
         &self,
         path: &Path,
-    ) -> Result<(), FileActionError>;
+    ) -> Result<PathBuf, FileActionError>;
 }
 
 /// What:
@@ -74,7 +88,7 @@ impl Trash for SystemTrash {
     fn put_back(
         &self,
         path: &Path,
-    ) -> Result<(), FileActionError> {
+    ) -> Result<PathBuf, FileActionError> {
         return restore_from_trash(path);
     }
 }
