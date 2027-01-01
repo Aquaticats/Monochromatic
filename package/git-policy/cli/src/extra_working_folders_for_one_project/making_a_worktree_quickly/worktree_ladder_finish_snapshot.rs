@@ -181,11 +181,9 @@ pub(crate) fn serve_snapshot(
         plan,
         stage,
         &bound.admin,
-        target.admin.as_path(),
         target.pointer.as_slice(),
         &environment,
         &written,
-        context,
     );
     end_step(take_snapshot_entered);
     let (state, trash, taken_over): (CopyState, Option<TrashManifest>, usize) =

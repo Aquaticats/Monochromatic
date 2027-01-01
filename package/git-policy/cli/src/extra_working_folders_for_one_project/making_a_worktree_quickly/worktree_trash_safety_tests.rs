@@ -167,9 +167,8 @@ fn btrfs_a_snapshot_over_a_nested_worktree_with_a_tracked_file_says_why() {
     );
     let destination: PathBuf = std::fs::canonicalize(repo.join("../topic")).expect("destination");
     let pointer: Vec<u8> = std::fs::read(destination.join(".git")).expect("pointer");
-    let admin_path: PathBuf = repo.join(".git/worktrees/topic");
     let admin: std::fs::File =
-        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(admin_path.as_path())
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(repo.join(".git/worktrees/topic").as_path())
             .expect("administrative directory");
     let plan = plan_to(destination);
     let source = choose_snapshot_source(&git_context(), &main_identity(repo.as_path()), &plan)
@@ -180,11 +179,9 @@ fn btrfs_a_snapshot_over_a_nested_worktree_with_a_tracked_file_says_why() {
         &plan,
         stage.as_path(),
         &admin,
-        admin_path.as_path(),
         pointer.as_slice(),
         &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
-        &git_context(),
     )
     .expect_err("the rung declines");
     assert!(

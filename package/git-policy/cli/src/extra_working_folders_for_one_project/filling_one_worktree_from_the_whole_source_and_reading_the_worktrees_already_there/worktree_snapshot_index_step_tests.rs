@@ -90,7 +90,6 @@ fn source_of(
         nested: Vec::new(),
         config: read_config_snapshot(&git_context(), repo).expect("configuration"),
         trash_ignored: false,
-        left_out_candidates: None,
         dirty: None,
     };
 }

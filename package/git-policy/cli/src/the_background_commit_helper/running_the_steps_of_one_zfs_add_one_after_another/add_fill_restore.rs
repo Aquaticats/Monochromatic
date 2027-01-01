@@ -58,6 +58,7 @@ use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
+use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 /// Tag used for diagnostics from this module.
@@ -107,6 +108,34 @@ fn read_the_fence((source, context): (&SnapshotSource, &GitContext)) -> Result<F
 ///  so it takes its state in one value.
 ///
 /// # Errors
+/// What:
+///  The untracked paths the clone still holds.
+/// Why:
+///  The questions were asked before the leave-out moved paths into its trash,
+///  and only paths still standing are what the clean is about to remove;
+///  a path the leave-out took stays explained by its trash.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const present = untracked.filter((path) => lstatSync(join(cloneRoot, path), { throwIfNoEntry: false }));
+/// ```
+fn untracked_still_present(
+    clone_root: &Path,
+    untracked: &[Vec<u8>],
+) -> Vec<Vec<u8>> {
+    return untracked
+        .iter()
+        .filter(|path| {
+            let full = clone_root.join(std::ffi::OsStr::from_bytes(path));
+            return match std::fs::symlink_metadata(full) {
+                Ok(_) => true,
+                Err(error) => error.kind() != std::io::ErrorKind::NotFound,
+            };
+        })
+        .cloned()
+        .collect();
+}
+
 /// The clean,
 /// the reset or its own proof refused.
 fn restore_and_name_what_was_kept(
@@ -138,13 +167,10 @@ fn restore_and_name_what_was_kept(
             stage_questions(input.context, target, input.clone_root),
         )?,
     };
+    let untracked: Vec<Vec<u8>> =
+        untracked_still_present(input.clone_root, questions.untracked.as_slice());
     if fresh_proof {
-        publish_clean_removes(
-            input.home,
-            input.slot,
-            input.nonce,
-            questions.untracked.as_slice(),
-        )?;
+        publish_clean_removes(input.home, input.slot, input.nonce, untracked.as_slice())?;
     }
     let conversion: ConversionEnvironment = for_context(input.context);
     let mut runner: RouteGit<'_> = RouteGit {
@@ -156,7 +182,7 @@ fn restore_and_name_what_was_kept(
         super::add_fill_keep_the_writers_files::set_aside_who_wrote(
             input,
             carried,
-            questions.untracked.as_slice(),
+            untracked.as_slice(),
             questions.ignored.as_slice(),
         ),
     )?;
@@ -204,17 +230,7 @@ fn restore_and_name_what_was_kept(
 /// the clean,
 /// the reset or its own proof;
 /// or the conversion write or the post-restore check refused.
-#[cfg(test)]
 pub(super) fn restore_the_clone(
-    input: &FillInput<'_>,
-    fresh_proof: bool,
-    carried: Option<TrashManifest>,
-) -> Result<Option<TrashManifest>, String> {
-    return restore_the_clone_asking(input, fresh_proof, carried, None);
-}
-
-/// The restore that reuses the questions already asked before the leave-out.
-pub(super) fn restore_the_clone_asking(
     input: &FillInput<'_>,
     fresh_proof: bool,
     carried: Option<TrashManifest>,

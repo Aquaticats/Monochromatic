@@ -433,7 +433,6 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
         )
         .expect("configuration"),
         trash_ignored: false,
-        left_out_candidates: None,
         dirty: None,
     };
     let (recording, log) =
@@ -534,7 +533,6 @@ fn a_restore_never_runs_in_the_source() {
             )
             .expect("configuration"),
             trash_ignored: false,
-            left_out_candidates: None,
             dirty: None,
         };
     };
@@ -597,7 +595,6 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
         )
         .expect("configuration"),
         trash_ignored: false,
-        left_out_candidates: None,
         dirty: None,
     };
     std::fs::write(repo.join("a.txt"), b"changed\n").expect("an edit the reset must restore");
@@ -739,7 +736,6 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
         )
         .expect("configuration"),
         trash_ignored: false,
-        left_out_candidates: None,
         dirty: None,
     };
     let mut steps = real_steps(root.as_path());
@@ -852,7 +848,6 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
         )
         .expect("configuration"),
         trash_ignored: false,
-        left_out_candidates: None,
         dirty: None,
     };
     let private: Target = Target {
@@ -952,7 +947,6 @@ fn the_note_counts_paths() {
         first: Some(String::from("a")),
         attributes_changed: false,
         untracked: Vec::new(),
-        ignored: Vec::new(),
         tracked_paths: Vec::new(),
     };
     let many = ChangedPaths {
@@ -961,7 +955,6 @@ fn the_note_counts_paths() {
         first: Some(String::from("a")),
         attributes_changed: false,
         untracked: Vec::new(),
-        ignored: Vec::new(),
         tracked_paths: Vec::new(),
     };
     assert!(
@@ -1098,7 +1091,6 @@ fn hidden_edit_fixture(root: &Path) -> (PathBuf, PathBuf, Vec<u8>, SnapshotSourc
         )
         .expect("configuration"),
         trash_ignored: false,
-        left_out_candidates: None,
         dirty: None,
     };
     let target: Target = Target {
@@ -1318,7 +1310,6 @@ fn the_source_and_target_of(
         config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(&git_context(), repo)
             .expect("configuration"),
         trash_ignored: false,
-        left_out_candidates: None,
         dirty: None,
     };
     let target: Target = Target {
@@ -1560,7 +1551,6 @@ fn same_commit_fixture(root: &Path) -> (PathBuf, PathBuf, SnapshotSource, Target
         )
         .expect("configuration"),
         trash_ignored: false,
-        left_out_candidates: None,
         dirty: None,
     };
     let target: Target = Target {

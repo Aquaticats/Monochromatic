@@ -17,7 +17,6 @@
 
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_changed_paths::{
     ChangedPaths,
-    candidate_folders,
     changed_paths,
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source_reads::{
@@ -68,8 +67,6 @@ pub(crate) struct SourceByStatus {
     pub(crate) dirty: Option<ChangedPaths>,
     /// Whether the tracked proof and the status found only untracked paths.
     pub(crate) tracked_proof_passed: bool,
-    /// The untracked and ignored folders the leave-out walk starts at.
-    pub(crate) left_out_candidates: Vec<Vec<u8>>,
 }
 
 /// What:
@@ -137,8 +134,6 @@ pub(crate) fn source_by_status(
         ));
     }
     let changed: ChangedPaths = listing.map_err(status_failed)?;
-    let left_out_candidates: Vec<Vec<u8>> =
-        candidate_folders(changed.untracked.as_slice(), changed.ignored.as_slice());
     if changed.attributes_changed {
         return Err(Refusal::changed_attributes(
             "a .gitattributes file is among the uncommitted changes, and its rules could change how the restore writes other files",
@@ -197,6 +192,5 @@ pub(crate) fn source_by_status(
         clean,
         dirty,
         tracked_proof_passed,
-        left_out_candidates,
     });
 }

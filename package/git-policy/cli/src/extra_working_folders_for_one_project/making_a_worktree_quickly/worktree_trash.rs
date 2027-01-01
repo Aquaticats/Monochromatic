@@ -161,25 +161,57 @@ pub fn prune_snapshot(
     stage: &Path,
     source: &SnapshotSource,
 ) -> Result<Pruned, String> {
-    return prune_snapshot_with(
-        stage,
-        source,
-        source.root.as_path(),
-        None,
-        source.left_out_candidates.as_deref(),
-    );
+    return prune_snapshot_beside_destination(stage, source, source.root.as_path());
 }
 
 /// What:
-///  The leave-out with the folders the walk may begin at named by the caller.
+///  The same leave-out for one add whose destination is `destination`.
 /// Why:
-///   The clone or snapshot holds what Git names now,
+///   A stage container stands beside the destination of the add it serves,
+/// so the folders a source's copied worktrees can hold one in are the parents of
+///  this add's destination and of every registered worktree inside the source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { count, trash } = await pruneSnapshotBesideDestination({ stage, source, destination });
+/// ```
+pub(crate) fn prune_snapshot_beside_destination(
+    stage: &Path,
+    source: &SnapshotSource,
+    destination: &Path,
+) -> Result<Pruned, String> {
+    return prune_snapshot_with(stage, source, destination, None, None);
+}
+
+/// What:
+///  The same leave-out with chromapm's answer for this source's package and build state.
+/// Why:
+///  A snapshot route asks chromapm before it prunes,
+///  and a test without an answer leaves out only what the wrapper names itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { count, trash } = pruneSnapshotBesideDestinationWith({ stage, source, destination, packageLeaveOuts });
+/// ```
+pub(crate) fn prune_snapshot_beside_destination_with(
+    stage: &Path,
+    source: &SnapshotSource,
+    destination: &Path,
+    package_leave_outs: Option<Arc<PackageLeaveOuts>>,
+) -> Result<Pruned, String> {
+    return prune_snapshot_with(stage, source, destination, package_leave_outs, None);
+}
+
+/// What:
+///  The same leave-out with the folders the walk may begin at named by the caller.
+/// Why:
+///   The clone holds what Git names now,
 ///  so a folder made after the source's own status is still found;
 ///  nothing reads a folder that holds only tracked files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const pruned = pruneSnapshotBesideDestinationWithCandidates({ stage, source, destination, packageLeaveOuts, candidates });
+/// const { count, trash } = await pruneSnapshotBesideDestinationWithCandidates({ stage, source, destination, packageLeaveOuts, candidates });
 /// ```
 pub(crate) fn prune_snapshot_beside_destination_with_candidates(
     stage: &Path,
@@ -260,6 +292,13 @@ fn prune_snapshot_with(
     // const walkBegan = performance.now();
     // ```
     let walk_began: std::time::Instant = std::time::Instant::now();
+    // What: `candidate_set` is the folders Git named as one lookup set.
+    // Why:  each child of the walk asks whether its folder can hold a left-out path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const candidateSet = candidates ? new Set(candidates) : undefined;
+    // ```
     let candidate_set: Option<HashSet<Vec<u8>>> =
         candidates.map(|folders| return folders.iter().cloned().collect());
     let found = worktree_trash_leave_out_walk::walk_for_left_out(

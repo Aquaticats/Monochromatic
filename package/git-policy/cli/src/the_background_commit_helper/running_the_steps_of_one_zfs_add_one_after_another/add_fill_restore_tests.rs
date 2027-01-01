@@ -38,7 +38,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_leave_outs::{
     clone_questions,
-    leave_out_the_clone_with,
+    leave_out_the_clone,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
@@ -396,7 +396,7 @@ fn both_reads_are_asked_while_the_restore_is_held_open() {
     let stops: Stops = Stops::holding("restore", release.as_path());
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (asked, restored, said) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let asked: bool = wait_until(|| {
             let said: String = std::fs::read_to_string(log.as_path()).unwrap_or_default();
             return line_position(said.as_str(), "check-attr").is_some()
@@ -458,7 +458,7 @@ fn a_refusing_restore_leaves_no_child_and_says_its_own_words() {
     let stops: Stops = Stops::holding("restore", release.as_path());
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (read_started, restore_refused, child_alive, restored) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let read_started: bool = wait_until(|| return pid_file.exists());
         let mut restore_refused: bool = false;
         let mut child_alive: bool = false;
@@ -537,7 +537,7 @@ fn a_read_that_fails_refuses_as_today() {
     let stops: Stops = Stops::holding("restore", release.as_path());
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (asked_while_held, restored, said) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let asked_while_held: bool = wait_until(|| return asked.exists());
         append_line(log.as_path(), "restore-released");
         std::fs::write(release.as_path(), b"release\n").expect("the release");
@@ -616,7 +616,7 @@ fn the_stage_untracked_listing_and_status_are_asked_at_the_same_time() {
     let stops: Stops = Stops::none();
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (asked_while_held, restored) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let asked_while_held: bool = wait_until(|| return status_started.exists());
         release_the_fifo(fifo.as_path());
         let restored = restore.join().expect("the restore's thread ends");
@@ -670,7 +670,7 @@ fn a_failed_status_does_not_replace_the_failed_untracked_listing() {
     let stops: Stops = Stops::none();
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (asked_while_held, restored) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let started: bool = wait_until(|| return untracked_started.exists());
         let asked: bool = started && wait_until(|| return status_started.exists());
         release_the_fifo(fifo.as_path());
@@ -721,7 +721,7 @@ fn a_failed_status_refuses_when_the_untracked_listing_succeeds() {
     let stops: Stops = Stops::none();
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
     let (asked_while_held, restored) = std::thread::scope(|scope| {
-        let restore = scope.spawn(|| return restore_the_clone(&input, false, None));
+        let restore = scope.spawn(|| return restore_the_clone(&input, false, None, None));
         let started: bool = wait_until(|| return untracked_started.exists());
         let asked: bool = started && wait_until(|| return status_started.exists());
         release_the_fifo(fifo.as_path());
@@ -773,7 +773,7 @@ fn the_stage_answers_its_listings_with_one_status_run() {
     let context: GitContext = a_context_running(script.as_path());
     let stops: Stops = Stops::none();
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
-    let restored = restore_the_clone(&input, false, None);
+    let restored = restore_the_clone(&input, false, None, None);
     assert!(restored.is_ok(), "{restored:?}");
     let said: String = std::fs::read_to_string(log.as_path()).expect("the log");
     let lines: Vec<&str> = said.lines().collect();
@@ -892,7 +892,7 @@ fn a_file_rule_ignored_folder_keeps_its_file_and_moves_a_new_file() {
     let context: GitContext = a_context_running(script.as_path());
     let stops: Stops = Stops::none();
     let input: FillInput<'_> = input_of(&f, &context, script.as_path(), &stops);
-    let restored = restore_the_clone(&input, false, None).expect("the restore completes");
+    let restored = restore_the_clone(&input, false, None, None).expect("the restore completes");
     let kept: TrashManifest = restored.expect("the new file is set aside in a trash");
     assert_eq!(kept.entries.len(), 1, "one writer file is moved");
     let kept_path: PathBuf = f
@@ -953,18 +953,18 @@ fn the_restore_does_not_record_a_path_the_leave_outs_took() {
     let mut input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
     input.inherited_from = &inherited;
     let questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
-    let left_out: Option<TrashManifest> = leave_out_the_clone_with(
-        &input,
-        Arc::new(PackageLeaveOuts::none()),
-        Some(&questions),
-    )
-    .expect("the leave-out");
+    let left_out: Option<TrashManifest> =
+        leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()), Some(&questions))
+            .expect("the leave-out");
     let left_out: TrashManifest = left_out.expect("the leave-out made a trash");
     let moved: usize = left_out.entries.len();
-    assert!(!f.slot.join("other").exists(), "the other checkout is left out");
+    assert!(
+        !f.slot.join("other").exists(),
+        "the other checkout is left out"
+    );
     assert!(!stage.exists(), "the stage container is left out");
     let restored: Option<TrashManifest> =
-        restore_the_clone_asking(&input, true, Some(left_out), Some(questions))
+        restore_the_clone(&input, true, Some(left_out), Some(questions))
             .expect("the restore completes");
     let restored: TrashManifest = restored.expect("the leave-out trash stays");
     assert_eq!(

@@ -54,12 +54,12 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
 use super::add_fill_leave_outs::{
     ProofBeside,
     clone_questions,
-    leave_out_the_clone_with,
+    leave_out_the_clone,
     prove_clone_beside,
     the_existing_trash,
 };
 use super::add_fill_restore::{
-    restore_the_clone_asking,
+    restore_the_clone,
     the_restore_still_runs,
 };
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::StageQuestions;
@@ -295,7 +295,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
         }
         let left_out: Option<TrashManifest> = end_step_with(
             begin_step("zfsLeaveOuts"),
-            leave_out_the_clone_with(input, package_leave_outs, questions_before.as_ref()),
+            leave_out_the_clone(input, package_leave_outs, questions_before.as_ref()),
         )?;
         if fresh_proof {
             publish_left_out_changes(
@@ -371,7 +371,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     if !only_exchange
         && the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged)
     {
-        manifest = restore_the_clone_asking(input, fresh_proof, manifest, questions_before)?;
+        manifest = restore_the_clone(input, fresh_proof, manifest, questions_before)?;
         if !fresh_proof && let Some(administration) = original_git.as_deref() {
             record_fill_change(
                 input.home,

@@ -103,49 +103,12 @@ pub struct ChangedPaths {
     ///  from the same moment as the counts beside them.
     pub(crate) untracked: Vec<Vec<u8>>,
     /// What:
-    ///  The names Git lists as ignored paths,
-    ///  as it prints them:
-    ///  an ignored folder is one name that ends in `/`.
-    /// Why:
-    ///  The leave-out walk starts at these and the untracked names,
-    ///  so it never enters a folder that holds only tracked files.
-    pub(crate) ignored: Vec<Vec<u8>>,
-    /// What:
     ///  The tracked paths Git lists as changed,
     ///  in status order.
     /// Why:
     ///  The ZFS preflight asks whether any of them is a folder where the index records a file,
     ///  and asks no other tracked path.
     pub(crate) tracked_paths: Vec<Vec<u8>>,
-}
-
-/// What:
-///  The folder paths among the untracked and ignored names Git printed,
-///  with their trailing slash removed,
-///  sorted and without repeats.
-/// Why:
-///  The leave-out walk begins at folders that can hold something to leave out;
-///  a file can hold no directory to move.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const folders = [...untracked, ...ignored].filter((path) => path.endsWith('/')).map((path) => path.slice(0, -1));
-/// ```
-pub(crate) fn candidate_folders(
-    untracked: &[Vec<u8>],
-    ignored: &[Vec<u8>],
-) -> Vec<Vec<u8>> {
-    let mut folders: Vec<Vec<u8>> = Vec::new();
-    for path in untracked.iter().chain(ignored.iter()) {
-        if let Some(folder) = path.strip_suffix(b"/")
-            && !folder.is_empty()
-        {
-            folders.push(folder.to_vec());
-        }
-    }
-    folders.sort();
-    folders.dedup();
-    return folders;
 }
 
 /// What:
@@ -341,48 +304,32 @@ pub fn changed_paths(
         &[
             "--no-optional-locks",
             "status",
-            "--porcelain=v2",
+            "--porcelain=v1",
             "-z",
             "--untracked-files=normal",
-            "--ignored=matching",
             "--no-renames",
         ],
     )?;
-    // Each version 2 status record opens with its kind and a space: `?` names an untracked path, `!` an ignored one,
-    // `1`, `2` and `u` name tracked paths whose change a checkout has to write.
+    // Each status entry is two status letters, a space, then the path; `??` is the one pair that names a path nobody
+    //  tracks, and every other pair names a tracked path whose change a checkout has to write.
     let mut paths: Vec<&[u8]> = Vec::new();
     let mut untracked: Vec<Vec<u8>> = Vec::new();
-    let mut ignored: Vec<Vec<u8>> = Vec::new();
     let mut tracked_paths: Vec<Vec<u8>> = Vec::new();
     let mut tracked: usize = 0;
     for entry in listing.split(is_nul_byte) {
         if entry.is_empty() {
             continue;
         }
-        if let Some(path) = entry.strip_prefix(b"? ") {
+        if let Some(path) = entry.get(3..) {
             paths.push(path);
-            // What: `path.to_vec()` copies the borrowed bytes into an owned list.
-            // Why:  the names outlive Git's output.
-            untracked.push(path.to_vec());
-            continue;
-        }
-        if let Some(path) = entry.strip_prefix(b"! ") {
-            ignored.push(path.to_vec());
-            continue;
-        }
-        let path: Option<&[u8]> = if let Some(rest) = entry.strip_prefix(b"1 ") {
-            status_v2_path(rest, 7)
-        } else if let Some(rest) = entry.strip_prefix(b"2 ") {
-            status_v2_path(rest, 7)
-        } else if let Some(rest) = entry.strip_prefix(b"u ") {
-            status_v2_path(rest, 9)
-        } else {
-            None
-        };
-        if let Some(path) = path {
-            paths.push(path);
-            tracked += 1;
-            tracked_paths.push(path.to_vec());
+            if entry.get(..2) == Some(b"??".as_slice()) {
+                // What: `path.to_vec()` copies the borrowed bytes into an owned list.
+                // Why:  the names outlive Git's output.
+                untracked.push(path.to_vec());
+            } else {
+                tracked += 1;
+                tracked_paths.push(path.to_vec());
+            }
         }
     }
     let mut names_attributes: bool = false;
@@ -413,32 +360,8 @@ pub fn changed_paths(
         first,
         attributes_changed,
         untracked,
-        ignored,
         tracked_paths,
     });
-}
-
-/// What:
-///  The path after `fields` space-separated fields of one version 2 status record,
-///  or nothing when it holds fewer.
-/// Why:
-///  A version 2 tracked record names its status and mode fields before the path,
-///  and a path may hold spaces itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const parts = record.split(' '); return parts.slice(fields).join(' ');
-/// ```
-fn status_v2_path(
-    record: &[u8],
-    fields: usize,
-) -> Option<&[u8]> {
-    let mut rest: &[u8] = record;
-    for _ in 0..fields {
-        let at: usize = rest.iter().position(|byte| return *byte == b' ')?;
-        rest = &rest[at + 1..];
-    }
-    return Some(rest);
 }
 
 /// What:

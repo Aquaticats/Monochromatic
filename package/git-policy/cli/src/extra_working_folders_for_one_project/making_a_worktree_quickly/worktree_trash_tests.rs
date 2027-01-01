@@ -227,9 +227,8 @@ fn snapshot_of(
     );
     let destination: PathBuf = std::fs::canonicalize(repo.join("../topic")).expect("destination");
     let pointer: Vec<u8> = std::fs::read(destination.join(".git")).expect("pointer");
-    let admin_path: PathBuf = repo.join(".git/worktrees/topic");
     let admin: std::fs::File =
-        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(admin_path.as_path())
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(repo.join(".git/worktrees/topic").as_path())
             .expect("administrative directory");
     let plan = plan_to(destination);
     let source = choose_snapshot_source(&git_context(), &main_identity(repo), &plan)
@@ -240,11 +239,9 @@ fn snapshot_of(
         &plan,
         stage.as_path(),
         &admin,
-        admin_path.as_path(),
         pointer.as_slice(),
         &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
-        &git_context(),
     )
     .map_err(|failure| {
         return failure.reason;
@@ -473,7 +470,6 @@ fn a_stage_container_below_the_snapshot_is_set_aside() {
         )
         .expect("configuration"),
         trash_ignored: false,
-        left_out_candidates: None,
         dirty: None,
     };
     let pruned: Pruned = prune_snapshot(stage.as_path(), &source).expect("the leave-out runs");
@@ -557,9 +553,8 @@ fn btrfs_a_snapshot_of_a_linked_worktree_sets_another_commands_stage_aside() {
     );
     let destination: PathBuf = std::fs::canonicalize(root.join("topic")).expect("destination");
     let pointer: Vec<u8> = std::fs::read(destination.join(".git")).expect("pointer");
-    let admin_path: PathBuf = repo.join(".git/worktrees/topic");
     let admin: std::fs::File =
-        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(admin_path.as_path())
+        crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(repo.join(".git/worktrees/topic").as_path())
             .expect("administrative directory");
     let identity = crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity::LinkedWorktree {
         common_dir: repo.join(".git"),
@@ -575,11 +570,9 @@ fn btrfs_a_snapshot_of_a_linked_worktree_sets_another_commands_stage_aside() {
         &plan,
         stage.as_path(),
         &admin,
-        admin_path.as_path(),
         pointer.as_slice(),
         &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
         &std::collections::HashSet::new(),
-        &git_context(),
     )
     .map_err(|failure| {
         return failure.reason;
@@ -1264,7 +1257,6 @@ fn a_main_stage_with_a_cache(
         )
         .expect("configuration"),
         trash_ignored: true,
-        left_out_candidates: None,
         dirty: None,
     };
     return (stage, source);

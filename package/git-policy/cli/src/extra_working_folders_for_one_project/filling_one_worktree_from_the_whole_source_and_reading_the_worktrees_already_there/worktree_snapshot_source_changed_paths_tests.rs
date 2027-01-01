@@ -370,9 +370,8 @@ fn the_status_start_carries_no_untracked_cache_override() {
         .collect();
     assert_eq!(status_starts.len(), 1, "{starts:?}");
     assert!(
-        status_starts[0].ends_with(
-            " status --porcelain=v2 -z --untracked-files=normal --ignored=matching --no-renames"
-        ),
+        status_starts[0]
+            .ends_with(" status --porcelain=v1 -z --untracked-files=normal --no-renames"),
         "the status carries the wrapper's words alone: {status_starts:?}"
     );
     assert!(

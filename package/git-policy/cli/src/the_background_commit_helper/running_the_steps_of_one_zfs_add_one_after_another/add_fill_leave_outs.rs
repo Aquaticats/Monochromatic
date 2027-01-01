@@ -89,7 +89,7 @@ pub(super) fn clone_questions(input: &FillInput<'_>) -> Result<StageQuestions, S
 
 /// The clone's untracked and ignored folders,
 /// which the leave-out walk begins at.
-fn candidate_folders_of(
+pub(crate) fn candidate_folders_of(
     questions: &StageQuestions,
     clone_root: &Path,
 ) -> Vec<Vec<u8>> {
@@ -115,17 +115,9 @@ fn candidate_folders_of(
 }
 
 /// The trash the leave-out makes for the clone,
-/// written so a kill after it leaves a record of what it set aside.
-#[cfg(test)]
+/// written so a kill after it leaves a record of what it set aside,
+/// reusing the clone's questions when they were asked before it.
 pub(super) fn leave_out_the_clone(
-    input: &FillInput<'_>,
-    package_leave_outs: Arc<PackageLeaveOuts>,
-) -> Result<Option<TrashManifest>, String> {
-    return leave_out_the_clone_with(input, package_leave_outs, None);
-}
-
-/// The leave-out that also reuses the clone's questions already asked before it.
-pub(super) fn leave_out_the_clone_with(
     input: &FillInput<'_>,
     package_leave_outs: Arc<PackageLeaveOuts>,
     questions: Option<&StageQuestions>,

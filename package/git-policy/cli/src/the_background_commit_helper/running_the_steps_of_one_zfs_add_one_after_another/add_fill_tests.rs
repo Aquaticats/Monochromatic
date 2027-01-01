@@ -389,7 +389,6 @@ fn a_clones_leave_out_moves_an_earlier_adds_trash_the_source_carried() {
         nested: Vec::new(),
         config: repo_config,
         trash_ignored: true,
-        left_out_candidates: None,
         dirty: None,
     };
     let plan = plan_to(clone.clone());
@@ -432,7 +431,7 @@ fn a_clones_leave_out_moves_an_earlier_adds_trash_the_source_carried() {
         stops: &stops,
     };
     let finished: Option<TrashManifest> =
-        leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()))
+        leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()), None)
             .expect("the ZFS leave-out runs");
     assert!(
         !clone.join(TRASH_PARENT).join(&earlier).exists(),
@@ -579,7 +578,6 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
         nested: Vec::new(),
         config: repo_config,
         trash_ignored: true,
-        left_out_candidates: None,
         dirty: None,
     };
     let plan = plan_to(slot.clone());
@@ -632,7 +630,7 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
         return;
     }
     // Cut after the leave-outs: the first run leaves its trash and its record.
-    let first = leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()))
+    let first = leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()), None)
         .expect("the first leave-out");
     publish_left_out_changes(
         home.as_path(),
@@ -643,7 +641,7 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
     )
     .expect("the left-out record");
     // Repeat, and cut before the last record: the second run leaves the restore done.
-    let second = leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()))
+    let second = leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()), None)
         .expect("the repeated leave-out");
     publish_left_out_changes(
         home.as_path(),
@@ -660,7 +658,7 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
         let admin: std::fs::File = open_root(admin_path.as_path()).expect("the registration opens");
         write_the_private_index(&admin, bytes.as_slice()).expect("the private index is written");
     }
-    let _restored = restore_the_clone(&input, true, second).expect("the restore runs");
+    let _restored = restore_the_clone(&input, true, second, None).expect("the restore runs");
     if person {
         std::fs::write(slot.join("plain.txt"), b"a person wrote this\n")
             .expect("the person's file");

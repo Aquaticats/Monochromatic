@@ -433,64 +433,6 @@ pub(crate) fn stage_questions(
 }
 
 /// What:
-///  Every untracked and ignored folder of one work tree,
-///  as Git's collapsed listing names them,
-///  with the trailing slash removed.
-/// Why:
-///  The leave-out walk starts at these folders,
-///  so it never reads one that holds only tracked files;
-///  the listing names ignored paths too and empty folders as well,
-///  which a status with `--ignored=matching` does not name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const folders = untrackedAndIgnoredFolders({ context, admin, index, workTree });
-/// ```
-pub(crate) fn untracked_and_ignored_folders(
-    context: &GitContext,
-    admin: &Path,
-    index: &Path,
-    work_tree: &Path,
-) -> Result<Vec<Vec<u8>>, String> {
-    let target: Target = Target {
-        admin: admin.to_path_buf(),
-        index: Some(index.to_path_buf()),
-        pointer: Vec::new(),
-        commit: String::new(),
-        differs: false,
-        line: String::new(),
-    };
-    let (listed, names): (Option<i32>, Vec<u8>) = ask(
-        context,
-        &target,
-        work_tree,
-        &[
-            "--no-optional-locks",
-            "ls-files",
-            "--others",
-            "--directory",
-            "-z",
-        ],
-    )?;
-    if listed != Some(0) {
-        return Err(String::from(
-            "Git could not list the untracked and ignored folders",
-        ));
-    }
-    let mut folders: Vec<Vec<u8>> = Vec::new();
-    for name in names.split(is_nul_byte).filter(is_nonempty_name) {
-        if let Some(folder) = name.strip_suffix(b"/")
-            && !folder.is_empty()
-        {
-            folders.push(folder.to_vec());
-        }
-    }
-    folders.sort();
-    folders.dedup();
-    return Ok(folders);
-}
-
-/// What:
 ///  Both stage runs as one join of runtime tasks.
 /// Why:
 ///  Each awaits its own Git child and neither waits on the other.
