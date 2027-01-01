@@ -127,8 +127,7 @@ fn pwsh_single_quoted_word(value: &[u8]) -> Option<String> {
 /// Why:
 ///   A diagnostic line's sentence names the fallback words that line holds.
 ///  The wrapper's own messages name at most five paths before counting the rest
-///  (`how_many_paths_a_message_names.rs`)
-///  and one command line quotes at most three command words beside them
+///  (`how_many_paths_a_message_names.rs`) and one command line quotes at most three command words beside them
 ///  (`clearing_words` in `stale_ref_lock_message.rs`),
 ///  so sixteen holds every word a line of this program needs to name,
 ///  while bounding memory and search in a commit service that runs for days and meets many names.

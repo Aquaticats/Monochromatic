@@ -134,6 +134,8 @@ export type GcloudDiscardOutcome = {
 
  @param project - the project the commands run in
 
+ @param removeLabelledDisk - whether to remove a labelled disk of the same name, defaulting to yes
+
  @param zones - ordered selected zones to search
 
  @param rl - logger the removal reports through
@@ -148,11 +150,13 @@ export type GcloudDiscardOutcome = {
 export async function discardFailedGcloudCreate({
   fullName,
   project,
+  removeLabelledDisk = true,
   rl,
   zones,
 }: {
   readonly fullName: string;
   readonly project: GcloudProject;
+  readonly removeLabelledDisk?: boolean;
   readonly rl: GcloudLog;
   readonly zones: readonly string[];
 },): Promise<GcloudDiscardOutcome> {
@@ -222,10 +226,12 @@ export async function discardFailedGcloudCreate({
     /**
      Disks the selected zones list, to find a leftover disk of this name.
      */
-    const disks = await listGcloudDisks({
-      project,
-      zones,
-    },);
+    const disks = removeLabelledDisk
+      ? await listGcloudDisks({
+        project,
+        zones,
+      },)
+      : [];
     for (const disk of disks) {
       if ((disk.name !== fullName) || (disk.labels
         .mvm

@@ -404,6 +404,12 @@
   "package/cargo-build-folder-copy/core-rust": {
     "covered-by": {
       "package": "package/git-policy/cli",
+      "reason": "its cost is the caller's: the speed test of package/git-policy/cli runs through it, and cargo-shadow calls the same copy door at a first build."
+    }
+  },
+  "package/quoting-a-word-for-every-shell/core-rust": {
+    "covered-by": {
+      "package": "package/git-policy/cli",
       "reason": "its cost is the caller's: the speed test of package/git-policy/cli runs through it."
     }
   },

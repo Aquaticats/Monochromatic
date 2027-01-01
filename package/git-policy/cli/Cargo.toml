@@ -163,16 +163,16 @@ monochromatic-javascript-text = { path = "../../javascript-text/core-rust", vers
 # test-only one.
 monochromatic-fix-packages-after-copying-a-folder = { path = "../../fix-packages-after-copying-a-folder/core-rust", version = "=0.1.0-alpha.1" }
 # The Cargo build-folder copy library: the clone, the leave-out rules, the clean, the publish and the lock handling the
-# wrapper's service hands a new worktree's build folder to, with the quoting every printed shell command uses.
+# wrapper's service hands a new worktree's build folder to.
 monochromatic-cargo-build-folder-copy = { path = "../../cargo-build-folder-copy/core-rust", version = "=0.1.0-alpha.1" }
+# The one spelling of a word inside every printed shell command, and the sentence a line gets where pwsh reads it
+# differently.
+monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1" }
 # The dependent-version planner the `mono/dependent-version-bump` check reads: the policy-bound lifecycle, decision
 # and commit path stay in this crate, and the planning of a dependent's bump is round 11's third lift
 # (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"). The program's own test modules
 # read its in-memory workspace, so the dependency is not test-only.
 monochromatic-dependent-version-bump-check = { path = "../../dependent-version-bump-check/core-rust", version = "=0.1.0" }
-# The pure catalog specifier rule behind the `mono/catalog-specifiers` policy: manifest bytes in, findings out.
-# The pnpm wrapper shares it, so the policy never re-implements the grammar (doc/handover/catalog-specifier-policy.md).
-monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
 # The repository's own scanner, linked in-process instead of spawned: `src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/the_forbidden_strings_scanner.rs`
 # loads its rules once per invocation and scans candidate bytes through `Scanner::scan`.
 # Its catch boundaries need this crate's effective profile to unwind; `scanner_adapter.rs` refuses to build otherwise.
@@ -295,6 +295,8 @@ monochromatic-fix-packages-after-copying-a-folder = { path = "../../fix-packages
 # The build-folder copy library's own test hooks: the one-file placing seam a control of this crate calls and the
 # planted-filesystem refusal of the lock restore.
 monochromatic-cargo-build-folder-copy = { path = "../../cargo-build-folder-copy/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
+# The quoting library's one real-shell ceiling, which a control of this crate gives the shells it starts.
+monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

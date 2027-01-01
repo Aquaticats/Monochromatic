@@ -100,10 +100,10 @@ impl TakeATurn for Batch<'_> {
     }
 }
 
-fn check(
+/// Check packet extraction and decoded samples against the previous player.
+fn verify(
     name: &str,
     bytes: &[u8],
-    failures: &mut Vec<String>,
 ) {
     let old = previous_player::decode(bytes, false);
     let pcm = decode::play(bytes, false);
@@ -117,14 +117,22 @@ fn check(
         "{name} samples"
     );
     for first in [true, false] {
-        let scope = if first { "first" } else { "whole" };
         assert_eq!(read(bytes, first, true), read(bytes, first, false));
-        let frames = if first {
-            decode::play(bytes, true).len()
-        } else {
-            pcm.len()
-        };
-        assert_ne!(frames, 0);
+    }
+}
+
+/// Time packet extraction and decoded playback against the previous player.
+fn time(
+    name: &str,
+    bytes: &[u8],
+    failures: &mut Vec<String>,
+) {
+    let pcm = decode::play(bytes, false);
+    let first_frames = decode::play(bytes, true).len();
+    assert_ne!(first_frames, 0);
+    for first in [true, false] {
+        let scope = if first { "first" } else { "whole" };
+        let frames = if first { first_frames } else { pcm.len() };
         for decode in [false, true] {
             let work = if decode { "decoded" } else { "packets" };
             // Keep batches of first-packet reads long enough for the clock.
@@ -148,11 +156,34 @@ fn check(
 /// Each fixture checks packet extraction and decoding,
 /// for first sound and EOF.
 #[test]
-fn mp4_packets_and_playback_meet_the_old_cost() {
+fn mp4_packets_and_playback_keep_the_old_samples() {
+    macro_rules! compare {
+        ($name:literal) => {
+            verify(
+                $name,
+                include_bytes!(concat!("../../../music-player/desktop-app/fixture/", $name)),
+            )
+        };
+    }
+    compare!("tone-opus.mp4");
+    compare!("tone-short-2.5.mp4");
+    compare!("tone.aac.m4a");
+    compare!("tone-cover.m4a");
+    compare!("seek.aac.m4a");
+    compare!("tone.alac.m4a");
+    compare!("seek.alac.m4a");
+    compare!("tone.he-aac.m4a");
+    compare!("ticks.he-aac-v2.m4a");
+}
+
+/// Each fixture checks packet extraction and decoding,
+/// for first sound and EOF.
+#[test]
+fn how_fast_mp4_packets_and_playback_are() {
     let mut failures = Vec::new();
     macro_rules! compare {
         ($name:literal) => {
-            check(
+            time(
                 $name,
                 include_bytes!(concat!("../../../music-player/desktop-app/fixture/", $name)),
                 &mut failures,

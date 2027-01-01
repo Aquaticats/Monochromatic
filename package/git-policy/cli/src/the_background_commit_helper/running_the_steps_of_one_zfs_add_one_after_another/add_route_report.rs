@@ -223,14 +223,16 @@ pub(super) fn the_refusal_of_a_slot_left_settling(
         return format!(
             "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands and Git lists no worktree there. Ways forward: look at what the clone holds; after confirming it may be lost, run `zfs destroy -r -- {}`, after that {}.",
             destination.display(),
-            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(record.clone_dataset.as_bytes()),
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                record.clone_dataset.as_bytes()
+            ),
             NextCommand::TheSettlingCommand.printed_line(slot)
         );
     }
     return format!(
         "the worktree {} says an unfinished add is settling, which this release does not finish; its clone stands. Ways forward: run `git worktree remove {}` after inspecting it",
         destination.display(),
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(slot.as_bytes())
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(slot.as_bytes())
     );
 }
 
