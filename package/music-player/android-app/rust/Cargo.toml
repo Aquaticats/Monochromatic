@@ -66,6 +66,8 @@ search-core = { path = "../../search-core", features = ["uniffi"], version = "=0
 # Shared play queue behind its `uniffi` feature, so the generated JNI scaffolding exports
 # SharedPlayQueue and QueuePage to Kotlin. Kotlin still keeps its queue until the next step.
 play-queue = { path = "../../play-queue", features = ["uniffi"], version = "=0.1.0" }
+# Shared playback session record and start-place rules behind its `uniffi` feature, so the generated JNI scaffolding exports the `dev.monochromatic.musicplayer.session` package to Kotlin.
+play-session = { path = "../../play-session", features = ["uniffi"], version = "=0.1.0" }
 
 # UniFFI's JNI runtime crate: the support library the generated scaffolding calls for JNI
 # calls and cached class lookup. Must stay the same UniFFI release as the build-time generator.

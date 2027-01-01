@@ -1,6 +1,7 @@
 // Cases for a chosen folder whose access was taken away in Android's settings, and for messages that leave when
 // what they told of has ended.
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import android.Manifest
 import android.app.Application
@@ -105,7 +106,7 @@ class FolderAccessTakenTest {
     fun aPlayKeyResumesNothingFromTheFolderAndKeepsTheSelection() {
         chooseAndTakeAccessAway()
         /** What was saved while the folder could be read. */
-        val read = StoredSessionRead(session = Session(selected = tracks.first().uri), sealedSelection = null)
+        val read = StoredSessionRead(session = playSession(selected = tracks.first().uri), sealedSelection = null)
         /** What a play request is offered. */
         val outcome = runBlocking { ContextSavedSessionSource(app).chooseOfFolder(read) }
         assertNull(outcome.session)

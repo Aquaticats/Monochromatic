@@ -125,15 +125,8 @@ impl Controller {
         &self,
         position: f64,
     ) -> f64 {
-        if !position.is_finite() || position <= 0.0 {
-            return 0.0;
-        }
-        if let Some(spec) = self.audio.spec()
-            && position >= spec.duration_secs
-        {
-            return 0.0;
-        }
-        return position;
+        let duration_secs: Option<f64> = self.audio.spec().map(|spec| return spec.duration_secs);
+        return play_session::stored::resolve_position(position, duration_secs);
     }
 
     /// Show a cached restore's list and restore its track before any walk.

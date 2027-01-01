@@ -10,6 +10,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     `android.content.Context` gives the test the app's preference files and storage folders.
 // Why:      The stores open their files through this context.
@@ -494,7 +495,7 @@ class BackupRulesKeepOnlySettingsTest {
         try {
             SessionStore.save(
                 context,
-                Session(
+                playSession(
                     selected = INVENTED_TRACK_URI,
                     selectedDisplay = INVENTED_TRACK_DISPLAY,
                     positionSecs = 12.5,

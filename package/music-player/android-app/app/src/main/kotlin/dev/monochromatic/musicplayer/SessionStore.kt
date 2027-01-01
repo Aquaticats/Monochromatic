@@ -9,6 +9,14 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
+import dev.monochromatic.musicplayer.session.defaultAppVolumePercent
+import dev.monochromatic.musicplayer.session.defaultAutoPlayOnSelect
+import dev.monochromatic.musicplayer.session.defaultInvertTheme
+import dev.monochromatic.musicplayer.session.positionBits
+import dev.monochromatic.musicplayer.session.resolveAppVolume
+import dev.monochromatic.musicplayer.session.resolveMemoryLimit
+import dev.monochromatic.musicplayer.session.storedPositionSecs
 
 // What:     Android Context resolves app-private services and storage.
 // Why:      Both public operations open this app's SharedPreferences file.
@@ -81,7 +89,6 @@ import android.util.Log
 // ```ts
 // import { FULL_APP_VOLUME_PERCENT } from "./core/AppVolume";
 // ```
-import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
 import dev.monochromatic.musicplayer.core.PlayingTrackFields
 // What:     `import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation` names the remembered read-only folder
 //           situations.
@@ -93,11 +100,9 @@ import dev.monochromatic.musicplayer.core.PlayingTrackFields
 // ```
 import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation
 import dev.monochromatic.musicplayer.core.TEMPLATE_SAMPLE_TRACKS
-import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_MIN_MB
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackFields
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
-import dev.monochromatic.musicplayer.core.clampTrackLevelMemoryLimitMb
 import dev.monochromatic.musicplayer.core.evaluateTemplateText
 import java.util.concurrent.ConcurrentHashMap
 
@@ -414,13 +419,13 @@ object SessionStore {
     fun read(context: Context): StoredSessionRead {
         /** Preferences handle reused for all reads. */
         val preferences: SharedPreferences = prefs(context)
-        /** Stored playback-mode text, or null when absent. */
-        val storedMode: String? = preferences.getString(KEY_PLAYBACK_MODE, null)
+        /** Stored playback-mode text, or null when absent or unreadable. */
+        val storedMode: String? = storedString(preferences, KEY_PLAYBACK_MODE)
         /** Exactly one decoded playback behavior. */
         val playbackMode: PlaybackMode = storedMode?.let { mode -> playbackModeFromStoredName(mode) }
             ?: PlaybackMode.IN_ORDER
         /** Base64 sealed selected-track text, or null when the store holds no sealed selection. */
-        val sealedText: String? = preferences.getString(KEY_SELECTED_SEALED, null)
+        val sealedText: String? = storedString(preferences, KEY_SELECTED_SEALED)
         // What:     `val sealedBytes: ByteArray?` decodes the sealed selection bytes without opening them.
         // Why:      opening needs the cache secret, which may still be locked when the library loads.
         //
@@ -444,15 +449,15 @@ object SessionStore {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { session: new Session(null, null, position, mode), sealedSelection: sealedBytes };
+        // return { session: new playSession(null, null, position, mode), sealedSelection: sealedBytes };
         // ```
         /** Plain session values without a selection until sealed bytes open. */
-        val session: Session = Session(
+        val session: Session = playSession(
             selected = null,
             selectedDisplay = null,
-            positionSecs = Double.fromBits(preferences.getLong(KEY_POSITION, 0L)),
+            positionSecs = storedPositionSecs(storedLong(preferences, KEY_POSITION)),
             playbackMode = playbackMode,
-            placeLibrary = preferences.getString(KEY_PLACE_LIBRARY, null),
+            placeLibrary = storedString(preferences, KEY_PLACE_LIBRARY),
             // What:     `contains` asks whether the key exists, and the `if` is an expression.
             // Why:      A missing time must stay null, not read as the year 1970.
             //
@@ -460,11 +465,7 @@ object SessionStore {
             // ```ts
             // placeWrittenAtNanos: preferences.has(KEY) ? preferences.getLong(KEY) : null,
             // ```
-            placeWrittenAtNanos = if (preferences.contains(KEY_PLACE_WRITTEN_AT)) {
-                preferences.getLong(KEY_PLACE_WRITTEN_AT, 0L)
-            } else {
-                null
-            },
+            placeWrittenAtNanos = storedLong(preferences, KEY_PLACE_WRITTEN_AT),
         )
         return StoredSessionRead(session = session, sealedSelection = sealedBytes)
     }
@@ -1085,6 +1086,8 @@ object SessionStore {
             session.selected == null &&
             session.selectedDisplay == null &&
             hasStoredSelection
+        /** Settings the released store reads from the session file. */
+        val releasedSettings: Map<String, *> = settingsPrefs(context).all
         prefs(context).edit {
             if (sealedEncoded != null) {
                 putString(KEY_SELECTED_SEALED, sealedEncoded)
@@ -1092,7 +1095,7 @@ object SessionStore {
                 remove(KEY_SELECTED_SEALED)
             }
             if (!keepStored) {
-                putLong(KEY_POSITION, session.positionSecs.toRawBits())
+                putLong(KEY_POSITION, positionBits(session.positionSecs))
                 // The library and time belong to the track and position, so they are kept or replaced with them.
                 putString(KEY_PLACE_LIBRARY, session.placeLibrary)
                 // What:     `val x = session.a` copies a nullable field, so the compiler knows it cannot change.
@@ -1111,6 +1114,15 @@ object SessionStore {
                 }
             }
             putString(KEY_PLAYBACK_MODE, playbackModeStoredName(session.playbackMode))
+            for ((key, value) in releasedSettings) {
+                when (value) {
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is String -> putString(key, value)
+                }
+            }
         }
     }
 
@@ -1223,11 +1235,12 @@ object SessionStore {
     }
 
     /** An absent preference keeps following the system theme. */
-    fun loadInvertTheme(context: Context): Boolean = settingsPrefs(context).getBoolean(KEY_INVERT_THEME, false)
+    fun loadInvertTheme(context: Context): Boolean =
+        storedBoolean(settingsPrefs(context), KEY_INVERT_THEME, defaultInvertTheme())
 
-    /** Write only the appearance preference so playback and template saves stay independent. */
+    /** Write the appearance preference in the settings file and the released session key. */
     fun saveInvertTheme(context: Context, enabled: Boolean) {
-        settingsPrefs(context).edit { putBoolean(KEY_INVERT_THEME, enabled) }
+        saveSetting(context) { putBoolean(KEY_INVERT_THEME, enabled) }
     }
 
     // What:     `fun loadAutoPlayOnSelect(context: Context): Boolean` reads the Auto-play on select setting.
@@ -1240,7 +1253,7 @@ object SessionStore {
     // ```
     /** Returns whether selecting a track also starts it, or true when nothing was saved. */
     fun loadAutoPlayOnSelect(context: Context): Boolean =
-        settingsPrefs(context).getBoolean(KEY_AUTO_PLAY_ON_SELECT, true)
+        storedBoolean(settingsPrefs(context), KEY_AUTO_PLAY_ON_SELECT, defaultAutoPlayOnSelect())
 
     // What:     `fun saveAutoPlayOnSelect(context: Context, enabled: Boolean)` writes the setting.
     // Why:      The Settings switch calls this on every toggle, so the choice survives a restart; it sits outside
@@ -1252,9 +1265,7 @@ object SessionStore {
     // ```
     /** Persists the Auto-play on select setting under its own preference key. */
     fun saveAutoPlayOnSelect(context: Context, enabled: Boolean) {
-        settingsPrefs(context).edit {
-            putBoolean(KEY_AUTO_PLAY_ON_SELECT, enabled)
-        }
+        saveSetting(context) { putBoolean(KEY_AUTO_PLAY_ON_SELECT, enabled) }
     }
 
     // What:     `fun loadAppVolumePercent(context: Context): Int` reads the whole-percent app volume.
@@ -1274,18 +1285,12 @@ object SessionStore {
     fun loadAppVolumePercent(context: Context): Int {
         /** Raw value the preference file holds under the key, or null when the key is absent. */
         val stored: Any? = settingsPrefs(context).all[KEY_APP_VOLUME_PERCENT]
-        if (stored == null) {
-            return FULL_APP_VOLUME_PERCENT
+        /** Whole percentage when the raw value is an integer, otherwise null. */
+        val percent: Int? = stored as? Int
+        if (stored != null && percent == null) {
+            Log.w(LOG_TAG, "stored app volume is unreadable; using ${defaultAppVolumePercent()}%")
         }
-        if (stored !is Int) {
-            Log.w(LOG_TAG, "stored app volume is unreadable; using $FULL_APP_VOLUME_PERCENT%")
-            return FULL_APP_VOLUME_PERCENT
-        }
-        if (stored < 0) {
-            Log.w(LOG_TAG, "stored app volume is below zero; using $FULL_APP_VOLUME_PERCENT%")
-            return FULL_APP_VOLUME_PERCENT
-        }
-        return stored.coerceAtMost(FULL_APP_VOLUME_PERCENT)
+        return resolveAppVolume(percent)
     }
 
     // What:     `fun saveAppVolumePercent(context: Context, percent: Int)` writes the slider's whole percentage.
@@ -1300,9 +1305,9 @@ object SessionStore {
     // ```
     /** Persists the app-volume [percent] under its own preference key. */
     fun saveAppVolumePercent(context: Context, percent: Int) {
-        settingsPrefs(context).edit {
-            putInt(KEY_APP_VOLUME_PERCENT, percent.coerceIn(0, FULL_APP_VOLUME_PERCENT))
-        }
+        /** Percentage held inside both slider ends. */
+        val held: Int = percent.coerceIn(0, defaultAppVolumePercent())
+        saveSetting(context) { putInt(KEY_APP_VOLUME_PERCENT, held) }
     }
 
     // What:     `fun loadTrackLevelMemoryLimit(context, deviceMemoryMb)` reads the memory limit setting.
@@ -1319,36 +1324,19 @@ object SessionStore {
     // ```
     /** Returns the saved memory limit for track levels, or Automatic when the value is missing or unreadable. */
     fun loadTrackLevelMemoryLimit(context: Context, deviceMemoryMb: Int): TrackLevelMemoryLimit {
-        // What:     `stored` is the raw preference value as the preference file holds it, or null when absent.
-        // Why:      Reading the raw value lets a wrong-typed entry be recognized as unreadable without throwing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const stored: unknown = preferences.all[KEY];
-        // ```
-        /** `stored` is the raw preference value as the preference file holds it, or null when absent. */
+        /** Raw preference value, or null when absent. */
         val stored: Any? = settingsPrefs(context).all[KEY_TRACK_LEVEL_MEMORY_LIMIT]
-        if (stored == null) {
-            return TrackLevelMemoryLimit.Automatic
-        }
-        if (stored !is Int) {
+        /** Whole megabytes when the raw value is an integer, otherwise null. */
+        val megabytes: Int? = stored as? Int
+        if (stored != null && megabytes == null) {
             Log.w(LOG_TAG, "stored memory limit is unreadable; using Automatic")
+        }
+        /** Shared rule result: null means Automatic, otherwise a clamped whole-MB limit. */
+        val chosen: Int? = resolveMemoryLimit(megabytes, deviceMemoryMb)
+        if (chosen == null) {
             return TrackLevelMemoryLimit.Automatic
         }
-        if (stored < TRACK_LEVEL_MEMORY_MIN_MB) {
-            Log.w(LOG_TAG, "stored memory limit is below one megabyte; using Automatic")
-            return TrackLevelMemoryLimit.Automatic
-        }
-        // What:     `TrackLevelMemoryLimit.Chosen(clamped)` wraps the clamped whole-MB size as a chosen limit.
-        // Why:      A readable size outside this device's range becomes the nearest allowed one, as D144 asks.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { kind: "chosen", megabytes: clamp(stored, deviceMemoryMb) };
-        // ```
-        return TrackLevelMemoryLimit.Chosen(
-            megabytes = clampTrackLevelMemoryLimitMb(megabytes = stored, deviceMemoryMb = deviceMemoryMb),
-        )
+        return TrackLevelMemoryLimit.Chosen(megabytes = chosen)
     }
 
     // What:     `fun saveTrackLevelMemoryLimit(context, limit)` writes the memory limit setting.
@@ -1364,7 +1352,7 @@ object SessionStore {
     // ```
     /** Persists the memory limit for track levels, removing the key when the choice is Automatic. */
     fun saveTrackLevelMemoryLimit(context: Context, limit: TrackLevelMemoryLimit) {
-        settingsPrefs(context).edit {
+        saveSetting(context) {
             when (limit) {
                 TrackLevelMemoryLimit.Automatic -> remove(KEY_TRACK_LEVEL_MEMORY_LIMIT)
                 is TrackLevelMemoryLimit.Chosen -> putInt(KEY_TRACK_LEVEL_MEMORY_LIMIT, limit.megabytes)
@@ -1536,9 +1524,9 @@ object SessionStore {
     /** Persists the text of one template under its own preference key. */
     fun saveTemplate(context: Context, kind: TemplateKind, text: String) {
         templateCache[kind] = text
-        settingsPrefs(context).edit {
-            putString(templateKey(kind), text)
-        }
+        /** Preference key holding this template kind. */
+        val key: String = templateKey(kind)
+        saveSetting(context) { putString(key, text) }
     }
 
     // What:     `internal fun templateOrDefault(stored: String?, kind: TemplateKind): String` picks the text to use.
@@ -1593,6 +1581,58 @@ object SessionStore {
     // ```
     /** Returns the preference key that holds one template's text. */
     private fun templateKey(kind: TemplateKind): String = KEY_TEMPLATE_PREFIX + kind.name
+
+    /** Writes one setting into the settings file and its released session-file key, so 0.2.1-alpha.6 still reads it. */
+    private fun saveSetting(context: Context, write: SharedPreferences.Editor.() -> Unit) {
+        /** Application context resolving both preference files. */
+        val appContext: Context = context.applicationContext
+        // Migration reads the old file before the new values land, so the old value cannot overwrite them.
+        settingsPrefs(appContext)
+        settingsPrefs(appContext).edit { write() }
+        prefs(appContext).edit { write() }
+    }
+
+    /** Reads one stored boolean, falling back on a missing or wrong-typed value. */
+    private fun storedBoolean(preferences: SharedPreferences, key: String, default: Boolean): Boolean {
+        /** Raw value the preference file holds, or null when absent. */
+        val raw: Any? = preferences.all[key]
+        if (raw == null) {
+            return default
+        }
+        if (raw is Boolean) {
+            return raw
+        }
+        Log.w(LOG_TAG, "stored switch is unreadable; using default key=$key")
+        return default
+    }
+
+    /** Reads one stored string, falling back on a missing or wrong-typed value. */
+    private fun storedString(preferences: SharedPreferences, key: String): String? {
+        /** Raw value the preference file holds, or null when absent. */
+        val raw: Any? = preferences.all[key]
+        if (raw == null) {
+            return null
+        }
+        if (raw is String) {
+            return raw
+        }
+        Log.w(LOG_TAG, "stored text is unreadable; ignoring it key=$key")
+        return null
+    }
+
+    /** Reads one stored long, falling back on a missing or wrong-typed value. */
+    private fun storedLong(preferences: SharedPreferences, key: String): Long? {
+        /** Raw value the preference file holds, or null when absent. */
+        val raw: Any? = preferences.all[key]
+        if (raw == null) {
+            return null
+        }
+        if (raw is Long) {
+            return raw
+        }
+        Log.w(LOG_TAG, "stored number is unreadable; ignoring it key=$key")
+        return null
+    }
 
     // What:     `getSharedPreferences` opens one app-private named primitive store.
     // Why:      All operations must resolve the same file with private visibility.
@@ -1663,6 +1703,7 @@ object SessionStore {
             /** Session preference file read again under the lock. */
             val lockedOld: SharedPreferences = prefs(context)
             if (lockedOld.getBoolean(KEY_SETTINGS_SPLIT_MIGRATED, false)) {
+                syncSettingsFromSession(lockedOld, settings)
                 return
             }
             /** All values as the old session file holds them. */
@@ -1670,6 +1711,8 @@ object SessionStore {
             /** Old keys that belong to the settings file. */
             val settingKeys: List<String> = oldValues.keys.filter { key -> isSettingKey(key) }
             if (settingKeys.isEmpty()) {
+                // A fresh install has nothing to move; mark the split done so mirrored keys written later stay.
+                lockedOld.edit().putBoolean(KEY_SETTINGS_SPLIT_MIGRATED, true).commit()
                 return
             }
             /** Editor that writes the missing settings into their own file. */
@@ -1716,6 +1759,37 @@ object SessionStore {
             if (!oldEditor.commit()) {
                 Log.w(LOG_TAG, "could not finish moving the settings out of the session file")
             }
+        }
+    }
+
+    /** Copies any setting key still present in the session file into [settings].
+     * That lets a downgrade write and our mirror both count.
+     */
+    private fun syncSettingsFromSession(old: SharedPreferences, settings: SharedPreferences) {
+        /** Old session keys that belong to the settings file. */
+        val oldValues: Map<String, *> = old.all
+        /** Editor that updates only differing settings; created on first difference. */
+        var editor: SharedPreferences.Editor? = null
+        for (key in oldValues.keys.filter { key -> isSettingKey(key) }) {
+            /** Value the old session file holds under this key. */
+            val value: Any? = oldValues[key]
+            if (settings.all[key] == value) {
+                continue
+            }
+            if (editor == null) {
+                editor = settings.edit()
+            }
+            when (value) {
+                is Boolean -> editor.putBoolean(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Float -> editor.putFloat(key, value)
+                is String -> editor.putString(key, value)
+                else -> Log.w(LOG_TAG, "settings value of unknown type left out key=$key")
+            }
+        }
+        if (editor != null) {
+            editor.commit()
         }
     }
 

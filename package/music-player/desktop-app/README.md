@@ -1210,9 +1210,13 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    it keeps no queue,
    so nothing is pruned or remapped:
   the launch restore rebuilds the queue).
-   The record shapes and their defaults are in `session_record.rs`,
+   The record shapes,
+  stored names,
+  defaults and tolerant reader live in the shared
+   [`play-session`](../play-session/README.md) crate;
+  `session_record.rs` converts this app's value to and from them,
    the atomic replacement of the file is in `session_file_replacement.rs`,
-   and `session.rs` reads and saves through them.
+   and `session.rs` reads and saves the file through them.
 - `src/waiting_for_a_folder.rs` and `src/controller_waiting_for_the_folder.rs`:
   a start asks nothing of the music's drive on the window's thread.
   A thread of its own looks for the saved folder,

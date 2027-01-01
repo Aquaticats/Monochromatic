@@ -1419,6 +1419,13 @@ page scope,
 shuffle order and peek rule.
 The [play queue library](play-queue/README.md) explains its public surface and UniFFI bindings.
 
+### The shared playback session
+
+Run `pants --no-pantsd export-codegen //package/music-player/play-session:test` to check the session record,
+its stored names and defaults,
+its tolerant reader and the start-place rules.
+The [play session library](play-session/README.md) explains its public surface and UniFFI bindings.
+
 ## Architecture
 
 ### Desktop application
@@ -1540,6 +1547,17 @@ The desktop app depends on it by path,
 and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings;
 the Kotlin queue copies are gone.
 See the [play queue library](play-queue/README.md) for its public surface.
+
+### Shared playback session
+
+[`play-session`](play-session) holds the playback session record,
+its stored field names and defaults,
+the tolerant reader that refuses one broken field without losing the others,
+and the start-place and Play-request song rules shared by both apps.
+The desktop app depends on it by path,
+and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings;
+each app keeps where its own file or preferences live and Android keeps its key store.
+See the [play session library](play-session/README.md) for its public surface.
 
 ## Design record
 

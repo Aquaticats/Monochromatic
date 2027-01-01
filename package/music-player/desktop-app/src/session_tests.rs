@@ -2,6 +2,8 @@
 
 // Bring parent module declarations into the test module.
 use super::*;
+use crate::command::PlaybackMode;
+use crate::text_size::TextElement;
 
 /// Wait for the saving thread,
 /// which the window's entry points hand their change to.
@@ -852,9 +854,15 @@ fn the_real_entry_points_read_and_write_the_memory_limit() {
 fn a_broken_field_keeps_the_other_session_values() {
     let text = r#"{"position_secs":12.5,"playback_mode":"repeat","auto_play_on_select":"perhaps","invert_theme":"yes"}"#;
     let (loaded, log) = logged_by(|| return Session::from_json(text).expect("the session parses"));
-    assert!((loaded.position_secs - 12.5).abs() < f64::EPSILON, "{loaded:?}");
+    assert!(
+        (loaded.position_secs - 12.5).abs() < f64::EPSILON,
+        "{loaded:?}"
+    );
     assert_eq!(loaded.playback_mode, PlaybackMode::Repeat);
-    assert!(loaded.auto_play_on_select, "a broken switch falls back to on");
+    assert!(
+        loaded.auto_play_on_select,
+        "a broken switch falls back to on"
+    );
     assert!(!loaded.invert_theme, "a broken switch falls back to off");
     assert!(log.contains("auto_play_on_select"), "{log}");
     assert!(log.contains("invert_theme"), "{log}");

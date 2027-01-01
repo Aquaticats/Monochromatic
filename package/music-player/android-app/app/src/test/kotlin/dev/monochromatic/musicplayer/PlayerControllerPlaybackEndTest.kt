@@ -1,4 +1,5 @@
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.Session
@@ -16,7 +17,7 @@ class PlayerControllerPlaybackEndTest {
     /** Builds a controller on a fake engine with [mode] chosen and track 0 playing. */
     private fun playing(count: Int, mode: PlaybackMode, engine: FakeAudioEngine): PlayerController {
         val controller = PlayerController(engine)
-        controller.applySettings(Session(playbackMode = mode))
+        controller.applySettings(playSession(playbackMode = mode))
         controller.beginLoad()
         controller.openLibrary(tracks(count))
         controller.playIndex(0)

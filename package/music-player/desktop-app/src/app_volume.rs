@@ -57,7 +57,7 @@ use truepeak_core::app_volume::{
 /// ```ts
 /// const SESSION_KEY = "app_volume_percent";
 /// ```
-pub const SESSION_KEY: &str = "app_volume_percent";
+pub const SESSION_KEY: &str = play_session::keys::desktop::APP_VOLUME_PERCENT;
 
 /// What:
 /// `VOLUME_LABEL` names the Settings row and the slider for assistive technology.
@@ -158,85 +158,8 @@ impl AppVolumeTarget {
     }
 }
 
-/// What:
-/// `stored_or_full` reads one session field:
-/// a whole number from zero to full is that percentage,
-/// a whole number above full counts as full,
-/// and a missing field is full quietly;
-/// anything else is logged and becomes full.
-/// Why:
-/// one unreadable field must never cost the other session settings,
-/// and a file written before the setting existed still loads at full volume.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function storedOrFull(stored: JsonValue | undefined): number {
-///   if (stored === undefined || stored === null) return FULL_APP_VOLUME;
-///   if (typeof stored === "number" && Number.isInteger(stored) && stored >= 0) return Math.min(stored, FULL_APP_VOLUME);
-///   console.warn(`app_volume_percent: ${stored} is not a whole percentage; using 100`);
-///   return FULL_APP_VOLUME;
-/// }
-/// ```
-pub fn stored_or_full(stored: Option<&serde_json::Value>) -> u8 {
-    // What:     Answer full volume quietly when the file has no field.
-    // Why:      An old session file has none and must load unchanged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (stored === undefined) return FULL_APP_VOLUME;
-    // ```
-    let Some(value) = stored else {
-        return FULL_APP_VOLUME;
-    };
-    // What:     Treat an explicit null as full volume as quietly as a missing key.
-    // Why:      Null is the natural way to write "not set".
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (value === null) return FULL_APP_VOLUME;
-    // ```
-    if value.is_null() {
-        return FULL_APP_VOLUME;
-    }
-    // What:     Read the stored JSON number as a non-negative whole number, if it is one.
-    // Why:      Strings, booleans, fractions and negative numbers are unreadable values.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const number = typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
-    // ```
-    if let Some(number) = value.as_u64() {
-        // What:     Hold any whole number above full at full, then narrow to `u8`.
-        // Why:      `u8` holds every percentage and the shared rule counts above full as full.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return Math.min(number, FULL_APP_VOLUME);
-        // ```
-        let held: u64 = number.min(u64::from(FULL_APP_VOLUME));
-        return u8::try_from(held).unwrap_or(FULL_APP_VOLUME);
-    }
-    // What:     Log the unreadable field with its key and value.
-    // Why:      A person can find and fix the stored value.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // console.warn(`app_volume_percent is not a whole percentage; using 100`);
-    // ```
-    tracing::warn!(
-        key = SESSION_KEY,
-        %value,
-        "the saved app volume is not a whole percentage; using full volume",
-    );
-    // What:     Answer full volume after the warning. Tail expression.
-    // Why:      An unreadable value counts as 100%.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return FULL_APP_VOLUME;
-    // ```
-    return FULL_APP_VOLUME;
-}
+/// The stored-field rule comes from the shared session crate.
+pub use play_session::stored::stored_or_full;
 
 /// What:
 /// `clamp_percent` holds a slider or key value between zero and full.

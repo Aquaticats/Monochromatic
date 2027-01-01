@@ -1,4 +1,5 @@
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -82,7 +83,7 @@ class SessionStoreAutoPlayTest {
         SessionStore.openBytes = { _, sealed -> sealed.reversedArray() }
         try {
             SessionStore.saveAutoPlayOnSelect(context, enabled = false)
-            SessionStore.save(context, Session(selected = "content://invented/alpha/1", positionSecs = 3.0))
+            SessionStore.save(context, playSession(selected = "content://invented/alpha/1", positionSecs = 3.0))
             SessionStore.awaitPendingSaves()
             assertFalse(SessionStore.loadAutoPlayOnSelect(context))
             assertEquals(false, rawValue())
@@ -102,7 +103,7 @@ class SessionStoreAutoPlayTest {
         SessionStore.openBytes = { _, sealed -> sealed.reversedArray() }
         try {
             SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(title)\$")
-            SessionStore.save(context, Session(selected = "content://invented/alpha/2"))
+            SessionStore.save(context, playSession(selected = "content://invented/alpha/2"))
             SessionStore.awaitPendingSaves()
             SessionStore.saveAutoPlayOnSelect(context, enabled = false)
             assertEquals("\$mi(title)\$", SessionStore.loadTemplate(context, TemplateKind.TRACK_ROWS))
