@@ -97,6 +97,19 @@ use crate::scan_a_branch_answer::{
 /// ```
 use crate::spot_providers_answer::answer as spot_providers_answer;
 
+/// Import the beam sizes answer.
+/// What:
+///     `answer` answers `mvm --backend beam sizes` from the kept price list.
+///     Its sibling is the TypeScript listing that stays for a missing or old file.
+/// Why:
+///     The command answers without Node while its kept price list is young.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamSizes } from './backend/beam/sizes.ts';
+/// ```
+use crate::beam_sizes_answer::answer as beam_sizes_answer;
+
 /// Import the gcloud sizes answer and its hand-over marker.
 /// What:
 ///     `answer` answers `mvm --backend gcloud sizes` from the kept files,
@@ -330,8 +343,8 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
                 Some(sentence) => Answer::Backend {
                     sentence,
                 },
-                None => match gcloud_sizes_answer_of(&issued, &matches) {
-                    // A Google Cloud sizes call with both kept files young was answered here.
+                None => match sizes_answer_of(&issued, &matches) {
+                    // A sizes call with fresh kept files was answered here.
                     Some(answer) => answer,
                     // Anything else stays handed over unchanged.
                     None => Answer::HandOver,
@@ -365,51 +378,55 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     }
 }
 
-/// Answer a Google Cloud `sizes` call from the kept files,
+/// Answer a `sizes` call from the kept files of its backend,
 /// or ask for a hand-over.
 /// What:
-///     `fn gcloud_sizes_answer_of(issued: &IssuedCommandLine, matches: &clap::ArgMatches) -> Option<Answer>`
-///     checks the call names the `gcloud` backend and the `sizes` command,
-///     and answers it through the gcloud sizes module.
+///     `fn sizes_answer_of(issued: &IssuedCommandLine, matches: &clap::ArgMatches) -> Option<Answer>`
+///     reads the backend word and the `sizes` command,
+///     and answers it through the backend's sizes module.
 ///     Its sibling is the TypeScript listing that answers every other backend.
 /// Why:
 ///     Only a settled backend and command can be answered from the kept files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function gcloudSizesAnswerOf(issued, matches) {
+/// function sizesAnswerOf(issued, matches) {
 ///   const backend = issued.backendValue === '' ? process.env.MVM_BACKEND : issued.backendValue;
-///   if (backend !== 'gcloud' || matches.subcommandName !== 'sizes') return undefined;
-///   return gcloudSizes(matches.subcommandValues);
+///   if (matches.subcommandName !== 'sizes') return undefined;
+///   if (backend === 'gcloud') return gcloudSizes(matches.subcommandValues);
+///   if (backend === 'beam') return beamSizes(matches.subcommandValues);
+///   return undefined;
 /// }
 /// ```
-fn gcloud_sizes_answer_of(
+fn sizes_answer_of(
     issued: &IssuedCommandLine,
     matches: &clap::ArgMatches,
 ) -> Option<Answer> {
     // What: the backend word the call names, the flag winning over the environment variable.
-    // Why:  the kept files belong to the Google Cloud backend alone.
-    //
-    // In TS you'd write (pseudocode):
-    // const backend = issued.backendValue === '' ? process.env.MVM_BACKEND : issued.backendValue;
+    // Why:  the kept files belong to the backend this call names.
     let backend_word: String = if issued.backend_value.is_empty() {
         std::env::var("MVM_BACKEND").unwrap_or_default()
     } else {
         issued.backend_value.clone()
     };
-    if backend_word != "gcloud" {
-        return None;
-    }
     // What: the parsed `sizes` options, or nothing for any other command.
     // Why:  this answer handles only the sizes listing.
-    //
-    // In TS you'd write (pseudocode):
-    // const sub = matches.subcommand(); if (sub?.[0] !== 'sizes') return undefined;
     let subcommand = matches.subcommand()?;
     if subcommand.0 != "sizes" {
         return None;
     }
-    return match gcloud_sizes_answer(subcommand.1) {
+    // What: the backend's own listing answer, or nothing when this backend's
+    // kept files never answer here.
+    // Why:  each backend reads its own kept files and hands over on its own
+    // rule.
+    let sizes_answer: SizesAnswer = if backend_word == "gcloud" {
+        gcloud_sizes_answer(subcommand.1)
+    } else if backend_word == "beam" {
+        beam_sizes_answer(subcommand.1)
+    } else {
+        return None;
+    };
+    return match sizes_answer {
         // The kept files were missing or old, so today's program answers.
         SizesAnswer::HandOver => None,
         // The listing was answered with today's streams and status.
