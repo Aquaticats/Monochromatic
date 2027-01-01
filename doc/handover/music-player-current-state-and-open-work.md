@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-01T13:29:59-05:00.
+State of 2027-01-01T13:46:40-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -145,8 +145,7 @@ in the player and in the Browser Selector
 Undo on Android always lists the song again,
 and a folder that is being filled fills the list;
 the decoder's speed comparisons run on the builds that are handed out.
-The owner's computer has the player of 2027-01-01T02:38,
-without the fonts.
+The owner's computer has the player of 2027-01-01T13:29:59-05:00.
 
 ## The Rust decoder
 
@@ -470,7 +469,7 @@ The phone's own volume still stands at 0,
 where the owner put it on 2026-12-27:
 the owner turns it up.
 0.2.1-alpha.6 is on the phone.
-The computer has the player built from `main` at `86fcce58e64` since 2027-01-01T02:54
+The computer has the player of `main` at `5928fb7e1a9` since 2027-01-01T13:46
 ([why](../decision/our-own-programs-are-installed-from-main-on-the-owners-computer.md)),
 in `~/.local/bin/music-player`,
 with the version number of the alpha.

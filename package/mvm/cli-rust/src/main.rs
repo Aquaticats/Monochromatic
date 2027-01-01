@@ -812,6 +812,92 @@ mod gcloud_list_answer;
 /// ```
 mod aws_requests;
 
+///     Sends the Compute Engine writes a destroy needs over HTTPS.
+/// Why:
+///     A delete waits for its operation and retries only where today's program retries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeGcloudOverHttps } from './backend/gcloud/gcloud-https-writes.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_writes;
+
+/// What:
+///     Sends one Compute Engine delete request and waits for its operation.
+/// Why:
+///     A delete and an operation wait share the read client's sign-in and deadlines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sendStep } from './backend/gcloud/gcloud-https-write-steps.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_write_requests;
+
+/// What:
+///     Reads sixteen random bytes from the operating system for request ids and launch markers.
+/// Why:
+///     Both the Google Cloud request id and the libvirt exec marker need unpredictable bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { randomBytes } from 'node:crypto';
+/// ```
+#[cfg(unix)]
+mod os_random_bytes;
+
+/// What:
+///     Reads Google Cloud disk records and lists disks over HTTPS.
+/// Why:
+///     The destroy waits until its boot disk leaves the listing and scans kept templates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { listGcloudDisks } from './backend/gcloud/machine-presence.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_disk_reading;
+
+/// What:
+///     Builds the sentences a Google Cloud destroy prints when its delete fails or the listing does not confirm it gone.
+/// Why:
+///     Today's program masks a failed delete's words and names both commands in one sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyNotConfirmedMessage } from './backend/gcloud/wait-until-a-gcloud-machine-is-gone.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_destroy_text;
+
+/// What:
+///     Waits until two listing reads in a row find a Google Cloud machine and its boot disk gone,
+///     and checks whether a kept SSH connection socket stands for it.
+/// Why:
+///     A destroy answers done only after Google Cloud's listings let the machine go,
+///     and a kept connection socket needs today's SSH client,
+///     so that call is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { waitUntilGcloudGone } from './backend/gcloud/wait-until-a-gcloud-machine-is-gone.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_destroy_waiting_and_kept_connections;
+
+/// What:
+///     Answers `mvm --backend gcloud destroy <name>` from Compute Engine's HTTPS writes.
+/// Why:
+///     The command ends a Google Cloud machine and removes its record without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudDestroy } from './backend/gcloud/destroy-and-list.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_destroy_answer;
+
 /// What:
 ///     Answers `mvm --backend aws list` from Amazon EC2's signed HTTPS reads.
 /// Why:

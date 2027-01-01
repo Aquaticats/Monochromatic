@@ -233,6 +233,21 @@ use crate::gcloud_list_answer::answer as gcloud_list_answer;
 /// import { awsDestroy } from './backend/aws/destroy.ts';
 /// ```
 use crate::aws_destroy_answer::answer as aws_destroy_answer;
+
+/// Import the gcloud destroy answer.
+/// What:
+///     `answer` answers `mvm --backend gcloud destroy <name>` over Compute Engine's HTTPS reads and writes.
+///     Its sibling is the TypeScript destroy that stays for hand-overs.
+/// Why:
+///     The plain destroy answers without Node and keeps today's lines,
+/// status and record removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudDestroy } from './backend/gcloud/destroy-and-list.ts';
+/// ```
+use crate::gcloud_destroy_answer::answer as gcloud_destroy_answer;
+
 /// Import the aws list answer.
 use crate::aws_list_answer::answer as aws_list_answer;
 
@@ -651,6 +666,8 @@ fn command_answer_of(
             beam_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "podman" {
             podman_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "gcloud" {
+            gcloud_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "aws" {

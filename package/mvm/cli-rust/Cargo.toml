@@ -18,8 +18,6 @@ path = "src/main.rs"
 base64 = { workspace = true }
 # The command line declaration and help printer; wrap_help breaks long sentences at the terminal's width.
 clap = { workspace = true, features = ["wrap_help"] }
-# Makes one random client token from the operating system's random source.
-getrandom = { workspace = true }
 # Reads and writes the RFC 3339 moments the spot-machine log holds, printed as UTC with milliseconds.
 jiff = { workspace = true, default-features = false, features = ["std"] }
 # Trims text as JavaScript's String.prototype.trim does, so failure words match today's program.
@@ -40,6 +38,8 @@ tokio = { workspace = true, features = ["process", "rt", "time"] }
 [target.'cfg(unix)'.dependencies]
 # Sends signals to process groups and reads the account's user id without unsafe, on Unix only.
 rustix = { workspace = true, features = ["process"] }
+# Reads the operating system random source for request ids and launch markers.
+getrandom = { workspace = true }
 # Reads process birth identities and namespace facts for provider-record owners, on Unix only.
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 # Reads gcloud's cached access token from its SQLite database read-only; bundled SQLite links its C source.

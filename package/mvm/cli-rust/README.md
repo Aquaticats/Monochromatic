@@ -373,7 +373,8 @@ its standing states and the exact `Name` tag,
 terminates it with `TerminateInstances`,
 and waits by polling `DescribeInstances` by instance id until Amazon says it is terminated or the deadline passes.
 It removes the record's schedule with `DeleteSchedule` carrying one client token,
-lists schedules and left launch templates through the `aws` command and direct requests as today's program does,
+lists schedules with a signed GET with no body and left launch templates with direct signed requests,
+falling back to the `aws` command where today's program falls back,
 refuses a region that did not answer,
 removes the AWS machine record and the provider record,
 removes the leftover host folder with its shared-file line,
@@ -383,9 +384,6 @@ and exits with today's status without starting Node.
 A change is sent again only where today's program sends it again:
 a retryable 5xx refusal or lost answer for a read or safe change,
 and up to ten tries for an unreadable accepted answer.
-The direct read of schedules is not sent at all,
-because today's program's GET with an empty body fails before sending,
-so the `aws` command answers it as today's fallback does.
 The call is handed over whole before any changing request when it is `--all`,
 when it is verbose,
 when it named a host alias,
@@ -397,6 +395,47 @@ when the cached role credentials are missing or within botocore's fifteen-minute
 when the machine record is not JSON or the host folder cannot be probed,
 when the name reads `--by id` (refused in today's sentence),
 or when the name breaks today's name rules (refused in today's sentence).
+
+### `gcloud destroy`
+
+`--backend gcloud destroy <name>` and its hidden `rm` alias are answered here for the plain case:
+a valid name whose machine carries mvm's ownership label and is not a run-commit machine,
+with no host folder under the vms directory and no kept SSH connection socket.
+The program refuses an identifier reading and an invalid name in today's words before any request,
+lists the instances,
+sends one instance delete per matching zone over HTTPS with one request id,
+waits for each operation by its name,
+reads the instance and disk listings until two reads in a row find the machine and its boot disk gone,
+and removes the valid gcloud provider record under the name as today's wrapper does.
+A delete that got no answer is asked again only where today's program asks it again,
+with the same request id and growing pauses,
+and a repeat that answers not found counts as done;
+a refused delete is not asked again.
+A machine whose name begins the same way,
+and a machine named exactly so without mvm's ownership label,
+get no changing request.
+The info lines,
+refusal words,
+exit status,
+requests and provider records match today's program,
+except the moment inside each info line,
+which each program reads from its own clock,
+and the request id,
+which each program makes random.
+Before the first changing request,
+the call is handed over whole for `--all`,
+`--by`,
+`--verbose`,
+`--host`,
+another logger level or destination,
+a kept run-commit template disk,
+a run-commit machine,
+a standing host folder,
+a kept connection socket,
+a stand-in gcloud command,
+gcloud's auth setting,
+an unreadable configuration or project,
+and a project id or sign-in this program cannot read.
 
 ### Every other call
 
