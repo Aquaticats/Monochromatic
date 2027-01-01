@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 /**
- The quick check that runs GitHub's Oxlint package check over the packages and root files the changed TypeScript files
- belong to, when the worktree's package links are ready.
+ The quick check that runs the Oxlint package check over the changed TypeScript files only, when the worktree's package
+ links are ready.
 
  Usage:
 
@@ -14,13 +14,31 @@
  */
 
 import { availableParallelism, } from 'node:os';
-import { join, } from 'node:path';
+import {
+  join,
+  relative,
+} from 'node:path';
 
-import { pathExists, } from './chromapm-lock-fetch.ts';
-import { buildInOneCall, } from './ci-push-checks-oxlint-builds.ts';
-import { oxlintChangedPackages, } from './ci-push-checks-oxlint-packages.ts';
-import { capturedProgram, } from './ci-push-checks-oxlint-program.ts';
-import { OXLINT_ROOT_FOLDER, } from './ci-push-checks-oxlint-root-files.ts';
+import {
+  buildForTheLint,
+  buildInOneCall,
+  missingBuildOf,
+} from './ci-push-checks-oxlint-builds.ts';
+import { isCleanOxlintRun, } from './ci-push-checks-oxlint-packages.ts';
+import {
+  buildDependencyFolders,
+  capturedProgram,
+  hasBuildTask,
+  hasOxlintTask,
+  runBuildTask,
+  runOxlintTask,
+} from './ci-push-checks-oxlint-program.ts';
+import { folderOfPath, } from './ci-push-checks-paths.ts';
+import {
+  isRootLintFilePath,
+  OXLINT_ROOT_FOLDER,
+  rootFolderLabelOf,
+} from './ci-push-checks-oxlint-root-files.ts';
 import {
   changedTypeScriptFiles,
   packagesOfTypeScriptFiles,
@@ -30,177 +48,31 @@ import {
   present,
   type Absence,
 } from './ci-push-checks-types.ts';
-import {
-  readTextIfPresent,
-  runProgram,
-} from './github-actions-step-support.ts';
+import { runProgram, } from './github-actions-step-support.ts';
 import {
   PANTS_PROGRAM,
   pantsExportCodegenArgsOf,
 } from './pants-task-invocation.ts';
 import { NOT_JUDGED_STATUS, } from './quick-checks-running.ts';
+import { missingLinkOf, } from './quick-checks-worktree-links.ts';
+import { runInBoundedPool, } from './run-in-a-bounded-pool.ts';
 
-//region The links a fresh worktree has before its check can judge
-
-/**
- The manifest fields whose dependencies must resolve in the worktree before Oxlint judges its TypeScript.
- */
-const DEPENDENCY_FIELDS: readonly string[] = [
-  'dependencies',
-  'devDependencies',
-];
+//region The files and folders the check reads
 
 /**
- The workspace files the Oxlint configuration build and the linter need from the worktree's own links.
+ The package folder or root mark one changed TypeScript file belongs to.
+
+ @param file - repository-relative path
+
+ @returns the folder, or nothing when no linted folder owns the file
  */
-const REQUIRED_LINKS: readonly string[] = [
-  'node_modules/.bin/oxlint',
-  'node_modules/.bin/rolldown',
-  'node_modules/.bin/tsrs',
-  'node_modules/.bin/tsrs-lint',
-];
-
-/**
- The package folder whose `package.json` dependencies the Oxlint configuration build needs.
- */
-const OXLINT_CONFIG_FOLDER = 'package/config/oxlint';
-
-/**
- Whether one parsed value is a record-like object.
-
- @param value - the parsed value
-
- @returns whether it has named fields
- */
-function isRecord(value: unknown,): value is Record<string, unknown> {
-  if ((typeof value) !== 'object') return false;
-  if (value === null) return false;
-  return !Array.isArray(value,);
-}
-
-/**
- The dependency names one package manifest declares.
-
- @param manifest - the parsed package manifest
-
- @returns the declared dependency names
- */
-function dependencyNamesOf(manifest: unknown,): readonly string[] {
-  if (!isRecord(manifest,)) return [];
+function folderOfFile(file: string,): Absence<string> {
   /**
-   The names found so far.
+   The package folder that holds the file, when one does.
    */
-  const names = new Set<string>();
-  for (const field of DEPENDENCY_FIELDS) {
-    /**
-     The dependencies the field holds.
-     */
-    const dependencies = manifest[field];
-    if (!isRecord(dependencies,)) continue;
-    for (const name of Object.keys(dependencies,)) names.add(name,);
-  }
-  return [...names,];
-}
-
-/**
- The first link in this worktree the check needs that is missing, or nothing when every link is ready.
-
- @param root - the worktree root
-
- @param folders - the package folders and `OXLINT_ROOT_FOLDER` the changed files belong to
-
- @returns the missing repository-relative link, or nothing
- */
-async function missingLinkOf({
-  root,
-  folders,
-}: {
-  readonly root: string;
-  readonly folders: readonly string[];
-},): Promise<Absence<string>> {
-  /**
-   Whether each required tool link stands.
-   */
-  const linkStates = await Promise.all(REQUIRED_LINKS.map(async function linkState(link: string,) {
-    return {
-      link,
-      exists: await pathExists(join(
-        root,
-        link,
-      ),),
-    };
-  },),);
-  for (const state of linkStates) {
-    if (!state.exists) return present(state.link,);
-  }
-  /**
-   The folders whose declared dependencies must resolve.
-   */
-  /**
-   The folders whose declared dependencies must resolve, each once.
-   */
-  const uniqueFolders = new Set([
-    OXLINT_CONFIG_FOLDER,
-    ...folders,
-  ],);
-  /**
-   The first missing dependency link of each folder, or nothing for a folder whose links all stand.
-   */
-  const folderStates = await Promise.all(Array.from(
-    uniqueFolders,
-    async function missingInFolder(folder: string,): Promise<Absence<string>> {
-      /**
-       The folder's absolute path.
-       */
-      const folderPath = folder === OXLINT_ROOT_FOLDER ? root : join(
-        root,
-        folder,
-      );
-      /**
-       The folder's manifest text, empty when it has none.
-       */
-      const manifestText = await readTextIfPresent(join(
-        folderPath,
-        'package.json',
-      ),);
-      if (manifestText === '') return NOTHING_FOUND;
-      /**
-       The dependency names the manifest declares.
-       */
-      const dependencyNames = dependencyNamesOf(JSON.parse(manifestText,),);
-      /**
-       Whether each declared dependency resolves in this worktree.
-       */
-      const dependencyStates = await Promise.all(dependencyNames.map(async function dependencyState(name: string,) {
-        if ((folder !== OXLINT_ROOT_FOLDER) && await pathExists(join(
-          folderPath,
-          'node_modules',
-          name,
-        ),)) return NOTHING_FOUND;
-        if (await pathExists(join(
-          root,
-          'node_modules',
-          name,
-        ),)) return NOTHING_FOUND;
-        return present(folder === OXLINT_ROOT_FOLDER ? join(
-          'node_modules',
-          name,
-        ) : join(
-          folder,
-          'node_modules',
-          name,
-        ),);
-      },),);
-      for (const state of dependencyStates) {
-        if (state.present) return state;
-      }
-      return NOTHING_FOUND;
-    },
-  ),);
-  for (const state of folderStates) {
-    if (state.present) return state;
-  }
-  return NOTHING_FOUND;
+  const found = folderOfPath(file,);
+  if (found.present) return found;
+  return isRootLintFilePath(file,) ? present(OXLINT_ROOT_FOLDER,) : NOTHING_FOUND;
 }
 
 /**
@@ -222,12 +94,12 @@ async function buildOxlintConfig({ cwd, }: { readonly cwd: string; },): Promise<
   }
 }
 
-//endregion The links a fresh worktree has before its check can judge
+//endregion The files and folders the check reads
 
 //region The command line entry
 
 /**
- Run GitHub's Oxlint package check in the checkout this process works in.
+ Run the Oxlint check over the changed TypeScript files in the checkout this process works in.
 
  @example
  ```ts
@@ -255,6 +127,26 @@ async function main(): Promise<void> {
     run: capturedProgram,
   },);
   /**
+   Each changed file's folder, with its files in the order Git listed them.
+   */
+  const filesByFolder = new Map<string, string[]>();
+  for (const file of files) {
+    /**
+     The folder that owns the file.
+     */
+    const folder = folderOfFile(file,);
+    if (!folder.present) continue;
+    /**
+     The files already listed for that folder.
+     */
+    const listed = filesByFolder.get(folder.value,) ?? [];
+    listed.push(file,);
+    filesByFolder.set(
+      folder.value,
+      listed,
+    );
+  }
+  /**
    The folders of those files.
    */
   const folders = packagesOfTypeScriptFiles({ files, },);
@@ -272,14 +164,48 @@ async function main(): Promise<void> {
     return;
   }
   /**
+   Whether each folder declares an Oxlint task.
+   */
+  const declared = await Promise.all(folders.map(async function declaresTask(folder: string,): Promise<{
+    readonly folder: string;
+    readonly declared: boolean;
+  }> {
+    return {
+      folder,
+      declared: await hasOxlintTask({
+        folder,
+        cwd: root,
+      },),
+    };
+  },),);
+  /**
+   The folders that declare an Oxlint task.
+   */
+  const lintedFolders = declared
+    .filter(function hasTask(entry,): boolean {
+      return entry.declared;
+    },)
+    .map(function folderOfEntry(entry,): string {
+      return entry.folder;
+    },);
+  if (lintedFolders.length === 0) {
+    console.log('No changed TypeScript package has an Oxlint task',);
+    return;
+  }
+  await buildOxlintConfig({ cwd: root, },);
+  /**
    How many packages are linted at once.
    */
   const atOnce = availableParallelism();
-  process.exitCode = await oxlintChangedPackages({
-    since: base,
+  /**
+   What was built for the lint, by the same decision the GitHub check uses.
+   */
+  const builds = await buildForTheLint({
+    packages: lintedFolders,
     cwd: root,
     atOnce,
-    prepare: buildOxlintConfig,
+    hasBuild: hasBuildTask,
+    dependencyFoldersOf: buildDependencyFolders,
     buildTogether: async function buildAllOfThem({
       folders: buildFolders,
       cwd,
@@ -290,7 +216,107 @@ async function main(): Promise<void> {
         atOnce,
       },);
     },
+    runBuild: runBuildTask,
   },);
+  /**
+   Each failed package and the lines that say why.
+   */
+  const failures: {
+    readonly folder: string;
+    readonly text: string;
+  }[] = [];
+  await runInBoundedPool({
+    items: lintedFolders,
+    atOnce,
+    run: async function lintOne(folder: string,): Promise<void> {
+      /**
+       The first build this package needs and does not have.
+       */
+      const missingBuild = missingBuildOf({
+        folder,
+        builds,
+      },);
+      if (missingBuild.present) {
+        /**
+         The folder whose build is missing and what its build left.
+         */
+        const {
+          folder: buildFolder,
+          answer,
+        } = missingBuild.value;
+        failures.push({
+          folder,
+          text: answer.unavailable !== undefined
+            ? `::error::${folder} was not looked at: its build cannot run on this runner (${answer.unavailable})`
+            : buildFolder === folder
+              ? `::error::${folder} failed its build before Oxlint with exit status ${String(answer.status,)}`
+              : `::error::${folder} failed before Oxlint: its imported dependency ${buildFolder} failed its build with exit status ${String(answer.status,)}`,
+        },);
+        return;
+      }
+      /**
+       The package folder the linter runs in.
+       */
+      const packageFolder = folder === OXLINT_ROOT_FOLDER ? root : join(
+        root,
+        folder,
+      );
+      /**
+       The changed files of the package, relative to its folder.
+       */
+      const paths = (filesByFolder.get(folder,) ?? [])
+        .map(function relativeToPackage(file: string,): string {
+          return relative(
+            packageFolder,
+            join(
+              root,
+              file,
+            ),
+          );
+        },);
+      /**
+       What the linter wrote to standard error.
+       */
+      const errors: string[] = [];
+      /**
+       What running this package's Oxlint task left.
+       */
+      const answer = await runOxlintTask({
+        folder,
+        cwd: root,
+        paths,
+        passOnErrors: function collect(text: string,): void {
+          errors.push(text,);
+        },
+      },);
+      if (isCleanOxlintRun({ answer, },)) return;
+      failures.push({
+        folder,
+        text: [
+          `::error::${rootFolderLabelOf(folder,)} failed Oxlint (exit status ${String(answer.status,)})`,
+          answer.stdout
+            .trimEnd(),
+          ...errors.map(function letterOf(text: string,): string {
+            return text.trimEnd();
+          },),
+        ]
+          .filter(function hasText(line: string,): boolean {
+            return line !== '';
+          },)
+          .join('\n',),
+      },);
+    },
+  },);
+  for (const failure of failures.toSorted(function byFolder(
+    left,
+    right,
+  ): number {
+    return left.folder
+      .localeCompare(right.folder,);
+  },)) {
+    console.error(failure.text,);
+  }
+  if (failures.length > 0) process.exitCode = 1;
 }
 
 //endregion The command line entry
