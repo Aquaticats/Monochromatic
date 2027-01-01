@@ -357,6 +357,32 @@ mod beam_list_display;
 mod beam_list_answer;
 
 /// What:
+///     Answers `mvm --backend beam leftovers` from Beam's machine and template listings and this host's folders.
+/// Why:
+///     The listing prints today's lines without starting Node and removes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamLeftovers } from './backend/beam/destroy-and-list.ts';
+/// ```
+#[cfg(unix)]
+mod beam_leftovers_answer;
+/// What:
+///     Answers `mvm --backend beam remove-template <name>` from Beam's template
+///     and machine listings,
+///     removal call and confirming listing.
+/// Why:
+///     The command removes one kept Beam template without starting Node,
+///     and every other form is refused in today's words or handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamRemoveCommitTemplate } from './backend/beam/remove-template.ts';
+/// ```
+#[cfg(unix)]
+mod beam_remove_template_answer;
+
+/// What:
 ///     Answers `mvm --backend beam destroy <name>` from Beam's listing,
 ///     delete and provider-record order.
 /// Why:

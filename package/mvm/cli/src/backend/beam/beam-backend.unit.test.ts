@@ -1780,7 +1780,8 @@ await describe({
             && (after[2] === 'mvm-dev')
             && (after[4] === 'sh')
             && (after[5] === '-c')
-            && (after[6] === 'uname -a');
+            // The command may stand inside lines that mark where the guest's own words end.
+            && (after[6]?.includes('uname -a',) === true);
         },),).toBe(true,);
       },
     },),
