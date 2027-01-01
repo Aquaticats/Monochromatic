@@ -158,6 +158,19 @@ fn color_channels_are_written_as_bytes() {
     assert!(text.contains(".alpha"), "text: {text}");
 }
 
+// What: a text's line limit becomes Compose's max-lines, keeping the written number.
+// Why: Slint's `max-lines` stops wrapped text at that many lines and elides the rest.
+#[test]
+fn max_lines_is_written_as_compose_max_lines() {
+    // Generated window text, support files and file name.
+    let (text, _support, name) = generate("max_lines.slint");
+    // The window file is named after the exported component.
+    assert_eq!(name, "MaxLines.kt");
+    // Every limited text binds the written limit into Compose's max-lines.
+    assert!(text.contains("maxLines.bind {"), "text: {text}");
+    assert!(text.contains("2f"), "text: {text}");
+}
+
 // What: a red rectangle example keeps its written component, element field and bindings.
 // Why: the smallest screen shows written names, the fill casting and the written place.
 #[test]

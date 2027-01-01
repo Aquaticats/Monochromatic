@@ -43,6 +43,10 @@ val generatorBinary: Provider<String> = providers.gradleProperty("composeFromSli
 // ```
 val generatedKotlinDir: Provider<Directory> = layout.buildDirectory.dir("generated/kotlin")
 
+// What:     `repositoryRoot` is the checkout root above this Gradle module.
+// Why:      the max-lines test reads the shared Inter font and Slint's measured cut lines by checkout-relative path.
+val repositoryRoot: File = rootProject.layout.projectDirectory.dir("../../..").asFile
+
 /** Runs compose-from-slint on OpenPill and the package's four examples. */
 abstract class GenerateKotlinTask @Inject constructor(
     private val execOperations: ExecOperations,
@@ -79,6 +83,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "repeated_sources.slint" to "*",
             "array_length.slint" to "*",
             "color_channels.slint" to "*",
+            "max_lines.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {
@@ -172,6 +177,7 @@ tasks.withType<Test>().configureEach {
     dependsOn(syncRobolectricRuntime)
     inputs.files(generateKotlin)
     systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
+    systemProperty("composeSupport.repoRoot", repositoryRoot.absolutePath)
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
         "--add-opens=java.base/java.util=ALL-UNNAMED",
