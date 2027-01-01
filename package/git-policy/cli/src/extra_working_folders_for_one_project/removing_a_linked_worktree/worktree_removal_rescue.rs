@@ -151,6 +151,33 @@ fn push_record_names(work_directory: &Path) -> Vec<String> {
 }
 
 /// What:
+///  Whether the snapshot of one removed worktree holds a push record a service already claimed.
+/// Why:
+///   Such a record is a push still in flight in that worktree's service,
+/// so the removal may not end the service until the push finishes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const inFlight = snapshotHasInFlightPush(commonDir, instance);
+/// ```
+pub(crate) fn snapshot_has_in_flight_push(
+    common_dir: &Path,
+    instance: &str,
+) -> bool {
+    let work: PathBuf = common_dir
+        .join(SNAPSHOT_DIRECTORY)
+        .join(instance)
+        .join(WORK);
+    let prefix: String = format!("{CLAIMED}-{}-", WorkKind::Push.name());
+    for path in files_of(work.as_path()) {
+        if name_of(path.as_path()).starts_with(prefix.as_str()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///  The state a push record is in now and its bytes,
 /// or nothing when it is in neither state.
 /// Why:

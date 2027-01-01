@@ -47,6 +47,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
     run_a_job_awaited_no_longer_than,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::stop_of_the_service_noticed_by_its_children::begin_unfinished_work;
 use std::path::PathBuf;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
@@ -91,6 +92,18 @@ pub(super) fn push_awaiting<'a>(
     items: &'a [WorkItem],
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
+        // What: Count the whole push, from the LFS upload to the Git push, as unfinished work of the service.
+        // Why:  A removed worktree must not end the service between the upload and the push, and a stopping service starts no push.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pushInFlight = beginUnfinishedWork(false, 'a push'); if (!pushInFlight) return retry();
+        // ```
+        let Ok(_push_in_flight) = begin_unfinished_work(false, "a push") else {
+            return Verdict::Retry(String::from(
+                "the push was not started because the service is stopping",
+            ));
+        };
         let Some(newest) = items.last() else {
             return Verdict::Done;
         };
