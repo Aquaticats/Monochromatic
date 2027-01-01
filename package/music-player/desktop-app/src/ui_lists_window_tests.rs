@@ -1072,7 +1072,7 @@ fn a_hundred_character_folder_name_ends_inside_the_picker_with_its_full_name_ava
 fn deck_boxes(app: &AppWindow) -> Vec<(String, (f32, f32, f32, f32))> {
     let mut boxes = Vec::new();
     for id in [
-        "TransportDeck::seek-touch",
+        "SeekRow::seek-touch",
         "TransportDeck::seg-0",
         "TransportDeck::seg-1",
         "TransportDeck::seg-2",

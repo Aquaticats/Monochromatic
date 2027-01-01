@@ -148,7 +148,7 @@ fn assert_seek_time(
     assert_eq!(item.maximum, Some(200.0), "the slider's maximum");
 }
 
-/// Longer than the pause the bar makes before it gives a new time (`withheld-time` in `ui/deck.slint`).
+/// Longer than the pause the bar makes before it gives a new time (`withheld-time` in `ui/seek_row.slint`).
 const PAST_THE_PAUSE_MS: u64 = 200;
 
 /// What:
