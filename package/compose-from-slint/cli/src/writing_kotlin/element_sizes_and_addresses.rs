@@ -455,8 +455,8 @@ fn element_contributes_axis(
     if element_is_layout(element) {
         return true;
     }
-    if let Some(name) = builtin_name_of(element) {
-        if matches!(
+    if let Some(name) = builtin_name_of(element)
+        && matches!(
             name.as_str(),
             "Text"
                 | "SimpleText"
@@ -466,9 +466,9 @@ fn element_contributes_axis(
                 | "Image"
                 | "ImageItem"
                 | "ListView"
-        ) {
-            return true;
-        }
+        )
+    {
+        return true;
     }
     let axis_names: &[&str] = if horizontal {
         &[
@@ -514,9 +514,8 @@ fn element_has_child_info(
         if element_has_explicit_position(child) {
             continue;
         }
-        let repeated = child.borrow().repeated.clone();
-        if let Some(repeated) = repeated {
-            if repeated.is_listview.is_none() {
+        if let Some(child_repeated) = child.borrow().repeated.clone() {
+            if child_repeated.is_listview.is_none() {
                 return true;
             }
             continue;
