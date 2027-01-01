@@ -1479,12 +1479,20 @@ jobs:
     if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
 # The check chooser sends the check to a Namespace machine when that saves enough time, and says so in the matrix leg
 # (ci-push-checks-where-the-rust-jobs-run.ts).
-    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-tests-with-file-times", "namespace-features:container.privileged=true"]') }}
+# A run started by hand for a branch takes a small machine of GitHub while the repository variable
+# BRANCH_RUNS_ON_RENTED_MACHINES is "true"; its test step then rents the large one at Google (ci-rented-rust-tests.ts).
+    runs-on: ${{ ((matrix.namespace != true) || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && vars.BRANCH_RUNS_ON_RENTED_MACHINES == 'true')) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-tests-with-file-times", "namespace-features:container.privileged=true"]') }}
 # The check chooser sizes the shards from each crate's measured time (ci-push-checks-rust-tests-times.data.ts). A leg
 # stops starting crates after START_LIMIT_MINUTES and carries the rest to the next push, so its record step still runs
 # inside this limit even when the last crate hangs to its task's own timeout. The longest leg of run 51689012866 on
 # 2026-12-24, one of seven over all 55 crates, took about 31 minutes.
     timeout-minutes: 90
+    permissions:
+      actions: read
+      attestations: read
+      contents: read
+# The note with which the test step signs in to Google; Google takes it only from a push or a run started by hand.
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -1498,6 +1506,7 @@ jobs:
 # Neither a hosted runner nor a Namespace machine has `io.weight` for the job's account, so a container started with a
 # disk weight is refused.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+      RENTED: ${{ matrix.namespace == true && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && vars.BRANCH_RUNS_ON_RENTED_MACHINES == 'true' }}
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
@@ -1519,6 +1528,7 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Name the Git package cache this leg may reuse
+        if: ${{ env.RENTED != 'true' }}
         id: git-packages-key
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
@@ -1542,6 +1552,7 @@ jobs:
           restore-keys: |
             ${{ steps.git-packages-key.outputs.prefix }}
       - name: Say what this leg's crates need of the runner
+        if: ${{ env.RENTED != 'true' }}
         id: needs
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
@@ -1555,21 +1566,24 @@ jobs:
           path: .cache/git-apt-packages
           key: ${{ steps.git-packages-key.outputs.key }}
       - name: Install the system libraries this leg's crates need
+        if: ${{ env.RENTED != 'true' }}
 # The step bounds the whole APT download and switches the runner's mirror list when the bound is reached.
         env:
           LIBRARIES: ${{ steps.needs.outputs.libraries }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
       - name: Install the pinned Rust toolchain and the components the crate tests read
+        if: ${{ env.RENTED != 'true' }}
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: rust-src clippy rustfmt rustc-dev llvm-tools
       - name: Install the repository tools this leg's tests run
+        if: ${{ env.RENTED != 'true' }}
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: ${{ steps.needs.outputs.tools }}
       - name: Restore the nested compositor build
         id: compositor-cache-restore
-        if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
+        if: ${{ !cancelled() && env.RENTED != 'true' && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
 # The key hashes the compositor's own source and build, its lock file, the locked toolchain and the Cargo config the build
 # reads, so a changed part never matches an older build (doc/decision/ci-caching.md). Linked libraries are left out: a binary
 # whose libraries are missing does not start, and the window tests check that before use. The only path dependency is a
@@ -1580,6 +1594,13 @@ jobs:
         with:
           path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
           key: nested-compositor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
+      - name: Sign in to Google, where the test step rents its machine
+        if: ${{ env.RENTED == 'true' }}
+        env:
+          GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+          GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+          GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
+        run: node package/monorepo-task/core-exec/src/ci-google-sign-in.ts
       - name: Test the crates this push selected
         id: rust-tests
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
@@ -3014,32 +3035,3 @@ jobs:
           START_PUBLISH_AFTER_PACKAGE_TESTS_RESULT: ${{ needs.start-publish-after-package-tests.result }}
           START_PUBLISH_AFTER_THE_OTHER_PACKAGE_CHECKS_RESULT: ${{ needs.start-publish-after-the-other-package-checks.result }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-status.ts
-# A trial on this branch only: one leg of the Rust tests on a machine mvm rents at Google (doc/decision/ci-provider.md).
-  rented-machine-trial:
-    name: Rust crate tests on a rented machine, a trial
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref_name == 'feat/monorepo-task-core-exec-rust-tests-on-cheap-spot-machines' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - name: Check out this commit
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          persist-credentials: false
-          fetch-depth: 1
-      - name: Set up node, pnpm and the task CLI
-        uses: ./.github/actions/pants-setup
-      - name: Sign in to Google for this job
-        env:
-          GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
-          GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
-          GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
-        run: node package/monorepo-task/core-exec/src/ci-google-sign-in.ts
-      - name: Test on a rented machine
-        env:
-          PACKAGES: package/chromapm/cli package/folder-variables/cli package/fy/cli-rust
-          SHARD: 1/1
-          RENTED_MACHINE_NAME: ci-trial-from-github
-        run: node package/monorepo-task/core-exec/src/ci-rented-rust-tests.ts

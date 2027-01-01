@@ -10,7 +10,7 @@
 
  @example
  ```bash
- PACKAGES='package/fy/cli-rust' SHARD='1/1' node package/monorepo-task/core-exec/src/ci-rented-machine-leg.ts
+ PACKAGES='package/fy/cli-rust' SHARD='1/1' GITHUB_EVENT_NAME='workflow_dispatch' node package/monorepo-task/core-exec/src/ci-rented-machine-leg.ts
  ```
  */
 
@@ -153,6 +153,7 @@ async function becomeTheRunnerUser(): Promise<void> {
       `PATH=${requiredEnvironment('PATH',)}`,
       `PACKAGES=${requiredEnvironment('PACKAGES',)}`,
       `SHARD=${requiredEnvironment('SHARD',)}`,
+      `GITHUB_EVENT_NAME=${requiredEnvironment('GITHUB_EVENT_NAME',)}`,
       process.execPath,
       join(
         STEP_FOLDER,

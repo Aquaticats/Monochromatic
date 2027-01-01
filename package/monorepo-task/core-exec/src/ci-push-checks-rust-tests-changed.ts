@@ -42,6 +42,7 @@ import {
   withInspectionOutcomes,
 } from './ci-push-checks-rust-tests-inspections.ts';
 import { crateTestTaskIn, } from './ci-push-checks-rust-tests-task.ts';
+import { testOnARentedMachine, } from './ci-rented-rust-tests.ts';
 import { testCrateWindows, } from './ci-push-checks-rust-tests-window.ts';
 import { withWindowOutcomes, } from './ci-push-checks-rust-tests-window-outcomes.ts';
 import {
@@ -248,4 +249,7 @@ async function runRustTestsStep(): Promise<void> {
   throw new StepExitError(1,);
 }
 
-await runStep(runRustTestsStep,);
+// A leg on a rented machine runs this same step there, where RENTED is not set.
+await runStep(process.env
+  .RENTED
+  === 'true' ? testOnARentedMachine : runRustTestsStep,);
