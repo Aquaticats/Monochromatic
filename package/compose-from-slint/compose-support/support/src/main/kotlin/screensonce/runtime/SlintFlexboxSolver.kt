@@ -20,7 +20,7 @@ private const val FLEX_EPSILON: Float = 1e-4f
 // ```ts
 // type FlexLineRange = { start: number; end: number };
 // ```
-private data class FlexLineRange(
+internal data class FlexLineRange(
     val start: Int,
     val end: Int,
 )
@@ -33,7 +33,7 @@ private data class FlexLineRange(
 // ```ts
 // function resolveLineSizes(bases, mins, maxs, grows, containerMain, mainGap): number[] { ... }
 // ```
-private fun resolveFlexLineSizes(
+internal fun resolveFlexLineSizes(
     bases: FloatArray,
     mins: FloatArray,
     maxs: FloatArray,
@@ -127,6 +127,22 @@ private fun resolveFlexLineSizes(
     }
     return sizes
 }
+
+// What: `flexCrossInfoAtPreferredMainWidth` asks a horizontal flexbox cell for its vertical budget at its own
+// preferred main width, as Slint's `cells_v` entry does.
+// Why: the cell's minimum height is the height its preferred line needs, not the taller wrapped height at its
+// narrowest width, so a stretched cell can stay inside a shorter row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function flexCrossInfoAtPreferredMainWidth(cell: SlintBoxCell, horizontalInfo: LayoutInfo): LayoutInfo {
+//   return applyOverrides(cell.infoV(horizontalInfo.preferred), false, cell);
+// }
+// ```
+internal fun flexCrossInfoAtPreferredMainWidth(
+    cell: SlintBoxCell,
+    horizontalInfo: LayoutInfo,
+): LayoutInfo = applyOverrides(cell.infoV(horizontalInfo.preferred), false, cell)
 
 // What: `flexEffectiveBounds` resolves a flex item's percent bounds against a finite content basis.
 // Why: a flex item's default maxPercent 100 is not a width cap when preferred is larger than the container;
@@ -311,7 +327,7 @@ private fun placeFlexLinesCross(
 // ```ts
 // function buildFlexLines(bases, visual, innerMain, mainGap, wrap): FlexLineRange[] { ... }
 // ```
-private fun buildFlexLines(
+internal fun buildFlexLines(
     bases: FloatArray,
     visual: List<Int>,
     innerMain: Float,
@@ -350,7 +366,7 @@ private fun buildFlexLines(
 // ```ts
 // function growWeights(rawStretch: number[], alignment: BoxAlignment): number[] { ... }
 // ```
-private fun growWeightsFor(
+internal fun growWeightsFor(
     rawStretch: FloatArray,
     alignment: BoxAlignment,
 ): FloatArray {
@@ -470,11 +486,15 @@ internal fun solveFlexbox(
         val crossPrefs = FloatArray(count)
         val crossBasis = if (innerHeight.isFinite()) innerHeight else Float.NaN
         for (index in 0 until count) {
-            val info = applyOverrides(cells[index].infoV(sizes[index]), false, cells[index])
-            val bounds = flexEffectiveBounds(info, crossBasis)
+            // The cell's vertical limits come from its height at its preferred main width, as Slint's cells_v does.
+            val preferredWidthInfo = flexCrossInfoAtPreferredMainWidth(cells[index], horizontalInfos[index])
+            // Percent vertical limits resolve against the flex line's assigned height.
+            val bounds = flexEffectiveBounds(preferredWidthInfo, crossBasis)
             crossMins[index] = bounds.first
             crossMaxs[index] = bounds.second
-            crossPrefs[index] = info.preferred.coerceIn(bounds.first, bounds.second)
+            // A height-for-width cell takes the preferred height at the main width the solver assigned it.
+            val assignedInfo = applyOverrides(cells[index].infoV(sizes[index]), false, cells[index])
+            crossPrefs[index] = assignedInfo.preferred.coerceIn(bounds.first, bounds.second)
         }
         val lineBases = FloatArray(lines.size)
         for (lineIndex in lines.indices) {

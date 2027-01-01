@@ -1,5 +1,6 @@
-// What:     `package dev.monochromatic.musicplayer` places the feedback glyphs beside the overlay that draws them.
-// Why:      The overlay imports the glyphs without reaching into another icon file.
+// What:     `package dev.monochromatic.musicplayer` places the settings warning glyph beside the Settings row that
+//           draws it.
+// Why:      The message overlay's warning and close paths now come from `overlays.slint`; Settings still draws this one.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -29,7 +30,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// What:     `private val FEEDBACK_GLYPH_SIZE: Dp = 24.dp` is the nominal width and height of each feedback glyph.
+// What:     `private val FEEDBACK_GLYPH_SIZE: Dp = 24.dp` is the nominal width and height of the warning glyph.
 // Why:      The path data is drawn on the 24 by 24 grid of the Material icon set it was decoded from.
 //
 // In TS you'd write (pseudocode):
@@ -60,19 +61,8 @@ private const val FEEDBACK_GLYPH_VIEWPORT: Float = 24f
 private const val FEEDBACK_WARNING_PATH: String =
     "M1 21 h22 L12 2 L1 21 Z M13 18 h-2 v-2 h2 v2 Z M13 14 h-2 v-4 h2 v4 Z"
 
-// What:     `private const val FEEDBACK_CLOSE_PATH: String` holds the close cross.
-// Why:      The path was decoded from the Material Filled.Close class, so the glyph matches the library.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const FEEDBACK_CLOSE_PATH = "<svg path data>";
-// ```
-/** SVG path data for the close glyph on a 24 by 24 grid. */
-private const val FEEDBACK_CLOSE_PATH: String =
-    "M19 6.41 L17.59 5 L12 10.59 L6.41 5 L5 6.41 L10.59 12 L5 17.59 L6.41 19 L12 13.41 L17.59 19 L19 17.59 L13.41 12 Z"
-
 // What:     `private fun feedbackGlyph(name: String, pathData: String): ImageVector` builds one filled glyph.
-// Why:      Both glyphs share the same size, viewport and fill, so one builder keeps them consistent.
+// Why:      The Settings row tints one vector, so one builder keeps its size, viewport and fill together.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -90,8 +80,8 @@ private fun feedbackGlyph(name: String, pathData: String): ImageVector = ImageVe
     fill = SolidColor(Color.Black),
 ).build()
 
-// What:     `internal val FEEDBACK_WARNING_ICON: ImageVector` is the warning glyph for error messages.
-// Why:      Error state keeps a shape channel beside its container color.
+// What:     `internal val FEEDBACK_WARNING_ICON: ImageVector` is the warning glyph of the Settings keystore notice.
+// Why:      That row draws a warning shape beside its text.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -100,14 +90,3 @@ private fun feedbackGlyph(name: String, pathData: String): ImageVector = ImageVe
 /** Warning glyph shown at the start of an error message. */
 internal val FEEDBACK_WARNING_ICON: ImageVector =
     feedbackGlyph(name = "Feedback.Warning", pathData = FEEDBACK_WARNING_PATH)
-
-// What:     `internal val FEEDBACK_CLOSE_ICON: ImageVector` is the close glyph for dismissal.
-// Why:      The dismiss control names its action through the glyph and its content description.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const FEEDBACK_CLOSE_ICON = feedbackGlyph("Feedback.Close", FEEDBACK_CLOSE_PATH);
-// ```
-/** Close glyph shown in the dismiss control of every message. */
-internal val FEEDBACK_CLOSE_ICON: ImageVector =
-    feedbackGlyph(name = "Feedback.Close", pathData = FEEDBACK_CLOSE_PATH)
