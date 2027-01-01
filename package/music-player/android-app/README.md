@@ -2187,13 +2187,16 @@ Cells fill equal-width columns left to right then down in D188 order,
 with one to five columns counted from how many fit the width of `Encoder settings` at the current text size;
 long values and long texts take a full-width row and wrap,
 and long texts over 2,000 characters are cut into bounded pieces at line breaks,
-blank lines and spaces so only visible rows are laid out.
+blank lines and spaces so only visible rows are laid out;
+each piece is its own text for a screen reader,
+with the label on the first piece only.
 The width is the window or half of it minus 16 dp each side,
 at most 840 dp;
 with a vertical fold the dialog sits in the right half clear of the crease,
 and with a horizontal hinge band it covers both halves while its title,
 rows and Close leave the band free.
 A fold change moves the dialog and keeps the scroll place.
+The keyboard rests on Close when the dialog opens.
 Use **Close**,
 Back or a tap outside to dismiss it.
 

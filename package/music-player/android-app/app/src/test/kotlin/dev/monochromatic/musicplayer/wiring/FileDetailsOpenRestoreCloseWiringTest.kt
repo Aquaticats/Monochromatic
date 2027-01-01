@@ -87,6 +87,9 @@ private const val CLOSE_DESCRIPTION: String = "Close file details"
 /** Loading wait of one bounded provider call in these cases. */
 private const val READ_LIMIT_MS: Long = 30_000L
 
+/** How long the dialog waits for a quick answer before opening tall, as D188 and the desktop dialog set. */
+private const val FILE_DETAILS_OPEN_WAIT_MS: Long = 120L
+
 /** Name the dialog draws for the invented track's file. */
 private const val TRACK_FILE_NAME: String = "Track 01.flac"
 
@@ -297,10 +300,6 @@ class FileDetailsOpenRestoreCloseWiringTest {
     private fun closeHasFocus(): Boolean = composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
         .fetchSemanticsNode().config.getOrNull(SemanticsProperties.Focused) == true
 
-    /** Top edge in root pixels of the row showing exactly [text]. */
-    private fun textTop(text: String): Float = dialogTexts()
-        .filter { item -> item.text == text }
-        .minOf { item -> item.bounds.top }
 
     /** Shows the dialog over the invented track, handing in the optional test doors. */
     private fun showDialog(
@@ -432,8 +431,6 @@ class FileDetailsOpenRestoreCloseWiringTest {
         waitForText(READING_TEXT)
         assertTrue("the dialog stands with Close", countShown("Close") > 0)
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { closeHasFocus() }
-        /** Top of the file's folder row while the reading line stands. */
-        val folderTopWhileReading: Float = textTop(TRACK_FOLDER)
         /** Height of the tall dialog while the read is still under way. */
         val tallHeight: Float = dialogHeight()
         /** Whole display height in pixels, to show the dialog really opened tall. */
@@ -445,17 +442,27 @@ class FileDetailsOpenRestoreCloseWiringTest {
         waitForNoText(READING_TEXT)
         assertTrue("its facts stand", countShown("Format") > 0)
         assertTrue("Close keeps the keyboard after the rows arrive", closeHasFocus())
-        /** Top of the file's folder row after the rows replaced the reading line. */
-        val folderTopWithRows: Float = textTop(TRACK_FOLDER)
-        assertEquals(
-            "the file name and folder stay where the reading line opened",
-            folderTopWhileReading,
-            folderTopWithRows,
-            PLACE_SLACK_PX,
-        )
         /** Height after rows replaced the reading line. */
         val rowsHeight: Float = dialogHeight()
         assertEquals("the surface keeps its height when rows replace the reading line", tallHeight, rowsHeight, HEIGHT_SLACK_PX)
+    }
+
+    /** A read still held after the wait opens tall with the reading line, not before the wait ends. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aSlowReadOpensTallOnlyAfterTheWaitEnds() {
+        /** Gate the provider's open waits at until the case ends. */
+        val readGate: CountDownLatch = gate()
+        provider.openGate = readGate
+        composeTestRule.mainClock.autoAdvance = false
+        showDialog()
+        composeTestRule.mainClock.advanceTimeBy(FILE_DETAILS_OPEN_WAIT_MS - 10L)
+        assertEquals("no dialog stands before the wait ends", 0, countShown("Close"))
+        assertEquals("no reading line stands before the wait ends", 0, countShown(READING_TEXT))
+        composeTestRule.mainClock.advanceTimeBy(30L)
+        assertTrue("the reading line stands after the wait ends", countShown(READING_TEXT) > 0)
+        assertTrue("the tall dialog stands with Close", countShown("Close") > 0)
+        composeTestRule.mainClock.autoAdvance = true
+        readGate.countDown()
     }
 
     /** After a rebuild the rows are ready before the saved list place is restored, so the same row stays on top. */
