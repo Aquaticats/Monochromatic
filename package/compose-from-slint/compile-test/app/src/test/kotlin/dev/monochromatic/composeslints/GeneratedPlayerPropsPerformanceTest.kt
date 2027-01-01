@@ -24,6 +24,22 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+// What: `key(value) { ... }` starts its content anew when the value changes.
+// Why: each drawing of the page begins with nothing remembered from the one before.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: React's `key` attribute does this.
+// ```
+import androidx.compose.runtime.key
+// What: `mutableStateOf` holds the page to draw and redraws when it changes.
+// Why: one test composition shows two pages one after the other.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { signal } from '@preact/signals-core';
+// ```
+import androidx.compose.runtime.mutableStateOf
 // What: `Modifier` and `drawWithContent` carry the counting modifiers.
 // Why: each count comes from the same measure and draw pass the generated screen goes through.
 //
@@ -42,6 +58,22 @@ import androidx.compose.ui.layout.layout
 // import { createComposeRule } from '@compose/ui-test-junit4';
 // ```
 import androidx.compose.ui.semantics.SemanticsActions
+// What: `SemanticsProperties` names what a node says about itself, here its element's name.
+// Why: two drawings are compared element by element.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // node.dataset.testid
+// ```
+import androidx.compose.ui.semantics.SemanticsProperties
+// What: `SemanticsMatcher` chooses nodes by such a property.
+// Why: the comparison covers every named element and not a list written by hand.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// document.querySelectorAll('[data-testid]')
+// ```
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -235,6 +267,49 @@ class GeneratedPlayerPropsPerformanceTest {
         state.firstRunState.set(0)
         state.route.set(0)
         return state
+    }
+
+    // What: `placesOf(stage)` lists every named element with its place and size.
+    // Why: two drawings of one page are compared element by element.
+    private fun placesOf(stage: String): List<String> =
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .map { node ->
+                val box = node.boundsInRoot
+                "$stage ${node.config[SemanticsProperties.TestTag]} x=${box.left} y=${box.top} w=${box.width} h=${box.height}"
+            }
+
+    // What: the Settings page is drawn and scrolled twice, with sizes worked out anew and with kept ones.
+    // Why: a kept size that misses a change shows as a row that is too high or a page that ends too early.
+    @Test
+    fun keptSizesAreTheSizesWorkedOutAnew() {
+        val shown = mutableStateOf<SettingsPageState?>(null)
+        rule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalSlintContext provides SlintContext()) {
+                    Box(modifier = Modifier.requiredSize(411.dp, 520.dp)) {
+                        shown.value?.let { state -> key(state) { SettingsPage(state) } }
+                    }
+                }
+            }
+        }
+        val drawn = listOf(false, true).map { keeps ->
+            SlintPropEvaluations.keepsLayoutInfo = keeps
+            try {
+                val state = newSettingsState()
+                rule.runOnIdle { shown.value = state }
+                rule.waitForIdle()
+                val atRest = placesOf("at rest")
+                rule.onNodeWithTag("list-focus", useUnmergedTree = true).performTouchInput { swipeUp() }
+                rule.waitForIdle()
+                atRest + placesOf("scrolled") + "scrolled to ${state.bodyFlick.contentY.value} of ${state.bodyFlick.contentHeight.value}"
+            } finally {
+                SlintPropEvaluations.keepsLayoutInfo = true
+            }
+        }
+        println("PERF player kept-sizes anew: ${drawn[0].last()} kept: ${drawn[1].last()} elements=${drawn[0].size}")
+        assertTrue("the page drew its elements", drawn[0].size > 50)
+        assertEquals(drawn[0].joinToString("\n"), drawn[1].joinToString("\n"))
     }
 
     // What: `scrollingSettingsPageMeasures` swipes the real Settings page and scrolls it by single pixels.
