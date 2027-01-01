@@ -310,11 +310,11 @@ class VolumeSettingWiringTest {
         showHost()
         composeTestRule.openSettings()
         val oneStepDown = percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
-        assertTrue("a step back from 100% lowers it: $oneStepDown", oneStepDown in 1..99)
+        assertEquals("a step back from 100% lowers it by five", 95, oneStepDown)
         assertEquals("a step forward goes back", 100, percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
         setPercent(0f)
         val oneStepUp = percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
-        assertTrue("a step forward from 0% raises it: $oneStepUp", oneStepUp in 1..99)
+        assertEquals("a step forward from 0% raises it by five", 5, oneStepUp)
         assertEquals("a step back is silence again", 0, percentAfterScreenReader(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))
         assertEquals(0f, engine.lastVolume, 0f)
     }
