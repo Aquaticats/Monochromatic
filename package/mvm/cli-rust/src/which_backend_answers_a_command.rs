@@ -40,6 +40,20 @@ use clap::ArgMatches;
 /// ```
 use crate::beam_sizes_answer::answer as beam_sizes_answer;
 
+/// Import the beam create answer.
+/// What:
+///     `answer` answers the plain `mvm --backend beam create <name>` from Beam,
+///     its kept price list and stored templates.
+///     Its sibling is the TypeScript command that stays for every other form.
+/// Why:
+///     The plain create makes the same machine and lines without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamCreate } from './backend/beam/create.ts';
+/// ```
+use crate::beam_create_answer::answer as beam_create_answer;
+
 /// Import the gcloud sizes answer and its hand-over marker.
 /// What:
 ///     `answer` answers `mvm --backend gcloud sizes` from the kept files,
@@ -473,6 +487,8 @@ pub(crate) fn answer_of_the_backend(
     } else if command == "create" {
         if backend_word == "podman" {
             podman_create_answer(matches, raw_words)
+        } else if backend_word == "beam" {
+            beam_create_answer(matches, raw_words)
         } else {
             return None;
         }
