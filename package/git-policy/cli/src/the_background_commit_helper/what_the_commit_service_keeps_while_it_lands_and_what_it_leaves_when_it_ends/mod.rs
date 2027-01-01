@@ -16,6 +16,9 @@
 //!   an item,
 //!   the end of the wait at its bound,
 //!   or the end of the queue.
+//! - `service_worktree_clone_record_rules.rs`:
+//!   which folder names are a slot's claim or receipt,
+//!   and whether a receipt's boot and checkout mount can still be asked.
 //! - `service_worktree_clone_record_sweep.rs`:
 //!   the bounded removal of released claims and retired mount receipts of
 //!   settled worktree-clone slots,
@@ -91,6 +94,9 @@
 //! ```ts
 //! // what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/index.ts: one `export * from './file'` per module below.
 //! ```
+/// Which folder names are a slot's claim or receipt,
+/// and whether a receipt's boot and checkout mount can still be asked.
+pub(crate) mod service_worktree_clone_record_rules;
 /// The bounded removal of released claims and retired mount receipts of
 /// settled worktree-clone slots,
 /// beside the landing loop.

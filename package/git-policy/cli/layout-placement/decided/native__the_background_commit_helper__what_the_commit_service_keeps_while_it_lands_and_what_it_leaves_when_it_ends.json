@@ -1,4 +1,10 @@
 {
+  "native/the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_worktree_clone_record_rules.rs": {
+    "crate": "cli",
+    "folder": "what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends",
+    "file": "service_worktree_clone_record_rules",
+    "why": "It names the claim and receipt entries and reads whether a retired receipt's boot and checkout mount can still be asked."
+  },
   "native/the_background_commit_helper/what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/service_worktree_clone_record_sweep.rs": {
     "crate": "cli",
     "folder": "what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends",

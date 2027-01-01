@@ -27,12 +27,8 @@ use crate::converting_the_main_checkout::single_owner_claim_files::{
     generations,
     path_of,
 };
-use crate::converting_the_main_checkout::single_owner_claim_purpose_note::{
-    PURPOSE_NOTE_SUFFIX,
-    remove_purpose_note,
-};
+use crate::converting_the_main_checkout::single_owner_claim_purpose_note::remove_purpose_note;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::unique_mount_number_of;
-use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::{
     LiveMountedDatasets,
     MountedDatasets,
@@ -43,10 +39,7 @@ use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts
     the_designs_container_beside,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    CLAIM_PREFIX_SEPARATOR,
-    CLAIM_WORD,
     RETIRED_MOUNT_SUFFIX,
-    claim_generation_of,
     claim_prefix,
     home_folder,
 };
@@ -63,7 +56,6 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
     slots_to_look_at,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_probe_record::boot_identifier;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_TREES_REMOVED_PER_COMMAND;
 use std::collections::{
     BTreeMap,
@@ -107,23 +99,10 @@ impl MachineFacts {
 /// measured per-pass budget.
 pub(crate) const RECORD_SLOTS_REMOVED_PER_PASS: usize = SCRATCH_TREES_REMOVED_PER_COMMAND;
 
-/// The hex digits of a receipt's SHA-256 digest,
-/// two per byte of the 32-byte
-/// digest.
-const DIGEST_HEX_DIGITS: usize = 32 * 2;
-
-/// The most bytes of a retired receipt read.
-const RECEIPT_BYTE_LIMIT: u64 = 15_000;
-
-/// One slot name found in the record folder,
-/// and which of its two collected
-/// files stood there.
-struct Candidate {
-    /// Whether any `<slot>.claim.<n>` file stood.
-    has_claim: bool,
-    /// Whether `<slot>.retired` stood.
-    has_receipt: bool,
-}
+use crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_worktree_clone_record_rules::{
+    candidate_of_entry,
+    receipt_question_ended,
+};
 
 /// One pass's inputs and machine facts.
 struct Sweep<'a> {
@@ -139,99 +118,6 @@ struct Sweep<'a> {
     mounts: &'a dyn MountedDatasets,
     /// This machine's boot and checkout mount facts.
     machine: &'a MachineFacts,
-}
-
-/// The slot a claim or purpose-note name belongs to,
-/// or nothing for another
-/// name.
-fn slot_of_claim_name(name: &str) -> Option<String> {
-    let claim_name: &str = name.strip_suffix(PURPOSE_NOTE_SUFFIX).unwrap_or(name);
-    let (slot_part, _generation_text) = claim_name.rsplit_once(CLAIM_PREFIX_SEPARATOR)?;
-    let slot: &str = slot_part
-        .strip_suffix(CLAIM_WORD)?
-        .strip_suffix(CLAIM_PREFIX_SEPARATOR)?;
-    claim_generation_of(claim_name, slot)?;
-    if slot_name_refusal(slot).is_some() {
-        return None;
-    }
-    return Some(String::from(slot));
-}
-
-/// The candidate one folder entry names,
-/// or nothing for any other entry.
-fn candidate_of_entry(name: &str) -> Option<(String, bool)> {
-    if let Some(slot) = slot_of_claim_name(name) {
-        return Some((slot, false));
-    }
-    let Some(slot) = name.strip_suffix(RETIRED_MOUNT_SUFFIX) else {
-        return None;
-    };
-    if slot_name_refusal(slot).is_some() {
-        return None;
-    }
-    return Some((String::from(slot), true));
-}
-
-/// Whether the receipt of `slot` can no longer be asked:
-/// its boot or checkout
-/// mount differs from this machine's,
-/// or the receipt cannot be read as one.
-fn receipt_question_ended(
-    home: &Path,
-    slot: &str,
-    machine: &MachineFacts,
-) -> bool {
-    let path: PathBuf = home.join(format!("{slot}{RETIRED_MOUNT_SUFFIX}"));
-    let bytes: Vec<u8> = match read_plain_file(path.as_path(), RECEIPT_BYTE_LIMIT) {
-        Ok(found) => found,
-        Err(_error) => return false,
-    };
-    let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(bytes.as_slice());
-    let Some(line): Option<&str> = text.strip_suffix('\n') else {
-        return false;
-    };
-    let mut fields = line.splitn(6, ' ');
-    if fields.next() != Some("git-zfs-v1") {
-        return false;
-    }
-    let Some(boot): Option<&str> = fields.next() else {
-        return false;
-    };
-    let Some(checkout_text): Option<&str> = fields.next() else {
-        return false;
-    };
-    let Ok(checkout_mount): Result<u64, _> = checkout_text.parse::<u64>() else {
-        return false;
-    };
-    let Some(clone_text): Option<&str> = fields.next() else {
-        return false;
-    };
-    let Ok(clone_mount): Result<u64, _> = clone_text.parse::<u64>() else {
-        return false;
-    };
-    let Some(digest): Option<&str> = fields.next() else {
-        return false;
-    };
-    let Some(slot_path): Option<&str> = fields.next() else {
-        return false;
-    };
-    if clone_mount == 0
-        || clone_mount == checkout_mount
-        || slot_path.is_empty()
-        || digest.len() != DIGEST_HEX_DIGITS
-        || !digest
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-    {
-        return false;
-    }
-    let Some(current_boot): Option<&str> = machine.boot.as_deref() else {
-        return false;
-    };
-    let Some(current_checkout): Option<u64> = machine.checkout_mount else {
-        return false;
-    };
-    return boot != current_boot || checkout_mount != current_checkout;
 }
 
 /// Whether no Git registration stands for `slot`.
@@ -332,9 +218,18 @@ impl Sweep<'_> {
     fn sweep_slot(
         &self,
         slot: &str,
-        candidate: &Candidate,
+        flags: u8,
     ) -> bool {
-        if !candidate.has_claim && !receipt_question_ended(self.home, slot, self.machine) {
+        let has_claim: bool = flags & 1 != 0;
+        let has_receipt: bool = flags & 2 != 0;
+        if !has_claim
+            && !receipt_question_ended(
+                self.home,
+                slot,
+                self.machine.boot.as_deref(),
+                self.machine.checkout_mount,
+            )
+        {
             return false;
         }
         if !self.slot_is_settled(slot) {
@@ -352,8 +247,13 @@ impl Sweep<'_> {
         }
         let removed_claims: bool = remove_claim_files(self.home, prefix.as_os_str(), &mut claim);
         let receipt: PathBuf = self.home.join(format!("{slot}{RETIRED_MOUNT_SUFFIX}"));
-        let removed_receipt: bool = candidate.has_receipt
-            && receipt_question_ended(self.home, slot, self.machine)
+        let removed_receipt: bool = has_receipt
+            && receipt_question_ended(
+                self.home,
+                slot,
+                self.machine.boot.as_deref(),
+                self.machine.checkout_mount,
+            )
             && match std::fs::remove_file(receipt.as_path()) {
                 Ok(()) => true,
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => true,
@@ -376,7 +276,7 @@ pub(crate) fn sweep_settled_worktree_clone_records(
     let Ok(listing) = std::fs::read_dir(home.as_path()) else {
         return 0;
     };
-    let mut candidates: BTreeMap<String, Candidate> = BTreeMap::new();
+    let mut candidates: BTreeMap<String, u8> = BTreeMap::new();
     for entry in listing.flatten() {
         let Some(name): Option<String> = entry.file_name().into_string().ok() else {
             continue;
@@ -385,15 +285,8 @@ pub(crate) fn sweep_settled_worktree_clone_records(
         else {
             continue;
         };
-        let candidate: &mut Candidate = candidates.entry(slot).or_insert(Candidate {
-            has_claim: false,
-            has_receipt: false,
-        });
-        if has_receipt {
-            candidate.has_receipt = true;
-        } else {
-            candidate.has_claim = true;
-        }
+        let flags: &mut u8 = candidates.entry(slot).or_insert(0);
+        *flags |= if has_receipt { 2 } else { 1 };
     }
     let blocked: BTreeSet<String> = match slots_to_look_at(home.as_path()) {
         Ok(found) => found,
@@ -411,14 +304,14 @@ pub(crate) fn sweep_settled_worktree_clone_records(
         machine,
     };
     let mut removed: usize = 0;
-    for (slot, candidate) in candidates {
+    for (slot, flags) in candidates {
         if removed >= RECORD_SLOTS_REMOVED_PER_PASS {
             break;
         }
         if blocked.contains(&slot) {
             continue;
         }
-        if sweep.sweep_slot(slot.as_str(), &candidate) {
+        if sweep.sweep_slot(slot.as_str(), flags) {
             removed += 1;
         }
     }
