@@ -154,10 +154,9 @@ fn measure(
     compare_turns(&format!("{name} {:?}", batch.operation), batch, failures);
 }
 
-fn exercise(
+fn verify(
     name: &str,
     bytes: &'static [u8],
-    failures: &mut Vec<String>,
 ) {
     let reference = previous_player::decode(bytes, false);
     let candidate = shared(bytes, false);
@@ -181,6 +180,20 @@ fn exercise(
         compare_pcm(&baseline, &actual);
     }
     eprintln!("{name}: {frames} frames, {width} channels, maximum absolute error {error}");
+}
+
+fn time(
+    name: &str,
+    bytes: &'static [u8],
+    failures: &mut Vec<String>,
+) {
+    let candidate = shared(bytes, false);
+    let first = shared(bytes, true);
+    let player = open(bytes);
+    let width = usize::from(player.channels());
+    let frames = candidate.len() / width;
+    let jumps = targets(frames);
+    let old = Previous::open(bytes);
     let mut batch = Batch {
         bytes,
         jumps,
@@ -203,14 +216,26 @@ fn exercise(
 }
 
 #[test]
+fn vorbis_pcm_matches_the_previous_player() {
+    verify(
+        "tone.ogg",
+        include_bytes!("../../../music-player/desktop-app/fixture/tone.ogg"),
+    );
+    verify(
+        "seek.ogg",
+        include_bytes!("../../../music-player/desktop-app/fixture/seek.ogg"),
+    );
+}
+
+#[test]
 fn vorbis_pcm_startup_whole_track_and_seeks_meet_the_previous_player() {
     let mut failures = Vec::new();
-    exercise(
+    time(
         "tone.ogg",
         include_bytes!("../../../music-player/desktop-app/fixture/tone.ogg"),
         &mut failures,
     );
-    exercise(
+    time(
         "seek.ogg",
         include_bytes!("../../../music-player/desktop-app/fixture/seek.ogg"),
         &mut failures,

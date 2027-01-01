@@ -16,7 +16,8 @@
 ///     `super` is the parent `matroska_tests` module.
 ///     From it this module imports `Case`,
 ///     the record describing one fixture for the speed harness,
-///     and `measure`,
+///     and `time`,
+///     and from `matroska_tests` also `verify`,
 ///     the shared turn-taking comparison that checks samples and time.
 /// Why:
 ///     The generated recordings are fed into the same Matroska comparison as the stored fixtures,
@@ -24,11 +25,12 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Case, measure } from "./matroska_tests.ts";
+/// import { Case, time, verify } from "./matroska_tests.ts";
 /// ```
 use super::{
     Case,
-    measure,
+    time,
+    verify,
 };
 
 /// What:
@@ -472,7 +474,7 @@ fn recording(
 /// Why:
 ///     The package keeps tests in sidecars,
 ///     and this sidecar can still call the private generators,
-///     `CHANNELS` and `measure`.
+///     `CHANNELS` and `time`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
