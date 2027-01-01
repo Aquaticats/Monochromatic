@@ -108,7 +108,10 @@ private const val LATIN_ROW_TITLE: String = "Invoiced 89 song"
 /** Invented body text whose Slint width was measured at the default text size. */
 private const val SLINT_SAMPLE_TEXT: String = "42% done"
 
-/** Width Slint draws [SLINT_SAMPLE_TEXT] at 14 px, the 100 percent row of the 2026-12-31 text-width report, in logical pixels. */
+/**
+ * Width Slint draws [SLINT_SAMPLE_TEXT] at 14 px, the 100 percent row of the 2026-12-31 text-width report,
+ * in logical pixels.
+ */
 private const val SLINT_BODY_MEDIUM_WIDTH_PX: Int = 64
 
 /** Font weights the app asks of Material theme roles and list names. */
