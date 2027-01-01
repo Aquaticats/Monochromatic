@@ -78,6 +78,58 @@ type ClaimedHandOver = (PathBuf, String, Bind, PathBuf);
 type DeclinedHandOver = (PathBuf, String, PathBuf, String);
 
 /// What:
+///  Write a new worktree's record and wake the service,
+///  without waiting for its claim and without running any repair here.
+/// Why:
+///  The add returns after the record and the wake;
+///  the service hands the folder to chromapm once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = queueAndWakeInstall(realGit, commonDir, destination, entry, start); // { workDir, id }
+/// ```
+pub(super) fn queue_and_wake_install(
+    real_git: &Path,
+    common_dir: &Path,
+    destination: &Path,
+    entry: &RelinkEntry,
+    start: &Result<PathBuf, String>,
+) -> Result<(PathBuf, String), String> {
+    let item: WorkItem = item_of(common_dir, destination, entry, start)?;
+    let work_dir: PathBuf = work_directory(common_dir);
+    let id: String = item.id();
+    match enqueue(work_dir.as_path(), &item)? {
+        Enqueued::Added => {}
+        Enqueued::Known => {
+            if !pending_record(work_dir.as_path(), id.as_str()).exists() {
+                return Err(format!(
+                    "the record {id} of this install was already taken by a service, which holds it"
+                ));
+            }
+            return Ok((work_dir, id));
+        }
+    }
+    let Some(route) = route_from_environment(real_git, common_dir) else {
+        return Err(String::from("no commit service can be started from this session"));
+    };
+    let crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route::Route {
+        address,
+        host,
+    } = route;
+    let reached: Result<(), String> = match host.as_ref() {
+        Some(setup) => match crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_server_start_by_the_wrapper::start_the_server_of(setup) {
+            Ok(()) => wake_the_service(address.clone(), Some(setup), common_dir, HAND_OVER_GREETING_WAIT),
+            Err(failure) => Err(render(&failure)),
+        },
+        None => wake_the_service(address.clone(), None, common_dir, HAND_OVER_GREETING_WAIT),
+    };
+    match reached {
+        Ok(()) => Ok((work_dir, id)),
+        Err(reason) => Err(reason),
+    }
+}
+
+/// What:
 ///  What the caller does when a service read the wake and did not claim the record within the wait.
 /// Why:
 ///  The add runs the tools itself when no service claimed its record,

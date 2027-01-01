@@ -54,12 +54,23 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     CONNECTED_PUSH_QUIET_WINDOW,
+    PLUMBING_STEP_CEILING,
     REPAIR_NOTICE_WRITE_CEILING,
     REPAIR_TOOL_NOTICE_AFTER,
     REPAIR_TOOL_START_CEILING,
 };
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::repair_toolchain_awaiting;
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::{
+    find_chromapm_for_folder,
+    repair_toolchain_awaiting,
+};
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use std::process::{
+    Command,
+    Output,
+    Stdio,
+};
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "packageRepairRelinkJob";
@@ -204,6 +215,12 @@ pub(crate) async fn relink_with(
         Err(refusal) => return verdict_for_a_refusal(refusal),
     };
     let as_the_add_left_it: RepairEnvironment = environment_as_the_add_left_it(&entry, environment);
+    if let Some(source) = entry.same_allowance_as.as_ref() {
+        if let Some(verdict) = refusal_of_a_replaced_or_unregistered_worktree(item, &entry, &held) {
+            return verdict;
+        }
+        return install_new_worktree_with_chromapm(item, &entry, source, &as_the_add_left_it).await;
+    }
     // What: the program's own part of the repair, which the toolchain lane asks for a notice a killed pass left.
     // Why:  this service process is a program of its own, so it builds the one value the lane takes rather than reading
     //       it from anywhere else.
@@ -294,6 +311,155 @@ pub(crate) async fn relink_with(
         //  wrapper's own remedy in the middle of the tool's answer.
         Some(first_failure) => Verdict::Retry(first_failure.clone()),
     };
+}
+
+/// What:
+///  Record the one notice in the worktree's own Git directory,
+///  or where the record was drained from when that directory cannot be proved.
+/// Why:
+///  A notice outside the worktree would never be shown to a command there.
+fn tell_the_new_worktree(
+    item: &WorkItem,
+    root: &std::path::Path,
+    line: &str,
+) {
+    let target: std::path::PathBuf =
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::notice_target_of_a_worktree(
+            item.git_dir.as_path(),
+            root,
+            item.created.as_str(),
+        )
+        .unwrap_or_else(|| return item.git_dir.clone());
+    if let Err(problem) = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::record_notice(
+        target.as_path(),
+        item.id().as_str(),
+        line,
+    ) {
+        debug(
+            TAG,
+            format!(
+                "the notice for the package state of {} could not be written ({problem})",
+                root.display()
+            )
+            .as_str(),
+        );
+    }
+}
+
+/// What:
+///  The first words of a failed chromapm,
+///  on one line.
+/// Why:
+///  The notice and the service's record each hold one complete line.
+fn chromapm_failure_words(output: &Output) -> String {
+    let errors: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    let text: String = if errors.trim().is_empty() {
+        String::from_utf8_lossy(output.stdout.as_slice()).into_owned()
+    } else {
+        errors
+    };
+    let words: Vec<&str> = text.split_whitespace().collect();
+    if words.is_empty() {
+        return String::from("no reason printed");
+    }
+    return words.join(" ");
+}
+
+/// What:
+///  Run chromapm's one install in the background and answer what it printed.
+/// Why:
+///  The start is bounded and off the runtime's tasks,
+///  as every tool of the service is.
+fn run_chromapm_install(
+    (program, root, source, start_directory): (std::path::PathBuf, std::path::PathBuf, std::path::PathBuf, Result<std::path::PathBuf, String>)
+) -> Result<Output, String> {
+    let mut command: Command = Command::new(program.as_path());
+    command
+        .arg("install")
+        .arg("--frozen-lockfile")
+        .arg("--folder")
+        .arg(root.as_path())
+        .arg("--same-allowance-as")
+        .arg(source.as_path())
+        .arg("--background")
+        .stdin(Stdio::null());
+    if let Ok(directory) = start_directory {
+        command.current_dir(directory.as_path());
+    }
+    return match output_of_within_bound(&mut command, PLUMBING_STEP_CEILING) {
+        Ok(output) => Ok(output),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            Err(String::from("chromapm was not found"))
+        }
+        Err(error) => Err(format!(
+            "chromapm install --frozen-lockfile --folder {} --background could not be run ({error})",
+            root.display()
+        )),
+    };
+}
+
+/// What:
+///  Hand a new worktree to chromapm once,
+///  telling the worktree once if the program is missing,
+///  too old or fails.
+/// Why:
+///  One call replaces the wrapper's own relink;
+///  a failure is settled at once and never tried again.
+async fn install_new_worktree_with_chromapm(
+    item: &WorkItem,
+    entry: &RelinkEntry,
+    source: &std::path::Path,
+    environment: &RepairEnvironment,
+) -> Verdict {
+    let fail = |reason: String| -> Verdict {
+        let line: String =
+            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::the_unrepaired_package_state_line(
+                entry.root.as_path(),
+                reason.as_str(),
+            );
+        tell_the_new_worktree(item, entry.root.as_path(), line.as_str());
+        return Verdict::Failed(line);
+    };
+    let Some(program): Option<std::path::PathBuf> = find_chromapm_for_folder(
+        entry.root.as_path(),
+        environment.search_path.as_deref(),
+        &environment.start_directory,
+    ) else {
+        return fail(String::from("chromapm was not found"));
+    };
+    let state: (
+        std::path::PathBuf,
+        std::path::PathBuf,
+        std::path::PathBuf,
+        Result<std::path::PathBuf, String>,
+    ) = (
+        program,
+        entry.root.clone(),
+        source.to_path_buf(),
+        environment.start_directory.clone(),
+    );
+    let output: Output = match run_a_job_or_in_turn(state, run_chromapm_install).await {
+        Ok(Ok(output)) => output,
+        Ok(Err(reason)) => return fail(reason),
+        Err(refusal) => return fail(format!("chromapm could not be started ({refusal})")),
+    };
+    if output.status.success() {
+        return Verdict::Done;
+    }
+    if output.status.code() == Some(2) {
+        return fail(String::from(
+            "chromapm is too old to answer install --background; update chromapm and run the command again",
+        ));
+    }
+    let status: String = output
+        .status
+        .code()
+        .map_or_else(|| return String::from("signal"), |code| return code.to_string());
+    return fail(format!(
+        "chromapm install --frozen-lockfile --folder {} --background failed ({status}): {}",
+        entry.root.display(),
+        chromapm_failure_words(&output)
+    ));
 }
 
 /// What:

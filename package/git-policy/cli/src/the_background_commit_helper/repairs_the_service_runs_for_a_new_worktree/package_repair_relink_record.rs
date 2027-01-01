@@ -136,7 +136,7 @@ pub enum RelinkProof {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RelinkEntry = { root: string; searchPath: SearchPathOfTheAdd; tools: RelinkTool[]; proof: RelinkProof };
+/// type RelinkEntry = { root: string; searchPath: SearchPathOfTheAdd; tools: RelinkTool[]; proof: RelinkProof; sameAllowanceAs?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RelinkEntry {
@@ -150,6 +150,10 @@ pub struct RelinkEntry {
     pub tools: Vec<RelinkTool>,
     /// Which proof of the worktree the service asks before every tool.
     pub proof: RelinkProof,
+    /// The source folder a new worktree may borrow its allowance from;
+    /// `Some` marks a record the service hands to chromapm in one call,
+    /// and `None` one that runs the library's tools for a merge.
+    pub same_allowance_as: Option<PathBuf>,
 }
 
 /// What:
@@ -180,7 +184,7 @@ fn name_of_tool(tool: &RelinkTool) -> serde_json::Value {
 /// and an entry that asks for no tool,
 /// which would be a record of nothing.
 pub fn encode(entry: &RelinkEntry) -> Result<String, String> {
-    if entry.tools.is_empty() {
+    if entry.tools.is_empty() && entry.same_allowance_as.is_none() {
         return Err(String::from("a relink of no tool is no work"));
     }
     let Some(root) = entry.root.to_str() else {
@@ -190,6 +194,14 @@ pub fn encode(entry: &RelinkEntry) -> Result<String, String> {
     };
     let mut fields: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
     fields.insert(String::from("root"), serde_json::Value::from(root));
+    if let Some(source) = entry.same_allowance_as.as_ref() {
+        let Some(text) = source.to_str() else {
+            return Err(String::from(
+                "the source folder of the install is not valid UTF-8, so no record can name it",
+            ));
+        };
+        fields.insert(String::from("sameAllowanceAs"), serde_json::Value::from(text));
+    }
     // The three answers are three spellings: no field for a record written before the add's environment travelled,
     // a null for an add that held no search path, and the text for the one it held.
     match entry.search_path {
@@ -272,7 +284,16 @@ pub fn decode(payload: &str) -> Result<RelinkEntry, String> {
         };
         tools.push(tool);
     }
-    if tools.is_empty() {
+    let same_allowance_as: Option<PathBuf> = match parsed.get("sameAllowanceAs") {
+        None => None,
+        Some(serde_json::Value::String(text)) => Some(PathBuf::from(text)),
+        Some(_) => {
+            return Err(String::from(
+                "the source folder of the install is not text",
+            ));
+        }
+    };
+    if tools.is_empty() && same_allowance_as.is_none() {
         return Err(String::from("the relink names no tools"));
     }
     let search_path: SearchPathOfTheAdd = match parsed.get("searchPath") {
@@ -337,5 +358,6 @@ pub fn decode(payload: &str) -> Result<RelinkEntry, String> {
         search_path,
         tools,
         proof,
+        same_allowance_as,
     });
 }

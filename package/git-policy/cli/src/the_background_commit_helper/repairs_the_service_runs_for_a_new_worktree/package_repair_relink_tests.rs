@@ -86,6 +86,7 @@ fn entry(root: &Path) -> RelinkEntry {
         search_path: SearchPathOfTheAdd::NotRecorded,
         tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
 }
 
@@ -158,6 +159,7 @@ fn both_tools_round_trip_through_the_payload() {
                 search_path: search_path.clone(),
                 tools: vec![RelinkTool::Pnpm, RelinkTool::Toolchain],
                 proof,
+                same_allowance_as: None,
             };
             let text: String = encode(&written).expect("the payload");
             assert_eq!(
@@ -205,6 +207,7 @@ fn a_payload_that_names_no_known_tool_is_refused() {
             search_path: SearchPathOfTheAdd::NotRecorded,
             tools: Vec::new(),
             proof: RelinkProof::LinkedWorktree,
+            same_allowance_as: None,
         })
         .is_err(),
         "a relink of no tool is no work"
@@ -1101,6 +1104,7 @@ fn a_search_path_that_cannot_be_written_names_no_record() {
         search_path: SearchPathOfTheAdd::Set(OsString::from("bin")),
         tools: vec![RelinkTool::Pnpm],
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
     let start: Result<std::path::PathBuf, String> = Ok(root.clone());
     let recorded: Result<WorkItem, String> =
@@ -1139,6 +1143,7 @@ fn a_relative_search_path_is_recorded_against_the_adds_directory() {
         search_path: SearchPathOfTheAdd::Set(OsString::from("bin")),
         tools: vec![RelinkTool::Pnpm],
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
     let start: Result<std::path::PathBuf, String> = Ok(root.clone());
     let item: WorkItem =

@@ -206,6 +206,7 @@ fn item_of_the_scene(
         ),
         tools,
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
     return item_of(
         scene.common.as_path(),
@@ -303,6 +304,7 @@ fn item_of_a_main_checkout(
             checkout: identity_of_a_path(scene.worktree.as_path()),
             repository: identity_of_a_path(scene.common.as_path()),
         },
+        same_allowance_as: None,
     };
     return item_of(
         scene.common.as_path(),
@@ -1001,6 +1003,7 @@ fn an_add_with_no_search_path_does_not_borrow_the_services_path() {
         search_path: SearchPathOfTheAdd::Unset,
         tools: vec![RelinkTool::Toolchain],
         proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: None,
     };
     let item: WorkItem = item_of(
         scene.common.as_path(),
@@ -1333,7 +1336,7 @@ fn new_worktree_item(
         ),
         oid: String::from("0123456789abcdef0123456789abcdef01234567"),
         parent,
-        created: String::from("2026-11-12T04:00:00.000Z"),
+        created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
         tries: 0,
         transport: false,
     };

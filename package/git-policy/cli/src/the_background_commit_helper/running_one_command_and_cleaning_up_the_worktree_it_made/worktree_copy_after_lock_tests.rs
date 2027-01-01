@@ -187,6 +187,7 @@ fn a_trash_no_service_can_take_is_named_by_a_record_and_left_standing() {
                 pending_of(worktree.as_path(), common.as_path(), manifest.clone());
             let after: AfterLock = AfterLock {
                 source_root: None,
+                common_dir: common.clone(),
                 created: Vec::new(),
                 trash: Some(pending),
             };
@@ -245,6 +246,7 @@ fn an_add_that_set_nothing_aside_hands_nothing_over() {
     std::fs::create_dir_all(&common).expect("the common directory");
     let after: AfterLock = AfterLock {
         source_root: None,
+        common_dir: common.clone(),
         created: Vec::new(),
         trash: None,
     };

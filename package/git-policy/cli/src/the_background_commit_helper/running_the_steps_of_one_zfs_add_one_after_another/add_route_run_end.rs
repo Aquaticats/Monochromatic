@@ -274,80 +274,59 @@ pub(crate) struct TheAddsRepair {
     pub(crate) needs_a_step: bool,
 }
 
-/// Queue the same package repairs as an ordinary add while the ZFS timing record is active.
+/// Queue the new worktree for chromapm while the ZFS timing record is active.
 #[cfg(target_os = "linux")]
 pub(crate) fn repair_the_worktree(steps: &Steps<'_>) -> TheAddsRepair {
-    // The environment this add hands its repair: the request carries it, and no file of the repair reads the
-    // process's directory or names a ceiling.
-    let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
-        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::the_environment_of_this_process();
-    // What: the person's switches, which tell the repair whether the worktree has a checkout to repair.
-    // Why:  a `--no-checkout` add's repair returns before it reads the common directory, so the ask below stays unasked.
     let switch: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch =
         monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch::from_arguments(steps.arguments);
-    // What: the one ask the repair makes for the repository's common Git directory,
-    //       written here because this folder is where the Git call belongs and the repair runs none.
-    // Why:  the Git context and the path are copied into the closure, so the wait it makes borrows nothing of this frame.
-    let the_git = steps.context.clone();
-    let the_destination: std::path::PathBuf = steps.route.destination.clone();
-    let common_directory_ask = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::boxed_common_directory_ask(move || {
-        let git = the_git.clone();
-        let destination: std::path::PathBuf = the_destination.clone();
-        return Box::pin(async move {
-            return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::the_git_facts_a_package_repair_is_given::common_directory_awaiting(
-                &git,
-                destination.as_path(),
-            )
-            .await;
-        })
-            as std::pin::Pin<
-                Box<
-                    dyn std::future::Future<Output = Result<std::path::PathBuf, String>> + Send,
-                >,
-            >;
-    });
-    let common_directory: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce =
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::CommonDirectoryAskedAtMostOnce::of(common_directory_ask);
-    let request = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairRequest {
-        common_directory: &common_directory,
-        git_program: steps.context.real_git.as_path(),
-        destination: steps.route.destination.as_path(),
-        switch,
-        environment: &environment,
+    if switch.no_checkout {
+        return TheAddsRepair {
+            queued: false,
+            needs_a_step: false,
+        };
+    }
+    let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::the_environment_of_this_process();
+    let search_path: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd = match environment.search_path.as_ref() {
+        None => crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
+        Some(path) => crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Set(path.clone()),
     };
-    let mut findings = std::io::stderr();
-    // Package repair reports worker durations separately from elapsed time.
-    // Record them while the ZFS add still owns its timing record.
-    // What: the program's own part of the repair, which the commit service's hand-over and the notice of a given-up
-    //       relink are asked of.
-    // Why:  one repair has one program's part, and the library names no file of the program.
-    let the_program: std::sync::Arc<
-        dyn monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TheProgramsOwnPartOfARepair,
-    > = crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_hand_over::the_repair_served_by_this_program();
-    let did = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder(
-        &request,
-        &mut findings,
-        &the_program,
-    );
-    let queued: bool = did.findings.iter().any(|finding| {
-        return matches!(
-            &finding.outcome,
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Outcome::Queued { .. }
-        );
-    });
-    let needs_a_step: bool = did.findings.iter().any(|finding| {
-        return matches!(
-            &finding.outcome,
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::Outcome::Failed { .. }
-        );
-    });
-    crate::the_background_commit_helper::running_one_command_and_cleaning_up_the_worktree_it_made::worktree_copy_after_lock::note_the_steps_the_repair_measured(
-        did,
-    );
-    return TheAddsRepair {
-        queued,
-        needs_a_step,
-    };
+    match crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink::hand_over_install_to_the_service(
+        steps.context.real_git.as_path(),
+        steps.route.common_dir.as_path(),
+        steps.route.destination.as_path(),
+        steps.route.source_root.as_path(),
+        search_path,
+        &environment.start_directory,
+    ) {
+        Ok(record) => {
+            if !steps.quiet {
+                let _written: std::io::Result<()> = writeln!(
+                    std::io::stderr(),
+                    "monochromatic-git-policy-cli: the package-manager state of {} has work queued: chromapm install will make it right after this command returns; its record {} shows its progress in {}/{{pending,claimed,done,failed}}.",
+                    steps.route.destination.display(),
+                    record.id,
+                    record.work_dir.display()
+                );
+            }
+            return TheAddsRepair {
+                queued: true,
+                needs_a_step: false,
+            };
+        }
+        Err(reason) => {
+            let _written: std::io::Result<()> = writeln!(
+                std::io::stderr(),
+                "monochromatic-git-policy-cli: the worktree {} still needs one step (the package state was not handed to chromapm: {reason}); run {}.",
+                steps.route.destination.display(),
+                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND
+            );
+            return TheAddsRepair {
+                queued: false,
+                needs_a_step: true,
+            };
+        }
+    }
 }
 
 /// What:

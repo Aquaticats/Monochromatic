@@ -94,4 +94,5 @@ pub mod package_repair_relink_failure;
 pub mod package_repair_relink_notice;
 
 /// The ask for the repository's common Git directory that the repair makes only where it reads it.
+#[cfg(test)]
 pub mod the_git_facts_a_package_repair_is_given;

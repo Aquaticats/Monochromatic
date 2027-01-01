@@ -47,8 +47,13 @@ use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_work
     WhenTheServiceDoesNotClaim,
     hand_over_to_the_service_awaiting as hand_over_on_the_runtime,
     hand_over_with as hand_over_with_a_reach,
+    queue_and_wake_install,
 };
-use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
+    RelinkEntry,
+    RelinkProof,
+    SearchPathOfTheAdd,
+};
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::Reach;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_the_programs_own_part::TakingBackTheRecord;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
@@ -59,6 +64,36 @@ use std::path::{
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "packageRepairRelink";
+
+/// What:
+///  Queue one new worktree for chromapm and wake the service that runs it.
+/// Why:
+///  The add no longer relinks anything itself;
+///  it writes one record naming the folder and the source it may borrow from,
+///  and returns.
+///
+pub(crate) fn hand_over_install_to_the_service(
+    real_git: &Path,
+    common_dir: &Path,
+    destination: &Path,
+    source: &Path,
+    search_path: SearchPathOfTheAdd,
+    start: &Result<PathBuf, String>,
+) -> Result<WrittenRecord, String> {
+    let entry: RelinkEntry = RelinkEntry {
+        root: destination.to_path_buf(),
+        search_path,
+        tools: Vec::new(),
+        proof: RelinkProof::LinkedWorktree,
+        same_allowance_as: Some(source.to_path_buf()),
+    };
+    let (work_dir, id): (PathBuf, String) =
+        queue_and_wake_install(real_git, common_dir, destination, &entry, start)?;
+    return Ok(WrittenRecord {
+        work_dir,
+        id,
+    });
+}
 
 /// What:
 ///  Write a merged worktree's relink record and wake the service that runs it,

@@ -281,7 +281,14 @@ fn fake_chromapm(fixture: &Fixture) {
         "#!/bin/sh\n\
          if [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\n\
          if [ \"$1\" = \"cache-folders\" ]; then exit 0; fi\n\
-         printf '{{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/chromapm-launchers/own.launch\"\n\
+         root=\"${{MONOCHROMATIC_WORKTREE_ROOT:-}}\"\n\
+         previous=\"\"\n\
+         for word in \"$@\"; do\n\
+           if [ \"$previous\" = \"--folder\" ]; then root=\"$word\"; fi\n\
+           previous=\"$word\"\n\
+         done\n\
+         printf '{{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}}' \"$root\" > \"$root/.cache/chromapm-launchers/own.launch\"\n\
+         rm -f \"$root/.cache/chromapm-launchers/legacy\" \"$root/.cache/chromapm-launchers/legacy.launch\"\n\
          echo 'chromapm install: 1 installed, 0 unchanged, 0 failed'\n\
          exit 0\n",
         answer.display()
@@ -742,7 +749,7 @@ fn queued_records_holding(
 fn the_add_writes_the_record_it_hands_over_before_it_returns() {
     let fixture: Fixture = fixture("repair-record-at-return");
     let repo: PathBuf = repository_with_node_modules(&fixture);
-    let record: PathBuf = fake_pnpm(&fixture, 0);
+    let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
     let work: PathBuf = repo
         .join(".git")
         .join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY);
@@ -753,28 +760,18 @@ fn the_add_writes_the_record_it_hands_over_before_it_returns() {
     assert_eq!(
         look.counted.len(),
         1,
-        "the add answered with no record of the relink it handed over for {} in {}: counted {:?} moved {:?}",
+        "the add answered with no record of the instal it handed over for {} in {}: counted {:?} moved {:?}",
         one.display(),
         work.display(),
         look.counted,
         look.moved
     );
-    // What: the state folder the reading met the record in, at the moment it listed that folder.
-    // Why: the count above is a count of records, and this says which folder the one record sat in:
-    // a state a take never leads the record through would be a record this queue did not make.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const state = look.counted[0][0];
-    // assert(STATES_A_TAKE_LEADS_THE_ITEM_THROUGH.includes(state));
-    // ```
     let state: &str = look.counted[0].0.as_str();
     assert!(
         STATES_A_TAKE_LEADS_THE_ITEM_THROUGH.contains(&state),
-        "the record of the relink handed over for {} was in {state:?}, and a take leads a record of this queue through {STATES_A_TAKE_LEADS_THE_ITEM_THROUGH:?}",
+        "the record of the install handed over for {} was in {state:?}, and a take leads a record of this queue through {STATES_A_TAKE_LEADS_THE_ITEM_THROUGH:?}",
         one.display()
     );
-    // The work is the service's from here, so the fixture goes only once the tool has run.
     wait_for_pnpm_runs(record.as_path(), 1);
     remove(&fixture);
 }
@@ -809,6 +806,7 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
                 git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
             tools: vec![monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_relink_here::RelinkTool::Pnpm],
             proof: git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkProof::LinkedWorktree,
+            same_allowance_as: None,
         };
     let item: git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem =
         git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_work_item::item_of(
@@ -1078,37 +1076,6 @@ fn add_without_waiting_for_the_after_commit_work(
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
     return created;
-}
-
-/// pnpm is started in the new worktree,
-/// and only there,
-/// with the offline and frozen-lockfile switches;
-/// the source is not a directory it runs in.
-/// The commit service starts it once the add has returned,
-/// so the record below is read after this harness waited for that work to settle.
-#[test]
-fn pnpm_runs_in_the_new_worktree_only() {
-    let fixture: Fixture = fixture("repair-pnpm-runs");
-    let repo: PathBuf = repository_with_node_modules(&fixture);
-    let record: PathBuf = fake_pnpm(&fixture, 0);
-    let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
-    let lines: Vec<String> = recorded(record.as_path());
-    assert_eq!(lines.len(), 1, "{lines:?} {}", stderr_of(&created));
-    let one: PathBuf = fixture.root.join("one");
-    assert!(
-        lines[0].ends_with(format!("| {}", one.display()).as_str()),
-        "{lines:?}"
-    );
-    assert!(
-        lines[0].contains("--offline") && lines[0].contains("--frozen-lockfile"),
-        "{lines:?}"
-    );
-    assert!(
-        stderr_of(&created).contains(REPORT_WORDS),
-        "{}",
-        stderr_of(&created)
-    );
-    remove(&fixture);
 }
 
 /// What:
@@ -1615,11 +1582,11 @@ fn an_add_on_the_snapshot_rung_starts_no_cargo() {
 
 /// The same add through the snapshot rung,
 /// which carries the ignored state itself,
-/// still starts pnpm in the new worktree.
+/// still calls chromapm in the new worktree.
 #[test]
-fn pnpm_runs_after_the_snapshot_rung() {
-    let fixture: Fixture = fixture("repair-pnpm-snapshot");
-    if !on_btrfs_or_acknowledged(&fixture, "pnpm_runs_after_the_snapshot_rung") {
+fn an_add_after_the_snapshot_rung_calls_chromapm() {
+    let fixture: Fixture = fixture("repair-chromapm-snapshot");
+    if !on_btrfs_or_acknowledged(&fixture, "an_add_after_the_snapshot_rung_calls_chromapm") {
         remove(&fixture);
         return;
     }
@@ -1633,12 +1600,13 @@ fn pnpm_runs_after_the_snapshot_rung() {
         b"module.exports = 1;\n",
     )
     .expect("dependency");
-    let record: PathBuf = fake_pnpm(&fixture, 0);
+    let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
     add(&fixture, repo.as_path(), &[], "one", "../one");
+    settle_service_work(repo.as_path());
     let lines: Vec<String> = recorded(record.as_path());
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(
-        lines[0].ends_with(format!("| {}", fixture.root.join("one").display()).as_str()),
+        lines[0].contains(fixture.root.join("one").to_str().expect("utf8")),
         "{lines:?}"
     );
     assert!(
@@ -1651,7 +1619,7 @@ fn pnpm_runs_after_the_snapshot_rung() {
 /// `--no-checkout` and the copy opt-out start nothing and print nothing about a repair.
 #[test]
 fn no_checkout_and_the_opt_out_start_nothing() {
-    let fixture: Fixture = fixture("repair-pnpm-skipped");
+    let fixture: Fixture = fixture("repair-chromapm-skipped");
     let repo: PathBuf = repository_with_node_modules(&fixture);
     let record: PathBuf = fake_pnpm(&fixture, 0);
     let bare: Observed = add(
@@ -1842,36 +1810,17 @@ fn an_add_that_needs_no_repair_fact_asks_no_common_directory() {
     remove(&fixture);
 }
 
-/// What:
-///  A `--no-checkout` add asks Git for no common directory,
-///  even where a checked-out add relinks the worktree and reads one.
+/// Neither a checked-out add nor a `--no-checkout` add asks Git for the common directory now.
 /// Why:
-///  A `--no-checkout` add's repair returns before it reads the common directory,
-///  so the ask stays unasked;
-///  the checked-out arm is the proof that this reading sees an ask at all.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// add(repo); expect(asked(record)).toContain(COMMON_ASK);
-/// writeFileSync(record, ''); add(repo, ['--no-checkout']); expect(asked(record)).toEqual([]);
-/// ```
+///  The add takes the common directory from its own route and hands chromapm the folder;
+///  the old relink's ask moved to chromapm's own folder question.
 #[test]
-fn a_no_checkout_add_asks_git_for_no_common_directory() {
-    let fixture: Fixture = fixture("repair-no-checkout-common-directory");
+fn no_add_asks_git_for_the_common_directory() {
+    let fixture: Fixture = fixture("repair-no-common-directory");
     let repo: PathBuf = repository_with_node_modules(&fixture);
     let _pnpm: PathBuf = fake_pnpm(&fixture, 0);
     let record: PathBuf = record_every_git_start(&fixture);
     add_with_a_counted_git(&fixture, repo.as_path(), &[], "one", "../one");
-    let asked_by_the_checked_out_add: Vec<String> = every_git_start(record.as_path())
-        .into_iter()
-        .filter(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK))
-        .collect();
-    assert_eq!(
-        asked_by_the_checked_out_add.len(),
-        1,
-        "a checked-out add that relinks reads the common directory, so this reading sees an ask: {asked_by_the_checked_out_add:?}"
-    );
-    std::fs::write(record.as_path(), b"").expect("the record of the checked-out add is cleared");
     add_with_a_counted_git(
         &fixture,
         repo.as_path(),
@@ -1879,58 +1828,25 @@ fn a_no_checkout_add_asks_git_for_no_common_directory() {
         "two",
         "../two",
     );
-    let asked_by_the_bare_add: Vec<String> = every_git_start(record.as_path())
-        .into_iter()
-        .filter(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK))
-        .collect();
-    assert!(
-        asked_by_the_bare_add.is_empty(),
-        "a --no-checkout add's repair returns before it reads the common directory, and this add asked Git for {asked_by_the_bare_add:?}"
-    );
-    remove(&fixture);
-}
-
-/// What:
-///  An add whose repair does read the common directory asks Git for it exactly once.
-/// Why:
-///  The relink hand-over reads that fact,
-///  which the lockfile and the copied `node_modules` need,
-///  and a second `git rev-parse` here is the defect this control exists for.
-///  The stand-in records one line per ask,
-///  and the failure prints every line it wrote.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// add(repo); expect(everyStart(record).filter((line) => line.includes(COMMON_ASK))).toHaveLength(1);
-/// ```
-#[test]
-fn a_repair_that_reads_the_common_directory_asks_it_once() {
-    let fixture: Fixture = fixture("repair-common-directory-asked-once");
-    let repo: PathBuf = repository_with_node_modules(&fixture);
-    let _pnpm: PathBuf = fake_pnpm(&fixture, 0);
-    let record: PathBuf = record_every_git_start(&fixture);
-    add_with_a_counted_git(&fixture, repo.as_path(), &[], "one", "../one");
     let asked: Vec<String> = every_git_start(record.as_path())
         .into_iter()
         .filter(|line: &String| return line.contains(THE_COMMON_DIRECTORY_ASK))
         .collect();
-    assert_eq!(
-        asked.len(),
-        1,
-        "the relink hand-over reads one value, so the add asks Git for the common directory once:\n{}\n\nthe whole record of this add's Git starts:\n{}",
-        asked.join("\n"),
-        every_git_start(record.as_path()).join("\n")
+    assert!(
+        asked.is_empty(),
+        "an add asked Git for the common directory: {asked:?}"
     );
     remove(&fixture);
 }
 
-/// `--quiet` silences the report of a repair that worked and still runs it.
+/// `--quiet` silences the queued line and still hands the worktree to chromapm.
 #[test]
-fn quiet_runs_the_repair_and_says_nothing_about_success() {
-    let fixture: Fixture = fixture("repair-pnpm-quiet");
+fn quiet_hands_the_worktree_to_chromapm_and_says_nothing_about_success() {
+    let fixture: Fixture = fixture("repair-chromapm-quiet");
     let repo: PathBuf = repository_with_node_modules(&fixture);
-    let record: PathBuf = fake_pnpm(&fixture, 0);
+    let record: PathBuf = recording_chromapm_for_an_add(&fixture, 0);
     let created: Observed = add(&fixture, repo.as_path(), &["--quiet"], "one", "../one");
+    settle_service_work(repo.as_path());
     assert_eq!(recorded(record.as_path()).len(), 1);
     assert!(
         !stderr_of(&created).contains(REPORT_WORDS),
@@ -1940,77 +1856,42 @@ fn quiet_runs_the_repair_and_says_nothing_about_success() {
     remove(&fixture);
 }
 
-/// A pnpm that fails leaves the add successful,
-/// and the add names the tool it handed over rather than the tool's end:
-/// the add returns after the record and the wake,
-/// and the commit service runs pnpm there
-/// (`doc/planning/cli-git-worktree-add-package-repair.md`,
-/// "The pnpm relink and the toolchain install are the service's work"),
-/// so the switches and the worktree are read from the run the service made,
-/// and a tool that fails is the service's line,
-/// not the add's.
-/// What this control reads is that first run:
-/// a failed tool is answered with a retry the code bounds at the record's claim lease (`CLAIM_LEASE`,
-/// 120 seconds) for up to `MAX_TRIES` tries,
-/// so waiting for the repair to settle would read the retries,
-/// and the control waits for the first attempt's record instead (`wait_for_pnpm_runs`).
+/// A chromapm that fails leaves the add successful and tells the worktree once.
 #[test]
-fn a_failing_pnpm_never_fails_the_add() {
-    let fixture: Fixture = fixture("repair-pnpm-fails");
+fn a_failing_chromapm_never_fails_the_add() {
+    let fixture: Fixture = fixture("repair-chromapm-fails");
     let repo: PathBuf = repository_with_node_modules(&fixture);
-    let record: PathBuf = fake_pnpm(&fixture, 1);
-    let created: Observed = add_without_waiting_for_the_after_commit_work(
-        &fixture,
-        repo.as_path(),
-        &[],
-        "one",
-        "../one",
-    );
-    let printed: String = stderr_of(&created);
-    let line: &str = printed
-        .lines()
-        .find(|line: &&str| return line.contains(REPORT_WORDS))
-        .expect("one line about the repair");
+    let record: PathBuf = recording_chromapm_for_an_add(&fixture, 1);
+    let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    settle_service_work(repo.as_path());
+    let lines: Vec<String> = recorded(record.as_path());
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    let notices: Vec<String> = chromapm_notices(repo.as_path());
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(notices[0].contains("failed (1)"), "{}", notices[0]);
     assert!(
-        !line.contains(REPAIRED_WORDS),
-        "the add handed over a relink that fails, so it cannot report working packages: {line}"
-    );
-    assert!(
-        line.contains("queued") && line.contains("relink-") && line.contains("claimed"),
-        "the add names the record and where to check what became of it: {line}"
-    );
-    assert!(line.contains("pnpm"), "{line}");
-    assert!(
-        line.contains(fixture.root.join("one").to_str().expect("utf8")),
-        "{line}"
+        notices[0].contains("pants --no-pantsd run //:chromapm.install"),
+        "{}",
+        notices[0]
     );
     assert!(
         fixture.root.join("one/node_modules/dep/index.js").exists(),
         "the copy is kept"
     );
-    wait_for_pnpm_runs(record.as_path(), 1);
-    let ran: Vec<String> = recorded(record.as_path());
-    assert_eq!(ran.len(), 1, "pnpm ran once, in the new worktree: {ran:?}");
-    assert!(
-        ran[0].contains("--offline") && ran[0].contains("--frozen-lockfile"),
-        "{ran:?}"
-    );
-    assert!(
-        ran[0].ends_with(format!("| {}", fixture.root.join("one").display()).as_str()),
-        "{ran:?}"
-    );
     remove_settled(&fixture);
 }
 
-/// A missing pnpm is the same:
-/// the add succeeds and the line says what to run.
-///  The run's PATH holds the wrapper's directory and a directory with only real Git,
-/// never the system directories,
-/// because an image whose package manager installed a real pnpm into `/usr/bin` would otherwise not lack one.
+/// A missing chromapm leaves the add successful,
+/// the worktree made,
+/// and one line naming the command.
 #[test]
-fn a_missing_pnpm_never_fails_the_add() {
-    let fixture: Fixture = fixture("repair-pnpm-missing");
+fn a_missing_chromapm_never_fails_the_add() {
+    let fixture: Fixture = fixture("repair-chromapm-missing");
     let repo: PathBuf = repository_with_node_modules(&fixture);
+    let _removed: std::io::Result<()> = std::fs::remove_file(
+        repo.join(".cache/chromapm-launchers/own.launch"),
+    );
     link_real_git(&fixture);
     let path: String = format!(
         "{}:{}",
@@ -2028,122 +1909,56 @@ fn a_missing_pnpm_never_fails_the_add() {
         b"",
     );
     assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
-    let printed: String = stderr_of(&created);
-    assert!(
-        printed.contains("pnpm was not found") && printed.contains("--frozen-lockfile"),
-        "{printed}"
-    );
-    remove(&fixture);
-}
-
-/// How long the held repair of the first add looks between two glances at its release,
-/// in milliseconds;
-/// the loop that waits ends at the release,
-/// at the end of the fixture or of this control process,
-/// never at a count of its own.
-const HOLD_PAUSE_MILLISECONDS: u32 = 50;
-
-/// How long the control waits between two glances at whether the held repair has started.
-const START_PAUSE: std::time::Duration = std::time::Duration::from_millis(100);
-
-/// While the commit service runs one add's repair,
-/// another add in the same repository is not held by it:
-/// the add returns after the record and the wake,
-/// the tools run in the service,
-/// and they touch only their own new worktree.
-/// Both adds are waited for here rather than through `run_wrapped`,
-/// because that wait is for the service's after-commit work to settle,
-/// and the held repair is exactly the work that has not settled yet.
-/// The wait for the held repair to start ends at that start,
-/// at the end of the fixture or at this process,
-/// and it is bounded by the wait every control gives the service's after-commit work,
-/// so a repair that never starts fails with its own words instead of hanging the run.
-/// The held repair itself ends when this control writes its release file,
-/// at the end of its fixture,
-/// or with this process,
-/// so a loaded host cannot end the hold before the second add returns and make the control report a lock
-///  that is not there;
-/// every wait of the control ends at an event of the programs it started.
-#[test]
-fn a_running_repair_does_not_hold_another_add() {
-    let fixture: Fixture = fixture("repair-lock-free");
-    let repo: PathBuf = repository_with_node_modules(&fixture);
-    let record: PathBuf = fixture.root.join("pnpm-record");
-    let started: PathBuf = fixture.root.join("held-started");
-    let release: PathBuf = fixture.root.join("held-release");
-    let pause: String = format!("0.{HOLD_PAUSE_MILLISECONDS:03}");
-    executable(
-        bin(&fixture).join("pnpm").as_path(),
-        format!(
-            "#!/bin/sh\necho \"$* | $(pwd -P)\" >> '{record}'\ncase \"$(pwd -P)\" in\n  */one) : > '{started}'; while [ ! -e '{release}' ] && {lives}; do sleep {pause}; done;;\nesac\nexit 0\n",
-            record = record.display(),
-            started = started.display(),
-            release = release.display(),
-            lives = while_test_lives(fixture.root.as_path()),
-            pause = pause.as_str(),
-        )
-        .as_bytes(),
-    );
-    // What: the first add as a command this file's wait can take.
-    // Why:  `output_of_within_bound` waits for the command it is handed, and `.output()` waits with no end.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const first = outputOfWithinBound(wrapped(fixture).cwd(repo).args(['worktree', 'add', '--quiet', '-b', 'one', '../one']), bound);
-    // ```
-    let mut first_command: Command = wrapped(&fixture);
-    first_command
-        .current_dir(&repo)
-        .args(["worktree", "add", "--quiet", "-b", "one", "../one"]);
-    let bound: Duration = a_wrapped_command_bound();
-    let first: Output = output_of_within_bound(&mut first_command, bound)
-        .expect("the first add runs and ends within the bound its own line carries");
-    assert_eq!(
-        first.status.code(),
-        Some(0),
-        "{}",
-        String::from_utf8_lossy(first.stderr.as_slice())
-    );
-    let began: std::time::Instant = std::time::Instant::now();
-    while !started.exists() {
-        assert!(
-            began.elapsed() < SERVICE_WORK_PATIENCE,
-            "the service has not started the relink of the first add after {} s; the tools it ran wrote {:?}",
-            SERVICE_WORK_PATIENCE.as_secs(),
-            recorded(record.as_path())
-        );
-        std::thread::sleep(START_PAUSE);
-    }
-    assert!(!release.exists());
-    let mut second_command: Command = wrapped(&fixture);
-    second_command
-        .current_dir(&repo)
-        .args(["worktree", "add", "--quiet", "-b", "two", "../two"]);
-    let second: Output = output_of_within_bound(&mut second_command, bound)
-        .expect("the second add runs and ends within the bound its own line carries");
-    assert_eq!(
-        second.status.code(),
-        Some(0),
-        "{}",
-        String::from_utf8_lossy(second.stderr.as_slice())
-    );
-    assert!(
-        !release.exists(),
-        "the first repair ended while the second add ran, so the control held nothing"
-    );
-    assert!(
-        fixture.root.join("two/node_modules/dep/index.js").exists(),
-        "the second worktree is whole"
-    );
-    std::fs::write(&release, b"go").expect("release the first repair");
     settle_service_work(repo.as_path());
-    assert_eq!(
-        recorded(record.as_path()).len(),
-        2,
-        "each add was repaired in its own worktree: {:?}",
-        recorded(record.as_path())
+    assert!(fixture.root.join("one").is_dir(), "the worktree is made");
+    let notices: Vec<String> = chromapm_notices(repo.as_path());
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(notices[0].contains("chromapm was not found"), "{}", notices[0]);
+    assert!(
+        notices[0].contains("pants --no-pantsd run //:chromapm.install"),
+        "{}",
+        notices[0]
     );
     remove_settled(&fixture);
+}
+
+/// A chromapm too old for `--background` leaves the add successful and tells the worktree once.
+#[test]
+fn an_old_chromapm_never_fails_the_add() {
+    let fixture: Fixture = fixture("repair-chromapm-old");
+    let repo: PathBuf = repository_with_node_modules(&fixture);
+    let record: PathBuf = recording_chromapm_for_an_add(&fixture, 2);
+    let created: Observed = add(&fixture, repo.as_path(), &[], "one", "../one");
+    assert_eq!(created.code, Some(0), "{}", stderr_of(&created));
+    settle_service_work(repo.as_path());
+    let lines: Vec<String> = recorded(record.as_path());
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    let notices: Vec<String> = chromapm_notices(repo.as_path());
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    assert!(
+        notices[0].contains("too old to answer install --background"),
+        "{}",
+        notices[0]
+    );
+    assert!(
+        notices[0].contains("pants --no-pantsd run //:chromapm.install"),
+        "{}",
+        notices[0]
+    );
+    remove_settled(&fixture);
+}
+
+/// The notices a worktree's own Git directory holds,
+/// taken away once.
+fn chromapm_notices(repo: &Path) -> Vec<String> {
+    let worktrees: PathBuf = repo.join(".git/worktrees");
+    let Ok(entries) = std::fs::read_dir(worktrees.as_path()) else {
+        return Vec::new();
+    };
+    let Some(admin) = entries.flatten().map(|entry| return entry.path()).next() else {
+        return Vec::new();
+    };
+    return git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(admin.as_path());
 }
 
 /// A real `pnpm` found by the test process,
@@ -2154,41 +1969,6 @@ fn link_real(
     target: &Path,
 ) {
     std::os::unix::fs::symlink(target, bin(fixture).join(name)).expect("link a real tool");
-}
-
-/// The first executable named `name` on the test process's PATH.
-fn on_path(name: &str) -> Option<PathBuf> {
-    let search: std::ffi::OsString = std::env::var_os("PATH")?;
-    return std::env::split_paths(&search)
-        .map(|directory: PathBuf| {
-            return directory.join(name);
-        })
-        .find(|candidate: &PathBuf| {
-            return candidate.is_file();
-        });
-}
-
-/// The first `pnpm` on the test process's PATH that is pnpm itself and not the repository's shadow of it,
-/// which looks for a real pnpm further along the PATH and finds none in the fixture's.
-fn real_pnpm() -> Option<PathBuf> {
-    let search: std::ffi::OsString = std::env::var_os("PATH")?;
-    return std::env::split_paths(&search)
-        .map(|directory: PathBuf| {
-            return directory.join("pnpm");
-        })
-        .filter(|candidate: &PathBuf| {
-            return candidate.is_file();
-        })
-        .find(|candidate: &PathBuf| {
-            let mut query: Command = Command::new(candidate);
-            query.arg("--version").stdin(std::process::Stdio::null());
-            let version: std::io::Result<Output> =
-                output_of_within_bound(&mut query, A_TOOL_QUERY_CEILING);
-            return version.is_ok_and(|output: std::process::Output| {
-                return output.status.success()
-                    && !String::from_utf8_lossy(&output.stdout).contains("shadow");
-            });
-        });
 }
 
 /// Run a linked tool in a directory with the hermetic environment the wrapped runs use,
@@ -2222,179 +2002,6 @@ fn run_tool(
         String::from_utf8_lossy(&output.stderr)
     );
     return String::from_utf8_lossy(&output.stdout).into_owned();
-}
-
-/// A workspace whose one dependency is a local tarball,
-/// installed with the global virtual store outside the tree:
-/// the layout whose links climb out of the tree by a fixed number of levels.
-fn pnpm_repository(fixture: &Fixture) -> PathBuf {
-    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
-    std::fs::create_dir_all(fixture.root.join("home")).expect("home");
-    let packed: PathBuf = fixture.root.join("leaf-source");
-    std::fs::create_dir_all(packed.join("package")).expect("package directory");
-    std::fs::write(
-        packed.join("package/package.json"),
-        b"{\"name\":\"leaf\",\"version\":\"1.0.0\"}\n",
-    )
-    .expect("leaf manifest");
-    std::fs::create_dir_all(repo.join("vendor")).expect("vendor");
-    let mut tar_command: Command = Command::new("/usr/bin/tar");
-    tar_command
-        .arg("--create")
-        .arg("--gzip")
-        .arg("--file")
-        .arg(repo.join("vendor/leaf.tgz"))
-        .arg("--directory")
-        .arg(&packed)
-        .arg("package");
-    // What: `output_of_within_bound` waits for `tar` and ends it at this file's tool ceiling.
-    // Why:  `.status()` waits with no end, and a `tar` that never answers must fail this control.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const tar = outputOfWithinBound(tarCommand, aToolQueryBound()).status;
-    // ```
-    let tar: std::process::ExitStatus =
-        output_of_within_bound(&mut tar_command, A_TOOL_QUERY_CEILING)
-            .expect("tar runs and ends within the crate's ceiling for one command")
-            .status;
-    assert!(tar.success());
-    std::fs::write(repo.join("package.json"), b"{\"name\":\"root\",\"private\":true,\"dependencies\":{\"leaf\":\"file:./vendor/leaf.tgz\"}}\n").expect("manifest");
-    std::fs::write(
-        repo.join("pnpm-workspace.yaml"),
-        format!(
-            "storeDir: {}\nvirtualStoreType: global\n",
-            fixture.root.join("store").display()
-        ),
-    )
-    .expect("workspace");
-    std::fs::write(repo.join(".gitignore"), b"node_modules/\n.claude/\n").expect("gitignore");
-    run_tool(fixture, "pnpm", repo.as_path(), &["install"]);
-    git(
-        fixture,
-        repo.as_path(),
-        &[
-            "add",
-            "--",
-            ".gitignore",
-            "package.json",
-            "pnpm-workspace.yaml",
-            "pnpm-lock.yaml",
-            "vendor/leaf.tgz",
-        ],
-    );
-    git(
-        fixture,
-        repo.as_path(),
-        &["commit", "--quiet", "--message=workspace"],
-    );
-    return repo;
-}
-
-/// With real pnpm:
-/// a copy of the install at another depth has a dead entry,
-/// and after the add the entry resolves,
-/// both in a worktree under the source and in one outside it,
-/// with the source left as it was.
-#[test]
-fn real_pnpm_relinks_a_global_virtual_store_install() {
-    let fixture: Fixture = fixture("repair-real-pnpm");
-    let real: Option<PathBuf> = real_pnpm();
-    if !available_or_acknowledged(
-        real.as_deref(),
-        "pnpm",
-        "real_pnpm_relinks_a_global_virtual_store_install",
-    ) {
-        remove(&fixture);
-        return;
-    }
-    link_real(&fixture, "pnpm", real.as_deref().expect("checked above"));
-    let repo: PathBuf = pnpm_repository(&fixture);
-    let entry = |root: &Path| -> PathBuf {
-        return root.join("node_modules/leaf/package.json");
-    };
-    assert!(entry(repo.as_path()).exists(), "the source install works");
-    let before: Vec<PathBuf> = std::fs::read_dir(repo.join("node_modules"))
-        .expect("source modules")
-        .flatten()
-        .map(|item| {
-            return item.path();
-        })
-        .collect();
-    // Positive control: the same tree copied verbatim to another depth has a dead entry, so the fixture reproduces the hazard.
-    std::fs::create_dir_all(fixture.root.join("deeper/more")).expect("deeper");
-    let control: PathBuf = fixture.root.join("deeper/more/control");
-    std::fs::create_dir_all(&control).expect("control");
-    let mut copy_command: Command = Command::new("/usr/bin/cp");
-    copy_command
-        .arg("--archive")
-        .arg(repo.join("node_modules"))
-        .arg(&control);
-    // What: `output_of_within_bound` waits for `cp` and ends it at this file's tool ceiling.
-    // Why:  `.status()` waits with no end, and the positive control of this file is exactly the copy that
-    //  must answer.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const copied = outputOfWithinBound(copyCommand, aToolQueryBound()).status;
-    // ```
-    let copied: std::process::ExitStatus =
-        output_of_within_bound(&mut copy_command, A_TOOL_QUERY_CEILING)
-            .expect("cp runs and ends within the crate's ceiling for one command")
-            .status;
-    assert!(copied.success());
-    assert!(
-        !entry(control.as_path()).exists(),
-        "the verbatim copy should hold a dead link"
-    );
-    let outside: Observed = add(
-        &fixture,
-        repo.as_path(),
-        &["--quiet"],
-        "outside",
-        "../deeper/more/outside",
-    );
-    let nested: Observed = add(
-        &fixture,
-        repo.as_path(),
-        &["--quiet"],
-        "nested",
-        ".claude/worktrees/nested",
-    );
-    for (label, root) in [
-        ("outside", fixture.root.join("deeper/more/outside")),
-        ("nested", repo.join(".claude/worktrees/nested")),
-    ] {
-        assert!(
-            entry(root.as_path()).exists(),
-            "{label}: the entry is dead after the add: {} {}",
-            stderr_of(&outside),
-            stderr_of(&nested)
-        );
-        let resolved: PathBuf = std::fs::canonicalize(entry(root.as_path())).expect("resolved");
-        assert!(
-            !resolved.starts_with(repo.join("node_modules")),
-            "{label}: resolves into the source's modules: {}",
-            resolved.display()
-        );
-    }
-    let after: Vec<PathBuf> = std::fs::read_dir(repo.join("node_modules"))
-        .expect("source modules")
-        .flatten()
-        .map(|item| {
-            return item.path();
-        })
-        .collect();
-    assert_eq!(
-        before.len(),
-        after.len(),
-        "the source's node_modules changed"
-    );
-    assert!(
-        entry(repo.as_path()).exists(),
-        "the source install still works"
-    );
-    remove(&fixture);
 }
 
 /// The registry crate the Cargo fixture depends on,
@@ -3236,12 +2843,6 @@ fn real_cargo_rebuilds_own_crates_with_the_default_layout() {
     cargo_control("repair-real-cargo-default", false);
 }
 
-/// The words of the line an add prints for work it handed over and did not do itself.
-const HANDED_OVER_WORDS: &str = "because the commit service runs it after this command returns";
-
-/// The words of the line an add prints for a relink it made at the new location itself.
-const RELINKED_HERE_WORDS: &str = "work at its new location";
-
 /// What a stand-in commit service does after it greets a connection.
 #[derive(Clone, Copy)]
 enum StandInBehavior {
@@ -3431,103 +3032,6 @@ fn stand_in_at(
         stop,
         thread,
     };
-}
-
-/// What:
-///  Add a worktree through the built wrapper with a stand-in service at its address that greets and reads nothing,
-///  and ask what the add did with the relink it had to hand over.
-fn add_while_the_service_does(
-    name: &str,
-    behavior: StandInBehavior,
-) -> (Observed, Vec<String>, Fixture) {
-    let fixture: Fixture = fixture(name);
-    let repo: PathBuf = repository_with_node_modules(&fixture);
-    let record: PathBuf = fake_pnpm(&fixture, 0);
-    let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&fixture);
-    let stand_in: StandIn = stand_in_at(runtime.as_path(), repo.as_path(), behavior);
-    let mut command: Command = wrapped(&fixture);
-    command
-        .env("XDG_RUNTIME_DIR", runtime.as_path())
-        .current_dir(repo.as_path())
-        .args(["worktree", "add", "-b", "one", "../one"]);
-    let created: Observed = observe_without_waiting_for_the_after_commit_work(&mut command, b"");
-    stand_in.finish();
-    return (created, recorded(record.as_path()), fixture);
-}
-
-/// What:
-///  A wake the service never read leaves the relink to the add,
-///  which relinks the worktree itself and says so.
-/// Why:
-///   The record is durable,
-///  so nothing is lost either way;
-///  what the person was promised is that the links work at the new location before their next command there,
-///  and a wake the service did not read is no promise of that.
-#[test]
-fn a_wake_the_service_never_read_answers_with_the_add_relinking_the_worktree_itself() {
-    let (created, ran, fixture) =
-        add_while_the_service_does("wake-not-read-relink", StandInBehavior::GreetsOnly);
-    let printed: String = stderr_of(&created);
-    assert_eq!(created.code, Some(0), "{printed}");
-    assert!(
-        !printed.contains(HANDED_OVER_WORDS),
-        "the add may not say the commit service relinks a worktree no service was told about:\n{printed}"
-    );
-    assert!(
-        printed.contains("so this command relinks it here"),
-        "the add says in one line what it is doing:\n{printed}"
-    );
-    assert_eq!(
-        ran.len(),
-        1,
-        "the add relinked the worktree itself, so pnpm ran once here: {ran:?}\n{printed}"
-    );
-    assert!(
-        ran[0].ends_with(format!("| {}", fixture.root.join("one").display()).as_str()),
-        "and it ran in the new worktree: {ran:?}"
-    );
-    assert!(
-        printed.contains(RELINKED_HERE_WORDS),
-        "the add says the relink was made at its new location:\n{printed}"
-    );
-    remove_settled(&fixture);
-}
-
-/// What:
-///  A service that reads the wake line and ends without relinking took nothing,
-///  so the add relinks the worktree itself.
-/// Why:
-///   The same fault for the person as a wake nothing read:
-///  the add returned with links naming the source and a record no service will run.
-#[test]
-fn a_service_that_reads_the_wake_and_ends_without_relinking_answers_with_the_add_relinking_the_worktree_itself()
- {
-    let (created, ran, fixture) =
-        add_while_the_service_does("wake-read-then-ended", StandInBehavior::ClaimsThenEnds);
-    let printed: String = stderr_of(&created);
-    assert_eq!(created.code, Some(0), "{printed}");
-    assert!(
-        !printed.contains(HANDED_OVER_WORDS),
-        "the add may not promise a relink the service did not take:\n{printed}"
-    );
-    assert!(
-        printed.contains("so this command relinks it here"),
-        "the add says in one line what it is doing:\n{printed}"
-    );
-    assert_eq!(
-        ran.len(),
-        1,
-        "the add relinked the worktree itself, so pnpm ran once here: {ran:?}\n{printed}"
-    );
-    assert!(
-        ran[0].ends_with(format!("| {}", fixture.root.join("one").display()).as_str()),
-        "and it ran in the new worktree: {ran:?}"
-    );
-    assert!(
-        printed.contains(RELINKED_HERE_WORDS),
-        "the add says the relink was made at its new location:\n{printed}"
-    );
-    remove_settled(&fixture);
 }
 
 /// What:
