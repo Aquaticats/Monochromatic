@@ -724,7 +724,10 @@ class UndoTrashedSongWiringTest {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // ChosenFolderWalks.receiver = () => { if (walksSeen++ === 0) { trashWalkRead.countDown(); releaseTrashWalk.await(); } else { undoWalkRead.countDown(); releaseUndoWalk.await(); } };
+        // ChosenFolderWalks.receiver = () => {
+        //   if (walksSeen++ === 0) { trashWalkRead.countDown(); releaseTrashWalk.await(); }
+        //   else { undoWalkRead.countDown(); releaseUndoWalk.await(); }
+        // };
         // ```
         ChosenFolderWalks.receiver = { _, _ ->
             if (walksSeen.getAndIncrement() == 0) {
@@ -791,7 +794,9 @@ class UndoTrashedSongWiringTest {
         // In TS you'd write (pseudocode):
         // ```ts
         // const undoWalkRead = latch(); const releaseUndoWalk = latch();
-        // ChosenFolderWalks.receiver = () => { if (walksSeen++ === 0) { undoWalkRead.countDown(); releaseUndoWalk.await(); } };
+        // ChosenFolderWalks.receiver = () => {
+        //   if (walksSeen++ === 0) { undoWalkRead.countDown(); releaseUndoWalk.await(); }
+        // };
         // ```
         val undoWalkRead: CountDownLatch = CountDownLatch(1)
         val releaseUndoWalk: CountDownLatch = CountDownLatch(1)
@@ -806,23 +811,16 @@ class UndoTrashedSongWiringTest {
         pressUndo()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { undoWalkRead.count == 0L }
         openMenuFor(TRASHED_TITLE)
-        // What:     The provider removes the file on delete, answers false, and fails the next existence question.
+        // What:     The provider removes the file on delete, fails the delete call, and fails the next question.
         // Why:      the trash flow then reports DELETE_FAILED although the file is gone, which is the error path.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // provider.deleteFailsAfterRemoving = new IOException("invented existence read failure");
+        // provider.deleteRemovesThenFails = new IOException("invented existence read failure");
         // ```
-        provider.deleteFailsAfterRemoving = IOException("invented existence read failure")
+        provider.deleteRemovesThenFails = IOException("invented existence read failure")
         composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
-        try {
-            awaitErrorShown()
-        } catch (timeout: Throwable) {
-            throw AssertionError(
-                ShadowLog.getLogs().joinToString(separator = "\n") { line -> line.tag + ": " + line.msg },
-                timeout,
-            )
-        }
+        awaitErrorShown()
         releaseUndoWalk.countDown()
         /** Number of songs the library holds before anything is trashed. */
         val bothSongs: Int = library().size

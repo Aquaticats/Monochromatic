@@ -363,17 +363,17 @@ internal class MusicFolderTestProvider : ContentProvider() {
     /** Exception the next delete throws, once. */
     var deleteFailure: Exception? = null
 
-    // What:     `var deleteFailsAfterRemoving: Exception?` makes the next delete remove the document, answer false,
-    //           and leave its failure for the next query to throw.
+    // What:     `var deleteRemovesThenFails: Exception?` makes the next delete remove the document, store its failure
+    //           for the next query, and fail the delete call itself.
     // Why:      A provider that deletes a file and then fails the existence question is the one trash error that
     //           still changed the folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let deleteFailsAfterRemoving: Error | null = null;
+    // let deleteRemovesThenFails: Error | null = null;
     // ```
-    /** Failure the next delete stores for the query after it, after removing the document and answering false. */
-    var deleteFailsAfterRemoving: Exception? = null
+    /** Failure the next delete throws after removing the document, which the query after it throws too. */
+    var deleteRemovesThenFails: Exception? = null
     /** Exception the next open throws, once. */
     var openFailure: Exception? = null
     /** Whether the next open answers a null descriptor. */
@@ -647,22 +647,24 @@ internal class MusicFolderTestProvider : ContentProvider() {
         val id: String = documentIdOf(uri)
         /** Whether one document was removed. */
         val removed: Boolean = documents.remove(id) != null
-        // What:     `deleteFailsAfterRemoving?.let { failure -> ... }` takes the failure once and answers false.
-        // Why:      the trash flow then asks whether the document still exists, which the stored failure refuses.
+        // What:     `deleteRemovesThenFails?.let { failure -> ... }` takes the failure once, stores it for the next
+        //           query, and throws it from the delete call.
+        // Why:      the trash flow then sees the delete fail and asks whether the document still exists, which the
+        //           stored failure refuses.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let answered = removed;
-        // if (deleteFailsAfterRemoving !== null) { const failure = deleteFailsAfterRemoving; deleteFailsAfterRemoving = null; answered = false; queryFailure = failure; }
+        // if (deleteRemovesThenFails !== null) {
+        //   const failure = deleteRemovesThenFails; deleteRemovesThenFails = null;
+        //   queryFailure = failure; throw failure;
+        // }
         // ```
-        /** Whether the delete call reports that it removed the document. */
-        var answered: Boolean = removed
-        deleteFailsAfterRemoving?.let { failure ->
-            deleteFailsAfterRemoving = null
-            answered = false
+        deleteRemovesThenFails?.let { failure ->
+            deleteRemovesThenFails = null
             queryFailure = failure
+            throw failure
         }
-        return Bundle().apply { putBoolean("result", answered) }
+        return Bundle().apply { putBoolean("result", removed) }
     }
 
     /** Answers whether the child document's parent chain passes through the parent document. */
