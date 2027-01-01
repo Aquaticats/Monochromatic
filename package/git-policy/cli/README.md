@@ -11487,8 +11487,10 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
 The gate has a smaller sibling for the wrapper author's everyday check:
 `native.rented.try` (`package/git-policy/cli.container-tests/src/bin/run_remote_try.rs`) tries one committed worktree's wrapper on a rented machine as the ordinary `ubuntu` account,
 with the new Git at `/usr/bin/git`.
-It refuses a worktree with uncommitted files by naming them,
-asks Beam and then Google Cloud for room,
+Without `--commit` it tests the worktree's HEAD and refuses a worktree with uncommitted files by naming them.
+With `--commit <revision>` it tests that pushed commit whatever the worktree holds,
+handing its resolved full hash to `mvm run-commit --commit`.
+It asks Beam and then Google Cloud for room,
 and waits for the first when both are full.
 Each command line below is one line and works as typed in bash,
 zsh,
