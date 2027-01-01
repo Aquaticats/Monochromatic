@@ -167,6 +167,7 @@ dependencies = [
  "clap",
  "i-slint-compiler",
  "monochromatic-empty-home",
+ "monochromatic-speed-comparison-in-turns",
  "smol_str",
  "spin_on",
  "tempfile",
@@ -568,6 +569,10 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
 version = "0.1.0-alpha.1"
 
 [[package]]
