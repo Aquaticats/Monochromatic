@@ -265,9 +265,92 @@ the two search and settings glyphs sit at the same places and sizes in both pict
 Verdict:
 **same**.
 
-### SettingsPage, SearchPage, TemplateEditor, TextSizePage, TrackMenu, TransportDeck and the rest
+### `TrackMenu`: the card is 111 dp taller and its rows wrap; the captured frame is still transparent
 
-Not yet drawn in a completed portion of this run.
+Observed at 100 percent light,
+left to right.
+The Compose picture is one solid colour:
+the menu fades in from opacity 0 over 120 ms and this capture is its first frame,
+so the pair shows Slint's settled card on the left and an empty frame on the right.
+The Compose elements' bounds still show the layout:
+the card is 280 by 452 dp where Slint's is 298 by 341 dp,
+18 dp narrower and 111 dp taller.
+The six rows grow from 48 dp to 64 or 80 dp:
+"Start shuffle from here" and "Show in file manager" take two 32 dp lines.
+The inline value and the shortcuts (`row-value`,
+`row-shortcut`) are absent from
+Compose's named tree,
+and every row folds its shortcut into the name as a description.
+Each label also becomes a readable text node in Compose where Slint draws it inside
+its row button,
+so a screen reader meets the words twice.
+Verdict:
+**worse** in Compose for the card size,
+wrapping and doubled reading.
+Source:
+support `StyledText.kt`,
+whose text always word-wraps,
+plus the conditional-root test id and `Accessibility.kt` description mapping;
+the transparent captured frame comes from the animation not advancing before capture.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/track-menu-slint-left-compose-right.webp`.
+
+### `TransportDeck`: the same picture except the check mark is at its first frame
+
+Observed at 100 percent light,
+left to right.
+The Compose picture matches Slint's deck except the selected "In order" segment
+shows no check mark and its label stands 13 dp left,
+at x 268 dp instead of 281 dp.
+The check mark's opacity and the label's offset follow the 150 ms check animation,
+which is still at its first frame in the capture;
+the mark is missing from Compose's named tree as well because Paths carry no test id.
+The elapsed time reads 1:00 in both pictures,
+but the screen reader gets "0:00 of 3:35" from Slint and "1:00 of 3:35" from Compose
+for `seek-stop`;
+that is **better** in Compose.
+`seek-stop` loses role slider and gains a click action,
+`mode-control` loses role radiogroup,
+each segment reports checked false where Slint reports none and gains a click action,
+the folder and title touches fold their descriptions into their names,
+and `glyph` is missing from the named tree (Path tag).
+The mode labels are 1 dp lower and 1 dp shorter (line-height rounding).
+Verdict:
+**same** to the eye once the animation settles,
+**worse** to a screen reader for the missing roles.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-compose-right.webp`.
+
+### `UnfoldedFoldersHeader`: the same picture; the open glyph loses its name
+
+Observed at 100 percent light,
+left to right.
+The two pictures match to the eye.
+The bench rejects the screen for the `open-glyph` Path at (287, 19) dp,
+18 by 18 dp,
+which is drawn in Compose but absent from its named tree because Paths carry no test id,
+and the order line follows it.
+The title text box is narrower while its left edge matches.
+Verdict:
+**same** to a person.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/unfolded-folders-header-slint-left-compose-right.webp`.
+
+### `UnfoldedTrackHeader`: the same picture
+
+Observed at 100 percent light,
+left to right.
+The two pictures match to the eye.
+The only difference is the title text box width (141 dp against 283 dp),
+drawn at the same left edge.
+Verdict:
+**same**.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/unfolded-track-header-slint-left-compose-right.webp`.
+
+### `AppWindow` and the 200 percent and dark runs
+
+Still to be run in this session.
 
 ### `FirstRunPane`: the headline is not drawn at all
 
@@ -473,6 +556,15 @@ No picture pair exists.
   at 100 percent light,
   left to right:
   all four drew on both sides in 92.529 s of Gradle time;
+  all four failed comparison with the differences above.
+- Portion D,
+  screens `TrackMenu`,
+  `TransportDeck`,
+  `UnfoldedFoldersHeader`
+  and `UnfoldedTrackHeader`,
+  at 100 percent light,
+  left to right:
+  all four drew on both sides in 97.158 s of Gradle time;
   all four failed comparison with the differences above.
 - `FeedbackOverlay` was run with that portion and failed Compose
   with the 60 second not-idle error above.
