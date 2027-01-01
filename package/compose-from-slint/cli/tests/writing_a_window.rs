@@ -516,20 +516,20 @@ fn path_example_writes_commands_children_and_stroke() {
     // The commands string, fill, fill rule and viewbox bind on the state class.
     assert!(
         text.contains(
-            "mark.commands.bind { \"M4 4 L20 4 L20 20 L4 20 Z M8 8 L16 8 L16 16 L8 16 Z\" }"
+            "commands.bind { \"M4 4 L20 4 L20 20 L4 20 Z M8 8 L16 8 L16 16 L8 16 Z\" }"
         ),
         "text: {text}"
     );
     assert!(
-        text.contains("mark.fillRule.bind { FillRule.Evenodd }"),
+        text.contains("fillRule.bind { FillRule.Evenodd }"),
         "text: {text}"
     );
     assert!(
-        text.contains("mark.viewboxWidth.bind { 24f }"),
+        text.contains("viewboxWidth.bind { 24f }"),
         "text: {text}"
     );
     assert!(
-        text.contains("mark.viewboxHeight.bind { 24f }"),
+        text.contains("viewboxHeight.bind { 24f }"),
         "text: {text}"
     );
     // The child command grammar becomes one list of path commands with its bound coordinates.
