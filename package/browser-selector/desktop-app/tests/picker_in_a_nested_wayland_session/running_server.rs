@@ -422,15 +422,20 @@ pub fn start_with_recorded_calls(
         .join("server-calls.strace");
     // What:     `strace_options(Path::new("\"$ARGUMENT\""))` builds the tracer's arguments with the quoted
     //           shell variable as the record's path, and `.to_str()` views each one as text for the script.
+    //           `--daemonize` is left out so that `strace` stays the compositor's hosted program and the
+    //           server remains its child.
     // Why:      The record's path reaches the shell as a variable of its own, so no space or mark of the path
-    //           changes the shell's words.
+    //           changes the shell's words; a daemonized tracer leaves the compositor and ends the session.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const words = straceOptions('"$ARGUMENT"').map((word) => word.toString());
+    // const words = straceOptions('"$ARGUMENT"').filter((word) => word !== '--daemonize').map((word) => word.toString());
     // ```
     let mut words: Vec<String> = Vec::new();
     for word in strace_options(Path::new("\"$ARGUMENT\"")) {
+        if word == "--daemonize" {
+            continue;
+        }
         words.push(word.to_str().expect("a UTF-8 strace option").to_owned());
     }
     // What:     `format!` builds the line the shell runs: `exec strace` with the recorded options becomes the
@@ -833,24 +838,23 @@ impl RunningServer {
     }
 
     /// What:
-    ///     The process number of the server,
-    ///     which the script wrote before it became the server program.
+    ///     The number of the process that listens on the session's socket,
+    ///     or nothing when none does.
     /// Why:
-    ///     The recorded calls name their thread by this number when the main thread made them.
+    ///     The recorded calls name the server's main thread by this number.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// processNumber(): number
+    /// listeningServer(): number | undefined
     /// ```
-    pub fn process_number(&self) -> u32 {
-        // `.display()` writes the path as text; `format!` builds the record's path.
-        let record = format!("{}/runtime-folder.process", self.folder.path.display());
-        // `read_to_string` reads the recorded number; `.trim()` drops its spaces; `.parse::<u32>()` reads it.
-        let written = std::fs::read_to_string(record).expect("read the process number");
-        return written
-            .trim()
-            .parse::<u32>()
-            .expect("the process number is a number");
+    pub fn listening_server(&self) -> Option<u32> {
+        // `address_for_runtime_folder` names the socket; `connect` answers a connection or an error.
+        let address = connection::address_for_runtime_folder(&self.runtime).expect("an address");
+        let connected = connection::connect(&address).ok()?;
+        // `process_of_the_other_end` reads the server's process number from the connected socket.
+        let process = connected.process_of_the_other_end().ok()?;
+        // `u32::try_from` turns the signed process number into an unsigned one.
+        return u32::try_from(process).ok();
     }
 
     /// What:

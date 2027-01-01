@@ -150,17 +150,37 @@ fn wait_for_the_accepting_thread(process: u32) {
 #[ignore = "needs the nested-wayland-session release binary; run via the test.wayland Pants target"]
 fn the_server_reads_fonts_off_its_main_thread() {
     let server = running_server::start_with_recorded_calls("fonts-off-the-main-thread", 300);
-    // What:     `server.process_number()` reads the number the script wrote before it became the server;
-    //           `wait_for_the_accepting_thread` waits until the server answers connections.
+    // What:     `server.listening_server()` reads the number of the process that listens, or nothing until it
+    //           does; `wait_for_the_accepting_thread` waits until the server answers connections.
     // Why:      The font work happens before that thread starts.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const process = server.processNumber();
-    // waitForTheAcceptingThread(process);
+    // let listening; waitFor(() => { listening = server.listeningServer(); return listening !== undefined; });
+    // waitForTheAcceptingThread(listening);
     // ```
-    let process = server.process_number();
+    let mut listening: Option<u32> = None;
+    running_server::wait_without_a_session("the server to listen", || {
+        listening = server.listening_server();
+        return listening.is_some();
+    });
+    let process = listening.expect("the wait ended with the server's process number");
     wait_for_the_accepting_thread(process);
+    // What:     Wait until the record holds a font open, so the tracer has flushed its lines.
+    // Why:      Reading the record while the tracer still holds its last block could miss the lines it holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitFor(() => callsIn(tryRead(server.callRecord()) ?? '').some((call) => isAFontFile(call.path)));
+    // ```
+    running_server::wait_without_a_session("the server's recorded font calls", || {
+        let Ok(record) = std::fs::read_to_string(server.call_record()) else {
+            return false;
+        };
+        return calls_in(&record).iter().any(|call| {
+            return !call.runs_a_program && opens_a_file(call) && is_a_font_file(&call.path);
+        });
+    });
     // `.call_record()` is where `strace` writes; `read_to_string` reads it; `.expect` stops the test on failure.
     let text =
         std::fs::read_to_string(server.call_record()).expect("read the server's call record");
