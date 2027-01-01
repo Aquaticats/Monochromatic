@@ -54,7 +54,7 @@ fn frames(
     milliseconds: u64,
 ) -> u64 {
     return (0..milliseconds / FRAME_MS)
-        .filter(|_| return rendered.frame_after(FRAME_MS))
+        .filter(|_| return rendered.frame_after(FRAME_MS).is_some())
         .count() as u64;
 }
 
