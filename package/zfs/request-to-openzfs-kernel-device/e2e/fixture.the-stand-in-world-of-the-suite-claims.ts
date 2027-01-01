@@ -171,6 +171,7 @@ export async function makeWorld({
   env.MVM_STAND_IN_ROOT = state;
   env.PATH = world;
   delete env.MVM_BACKEND;
+  delete env.ZFS_MODULE_CACHE_DIR;
   return {
     state,
     env,

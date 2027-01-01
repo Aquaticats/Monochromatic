@@ -15,6 +15,12 @@ import {
 import { join, } from 'node:path';
 
 import {
+  ARCHIVE_MODULE_INFO_PATH,
+  ARCHIVE_MODULE_TAR_PATH,
+  archiveMachineModuleFinishLines,
+  archiveMachineModuleStartLines,
+} from './building-the-openzfs-module-on-the-archive-machine.ts';
+import {
   addSuiteAllListFilterset,
 } from './the-add-suite-selected-modules.ts';
 import {
@@ -81,6 +87,7 @@ const NEXTEST_RUNNER_FILE_MODE = 0o755;
 export function rentedAddTestsBuildScript(): string {
   return [
     'set -eu',
+    ...archiveMachineModuleStartLines(),
     'cd package/git-policy/cli',
     'export CARGO_TARGET_DIR=/root/add-tests-target',
     'cargo nextest archive --locked --features test-only-switches --lib --test native_binary --archive-file /root/add-tests.tar.zst',
@@ -88,6 +95,7 @@ export function rentedAddTestsBuildScript(): string {
     'cp "$(command -v cargo-nextest)" /root/add-tests-cargo-nextest',
     'cp Cargo.toml /root/add-tests-Cargo.toml',
     'cp .config/nextest.toml /root/add-tests-nextest.toml',
+    ...archiveMachineModuleFinishLines(),
   ].join('\n',);
 }
 
@@ -134,6 +142,8 @@ export async function buildAddTestsOnRentedMachine({
     `/root/${PULLED_MANIFEST_NAME}`,
     `/root/${PULLED_CONFIG_NAME}`,
     `/root/${PULLED_LIST_JSON}`,
+    ARCHIVE_MODULE_TAR_PATH,
+    ARCHIVE_MODULE_INFO_PATH,
   ];
   /**
    The one move every fetched file out of the checkout root, which the normal way out and a signal both wait for.

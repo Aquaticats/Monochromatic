@@ -165,11 +165,13 @@ export async function runOneGuestShare({
   share,
   archivePromise,
   abortSignal,
+  storedModuleDirectories,
 }: {
   readonly options: Options;
   readonly share: GuestShare;
   readonly archivePromise: Promise<ArchiveOutcome>;
   readonly abortSignal?: AbortSignal;
+  readonly storedModuleDirectories?: readonly string[];
 }): Promise<GuestShareResult> {
   /**
    Timing lines this guest's attempts record.
@@ -190,6 +192,7 @@ export async function runOneGuestShare({
     timings,
     standingMachines,
     ...((abortSignal === undefined) ? {} : { abortSignal, }),
+    ...((storedModuleDirectories === undefined) ? {} : { storedModuleDirectories, }),
   },);
   /**
    The failure rows for a share whose final attempt returned no log.

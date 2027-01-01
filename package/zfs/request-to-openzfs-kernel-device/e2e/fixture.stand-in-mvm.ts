@@ -1018,6 +1018,35 @@ if (verb === 'run-commit') {
      */
     const customListJson = await control({ controlName: 'run-commit-list-json', },);
     /**
+     Whether this stand-in's archive machine built the stored OpenZFS module the guests may use.
+     */
+    const moduleOk = (await control({ controlName: 'run-commit-module-ok', },)) === 'yes';
+    /**
+     The kernel release the stand-in stored module info names.
+     */
+    const moduleKernel = (await control({ controlName: 'run-commit-module-kernel-release', },))
+      || '6.8.0-147-generic';
+    /**
+     The OpenZFS release the stand-in stored module info names.
+     */
+    const moduleOpenZfs = (await control({ controlName: 'run-commit-module-openzfs-release', },))
+      || '2.4.4-1';
+    /**
+     The BTF mode the stand-in stored module info names.
+     */
+    const moduleBtf = (await control({ controlName: 'run-commit-module-btf-mode', },))
+      || 'real';
+    /**
+     Why the stand-in's archive machine could not build the stored module.
+     */
+    const moduleReason = (await control({ controlName: 'run-commit-module-reason', },))
+      || 'the OpenZFS module build on the stand-in archive machine failed';
+    /**
+     The tar bytes the stand-in pulls for a successful stored module build.
+     */
+    const moduleTar = (await control({ controlName: 'run-commit-module-tar', },))
+      || 'stand-in openzfs module tar\n';
+    /**
      Every file this run-commit pulls, with the basename and bytes it writes.
      */
     const pulledFiles: readonly PulledStandInFile[] = args.flatMap(
@@ -1046,7 +1075,11 @@ if (verb === 'run-commit') {
             : `${customListJson}\n`)
           : ((pulledName === 'add-tests.tar.zst')
             ? ((emptyArchive) ? '' : 'stand-in nextest archive bytes\n')
-            : 'stand-in\n');
+            : ((pulledName === 'zfs-add-module.info')
+              ? `ok=${moduleOk ? 'yes' : 'no'}\nkernel_release=${moduleKernel}\nopenzfs_release=${moduleOpenZfs}\nbtf_mode=${moduleBtf}\nreason=${moduleOk ? '' : moduleReason}\n`
+              : ((pulledName === 'zfs-add-module.tar')
+                ? (moduleOk ? moduleTar : '')
+                : 'stand-in\n')));
         return [
           {
             name: pulledName,

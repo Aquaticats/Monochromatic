@@ -20,6 +20,9 @@ import {
   ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
 } from './building-the-add-tests-on-a-rented-machine.ts';
 import {
+  storedModuleFoldersForSuite,
+} from './stored-module-folders-for-a-rented-add-suite.ts';
+import {
   waitForArchiveMachine,
 } from './waiting-for-the-archive-machine.ts';
 import {
@@ -221,6 +224,13 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    */
   const outcome = await archivePromise;
   /**
+   The folders whose stored OpenZFS module a guest may use, the caller's cache before the archive build folder.
+   */
+  const storedModuleDirectories = await storedModuleFoldersForSuite({
+    archiveOk: outcome.ok,
+    buildDirectory,
+  },);
+  /**
    The plan the archive list and the narrowing word make, empty when the archive failed.
    */
   const plan = await rentedPlanOfArchive({
@@ -258,6 +268,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
           share,
           archivePromise,
           abortSignal: archiveAbort.signal,
+          storedModuleDirectories,
         },);
       },),);
     })()

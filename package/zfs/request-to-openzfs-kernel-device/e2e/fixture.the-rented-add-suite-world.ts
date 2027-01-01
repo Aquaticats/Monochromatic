@@ -278,6 +278,8 @@ export async function runSuiteInStandIn({
   repeats = 1,
   runRepeats = repeats,
   emptyLogs = false,
+  extraEnvironment,
+  controls = {},
 }: {
   readonly folder: string;
   readonly name: string;
@@ -287,6 +289,8 @@ export async function runSuiteInStandIn({
   readonly repeats?: number;
   readonly runRepeats?: number;
   readonly emptyLogs?: boolean;
+  readonly extraEnvironment?: Readonly<Record<string, string>>;
+  readonly controls?: Readonly<Record<string, string>>;
 },): Promise<SuiteWorldAnswer> {
   /**
    The world folder this scenario works in.
@@ -312,8 +316,13 @@ export async function runSuiteInStandIn({
       'run-commit-exit': '0',
       'run-commit-pull': 'yes',
       'run-commit-list-json': listJson,
+      ...controls,
     },
   },);
+  Object.assign(
+    setup.env,
+    extraEnvironment,
+  );
   /**
    The plan this run's list makes.
    */

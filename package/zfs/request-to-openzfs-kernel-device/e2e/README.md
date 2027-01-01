@@ -1401,6 +1401,30 @@ also when the suite stops.
 A guest whose tests are done and whose log is here keeps its log when its destroy does not confirm the machine gone,
 as does the delegated account share.
 
+The archive machine also builds one OpenZFS module in the background beside the tests archive,
+from the same Ubuntu packages,
+headers and BTF path a guest uses,
+and pulls its tar and info file with the archive.
+A guest uses a stored module only when its info names the guest's kernel release,
+the pinned OpenZFS release and real BTF;
+it is pushed to the guest,
+installed beside the guest's kernel modules,
+loaded through the same load step as today,
+and `/sys/module/zfs/version` must answer the pinned release.
+A guest that boots another kernel,
+or has no matching stored module,
+compiles its own module as today,
+and `guest-build.log` says which of the two it did and why.
+The folder the caller names in `ZFS_MODULE_CACHE_DIR` is tried before the archive build folder,
+and the module built once on the archive machine is staged into that folder with its info when it does not already hold
+that module,
+so a GitHub job can keep it between runs.
+When the archive machine's module build fails,
+its info file records why,
+the suite still runs every guest,
+and each guest compiles its own module,
+so a failed shortcut never turns the suite red.
+
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: the whole add suite in one command
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \

@@ -124,6 +124,7 @@ export async function tryingOneGuestShare({
   timings,
   standingMachines,
   abortSignal,
+  storedModuleDirectories,
 }: {
   readonly options: Options;
   readonly share: GuestShare;
@@ -132,6 +133,7 @@ export async function tryingOneGuestShare({
   readonly timings: string[];
   readonly standingMachines: StandingMachine[];
   readonly abortSignal?: AbortSignal;
+  readonly storedModuleDirectories?: readonly string[];
 }): Promise<GuestShareResult> {
   /**
    This attempt's own log folder, so an earlier attempt's logs are kept.
@@ -187,6 +189,7 @@ export async function tryingOneGuestShare({
       options: guestOptions,
       guest,
       guestCapture,
+      ...((storedModuleDirectories === undefined) ? {} : { storedModuleDirectories, }),
     },);
     timings.push(`${share.name} attempt ${attempt} prepare ${String(secondsSince(prepareStart,),)} s`,);
     refuseAfterArchiveFailed(abortSignal,);
@@ -401,6 +404,7 @@ export async function tryingOneGuestShare({
       timings,
       standingMachines,
       ...((abortSignal === undefined) ? {} : { abortSignal, }),
+      ...((storedModuleDirectories === undefined) ? {} : { storedModuleDirectories, }),
     },);
   }
 }
