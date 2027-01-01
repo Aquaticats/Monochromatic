@@ -140,7 +140,8 @@ fn built_as(
 ) -> Command {
     let owned: Vec<OsString> = arguments.iter().map(OsString::from).collect();
     let mut command: Command = Command::new(REAL_GIT);
-    let command_start: Option<usize> = subcommand_of(owned.as_slice()).map(|(index, _name)| index);
+    let command_start: Option<usize> =
+        subcommand_of(owned.as_slice()).map(|(index, _name)| return index);
     command.args(hooks_off_arguments(owned.as_slice(), owner, command_start));
     return command;
 }
@@ -161,7 +162,8 @@ fn built_person(arguments: &[&str]) -> Command {
 fn the_option_is_added_only_after_the_process_switched_it_on() {
     let owned: Vec<OsString> = vec![OsString::from("status")];
     let mut command: Command = Command::new(REAL_GIT);
-    let command_start: Option<usize> = subcommand_of(owned.as_slice()).map(|(index, _name)| index);
+    let command_start: Option<usize> =
+        subcommand_of(owned.as_slice()).map(|(index, _name)| return index);
     add_arguments(
         &mut command,
         owned.as_slice(),
