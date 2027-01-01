@@ -11,6 +11,7 @@
 package dev.monochromatic.musicplayer
 
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -26,8 +27,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
@@ -258,6 +261,75 @@ internal fun BoxScope.notificationReasonOverlay(unfolded: Boolean, creaseWidthPx
             }
         }
     }
+}
+
+// What:     `internal val FEEDBACK_START_INSET: Dp = 16.dp` insets the reasoning text from its surface edge.
+// Why:      The accepted study keeps 16dp between the floating message surface and its first element.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FEEDBACK_START_INSET = 16; // dp
+// ```
+/** Inset between the leading surface edge and the first element of a message. */
+internal val FEEDBACK_START_INSET: Dp = 16.dp
+
+// What:     `internal val FEEDBACK_TEXT_VERTICAL_INSET: Dp = 8.dp` pads the reasoning text above and below.
+// Why:      Two lines of body text need this vertical room to stay clear of the surface edges.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FEEDBACK_TEXT_VERTICAL_INSET = 8; // dp
+// ```
+/** Vertical padding above and below the reasoning message's text. */
+internal val FEEDBACK_TEXT_VERTICAL_INSET: Dp = 8.dp
+
+// What:     `internal val FEEDBACK_TOUCH_TARGET: Dp = 48.dp` is the least height of the reasoning message.
+// Why:      D83 and the accessibility floor keep every floating message at least one touch target tall.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FEEDBACK_TOUCH_TARGET = 48; // dp
+// ```
+/** Minimum height of the reasoning message surface. */
+internal val FEEDBACK_TOUCH_TARGET: Dp = 48.dp
+
+// What:     `private val FEEDBACK_CORNER_RADIUS: Dp = 24.dp` rounds the reasoning message surface.
+// Why:      The accepted study uses the same 24dp radius for every floating message.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FEEDBACK_CORNER_RADIUS = 24;
+// ```
+/** Corner radius of the reasoning message surface. */
+private val FEEDBACK_CORNER_RADIUS: Dp = 24.dp
+
+// What:     `private val FEEDBACK_SHADOW_ELEVATION: Dp = 3.dp` lifts the reasoning message from the dialog scrim.
+// Why:      The accepted study uses a 3dp shadow so a floating message reads as separate from what lies behind it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FEEDBACK_SHADOW_ELEVATION = 3;
+// ```
+/** Shadow elevation that separates the reasoning message from the content beneath it. */
+private val FEEDBACK_SHADOW_ELEVATION: Dp = 3.dp
+
+// What:     `private fun Modifier.feedbackMessageContainer(color)` gives the reasoning message its shape, shadow
+//           and fill.
+// Why:      The notification question's message is not drawn by the shared Slint overlay, so it keeps its own
+//           Material container.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const feedbackMessageContainer = (color: string) => (el) => el
+//   .shadow(3, rounded(24)).background(color, rounded(24));
+// ```
+/** The shape, shadow and fill the notification question's message stands on, in [color]. */
+private fun Modifier.feedbackMessageContainer(color: Color): Modifier {
+    /** Shape of the message container. */
+    val shape = RoundedCornerShape(FEEDBACK_CORNER_RADIUS)
+    return this
+        .shadow(elevation = FEEDBACK_SHADOW_ELEVATION, shape = shape)
+        .background(color = color, shape = shape)
 }
 
 /** Relative luminance that parts a dark surface from a light one. */

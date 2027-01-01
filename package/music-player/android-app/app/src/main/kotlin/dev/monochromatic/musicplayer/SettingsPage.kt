@@ -58,6 +58,7 @@ import dev.monochromatic.musicplayer.core.SETTINGS_ROW_HEIGHT_DP
 import dev.monochromatic.musicplayer.core.SETTINGS_ROW_INNER_PADDING_DP
 import dev.monochromatic.musicplayer.core.SettingsPaneSplit
 import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_GROUP_HEADING
+import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_SETTING_TITLE
 import dev.monochromatic.musicplayer.core.TEXT_SIZE_TITLE
 import dev.monochromatic.musicplayer.core.TextSizes
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
@@ -65,6 +66,7 @@ import dev.monochromatic.musicplayer.core.SettingsRowRadii
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.textSizeSpokenSummary
 import dev.monochromatic.musicplayer.core.textSizeSummary
+import dev.monochromatic.musicplayer.core.trackLevelMemorySupportingLine
 
 // What:     `import dev.monochromatic.musicplayer.core.TabletopRowHop` names the strip the form opens at the band.
 // Why:      Each heading and row is drawn under that strip, and takes it back out of the bounds it reports (E3).
@@ -386,6 +388,9 @@ internal enum class SettingsLink {
 
     /** The Text size page. */
     TEXT_SIZE,
+
+    /** The Memory for track levels page. */
+    MEMORY,
 }
 
 // What:     `internal fun settingsPageContent(...)` draws the single-column Settings page.
@@ -417,8 +422,7 @@ internal fun settingsPageContent(
     textSizes: TextSizes = TextSizes.Default,
     trackLevelMemoryLimit: TrackLevelMemoryLimit,
     deviceMemoryMb: Int,
-    onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
-    onTrackLevelMemoryEdit: (Boolean) -> Unit,
+    onOpenMemory: () -> Unit = { },
     modifier: Modifier = Modifier,
     showNoKeystoreNotice: Boolean = false,
     readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
@@ -440,8 +444,7 @@ internal fun settingsPageContent(
         onBack = onBack,
         trackLevelMemoryLimit = trackLevelMemoryLimit,
         deviceMemoryMb = deviceMemoryMb,
-        onChooseTrackLevelMemoryLimit = onChooseTrackLevelMemoryLimit,
-        onTrackLevelMemoryEdit = onTrackLevelMemoryEdit,
+        onOpenMemory = onOpenMemory,
         textEndExtra = 0.dp,
         showNoKeystoreNotice = showNoKeystoreNotice,
         readOnlyFolderNotice = readOnlyFolderNotice,
@@ -485,8 +488,7 @@ internal fun settingsWidePage(
     editor: @Composable (kind: TemplateKind?, link: SettingsLink?, startInset: Dp) -> Unit,
     trackLevelMemoryLimit: TrackLevelMemoryLimit,
     deviceMemoryMb: Int,
-    onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
-    onTrackLevelMemoryEdit: (Boolean) -> Unit,
+    onOpenMemory: () -> Unit = { },
     modifier: Modifier = Modifier,
     showNoKeystoreNotice: Boolean = false,
     readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
@@ -530,6 +532,7 @@ internal fun settingsWidePage(
                     licensesSelected = selectedLink == SettingsLink.LICENSES,
                     permissionsSelected = selectedLink == SettingsLink.PERMISSIONS,
                     textSizeSelected = selectedLink == SettingsLink.TEXT_SIZE,
+                    memorySelected = selectedLink == SettingsLink.MEMORY,
                     onChoose = onSelect,
                     autoPlayOnSelect = autoPlayOnSelect,
                     onToggleAutoPlay = onToggleAutoPlay,
@@ -543,8 +546,7 @@ internal fun settingsWidePage(
                     onBack = onBack,
                     trackLevelMemoryLimit = trackLevelMemoryLimit,
                     deviceMemoryMb = deviceMemoryMb,
-                    onChooseTrackLevelMemoryLimit = onChooseTrackLevelMemoryLimit,
-                    onTrackLevelMemoryEdit = onTrackLevelMemoryEdit,
+                    onOpenMemory = onOpenMemory,
                     textEndExtra = split.listTextEndExtraDp.dp,
                     showNoKeystoreNotice = showNoKeystoreNotice,
                     readOnlyFolderNotice = readOnlyFolderNotice,
@@ -641,6 +643,7 @@ private fun settingsListPane(
     licensesSelected: Boolean? = null,
     permissionsSelected: Boolean? = null,
     textSizeSelected: Boolean? = null,
+    memorySelected: Boolean? = null,
     onChoose: (TemplateKind) -> Unit,
     autoPlayOnSelect: Boolean,
     onToggleAutoPlay: () -> Unit,
@@ -654,8 +657,7 @@ private fun settingsListPane(
     onBack: () -> Unit,
     trackLevelMemoryLimit: TrackLevelMemoryLimit,
     deviceMemoryMb: Int,
-    onChooseTrackLevelMemoryLimit: (TrackLevelMemoryLimit) -> Unit,
-    onTrackLevelMemoryEdit: (Boolean) -> Unit,
+    onOpenMemory: () -> Unit = { },
     textEndExtra: Dp,
     showNoKeystoreNotice: Boolean = false,
     readOnlyFolderNotice: ReadOnlyFolderNotice? = null,
@@ -948,18 +950,22 @@ private fun settingsListPane(
                 }
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = SETTINGS_PAGE_MARGIN_DP.dp)) {
                     Box(modifier = Modifier.tabletopRowOffset(child = memoryRowChild, hop = hop)) {
-                        trackLevelMemoryRow(
+                        settingsLinkRow(
                             icon = SETTINGS_TRACK_LEVEL_MEMORY_ICON,
-                            limit = trackLevelMemoryLimit,
-                            deviceMemoryMb = deviceMemoryMb,
+                            title = TRACK_LEVEL_MEMORY_SETTING_TITLE,
+                            supportingText = trackLevelMemorySupportingLine(
+                                limit = trackLevelMemoryLimit,
+                                deviceMemoryMb = deviceMemoryMb,
+                            ),
+                            selected = memorySelected,
+                            radii = settingsRowRadii(index = 0, count = 1, selected = memorySelected == true),
                             textEndExtra = textEndExtra,
                             textBounds = Modifier.tabletopChildBounds(
                                 child = memoryRowChild,
                                 hop = textHop,
                                 drawnUnder = hop,
                             ),
-                            onChoose = onChooseTrackLevelMemoryLimit,
-                            onEditingChanged = onTrackLevelMemoryEdit,
+                            onClick = onOpenMemory,
                         )
                     }
                 }

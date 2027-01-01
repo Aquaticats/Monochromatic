@@ -30,7 +30,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.robolectric.Shadows.shadowOf
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -240,7 +240,7 @@ class FeedbackPillHoldWiringTest {
             pressTab()
             presses += 1
         }
-        composeTestRule.onNodeWithText(TRASH_UNDO_ACTION_LABEL).assertIsFocused()
+        composeTestRule.onNodeWithContentDescription(TRASH_UNDO_ACTION_LABEL).assertIsFocused()
     }
 
     // What:     `private fun undoHasFocus(): Boolean` asks whether a focused node on screen reads as the Undo label.
@@ -252,7 +252,7 @@ class FeedbackPillHoldWiringTest {
     // ```
     /** True when the pill's Undo control holds focus. */
     private fun undoHasFocus(): Boolean = composeTestRule
-        .onAllNodes(isFocused() and hasText(TRASH_UNDO_ACTION_LABEL))
+        .onAllNodes(isFocused() and hasContentDescription(TRASH_UNDO_ACTION_LABEL))
         .fetchSemanticsNodes()
         .isNotEmpty()
 
@@ -296,7 +296,7 @@ class FeedbackPillHoldWiringTest {
         )
         pressTab()
         dismiss.assertIsNotFocused()
-        composeTestRule.onNodeWithText(TRASH_UNDO_ACTION_LABEL).assertIsNotFocused()
+        composeTestRule.onNodeWithContentDescription(TRASH_UNDO_ACTION_LABEL).assertIsNotFocused()
         assertEquals(
             "the whole visible time starts again once focus left the pill",
             nowMs + FEEDBACK_UNDO_DURATION_MS,
@@ -327,7 +327,7 @@ class FeedbackPillHoldWiringTest {
             "a pill under the pointer on its text schedules no expiry",
             feedback.queue.nextExpiryMs(),
         )
-        composeTestRule.onNodeWithText(TRASH_UNDO_ACTION_LABEL).performMouseInput { moveTo(center) }
+        composeTestRule.onNodeWithContentDescription(TRASH_UNDO_ACTION_LABEL).performMouseInput { moveTo(center) }
         composeTestRule.waitForIdle()
         assertNull(
             "a pill under the pointer on its Undo control schedules no expiry",
@@ -461,7 +461,7 @@ class FeedbackPillHoldWiringTest {
         /** The message's words. */
         val words = composeTestRule.onNodeWithText(message.text)
         /** The pill's Undo control. */
-        val undo = composeTestRule.onNodeWithText(TRASH_UNDO_ACTION_LABEL)
+        val undo = composeTestRule.onNodeWithContentDescription(TRASH_UNDO_ACTION_LABEL)
         for (part in listOf(words, undo, dismiss)) {
             part.takeScreenReaderFocus()
             assertNull("a pill with the screen reader inside schedules no expiry", feedback.queue.nextExpiryMs())
