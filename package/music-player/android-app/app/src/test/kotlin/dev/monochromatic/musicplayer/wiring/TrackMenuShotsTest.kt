@@ -125,4 +125,8 @@ class TrackMenuShotsTest {
     @Test
     @Config(qualifiers = "$COVER_LIGHT-nokeys")
     fun keyboardAbsent() = shoot("old-nokeys")
+
+    @Test
+    @Config(qualifiers = "w411dp-h320dp-mdpi")
+    fun lowWindow() = shoot("old-low-100")
 }
