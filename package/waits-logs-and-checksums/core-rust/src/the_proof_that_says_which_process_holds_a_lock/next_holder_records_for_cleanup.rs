@@ -158,11 +158,11 @@ pub(super) fn listed_records(
 /// ```
 pub struct Group {
     /// The regular files of the group.
-    pub(crate) names: Vec<(OsString, u64)>,
+    pub names: Vec<(OsString, u64)>,
     /// The kernel's position after the last entry of a full group.
-    pub(crate) next: Option<i64>,
+    pub next: Option<i64>,
     /// Whether the folder has no entry after these.
-    pub(crate) ended: bool,
+    pub ended: bool,
 }
 
 /// What:

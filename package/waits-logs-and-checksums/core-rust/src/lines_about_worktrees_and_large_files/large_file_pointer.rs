@@ -60,9 +60,9 @@ const PLAIN_SIZE_HEAD: &[u8] = b"size ";
 pub struct PlainPointer {
     /// The content's SHA-256,
     /// 64 lower-case hexadecimal digits.
-    pub(crate) oid: String,
+    pub oid: String,
     /// The content's length.
-    pub(crate) size: u64,
+    pub size: u64,
 }
 
 /// What:

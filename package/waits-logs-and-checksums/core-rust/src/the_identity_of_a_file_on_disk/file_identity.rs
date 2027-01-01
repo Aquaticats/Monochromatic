@@ -35,9 +35,9 @@ pub struct WorktreeFileIdentity {
     ///  set-group-id and sticky bits included.
     pub mode: u32,
     /// The owner's account number.
-    pub(crate) uid: u32,
+    pub uid: u32,
     /// The file's group number.
-    pub(crate) gid: u32,
+    pub gid: u32,
 }
 
 /// What:

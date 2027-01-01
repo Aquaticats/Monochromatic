@@ -294,7 +294,7 @@ impl RecordedHolders {
     /// ```ts
     /// RecordedHolders.read(commonDir); // { records: [...] }
     /// ```
-    pub(crate) fn read(common_dir: &Path) -> Self {
+    pub fn read(common_dir: &Path) -> Self {
         return Self::in_folder(common_dir, Reading::LockProof);
     }
 
@@ -309,7 +309,7 @@ impl RecordedHolders {
     /// ```ts
     /// const records = RecordedHolders.forCleanupOnly(commonDir);
     /// ```
-    pub(crate) fn for_cleanup_only(common_dir: &Path) -> Self {
+    pub fn for_cleanup_only(common_dir: &Path) -> Self {
         return Self::in_folder(common_dir, Reading::Cleanup);
     }
 
@@ -326,7 +326,7 @@ impl RecordedHolders {
     /// ```ts
     /// records.identitiesOf(42); // ['linux:1234#…', …]
     /// ```
-    pub(crate) fn identities_of(
+    pub fn identities_of(
         &self,
         pid: i64,
     ) -> Vec<String> {
@@ -353,7 +353,7 @@ impl RecordedHolders {
     /// ```ts
     /// records.provedGone(42); // 'linux:1234#…' | undefined
     /// ```
-    pub(crate) fn proved_gone(
+    pub fn proved_gone(
         &self,
         pid: i64,
     ) -> Option<String> {
