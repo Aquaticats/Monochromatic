@@ -92,6 +92,108 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// chmodSync(path, 0o000); // built in
 /// ```
 use std::os::unix::fs::PermissionsExt as _;
+/// Import the stage questions the ZFS way asks before its leave-out.
+/// What:
+///     One status and one untracked listing of the clone.
+/// Why:
+///     The leave-out walk starts at the folders those answers name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { stageQuestions } from './worktreeDirtyRestoreStageGitQuestions';
+/// ```
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::stage_questions;
+/// Import the clone's folder derivation for that answer.
+/// What:
+///     It turns the questions into the folders the walk may read.
+/// Why:
+///     The test gives the walk the same folders the program gives it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { candidateFoldersOf } from './addFillLeaveOuts';
+/// ```
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_leave_outs::candidate_folders_of;
+/// Import the target the stage questions read in.
+/// What:
+///     `Target` names the administrative directory,
+/// index and commit of one worktree.
+/// Why:
+///     `stage_questions` needs all three to ask Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Target } from './worktreeLadderTarget';
+/// ```
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::Target;
+/// Import the chromapm leave-out question.
+/// What:
+///     It asks a stand-in chromapm which package folder to leave out.
+/// Why:
+///     The table holds one chromapm leave-out folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { packageLeaveOuts } from './worktreeCopyChromapmQuestion';
+/// ```
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::package_leave_outs;
+/// Import the answer type chromapm leaves out with.
+/// What:
+///     `PackageLeaveOuts` is the set of package and build state paths.
+/// Why:
+///     The prune takes this answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PackageLeaveOuts } from './worktreeCopyLeavesOut';
+/// ```
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
+/// Import the maker of an executable stand-in.
+/// What:
+///     `executable` writes a script with execute permission.
+/// Why:
+///     The chromapm stand-in is a shell script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { executable } from './fixtureExecutable';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+/// Import the trash folder name and its entry names.
+/// What:
+///     `TRASH_PARENT` is where a leave-out keeps its trash;
+///     `entry_name` names the folder of the i-th moved directory.
+/// Why:
+///     The test reads each moved folder's marker out of the trash.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { TRASH_PARENT, entryName } from './worktreeTrashManifest';
+/// ```
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name;
+use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+/// Import the stage container prefix.
+/// What:
+///     `STAGE_PREFIX` begins every private stage container's name.
+/// Why:
+///     The table's stage container must carry a real container name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STAGE_PREFIX } from './worktreeCopyStagePrefix';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
+/// Import shared ownership for the package leave-out answer.
+/// What:
+///     `Arc` shares one value across threads and owners.
+/// Why:
+///     The prune takes the answer in an `Arc`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: shared object references.
+/// ```
+use std::sync::Arc;
 
 /// What:
 ///     Writes out the `SnapshotSource` of a main checkout at `repo`,
@@ -128,7 +230,6 @@ fn main_source(
         )
         .expect("configuration"),
         trash_ignored: true,
-        left_out_candidates: None,
         dirty: None,
     };
 }
@@ -144,7 +245,7 @@ fn main_source(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { walked } = pruneSnapshot(repo, source);
+/// const { walked } = pruneSnapshotBesideDestinationWithCandidates(repo, source, repo, undefined, candidates);
 /// expect(walked.foldersListed).toBeLessThanOrEqual(4);
 /// ```
 #[test]
@@ -167,13 +268,33 @@ fn the_walk_reads_only_folders_where_something_to_leave_out_can_lie() {
     let ignored: PathBuf = repo.join("package/a/.cache");
     std::fs::create_dir_all(ignored.as_path()).expect("the ignored cache");
     std::fs::write(ignored.join("state"), b"cache\n").expect("the cache file");
-    let source: SnapshotSource =
-        crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::source_or_dirty(
-            &git_context(),
-            &crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::main_identity(repo.as_path()),
-        )
-        .expect("a clean source");
-    let pruned: Pruned = prune_snapshot(repo.as_path(), &source).expect("the leave-out");
+    let head: String = String::from_utf8_lossy(
+        git(repo.as_path(), &["rev-parse", "HEAD"])
+            .stdout
+            .as_slice(),
+    )
+    .trim()
+    .to_string();
+    let target: Target = Target {
+        admin: repo.join(".git"),
+        index: Some(repo.join(".git/index")),
+        pointer: Vec::new(),
+        commit: head,
+        differs: false,
+        line: String::new(),
+    };
+    let questions =
+        stage_questions(&git_context(), &target, repo.as_path()).expect("the clone's questions");
+    let candidates: Vec<Vec<u8>> = candidate_folders_of(&questions, repo.as_path());
+    let source: SnapshotSource = main_source(repo.as_path(), Vec::new());
+    let pruned: Pruned = prune_snapshot_beside_destination_with_candidates(
+        repo.as_path(),
+        &source,
+        repo.as_path(),
+        None,
+        Some(candidates.as_slice()),
+    )
+    .expect("the leave-out");
     assert_eq!(
         pruned.count, 1,
         "the ignored cache is the one folder set aside"
@@ -331,4 +452,217 @@ fn zfs_leave_out_measurement() {
         began.elapsed().as_millis(),
         pruned.count
     );
+}
+
+/// What:
+///  One checkout holding one folder of each kind the leave-out knows.
+/// Why:
+///  The table compares the moves the walk makes with the folders Git named
+///  against the moves the full walk makes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { repo, packageLeaveOuts } = leaveOutTableRepo(root, 'full');
+/// ```
+fn leave_out_table_repo(
+    root: &Path,
+    name: &str,
+) -> (PathBuf, Arc<PackageLeaveOuts>) {
+    let repo: PathBuf = repository(root, name);
+    std::fs::write(
+        repo.join(".git/info/exclude"),
+        b".claude/\n.cache/\npackage-state/\n",
+    )
+    .expect("the ignore rules");
+    std::fs::create_dir_all(repo.join("src/kept")).expect("the tracked folder");
+    std::fs::write(repo.join("src/kept/tracked.txt"), b"tracked\n").expect("a tracked file");
+    std::fs::write(repo.join("kept.txt"), b"kept\n").expect("another tracked file");
+    git(repo.as_path(), &["add", "--", "kept.txt", "src"]);
+    git(
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=kept",
+            "--",
+            "kept.txt",
+            "src",
+        ],
+    );
+    let other: PathBuf = repo.join("other");
+    std::fs::create_dir_all(other.as_path()).expect("the other checkout");
+    std::fs::write(other.join(".git"), b"gitdir: elsewhere\n").expect("its marker");
+    std::fs::write(other.join("marker"), b"another checkout\n").expect("its marker file");
+    let cache: PathBuf = repo.join("package/a/.cache");
+    std::fs::create_dir_all(cache.as_path()).expect("the nested cache");
+    std::fs::write(cache.join("marker"), b"nested cache\n").expect("its marker file");
+    let run_records: PathBuf = repo.join("test-results");
+    std::fs::create_dir_all(run_records.as_path()).expect("the run records");
+    std::fs::write(run_records.join("marker"), b"run records\n").expect("its marker file");
+    let package_state: PathBuf = repo.join("package-state/store");
+    std::fs::create_dir_all(package_state.as_path()).expect("the chromapm leave-out");
+    std::fs::write(package_state.join("marker"), b"chromapm leave-out\n").expect("its marker file");
+    let stage: PathBuf = repo
+        .join(".claude/worktrees")
+        .join(format!("{STAGE_PREFIX}table"));
+    std::fs::create_dir_all(stage.as_path()).expect("the stage container");
+    std::fs::write(stage.join("marker"), b"stage container\n").expect("its marker file");
+    std::fs::create_dir_all(repo.join("empty")).expect("the empty folder");
+    let bin: PathBuf = root.join(format!("{name}-bin"));
+    std::fs::create_dir_all(bin.as_path()).expect("the stand-in folder");
+    executable(
+        bin.join("chromapm").as_path(),
+        b"#!/bin/sh\nexec cat \"$(dirname \"$0\")/answer\"\n",
+    );
+    std::fs::write(bin.join("answer"), b"package-state/store\0").expect("the answer");
+    let tracked_paths: Vec<Vec<u8>> = vec![b"kept.txt".to_vec(), b"src/kept/tracked.txt".to_vec()];
+    let start: Result<PathBuf, String> = Ok(root.to_path_buf());
+    let (answer, notice): (PackageLeaveOuts, Option<String>) = package_leave_outs(
+        repo.as_path(),
+        tracked_paths.as_slice(),
+        Some(bin.as_os_str()),
+        &start,
+    );
+    assert_eq!(notice, None, "the chromapm stand-in answers");
+    return (repo, Arc::new(answer));
+}
+
+/// What:
+///  The marker text of each moved folder,
+///  in the trash's entry order.
+/// Why:
+///  The marker names the kind of folder the trash entry holds,
+///  and the trash entry order is the move order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const kinds = manifest.entries.map((_, i) => readFileSync(join(trash, entryName(i), 'marker'), 'utf8').trim());
+/// ```
+fn moved_marker_kinds(
+    repo: &Path,
+    pruned: &Pruned,
+) -> Vec<String> {
+    let manifest: &TrashManifest = pruned.trash.as_ref().expect("a trash is made");
+    let trash: PathBuf = repo.join(TRASH_PARENT).join(manifest.name.as_str());
+    let mut kinds: Vec<String> = Vec::new();
+    for index in 0..manifest.entries.len() {
+        let marker: PathBuf = trash.join(entry_name(index)).join("marker");
+        kinds.push(
+            std::fs::read_to_string(marker.as_path())
+                .expect("the moved marker file")
+                .trim()
+                .to_string(),
+        );
+    }
+    return kinds;
+}
+
+/// What:
+///  One folder of each kind is moved the same way and in the same order
+///  when the walk gets the folders Git named as when it walks the whole tree.
+/// Why:
+///  The ZFS way gives the walk the clone's questions;
+///  it must leave out exactly what the full walk leaves out.
+///  An empty folder is not named by the status answer and today's walk moves nothing from it;
+///  it stays in both arms.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(movedMarkerKinds(repoWithCandidates)).toEqual(movedMarkerKinds(repoWithFullWalk));
+/// expect(existsSync(join(repoWithCandidates, 'empty'))).toBe(true);
+/// ```
+#[test]
+fn the_leave_out_moves_the_same_folders_in_the_same_order_from_git_folders_and_the_full_walk() {
+    let root: PathBuf = fixture("leave-out-table");
+    let (full_repo, full_leave_outs): (PathBuf, Arc<PackageLeaveOuts>) =
+        leave_out_table_repo(root.as_path(), "full");
+    let full_source: SnapshotSource = main_source(full_repo.as_path(), Vec::new());
+    let full_pruned: Pruned = prune_snapshot_beside_destination_with(
+        full_repo.as_path(),
+        &full_source,
+        full_repo.as_path(),
+        Some(full_leave_outs),
+    )
+    .expect("the full walk's leave-out");
+    let (candidate_repo, candidate_leave_outs): (PathBuf, Arc<PackageLeaveOuts>) =
+        leave_out_table_repo(root.as_path(), "candidates");
+    let candidate_source: SnapshotSource = main_source(candidate_repo.as_path(), Vec::new());
+    let head: String = String::from_utf8_lossy(
+        git(candidate_repo.as_path(), &["rev-parse", "HEAD"])
+            .stdout
+            .as_slice(),
+    )
+    .trim()
+    .to_string();
+    let target: Target = Target {
+        admin: candidate_repo.join(".git"),
+        index: Some(candidate_repo.join(".git/index")),
+        pointer: Vec::new(),
+        commit: head,
+        differs: false,
+        line: String::new(),
+    };
+    let questions = stage_questions(&git_context(), &target, candidate_repo.as_path())
+        .expect("the clone's questions");
+    let candidates: Vec<Vec<u8>> = candidate_folders_of(&questions, candidate_repo.as_path());
+    let candidate_pruned: Pruned = prune_snapshot_beside_destination_with_candidates(
+        candidate_repo.as_path(),
+        &candidate_source,
+        candidate_repo.as_path(),
+        Some(candidate_leave_outs),
+        Some(candidates.as_slice()),
+    )
+    .expect("the named folders' leave-out");
+    let full_kinds: Vec<String> = moved_marker_kinds(full_repo.as_path(), &full_pruned);
+    let candidate_kinds: Vec<String> =
+        moved_marker_kinds(candidate_repo.as_path(), &candidate_pruned);
+    assert_eq!(
+        candidate_kinds, full_kinds,
+        "both walks move the same folders in the same order"
+    );
+    assert_eq!(
+        candidate_kinds,
+        vec![
+            String::from("stage container"),
+            String::from("another checkout"),
+            String::from("chromapm leave-out"),
+            String::from("nested cache"),
+            String::from("run records"),
+        ],
+        "every kind is moved in path order"
+    );
+    assert_eq!(candidate_pruned.count, full_pruned.count);
+    for repo in [full_repo.as_path(), candidate_repo.as_path()] {
+        assert!(!repo.join("other").exists(), "the other checkout is gone");
+        assert!(
+            !repo.join("package/a/.cache").exists(),
+            "the nested cache is gone"
+        );
+        assert!(
+            !repo.join("test-results").exists(),
+            "the run records are gone"
+        );
+        assert!(
+            !repo.join("package-state/store").exists(),
+            "the chromapm leave-out is gone"
+        );
+        assert!(
+            !repo
+                .join(format!(".claude/worktrees/{STAGE_PREFIX}table"))
+                .exists(),
+            "the stage container is gone"
+        );
+        assert!(repo.join("empty").is_dir(), "the empty folder stays");
+        assert!(
+            repo.join("src/kept/tracked.txt").is_file(),
+            "the tracked folder beside it stays"
+        );
+    }
+    assert!(
+        candidate_pruned.walked.folders_listed < full_pruned.walked.folders_listed,
+        "the named folders read fewer folders than the full walk: {} vs {}",
+        candidate_pruned.walked.folders_listed,
+        full_pruned.walked.folders_listed
+    );
+    remove(root.as_path());
 }
