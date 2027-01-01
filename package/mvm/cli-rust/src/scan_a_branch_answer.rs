@@ -10,6 +10,19 @@
 //! // branch-scan-main.ts
 //! ```
 
+/// Import the set that remembers which places were printed.
+/// What:
+///     `HashSet` answers whether a value was put in before in the same time however many it holds.
+///     Its sibling `Vec` would be read from its start for every question.
+/// Why:
+///     A branch with very many findings is joined in one pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Set.
+/// ```
+use std::collections::HashSet;
+
 /// Import the call that names the folder the scan was started in.
 /// What:
 ///     `std::env::current_dir` asks the operating system for the process's working folder.
@@ -456,7 +469,14 @@ fn findings_with_tree_places(
             },
         });
     }
-    let mut seen: Vec<String> = Vec::new();
+    // What: an empty set of the places found so far.
+    // Why:  a place found before is left out without reading the whole list again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seen = new Set<string>();
+    // ```
+    let mut seen: HashSet<String> = HashSet::new();
     let mut findings: Vec<Finding> = Vec::new();
     for finding in found {
         // What: the class and place as one key, such as `address\tdoc/evidence.txt:2`.
@@ -471,11 +491,9 @@ fn findings_with_tree_places(
             finding.class.as_str(),
             place_key(&finding.location)
         );
-        if seen.contains(&key) {
-            continue;
+        if seen.insert(key) {
+            findings.push(finding);
         }
-        seen.push(key);
-        findings.push(finding);
     }
     return findings;
 }
