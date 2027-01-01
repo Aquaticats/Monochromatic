@@ -27,6 +27,7 @@ import {
   commandStatusFromText,
 } from '../run-commit/run-commit-command-status.ts';
 import {
+  MACHINE_STILL_STANDS,
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   runCommitMachineGoneSentence,
   type RunCommitMachineGoneReason,
@@ -341,6 +342,43 @@ async function reportBrokenConnection({
     reason,
   })}\n`,);
   return RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
+}
+
+/**
+ Asks Amazon whether the named machine still runs after a named result file
+ failed to come back, as a loss during a command asks.
+
+ @param name - machine name without mvm's prefix
+
+ @returns why the machine is gone when Amazon says it is, or that it stands
+
+ @example
+ ```ts
+ const reason = await awsMachineGoneReasonAfterPull('dev');
+ ```
+ */
+export async function awsMachineGoneReasonAfterPull(name: string,): Promise<RunCommitMachineGoneReason | typeof MACHINE_STILL_STANDS> {
+  /**
+   Machine this name stands for.
+   */
+  const {
+    instanceId,
+    region,
+  } = await awsTargetOf(name,);
+  /**
+   What Amazon said about the machine.
+   */
+  const answer = await askAmazonAboutMachine({
+    instanceId,
+    name,
+    region,
+  },);
+  if (answer.kind !== 'gone')
+    return MACHINE_STILL_STANDS;
+  return awsMachineEndReason({
+    spotStatus: answer.spotStatus,
+    stateReason: answer.stateReason,
+  },);
 }
 
 //endregion Settling a broken connection

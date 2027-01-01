@@ -7,7 +7,10 @@ use std::convert::Infallible;
 
 /// Run the layout against the window's existing Parley font context,
 /// so measured ink comes from the same font Slint draws with.
-use i_slint_core::context::with_existing_context;
+use i_slint_core::context::{
+    SlintContext,
+    with_existing_context,
+};
 /// Slint's shared Parley contexts and style types,
 /// used so the heading measures through the UI's own text engine.
 use i_slint_core::textlayout::sharedparley::{
@@ -41,11 +44,8 @@ use swash::{
     },
 };
 
-/// Slint context clone and text shaping helper this adapter shares with the deck labels.
-use super::{
-    existing_context_clone,
-    layout_text,
-};
+/// The text shaping helper this adapter shares with the deck labels.
+use super::layout_text;
 /// Slint-facing heading types this adapter fills for the window binding.
 use crate::{
     HeadingColors,
@@ -97,9 +97,6 @@ struct FontMetrics<'a> {
     ctx: parley::LayoutContext<()>,
     /// Display size in physical pixels applied to every shaped run.
     size: f32,
-    /// Font family the window uses for heading text,
-    /// borrowed from the binding call.
-    family: &'a str,
 }
 
 /// Shape heading runs through Slint's Parley context with the weight each face uses.
@@ -123,7 +120,6 @@ impl FontMetrics<'_> {
             &mut self.ctx,
             text,
             self.size,
-            self.family,
             weight,
             spacing,
         );
@@ -305,10 +301,9 @@ pub(super) fn heading(
     width: f32,
     size: f32,
     gap: f32,
-    family: SharedString,
     colors: HeadingColors,
 ) -> HeadingPlan {
-    let Ok(context) = with_existing_context(existing_context_clone) else {
+    let Ok(context) = with_existing_context(SlintContext::clone) else {
         return HeadingPlan::default();
     };
     let mut fonts = context.font_context().borrow_mut();
@@ -319,7 +314,6 @@ pub(super) fn heading(
         fonts: &mut fonts,
         ctx: parley::LayoutContext::new(),
         size,
-        family: family.as_str(),
     };
     let space = Space {
         width: width.round() as i32,

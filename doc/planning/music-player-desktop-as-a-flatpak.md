@@ -69,8 +69,6 @@ Needs a manifest permission:
   a concrete path,
   `home`,
   or `/run/media`;
-- the clipboard on X11,
-  `--socket=x11`;
 - `xdg-user-dir MUSIC`,
   which needs `--filesystem=xdg-music`
   or the host's user-dirs file,
@@ -787,18 +785,25 @@ the FFmpeg lookup in `PATH` keeps working if the runtime carries
 No file is written for decoding,
 so no filesystem permission is involved.
 
-### The clipboard, `arboard`
+### The clipboard
 
-`src/ui_files.rs:162-171` copies a file name through `arboard::Clipboard::new()`
-and `set_text`.
-The desktop build enables `arboard`'s `wayland-data-control` feature
-(`package/music-player/desktop-app/Cargo.toml:163-167`).
+The correction of 2027-01-01:
+the player on Linux copies a file name through the running Slint window's ordinary Wayland clipboard
+(`wl_data_device`) via `Platform::set_clipboard_text` in `src/ui_files.rs`.
+That connection belongs to the window's event loop and works inside a Flatpak sandbox,
+so the manifest needs neither `--socket=x11` nor `--share=ipc` (doc/decision/no-x11.md).
+
+Earlier the desktop app copied through `arboard::Clipboard::new()` and `set_text`,
+with `arboard`'s `wayland-data-control` feature.
 `arboard` 3.7.0's Linux chooser checks `WAYLAND_DISPLAY` first and tries the Wayland data-control protocol;
 on failure it falls back to X11 (`arboard-3.7.0/src/platform/linux/mod.rs:133-149`).
 Its README names the protocols `ext-data-control-v1` and `wlr-data-control-unstable-v1`
 (`arboard-3.7.0/README.md:27-33`).
+On Linux `arboard` is no longer built for the player;
+Windows,
+macOS and Android keep it.
 
-Inside Flatpak:
+With the old `arboard` path inside Flatpak:
 
 - Flatpak creates the Wayland socket with a security context when the compositor supports `wp_security_context_v1`
   (`common/flatpak-run-wayland.c:163-250, 281-312` in flatpak).
@@ -825,18 +830,15 @@ Inside Flatpak:
   `session_supports_clipboard`),
   so it is no general clipboard.
 
-Failing today:
-`copy_text` returns `FileActionError::Clipboard`
-(`src/ui_files.rs:162-171`),
-and the menu shows the snackbar failure (`src/ui_menu.rs:277`).
-Under Flatpak on native Wayland the copy fails silently into that message.
+With the old `arboard` path,
+`copy_text` returned `FileActionError::Clipboard` and under Flatpak on native Wayland the copy failed into the snackbar
+failure (`src/ui_menu.rs`).
+With the window clipboard,
+copying works under the sandbox without X11.
 
 Verdict:
-needs `--socket=x11` to work today
-(and `--share=ipc` with it,
-per the linter rule `finish-args-x11-without-ipc`).
-Without it,
-copying works under X11 sessions only.
+the manifest asks for `--socket=wayland` alone;
+no `--socket=x11` and no `--share=ipc` are needed.
 
 ## The music folder weighs most
 
@@ -1217,7 +1219,7 @@ and its app ID is in `FLATPAK_ID` (`common/flatpak-run.c:866`).
 It does not have a Flatpak app-ID question yet:
 `src/identity.rs` names the package `dev.monochromatic.music-player`
 in the secret-service attributes (`linux_secret_service.rs:48`)
-and `monochromatic.music-player` in the desktop entry's `StartupWMClass`
+and `monochromatic.music-player` as the Wayland app id and desktop entry basename
 (`package/music-player/desktop-app/share/applications`),
 so the app ID must be chosen first (see open questions below).
 
@@ -1372,8 +1374,7 @@ and the ranking under "The music folder weighs most" has to be read against that
   one or more screenshots,
   and a `releases` entry (MetaInfo guidelines).
   None of these exist in the player package today:
-  the package has a `.desktop` file with `Exec=music-player %F`,
-  `Icon=music-player` and `StartupWMClass=monochromatic.music-player`
+  the package has a `.desktop` file with `Exec=music-player %F` and `Icon=music-player`
   (`package/music-player/desktop-app/share/applications/`),
   and icons under `dist/icons/icon-*.png` and `asset/icon.svg`,
   but no `.metainfo.xml` (searched the package).
@@ -1383,8 +1384,7 @@ and the ranking under "The music folder weighs most" has to be read against that
   `NoDisplay=true`,
   and an icon whose value is not `$FLATPAK_ID`
   or `$FLATPAK_ID.*` (`desktop-file-icon-key-wrong-value`).
-  So the desktop entry,
-  the icon name and the WM class change under Flatpak,
+  So the desktop entry basename and the icon name change under Flatpak,
   and the `WindowAttributes` app_id hook that sets `monochromatic.music-player`
   (`package/music-player/desktop-app/src/main.rs:768`,
   calling `launcher::set_window_app_id`,
@@ -1402,8 +1402,6 @@ and the ranking under "The music folder weighs most" has to be read against that
   `APP_ID = "monochromatic.music-player"` (`src/identity.rs:72`),
   `MACOS_BUNDLE_IDENTIFIER = "dev.monochromatic.musicplayer"`
   (`src/identity.rs:87`),
-  `StartupWMClass=monochromatic.music-player`
-  (desktop file),
   and the repository remote `Aquaticats/Monochromatic`
   (`package.json:8-10`).
   `dev.monochromatic.music-player` has a dash in its last component,
@@ -1442,7 +1440,7 @@ Candidates:
   so the SDK side needs the PipeWire headers and `clang`
   (`org.freedesktop.Sdk.Extension.llvm22` or the SDK's own clang,
   `Trial T10`).
-  Slint's `backend-winit`,
+  Slint's `backend-winit-wayland`,
   `renderer-femtovg` and `renderer-software` features need no Skia (Skia would need the Skia source bundle of
   [Slint: Linux Packaging](https://docs.slint.dev/latest/docs/slint/guide/platforms/desktop/packaging/linux.md),
   section "The Skia Renderer"),
@@ -1587,9 +1585,8 @@ What that means for D153's "compatible with AppArmor and SELinux":
   not the desktop's;
   through a portal folder the move is a copy and delete.
 - The clipboard on a native Wayland session:
-  the Wayland data-control path is refused by the sandbox compositor,
-  and X11 is absent with `fallback-x11`;
-  the "copy file name" action fails and shows its snackbar.
+  with the old `arboard` data-control path it failed because the sandbox compositor refuses that protocol;
+  the window's own `wl_data_device` clipboard now works without X11 permission.
 - The device-facts branch of the folder-write notice:
   sees FUSE for a document-portal folder,
   so the specific drive situations are lost there.
@@ -1665,7 +1662,6 @@ not built here):
 - `finish-args` matching the chosen answers,
   for example:
   `--socket=wayland`,
-  `--socket=fallback-x11` or `--socket=x11` with `--share=ipc`,
   `--device=dri` for the femtovg renderer if it uses GL,
   `--socket=pulseaudio` and `--filesystem=xdg-run/pipewire-0`,
   and the chosen music-folder permission
@@ -1704,8 +1700,8 @@ not built here):
   adopt the crate's portal feature and drop symlink-leaf support,
   or keep the freedesktop trash and document that Flatpak moves tracks to the app's private trash?
 - Clipboard:
-  accept `--socket=x11` to keep copying file names working on Wayland,
-  or leave the action failing under Flatpak until a Wayland `wl_data_device` clipboard path exists?
+  settled by the owner's 2026-12-31 decision (`doc/decision/no-x11.md`):
+  copying uses the window's own `wl_data_device` clipboard and asks for no X11 permission.
 - Permissions page:
   what should a press do where the app cannot open an editor
   or run `flatpak` from inside its sandbox:

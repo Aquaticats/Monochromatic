@@ -99,6 +99,9 @@ use crate::DeckLabels;
 /// ```
 use crate::ShuffleSplit;
 
+/// The family the window draws with (`default-font-family` in `app_window.slint`).
+const FONT_FAMILY: &str = "Roboto Flex";
+
 /// What:
 /// `FragmentMeasure` reports the drawn width of one label fragment in whole logical pixels.
 /// Why:
@@ -129,9 +132,6 @@ struct SlintFragmentMeasure<'a> {
     /// Label font size in logical pixels,
     /// already multiplied by the deck text scale.
     font_size: f32,
-    /// Requested label font family;
-    /// empty selects Slint's generic fallback families.
-    font_family: &'a str,
 }
 
 /// What:
@@ -152,7 +152,6 @@ impl FragmentMeasure for SlintFragmentMeasure<'_> {
             self.layout_context,
             fragment,
             self.font_size,
-            self.font_family,
             parley::style::FontWeight::MEDIUM,
             0.0,
         )
@@ -193,7 +192,6 @@ pub(crate) fn wire_deck_labels(labels: DeckLabels<'_>) {
     labels.on_split_shuffle_label(split_shuffle_label_callback);
     labels.on_heading(heading::heading);
     labels.on_even_headline(headline::even_headline);
-    labels.on_inter_clock(clock::inter_clock);
     labels.on_first_character(first_character_callback);
 }
 
@@ -205,10 +203,6 @@ mod heading;
 /// measured the same way.
 #[path = "ui_first_run_headline.rs"]
 mod headline;
-
-/// The clock font adapter is independent of title and folder measurement.
-#[path = "ui_deck_clock.rs"]
-mod clock;
 
 /// The first character of a name,
 /// which the round button that stands for the deck shows (D162).
@@ -233,28 +227,13 @@ fn split_shuffle_label_callback(
     prefix: SharedString,
     label_width: f32,
     font_size: f32,
-    font_family: SharedString,
 ) -> ShuffleSplit {
     return split_shuffle_label(
         folder_name.as_str(),
         prefix.as_str(),
         label_width,
         font_size,
-        font_family.as_str(),
     );
-}
-
-/// What:
-/// `existing_context_clone` clones a Slint context reference so it can outlive the callback that reached it.
-/// Why:
-/// cloning at the `with_existing_context` call avoids a closure that would capture the label arguments.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const existingContextClone = (context: SlintContext): SlintContext => context.clone();
-/// ```
-fn existing_context_clone(context: &SlintContext) -> SlintContext {
-    return context.clone();
 }
 
 /// What:
@@ -266,14 +245,13 @@ fn existing_context_clone(context: &SlintContext) -> SlintContext {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function splitShuffleLabel(folder: string, prefix: string, labelWidth: number,
-///   fontSize: number, fontFamily: string): ShuffleSplit { ... }
+///   fontSize: number): ShuffleSplit { ... }
 /// ```
 fn split_shuffle_label(
     folder_name: &str,
     prefix: &str,
     label_width: f32,
     font_size: f32,
-    font_family: &str,
 ) -> ShuffleSplit {
     // What:
     // `context` is a clone of this thread's Slint context;
@@ -284,9 +262,9 @@ fn split_shuffle_label(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const context = withExistingContext(existingContextClone);
+    // const context = withExistingContext((context) => context.clone());
     // ```
-    let context = match with_existing_context(existing_context_clone) {
+    let context = match with_existing_context(SlintContext::clone) {
         Ok(context) => context,
         Err(_) => {
             return ShuffleSplit {
@@ -338,7 +316,6 @@ fn split_shuffle_label(
         font_context: &mut font_context_guard,
         layout_context: &mut layout_context,
         font_size,
-        font_family,
     };
     // What:
     // `(head, tail, cut)` is the pure search's decision for the label's room.
@@ -370,9 +347,10 @@ fn split_shuffle_label(
 }
 
 /// What:
-/// `layout_text` shapes `text` as one unwrapped line in the given family,
+/// `layout_text` shapes `text` as one unwrapped line in the window's family,
 /// size,
-/// weight and letter spacing.
+/// weight and letter spacing,
+/// with the optical size of that drawn size.
 /// Why:
 /// label measurement needs the same single-line shaping Slint draws,
 /// so the width it reads matches what appears on screen.
@@ -380,14 +358,13 @@ fn split_shuffle_label(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function layoutText(fontContext: FontContext, layoutContext: LayoutContext, text: string, fontSize: number,
-///   fontFamily: string, weight: FontWeight, spacing: number): Layout { ... }
+///   weight: FontWeight, spacing: number): Layout { ... }
 /// ```
 pub(crate) fn layout_text(
     font_context: &mut parley::FontContext,
     layout_context: &mut parley::LayoutContext<()>,
     text: &str,
     font_size: f32,
-    font_family: &str,
     weight: parley::style::FontWeight,
     spacing: f32,
 ) -> parley::Layout<()> {
@@ -404,27 +381,24 @@ pub(crate) fn layout_text(
     // ```
     let mut builder = layout_context.ranged_builder(font_context, text, 1.0, false);
     // What:
-    // `families` holds the requested label family followed by Slint's two fallback generic families.
+    // `families` holds the window's family followed by Slint's two fallback generic families.
     // Why:
     // Slint's shaping builder uses the same family list (`SystemUi` then `SansSerif` after the named family),
     // so CJK and other missing glyphs measure through the same fallback faces.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const families: FontFamilyName[] = [];
-    // if (fontFamily !== "") families.push(FontFamilyName.named(fontFamily));
-    // families.push(FontFamilyName.generic("system-ui"), FontFamilyName.generic("sans-serif"));
+    // const families: FontFamilyName[] = [
+    //   FontFamilyName.named("Roboto Flex"),
+    //   FontFamilyName.generic("system-ui"),
+    //   FontFamilyName.generic("sans-serif"),
+    // ];
     // ```
-    let mut families: Vec<parley::style::FontFamilyName> = Vec::new();
-    if !font_family.is_empty() {
-        families.push(parley::style::FontFamilyName::named(font_family));
-    }
-    families.push(parley::style::FontFamilyName::Generic(
-        fontique::GenericFamily::SystemUi,
-    ));
-    families.push(parley::style::FontFamilyName::Generic(
-        fontique::GenericFamily::SansSerif,
-    ));
+    let families: [parley::style::FontFamilyName; 3] = [
+        parley::style::FontFamilyName::Named(Cow::Borrowed(FONT_FAMILY)),
+        parley::style::FontFamilyName::Generic(fontique::GenericFamily::SystemUi),
+        parley::style::FontFamilyName::Generic(fontique::GenericFamily::SansSerif),
+    ];
     // What:
     // the next style pushes match the mode segment's Text properties: family list, weight 500, normal style and the label size.
     // Why:
@@ -447,6 +421,21 @@ pub(crate) fn layout_text(
         parley::style::FontStyle::Normal,
     ));
     builder.push_default(parley::StyleProperty::FontSize(font_size));
+    // What:
+    // `variations` holds the optical size setting at the drawn size, as the window's font-variations sets it.
+    // Why:
+    // Roboto Flex changes its glyph shapes with the optical size, so measuring at another axis value would not match
+    // the drawn widths.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const variations = [opticalSizeVariation(fontSize)];
+    // builder.pushDefault(StyleProperty.fontVariations(variations));
+    // ```
+    let variations: [parley::style::FontVariation; 1] = [optical_size_variation(font_size)];
+    builder.push_default(parley::StyleProperty::FontVariations(
+        parley::style::FontVariations::from(&variations[..]),
+    ));
     // What:
     // the wrap properties keep every fragment on one line without breaking at spaces.
     // Why:
@@ -906,3 +895,38 @@ fn fit_shuffle_label_with(
 #[cfg(test)]
 #[path = "ui_deck_labels_tests.rs"]
 mod tests;
+
+/// What:
+/// `optical_size_variation` builds the `opsz` axis setting at the drawn size.
+/// Why:
+/// the window gives every text its own optical size equal to its font size,
+/// so the measurement needs the same axis.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function opticalSizeVariation(size: number): FontVariation {
+///   return { tag: "opsz", value: size };
+/// }
+/// ```
+pub(crate) fn optical_size_variation(font_size: f32) -> parley::style::FontVariation {
+    // What:
+    // `variation` starts as the `opsz` axis parsed from its CSS form, whose value is replaced with the drawn size.
+    // Why:
+    // Parley's variation value is a plain float, and reusing a parsed entry avoids formatting and parsing a string.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const variation = FontVariation.parseCssList("'opsz' 14")[0];
+    // ```
+    let mut variation: parley::style::FontVariation =
+        parley::style::FontVariation::parse_css_list("'opsz' 14")
+            .filter_map(Result::ok)
+            .next()
+            .expect("the opsz CSS setting parses");
+    // What:
+    // `variation.value = font_size` sets the axis value to the drawn size in logical pixels.
+    // Why:
+    // the optical size axis takes the same size the text is drawn at.
+    variation.value = font_size;
+    return variation;
+}

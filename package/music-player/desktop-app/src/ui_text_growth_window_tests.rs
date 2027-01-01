@@ -5,7 +5,7 @@
 //! What:
 //! each test builds the real window,
 //! loads invented track and folder names (with Japanese names whose fallback
-//! font has a taller line than Inter),
+//! font has a taller line than Roboto Flex),
 //! sets the text scale through the shared table,
 //! projects,
 //! and walks every
@@ -254,7 +254,7 @@ fn check_page(
 /// `invented_names` builds a small library with Japanese names,
 /// long names and more than one folder.
 /// Why:
-/// the fallback font of Japanese has a taller line than Inter,
+/// the fallback font of Japanese has a taller line than Roboto Flex,
 /// a long name ends in dots,
 /// and a second folder
 /// brings a subfolder header row into the song list.

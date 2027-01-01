@@ -136,6 +136,16 @@ use super::{
 };
 
 /// What:
+/// `mod song_change;` updates a shown list for one now-playing change without rebuilding its page.
+/// Why:
+/// the projection keeps its line budget,
+/// and the two-row update is read beside it.
+#[path = "ui_screen_projection_song_change.rs"]
+mod song_change;
+/// Re-export the two-row song-change projection.
+pub(crate) use song_change::project_song_change;
+
+/// What:
 /// `apply_scroll_request` moves the track list for one pending request by writing its offset and bumping the tick,
 /// or carries the place of the row at the top over a change of the rows' heights.
 /// Why:
@@ -215,7 +225,20 @@ pub(crate) fn project(app: &AppWindow) {
     // ```
     let previous_rows: Vec<crate::ui_screen_rows::ListRow> = {
         let mut state = write_screen();
-        std::mem::replace(&mut state.shown_rows, screen.rows.clone())
+        let previous: Vec<crate::ui_screen_rows::ListRow> =
+            std::mem::replace(&mut state.shown_rows, screen.rows.clone());
+        let mut row_of_index: std::collections::HashMap<i32, (usize, usize)> =
+            std::collections::HashMap::with_capacity(screen.rows.len());
+        let mut track_ordinal: usize = 0;
+        for (position, row) in screen.rows.iter().enumerate() {
+            if row.kind != 0 {
+                continue;
+            }
+            row_of_index.insert(row.index, (position, track_ordinal));
+            track_ordinal += 1;
+        }
+        state.shown_row_of_index = row_of_index;
+        previous
     };
     // What:
     // `anchor` is the row at the top of the list and how far into it the view sat before this projection.

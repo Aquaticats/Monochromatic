@@ -1,0 +1,23 @@
+// The text measure probe window for `src/ui_text_fit_window_tests.rs`: a bare text with the drawn font size, weight,
+// family and width, so the page tests measure the same string in this window.
+// The font the player brings along comes from `slint-project.json`: without it a computer measures another system font.
+import { Theme } from "theme.slint";
+
+export component TextMeasureProbe inherits Window {
+    in property <string> content;
+    in property <length> font-size;
+    in property <int> font-weight: 400;
+    in property <length> text-width;
+    in property <bool> wrap-lines;
+    default-font-family: "Roboto Flex";
+    out property <length> needed-height: text-item.preferred-height;
+    out property <length> needed-width: text-item.preferred-width;
+    text-item := Text {
+        width: root.text-width;
+        text: root.content;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        font-variations: Theme.variations(self.font-size, 0);
+        wrap: root.wrap-lines ? word-wrap : no-wrap;
+    }
+}

@@ -1,8 +1,8 @@
 //! The explicit Slint winit backend the entry point installs before the first window.
 //!
 //! What:
-//! `install_explicit_backend` builds Slint's winit backend with the window-attributes hook that stamps the
-//! Wayland app id,
+//! `install_explicit_backend` builds Slint's winit backend,
+//! stamps the Wayland app id through Slint's own API,
 //! honors the software-renderer escape hatch,
 //! and leaves Slint's own backend selection alone while `SLINT_MCP_PORT` is set.
 //! Why:
@@ -33,7 +33,7 @@ use anyhow::Result;
 /// the hook's return value,
 /// and the accessor for the native window behind a Slint window.
 /// Why:
-/// the default backend selector gives no hook to set the Wayland app id or to fit the first window before Slint shows it,
+/// the default backend selector gives no hook to fit the first window before Slint shows it,
 /// and the native window's clamped size is read once Wayland reports its scale.
 ///
 /// In TS you'd write (pseudocode):
@@ -46,8 +46,8 @@ use i_slint_backend_winit::{
     EventResult,
     WinitWindowAccessor,
 };
-/// Import the launcher module whose app-id hook the backend installs.
-use music_player::launcher;
+/// Import the platform identity whose app id the window carries.
+use music_player::identity::app_id;
 /// Import the startup step the backend build reports a failure under.
 use music_player::startup_failure::StartupStep;
 /// Import the platform work-area and fitting rules.
@@ -79,7 +79,7 @@ pub(super) struct InitialWindowHandle {
 /// and this slot carries the window from the startup code into `app.run()`.
 impl InitialWindowHandle {
     /// What:
-    /// Stores the weak window for the first-resume hook.
+    /// Stores the weak window for the hook that fits it to the screen.
     /// Why:
     /// the hook runs inside `app.run()`,
     /// after `main` has wired the window.
@@ -96,11 +96,10 @@ impl InitialWindowHandle {
 /// Why:
 /// `Window::set_size` before the window exists marks the size explicit,
 /// so Slint's first-show preferred-size resize does not override the compositor's configure bounds;
-/// on X11,
-/// Windows and macOS the work area here chooses the smaller size directly;
+/// on Windows and macOS the work area here chooses the smaller size directly;
 /// on Wayland the compositor's first configure gives the bounds and the clamped physical size is copied into Slint
 /// before Slint's timers run.
-struct FitWindowToScreenOnResume {
+struct FitWindowToScreenBeforeItIsMade {
     /// The window once created.
     window: Rc<RefCell<Option<slint::Weak<AppWindow>>>>,
     /// Whether the one fit already ran.
@@ -120,34 +119,36 @@ fn upgraded_window(window: &slint::Weak<AppWindow>) -> Option<AppWindow> {
 }
 
 /// What:
-/// Reads the native window's inner size in physical pixels.
+/// Reads the native window's surface size in physical pixels.
 /// Why:
 /// Wayland's compositor clamped winit's first size,
 /// and that clamped size is what Slint must copy before its timers run.
-fn inner_size_of_winit_window(
-    winit_window: &i_slint_backend_winit::winit::window::Window
+fn surface_size_of_winit_window(
+    winit_window: &dyn i_slint_backend_winit::winit::window::Window
 ) -> i_slint_backend_winit::winit::dpi::PhysicalSize<u32> {
-    return winit_window.inner_size();
+    return winit_window.surface_size();
 }
 
 /// What:
-/// Runs the window fit on the event loop's first resume,
+/// Runs the window fit when the event loop says that windows can be made,
 /// and copies Wayland's compositor-clamped physical size into Slint on the first pass after the window exists.
 /// Why:
 /// the size must be set before Slint creates its inactive windows,
 /// and the compositor's scale arrives only once the Wayland window exists.
-impl CustomApplicationHandler for FitWindowToScreenOnResume {
+impl CustomApplicationHandler for FitWindowToScreenBeforeItIsMade {
     /// What:
-    /// On the first resume,
+    /// The first time windows can be made,
     /// reads the preferred opening size from the component,
     /// clamps it where the platform reports the free area,
     /// and sets it as the explicit initial size.
     /// Why:
-    /// the first resume runs before Slint creates its inactive windows,
-    /// which is the last moment to give winit the first size.
-    fn resumed(
+    /// Slint creates its waiting windows right after this hook,
+    /// so it is the last moment to give winit the first size.
+    /// winit 0.31 calls `resumed` on phones and in browsers only,
+    /// so a fit placed there never runs on a desktop.
+    fn can_create_surfaces(
         &mut self,
-        event_loop: &i_slint_backend_winit::winit::event_loop::ActiveEventLoop,
+        event_loop: &dyn i_slint_backend_winit::winit::event_loop::ActiveEventLoop,
     ) -> EventResult {
         if self.fitted {
             return EventResult::Propagate;
@@ -210,12 +211,12 @@ impl CustomApplicationHandler for FitWindowToScreenOnResume {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// // On the next pass, before Slint's timers run:
-    /// const size = winitWindow.innerSize();
+    /// const size = winitWindow.surfaceSize();
     /// if (size) slintWindow.setSize(size);
     /// ```
     fn new_events(
         &mut self,
-        _event_loop: &i_slint_backend_winit::winit::event_loop::ActiveEventLoop,
+        _event_loop: &dyn i_slint_backend_winit::winit::event_loop::ActiveEventLoop,
         _cause: i_slint_backend_winit::winit::event::StartCause,
     ) -> EventResult {
         if self.waiting_for_wayland_window_size
@@ -223,11 +224,11 @@ impl CustomApplicationHandler for FitWindowToScreenOnResume {
         {
             // What:
             // `with_winit_window` gives the native window when it exists;
-            // its inner size is in physical pixels.
+            // its surface size is in physical pixels.
             // Why:
             // The compositor clamped winit's first size to its free area.
-            let inner_size = app.window().with_winit_window(inner_size_of_winit_window);
-            if let Some(size) = inner_size
+            let surface_size = app.window().with_winit_window(surface_size_of_winit_window);
+            if let Some(size) = surface_size
                 && size.width > 0
                 && size.height > 0
             {
@@ -266,15 +267,15 @@ impl CustomApplicationHandler for FitWindowToScreenOnResume {
 fn add_installed_chinese_fonts_to_han_fallback() {
     // What:
     // `collection` is a clone sharing storage with the collection Slint draws through;
-    // `slint::fontique_012::shared_collection()` returns that clone after the platform exists.
+    // `slint::fontique_013::shared_collection()` returns that clone after the platform exists.
     // Why:
     // the fallback change made through the clone is visible to Slint's text drawing and measuring.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const collection = slint.fontique012.sharedCollection();
+    // const collection = slint.fontique013.sharedCollection();
     // ```
-    let mut collection = slint::fontique_012::shared_collection();
+    let mut collection = slint::fontique_013::shared_collection();
     // What:
     // `added` is the list of family names appended to the Han fallback list.
     // Why:
@@ -313,7 +314,7 @@ fn add_installed_chinese_fonts_to_han_fallback() {
 }
 
 /// Install Slint's winit backend explicitly,
-/// with a window-attributes hook that stamps the Wayland app id,
+/// stamp the Wayland app id through Slint's API,
 /// unless `SLINT_MCP_PORT` lets Slint choose the backend itself.
 /// What:
 /// the explicit backend must exist before the first window locks in the default platform;
@@ -326,20 +327,20 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
     let handle = InitialWindowHandle {
         window: Rc::clone(&window),
     };
-    // What:     Install Slint's winit backend explicitly, with a window-attributes
-    //           hook that stamps the Wayland app id. This `{ ... }` is a BARE BLOCK
+    // What:     Install Slint's winit backend explicitly and stamp the Wayland app id.
+    //           This `{ ... }` is a BARE BLOCK
     //           SCOPE: the locals inside (`builder`, `backend`, ...) are dropped at
     //           its closing brace. This MUST happen before the first window is
     //           created (which would lock in the default platform).
     // Why:      KDE attaches taskbar progress to the running window only when the
-    //           window's app id matches the `.desktop` file; the default backend
-    //           selector offers no hook to set it.
+    //           window's app id matches the `.desktop` file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // if (process.env.SLINT_MCP_PORT === undefined) {
-    //   const backend = winitBackend({ windowAttributesHook: setWindowAppId });
+    //   const backend = winitBackend();
     //   slint.setPlatform(backend);
+    //   slint.setXdgAppId(appId());
     // }
     // ```
     //
@@ -353,26 +354,26 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
     //           so the server would never bind AND `SLINT_BACKEND=headless` would be
     //           ignored (a real window would open). When the port is set we therefore
     //           let Slint pick the backend, honoring SLINT_BACKEND; the Wayland app-id
-    //           hook is the only thing dropped, and only for that test-only run.
+    //           call is the only thing dropped, and only for that test-only run.
     if std::env::var_os("SLINT_MCP_PORT").is_none() {
-        // What:     `let mut builder = Backend::builder().with_window_attributes_hook(launcher::set_window_app_id);`.
-        //           `Backend::builder()` starts a backend builder; `.with_window_attributes_hook(fn)`
-        //           registers the app-id hook (passed by name). `mut` marks the
+        // What:     `let mut builder = Backend::builder().with_custom_application_handler(...)`.
+        //           `Backend::builder()` starts a backend builder; `.with_custom_application_handler`
+        //           registers the hook that fits the first window. `mut` marks the
         //           binding MUTABLE because a later line may reassign `builder`.
-        // Why:      The hook runs for each window Slint creates (here, the one); `mut`
+        // Why:      The handler runs before Slint sees each event-loop step; `mut`
         //           is needed because the software-renderer branch reassigns it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let builder = Backend.builder().withWindowAttributesHook(setWindowAppId);
+        // let builder = Backend.builder().withCustomApplicationHandler(fitWindow);
         // ```
-        let mut builder = Backend::builder()
-            .with_window_attributes_hook(launcher::set_window_app_id)
-            .with_custom_application_handler(Box::new(FitWindowToScreenOnResume {
+        let mut builder = Backend::builder().with_custom_application_handler(Box::new(
+            FitWindowToScreenBeforeItIsMade {
                 window: Rc::clone(&window),
                 fitted: false,
                 waiting_for_wayland_window_size: false,
-            }));
+            },
+        ));
         // What:     `let force_software = match std::env::var("SLINT_BACKEND") { Ok(value) =>
         //           value.contains("software"), Err(_) => false };` is true when the variable names the software
         //           renderer. `var(...)` returns `Result<String, _>`, and an unset variable counts as false.
@@ -402,7 +403,7 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
         // What:     `let backend = builder.build()?;`. `.build()` returns
         //           `Result<Backend, PlatformError>`; the `?` unwraps `Ok` or RETURNS
         //           the `Err` from `main` (e.g. no display server).
-        // Why:      Construction can fail if `WAYLAND_DISPLAY`/`DISPLAY` is unset.
+        // Why:      Construction can fail if no Wayland display is set on Linux.
         // Gotcha:   `?` on a `Result` propagates the ERROR out of `main`; it is early
         //           return, not optional chaining.
         //
@@ -432,9 +433,19 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
         // ```
         slint::platform::set_platform(Box::new(backend))
             .expect("no Slint platform should already be set");
-        // Slint 1.19.1 asks Windows for one fallback family for every Han character and gets a
+        // What:     `slint::set_xdg_app_id(app_id())` stores the Wayland app id and X11
+        //           `WM_CLASS` on the platform context before the first window is shown.
+        // Why:      KDE matches the window to its `.desktop` file by that id; Slint fills
+        //           winit's Wayland `with_name` and X11 name from it when it creates a window.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // slint.setXdgAppId(appId()); // throws PlatformError
+        // ```
+        slint::set_xdg_app_id(app_id())?;
+        // Slint asks Windows for one fallback family for every Han character and gets a
         // Japanese one (slint-ui/slint#14829); parley 0.12.0 through 0.14.0 still carry that fault
-        // (fontique src/backend/dwrite.rs). Remove this call and the `unstable-fontique-012`
+        // (fontique src/backend/dwrite.rs). Remove this call and the `unstable-fontique-013`
         // feature once a parley release after 0.14.0, or the Slint release carrying it, includes
         // parley PR #689.
         #[cfg(windows)]

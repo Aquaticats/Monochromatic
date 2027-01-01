@@ -122,7 +122,8 @@ export type MachineWorld = {
       | 'ended-by-timer'
       | 'never-answers'
       | 'no-end-timer'
-      | 'spot-taken-back';
+      | 'spot-taken-back'
+      | 'spot-taken-back-after-command';
   /**
    Whether `ssh` leaves a process behind that holds its error stream, as the
    Session Manager plugin can.

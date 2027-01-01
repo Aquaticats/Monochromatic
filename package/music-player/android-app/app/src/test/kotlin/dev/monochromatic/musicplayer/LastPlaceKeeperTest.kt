@@ -6,6 +6,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     `LastPlaceKeeper` decides when the last track and position are written, and stamps each save.
 // Why:      It is the class under test.
@@ -85,7 +86,7 @@ class LastPlaceKeeperTest {
 
     /** Offers one save and returns the time it was stamped with. */
     private fun save(track: String, position: Double, playing: Boolean, leaving: Boolean = false): Long? =
-        keeper.stamp(Session(selected = track, positionSecs = position), playing, leaving).placeWrittenAtNanos
+        keeper.stamp(playSession(selected = track, positionSecs = position), playing, leaving).placeWrittenAtNanos
 
     @Test
     fun pauseTrackChangeAndLeavingTheFrontWriteAndTheSecondsBetweenDoNot() {
@@ -138,7 +139,7 @@ class LastPlaceKeeperTest {
 
     @Test
     fun theMediaLibraryIsStampedAndWritesNoFolder() {
-        val saved: Session = keeper.stamp(Session(selected = "content://media/external/audio/media/7"), false, true)
+        val saved: Session = keeper.stamp(playSession(selected = "content://media/external/audio/media/7"), false, true)
         assertEquals(libraryMark("content://media/external/audio/media/7"), saved.placeLibrary)
         assertEquals(now, saved.placeWrittenAtNanos)
         assertEquals(emptyList<Triple<String, Double, Long>>(), written)

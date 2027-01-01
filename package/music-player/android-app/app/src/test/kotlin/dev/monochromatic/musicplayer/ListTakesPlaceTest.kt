@@ -8,6 +8,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     `Looper` is a thread's queue of work; the main one belongs to the screen's thread.
 // Why:      the test runs the screen thread's work itself.
@@ -90,7 +91,7 @@ class ListTakesPlaceTest {
         }
         runBlocking { scanning.await() }.use { outcome ->
             controller.keepingTheLookedAtRow {
-                controller.finishBuilt(outcome.final!!.built, Session(), feedSearch = false)
+                controller.finishBuilt(outcome.final!!.built, playSession(), feedSearch = false)
             }
             runBlocking { outcome.complete() }
         }

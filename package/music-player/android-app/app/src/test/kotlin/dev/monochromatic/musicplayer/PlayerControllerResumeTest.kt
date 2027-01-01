@@ -10,6 +10,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import dev.monochromatic.musicplayer.core.Session
 import org.junit.Assert.assertEquals
@@ -145,7 +146,7 @@ class PlayerControllerResumeTest {
     fun theLaunchRestoreLoadsWithTheSavedSessionGain() {
         controller.finishLoad(
             tracks = twoFolders,
-            session = Session(selected = savedUri, positionSecs = 5.0, selectedGain = SAVED_TRACK_GAIN),
+            session = playSession(selected = savedUri, positionSecs = 5.0, selectedGain = SAVED_TRACK_GAIN),
         )
         assertEquals(listOf(savedUri to false), engine.loads)
         assertEquals(listOf<Float?>(SAVED_TRACK_GAIN), engine.loadSavedGains)
@@ -171,7 +172,7 @@ class PlayerControllerResumeTest {
         assertEquals(listOf(5.0), engine.seeks)
         controller.setPlayWhenReady(play = true)
         assertTrue(engine.playing)
-        controller.finishLoad(twoFolders, Session(selected = savedUri, positionSecs = 5.0))
+        controller.finishLoad(twoFolders, playSession(selected = savedUri, positionSecs = 5.0))
         assertEquals("the scan makes the resumed track current", 2, controller.uiState.currentIndex)
         assertTrue("the resumed track keeps playing", engine.playing)
         assertEquals("the scan loads nothing again", 1, engine.loads.size)
