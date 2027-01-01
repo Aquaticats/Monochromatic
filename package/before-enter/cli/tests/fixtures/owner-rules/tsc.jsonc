@@ -1,0 +1,18 @@
+{
+  "rules": [
+    {
+      // tsrs refuses --init, so this line never writes a file.
+      "name": "tsc-init-is-off",
+      "when": "^(?:tsc|tsrs)\\s(?:.*\\s)?--init(?:\\s|$)",
+      "rewrite": { "replace": "^(?:tsc|tsrs)(?<rest>\\s)", "with": "tsrs${rest}" },
+      "warn": "--init is off: it writes its own list of compiler options, and the package would miss the ones we share. Write tsconfig.json by hand: { \"extends\": \"@monochromatic-dev/config-typescript/dom\" }, and add \"include\" or \"types\": [\"node\"] only if the package needs it.",
+    },
+    {
+      // tsrs has no list of its options and points at "tsc --help", so that stays.
+      "name": "tsc-is-tsrs-here",
+      "when": { "not": "\\s(?:--help|-h|--all)(?:\\s|$)" },
+      "rewrite": { "replace": "^tsc(?<rest>\\s|$)", "with": "tsrs${rest}" },
+      "warn": "tsc runs as tsrs, the TypeScript compiler in Rust. It takes the same options; tsc --help still lists them.",
+    },
+  ],
+}

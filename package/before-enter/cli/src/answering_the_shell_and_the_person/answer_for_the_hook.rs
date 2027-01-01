@@ -60,6 +60,9 @@ pub enum AnswerWord {
     Edit,
     /// Forget what was typed.
     Drop,
+    /// Do not run it,
+    /// because a rule holds it and nobody can be asked.
+    Stop,
 }
 
 /// What:
@@ -101,6 +104,7 @@ pub fn answer_text(
         AnswerWord::Run => "run",
         AnswerWord::Edit => "edit",
         AnswerWord::Drop => "drop",
+        AnswerWord::Stop => "stop",
     };
     return format!("{word_to_print} {count}\n{body}{line}\n");
 }
