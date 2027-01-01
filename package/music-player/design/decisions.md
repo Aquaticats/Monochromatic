@@ -8114,12 +8114,17 @@ It is one release,
 and it goes on the owner's phone and computer as every alpha does (D187).
 1.0 still waits for the owner's word (D197).
 
-The Mac file is built on a Mac of Namespace (D186),
-whose allowance was used up that evening.
-Asked what to do when there is still none,
-the owner answered:
+The Mac file is built on a Mac of Namespace (D186).
+Its machines stop when the plan is used up
+([when, and what switches over by itself](../../../doc/decision/ci-provider.md),
+"The machines stop when the plan is used up").
+Claude asked what to do then,
+and wrongly wrote in the question that the allowance was used up already.
+The owner answered:
 "You'll have gh controlling our mac m1 via this machine's mvm soon TM.
 Coordinate well.
 If by the time namespace is exhausted and "soon" is still "soon",
 use gh's mac in the meantime."
-So a Mac of GitHub's stands in until the owner's own M1 can be reached through `mvm`.
+So the Mac of Namespace builds it as long as the plan lasts,
+and a Mac of GitHub's stands in after that,
+until the owner's own M1 can be reached through `mvm`.
