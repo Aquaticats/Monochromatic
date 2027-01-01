@@ -900,6 +900,40 @@ class FeedbackOverlayWiringTest {
         )
     }
 
+    // What:     `@Test fun theSingleLineMessageCardKeepsItsOldHeight()` draws a one-line notice and reads its box.
+    // Why:      The hand-written card was 48 dp high for one line, so the extra 8 dp inset must not lift it above
+    //           the 48 dp touch target.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the single line message card keeps its old height", () => { show(notice); expect(cardHeight()).toBe(48); });
+    // ```
+    /** Confirms the one-line notice card keeps the old hand-written height of 48 dp at 100 percent text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theSingleLineMessageCardKeepsItsOldHeight() {
+        showHost()
+        /** The one-line notice whose card height the case measures. */
+        val notice = FeedbackMessage(
+            id = LONG_MESSAGE_ID,
+            text = ONE_LINE_TEXT,
+            kind = FeedbackKind.NOTICE,
+            actionLabel = null,
+        )
+        showMessage(notice)
+        /** Drawn card box of the notice, in root pixels. */
+        val card = composeTestRule
+            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+            .fetchSemanticsNodes().single().boundsInRoot
+        /** Height of the drawn notice card in dp. */
+        val heightDp: Float = card.height / composeTestRule.density.density
+        assertEquals(
+            "the one-line notice card is 48 dp high at 100 percent text",
+            TOUCH_TARGET_DP,
+            heightDp,
+            CARD_SIZE_TOLERANCE_DP,
+        )
+    }
+
     // What:     `@Test fun theTwoLineMessageCardKeepsItsOldHeight()` draws the folder error and reads its card height.
     // Why:      The hand-written card kept 8 dp of air above and below its two Material body lines, 56 dp high
     //           at 100 percent text, so a stacked Undo message above it stays at the height it had before.
