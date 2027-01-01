@@ -526,6 +526,12 @@ impl OutputWatch {
         return self.doubt.is_some();
     }
 
+    /// Drops an open question about the sink that played,
+    /// because the stream plays to a sink again.
+    pub fn forget_doubt(&mut self) {
+        self.doubt = None;
+    }
+
     /// The answer,
     /// once the system had its time;
     /// given once.
