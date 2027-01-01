@@ -1,10 +1,8 @@
 //! What:
-//!     Answers `mvm --backend beam sizes` from the dated Beam price list the
-//!     program keeps on disk,
+//!     Answers `mvm --backend beam sizes` from the dated Beam price list the program keeps on disk,
 //!     printing today's lines without starting Node.
 //! Why:
-//!     The listing reads one kept file and asks Beam nothing while the file is
-//!     young,
+//!     The listing reads one kept file and asks Beam nothing while the file is young,
 //!     and hands the whole call over whenever the file is missing,
 //!     unreadable or older than today's program accepts.
 //!
@@ -32,8 +30,7 @@ use clap::ArgMatches;
 ///     `PathBuf` owns one filesystem path.
 ///     Its sibling `&Path` borrows one and `String` cannot join path segments.
 /// Why:
-///     The kept price-list path is built from the configured folder and file
-///     name.
+///     The kept price-list path is built from the configured folder and file name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,13 +56,10 @@ use serde_json::Value;
 /// Import the folder and clock readers shared with the Google Cloud listing.
 /// What:
 ///     `system_clock_ms` answers the current moment,
-///     `cache_dir` names the mvm cache folder and `price_lists_dir` the dated
-///     price copies under it.
-///     Their sibling is the gcloud command runner that asks a provider for
-///     data.
+///     `cache_dir` names the mvm cache folder and `price_lists_dir` the dated price copies under it.
+///     Their sibling is the gcloud command runner that asks a provider for data.
 /// Why:
-///     Beam's dated copy lives in the same folder as Google's and both age
-///     rules read the same clock.
+///     Beam's dated copy lives in the same folder as Google's and both age rules read the same clock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,13 +73,10 @@ use crate::gcloud_sizes_folders::{
 
 /// Import the floor helpers shared with the Google Cloud listing.
 /// What:
-///     `floors_in_effect` fills the default or caller's floors and
-///     `describe_floors` prints them in today's words.
-///     Their sibling is the machine-type filter that applies them to a
-///     catalogue.
+///     `floors_in_effect` fills the default or caller's floors and `describe_floors` prints them in today's words.
+///     Their sibling is the machine-type filter that applies them to a catalogue.
 /// Why:
-///     Beam has no catalogue but describes the floors in the same words a
-///     create uses.
+///     Beam has no catalogue but describes the floors in the same words a create uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -120,10 +111,8 @@ use crate::gcloud_sizes_settings::{
 
 /// Import the shared dated price-list reader.
 /// What:
-///     `read_dated_price_list` reads one provider's dated copy and
-///     `dated_price_list_is_fresh` judges its age.
-///     Their siblings are the backend's own entry parser and the fetcher that
-///     stays in TypeScript.
+///     `read_dated_price_list` reads one provider's dated copy and `dated_price_list_is_fresh` judges its age.
+///     Their siblings are the backend's own entry parser and the fetcher that stays in TypeScript.
 /// Why:
 ///     Beam's prices are read from the same kept copy format Google's use,
 ///     without asking Beam.
@@ -139,13 +128,11 @@ use crate::price_list_file::{
 
 /// Re-export the answer type for the command line dispatcher.
 /// What:
-///     `SizesAnswer` says whether the sizes call was answered or is handed
-///     over.
+///     `SizesAnswer` says whether the sizes call was answered or is handed over.
 ///     Its sibling is the general answer type of every command,
 ///which this one becomes when the listing answers.
 /// Why:
-///     The dispatcher matches on these two variants without loading the
-///     settings module.
+///     The dispatcher matches on these two variants without loading the settings module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,12 +181,10 @@ const SERVER_TYPE_FLAG: &str = "--server-type";
 
 /// One tier's published rates.
 /// What:
-///     `BeamRates` holds the USD per vCPU-hour and the USD per GiB-hour of one
-///     tier.
+///     `BeamRates` holds the USD per vCPU-hour and the USD per GiB-hour of one tier.
 ///     Its sibling is the tier's name the map keys it by.
 /// Why:
-///     Every tier's hourly price multiplies the machine's numbers by these two
-///     rates.
+///     Every tier's hourly price multiplies the machine's numbers by these two rates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -217,8 +202,7 @@ struct BeamRates {
 /// Published rates for every Beam tier.
 /// What:
 ///     `BeamPrices` holds each of the three published tiers' rates.
-///     Its sibling is a map whose missing tier would need a fallback at every
-///     lookup.
+///     Its sibling is a map whose missing tier would need a fallback at every lookup.
 /// Why:
 ///     The parser refuses a list missing any tier,
 ///     so every lookup below finds its rates without a fallback.
@@ -317,8 +301,7 @@ fn beam_prices_of(value: &Value) -> Option<BeamPrices> {
 
 /// Borrow one tier's rates from a complete price map.
 /// What:
-///     `fn rates_for<'a>(prices: &'a BeamPrices, tier: &str) -> &'a BeamRates`
-///     answers the named tier's rates.
+///     `fn rates_for<'a>(prices: &'a BeamPrices, tier: &str) -> &'a BeamRates` answers the named tier's rates.
 ///     Its sibling is a lookup that could fail,
 ///which the complete map makes unnecessary.
 /// Why:
@@ -351,8 +334,7 @@ fn rates_for<'a>(
 ///     Beam is asked for and the gibibytes they come to with two decimals.
 ///     Its sibling is today's `describeBeamMemory`.
 /// Why:
-///     The header and the describe line name both units the other cloud
-///     backends print.
+///     The header and the describe line name both units the other cloud backends print.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -372,8 +354,7 @@ fn describe_beam_memory(memory_gib: f64) -> String {
 
 /// Build the price clause of one tier at one allocation.
 /// What:
-///     `fn beam_price_clause(...) -> String` computes the tier's hourly USD
-///     price and prints it with the region,
+///     `fn beam_price_clause(...) -> String` computes the tier's hourly USD price and prints it with the region,
 ///     its published rates and the price list's read day.
 ///     Its sibling is today's `beamPriceClause`.
 /// Why:
@@ -413,8 +394,7 @@ fn beam_price_clause(
 /// and shared then performance for `on-demand`.
 ///     Its sibling is today's `beamTiersForRental`.
 /// Why:
-///     The header and rows list only the tiers the chosen rental kind may
-///     take.
+///     The header and rows list only the tiers the chosen rental kind may take.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -463,8 +443,7 @@ fn beam_tier_role(
 /// Build today's refusal answer for a message.
 /// What:
 ///     `fn refusal(message: String) -> SizesAnswer` answers exit status one
-///     with `mvm: ` and the message on standard error and nothing on standard
-///     output.
+///     with `mvm: ` and the message on standard error and nothing on standard output.
 ///     Its sibling is the answered listing with status zero.
 /// Why:
 ///     Today's command line prints a thrown failure exactly this way.
@@ -490,12 +469,10 @@ fn refusal(message: String) -> SizesAnswer {
 /// Answer `mvm --backend beam sizes` from the kept Beam price list,
 /// or ask for a hand-over.
 /// What:
-///     `pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer` reads the
-///     command's options,
+///     `pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer` reads the command's options,
 ///     refuses a disk size,
 ///     named server type or location as today's program does,
-///     reads the kept price list and answers the listing or hands over
-///     whenever the list is missing,
+///     reads the kept price list and answers the listing or hands over whenever the list is missing,
 ///     damaged or old.
 ///     Its sibling is the TypeScript `beamSizes`.
 /// Why:

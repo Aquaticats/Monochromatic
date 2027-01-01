@@ -4,10 +4,8 @@
 //!     over the same made-up kept Beam price list,
 //!     comparing both programs' streams byte for byte.
 //! Why:
-//!     The Rust program answers the listing from the kept file without starting
-//!     Node,
-//!     and hands the whole call over when that file is missing or older than
-//!     today's program accepts.
+//!     The Rust program answers the listing from the kept file without starting Node,
+//!     and hands the whole call over when that file is missing or older than today's program accepts.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -55,8 +53,7 @@ use tempfile::{
 const BIN: &str = env!("CARGO_BIN_EXE_mvm");
 
 /// Calendar day the stand-in price list carries as its read date,
-/// copied from `FIXTURE_PRICE_READ_ON` in
-/// `package/mvm/cli/src/backend/price-lists/fixture.price-lists.ts`.
+/// copied from `FIXTURE_PRICE_READ_ON` in `package/mvm/cli/src/backend/price-lists/fixture.price-lists.ts`.
 const PRICE_READ_ON: &str = "2026-12-19";
 
 /// Stand-in source field of the kept copy.
@@ -325,8 +322,7 @@ fn clear_marker(sandbox: &Sandbox) {
 }
 
 /// Both programs print the same streams and status for every fresh-list case,
-/// and the Rust one starts Node and asks Beam nothing only when a price list is
-/// fresh.
+/// and the Rust one starts Node and asks Beam nothing only when a price list is fresh.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,6 +1,5 @@
 //! What:
-//!     Times `mvm --backend beam sizes` answered by this program against
-//!     today's TypeScript program run directly,
+//!     Times `mvm --backend beam sizes` answered by this program against today's TypeScript program run directly,
 //!     in turns on the clock.
 //! Why:
 //!     The command is now answered from the kept Beam price list without Node,
@@ -61,13 +60,11 @@ use tempfile::{
 const BIN: &str = env!("CARGO_BIN_EXE_mvm");
 
 /// Calendar day the stand-in price list carries as its read date,
-/// copied from `FIXTURE_PRICE_READ_ON` in
-/// `package/mvm/cli/src/backend/price-lists/fixture.price-lists.ts`.
+/// copied from `FIXTURE_PRICE_READ_ON` in `package/mvm/cli/src/backend/price-lists/fixture.price-lists.ts`.
 const PRICE_READ_ON: &str = "2026-12-19";
 
 /// The listing's first line both programs print,
-/// built the way `beamSizesLines` in
-/// `package/mvm/cli/src/backend/beam-size.ts` builds it.
+/// built the way `beamSizesLines` in `package/mvm/cli/src/backend/beam-size.ts` builds it.
 const EXPECTED_PREFIX: &str = "Beam has no fixed server types: a create asks for 4 vCPUs and 8192 MiB (8.00 GiB) of memory to satisfy the default's floors of at least 4 vCPUs and at least 8 GiB of memory (the caller wrote no number) in region global; Beam price list read on 2026-12-19; it asks for spot first, then shared, then performance, which is taken when spot or shared is unavailable or shared refuses the machine's size:";
 
 /// The warm-up rounds thrown away before counting.
@@ -144,8 +141,7 @@ struct Programs {
 
 /// Time one turn of the named side.
 impl TimeASide for Programs {
-    /// Run the call once through the Rust program or directly and answer the
-    /// clock span.
+    /// Run the call once through the Rust program or directly and answer the clock span.
     fn time(
         &mut self,
         side: Side,
@@ -187,8 +183,7 @@ impl TimeASide for Programs {
     }
 }
 
-/// Answering `--backend beam sizes` takes at most a quarter more time than
-/// today's program alone.
+/// Answering `--backend beam sizes` takes at most a quarter more time than today's program alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
