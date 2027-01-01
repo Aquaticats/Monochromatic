@@ -604,17 +604,23 @@ internal fun permissionsRoute(
         }
     }
 
+    /** True when the page sits in the Settings right pane, so it has no Back target. */
+    val isEmbedded: Boolean = onBack == null
+    /** The state words the music entry says at this reading. */
+    val musicStatusText: String = permissionStatusText(allowed.music)
+    /** The state words the notifications entry says at this reading. */
+    val notificationsStatusText: String = permissionStatusText(allowed.notifications)
     /** The generated page's state, kept across redraws. */
     val page: PermissionsPageState = remember {
         PermissionsPageState().apply {
-            embedded.value = onBack == null
+            this.embedded.value = isEmbedded
             backSpokenName.value = PERMISSIONS_BACK_DESCRIPTION
             // The Android detail pages keep their embedded header title 16 dp in, as the handwritten page did.
             header.embeddedStartInset.value = DESTINATION_SIDE_INSET.value
             musicRow.value = true
             notificationsRow.value = true
-            musicStatus.value = permissionStatusText(allowed.music)
-            notificationsStatus.value = permissionStatusText(allowed.notifications)
+            musicStatus.value = musicStatusText
+            notificationsStatus.value = notificationsStatusText
             notificationsExplanation.value = PermissionKind.NOTIFICATIONS.explanation
             back.f = { onBack?.invoke() }
             pressMusic.f = { press(PermissionKind.MUSIC) }
@@ -623,13 +629,10 @@ internal fun permissionsRoute(
     }
     SideEffect {
         // Copy what changed after composition, never while it runs.
-        val embeddedNow = onBack == null
-        if (page.embedded.value != embeddedNow) page.embedded.value = embeddedNow
-        val musicStatusNow = permissionStatusText(allowed.music)
-        if (page.musicStatus.value != musicStatusNow) page.musicStatus.value = musicStatusNow
-        val notificationsStatusNow = permissionStatusText(allowed.notifications)
-        if (page.notificationsStatus.value != notificationsStatusNow) {
-            page.notificationsStatus.value = notificationsStatusNow
+        if (page.embedded.value != isEmbedded) page.embedded.value = isEmbedded
+        if (page.musicStatus.value != musicStatusText) page.musicStatus.value = musicStatusText
+        if (page.notificationsStatus.value != notificationsStatusText) {
+            page.notificationsStatus.value = notificationsStatusText
         }
         page.back.f = { onBack?.invoke() }
         page.pressMusic.f = { press(PermissionKind.MUSIC) }
