@@ -248,6 +248,37 @@ fn sudo_rm_of_names_the_shell_fills_in_says_where_the_trash_is() {
     }
 }
 
+/// How to get the files back is needed after the command has run,
+/// when the question is gone.
+#[test]
+fn rm_of_names_the_shell_fills_in_leaves_how_to_undo_it() {
+    let program: CompiledProgram = owner_rules();
+    for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
+        for (input, undo) in [
+            (
+                "rm *.log",
+                ": Bring it back within a day with trash-restore.",
+            ),
+            (
+                "sudo rm *.log",
+                "See it with sudo trash-list, undo within a day with sudo trash-restore.",
+            ),
+        ] {
+            let result: EvalResult = evaluate(&program, input, shell, None);
+            let told: String = result
+                .offers
+                .iter()
+                .flat_map(|offer| return &offer.rules)
+                .filter_map(|rule| return rule.afterwards.clone())
+                .collect();
+            assert!(
+                told.ends_with(undo),
+                "shell {shell:?} input {input} said {told}"
+            );
+        }
+    }
+}
+
 /// Here the line shows every name,
 /// so rm does what it always did.
 #[test]
