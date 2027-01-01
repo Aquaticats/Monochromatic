@@ -5,7 +5,7 @@
 package screensonce.runtime
 
 // What: `import androidx.compose.runtime.Composable` marks the host area composable.
-// Why: the area provides a composition local and runs its side effect after composition.
+// Why: the area provides a composition local and hands the host's sizes on before the screen reads them.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -21,15 +21,6 @@ import androidx.compose.runtime.Composable
 // import { CompositionLocalProvider } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
-
-// What: `import androidx.compose.runtime.SideEffect` writes the Sp table after a successful composition.
-// Why: Compose state must not be written while composing the generated screen.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { useEffect } from 'react';
-// ```
-import androidx.compose.runtime.SideEffect
 
 // What: `import androidx.compose.ui.platform.LocalDensity` reads the device density and font scale.
 // Why: the outer density turns each base sp size into the length Android's own curve makes of it.
@@ -91,7 +82,7 @@ fun slintSpAt(
 // In TS you'd write (pseudocode):
 // ```ts
 // function SlintTextScaleArea({ density, table, applyTable, children }) {
-//   useEffect(() => applyTable(table), [table]);
+//   applyTable(table);
 //   return <LocalDensity.Provider value={{ density: density.density, fontScale: 1 }}>{children}</LocalDensity.Provider>;
 // }
 // ```
@@ -101,19 +92,21 @@ fun SlintTextScaleArea(
     density: Density,
     // The lengths the generated Sp table's `to` side holds at this scale.
     table: List<Float>,
-    // Writes the table into the generated Sp global after composition.
+    // Writes the table into the generated Sp global before the screen reads it.
     applyTable: (List<Float>) -> Unit,
     // The generated screen drawn at outer-scale lengths and font scale one.
     content: @Composable () -> Unit,
 ) {
-    // What: `SideEffect { applyTable(table) }` writes the table after every successful composition.
-    // Why: a system text-size change recomposes this area and the generated screen follows at once.
+    // What: `applyTable(table)` writes the table while this area is composed, before `content()` reads it.
+    // Why: the first layout then already has the right sizes. Written after the composition, every screen was laid out
+    // twice, and a row could keep the height of the first pass.
+    // Gotcha: Compose allows this write only because nothing read the table earlier in the same composition.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // useEffect(() => applyTable(table), [table]);
+    // applyTable(table);
     // ```
-    SideEffect { applyTable(table) }
+    applyTable(table)
     // What: `Density(density.density, 1f)` keeps the pixel density and removes the system font scale.
     // Why: the generated sp values already hold the scaled length, so Compose must not scale them again.
     //
