@@ -1174,6 +1174,7 @@ run the real Git unchanged.
   an add at `.claude/worktrees/<name>` takes a different route before any rung:
   the slot is registered in Git first and locked with one sentence computed from the add's random nonce,
   the checkout is snapshotted and cloned with `mountpoint=legacy`,
+  the clone's slot property and its origin snapshot mount request are written in one property request,
   the clone is mounted at the slot,
   its copied index and tracked files are compared with a frozen capture taken
   before the snapshot,

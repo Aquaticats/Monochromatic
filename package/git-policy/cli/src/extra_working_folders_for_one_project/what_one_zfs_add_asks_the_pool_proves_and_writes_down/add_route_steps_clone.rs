@@ -21,6 +21,7 @@ use super::add_route_steps_facts_and_refusal::{
     Steps,
     write_the_record,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::read_capture;
 use super::add_zfs_pool_answers::{
     CloneMade,
     ObjectIdentity,
@@ -121,10 +122,18 @@ pub fn step_clone(
     crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::remove_note(
         "whyNoClone",
     );
-    steps
-        .device
-        .set_clone_slot(record.clone_dataset.as_str(), steps.route.slot.as_str())
-        .map_err(StepRefusal::refused)?;
+    // What: the slot is written here only when no origin snapshot mount request follows.
+    // Why:  a new-order add sends the slot and that request in one property request after the clone's record,
+    //  and an add that does not ask for the request (an older root half, or a refused one turned back) still needs the slot.
+    let mount_request_follows: bool = read_capture(steps.home_path, steps.route.slot.as_str())
+        .map_err(StepRefusal::refused)?
+        .is_none();
+    if !mount_request_follows {
+        steps
+            .device
+            .set_clone_slot(record.clone_dataset.as_str(), steps.route.slot.as_str())
+            .map_err(StepRefusal::refused)?;
+    }
     record.clone_guid = Some(identity.guid);
     record.clone_createtxg = Some(identity.createtxg);
     let inventory = steps

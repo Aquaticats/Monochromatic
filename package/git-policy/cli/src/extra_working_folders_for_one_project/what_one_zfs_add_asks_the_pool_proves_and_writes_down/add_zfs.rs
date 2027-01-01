@@ -301,6 +301,35 @@ impl OpenedDevice {
         return Ok(());
     }
 
+    /// What:
+    ///  Write the clone's slot property and its origin snapshot mount request in one property request.
+    /// Why:
+    ///  OpenZFS sets every user property of one property list in one `dsl_props_set`,
+    ///  so one request waits for one transaction group and not one for each property.
+    ///
+    /// # Errors
+    /// The kernel refused the property write.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// device.setCloneSlotAndRequestOriginSnapshotMount(clone, slot, request);
+    /// ```
+    pub(crate) fn set_clone_slot_and_request_the_origin_snapshot_mount(
+        &self,
+        clone: &str,
+        slot: &str,
+        request: &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::OriginSnapshotMountRequest,
+    ) -> Result<(), String> {
+        let mut properties: NvList = clone_slot_property(slot);
+        properties.add_str(ORIGIN_SNAPSHOT_MOUNT_PROPERTY, request_text(request));
+        return match self.device.set_prop(clone, &properties) {
+            Ok(_reply) => Ok(()),
+            Err(error) => Err(format!(
+                "the slot property and the origin snapshot mount request on {clone} were refused ({error})"
+            )),
+        };
+    }
+
     /// Commit the pool's open transaction group and wait for it.
     ///
     /// # Errors
