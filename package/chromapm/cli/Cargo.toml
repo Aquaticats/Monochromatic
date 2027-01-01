@@ -96,6 +96,8 @@ monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", 
 
 # Puts this tool's hook into the start file of every shell, and takes it out.
 monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }
+# The one spelling of a word inside every printed shell command, kept on one printable line for this tool's sentences.
+monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1" }
 
 # Match literal tool and file names with only * as a wildcard.
 regex = { workspace = true }
