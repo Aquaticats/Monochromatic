@@ -204,6 +204,7 @@ export const asRoot = [
   'an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_worktree_clone',
   'a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed',
   'an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal',
+  'how_many_write_rounds_one_add_waits_for',
   'grants::every_withheld_permission_refuses_or_warns_as_the_record_says',
   'grants::the_whole_delegation_prints_no_line',
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',
