@@ -107,7 +107,7 @@ fn generate(name: &str) -> (String, Vec<(String, String)>, String) {
 }
 
 // What: a temporary fixture with one element at line 3 is refused naming that element and line.
-// Why: FlexboxLayout, ListView, Timer, TextInput and PopupWindow must stop by name and line.
+// Why: GridLayout, ListView, TextInput and PopupWindow must stop by name and line.
 fn refused_fixture(
     element: &str,
     expected_name: &str,
@@ -491,7 +491,7 @@ fn flex_rows_call_the_real_flexbox_support_with_its_cells() {
     assert!(text.contains("Cell(source = "), "text: {text}");
 }
 
-// What: an empty ListView, Timer, TextInput and GridLayout are refused by name and line.
+// What: an empty ListView, TextInput, PopupWindow and GridLayout are refused by name and line.
 // Why: those features stay out of this piece and must never be skipped silently.
 #[test]
 fn unsupported_elements_are_refused_by_name_and_line() {
@@ -837,8 +837,8 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
     // Path of the output folder the listing mode must not create.
     let output = folder.path().join("out");
     // Shared is inherited by both exported screens, so the Path refusal is reached more than once.
-    // Second also carries Timer and a function on a child element that the writer alone refuses.
-    let source = "component Shared inherits Rectangle {\n    Path { }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    Timer { interval: 100ms; }\n    TouchArea {\n        function helper() { }\n        clicked => { self.helper(); }\n    }\n}\n";
+    // Second also carries GridLayout and a function on a child element that the writer alone refuses.
+    let source = "component Shared inherits Rectangle {\n    Path { }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    GridLayout { Rectangle { } }\n    TouchArea {\n        function helper() { }\n        clicked => { self.helper(); }\n    }\n}\n";
     // Write the fixture.
     std::fs::write(&fixture, source).expect("writing the fixture");
     // Run the real command a person runs, with the listing flag.
@@ -876,11 +876,11 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
         path_lines[0].contains("missing.slint:2"),
         "listing: {listed}"
     );
-    // The Timer element is refused by the checker at its own line.
+    // The GridLayout element is refused by the checker at its own line.
     assert!(
         listed
             .lines()
-            .any(|line| return line.contains("missing.slint:9") && line.contains("`Timer`")),
+            .any(|line| return line.contains("missing.slint:9") && line.contains("`GridLayout`")),
         "listing: {listed}"
     );
     // The writer's own gaps appear even though the checker already refused the file.
