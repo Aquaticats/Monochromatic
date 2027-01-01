@@ -85,6 +85,7 @@ import androidx.compose.ui.semantics.getOrNull
 // ```ts
 // import { createComposeRule, onNodeWithTag, performClick, performImeAction, performKeyInput, performTextInput, pressKey } from '@compose/ui-test';
 // ```
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.PlatformTextInputMethodTestOverride
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -172,6 +173,7 @@ private class FakeInputMethodSession(
 // ```ts
 // @RunWith(RobolectricTestRunner) class SlintTextInputInputMethodTest { ... }
 // ```
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w1200dp-h1200dp-mdpi")

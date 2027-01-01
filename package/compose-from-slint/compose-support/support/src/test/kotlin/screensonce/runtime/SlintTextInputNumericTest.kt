@@ -282,7 +282,13 @@ class SlintTextInputNumericTest {
                                 .background(Color.White)
                                 .testTag("case-root"),
                         ) {
-                            fun placed(tag: String, state: SlintTextInputState) {
+                            for ((tag, fieldState) in listOf(
+                                "hello" to hello,
+                                "empty" to empty,
+                                "wrapped" to wrapped,
+                                "multiline" to multiline,
+                                "centered" to centered,
+                            )) {
                                 val bounds = elementBounds(elements, tag)
                                 Box(
                                     Modifier
@@ -290,15 +296,19 @@ class SlintTextInputNumericTest {
                                         .requiredSize(bounds[2].dp, bounds[3].dp)
                                         .testTag(tag),
                                 ) {
-                                    SlintTextInput(state, Modifier.fillMaxSize())
+                                    SlintTextInput(fieldState, Modifier.fillMaxSize())
                                 }
                             }
-                            placed("hello", hello)
-                            placed("empty", empty)
-                            placed("wrapped", wrapped)
-                            placed("multiline", multiline)
-                            placed("centered", centered)
-                            fun probe(tag: String, width: Float) {
+                            for ((tag, width) in listOf(
+                                "hello-width" to hello.infoH(metrics).preferred,
+                                "hello-height" to hello.infoV(metrics, 120f).preferred,
+                                "empty-width" to empty.infoH(metrics).preferred,
+                                "empty-height" to empty.infoV(metrics, 304f).preferred,
+                                "wrapped-width" to wrapped.infoH(metrics).preferred,
+                                "wrapped-height" to wrapped.infoV(metrics, 80f).preferred,
+                                "multi-width" to multiline.infoH(metrics).preferred,
+                                "multi-height" to multiline.infoV(metrics, 200f).preferred,
+                            )) {
                                 val bounds = elementBounds(elements, tag)
                                 Box(
                                     Modifier
@@ -307,14 +317,6 @@ class SlintTextInputNumericTest {
                                         .testTag(tag),
                                 )
                             }
-                            probe("hello-width", hello.infoH(metrics).preferred)
-                            probe("hello-height", hello.infoV(metrics, 120f).preferred)
-                            probe("empty-width", empty.infoH(metrics).preferred)
-                            probe("empty-height", empty.infoV(metrics, 304f).preferred)
-                            probe("wrapped-width", wrapped.infoH(metrics).preferred)
-                            probe("wrapped-height", wrapped.infoV(metrics, 80f).preferred)
-                            probe("multi-width", multiline.infoH(metrics).preferred)
-                            probe("multi-height", multiline.infoV(metrics, 200f).preferred)
                         }
                     }
                 }
