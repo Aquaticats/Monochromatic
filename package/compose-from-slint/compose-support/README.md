@@ -252,3 +252,67 @@ Compose BOM 2026.12.00 and Robolectric 4.18.1,
 the versions the music player's Android app uses.
 
 [slint-list-offset]: ../../../doc/troubleshooting/slint-listview-random-seek-offset.md
+
+## Flickable and ScrollView
+
+`FlickableProperties.kt`,
+`FlickableState.kt` and
+`FlickableView.kt`
+map Slint's `Flickable` and std-widget `ScrollView` to Compose scroll state.
+The state classes are `FlickableElementState` and `ScrollViewElementState` over `SlintFlickableState`,
+created by `rememberSlintFlickableState()`.
+They expose `contentX`,
+`contentY`,
+`contentWidth`,
+`contentHeight`,
+`viewportX`,
+`viewportY`,
+`viewportWidth`,
+`viewportHeight`,
+`interactive`,
+`mouseDragPanEnabled`,
+`flicked`,
+and,
+on ScrollView,
+`enabled`,
+`verticalScrollbarPolicy`,
+`horizontalScrollbarPolicy`,
+`visibleWidth`,
+`visibleHeight` and `scrolled`.
+`SlintFlickableElement` and `SlintScrollViewElement` draw the clipped scrolling content.
+Scroll state is Compose `ScrollState`,
+so a finger flings with Android's fling.
+Wheel scrolling works even when `interactive` is false,
+Page Up,
+Page Down,
+Home and End scroll a focused view,
+a focused child scrolls into view,
+and TalkBack receives a scroll range and a scroll action.
+ScrollView draws Material 3 colored bars and lets a pointer drag and page them.
+
+The fixtures `flickable_vertical.slint`,
+`flickable_horizontal.slint`,
+`flickable_auto_content.slint` and
+`flickable_scroll_view.slint`
+were drawn with `slint-viewer 1.19.1` in the nested Wayland session,
+and `slint_flickable_measurements.json` holds the numbers.
+`SlintFlickableNumericTest` compares the drawn bounds with those numbers,
+and checks content writes and clamping,
+a finger swipe's fling and `flicked` callback,
+wheel scrolling with `interactive: false`,
+page keys and focus reveal,
+the screen-reader scroll range and action,
+ScrollView bar drawing and dragging,
+text growth keeping the top place,
+clipping and state restoration,
+and right-to-left drawing.
+
+Some behavior differs from Slint on purpose:
+ScrollView bars use Material 3 colors and overlay the viewport,
+Page Up,
+Page Down,
+Home and End are handled by the scroll support as well as by authored handlers,
+and `Flickable.scroll-to` is not written by the generator,
+which refuses it by name and line.
+
+Unapproved and non-final (rule `SGO`).
