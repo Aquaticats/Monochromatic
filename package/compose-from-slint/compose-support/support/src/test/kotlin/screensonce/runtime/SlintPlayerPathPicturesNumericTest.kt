@@ -1668,7 +1668,7 @@ private fun PlayerPathGrid(cases: List<PlayerPathCase>) {
 private fun PlayerShadowGrid(cases: List<PlayerShadowCase>) {
     Box(
         modifier = Modifier
-            .requiredSize(480.dp, 420.dp)
+            .requiredSize(480.dp, 496.dp)
             .background(Color(0xFFC8C8C8))
             .testTag("player-picture-root"),
     ) {
