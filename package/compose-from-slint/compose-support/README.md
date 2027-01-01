@@ -448,9 +448,14 @@ while a right press opens the menu at once.
   `focusGained`,
   `focusLost`,
   `focus()` and `clearFocus()`.
-- `SlintFocusScope(state, modifier, content)` makes one focus target.
+- `SlintFocusScope(state, modifier, orderPath, content)` makes one focus target.
   A press claims focus when `focusOnClick` is true and no child consumed the press;
   disabled scopes refuse every focus reason.
+  The optional `orderPath` is the scope's declaration-order path in the file;
+  when the generator supplies it the host compares paths,
+  so Tab order holds across component calls,
+  `if` branches and repeated rows,
+  and a null path keeps the composition-order number.
 - `SlintFocusHost(state, modifier, content)` shares one `SlintFocusHostState` across sibling scopes;
   a screen whose outermost element is a `FocusScope` creates that host itself,
   so the player's root key scope needs no extra wrapper.
@@ -513,8 +518,12 @@ The player does not use `double-clicked` or `KeyBinding` (and `@keys`);
 both are left unimplemented and refused.
 `pressedX` is provided as the twin of the `pressedY` the scrollbar reads;
 `clearFocus()` and `focusChangedEvent` are provided although the player calls neither.
-The generator in `package/compose-from-slint/cli` is not changed by this package's part:
-it does not yet emit these support calls and keeps refusing focus scopes and the touch properties it does not know.
+The generator in `package/compose-from-slint/cli` writes these support calls through
+`SlintTouchAndFocusElements.kt` and `SlintFocusOrder.kt`,
+which wrap the real states for generated `Prop` fields and pass the declaration-order path down component calls.
+`double-clicked` and `KeyBinding` stay refused,
+and so does reading `modifiers` of a `PointerEvent`,
+which this touch event class does not carry.
 
 ### Touch, key and focus tests
 
@@ -828,8 +837,7 @@ on the rented 4-vCPU Beam machine on 2027-01-01.
 The listing run of the merged generator over the player's twenty screens
 on the fix branch player tree refuses no `Flickable` or `ScrollView` place.
 The `Flickable.scroll-to` function is refused by name and line.
-`scroll-event` on `TouchArea` and `animate content-y` stay refused by the
-touch-events and animations pieces.
+`scroll-event` on `TouchArea` and `animate content-y` are written by the touch-events and animations pieces.
 
 Some behavior differs from Slint on purpose:
 ScrollView bars use Material 3 colors and overlay the viewport,

@@ -62,7 +62,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -154,13 +153,19 @@ class GeneratedFocusAndTouchTest {
         tag: String,
         fixture: JSONObject,
         name: String,
+        firstOnly: Boolean = false,
     ) {
         // Slint's measured bounds for this named element.
         val expected = fixture.getJSONObject("elements").getJSONObject(name)
         // Device pixels per dp at the test's mdpi density.
         val density = composeTestRule.density.density
-        // The drawn node's bounds in window pixels.
-        val bounds = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // The drawn node's bounds in window pixels; repeated row ids use their first visible row.
+        val node = if (firstOnly) {
+            composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true)[0].fetchSemanticsNode()
+        } else {
+            composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+        }
+        val bounds = node.boundsInRoot
         // Whole-pixel rounding tolerance in logical pixels.
         val tolerance = 1.5f
         assertEquals("$name x", expected.getDouble("x"), (bounds.left / density).toDouble(), tolerance.toDouble())
@@ -349,7 +354,7 @@ class GeneratedFocusAndTouchTest {
         composeTestRule.waitForIdle()
         // The focus scope filling the window and the first row's line keep Slint's places.
         assertPlace("list-stop", fixture, "list-stop")
-        assertPlace("row-label", fixture, "row-label")
+        assertPlace("row-label", fixture, "row-label", firstOnly = true)
         // The list speaks its label and row count to TalkBack; the rows speak their names and places.
         val listNode = composeTestRule.onNodeWithContentDescription("Ladder rows").fetchSemanticsNode()
         val collection = listNode.config.getOrNull(SemanticsProperties.CollectionInfo)
@@ -501,9 +506,10 @@ class GeneratedFocusAndTouchTest {
         }
         composeTestRule.waitForIdle()
         // The list, the probe box and both touch areas keep Slint's measured bounds.
-        for (tag in listOf("rows-view", "probe", "probe-touch", "row-touch")) {
+        for (tag in listOf("rows-view", "probe", "probe-touch")) {
             assertPlace(tag, fixture, tag)
         }
+        assertPlace("row-touch", fixture, "row-touch", firstOnly = true)
         // The rows speak as list items with their names and places, and the probe as a button.
         val probe = composeTestRule.onNodeWithContentDescription("Pointer probe")
         probe.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
