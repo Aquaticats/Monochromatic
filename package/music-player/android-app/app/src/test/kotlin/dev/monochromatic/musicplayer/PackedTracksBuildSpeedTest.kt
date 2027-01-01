@@ -38,7 +38,14 @@ private const val WHOLE_PERCENT: Int = 100
 /** Turns each side takes at the small library; the best counts, so a pause in one round decides nothing. */
 private const val SMALL_ROUNDS: Int = 100
 
-/** Turns each side takes at the sort. */
+/**
+ * Turns each side takes at the sort; the quickest counts.
+ *
+ * The first turn runs before Java has compiled the sorting and shows nearly no advantage (1.10 to 1.28 times as fast).
+ * In five runs of this test alone on a rented machine with 8 processors on 2027-01-01 the advantage stood at 3.0 to
+ * 3.2 from the third turn on. Beside the other tests of the suite compiling takes longer: three turns were too few
+ * there, and the test failed once without any change to the sorting.
+ */
 private const val MANY_ROUNDS: Int = 12
 
 /** How many times faster than today's sort the packed one must at least be. */
