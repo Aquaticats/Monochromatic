@@ -26,9 +26,9 @@ use monochromatic_javascript_text::trim_javascript;
 use crate::ssh_to_a_host::HostSsh;
 
 /// Import the UTM settings that bound the call.
-use super::utm_settings::UtmSettings;
+use crate::utm_on_a_mac::UtmSettings;
 /// Import the one `utmctl` call that refuses a failed answer.
-use super::utmctl::utmctl_or_throw;
+use crate::utm_on_a_mac::utmctl_or_throw;
 
 /// One row of `utmctl list`.
 /// What:
@@ -42,11 +42,11 @@ use super::utmctl::utmctl_or_throw;
 /// ```ts
 /// type UtmListRow = { readonly uuid: string; readonly status: string; readonly name: string };
 /// ```
-pub(super) struct UtmListRow {
+pub(crate) struct UtmListRow {
     /// Machine identifier UTM knows.
-    pub(super) uuid: String,
+    pub(crate) uuid: String,
     /// Status word UTM printed.
-    pub(super) status: String,
+    pub(crate) status: String,
 }
 
 /// Split text on spaces,
@@ -86,7 +86,7 @@ fn split_whitespace(text: &str) -> Vec<&str> {
 
 /// Parse `utmctl list`'s printed rows.
 /// What:
-///     `pub(super) fn parse_utm_list` reads a header line then `UUID Status Name` rows,
+///     `pub(crate) fn parse_utm_list` reads a header line then `UUID Status Name` rows,
 ///     with the name being everything after the status.
 ///     Its sibling is today's `parseUtmList`.
 /// Why:
@@ -97,7 +97,7 @@ fn split_whitespace(text: &str) -> Vec<&str> {
 /// ```ts
 /// function parseUtmList(text) { ... }
 /// ```
-pub(super) fn parse_utm_list(text: &str) -> Result<Vec<UtmListRow>, String> {
+pub(crate) fn parse_utm_list(text: &str) -> Result<Vec<UtmListRow>, String> {
     let mut rows: Vec<UtmListRow> = Vec::new();
     for line in text.split('\n') {
         let trimmed: String = trim_javascript(line).to_owned();
@@ -120,7 +120,7 @@ pub(super) fn parse_utm_list(text: &str) -> Result<Vec<UtmListRow>, String> {
 
 /// Ask UTM for its list on one Mac.
 /// What:
-///     `pub(super) fn utm_list` runs `utmctl list` and parses what it printed.
+///     `pub(crate) fn utm_list` runs `utmctl list` and parses what it printed.
 ///     Its sibling is today's `utmList`.
 /// Why:
 ///     The listing matches notes to these rows by identifier.
@@ -129,7 +129,7 @@ pub(super) fn parse_utm_list(text: &str) -> Result<Vec<UtmListRow>, String> {
 /// ```ts
 /// async function utmList({ alias }) { return parseUtmList(await utmctlOrThrow({ alias, args: ['list'] })); }
 /// ```
-pub(super) fn utm_list(
+pub(crate) fn utm_list(
     host: &mut HostSsh,
     alias: &str,
     settings: &UtmSettings,

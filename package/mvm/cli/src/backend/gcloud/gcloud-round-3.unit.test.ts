@@ -388,6 +388,7 @@ await describe({
         expect(gcloudImageArgs({ image: 'projects/p/global/images/i', },),).toEqual(['--image=projects/p/global/images/i',],);
         expect(gcloudNetworkArgs('iap-nat',),).toContain('--no-address',);
         expect(gcloudNetworkArgs('external-ip',),).not.toContain('--no-address',);
+        expect(gcloudNetworkArgs('iap-external-ip',),).not.toContain('--no-address',);
         expect(gcloudMetadataArg({ publicKey: STAND_IN_PUBLIC_KEY, },),).toBe(
           `--metadata=ssh-keys=ubuntu:${STAND_IN_PUBLIC_KEY}`,
         );
@@ -487,6 +488,7 @@ await describe({
           knownHostsPath,
         },),).toContain('--scp-flag=/dev/null',);
         expect(gcloudRouteArgs('iap-nat',),).toEqual(['--tunnel-through-iap',],);
+        expect(gcloudRouteArgs('iap-external-ip',),).toEqual(['--tunnel-through-iap',],);
         expect(gcloudRouteArgs('external-ip',),).toEqual([],);
         expect(gcloudSshBaseArgs({
           keyPath,
@@ -518,7 +520,7 @@ await describe({
   concurrency: 8,
   children: [
     it({
-      name: 'creates the cheapest fitting type on spot with credential-less metadata, labels and the IAP no-address route',
+      name: 'creates the cheapest fitting type on spot with credential-less metadata, labels and an address of its own behind IAP',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -575,7 +577,8 @@ await describe({
         expect(createCall,).toContain('--boot-disk-type=hyperdisk-balanced',);
         expect(createCall,).toContain('--no-service-account',);
         expect(createCall,).toContain('--no-scopes',);
-        expect(createCall,).toContain('--no-address',);
+        expect(createCall,).not.toContain('--no-address',);
+        expect(createCall,).toContain('--tags=mvm-ssh',);
         expect(createCall,).toContain('--labels=mvm=true',);
         expect(createCall,).toContain('--provisioning-model=SPOT',);
         expect(createCall,).toContain('--instance-termination-action=DELETE',);

@@ -116,7 +116,7 @@ await describe({
       name: runOxlintTask.name,
       children: [
         it({
-          name: 'passes the given file paths to oxlint, so a root run lints only its own files',
+          name: 'names the format, which keeps the summary for an agent too, and passes the given paths, so a root run lints only its own files',
           fn: async () => {
             await using folder = await usingTempDirectory({ prefix: 'root-files-oxlint-', },);
             /**
@@ -146,7 +146,7 @@ await describe({
               paths: ['.changeset/changelog.ts', 'oxlint.config.ts',],
             },);
             expect(answer.status,).toBe(0,);
-            expect(answer.stdout.split('\n',)[0],).toBe('[".changeset/changelog.ts","oxlint.config.ts"]',);
+            expect(answer.stdout.split('\n',)[0],).toBe('["--format=default",".changeset/changelog.ts","oxlint.config.ts"]',);
           },
         },),
       ],

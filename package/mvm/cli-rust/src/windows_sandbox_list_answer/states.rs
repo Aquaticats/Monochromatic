@@ -102,13 +102,14 @@ const WINDOWS_SANDBOX_BACKEND: &str = "windows-sandbox";
 ///     answering nothing when the file is absent or empty.
 ///     Its sibling is today's `sandboxIdOfNote`.
 /// Why:
-///     A making note has no machine identifier until its identity file is read.
+///     A making note has no machine identifier until its identity file is read,
+///     and the destroy and the state question both need the identity it names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// async function sandboxIdOfNote({ alias, note }) { if (note.state === 'ready') return note.machineId; const id = (await readHostText({ alias, os: 'windows', path: sandboxIdPath(note.folder) })).trim(); return (id === '') ? NO_SANDBOX_ID : id; }
 /// ```
-fn sandbox_id_of_note(
+pub(crate) fn sandbox_id_of_note(
     host: &mut HostSsh,
     alias: &str,
     note: &HostNote,

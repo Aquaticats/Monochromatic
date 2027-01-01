@@ -16,22 +16,22 @@ use crate::notes_on_a_host::{
     posix_quote,
 };
 
+/// Import the host caller.
+use crate::ssh_to_a_host::HostSsh;
+/// Import the UTM settings reader.
+use crate::utm_on_a_mac::UtmSettings;
+/// Import the attempt folder and key folder removal helpers.
+use crate::utm_on_a_mac::{
+    assert_attempt_folder,
+    remove_machine_key_folder,
+};
 /// Import the process record and folder checks.
-use super::mac_process::{
+use crate::utm_on_a_mac::{
     folder_stands,
     read_mac_starter_process,
     read_maker_process,
     recorded_process_alive,
 };
-/// Import the attempt folder and key folder removal helpers.
-use super::utm_end::{
-    assert_attempt_folder,
-    remove_machine_key_folder,
-};
-/// Import the UTM settings reader.
-use super::utm_settings::UtmSettings;
-/// Import the host caller.
-use crate::ssh_to_a_host::HostSsh;
 
 /// End one starter machine a note names and prove its folder and starter gone.
 /// What:
@@ -54,7 +54,7 @@ pub(super) fn end_mac_machine(
     note: &HostNote,
 ) -> Result<bool, String> {
     let folder: String = assert_attempt_folder(note.folder.as_str())?;
-    let starter: Option<super::mac_process::MakerProcess> =
+    let starter: Option<crate::utm_on_a_mac::MakerProcess> =
         read_mac_starter_process(host, alias, folder.as_str())?;
     if let Some(record) = starter.as_ref() {
         let alive: bool =
@@ -63,10 +63,10 @@ pub(super) fn end_mac_machine(
             return Ok(false);
         }
     }
-    let maker: Option<super::mac_process::MakerProcess> =
+    let maker: Option<crate::utm_on_a_mac::MakerProcess> =
         read_maker_process(host, alias, folder.as_str())?;
     if let Some(record) = maker {
-        let gone: bool = super::mac_process::end_recorded_process(
+        let gone: bool = crate::utm_on_a_mac::end_recorded_process(
             host,
             alias,
             record.pid,

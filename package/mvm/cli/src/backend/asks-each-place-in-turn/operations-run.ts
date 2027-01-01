@@ -32,6 +32,7 @@ import {
   validateVirtualMachineNeeds,
   type VirtualMachineNeed,
 } from '../machine-kind.ts';
+import { noRentedPlaceIsLeftReason, } from '../rental-kind.ts';
 
 //region Sizes, update and run
 
@@ -158,10 +159,24 @@ export async function sizesOverChain({
    Machine kind this request asks for.
    */
   const kind = (localOnly === '') ? machineKindForNeeds(needs,) : 'virtual-machine';
-  if (localOnly !== '')
+  if (localOnly !== '') {
+    if (args.rental !== undefined)
+      throw new Error(noRentedPlaceIsLeftReason(args.rental,),);
     return await ctx.providers
       .libvirt
       .sizes(args,);
+  }
+  if (args.rental !== undefined) {
+    return await cloudSizes({
+      args,
+      ctx,
+      needs,
+      what: `${describeAskOrder({
+        kind,
+        standing: 'not-rented',
+      },)}:`,
+    },);
+  }
   /**
    Places that cannot make the image the request names.
    */

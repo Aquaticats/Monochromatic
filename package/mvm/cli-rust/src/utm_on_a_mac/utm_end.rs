@@ -44,7 +44,9 @@ use crate::notes_on_a_host::{
     HostNote,
     HostOs,
     host_root_folder,
+    note_file_path,
     posix_quote,
+    remove_host_file,
 };
 
 /// Import the host caller.
@@ -59,10 +61,13 @@ use super::mac_process::{
     read_maker_process,
     run_mac_script,
 };
-/// Import the UTM list and settings.
-use super::utm_list::utm_list;
+/// Import the UTM list and the settings.
+use super::utm_list::{
+    UtmListRow,
+    utm_list,
+};
 /// Import the UTM settings reader.
-use super::utm_settings::UtmSettings;
+use crate::utm_on_a_mac::UtmSettings;
 
 /// Minutes a create may take between making a key folder and writing its note,
 /// copied from `KEY_FOLDER_GRACE_MINUTES` in `package/mvm/cli/src/backend/utm/utm-ssh-keys.ts:40`.
@@ -84,7 +89,7 @@ const MILLISECONDS_PER_MINUTE: u64 = 60_000;
 
 /// Clear local key folders whose identifier no note names once each is older than any create can take.
 /// What:
-///     `pub(super) fn clear_orphan_machine_key_folders` reads this computer's keys folder,
+///     `pub(crate) fn clear_orphan_machine_key_folders` reads this computer's keys folder,
 ///     keeps unnamed folders younger than the grace period and removes older ones.
 ///     Its sibling is today's `clearOrphanMachineKeyFolders`.
 /// Why:
@@ -95,7 +100,7 @@ const MILLISECONDS_PER_MINUTE: u64 = 60_000;
 /// ```ts
 /// async function clearOrphanMachineKeyFolders({ namedIds }) { ... }
 /// ```
-pub(super) fn clear_orphan_machine_key_folders(
+pub(crate) fn clear_orphan_machine_key_folders(
     settings: &UtmSettings,
     named_ids: &std::collections::HashSet<String>,
 ) -> Result<(), String> {
@@ -157,7 +162,7 @@ pub(super) fn clear_orphan_machine_key_folders(
 
 /// Refuse an attempt folder that does not lie directly below mvm's folder on the Mac.
 /// What:
-///     `pub(super) fn assert_attempt_folder` checks the prefix and rejects a parent step.
+///     `pub(crate) fn assert_attempt_folder` checks the prefix and rejects a parent step.
 ///     Its sibling is today's `assertAttemptFolder`.
 /// Why:
 ///     Clean-up removes only what mvm made under its own folder.
@@ -166,7 +171,7 @@ pub(super) fn clear_orphan_machine_key_folders(
 /// ```ts
 /// function assertAttemptFolder(folder) { const root = utmBaseFolder(); if (!folder.startsWith(`${root}/`) || folder.includes('/../') || folder.endsWith('/..')) throw new Error(...); return folder; }
 /// ```
-pub(super) fn assert_attempt_folder(folder: &str) -> Result<String, String> {
+pub(crate) fn assert_attempt_folder(folder: &str) -> Result<String, String> {
     let root: String = host_root_folder(HostOs::Macos);
     let prefix: String = format!("{root}/");
     if !folder.starts_with(prefix.as_str()) || folder.contains("/../") || folder.ends_with("/..") {
@@ -189,7 +194,7 @@ pub(super) fn assert_attempt_folder(folder: &str) -> Result<String, String> {
 /// ```ts
 /// async function endMakerProcess({ alias, folder }) { const maker = await readMakerProcess({ alias, folder, os: 'macos' }); if (maker === NO_MAKER_PROCESS) return true; ... }
 /// ```
-fn end_maker_process(
+pub(crate) fn end_maker_process(
     host: &mut HostSsh,
     alias: &str,
     maker: Option<super::mac_process::MakerProcess>,
@@ -208,7 +213,7 @@ fn end_maker_process(
 
 /// Remove one machine's key folder on this computer.
 /// What:
-///     `pub(super) fn remove_machine_key_folder` removes `<dataDir>/keys/<uuid>` when it stands.
+///     `pub(crate) fn remove_machine_key_folder` removes `<dataDir>/keys/<uuid>` when it stands.
 ///     Its sibling is today's `removeMachineKeyFolder`.
 /// Why:
 ///     Only after a machine and its folder are proven gone is its key folder removed.
@@ -217,7 +222,7 @@ fn end_maker_process(
 /// ```ts
 /// async function removeMachineKeyFolder({ uuid }) { await rm(machineKeyDir({ uuid }), { force: true, recursive: true }); }
 /// ```
-pub(super) fn remove_machine_key_folder(
+pub(crate) fn remove_machine_key_folder(
     settings: &UtmSettings,
     uuid: &str,
 ) -> Result<(), String> {
@@ -233,22 +238,88 @@ pub(super) fn remove_machine_key_folder(
     };
 }
 
+/// Remove a standing attempt folder on the Mac.
+/// What:
+///     `pub(crate) fn remove_attempt_folder` asks whether the folder stands and removes it with `rm -rf --` when it does.
+///     Its sibling is today's `folderStands` plus `runMacScript({ script: 'rm -rf -- ...' })` pair.
+/// Why:
+///     Listing clean-up and destroy both remove only an attempt folder their note names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function removeAttemptFolder({ alias, folder }) { if (await folderStands({ alias, folder })) await runMacScript({ alias, script: `rm -rf -- ${posixQuote(folder)}` }); }
+/// ```
+pub(crate) fn remove_attempt_folder(
+    host: &mut HostSsh,
+    alias: &str,
+    folder: &str,
+) -> Result<(), String> {
+    if folder_stands(host, alias, folder)? {
+        let script: String = format!("rm -rf -- {}", posix_quote(folder));
+        run_mac_script(host, alias, script.as_str())?;
+    }
+    return Ok(());
+}
+
+/// Remove the stop and delete launch agents of one UTM machine on the Mac.
+/// What:
+///     `pub(crate) fn remove_machine_launch_agents` boots out and deletes both `com.mvm.utm.*` agents for one identifier.
+///     Its sibling is today's inline launch-agent script in `endUtmMachine`.
+/// Why:
+///     An ended machine leaves no launch agent that could stop or delete a later machine under the same identifier.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function removeMachineLaunchAgents({ alias, uuid }) { await runMacScript({ alias, script: `uid="$(id -u)"\nfor kind in stop delete; do\n  label="com.mvm.utm.$kind.${uuid}"\n  ...\ndone` }); }
+/// ```
+pub(crate) fn remove_machine_launch_agents(
+    host: &mut HostSsh,
+    alias: &str,
+    uuid: &str,
+) -> Result<(), String> {
+    let script: String = format!(
+        "uid=\"$(id -u)\"\nfor kind in stop delete; do\n  label=\"com.mvm.utm.$kind.{uuid}\"\n  plist=\"$HOME/Library/LaunchAgents/$label.plist\"\n  launchctl bootout \"gui/$uid/$label\" 2>/dev/null || true\n  rm -f -- \"$plist\"\ndone"
+    );
+    run_mac_script(host, alias, script.as_str())?;
+    return Ok(());
+}
+
+/// Remove one note file from the Mac.
+/// What:
+///     `pub(crate) fn remove_note_file` deletes `<root>/notes/<attempt>.json`.
+///     Its sibling is today's `removeHostNote`.
+/// Why:
+///     A note whose machine clean-up proved gone is removed from the notes folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function removeHostNote({ alias, attempt, os }) { await removeHostFile({ alias, os, path: hostNotePath({ attempt, os }) }); }
+/// ```
+pub(crate) fn remove_note_file(
+    host: &mut HostSsh,
+    alias: &str,
+    attempt: &str,
+) -> Result<(), String> {
+    let path: String = note_file_path(HostOs::Macos, attempt);
+    return remove_host_file(host, alias, HostOs::Macos, path.as_str());
+}
+
 /// End one UTM machine a note names and prove nothing remains.
 /// What:
-///     `pub(super) fn end_utm_machine` ends the maker,
-///     stops and deletes the UUID UTM still lists,
+///     `pub(crate) fn end_utm_machine` ends the maker,
+///     asks UTM's list and keeps a listed machine,
 ///     removes the attempt folder and launch agents,
 ///     asks UTM's list and the folder again,
 ///     and removes the local key folder only when both are gone.
-///     Its sibling is today's `endUtmMachine`.
+///     Its sibling is today's `endUtmMachine` with `tidy: true`.
 /// Why:
 ///     A note is removed only after clean-up proves its machine gone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function endUtmMachine({ alias, note }) { ... }
+/// async function endUtmMachine({ alias, note, tidy: true }) { ... }
 /// ```
-pub(super) fn end_utm_machine(
+pub(crate) fn end_utm_machine(
     host: &mut HostSsh,
     alias: &str,
     settings: &UtmSettings,
@@ -259,7 +330,7 @@ pub(super) fn end_utm_machine(
     let maker: Option<super::mac_process::MakerProcess> =
         read_maker_process(host, alias, folder.as_str())?;
     if let Some(id) = uuid {
-        let rows = utm_list(host, alias, settings)?;
+        let rows: Vec<UtmListRow> = utm_list(host, alias, settings)?;
         if rows.iter().any(|row| return row.uuid == id) {
             return Ok(false);
         }
@@ -267,17 +338,11 @@ pub(super) fn end_utm_machine(
     if !end_maker_process(host, alias, maker)? {
         return Ok(false);
     }
-    if folder_stands(host, alias, folder.as_str())? {
-        let script: String = format!("rm -rf -- {}", posix_quote(folder.as_str()));
-        run_mac_script(host, alias, script.as_str())?;
-    }
+    remove_attempt_folder(host, alias, folder.as_str())?;
     if let Some(id) = uuid {
-        let script: String = format!(
-            "uid=\"$(id -u)\"\nfor kind in stop delete; do\n  label=\"com.mvm.utm.$kind.{id}\"\n  plist=\"$HOME/Library/LaunchAgents/$label.plist\"\n  launchctl bootout \"gui/$uid/$label\" 2>/dev/null || true\n  rm -f -- \"$plist\"\ndone"
-        );
-        run_mac_script(host, alias, script.as_str())?;
+        remove_machine_launch_agents(host, alias, id)?;
     }
-    let after = utm_list(host, alias, settings)?;
+    let after: Vec<UtmListRow> = utm_list(host, alias, settings)?;
     let still_listed: bool = match uuid {
         Some(id) => after.iter().any(|row| return row.uuid == id),
         None => false,

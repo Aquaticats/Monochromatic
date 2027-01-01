@@ -77,6 +77,7 @@
     "@monochromatic-dev/download-retry-core": "workspace:*",
     "@monochromatic-dev/environment-checkout-folders-on-search-path": "workspace:*",
     "@monochromatic-dev/github-actions-step-core": "workspace:*",
+    "@monochromatic-dev/github-actions-step-test-fixture": "workspace:*",
     "@monochromatic-dev/installing-a-user-unit-core-ts": "workspace:*",
     "@monochromatic-dev/pants-task-invocation-core": "workspace:*",
     "string-dedent": "catalog:",
