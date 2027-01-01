@@ -102,6 +102,19 @@ use sha2::{
     Sha256,
 };
 
+/// Import JavaScript's own whitespace trim.
+/// What:
+///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
+///     Its sibling `str::trim` follows Unicode White_Space and differs at U+FEFF and U+0085.
+/// Why:
+///     Today's guest SSH command reader trims its variable the way JavaScript does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const value = text.trim();
+/// ```
+use monochromatic_javascript_text::trim_javascript;
+
 /// Import the configured-command parser and missing-program sentence.
 /// What:
 ///     `parse_json_command` reads a JSON array of non-empty strings.
@@ -232,6 +245,15 @@ const SOCKET_PATH_MAX_BYTES: usize = 107;
 /// ```
 const SOCKET_TEMPORARY_SUFFIX_BYTES: usize = 17;
 
+/// Environment variable naming the command that runs `ssh` to a Mac guest,
+/// copied from `UTM_SSH_COMMAND_ENV` in `package/mvm/cli/src/backend/utm/config.ts:38`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const UTM_SSH_COMMAND_ENV = 'MVM_UTM_SSH_COMMAND';
+/// ```
+const UTM_SSH_COMMAND_ENV: &str = "MVM_UTM_SSH_COMMAND";
+
 /// Hexadecimal characters of one socket name part,
 /// copied from `NAME_HASH_CHARACTERS` in `package/mvm/cli/src/backend/hosts/socket.ts:54`.
 ///
@@ -351,6 +373,28 @@ impl SshSettings {
             probe_timeout_ms,
         });
     }
+}
+
+/// Read the command that runs `ssh` to a Mac guest.
+/// What:
+///     `pub(crate) fn guest_ssh_command() -> Option<(String, Vec<String>)>` answers `ssh` with no leading words when the variable is empty,
+///     and the parsed JSON array otherwise,
+///     or nothing when the variable is malformed.
+///     Its sibling is today's `utmSshCommand`.
+/// Why:
+///     A malformed value is handed over to today's refusal before the guest SSH command starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function utmSshCommand(): readonly [string, ...string[]] { const value = (process.env.MVM_UTM_SSH_COMMAND ?? '').trim(); if (value === '') return ['ssh']; return parseToolCommand({ value, ... }); }
+/// ```
+pub(crate) fn guest_ssh_command() -> Option<(String, Vec<String>)> {
+    let value: String = env::var(UTM_SSH_COMMAND_ENV).unwrap_or_default();
+    let trimmed: String = trim_javascript(value.as_str()).to_owned();
+    if trimmed.is_empty() {
+        return Some((String::from("ssh"), Vec::new()));
+    }
+    return parse_json_command(trimmed.as_str());
 }
 
 /// What finding the socket folder came to.

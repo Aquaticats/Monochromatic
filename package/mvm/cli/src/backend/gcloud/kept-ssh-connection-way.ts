@@ -10,6 +10,7 @@ import { shellLineFromWords, } from '../../exec-shell.ts';
 import {
   GCLOUD_COMMAND_ENV,
   gcloudCommand,
+  gcloudRouteTunnels,
 } from './config.ts';
 import { IAP_TUNNEL_PORT, } from './iap-tunnel-protocol.ts';
 import { gcloudGuestAccountOf, } from './cachyos-guest.ts';
@@ -195,7 +196,7 @@ export async function directWay({
     externalAddress: '',
     instanceId: '',
   };
-  if ((instanceId === '') || ((target.route === 'external-ip') && (externalAddress === '')))
+  if ((instanceId === '') || ((!gcloudRouteTunnels(target.route,)) && (externalAddress === '')))
     return NO_DIRECT_WAY;
   /**
    Name the machine's host key is recorded under.
@@ -204,7 +205,7 @@ export async function directWay({
   /**
    How the bytes reach the machine.
    */
-  const routeOptions = (target.route === 'iap-nat')
+  const routeOptions = gcloudRouteTunnels(target.route,)
     ? await tunnelOptions({
       name,
       target,

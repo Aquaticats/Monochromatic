@@ -192,6 +192,18 @@ const GCLOUD_LOCAL_TEST_TOKEN: &str = "made-up-token-for-the-local-test-server";
 /// ```
 const LIST_TIMEOUT_MS: u64 = 60_000;
 
+/// Number of idle connections the shared pool keeps open,
+/// in all and for one host.
+/// Today's listing holds at most sixteen zone requests at once,
+/// so sixteen keep-alive connections cover every side-by-side request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // undici's global Agent keeps every connection its requests opened.
+/// const MAX_IDLE_CONNECTIONS = 16;
+/// ```
+const MAX_IDLE_CONNECTIONS_PER_HOST: usize = 16;
+
 /// How long a cached token must stay valid beyond now,
 /// in milliseconds.
 ///
@@ -448,6 +460,8 @@ fn http_agent() -> Agent {
         .http_status_as_error(false)
         .proxy(None)
         .redirect_auth_headers(RedirectAuthHeaders::SameHost)
+        .max_idle_connections(MAX_IDLE_CONNECTIONS_PER_HOST)
+        .max_idle_connections_per_host(MAX_IDLE_CONNECTIONS_PER_HOST)
         .build()
         .into();
 }

@@ -236,7 +236,11 @@ export async function runOxlintTask({
    */
   const child = spawn(
     oxlint,
-    [...paths,],
+    [
+      // Oxlint leaves its summary out when it sees that an agent started it, unless the format is named.
+      '--format=default',
+      ...paths,
+    ],
     {
       cwd: packageFolder,
       detached: true,

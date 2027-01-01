@@ -1,11 +1,11 @@
 //! What:
-//!     Writes the PowerShell scripts one Windows Sandbox list task runs and answers with:
+//!     Writes the PowerShell scripts one Windows Sandbox task runs and answers with:
 //!     its task script,
 //!     registration and wait,
 //!     answer lines and stop request.
 //! Why:
-//!     The task script,
-//!     its temporary scheduled task and its answer lines keep today's wording,
+//!     List and stop tasks share the temporary scheduled task,
+//!     its answer lines and today's wording,
 //!     and the task module stays small.
 //!
 //! In TS you'd write (pseudocode):
@@ -79,7 +79,7 @@ pub(super) const SANDBOX_TASK_WAIT_MS: u64 = 120_000;
 /// ```ts
 /// const TASK_CALL_EXTRA_MS = 30_000;
 /// ```
-pub(super) const TASK_CALL_EXTRA_MS: u64 = 30_000;
+pub(crate) const TASK_CALL_EXTRA_MS: u64 = 30_000;
 
 /// Prefix of the host answer line carrying a finished task's exit status,
 /// copied from `TASK_STATUS_PREFIX` in `package/mvm/cli/src/backend/windows-sandbox/sandbox-task-answer-script.ts:22`.
@@ -125,6 +125,29 @@ const STATUS_LOOKS: u64 = 50;
 /// const STATUS_LOOK_PAUSE_MS = 100;
 /// ```
 const STATUS_LOOK_PAUSE_MS: u64 = 100;
+
+/// The operation one Windows Sandbox task runs.
+/// What:
+///     `SandboxOperation` is either `List`,
+/// asking for every open sandbox identifier,
+///     or `Stop` with the identifier to stop.
+///     Its sibling is today's `SandboxOperation` union in `sandbox-operation.ts`.
+/// Why:
+///     List and stop tasks share one host call and differ only in the program arguments and payload.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SandboxOperation = { readonly kind: 'list' } | { readonly kind: 'stop'; readonly sandboxId: string };
+/// ```
+pub(crate) enum SandboxOperation {
+    /// Ask the host for the identifiers of every open sandbox.
+    List,
+    /// Ask the host to stop the one sandbox of this identifier.
+    Stop {
+        /// Identifier of the sandbox to stop.
+        sandbox_id: String,
+    },
+}
 
 /// Files one list task writes inside its folder.
 /// What:
@@ -285,21 +308,52 @@ pub(super) fn task_answer_script(
     .join("\n");
 }
 
-/// PowerShell that runs `wsb list --raw` through `cmd.exe` minimized and writes its streams and status.
+/// Text PowerShell passes as one program's argument list,
+/// quoting a word that holds whitespace or a quote.
 /// What:
-///     `fn run_minimized_list_script` writes today's minimized window loop and stream redirection.
-///     Its sibling is today's `runMinimizedScript` for the list operation.
+///     `fn argument_string` joins each word as it stands or inside quotes with its own quotes escaped.
+///     Its sibling is today's `argumentString` in `sandbox-operation.ts:81`.
+/// Why:
+///     The inner `cmd.exe` command line receives the task program's arguments in today's spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function argumentString(words) { return words.map((word) => (!word.includes(' ') && !word.includes('"') && !word.includes('\t')) ? word : `"${word.replaceAll('"', '\\"')}"`).join(' '); }
+/// ```
+fn argument_string(words: &[&str]) -> String {
+    let mut quoted: Vec<String> = Vec::with_capacity(words.len());
+    for word in words {
+        let needs_quotes: bool = word.contains(' ') || word.contains('"') || word.contains('\t');
+        if !needs_quotes {
+            quoted.push((*word).to_owned());
+            continue;
+        }
+        let escaped: String = word.replace('"', "\\\"");
+        quoted.push(format!("\"{escaped}\""));
+    }
+    return quoted.join(" ");
+}
+
+/// PowerShell that runs one `wsb` program through `cmd.exe` minimized and writes its streams and status.
+/// What:
+///     `fn run_minimized_script` writes today's minimized window loop and stream redirection around one argument list.
+///     Its sibling is today's `runMinimizedScript` for the list and stop operations.
 /// Why:
 ///     The sandbox window is minimized while the program runs and both streams reach the task's files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runMinimizedScript({ paths, programArguments: ['list', '--raw'], programToken: wsbProgramToken() }) { ... }
+/// function runMinimizedScript({ paths, programArguments, programToken: wsbProgramToken() }) { ... }
 /// ```
-fn run_minimized_list_script(paths: &TaskOutputPaths) -> String {
+fn run_minimized_script(
+    paths: &TaskOutputPaths,
+    program_arguments: &[&str],
+) -> String {
     let inner: String = format!(
-        "\"%LOCALAPPDATA%\\Microsoft\\WindowsApps\\wsb.exe\" list --raw > \"{}\" 2> \"{}\"",
-        paths.stdout_path, paths.stderr_path
+        "\"%LOCALAPPDATA%\\Microsoft\\WindowsApps\\wsb.exe\" {} > \"{}\" 2> \"{}\"",
+        argument_string(program_arguments),
+        paths.stdout_path,
+        paths.stderr_path
     );
     let argument_list: String = power_shell_quote(format!("/d /s /c \"{inner}\"").as_str());
     let status: String = power_shell_quote(paths.status_path.as_str());
@@ -326,25 +380,28 @@ fn run_minimized_list_script(paths: &TaskOutputPaths) -> String {
     .join("\n");
 }
 
-/// PowerShell the list task runs in the signed-in session.
+/// PowerShell the task runs in the signed-in session.
 /// What:
-///     `fn sandbox_task_script` writes the task's identity and the minimized `wsb list --raw` call.
-///     Its sibling is today's `sandboxTaskScript` for the list operation.
+///     `fn sandbox_task_script` writes the task's identity and the minimized `wsb` program call with these arguments.
+///     Its sibling is today's `sandboxTaskScript` for the list and stop operations.
 /// Why:
 ///     The task script runs minimized and reports its status into the status file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sandboxTaskScript({ operation: { kind: 'list' }, paths, winapp }) { ... }
+/// function sandboxTaskScript({ operation, paths, winapp }) { ... }
 /// ```
-pub(super) fn sandbox_task_script(paths: &TaskOutputPaths) -> String {
+pub(super) fn sandbox_task_script(
+    paths: &TaskOutputPaths,
+    program_arguments: &[&str],
+) -> String {
     let identity: String = power_shell_quote(paths.identity_path.as_str());
     return [
         String::from("$ProgressPreference = 'SilentlyContinue'"),
         format!(
             "$mvmTask = [ordered]@{{ pid = $PID; startTime = (Get-Process -Id $PID).StartTime.ToUniversalTime().ToString('o') }}; [System.IO.File]::WriteAllText({identity}, ($mvmTask | ConvertTo-Json -Compress))"
         ),
-        run_minimized_list_script(paths),
+        run_minimized_script(paths, program_arguments),
     ]
     .join("\n");
 }

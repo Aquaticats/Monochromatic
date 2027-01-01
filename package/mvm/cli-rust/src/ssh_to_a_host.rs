@@ -105,6 +105,7 @@ pub(crate) use settings::SshSettings;
 pub(crate) use settings::{
     SocketFolder,
     kept_only_options,
+    short_hash,
     socket_folder,
     socket_path,
 };
@@ -143,6 +144,20 @@ pub(crate) use settings::{
     base64_encode,
     utf16le_bytes,
 };
+
+/// Import the guest SSH command reader from the UTM settings.
+/// What:
+///     `guest_ssh_command` reads `MVM_UTM_SSH_COMMAND`,
+///     answering `ssh` when unset and the parsed JSON array otherwise.
+///     Its sibling is today's `utmSshCommand`.
+/// Why:
+///     A guest command's ssh words must match today's program so stand-ins on either side reach the same place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utmSshCommand } from './backend/utm/utm-ssh-keys.ts';
+/// ```
+pub(crate) use settings::guest_ssh_command;
 
 /// Import the host address probe and its outcome.
 /// What:
