@@ -102,26 +102,42 @@ function isIdentifierCharacter(character: string,): boolean {
 }
 
 /**
+ Returned when a target block holds no assignment of the argument asked for.
+ */
+const NO_STRING_ASSIGNMENT: unique symbol = Symbol('the target block holds no such string assignment',);
+
+/**
+ Returned when a root system-binary label names no program.
+ */
+const NO_PROGRAM_LABEL: unique symbol = Symbol('the label names no root system binary',);
+
+/**
  Splits one BUILD file into its top-level target blocks.
  */
 function targetBlocksOf(text: string,): readonly string[] {
+  const lines = text.split('\n',);
   /**
-   Offsets where each top-level target declaration starts.
+   Offsets and start offsets collected line by line.
    */
-  const starts: number[] = [];
-  let offset = 0;
-  for (const line of text.split('\n',)) {
-    const first = line[0] ?? '';
-    /**
-     Whether the line starts a top-level call.
-     */
-    const startsTarget = (((first >= 'a') && (first <= 'z'))
-      || (first === '_'))
-      && line.includes('(',);
-    if (startsTarget)
-      starts.push(offset,);
-    offset += line.length + 1;
-  }
+  const { starts, } = lines.reduce<{
+    readonly offset: number;
+    readonly starts: readonly number[];
+  }>(
+    function nextStart(state, line,) {
+      const first = line[0] ?? '';
+      /**
+       Whether the line starts a top-level call.
+       */
+      const startsTarget = (((first >= 'a') && (first <= 'z'))
+        || (first === '_'))
+        && line.includes('(',);
+      return {
+        offset: state.offset + line.length + 1,
+        starts: startsTarget ? [...state.starts, state.offset,] : state.starts,
+      };
+    },
+    { offset: 0, starts: [], },
+  );
   return starts.map(function blockAt(start, index,) {
     return text.slice(
       start,
@@ -135,7 +151,7 @@ function targetBlocksOf(text: string,): readonly string[] {
  */
 function kindOf(block: string,): string {
   const at = block.indexOf('(',);
-  return (at < 0) ? '' : block.slice(
+  return (at === (-1)) ? '' : block.slice(
     0,
     at,
   );
@@ -150,13 +166,12 @@ function stringAssignmentOf({
 }: {
   readonly argument: string;
   readonly block: string;
-},): string | undefined {
+},): string | typeof NO_STRING_ASSIGNMENT {
   const marker = `${argument}=`;
-  let search = 0;
-  while (search < block.length) {
+  for (let search = 0; search < block.length;) {
     const at = block.indexOf(marker, search,);
-    if (at < 0)
-      return undefined;
+    if (at === (-1))
+      return NO_STRING_ASSIGNMENT;
     const before = block[at - 1] ?? '';
     if ((before !== '') && isIdentifierCharacter(before,)) {
       search = at + 1;
@@ -177,7 +192,7 @@ function stringAssignmentOf({
       end,
     );
   }
-  return undefined;
+  return NO_STRING_ASSIGNMENT;
 }
 
 /**
@@ -185,10 +200,9 @@ function stringAssignmentOf({
  */
 function quotedStringsIn(text: string,): readonly string[] {
   const strings: string[] = [];
-  let at = 0;
-  while (at < text.length) {
+  for (let at = 0; at < text.length;) {
     const open = text.indexOf('"', at,);
-    if (open < 0)
+    if (open === (-1))
       break;
     let end = open + 1;
     while ((end < text.length) && (text[end] !== '"'))
@@ -213,10 +227,9 @@ function listAssignmentOf({
   readonly block: string;
 },): readonly string[] {
   const marker = `${argument}=`;
-  let search = 0;
-  while (search < block.length) {
+  for (let search = 0; search < block.length;) {
     const at = block.indexOf(marker, search,);
-    if (at < 0)
+    if (at === (-1))
       return [];
     const before = block[at - 1] ?? '';
     if ((before !== '') && isIdentifierCharacter(before,)) {
@@ -230,7 +243,7 @@ function listAssignmentOf({
       const close = block.indexOf(']', valueAt,);
       return quotedStringsIn(block.slice(
         valueAt + 1,
-        (close < 0) ? block.length : close,
+        (close === (-1)) ? block.length : close,
       ),);
     }
     if (block[valueAt] === '"') {
@@ -258,7 +271,7 @@ function requestedLabelsOf(block: string,): readonly string[] {
     argument: 'runnable',
     block,
   },);
-  if (runnable !== undefined)
+  if (typeof runnable === 'string')
     labels.push(runnable,);
   labels.push(...listAssignmentOf({
     argument: 'runnable_dependencies',
@@ -276,8 +289,8 @@ function programOfLabel({
 }: {
   readonly label: string;
   readonly systemBinaryLabels: ReadonlyMap<string, string>;
-},): string | undefined {
-  return systemBinaryLabels.get(label,);
+},): string | typeof NO_PROGRAM_LABEL {
+  return systemBinaryLabels.get(label,) ?? NO_PROGRAM_LABEL;
 }
 
 /**
@@ -292,7 +305,7 @@ function systemBinariesOf(rootBuildText: string,): ReadonlyMap<string, string> {
       argument: 'name',
       block,
     },);
-    if (name === undefined)
+    if (typeof name !== 'string')
       continue;
     const binaryName = stringAssignmentOf({
       argument: 'binary_name',
@@ -300,7 +313,7 @@ function systemBinariesOf(rootBuildText: string,): ReadonlyMap<string, string> {
     },);
     labels.set(
       `//:${name}`,
-      binaryName ?? name,
+      (typeof binaryName === 'string') ? binaryName : name,
     );
   }
   return labels;
@@ -323,7 +336,7 @@ function checkProgramsOf({
         argument: 'name',
         block,
       },);
-      if (name === undefined)
+      if (typeof name !== 'string')
         continue;
       if (!CHECK_TARGET_WORDS.some(function namesCheck(word,) {
         return name.includes(word,);
@@ -340,7 +353,7 @@ function checkProgramsOf({
           label,
           systemBinaryLabels,
         },);
-        if ((program !== undefined) && (!requested.has(program,)))
+        if ((typeof program === 'string') && (!requested.has(program,)))
           requested.set(program, address,);
       }
     }
@@ -364,19 +377,20 @@ await describe({
         /**
          Text of each BUILD file by its workspace-relative path.
          */
-        const buildFiles = new Map<string, string>();
-        for (const path of buildPaths) {
-          buildFiles.set(
-            path,
-            await readFile(
-              join(
-                REPO_ROOT,
-                path,
+        const buildFiles = new Map(
+          await Promise.all(buildPaths.map(async function textOfBuildFile(path,) {
+            return [
+              path,
+              await readFile(
+                join(
+                  REPO_ROOT,
+                  path,
+                ),
+                'utf8',
               ),
-              'utf8',
-            ),
-          );
-        }
+            ] as const;
+          },),),
+        );
         /**
          Programs the check-like targets request, with one target for each.
          */
@@ -409,8 +423,8 @@ await describe({
             continue;
           gaps.push(
             `${program} asked by ${target}: neither provided by the dev-tools recipe nor in LEFT_OUT_PROGRAMS; `
-            + 'install it in the dev-tools recipe (dev-tools-recipe-pins.ts, -shell-lines.ts and -tool-lines.ts, '
-            + 'or its distribution package list) or add it to LEFT_OUT_PROGRAMS with the reason it is left out',
+              + 'install it in the dev-tools recipe (dev-tools-recipe-pins.ts, -shell-lines.ts and -tool-lines.ts, '
+              + 'or its distribution package list) or add it to LEFT_OUT_PROGRAMS with the reason it is left out',
           );
         }
         expect(gaps.toSorted(),).toEqual([],);
