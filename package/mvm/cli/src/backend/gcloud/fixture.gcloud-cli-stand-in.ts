@@ -862,16 +862,20 @@ async function listInstances({
 }
 
 /**
- Answers `gcloud compute operations list`, with one pending insert operation for each machine whose create Google accepted and whose instance is not listed yet, and makes those machines listed.
+ Answers `gcloud compute operations list`, with one pending insert operation for each machine whose create Google accepted and whose instance is not listed yet, and makes those machines listed. Like Google it leaves finished operations out when the filter asks for it.
+
+ @param argv - this invocation's words
 
  @param project - project the command runs in
 
  @param world - the scenario's world
  */
 async function listOperations({
+  argv,
   project,
   world,
 }: {
+  readonly argv: readonly string[];
   readonly project: string;
   readonly world: StandInWorld;
 },): Promise<void> {
@@ -899,6 +903,16 @@ async function listOperations({
       pendingCreates: [],
     };
   },);
+  /**
+   Whether the finished operations stay out of the answer.
+   */
+  const unfinishedOnly = argv.some(function asksForUnfinished(word,) {
+    return word.startsWith('--filter=',) && word.includes('status!=DONE',);
+  },);
+  if (unfinishedOnly && (world.pendingCreatesEndUnseen === true)) {
+    answerJson([],);
+    return;
+  }
   answerJson(pending.map(function operationOf(
     instance,
     index,
@@ -3541,6 +3555,7 @@ else if ((argv[0] === 'compute')
   && (argv[1] === 'operations')
   && (argv[2] === 'list')) {
   await listOperations({
+    argv,
     project,
     world,
   },);
