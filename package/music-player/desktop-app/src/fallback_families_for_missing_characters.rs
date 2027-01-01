@@ -18,14 +18,12 @@
 //! walk,
 //! and recording after the first picture keeps the walk out of the start.
 
-/// Import the shared collection type,
-/// generic family,
+/// Import the generic family,
 /// family identifier,
 /// attributes,
 /// query types
 /// and query status from Slint's unstable fontique re-export.
 /// What:
-/// `Collection` holds the installed and registered families,
 /// `GenericFamily::SystemUi` names the generic fallback family,
 /// `FamilyId` identifies one family in that collection,
 /// `Attributes` carries the weight,
@@ -41,7 +39,6 @@
 /// ```
 use slint::fontique_013::fontique::{
     Attributes,
-    Collection,
     FamilyId,
     GenericFamily,
     QueryFamily,
