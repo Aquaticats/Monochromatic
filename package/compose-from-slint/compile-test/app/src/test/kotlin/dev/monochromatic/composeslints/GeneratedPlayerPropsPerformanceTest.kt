@@ -1,10 +1,11 @@
-// What: `GeneratedPlayerPropsPerformanceTest` counts binding evaluations, compositions, measures, draws and time
-// for scrolling the player's generated Settings page.
-// Why: scrolling moves a picture, so no binding whose inputs stay still may evaluate again.
+// What: `GeneratedPlayerPropsPerformanceTest` measures binding evaluations and layout-info runs for a Settings
+// scroll and the whole window's first drawing.
+// Why: scrolling moves a picture without recalculating unchanged values, and drawing a page once must work out
+// each element's layout info once per pass instead of walking the nested tree repeatedly.
 package dev.monochromatic.composeslints
 
-// What: `Box` and `requiredSize` place the generated screen in a box of a real size.
-// Why: the Settings page needs a real viewport in which the flickable scrolls.
+// What: `Box` and `requiredSize` place each generated screen in a box of a real size.
+// Why: the screens need a viewport of their real sizes for scrolling and layout.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -12,21 +13,15 @@ package dev.monochromatic.composeslints
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
-// What: `MaterialTheme` provides the app's Material defaults around the generated screen.
-// Why: the generated screen runs inside the app's theme.
+// What: `MaterialTheme`, `CompositionLocalProvider` build the app's theme around the generated screens.
+// Why: the generated screens expect the app's Material defaults and Slint host context.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import { MaterialTheme } from '@compose/material3';
-// ```
-import androidx.compose.material3.MaterialTheme
-// What: `Composable`, `CompositionLocalProvider` and `mutableStateOf` build the harness.
-// Why: the generated screens run in the app's context and the test watches their composition counts.
-//
-// In TS you'd write (pseudocode):
-// ```ts
 // import { CompositionLocalProvider } from '@compose/runtime';
 // ```
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 // What: `Modifier` and `drawWithContent` carry the counting modifiers.
@@ -40,7 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.layout
 // What: `androidx.compose.ui.test` drives real swipes and single-pixel scroll steps.
-// Why: the counts follow from what a listener does on the real generated screen.
+// Why: the counts follow from what a listener does on the real generated screens.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -54,16 +49,22 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
-// What: the generated player Settings page and its state and row struct.
+// What: the generated player screens, states and row structs.
 // Why: the counts run on the exact Kotlin the generator wrote from the player's Slint files.
+import dev.monochromatic.composeslints.player.AppWindow
+import dev.monochromatic.composeslints.player.AppWindowState
+import dev.monochromatic.composeslints.player.S_FolderRailCell
 import dev.monochromatic.composeslints.player.S_SettingsTemplateRow
+import dev.monochromatic.composeslints.player.S_TrackListRow
 import dev.monochromatic.composeslints.player.SettingsPage
 import dev.monochromatic.composeslints.player.SettingsPageState
+import dev.monochromatic.composeslints.player.TrackListPaneApp
+import dev.monochromatic.composeslints.player.TrackListPaneState
 import dev.monochromatic.composeslints.player.support.LocalSlintContext
 import dev.monochromatic.composeslints.player.support.SlintContext
 import dev.monochromatic.composeslints.player.support.SlintPropEvaluations
 // What: `ThreadMXBean` reports the test thread's allocated bytes.
-// Why: the measurements report allocations beside counts and time.
+// Why: each move's allocation cost is part of the measurement.
 import com.sun.management.ThreadMXBean
 import java.lang.management.ManagementFactory
 // What: JUnit and Robolectric run the real Compose renderer on the host JVM.
@@ -75,6 +76,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+// What: `SCROLL_STEPS` is the number of one-pixel scroll steps each Settings scroll measure takes.
+// Why: the same count drives both the scroll loop and its printed per-step report.
+private const val SCROLL_STEPS = 10
 
 // What: `playerAllocatedBytes()` reads the test thread's allocated byte count.
 // Why: each move's allocation cost is part of the measurement.
@@ -138,15 +143,27 @@ private fun PlayerProbeReader(
     read()
 }
 
-// What: `GeneratedPlayerPropsPerformanceTest` measures binding evaluations and time for scrolling Settings.
-// Why: the numbers show that scrolling evaluates no unchanged binding and takes less time.
+// What: `GeneratedPlayerPropsPerformanceTest` measures Settings scrolling and the whole window's first drawing.
+// Why: scrolling evaluates no unchanged binding, and drawing once computes each layout budget once.
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w800dp-h900dp-mdpi")
 class GeneratedPlayerPropsPerformanceTest {
-    // What: `rule` hosts the generated screen in an empty Compose activity.
+    // What: `rule` hosts the generated screens in an empty Compose activity.
     // Why: the real Compose renderer produces all the counts.
     @get:Rule
     val rule = createComposeRule()
+
+    // What: `emptyTrackListPaneApp` draws nothing where Android's own song list stands.
+    // Why: AppWindowState asks its app for that pane and this measurement needs no rows of it.
+    private val emptyTrackListPaneApp = object : TrackListPaneApp {
+        @Composable
+        override fun TrackListPane(
+            state: TrackListPaneState,
+            modifier: Modifier,
+        ) {
+            Box(modifier)
+        }
+    }
 
     // What: `newSettingsState()` builds the Settings page state with twelve invented template rows.
     // Why: the real page scrolls only when its template rows fill the body.
@@ -175,46 +192,49 @@ class GeneratedPlayerPropsPerformanceTest {
         return state
     }
 
-    // What: `printEvaluations` prints the counted binding evaluations for chosen properties.
-    // Why: a reader sees which bindings ran and how often during one move.
-    private fun printEvaluations(label: String, state: SettingsPageState) {
-        println(
-            "PERF player $label totalBindingEvaluations=${SlintPropEvaluations.total()} " +
-                "contentEnd=${SlintPropEvaluations.of(state.contentEnd)} " +
-                "rowBoxEnd=${SlintPropEvaluations.of(state.rowBoxEnd)} " +
-                "rowEndPadding=${SlintPropEvaluations.of(state.rowEndPadding)} " +
-                "headingEndPadding=${SlintPropEvaluations.of(state.headingEndPadding)} " +
-                "fullEndPadding=${SlintPropEvaluations.of(state.fullEndPadding)} " +
-                "hingeHalf=${SlintPropEvaluations.of(state.hingeHalf)} " +
-                "endClearance=${SlintPropEvaluations.of(state.endClearance)} " +
-                "barZone=${SlintPropEvaluations.of(state.barZone)} " +
-                "sideMargin=${SlintPropEvaluations.of(state.sideMargin)} " +
-                "iconCircle=${SlintPropEvaluations.of(state.iconCircle)} " +
-                "iconX=${SlintPropEvaluations.of(state.iconX)} " +
-                "rowHeight=${SlintPropEvaluations.of(state.rowHeight)} " +
-                "contentHeight=${SlintPropEvaluations.of(state.bodyFlick.contentHeight)} " +
-                "listFocusHeight=${SlintPropEvaluations.of(state.listFocus.height)} " +
-                "scrollbarThumbTop=${SlintPropEvaluations.of(state.scrollbar.thumbTop)} " +
-                "rowFold0Shift=${SlintPropEvaluations.of(state.rowClearOfLyingFold.shift)} " +
-                "rowFold0PaddingTop=${SlintPropEvaluations.of(state.rowClearOfLyingFold.paddingTop)} " +
-                "rowFold0TextTop=${SlintPropEvaluations.of(state.rowClearOfLyingFold.textTop)} " +
-                "rowFold0Touches=${SlintPropEvaluations.of(state.rowClearOfLyingFold.touches)} " +
-                "rowFold0AbsoluteObserves=${SlintPropEvaluations.observed(state.rowClearOfLyingFold.absolutePosition)} " +
-                "scrollbarContentYObserves=${SlintPropEvaluations.observed(state.scrollbar.contentY)} " +
-                "scrollbarContentY=${SlintPropEvaluations.of(state.scrollbar.contentY)} " +
-                "scrollbarContentHeight=${SlintPropEvaluations.of(state.scrollbar.contentHeight)} " +
-                "scrollbarRange=${SlintPropEvaluations.of(state.scrollbar.range)} " +
-                "scrollbarFraction=${SlintPropEvaluations.of(state.scrollbar.fraction)} " +
-                "scrollbarThumbHeight=${SlintPropEvaluations.of(state.scrollbar.thumbHeight)} " +
-                "scrollbarTravel=${SlintPropEvaluations.of(state.scrollbar.travel)} " +
-                "scrollbarAccessibleValue=${SlintPropEvaluations.of(state.scrollbar.accessibleValue)} " +
-                "scrollbarAccessibleMaximum=${SlintPropEvaluations.of(state.scrollbar.accessibleValueMaximum)} " +
-                "scrollbarAccessibleMinimum=${SlintPropEvaluations.of(state.scrollbar.accessibleValueMinimum)} " +
-                "scrollbarWidth=${SlintPropEvaluations.of(state.scrollbar.width)} " +
-                "scrollbarX=${SlintPropEvaluations.of(state.scrollbar.x)} " +
-                "scrollbarY=${SlintPropEvaluations.of(state.scrollbar.y)} " +
-                "scrollbarHeight=${SlintPropEvaluations.of(state.scrollbar.height)}",
+    // What: `newWindowState()` builds the whole player window with invented content.
+    // Why: the window is the hardest case for nested layout work on one first drawing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function newWindowState(): AppWindowState { ... }
+    // ```
+    private fun newWindowState(): AppWindowState {
+        val state = AppWindowState(emptyTrackListPaneApp)
+        state.folderTitle.set("Lantern Harbour")
+        state.foldedTitle.set("Lantern Harbour")
+        state.libraryName.set("Folders")
+        state.currentFolder.set("Lantern Harbour")
+        state.currentCell.set("L")
+        state.railCells.set(
+            listOf(
+                S_FolderRailCell(key = "A", label = "A"),
+                S_FolderRailCell(key = "L", label = "L"),
+                S_FolderRailCell(key = "M", label = "M"),
+            ),
         )
+        state.trackRows.set(
+            listOf(
+                S_TrackListRow(kind = 0, title = "Bright Tide", supporting = "3:35 -1.0 dBTP", current = true, index = 0),
+                S_TrackListRow(kind = 0, title = "Moss at Dusk", supporting = "4:12 -0.7 dBTP", index = 1),
+            ),
+        )
+        state.deckTitle.set("Bright Tide")
+        state.deckFolder.set("Lantern Harbour")
+        state.deckSubtitle.set("1 of 3")
+        state.shuffleFolderLabel.set("Lantern Harbour")
+        state.duration.set(215f)
+        state.position.set(60f)
+        state.positionText.set("1:00")
+        state.durationText.set("3:35")
+        state.playing.set(true)
+        state.playbackMode.set(1)
+        state.currentIndex.set(0)
+        state.trackName.set("Lantern Harbour/Bright Tide.flac")
+        state.libraryAvailable.set(true)
+        state.firstRunState.set(0)
+        state.route.set(0)
+        return state
     }
 
     // What: `scrollingSettingsPageMeasures` swipes the real Settings page and scrolls it by single pixels.
@@ -226,7 +246,6 @@ class GeneratedPlayerPropsPerformanceTest {
         val openStart = System.nanoTime()
         val state = newSettingsState()
         val measures = intArrayOf(0)
-        val innerMeasures = intArrayOf(0)
         val draws = intArrayOf(0)
         var screenCompositions = 0
         var readerCompositions = 0
@@ -240,7 +259,7 @@ class GeneratedPlayerPropsPerformanceTest {
                             .playerCountingDraw(draws),
                     ) {
                         screenCompositions += 1
-                        SettingsPage(state, Modifier.playerCountingLayout(innerMeasures))
+                        SettingsPage(state)
                     }
                     PlayerProbeReader({ state.scrollbar.thumbTop.value }) { readerCompositions += 1 }
                 }
@@ -252,7 +271,6 @@ class GeneratedPlayerPropsPerformanceTest {
         println("PERF player settings-open allocationsBytes=$openBytes nanos=$openNanos")
         rule.onNodeWithTag("list-focus", useUnmergedTree = true).assertExists()
         measures[0] = 0
-        innerMeasures[0] = 0
         draws[0] = 0
         screenCompositions = 0
         readerCompositions = 0
@@ -266,23 +284,25 @@ class GeneratedPlayerPropsPerformanceTest {
         val swipeNanos = System.nanoTime() - startedNanos
         println(
             "PERF player settings-swipe screenCompositions=$screenCompositions readerCompositions=$readerCompositions " +
-                "windowMeasures=${measures[0]} innerMeasures=${innerMeasures[0]} draws=${draws[0]} " +
-                "allocationsBytes=$swipeBytes nanos=$swipeNanos",
+                "windowMeasures=${measures[0]} draws=${draws[0]} allocationsBytes=$swipeBytes nanos=$swipeNanos " +
+                "totalBindingEvaluations=${SlintPropEvaluations.total()}",
         )
-        printEvaluations("settings-swipe", state)
+        assertEquals(
+            "the scroll bar follows the scroll",
+            true,
+            SlintPropEvaluations.of(state.scrollbar.contentY) > 0L,
+        )
         val afterSwipe = state.bodyFlick.contentY.value
         println("PERF player settings-swipe contentY=$afterSwipe")
         assertTrue("the Settings list scrolled", afterSwipe < 0f)
         measures[0] = 0
-        innerMeasures[0] = 0
         draws[0] = 0
         screenCompositions = 0
         readerCompositions = 0
         SlintPropEvaluations.reset()
-        SlintPropEvaluations.trace(state.rowClearOfLyingFold.shift)
         val allocatedBeforeSteps = playerAllocatedBytes()
         val stepsStart = System.nanoTime()
-        repeat(10) {
+        repeat(SCROLL_STEPS) {
             rule.onAllNodes(hasScrollAction())[0].performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
                 scrollBy(0f, -1f)
             }
@@ -293,15 +313,96 @@ class GeneratedPlayerPropsPerformanceTest {
         val stepsNanos = System.nanoTime() - stepsStart
         println(
             "PERF player settings-pixel-steps screenCompositions=$screenCompositions readerCompositions=$readerCompositions " +
-                "windowMeasures=${measures[0]} innerMeasures=${innerMeasures[0]} draws=${draws[0]} " +
-                "allocationsBytes=$stepsBytes nanos=$stepsNanos",
+                "windowMeasures=${measures[0]} draws=${draws[0]} allocationsBytes=$stepsBytes nanos=$stepsNanos " +
+                "totalBindingEvaluations=${SlintPropEvaluations.total()}",
         )
-        printEvaluations("settings-pixel-steps", state)
         println("PERF player settings-pixel-steps contentY=${state.bodyFlick.contentY.value}")
-        assertEquals(
-            "a row that only moved with the scroll evaluates no unchanged binding",
-            0L,
-            SlintPropEvaluations.of(state.rowClearOfLyingFold.shift),
+        // None of these bindings reads the scroll place, so a scroll must leave them at zero evaluations.
+        val unchangedBindings: List<Pair<String, Any>> = listOf(
+            "contentEnd" to state.contentEnd,
+            "rowBoxEnd" to state.rowBoxEnd,
+            "rowEndPadding" to state.rowEndPadding,
+            "headingEndPadding" to state.headingEndPadding,
+            "fullEndPadding" to state.fullEndPadding,
+            "hingeHalf" to state.hingeHalf,
+            "endClearance" to state.endClearance,
+            "barZone" to state.barZone,
+            "sideMargin" to state.sideMargin,
+            "iconCircle" to state.iconCircle,
+            "iconX" to state.iconX,
+            "rowHeight" to state.rowHeight,
+            "listFocus.height" to state.listFocus.height,
+            "rowFold.shift" to state.rowClearOfLyingFold.shift,
+            "rowFold.paddingTop" to state.rowClearOfLyingFold.paddingTop,
+            "rowFold.touches" to state.rowClearOfLyingFold.touches,
+            "rowFold.textTop" to state.rowClearOfLyingFold.textTop,
         )
+        for ((name, binding) in unchangedBindings) {
+            assertEquals("$name evaluates while its inputs do not change", 0L, SlintPropEvaluations.of(binding))
+        }
+        // The only moving element under test is the scroll bar, whose content-y, fraction and thumb must follow.
+        assertTrue(
+            "the scroll bar's own moving bindings evaluate",
+            SlintPropEvaluations.of(state.scrollbar.thumbTop) > 0L,
+        )
+    }
+
+    // What: `appWindowFirstDrawingWorksOutEachLayoutOnce` draws the whole player window once and counts layout info runs.
+    // Why: one first drawing is the hardest case for nested layout information multiplying with depth.
+    @Test
+    fun appWindowFirstDrawingWorksOutEachLayoutOnce() {
+        val state = newWindowState()
+        val measures = intArrayOf(0)
+        val draws = intArrayOf(0)
+        var screenCompositions = 0
+        rule.waitForIdle()
+        SlintPropEvaluations.reset()
+        val allocatedBefore = playerAllocatedBytes()
+        val startedNanos = System.nanoTime()
+        rule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalSlintContext provides SlintContext()) {
+                    Box(
+                        modifier = Modifier
+                            .requiredSize(411.dp, 891.dp)
+                            .playerCountingLayout(measures)
+                            .playerCountingDraw(draws),
+                    ) {
+                        screenCompositions += 1
+                        AppWindow(state)
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        SlintPropEvaluations.stop()
+        val allocatedBytes = playerAllocatedBytes() - allocatedBefore
+        val nanos = System.nanoTime() - startedNanos
+        val owners = SlintPropEvaluations.countedLayoutOwners()
+            .map { owner ->
+                Triple(
+                    owner.javaClass.simpleName,
+                    SlintPropEvaluations.layoutHorizontal(owner),
+                    SlintPropEvaluations.layoutVertical(owner),
+                )
+            }
+            .sortedByDescending { (_, horizontal, vertical) -> horizontal + vertical }
+        var largestHorizontal = 0L
+        var largestVertical = 0L
+        for ((_, horizontal, vertical) in owners) {
+            if (horizontal > largestHorizontal) largestHorizontal = horizontal
+            if (vertical > largestVertical) largestVertical = vertical
+        }
+        println(
+            "PERF player app-window-first-draw screenCompositions=$screenCompositions windowMeasures=${measures[0]} " +
+                "draws=${draws[0]} allocationsBytes=$allocatedBytes nanos=$nanos " +
+                "elements=${owners.size} layoutInfoHTotal=${SlintPropEvaluations.totalLayoutHorizontal()} " +
+                "layoutInfoVTotal=${SlintPropEvaluations.totalLayoutVertical()} " +
+                "largestLayoutInfoH=$largestHorizontal largestLayoutInfoV=$largestVertical",
+        )
+        for ((name, horizontal, vertical) in owners.take(10)) {
+            println("PERF player app-window-element $name layoutInfoH=$horizontal layoutInfoV=$vertical")
+        }
+        assertTrue("the window drew", owners.isNotEmpty())
     }
 }

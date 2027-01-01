@@ -271,6 +271,14 @@ object SlintPropEvaluations {
     // ```
     private val observeCounts = java.util.IdentityHashMap<Any, Long>()
 
+    // What: `private val layoutHorizontalCounts = IdentityHashMap<Any, Long>()` counts horizontal layout-info runs per element.
+    // Why: one first drawing's layout work is measured per element and pass.
+    private val layoutHorizontalCounts = java.util.IdentityHashMap<Any, Long>()
+
+    // What: `private val layoutVerticalCounts = IdentityHashMap<Any, Long>()` counts vertical layout-info runs per element.
+    // Why: a height-for-width layout walks the tree vertically many times without a cache.
+    private val layoutVerticalCounts = java.util.IdentityHashMap<Any, Long>()
+
     // What: `fun reset()` clears old counts and starts counting.
     // Why: each measured move starts from zero.
     //
@@ -281,6 +289,8 @@ object SlintPropEvaluations {
     fun reset() {
         counts.clear()
         observeCounts.clear()
+        layoutHorizontalCounts.clear()
+        layoutVerticalCounts.clear()
         enabled = true
     }
 
@@ -324,6 +334,43 @@ object SlintPropEvaluations {
         observeCounts[owner] = (observeCounts[owner] ?: 0L) + 1L
     }
 
+    // What: `fun layoutHorizontal(owner)` returns one element's horizontal layout-info runs.
+    // Why: the test reports how many times each element worked out its horizontal budget.
+    fun layoutHorizontal(owner: Any?): Long = layoutHorizontalCounts[owner] ?: 0L
+
+    // What: `fun layoutVertical(owner)` returns one element's vertical layout-info runs.
+    // Why: the test reports how many times each element worked out its vertical budget.
+    fun layoutVertical(owner: Any?): Long = layoutVerticalCounts[owner] ?: 0L
+
+    // What: `fun totalLayoutHorizontal()` returns every element's horizontal layout-info runs.
+    // Why: the report shows the whole first drawing's horizontal work beside its worst elements.
+    fun totalLayoutHorizontal(): Long = layoutHorizontalCounts.values.sum()
+
+    // What: `fun totalLayoutVertical()` returns every element's vertical layout-info runs.
+    // Why: the report shows the whole first drawing's vertical work beside its worst elements.
+    fun totalLayoutVertical(): Long = layoutVerticalCounts.values.sum()
+
+    // What: `fun countedLayoutOwners()` lists every element whose layout info ran during the measurement.
+    // Why: the whole window's test prints the worst elements beside their horizontal and vertical run counts.
+    fun countedLayoutOwners(): List<Any> {
+        val owners = java.util.LinkedHashSet<Any>()
+        owners.addAll(layoutHorizontalCounts.keys)
+        owners.addAll(layoutVerticalCounts.keys)
+        return owners.toList()
+    }
+
+    // What: `internal fun recordLayoutHorizontal(owner)` adds one horizontal layout-info run.
+    // Why: every layout info computation calls it while a measurement is active.
+    internal fun recordLayoutHorizontal(owner: Any) {
+        layoutHorizontalCounts[owner] = (layoutHorizontalCounts[owner] ?: 0L) + 1L
+    }
+
+    // What: `internal fun recordLayoutVertical(owner)` adds one vertical layout-info run.
+    // Why: every layout info computation calls it while a measurement is active.
+    internal fun recordLayoutVertical(owner: Any) {
+        layoutVerticalCounts[owner] = (layoutVerticalCounts[owner] ?: 0L) + 1L
+    }
+
     // What: `fun of(owner)` returns one property's counted binding evaluations.
     // Why: a binding whose inputs stay still must show zero evaluations.
     //
@@ -340,16 +387,8 @@ object SlintPropEvaluations {
     // ```ts
     // function record(owner) { counts.set(owner, (counts.get(owner) ?? 0) + 1); }
     // ```
-    private var tracedOwner: Any? = null
-    private var tracedPrinted: Int = 0
-    fun trace(owner: Any?) { tracedOwner = owner }
     internal fun record(owner: Any) {
-        val next = (counts[owner] ?: 0L) + 1L
-        counts[owner] = next
-        if (owner === tracedOwner && tracedPrinted < 6) {
-            tracedPrinted += 1
-            println("TRACE evaluation " + next + "\n" + Throwable().stackTraceToString().lines().take(60).joinToString("\n"))
-        }
+        counts[owner] = (counts[owner] ?: 0L) + 1L
     }
 }
 

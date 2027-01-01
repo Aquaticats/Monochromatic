@@ -411,6 +411,7 @@ open class ItemState : SlintLayoutInfoSource {
     // function computeLayoutInfoH(ownHeight: number): LayoutInfo { ... }
     // ```
     private fun computeLayoutInfoH(ownHeight: Float): LayoutInfo = SlintLayoutPass.run {
+        if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordLayoutHorizontal(this)
         var info = if (layoutInfoAppliesOwnConstraints) {
             withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = false)
         } else {
@@ -457,6 +458,7 @@ open class ItemState : SlintLayoutInfoSource {
     // function computeLayoutInfoV(assignedWidth: number): LayoutInfo { ... }
     // ```
     private fun computeLayoutInfoV(assignedWidth: Float): LayoutInfo = SlintLayoutPass.run {
+        if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordLayoutVertical(this)
         var info = if (layoutInfoAppliesOwnConstraints) {
             withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = false)
         } else {
