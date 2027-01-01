@@ -531,7 +531,19 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
       'pants.toml',
       'package/config/rolldown/src/',
     ],
-    runs: [unitTestCommand('package/monorepo-task/pants-build/src/pants-hears-nothing-of-a-folder-a-build-makes.unit.test.ts',),],
+    runs: [
+      unitTestCommand('package/monorepo-task/pants-build/src/pants-hears-nothing-of-a-folder-a-build-makes.unit.test.ts',),
+      unitTestCommand('package/monorepo-task/pants-build/src/pants-takes-no-file-that-a-build-writes.unit.test.ts',),
+    ],
+  },
+  {
+    name: 'every program a BUILD file starts in another package',
+    calledBy: [
+      'BUILD',
+      '**/BUILD',
+      'package/monorepo-task/core-exec/src/',
+    ],
+    runs: [unitTestCommand('package/monorepo-task/pants-build/src/a-program-a-build-file-starts-in-another-package-is-there.unit.test.ts',),],
   },
   {
     name: 'the sandboxed tasks that load package/test-harness/core sources',
