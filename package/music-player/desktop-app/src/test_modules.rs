@@ -118,6 +118,15 @@ mod ui_licenses_window_tests;
 #[path = "ui_permissions_window_tests.rs"]
 mod ui_permissions_window_tests;
 
+/// Window tests of the Settings list rows:
+/// growth with the text,
+/// 48 by 48 targets,
+/// fold clearance,
+/// keyboard order and the screen reader's words.
+#[cfg(test)]
+#[path = "ui_settings_rows_window_tests.rs"]
+mod ui_settings_rows_window_tests;
+
 /// Window tests of the feedback card and the folder write Settings line:
 /// growth with text,
 /// 48 by 48 buttons,
