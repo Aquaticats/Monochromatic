@@ -11,10 +11,9 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
+import { execFileSync, } from 'node:child_process';
 import { readFile, } from 'node:fs/promises';
 import { fileURLToPath, } from 'node:url';
-import { promisify, } from 'node:util';
 
 import {
   describe,
@@ -64,7 +63,7 @@ await describe({
       name: 'is read with its package folder and its name',
       fn: async () => {
         expect(programsStartedBy(
-          'const runWorkspaceNode = (packagePath, entryName) => {}\\nrunWorkspaceNode(\'package/a/b\', \'one\', [])\\n'
+          String.raw`const runWorkspaceNode = (packagePath, entryName) => {}\nrunWorkspaceNode('package/a/b', 'one', [])\n`
             + 'runWorkspaceNode(\'package/c/d\', \'two\', [\'--fix\'])',
         ),).toStrictEqual(['package/a/b/src/one.ts', 'package/c/d/src/two.ts',],);
       },
@@ -75,14 +74,15 @@ await describe({
         /**
          Every file the repository tracks.
          */
-        const tracked = new Set((await promisify(execFile,)(
+        const tracked = new Set(execFileSync(
           'git',
           ['ls-files',],
           {
             cwd: REPOSITORY_ROOT,
+            encoding: 'utf8',
             maxBuffer: Number.MAX_SAFE_INTEGER,
           },
-        )).stdout.split('\n',),);
+        ).split('\n',),);
         /**
          The folders Pants does not see.
          */
