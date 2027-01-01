@@ -80,6 +80,21 @@ when the call is verbose,
 when the call named a host alias,
 or when the configured Beam command variable is malformed.
 
+### `beam leftovers`
+
+`--backend beam leftovers` is answered here from one `beam vm list` call,
+the host's `vms` folders and one `beam vm template list` call:
+today's machine-folder,
+stored dev-tools template and run-commit template lines,
+ages,
+expiry note,
+failure words and exit status print without Node,
+and nothing is removed.
+It is handed over before Beam starts for `--verbose`,
+`--host`,
+a malformed Beam command variable,
+or when the provider records need today's sweep.
+
 ### `beam remove-template`
 
 `--backend beam remove-template <name>` is answered here for a valid template name whose name is not refused as an mvm dev-tools template,
@@ -746,6 +761,7 @@ which the branch scan's own parser refuses),
 `mvm --backend gcloud sizes`,
 `mvm --backend beam sizes`,
 `mvm --backend beam list`,
+`mvm --backend beam leftovers`,
 `mvm --backend beam destroy` over the Beam stand-in,
 `mvm --backend beam remove-template` over the Beam stand-in,
 `mvm --backend beam exec` over the Beam stand-in,
