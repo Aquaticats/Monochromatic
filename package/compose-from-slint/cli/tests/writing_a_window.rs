@@ -540,7 +540,9 @@ fn flickable_writes_content_bounds_offsets_and_callback() {
     assert!(text.contains("SlintFlickableElement(state.flick)"), "text: {text}");
     assert!(text.contains("rememberSlintFlickableState()"), "text: {text}");
     // Writing content-y in a callback reaches the live scroll property.
-    assert!(text.contains("state.flick.contentY.set("), "text: {text}");
+    assert!(text.contains("flick.contentY.set("), "text: {text}");
+    // A changed content-y handler observes the live scroll property.
+    assert!(text.contains("flick.contentY.observe {"), "text: {text}");
 }
 
 // What: a ScrollView example writes the scroll view element with its policies and bars over the content.

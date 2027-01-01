@@ -3,6 +3,7 @@
 export component FlickablePane inherits Window {
     in-out property <length> scroll-x: -20px;
     in-out property <length> scroll-y: -40px;
+    out property <length> last-offset: 0px;
     out property <bool> flicked-seen: false;
     width: 200px;
     height: 120px;
@@ -22,6 +23,9 @@ export component FlickablePane inherits Window {
             root.scroll-x = self.content-x;
             root.scroll-y = self.content-y;
             root.flicked-seen = true;
+        }
+        changed content-y => {
+            root.last-offset = self.content-y;
         }
         body := VerticalLayout {
             x: 0px;
