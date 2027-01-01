@@ -288,7 +288,7 @@ export component CoverTopRow inherits Rectangle {
     // Room the 24 px caret takes beside the title.
     property <length> caret-room: 24px;
     // Height of the row before a lying-fold strip: a least 48 px target with its 4 px room above and below.
-    property <length> row-height: max(Theme.touch-target + 2 * root.vertical-padding, root.row-line + 2 * root.vertical-padding, row.preferred-height);
+    property <length> row-height: max(Theme.touch-target + 2 * root.vertical-padding, row.preferred-height);
     // Width the Open pill takes between the search and settings targets on the folded layout.
     out property <length> search-spacer: open-pill.width;
     // Left edge of the Open pill when it shows its label.
@@ -301,8 +301,6 @@ export component CoverTopRow inherits Rectangle {
     property <length> title-room-icon: max(0px, (root.show-search ? root.pill-x-icon - Theme.touch-target - 2 * root.row-spacing : root.pill-x-icon - root.row-spacing) - root.row-padding-start - root.caret-room);
     // The title's line: 24 px at 100 percent and grown with the system text size (material title medium's 1.5 line).
     property <length> title-line: Theme.title-medium * 3 / 2;
-    // The pane title line at 200 percent text is 52 px, so the row takes the taller of the two lines at every layout.
-    property <length> row-line: max(root.title-line, TextSize.line-height(TextSize.pane-title));
     // Probe for the folder title's own width, so the header can tell when the title is cut.
     m-title := Text {
         font-variations: Theme.variations(self.font-size, 0);
@@ -514,11 +512,9 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     property <length> vertical-padding: 4px;
     property <length> row-padding-end: max(root.row-spacing, root.end-inset);
     // Height of the row before a lying-fold strip: a least 48 px target with its 4 px room above and below.
-    property <length> row-height: max(Theme.touch-target + 2 * root.vertical-padding, root.row-line + 2 * root.vertical-padding, row.preferred-height);
+    property <length> row-height: max(Theme.touch-target + 2 * root.vertical-padding, row.preferred-height);
     // The pane title's line, 24 px at 100 percent and grown with the system text size.
     property <length> title-line: TextSize.line-height(TextSize.pane-title);
-    // The row keeps the taller of the two header lines at every width, so both layout headers grow together.
-    property <length> row-line: max(root.title-line, TextSize.line-height(TextSize.pane-title));
     // Probe for the folder title's own width, so the header can tell when the title is cut.
     m-title := Text {
         font-variations: Theme.variations(self.font-size, 0);
@@ -607,11 +603,9 @@ export component UnfoldedTrackHeader inherits Rectangle {
     property <length> action-spacing: 8px;
     property <length> vertical-padding: 4px;
     // Height of the row before a lying-fold strip: a least 48 px target with its 4 px room above and below.
-    property <length> row-height: max(Theme.touch-target + 2 * root.vertical-padding, root.row-line + 2 * root.vertical-padding, row.preferred-height);
+    property <length> row-height: max(Theme.touch-target + 2 * root.vertical-padding, row.preferred-height);
     // The pane title's line, 24 px at 100 percent and grown with the system text size.
     property <length> title-line: TextSize.line-height(TextSize.pane-title);
-    // The row keeps the taller of the two header lines at every width, so both layout headers grow together.
-    property <length> row-line: max(root.title-line, TextSize.line-height(TextSize.pane-title));
 
     // Distance the row moves down below a lying fold's band (E3).
     out property <length> fold-shift: fold-row.shift;
