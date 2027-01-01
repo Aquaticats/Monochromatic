@@ -108,6 +108,37 @@ fn editor_at(
     return app;
 }
 
+/// In the wide form the template editor's section headings and page title share one start edge at both text sizes.
+#[test]
+fn the_wide_template_editor_starts_on_the_heading_edge() {
+    for scale in SCALES {
+        let app = editor_at(WIDTHS[2], WINDOW_HEIGHT, scale);
+        let page = only_page(&app);
+        let headings: Vec<ElementHandle> = page
+            .query_descendants()
+            .match_inherits("HeadingText")
+            .find_all()
+            .into_iter()
+            .collect();
+        let title = headings
+            .iter()
+            .find(|element| return element.accessible_label().is_some() && box_of(element).1 < 64.0)
+            .expect("the page title");
+        let title_x = box_of(title).0;
+        for label in ["Preview", "Fields"] {
+            let heading = headings
+                .iter()
+                .find(|element| return element.accessible_label().as_deref() == Some(label))
+                .unwrap_or_else(|| panic!("the {label} heading"));
+            let x = box_of(heading).0;
+            assert!(
+                (x - title_x).abs() <= 0.5,
+                "at {scale} scale the {label} heading starts at {x}, not at the title edge {title_x}"
+            );
+        }
+    }
+}
+
 /// Gives every visible text of the template editor as `(x, y, width, height)` in window pixels.
 fn page_text_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
     let page = only_page(app);

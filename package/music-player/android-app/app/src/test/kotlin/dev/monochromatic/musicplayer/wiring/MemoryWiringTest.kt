@@ -10,6 +10,7 @@ import android.provider.Settings
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -36,6 +37,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -150,6 +152,12 @@ class MemoryWiringTest {
     /** Controller over a fake engine. */
     private val controller = PlayerController(engine)
 
+    /** Reading direction of the composition, changed by the wide edge case. */
+    private val pageDirection = mutableStateOf(LayoutDirection.Ltr)
+
+    /** System text scale of the composition, changed by the wide edge case. */
+    private val pageFontScale = mutableStateOf(1f)
+
     /** Input mode switch of the composition, to move from touch to keyboard input. */
     private lateinit var inputModes: InputModeManager
 
@@ -198,14 +206,16 @@ class MemoryWiringTest {
         direction: LayoutDirection = LayoutDirection.Ltr,
         fontScale: Float = 1f,
     ) {
+        pageDirection.value = direction
+        pageFontScale.value = fontScale
         composeTestRule.setContent {
             inputModes = LocalInputModeManager.current
             focusManager = LocalFocusManager.current
             composeView = LocalView.current
             val inherited = LocalDensity.current
             CompositionLocalProvider(
-                LocalDensity provides Density(inherited.density, fontScale),
-                LocalLayoutDirection provides direction,
+                LocalDensity provides Density(inherited.density, pageFontScale.value),
+                LocalLayoutDirection provides pageDirection.value,
             ) {
                 playerTheme {
                     playerHost(
@@ -719,6 +729,42 @@ class MemoryWiringTest {
         plusNode(32).performClick()
         composeTestRule.waitForIdle()
         numberNode(32).assertExists()
+    }
+
+    /** In the wide layout the page title and the page text start at one edge at both text sizes and directions. */
+    @Test
+    @Config(qualifiers = INNER_PANEL)
+    fun theWidePageTextStartsAtItsHeadingEdgeAtBothTextSizesAndDirections() {
+        openPage()
+        for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            for (scale in listOf(1f, 2f)) {
+                pageDirection.value = direction
+                pageFontScale.value = scale
+                composeTestRule.waitForIdle()
+                /** Bounds in dp of the page title. */
+                val heading = composeTestRule.onAllNodes(
+                    hasText(TRACK_LEVEL_MEMORY_SETTING_TITLE) and
+                        SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+                    useUnmergedTree = true,
+                )[0].getUnclippedBoundsInRoot()
+                /** Start edge in dp of the page title. */
+                val headingStart = startEdge(heading, direction)
+                /** Bounds in dp of the page's row label. */
+                val label = composeTestRule.onAllNodesWithTag("label-line", useUnmergedTree = true)[0]
+                    .getUnclippedBoundsInRoot()
+                /** Bounds in dp of the reset title. */
+                val reset = composeTestRule.onNodeWithTag("reset-title", useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot()
+                for ((name, bounds) in listOf("row label" to label, "reset title" to reset)) {
+                    assertEquals(
+                        "$name at $direction and $scale scale",
+                        headingStart,
+                        startEdge(bounds, direction),
+                        PAGE_EDGE_SLACK_DP,
+                    )
+                }
+            }
+        }
     }
 
     @Test

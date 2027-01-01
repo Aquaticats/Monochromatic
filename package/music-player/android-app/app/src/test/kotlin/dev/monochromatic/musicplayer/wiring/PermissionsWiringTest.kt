@@ -13,6 +13,7 @@ import android.graphics.Rect as AndroidRect
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -109,6 +110,12 @@ class PermissionsWiringTest {
     /** Controller over a fake engine. */
     private val controller = PlayerController(ReportingAudioEngine())
 
+    /** Reading direction of the composition, changed by the wide edge case. */
+    private val pageDirection = mutableStateOf(LayoutDirection.Ltr)
+
+    /** System text scale of the composition, changed by the wide edge case. */
+    private val pageFontScale = mutableStateOf(1f)
+
     /** Input mode switch of the composition. */
     private lateinit var inputModes: InputModeManager
 
@@ -163,12 +170,14 @@ class PermissionsWiringTest {
         direction: LayoutDirection = LayoutDirection.Ltr,
         fontScale: Float = 1f,
     ) {
+        pageDirection.value = direction
+        pageFontScale.value = fontScale
         composeTestRule.setContent {
             inputModes = LocalInputModeManager.current
             val inherited = LocalDensity.current
             CompositionLocalProvider(
-                LocalDensity provides Density(inherited.density, fontScale),
-                LocalLayoutDirection provides direction,
+                LocalDensity provides Density(inherited.density, pageFontScale.value),
+                LocalLayoutDirection provides pageDirection.value,
             ) {
                 playerTheme {
                     playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
@@ -608,6 +617,37 @@ class PermissionsWiringTest {
         composeTestRule.onRoot().performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()
         assertEquals(Manifest.permission.POST_NOTIFICATIONS, prompted())
+    }
+
+    /** In the wide layout the page title and the page icons start at one edge at both text sizes and directions. */
+    @Test
+    @Config(qualifiers = INNER_PANEL)
+    fun theWidePageTextStartsAtItsHeadingEdgeAtBothTextSizesAndDirections() {
+        openPage()
+        for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            for (scale in listOf(1f, 2f)) {
+                pageDirection.value = direction
+                pageFontScale.value = scale
+                composeTestRule.waitForIdle()
+                /** Bounds in dp of the page title. */
+                val heading = composeTestRule.onAllNodes(
+                    hasText(PERMISSIONS_TITLE) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+                    useUnmergedTree = true,
+                )[0].getUnclippedBoundsInRoot()
+                /** Start edge in dp of the page title. */
+                val headingStart = startEdge(heading, direction)
+                for (tag in listOf("music-disc", "bell-disc")) {
+                    /** Bounds in dp of one row's icon disc. */
+                    val disc = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+                    assertEquals(
+                        "$tag at $direction and $scale scale",
+                        headingStart,
+                        startEdge(disc, direction),
+                        PAGE_EDGE_SLACK_DP,
+                    )
+                }
+            }
+        }
     }
 
     /** The page title is a heading, so TalkBack's heading navigation stops on it. */

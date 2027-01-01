@@ -2300,4 +2300,40 @@ fn a_width_change_while_typing_keeps_the_draft_and_escape_after_back() {
     );
 }
 
+/// In the wide form the Text size page's first row label and reset title start at its heading's edge at both text sizes.
+#[test]
+fn the_wide_text_size_page_starts_on_the_heading_edge() {
+    for scale in [1.0_f32, 2.0_f32] {
+        let app = text_size_page_at(WIDE_WIDTH, WINDOW_HEIGHT, scale);
+        let page = ElementHandle::find_by_element_type_name(&app, "TextSizePage")
+            .next()
+            .expect("the Text size page");
+        let heading = page
+            .query_descendants()
+            .match_inherits("HeadingText")
+            .find_all()
+            .into_iter()
+            .next()
+            .expect("the page title");
+        let label = ElementHandle::find_by_element_id(&app, "TextSizeRow::label-line")
+            .next()
+            .expect("the first row label");
+        let reset = page
+            .query_descendants()
+            .match_inherits("Text")
+            .find_all()
+            .into_iter()
+            .find(|element| return element.accessible_label().as_deref() == Some("Reset text sizes"))
+            .expect("the reset title");
+        let heading_x = box_of(&heading).0;
+        for (name, element) in [("row label", &label), ("reset title", &reset)] {
+            let x = box_of(element).0;
+            assert!(
+                (x - heading_x).abs() <= 0.5,
+                "at {scale} scale the {name} starts at {x}, not at the heading edge {heading_x}"
+            );
+        }
+    }
+}
+
 //endregion
