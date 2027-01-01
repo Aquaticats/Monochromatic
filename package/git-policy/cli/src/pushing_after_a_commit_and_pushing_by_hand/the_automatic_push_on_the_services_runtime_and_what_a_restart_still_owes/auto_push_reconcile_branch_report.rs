@@ -109,8 +109,14 @@ pub(crate) async fn branch_after_the_merge(
             //       would merge into whichever branch this worktree happens to hold instead of the one that was pushed.
             format!(
                 "{branch} itself and the worktree are unchanged ({reason}); update {branch} with `git merge --ff-only -- {quoted_remote}/{quoted_short}` from a checkout of {branch}.",
-                quoted_remote = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(remote.as_bytes()),
-                quoted_short = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(short.as_bytes())
+                quoted_remote =
+                    monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                        remote.as_bytes()
+                    ),
+                quoted_short =
+                    monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                        short.as_bytes()
+                    )
             )
         }
     });

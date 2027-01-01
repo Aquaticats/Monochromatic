@@ -31,7 +31,7 @@ use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::chec
 /// What one disk is.
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_disk_a_folder_is_on::FilesystemKind;
 /// The quoting of one word for a shell command a person pastes.
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 /// The bytes of a path,
 /// which a shell command of this machine may hold as they are.
 use std::os::unix::ffi::OsStrExt;

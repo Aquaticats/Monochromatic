@@ -45,6 +45,7 @@ export {
   keptMachineTypesDir,
 } from './kept-machine-types-file.ts';
 export * from './kept-machine-types.ts';
+export { keptGcloudZones, } from './zones.ts';
 export { gcloudClone, } from './clone.ts';
 export {
   assertCreateSucceeded,

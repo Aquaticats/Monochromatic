@@ -51,36 +51,40 @@ use super::is_repository_published;
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
-/// `shell_word(word)` gives `word` as one word that a POSIX shell reads back unchanged:
-/// bare when every byte of it is one a shell leaves alone,
-/// inside single quotes when it is text,
-/// and in the `$'...'` form when it holds a character nobody can see or a byte that is no text.
+/// `shell_word(word)` gives `word` as one word that bash,
+/// zsh,
+/// ksh,
+/// fish and pwsh 7+ read back unchanged,
+/// on one printable line.
 /// Why:
 /// The older-lock hints print a command for the person to paste into a shell;
 /// a tool id holding a space,
 /// a quote,
 /// a `;`,
-/// a `$` or a line break must still name exactly that tool and run nothing else.
-/// The rule is the crate's one rule for a word inside a printed command
-/// (`crate::a_path_in_a_printed_line::quoted_for_a_shell`),
+/// a `$` or a line break must still name exactly that tool and run nothing else,
+/// and the sentence around it stays one line.
+/// The rule is the shared package's one rule for a word inside a printed command
+/// (`monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line`),
 /// and this function is where a text rather than a path reaches it,
 /// because a path's bytes and a tool id's bytes are the same question to a shell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function shellWord(word: string): string {
-///   return quotedForAShell(word);
+///   return shellQuoteOnOneLine(Buffer.from(word, 'utf8'));
 /// }
 /// ```
 pub fn shell_word(word: &str) -> String {
-    // What: the word as the one quoting rule spells it, which takes a path's bytes.
-    // Why: a tool id is a text and a path is a byte sequence, and this operating system's rule reads both the same way.
+    // What: the word as the shared one-line quoting rule spells it, which takes bytes.
+    // Why: a tool id's bytes and a path's bytes are the same question to a shell.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return quotedForAShell(word);
+    // return shellQuoteOnOneLine(Buffer.from(word, 'utf8'));
     // ```
-    return crate::a_path_in_a_printed_line::quoted_for_a_shell(Path::new(word));
+    return monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line(
+        word.as_bytes(),
+    );
 }
 
 /// What:
