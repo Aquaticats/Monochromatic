@@ -44,7 +44,7 @@ export const NO_RECIPE_DIGEST: unique symbol = Symbol('no recipe digest because 
  const choice = storedImageChoiceOf({ digest: '0123456789abcdef0123456789abcdef', images });
  ```
  */
-export type StoredImageRecipeChoice<TImage extends StoredCloudImage = StoredCloudImage> = {
+export type StoredImageRecipeChoice<TImage extends { readonly digest: string } = StoredCloudImage> = {
   /**
    Fresh image chosen: the newest of this recipe when one stands, else the
    newest fresh image of any recipe, absent when none is fresh.
@@ -82,7 +82,7 @@ export type StoredImageRecipeChoice<TImage extends StoredCloudImage = StoredClou
  const choice = storedImageChoiceOf({ digest, images: fresh });
  ```
  */
-export function storedImageChoiceOf<const TImage extends StoredCloudImage>({
+export function storedImageChoiceOf<const TImage extends { readonly digest: string }>({
   digest,
   images,
 }: {
