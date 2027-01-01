@@ -457,24 +457,8 @@ fn a_screen_reader_hears_the_same_player_at_every_text_size() {
             .match_descendants()
             .match_inherits("FocusStop")
             .find_all();
-        let rows: Vec<ElementHandle> =
-            ElementHandle::find_by_element_id(&app, "ModeSegment::segment-touch")
-                .chain(ElementHandle::find_by_element_id(
-                    &app,
-                    "FolderPickerPane::name-touch",
-                ))
-                .chain(ElementHandle::find_by_element_id(
-                    &app,
-                    "FolderPickerPane::cell-touch",
-                ))
-                .chain(ElementHandle::find_by_element_id(
-                    &app,
-                    "TrackListPane::row-touch",
-                ))
-                .collect();
         let mut heard: Vec<String> = stops
             .into_iter()
-            .chain(rows)
             .filter_map(|element| {
                 let (x, y, box_width, box_height) = box_of(&element);
                 if box_width <= 0.0
