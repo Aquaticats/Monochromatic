@@ -3033,9 +3033,9 @@ jobs:
         uses: ./.github/actions/pants-setup
       - name: Sign in to Google for this job
         env:
-          GOOGLE_PROJECT: ${{ vars.GOOGLE_PROJECT }}
-          GOOGLE_SIGN_IN_PROVIDER: ${{ vars.GOOGLE_SIGN_IN_PROVIDER }}
-          GOOGLE_SIGN_IN_ACCOUNT: ${{ vars.GOOGLE_SIGN_IN_ACCOUNT }}
+          GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+          GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+          GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
         run: node package/monorepo-task/core-exec/src/ci-google-sign-in.ts
       - name: Test on a rented machine
         env:
