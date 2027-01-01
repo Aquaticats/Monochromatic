@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 // import { LocalDensity } from '@compose/ui/platform';
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -187,6 +188,10 @@ class GeneratedSettingsPageTest {
                             },
                         ) {
                             Box(Modifier.requiredSize(411.dp, 891.dp).testTag("bench-root")) {
+                                SideEffect {
+                                    val firstRow = state.scope_SettingsPage_templateFoldRows.instances().firstOrNull()
+                                    println("SETTINGS_COMPOSE_FRAME assigned=${state.assignedWidth}/${state.assignedHeight} heading=${state.templatesHeading.infoV(state.assignedWidth)} headingWr=${state.rowClearOfLyingFold.infoV(state.assignedWidth)} body=${state.body.infoV(state.assignedWidth)} contentHeight=${state.bodyFlick.contentHeight.value} firstRow=${firstRow?.infoV(379f)} firstH=${firstRow?.rowBox?.height?.value} placed=${firstRow?.placedTop?.value} shift=${firstRow?.shift?.value}")
+                                }
                                 Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
                                     SettingsPage(state)
                                 }
@@ -210,6 +215,12 @@ class GeneratedSettingsPageTest {
         rule.mainClock.advanceTimeByFrame()
         rule.waitForIdle()
         println("SETTINGS_AFTER_FRAME contentHeight=${state.bodyFlick.contentHeight.value} heading=${logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode()).joinToString()}")
+        rule.runOnIdle { state.templatesHeading.paddingTop.set(17f) }
+        rule.waitForIdle()
+        println("SETTINGS_PAD17 heading=${logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode()).joinToString()} rowsFirst=${logicalBounds(rule.onAllNodesWithTag("row-box", useUnmergedTree = true)[0].fetchSemanticsNode()).joinToString()}")
+        rule.runOnIdle { state.templatesHeading.paddingTop.set(16f) }
+        rule.waitForIdle()
+        println("SETTINGS_PAD16 heading=${logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode()).joinToString()} rowsFirst=${logicalBounds(rule.onAllNodesWithTag("row-box", useUnmergedTree = true)[0].fetchSemanticsNode()).joinToString()}")
         val heading = logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode())
         println("SETTINGS_HEADING ${heading.joinToString()}")
         val rows = rule.onAllNodesWithTag("row-box", useUnmergedTree = true)
