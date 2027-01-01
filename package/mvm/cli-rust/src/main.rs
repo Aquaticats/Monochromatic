@@ -631,6 +631,31 @@ mod hyper_v_deadline_task_script;
 mod windows_sandbox_list_answer;
 
 /// What:
+///     Answers `mvm --backend windows-sandbox destroy <name>` from the host's note and today's sandbox tasks.
+/// Why:
+///     One named sandbox ends without starting Node,
+///     and every other case is handed over before a changing command goes out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyWindowsSandbox } from './backend/windows-sandbox/destroy-sandbox.ts';
+/// ```
+#[cfg(unix)]
+mod windows_sandbox_destroy_answer;
+
+/// What:
+///     Runs the opening guards both host destroys share before they ask a host.
+/// Why:
+///     Hyper-V and Windows Sandbox destroy refuse and hand over the same cases in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the opening of destroyHyperVMachine and destroyWindowsSandbox
+/// ```
+#[cfg(unix)]
+mod host_destroy_preflight;
+
+/// What:
 ///     Answers `mvm --backend libvirt destroy <name>` and `rm` from today's virsh steps.
 /// Why:
 ///     One named libvirt machine is removed without starting Node,
