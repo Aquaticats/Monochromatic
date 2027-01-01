@@ -128,9 +128,9 @@ export function excuseKeepsMacReach({ why, }: { readonly why: string; },): boole
    The excuse in lower case, so the words' case does not decide.
    */
   const words = why.toLowerCase();
-  if (words.includes('compiles c',)) return true;
-  if (!words.includes('c library',)) return false;
-  return (words.includes('cannot be built',)) || (words.includes('cannot build',));
+  return words.includes('compiles c',)
+    || (words.includes('c library',)
+      && ((words.includes('cannot be built',)) || (words.includes('cannot build',))));
 }
 
 /**
