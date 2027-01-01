@@ -672,7 +672,6 @@ fn start_writer(
         source.destroy();
         device.destroy();
         manager.destroy();
-        seat.destroy();
         connection.flush().expect("flush the destroyed objects");
     });
 }
