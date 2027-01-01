@@ -17,7 +17,7 @@
 
 import { packageTestLegGroupOf, } from './ci-push-checks-package-tests-machines.ts';
 import { packageTestsShardWorksOf, } from './ci-push-checks-package-tests-shards.ts';
-import { decodeTestFileSelections, } from './ci-push-checks-package-tests-file-selection.ts';
+import { decodeTestFileSelections, } from './ci-push-checks-package-tests-file-selection-text.ts';
 import type { PackageTestWork, } from './ci-push-checks-package-test-parts-of-packages.ts';
 import { settleToolchain, } from './ci-push-checks-rust-tests-toolchain.ts';
 import {
@@ -137,9 +137,13 @@ async function runPackageTestsStep(): Promise<void> {
       .map(function fileOf(entry): string {
         return entry.file;
       },),);
+    /**
+     The work item's unit test files.
+     */
+    const workFiles = work.files;
     return {
       ...work,
-      files: work.files.filter(function isSelected(file: string,): boolean {
+      files: workFiles.filter(function isSelected(file: string,): boolean {
         return selected.has(file,);
       },),
       selection,

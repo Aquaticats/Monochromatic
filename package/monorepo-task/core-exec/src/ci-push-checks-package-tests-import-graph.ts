@@ -27,6 +27,10 @@ import {
 } from './ci-push-checks-package-tests-import-paths.ts';
 import { importResolutionOf, } from './ci-push-checks-package-tests-import-resolution.ts';
 import {
+  NOTHING_FOUND,
+  present,
+} from './ci-push-checks-types.ts';
+import {
   basenameIndexOf,
   builtEntriesByFolderOf,
   mentionedFilesOf,
@@ -164,10 +168,16 @@ export function importGraphOf({
    Each package's built file sources, read from its rolldown configuration.
    */
   const builtEntriesByFolder = builtEntriesByFolderOf({
-    folders: packages.byFolder.keys(),
+    folders: packages.byFolder
+      .keys(),
     texts,
     workspacePackageOf: function workspacePackageOf(folder: string,) {
-      return packages.byFolder.get(folder,);
+      /**
+       The package's manifest entry, when the commit declares one.
+       */
+      const workspacePackage = packages.byFolder
+        .get(folder,);
+      return workspacePackage === undefined ? NOTHING_FOUND : present(workspacePackage,);
     },
   },);
   /**

@@ -9,15 +9,18 @@
 
 import { posix, } from 'node:path';
 
-import type { BuiltEntrySources, } from './ci-push-checks-package-tests-built-entries.ts';
 import {
-  builtSourceOf,
   fileAtPath,
   withoutQueryOrHash,
   workspaceFolderOf,
   type WorkspacePackage,
   type WorkspacePackageIndex,
 } from './ci-push-checks-package-tests-import-paths.ts';
+import type { BuiltEntrySources, } from './ci-push-checks-package-tests-built-entries.ts';
+import {
+  builtSourceForResolution,
+  targetResolutionOf,
+} from './ci-push-checks-package-tests-built-resolution.ts';
 import {
   exportTargetsForSubpath,
   packageTargetsOf,
@@ -61,7 +64,7 @@ export type ImportResolution =
     /**
      Whether the configured source of the built file could not be read.
      */
-    readonly unconfirmedBuilt?: boolean;
+      readonly unconfirmedBuilt?: boolean;
     }
     | {
     /**
@@ -75,7 +78,7 @@ export type ImportResolution =
     /**
      Whether the configured source of the built file could not be read.
      */
-    readonly unconfirmedBuilt?: boolean;
+      readonly unconfirmedBuilt?: boolean;
     }
     | {
     /**
@@ -109,132 +112,6 @@ export type ImportResolution =
 function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
   return ((typeof value) === 'object') && (value !== null)
     && (!Array.isArray(value,));
-}
-
-/**
- One built path's folder and source, confirmed by the package's rolldown configuration when it names the built file.
-
- @param builtPath - the repository-relative built path
-
- @param paths - every path the commit's tree holds
-
- @param builtEntriesByFolder - each package's built entry sources, when the graph read them
-
- @returns the package folder, its source file when one maps, and whether the configuration confirmed the source
-
- @example
- ```ts
- builtSourceForResolution({ builtPath: 'package/a/core/dist/final/node/index.mjs', paths, builtEntriesByFolder });
- ```
- */
-function builtSourceForResolution({
-  builtPath,
-  paths,
-  builtEntriesByFolder,
-}: {
-  readonly builtPath: string;
-  readonly paths: ReadonlySet<string>;
-  readonly builtEntriesByFolder?: ReadonlyMap<string, BuiltEntrySources>;
-}): {
-  readonly folder: string;
-  readonly file?: string;
-  readonly confirmed: boolean;
-} {
-  const folder = workspaceFolderOf(`${builtPath}/x`,);
-  if (!folder.present) return {
-    folder: '',
-    confirmed: false,
-  };
-  const entries = builtEntriesByFolder?.get(folder.value,);
-  const mapped = entries?.sources
-    .get(builtPath,);
-  if (mapped !== undefined) return {
-    folder: folder.value,
-    file: mapped,
-    confirmed: true,
-  };
-  const heuristic = builtSourceOf({
-    builtPath,
-    paths,
-  },);
-  if (heuristic.folder === '') return {
-    folder: '',
-    confirmed: false,
-  };
-  return {
-    folder: heuristic.folder,
-    ...(heuristic.file === undefined ? {} : { file: heuristic.file, }),
-    confirmed: false,
-  };
-}
-
-/**
- One target string resolved against the package that owns the map.
-
- @param folder - the folder of the package that declares the target
-
- @param target - the target string, relative to that folder
-
- @param paths - every path the commit's tree holds
-
- @returns the file it resolves to, or the reason it resolves to none
-
- @example
- ```ts
- targetResolutionOf({ folder: 'package/a/core', target: './src/index.ts', paths });
- ```
- */
-function targetResolutionOf({
-  folder,
-  target,
-  paths,
-  builtEntriesByFolder,
-}: {
-  readonly folder: string;
-  readonly target: string;
-  readonly paths: ReadonlySet<string>;
-  readonly builtEntriesByFolder?: ReadonlyMap<string, BuiltEntrySources>;
-},): ImportResolution {
-  if (!target.startsWith('./',)) return { kind: 'unresolved', };
-  /**
-   The repository-relative path the target names.
-   */
-  const joined = posix.normalize(posix.join(
-    folder,
-    target,
-  ),);
-  /**
-   The source file mapped from a built target, when it is one.
-   */
-  const built = builtSourceForResolution({
-    builtPath: joined,
-    paths,
-    ...(builtEntriesByFolder === undefined ? {} : { builtEntriesByFolder, }),
-  },);
-  if (built.folder !== '') {
-    const unconfirmed = built.confirmed ? {} : { unconfirmedBuilt: true, };
-    if (built.file !== undefined) return {
-      kind: 'file',
-      file: built.file,
-      ...unconfirmed,
-    };
-    return {
-      kind: 'unmapped-built',
-      folder: built.folder,
-      ...unconfirmed,
-    };
-  }
-  /**
-   The file the target path itself names.
-   */
-  const found = fileAtPath({
-    base: joined,
-    paths,
-  },);
-  return found.present ? {
-    kind: 'file',
-    file: found.value,
-  } : { kind: 'unresolved', };
 }
 
 /**
@@ -352,6 +229,12 @@ export function relativeResolutionOf({
      The importing file's package folder.
      */
     const fromFolder = workspaceFolderOf(from,);
+    /**
+     The field marking a built file whose configured source could not be read.
+     */
+    /**
+     The field marking a built file whose configured source could not be read.
+     */
     const unconfirmed = built.confirmed ? {} : { unconfirmedBuilt: true, };
     if (fromFolder.present && (fromFolder.value === built.folder)) {
       return built.file === undefined ? {

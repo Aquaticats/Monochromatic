@@ -90,141 +90,35 @@ export type PackageTestFileSelection =
      */
     readonly reason: string;
   }
-  | {
+    | {
     /**
      Whether every unit test file of the package runs.
      */
-    readonly all: false;
+      readonly all: false;
     /**
      Why this package runs only the files that reach changes.
      */
-    readonly reason: string;
+      readonly reason: string;
     /**
      Each selected file with its own reason.
      */
-    readonly files: readonly SelectedUnitTestFile[];
+      readonly files: readonly SelectedUnitTestFile[];
     /**
      How many active unit test files the package holds.
      */
-    readonly total: number;
+      readonly total: number;
     /**
      How many files the selection leaves out.
      */
-    readonly omitted: number;
-  };
+      readonly omitted: number;
+    };
 
 /**
  The selection of each selected package, by package folder.
  */
 export type PackageTestFileSelections = ReadonlyMap<string, PackageTestFileSelection>;
 
-/**
- Whether text is a parsed object with named fields.
-
- @param value - the value to test
-
- @returns whether fields can be read from it by name
-
- @example
- ```ts
- isRecord({}); // true
- ```
- */
-function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
-}
-
-/**
- The text the job step reads for a package test file selection map, with no newline.
-
- @param selections - the selection by package folder
-
- @returns one JSON line
-
- @example
- ```ts
- encodeTestFileSelections({ selections: new Map([['package/a/core', { all: true, reason: 'the daily run' }]]) });
- ```
- */
-export function encodeTestFileSelections({
-  selections,
-}: {
-  readonly selections: PackageTestFileSelections;
-}): string {
-  return JSON.stringify(Object.fromEntries(selections,),);
-}
-
-/**
- Reads the package test file selection map the plan step wrote for the job step.
-
- @param text - the JSON text, empty when the plan wrote none
-
- @returns the selection by package folder, empty when the text is empty
-
- @throws When the text is not a selection map, so a lost selection never runs a narrowed package as a whole silently
-
- @example
- ```ts
- decodeTestFileSelections({ text: '{}' });
- ```
- */
-export function decodeTestFileSelections({
-  text,
-}: {
-  readonly text: string;
-}): PackageTestFileSelections {
-  if (text === '') return new Map();
-  /**
-   The parsed text.
-   */
-  const parsed: unknown = JSON.parse(text,);
-  if (!isRecord(parsed,)) throw new Error('the package test file selection is not a JSON object',);
-  /**
-   The decoded selections.
-   */
-  const decoded = new Map<string, PackageTestFileSelection>();
-  for (const [folder, value,] of Object.entries(parsed,)) {
-    if (!isRecord(value,)) throw new Error(`the package test file selection of ${folder} is not an object`,);
-    if (value.all === true) {
-      if (typeof value.reason !== 'string') throw new Error(`the package test file selection of ${folder} has no reason`,);
-      decoded.set(
-        folder,
-        {
-          all: true,
-          reason: value.reason,
-        },
-      );
-      continue;
-    }
-    if ((value.all !== false) || (typeof value.reason !== 'string')
-      || (!Array.isArray(value.files,)) || (typeof value.total !== 'number')
-      || (typeof value.omitted !== 'number')) throw new Error(`the package test file selection of ${folder} is malformed`,);
-    /**
-     The selected files read from the value.
-     */
-    const files: SelectedUnitTestFile[] = [];
-    for (const item of value.files) {
-      if (!isRecord(item,) || (typeof item.file !== 'string') || (typeof item.reason !== 'string')) throw new Error(`a selected file of ${folder} is malformed`,);
-      files.push({
-        file: item.file,
-        reason: item.reason,
-      },);
-    }
-    decoded.set(
-      folder,
-      {
-        all: false,
-        reason: value.reason,
-        files,
-        total: value.total,
-        omitted: value.omitted,
-      },
-    );
-  }
-  return decoded;
-}
-
-//endregion The choice type and its text
+//endregion The choice type
 
 //region Reading a package's unit test files
 
@@ -584,12 +478,14 @@ export function testFilesReachingChanged({
      The reason this file runs, empty when it reaches none of the changed files.
      */
     let reason = '';
-    if (reach.reachesEverything.has(path,)) reason = 'imports a built file whose source cannot be told, so it reaches everything';
+    if (reach.reachesEverything
+      .has(path,)) reason = 'imports a built file whose source cannot be told, so it reaches everything';
     else {
       /**
        The note of a changed path this file reaches.
        */
-      const note = reach.reached.get(path,);
+      const note = reach.reached
+        .get(path,);
       if (note !== undefined) reason = reasonTextOf({ note, },);
     }
     if (reason === '') continue;

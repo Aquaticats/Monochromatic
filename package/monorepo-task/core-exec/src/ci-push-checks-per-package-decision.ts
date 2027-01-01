@@ -13,7 +13,7 @@ import {
   decodeFoldersRecordState,
   isPackageFolder,
 } from './ci-push-checks-per-package-record-state.ts';
-import { encodeTestFileSelections, } from './ci-push-checks-package-tests-file-selection.ts';
+import { encodeTestFileSelections, } from './ci-push-checks-package-tests-file-selection-text.ts';
 import type { PackageSelection, } from './ci-push-checks-per-package-selection.ts';
 import {
   NOTHING_FOUND,

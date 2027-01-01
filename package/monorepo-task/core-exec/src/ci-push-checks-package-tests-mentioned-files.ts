@@ -25,6 +25,11 @@ import {
   withoutQueryOrHash,
   workspaceFolderOf,
 } from './ci-push-checks-package-tests-import-paths.ts';
+import {
+  NOTHING_FOUND,
+  present,
+  type Absence,
+} from './ci-push-checks-types.ts';
 
 //region Constants
 
@@ -156,20 +161,19 @@ function pathWordsOf(text: string,): readonly string[] {
  ```
  */
 function withoutTrailingPunctuation(path: string,): string {
-  let end = path.length;
-  while (end > 0) {
+  for (let end = path.length; end > 0; end -= 1) {
     /**
      The character before the current end.
      */
     const character = path.charAt(end - 1,);
     if ((character !== '.') && (character !== ',')
-      && (character !== ';') && (character !== ':')) break;
-    end -= 1;
+      && (character !== ';')
+      && (character !== ':')) return path.slice(
+        0,
+        end,
+      );
   }
-  return path.slice(
-    0,
-    end,
-  );
+  return '';
 }
 
 /**
@@ -297,7 +301,10 @@ function noteMentionsInToken({
      The word with any query, hash or trailing sentence punctuation removed.
      */
     const word = withoutTrailingPunctuation(withoutQueryOrHash(rawWord,),);
-    if ((word === '') || (word === '.') || (word === '..') || (word === './') || (word === '../')) continue;
+    if ((word === '') || (word === '.')
+      || (word === '..')
+      || (word === './')
+      || (word === '../')) continue;
     // A string may hold a repository path after some other text, as a message or command does.
     for (let start = word.indexOf('package/',);
       start !== (-1);
@@ -434,7 +441,7 @@ export function builtEntriesByFolderOf({
 }: {
   readonly folders: Iterable<string>;
   readonly texts: ReadonlyMap<string, string>;
-  readonly workspacePackageOf: (folder: string,) => WorkspacePackage | undefined;
+  readonly workspacePackageOf: (folder: string,) => Absence<WorkspacePackage>;
 }): ReadonlyMap<string, BuiltEntrySources> {
   /**
    The built entries of each package found so far.
@@ -461,7 +468,7 @@ export function builtEntriesByFolderOf({
         folder,
         configText,
         browserConfigText,
-        ...(workspacePackage === undefined ? {} : { workspacePackage, }),
+        ...(workspacePackage.present ? { workspacePackage: workspacePackage.value, } : {}),
       },),
     );
   }

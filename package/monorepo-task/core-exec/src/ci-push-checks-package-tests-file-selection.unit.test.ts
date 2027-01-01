@@ -11,25 +11,27 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  basenameIndexOf,
-  builtEntriesByFolderOf,
-  builtEntrySourcesOfPackage,
-  decodeTestFileSelections,
   decidePackageCheck,
-  encodeTestFileSelections,
   importGraphOf,
-  mentionedFilesOf,
-  outcomeOf,
   selectTestedPackages,
   targetsIn,
-  testFilesReachingChanged,
   testPackages,
   type DependencyGraph,
   type ImportGraph,
   type PackageSelection,
-  type PackageTestFileSelection,
   type PackageTestTarget,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+import {
+  basenameIndexOf,
+  builtEntriesByFolderOf,
+  builtEntrySourcesOfPackage,
+  decodeTestFileSelections,
+  encodeTestFileSelections,
+  mentionedFilesOf,
+  outcomeOf,
+  testFilesReachingChanged,
+  type PackageTestFileSelection,
+} from '../dist/final/node/ci-push-checks-package-testing-file-selection.mjs';
 
 /**
  The fixture package folder.
@@ -266,7 +268,7 @@ function narrowedOf(selection: PackageSelection, folder: string,): PackageTestFi
  */
 function filesOf(choice: PackageTestFileSelection,): readonly string[] {
   return choice.all ? [] : choice.files
-    .map(function fileOf(entry) {
+    .map(function fileOf(entry: { readonly file: string }) {
       return entry.file;
     },);
 }
@@ -359,18 +361,18 @@ await describe({
               configText: TEXTS.get(`${A}/rolldown.node.config.ts`,) ?? '',
             },).sources.get(`${A}/dist/final/node/index.d.mts`,),).toBe(`${A}/src/index.ts`,);
             /**
-             * What a change of the helper that only the built entry imports selects.
+             What a change of the helper that only the built entry imports selects.
              */
             const selection = await selectionOf({ changedPaths: [`${A}/src/helper.ts`,], },);
             /**
-             * The test that imports the built entry of the helper's source.
+             The test that imports the built entry of the helper's source.
              */
             const choice = narrowedOf(selection, A,);
             expect(filesOf(choice,),).toContain('src/a.unit.test.ts',);
             // Without the dist mapping the test imports no source file and would be left out.
             expect(choice.all,).toBe(false,);
             if (!choice.all) expect(choice.files
-              .find(function isTheDistTest(entry) {
+              .find(function isTheDistTest(entry: { readonly file: string; readonly reason: string }) {
                 return entry.file === 'src/a.unit.test.ts';
               },)
               ?.reason,).toContain(`${A}/src/helper.ts`,);
@@ -381,11 +383,11 @@ await describe({
           name: 'runs a test that mentions a changed file name in a path, through an imported module, or through a program it starts',
           fn: async () => {
             /**
-             * What a change of the unrelated source selects.
+             What a change of the unrelated source selects.
              */
             const selection = await selectionOf({ changedPaths: [`${A}/src/unrelated.ts`,], },);
             /**
-             * The selected files of the package.
+             The selected files of the package.
              */
             const files = filesOf(narrowedOf(selection, A,),);
             expect(files,).toContain('src/c.unit.test.ts',);
@@ -394,22 +396,24 @@ await describe({
             // A test that imports neither the changed file nor a file mentioning it is left out.
             expect(files,).not.toContain('src/b.unit.test.ts',);
             // A change of a data file selects the test that mentions its path.
-            expect(filesOf(narrowedOf(await selectionOf({ changedPaths: [`${A}/src/fixtures/data.json`,], },), A,),),).toContain('src/g.unit.test.ts',);
+            expect(
+              filesOf(narrowedOf(await selectionOf({ changedPaths: [`${A}/src/fixtures/data.json`,], },), A,),),
+            ).toContain('src/g.unit.test.ts',);
           },
         },),
         it({
           name: 'marks a file whose built import cannot be mapped as reaching everything',
           fn: async () => {
             /**
-             * The mentioned paths of the test importing the unmapped built file.
+             The mentioned paths of the test importing the unmapped built file.
              */
             expect(GRAPH.unmappedBuildFiles.has(`${A}/src/e.unit.test.ts`,),).toBe(true,);
             /**
-             * What an unrelated change selects.
+             What an unrelated change selects.
              */
             const selection = await selectionOf({ changedPaths: [`${A}/src/ignored.ts`,], },);
             /**
-             * The selected files of the package.
+             The selected files of the package.
              */
             const choice = narrowedOf(selection, A,);
             expect(filesOf(choice,),).toStrictEqual(['src/e.unit.test.ts',],);
@@ -420,21 +424,21 @@ await describe({
           name: 'resolves a mentioned path and file name against the package and its built entries',
           fn: async () => {
             /**
-             * The package files by base name.
+             The package files by base name.
              */
             const index = basenameIndexOf(PATHS,);
             /**
-             * The package's built entry sources.
+             The package's built entry sources.
              */
             const built = builtEntriesByFolderOf({
               folders: [A,],
               texts: TEXTS,
               workspacePackageOf: function packageOf(folder: string,) {
-                return folder === A ? { folder: A, name: '@scope/a', manifest: JSON.parse(MANIFEST_A,) as Record<string, unknown>, } : undefined;
+                return folder === A ? { present: true, value: { folder: A, name: '@scope/a', manifest: JSON.parse(MANIFEST_A,) as Record<string, unknown>, }, } : { present: false, };
               },
             },);
             /**
-             * The mentions of the test that names the unrelated source.
+             The mentions of the test that names the unrelated source.
              */
             const mentioned = mentionedFilesOf({
               path: `${A}/src/c.unit.test.ts`,
@@ -450,7 +454,7 @@ await describe({
           name: 'leaves out every test file that reaches no changed file, keeping the package selected for its other tasks',
           fn: async () => {
             /**
-             * The chosen files of a call where no test reaches the changed source.
+             The chosen files of a call where no test reaches the changed source.
              */
             const choice = testFilesReachingChanged({
               folder: A,
@@ -473,17 +477,17 @@ await describe({
           name: 'starts every test file of a package and of its dependents when a change lies outside the source folder',
           fn: async () => {
             /**
-             * What a change of the package readme selects.
+             What a change of the package readme selects.
              */
             const readme = await selectionOf({ changedPaths: [`${A}/README.md`,], },);
             /**
-             * The package's own choice.
+             The package's own choice.
              */
             const own = narrowedOf(readme, A,);
             expect(own.all,).toBe(true,);
             if (own.all) expect(own.reason,).toContain('outside its source folder',);
             /**
-             * What a non-version manifest change selects, which reaches the dependent package too.
+             What a non-version manifest change selects, which reaches the dependent package too.
              */
             const manifest = await selectionOf({
               changedPaths: [`${A}/package.json`,],
@@ -503,7 +507,7 @@ await describe({
           name: 'selects no package for a manifest whose only change is its version line',
           fn: async () => {
             /**
-             * What a version-only manifest change selects.
+             What a version-only manifest change selects.
              */
             const selection = await selectionOf({
               changedPaths: [`${A}/package.json`,],
@@ -521,14 +525,14 @@ await describe({
           name: 'runs every test file of a package that the record marks red',
           fn: async () => {
             /**
-             * What a change of the helper selects when the record marks the package red.
+             What a change of the helper selects when the record marks the package red.
              */
             const selection = await selectionOf({
               changedPaths: [`${A}/src/helper.ts`,],
               redPackages: [A,],
             },);
             /**
-             * The red package's choice.
+             The red package's choice.
              */
             const choice = narrowedOf(selection, A,);
             expect(choice.all,).toBe(true,);
@@ -539,16 +543,16 @@ await describe({
           name: 'carries the selection in a decision and reads it back from its JSON text',
           fn: async () => {
             /**
-             * The selection of one changed helper.
+             The selection of one changed helper.
              */
             const selection = await selectionOf({ changedPaths: [`${A}/src/helper.ts`,], },);
             /**
-             * The selection text the plan writes.
+             The selection text the plan writes.
              */
             const text = encodeTestFileSelections({ selections: selection.testFiles ?? new Map(), },);
             expect(decodeTestFileSelections({ text, },).get(A,),).toStrictEqual(selection.testFiles?.get(A,),);
             /**
-             * The decision a per-package check makes from that selection.
+             The decision a per-package check makes from that selection.
              */
             const decision = await decidePackageCheck({
               check: {
@@ -585,15 +589,15 @@ await describe({
           name: 'runs the selected files through the file runner, leaves out the rest, and logs each file with its reason and the omitted count',
           fn: async () => {
             /**
-             * What ran, in order.
+             What ran, in order.
              */
             const ran: string[] = [];
             /**
-             * The lines the job printed.
+             The lines the job printed.
              */
             const lines: string[] = [];
             /**
-             * The selection the plan narrowed to one of two files.
+             The selection the plan narrowed to one of two files.
              */
             const selection: PackageTestFileSelection = {
               all: false,
@@ -606,7 +610,7 @@ await describe({
               omitted: 1,
             };
             /**
-             * What became of the work item.
+             What became of the work item.
              */
             const outcomes = await testPackages({
               folders: [A,],
@@ -635,8 +639,8 @@ await describe({
               runTest: async function whole() {
                 throw new Error('the whole package test task must not run for a narrowed selection',);
               },
-              runTestFiles: async function files({ files, }) {
-                ran.push(`files ${files.join(' ',)}`,);
+              runTestFiles: async function selectedFiles({ files: runFiles, }) {
+                ran.push(`files ${runFiles.join(' ',)}`,);
                 return {
                   status: 0,
                   output: '',
@@ -673,7 +677,7 @@ await describe({
             expect(ran,).toContain('type check',);
             expect(ran,).toContain(`other //${A}:test:scripts`,);
             /**
-             * The job's whole log text.
+             The job's whole log text.
              */
             const log = lines.join('\n',);
             expect(log,).toContain('runs src/a.unit.test.ts -- imports package/a/core/src/helper.ts',);
@@ -685,11 +689,11 @@ await describe({
           name: 'still type checks and runs the other tasks of a package whose last selected test file is none',
           fn: async () => {
             /**
-             * What ran, in order.
+             What ran, in order.
              */
             const ran: string[] = [];
             /**
-             * The tools with a file runner that must not run.
+             The tools with a file runner that must not run.
              */
             const tools = {
               cwd: process.cwd(),
@@ -777,7 +781,7 @@ await describe({
               },
             };
             /**
-             * What became of the package.
+             What became of the package.
              */
             const outcome = await outcomeOf({
               folder: A,

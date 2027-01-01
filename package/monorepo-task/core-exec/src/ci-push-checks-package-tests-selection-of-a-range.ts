@@ -16,15 +16,8 @@ import {
 } from './ci-push-checks-package-tests-import-selection.ts';
 import { versionOnlyPackageManifestPathsOfRange, } from './ci-push-checks-package-manifests-version-only.ts';
 import { isChangelogPath, } from './ci-push-checks-ignored-range-changes.ts';
-import { importersClosureOf, type ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
-import {
-  isInSourceFolderOfPackage,
-  packageFolderOf,
-  testFilesReachingChanged,
-  unitTestFilesAmongPaths,
-  type PackageTestFileSelection,
-  type PackageTestFileSelections,
-} from './ci-push-checks-package-tests-file-selection.ts';
+import type { ImportGraph, } from './ci-push-checks-package-tests-import-graph.ts';
+import { testFileSelectionsOfRange, } from './ci-push-checks-package-tests-selection-files.ts';
 import { lockImpactOfRange, } from './ci-push-checks-package-tests-lock-changes.ts';
 import {
   keptRedPackagesOf,
@@ -352,180 +345,45 @@ export async function selectTestedPackages({
     tested: testable.tested,
     ...(testable.sampleProfile === undefined ? {} : { profile: testable.sampleProfile, }),
   },);
-  if ((importGraph === undefined) || selection.all || (selection.packages.length === 0)) return selection;
+  if (importGraph === undefined) return selection;
+  if (selection.all) return selection;
   /**
-   The package folders whose every unit test file runs, with why.
+   The selected packages before any sample.
    */
-  const allReasons = new Map<string, string>();
-  /**
-   Records why every test file of one package runs, keeping the first reason recorded.
-
-   @param folders - the folders whose every file runs
-
-   @param reason - why every file runs
-   */
-  function markAll(folders: Iterable<string>, reason: string,): void {
-    for (const folder of folders) {
-      if (!allReasons.has(folder,)) allReasons.set(
-        folder,
-        reason,
-      );
-    }
-  }
-  markAll(redKept, 'its record is red',);
-  markAll(nonFileReached, 'a lock, content input or root build change reached it',);
-  markAll(allReaders, 'a test of the package declares it reads a changed path',);
-  markAll(rootBuild?.listed ?? [], 'the root build listed it',);
-  markAll(content.listed, 'a content-read input listed it',);
-  markAll(listChanges.listed, 'a changed list listed it',);
-  markAll(catalogue.retasked ?? [], 'the check catalogue change listed it',);
-  if (manifestFallbackForSelection.length > 0) {
-    markAll(manifestFallbackForSelection, 'its manifest changed beyond its version',);
-    markAll(withDependentsOf({
-      folders: manifestFallbackForSelection,
-      graph: presentGraph,
-    },), 'the manifest of a package it reads changed',);
-  }
-  /**
-   The package folders whose imports or manifest the graph cannot trust.
-   */
-  const untrusted = [
-    ...importGraph.unparseablePackages,
-    ...importGraph.unresolvedPackages,
-    ...importGraph.unreadableManifestFolders,
-  ];
-  if (untrusted.length > 0) {
-    markAll(untrusted, 'its imports or manifest the graph cannot trust',);
-    markAll(withDependentsOf({
-      folders: untrusted,
-      graph: presentGraph,
-    },), 'a package it reads has imports or a manifest the graph cannot trust',);
-  }
-  /**
-   The packages whose changed file lies outside their source folder, or is no longer held by the commit.
-   */
-  const outsideReason = new Map<string, string>();
-  for (const path of relevantPaths) {
-    /**
-     The package folder holding the changed path, empty outside every package.
-     */
-    const folder = packageFolderOf(path,);
-    if (folder === '') continue;
-    if (!isInSourceFolderOfPackage(path,)) {
-      if (!outsideReason.has(folder,)) outsideReason.set(
-        folder,
-        `changed outside its source folder: ${path}`,
-      );
-      continue;
-    }
-    if (!importGraph.paths.has(path,)) {
-      if (!outsideReason.has(folder,)) outsideReason.set(
-        folder,
-        `changed file the commit does not hold: ${path}`,
-      );
-    }
-  }
-  if (outsideReason.size > 0) {
-    for (const [folder, reason,] of outsideReason) markAll([folder,], reason,);
-    markAll(withDependentsOf({
-      folders: [...outsideReason.keys(),],
-      graph: presentGraph,
-    },), 'a package it reads changed outside its source folder',);
-  }
-  if (testable.programStarts !== undefined) {
-    /**
-     The changed files and the files that import them.
-     */
-    const reachedFiles = new Set([
-      ...relevantPaths,
-      ...importersClosureOf({
-        files: relevantPaths,
-        graph: importGraph,
-      },),
-    ],);
-    markAll(testable.programStarts
-      .filter(function startsChangedProgram(start) {
-        return reachedFiles.has(start.program,);
-      },)
-      .map(function packageOfStart(start) {
-        return start.package;
-      },), 'a task of the package starts a changed program',);
-  }
-  /**
-   The packages the sample added beyond the push's reached packages.
-   */
-  const reachedSet = new Set(reachedPackages,);
-  /**
-   Each selected package's unit test file selection.
-   */
-  const testFiles = new Map<string, PackageTestFileSelection>();
-  for (const folder of selection.packages) {
-    /**
-     The all-files reason for this package, when one applies.
-     */
-    const allReason = allReasons.get(folder,);
-    if (allReason !== undefined) {
-      testFiles.set(
-        folder,
-        {
-          all: true,
-          reason: allReason,
-        },
-      );
-      continue;
-    }
-    if (!reachedSet.has(folder,)) {
-      testFiles.set(
-        folder,
-        {
-          all: true,
-          reason: 'the sample of test ways after a job program changed',
-        },
-      );
-      continue;
-    }
-    /**
-     Every active unit test file of this package in the commit's tree.
-     */
-    const packageTestFiles = unitTestFilesAmongPaths({
-      folder,
-      paths: importGraph.paths,
-    },);
-    /**
-     The files that reach the changed paths.
-     */
-    const choice = testFilesReachingChanged({
-      folder,
-      changedFiles: relevantPaths,
-      graph: importGraph,
-      testFiles: packageTestFiles,
-    },);
-    if (choice.all) {
-      testFiles.set(
-        folder,
-        choice,
-      );
-      continue;
-    }
-    if ((choice.total > 0) && (choice.files.length === choice.total)) {
-      testFiles.set(
-        folder,
-        {
-          all: true,
-          reason: 'every unit test file reaches the changed files in the range',
-        },
-      );
-      continue;
-    }
-    testFiles.set(
-      folder,
-      choice,
-    );
-  }
+  const selectedPackages = selection.packages;
+  if (selectedPackages.length === 0) return selection;
   return {
     ...selection,
-    testFiles: testFiles as PackageTestFileSelections,
+    testFiles: testFileSelectionsOfRange({
+      selection,
+      reachedPackages,
+      relevantPaths,
+      redKept,
+      nonFileReached,
+      allReaders,
+      listed: [
+        [
+          rootBuild?.listed ?? [],
+          'the root build listed it',
+        ],
+        [
+          content.listed,
+          'a content-read input listed it',
+        ],
+        [
+          listChanges.listed,
+          'a changed list listed it',
+        ],
+        [
+          catalogue.retasked ?? [],
+          'the check catalogue change listed it',
+        ],
+      ],
+      manifestFallback: manifestFallbackForSelection,
+      presentGraph,
+      importGraph,
+      ...(testable.programStarts === undefined ? {} : { programStarts: testable.programStarts, }),
+    },),
   };
 }
-
 //endregion Selecting the packages one range tests
