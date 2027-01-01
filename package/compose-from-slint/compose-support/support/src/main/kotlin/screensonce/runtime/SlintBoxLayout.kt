@@ -540,7 +540,6 @@ private fun SlintBoxLayout(
             height = logicalHeight,
             rightToLeft = rightToLeft,
         )
-        println("BOX h=$horizontal n=${cells.size} lw=$logicalWidth lh=$logicalHeight placements=" + placements.joinToString { "${it.width}x${it.height}@${it.y}" } + " infos=" + cells.joinToString { it.infoV(logicalWidth).toString() })
         // The box's own pixel size.
         val widthPx = logicalWidth.dp.roundToPx().coerceAtLeast(0)
         val heightPx = logicalHeight.dp.roundToPx().coerceAtLeast(0)

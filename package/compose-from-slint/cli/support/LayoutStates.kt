@@ -289,10 +289,6 @@ private fun layoutModifier(
         val place = coordinates.positionInRoot()
         val logicalX = place.x / density.density
         val logicalY = place.y / density.density
-        val debugId = state.slintTestId.value
-        if (debugId == "templates-heading" || debugId == "row-box" || debugId == "templates-pad") {
-            println("POS $debugId place=$logicalX,$logicalY size=${coordinates.size.width / density.density}x${coordinates.size.height / density.density}")
-        }
         state.absoluteX.set(logicalX)
         state.absoluteY.set(logicalY)
         state.absolutePosition.set(LogicalPosition(logicalX, logicalY))
