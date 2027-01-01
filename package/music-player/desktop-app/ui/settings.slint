@@ -121,6 +121,8 @@ component SettingsSwitchRow inherits Rectangle {
     in property <int> item-index: 0;
     in property <int> item-count: 0;
     in property <length> bottom-radius: root.group-radius;
+    // Distance the switch and its text keep from the row's end edge, raised for the fold clearance when one crosses here.
+    in property <length> end-padding: 16px;
     callback touched();
     callback toggle();
     callback reveal();
@@ -163,7 +165,7 @@ component SettingsSwitchRow inherits Rectangle {
         alignment: stretch;
         cross-axis-alignment: stretch;
         padding-left: root.icon-x;
-        padding-right: 16px;
+        padding-right: root.end-padding;
         padding-top: 12px;
         padding-bottom: 12px;
         spacing-horizontal: 12px;
@@ -427,6 +429,8 @@ export component SettingsPage inherits Rectangle {
     in property <[SettingsTemplateRow]> rows: [];
     // True in the two-pane form: the selected row is drawn as a pill with a bold title (two channels, not color alone).
     in property <bool> wide: false;
+    // Distance row text and controls keep from the pane's end edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> end-clearance: 0px;
     // Index of the selected row in the two-pane form; ignored in the single form.
     in property <int> selected-index: 0;
     in property <bool> licenses-selected: false;
@@ -548,6 +552,12 @@ export component SettingsPage inherits Rectangle {
     property <length> volume-row-height: 114px;
     property <length> row-gap: 2px;
     property <length> side-margin: 16px;
+    // End padding of a row's content inside the side margin, raised so text and controls keep the fold clearance (E2).
+    property <length> row-end-padding: max(16px, root.end-clearance - root.side-margin);
+    // End padding of a full-width header, kept at least 16 px or at the fold clearance.
+    property <length> full-end-padding: max(16px, root.end-clearance);
+    // End padding of a section heading, kept at least 24 px or at the fold clearance.
+    property <length> heading-end-padding: max(24px, root.end-clearance);
     property <length> icon-circle: 40px;
     property <length> icon-x: 16px;
     property <length> title-x: 68px;
@@ -691,7 +701,7 @@ export component SettingsPage inherits Rectangle {
         width: root.width;
         height: max(64px, Theme.title-large-line + 8px);
         padding-left: 16px;
-        padding-right: 16px;
+        padding-right: root.full-end-padding;
         padding-top: 4px;
         padding-bottom: 4px;
         spacing: 26px;
@@ -857,7 +867,7 @@ export component SettingsPage inherits Rectangle {
                         background: Theme.secondary-container;
                         notice-content := HorizontalLayout {
                             padding-left: 16px;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 12px;
                             padding-bottom: 12px;
                             spacing: 12px;
@@ -941,7 +951,7 @@ export component SettingsPage inherits Rectangle {
                 // Section heading: 16 px above, the 14 px primary label, then 8 px before the group.
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
@@ -1005,7 +1015,7 @@ export component SettingsPage inherits Rectangle {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1083,7 +1093,7 @@ row-title := Text {
                 // 16 px above is the gap between two groups (D109).
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
@@ -1116,6 +1126,7 @@ row-title := Text {
                         item-count: root.stop-count;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
+                        end-padding: root.row-end-padding;
                         group-radius: root.group-radius;
                         bottom-radius: root.joint-radius;
                         reveal => { root.reveal(switch-group.y + self.y, self.height); }
@@ -1154,7 +1165,7 @@ row-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 8px;
                             spacing: 12px;
@@ -1219,7 +1230,7 @@ row-title := Text {
 
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
@@ -1252,6 +1263,7 @@ row-title := Text {
                         item-count: root.stop-count;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
+                        end-padding: root.row-end-padding;
                         group-radius: root.group-radius;
                         bottom-radius: root.joint-radius;
                         reveal => { root.reveal(sizes-group.y + self.y, self.height); }
@@ -1301,7 +1313,7 @@ row-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1375,7 +1387,7 @@ size-title := Text {
                 // Section heading of the Memory group, the same 44 px as the other groups.
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
@@ -1433,7 +1445,7 @@ size-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1512,7 +1524,7 @@ memory-title := Text {
                 // Section heading of the About group, the same 44 px as the other groups.
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
@@ -1571,7 +1583,7 @@ memory-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1677,7 +1689,7 @@ permissions-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;

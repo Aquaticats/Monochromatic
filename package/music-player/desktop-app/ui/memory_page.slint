@@ -127,6 +127,8 @@ export component MemoryPage inherits Rectangle {
 
     // True when the page sits in Settings' right pane: no Back target, just the pane title.
     in property <bool> embedded: false;
+    // Distance the page texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> start-inset: 0px;
     // Name of the setting.
     in property <string> label: "Memory for track levels";
     // Whole MB the control shows.
@@ -178,6 +180,8 @@ export component MemoryPage inherits Rectangle {
     // Header height and row geometry, in the Settings page's measures.
     property <length> header-height: 64px;
     property <length> side-margin: 16px;
+    property <length> header-start: max(root.embedded ? 24px : 16px, root.start-inset);
+    property <length> body-start: max(root.side-margin, root.start-inset - 16px);
     property <length> row-height: 72px;
     property <length> row-gap: 2px;
     property <length> group-radius: 14px;
@@ -200,7 +204,7 @@ export component MemoryPage inherits Rectangle {
         y: 0px;
         width: root.width;
         height: max(64px, Theme.title-large-line + 8px);
-        padding-left: root.embedded ? 24px : 16px;
+        padding-left: root.header-start;
         padding-right: 16px;
         padding-top: 4px;
         padding-bottom: 4px;
@@ -296,7 +300,7 @@ export component MemoryPage inherits Rectangle {
             padding-bottom: 18px;
 
             memory-group := VerticalLayout {
-                padding-left: root.side-margin;
+                padding-left: root.body-start;
                 padding-right: root.side-margin;
                 spacing: root.row-gap;
 

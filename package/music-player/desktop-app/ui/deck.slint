@@ -385,6 +385,10 @@ export component TransportDeck inherits Rectangle {
     in property <bool> output-missing;
     // True while the open folder or its drive is away.
     in property <bool> folder-missing;
+    // Distances the deck's text and buttons keep from the pane's start and end edges: the fold clearance when an upright
+    // fold crosses here (E2).
+    in property <length> start-clearance: 0px;
+    in property <length> end-clearance: 0px;
     // Which of the two the line says; without any sound output nothing is heard, so that comes first.
     property <bool> state-shown: root.output-missing || root.folder-missing;
     // What the transport buttons say about the output to assistive technology.
@@ -402,6 +406,9 @@ export component TransportDeck inherits Rectangle {
     property <length> icon-size: 24px;
     // Shared outside edge for the heading, clock digits and own-row mode control (D136).
     property <length> pad-x: 31px;
+    // The same edge raised to the fold clearance on each side when one crosses the window (E2).
+    property <length> pad-start: max(root.pad-x, root.start-clearance);
+    property <length> pad-end: max(root.pad-x, root.end-clearance);
     // Outer vertical padding above the heading and below the mode control.
     property <length> pad-y: 16px;
     // Vertical gap between the heading, seek row, transport row and mode control.
@@ -476,9 +483,9 @@ export component TransportDeck inherits Rectangle {
         { paper: Theme.deck, primary: Theme.on-surface, secondary: Theme.on-surface-variant });
     property <length> line-height: root.font-title * 1.5;
     property <bool> two-lines: root.plan.folder.last.text != "" || root.plan.title.last.text != "";
-    property <length> title-line-x: root.pad-x + root.plan.folder.edge;
+    property <length> title-line-x: root.pad-start + root.plan.folder.edge;
     property <length> folder-w: root.plan.folder.ink-width;
-    property <length> title-x: root.pad-x + root.plan.title.edge;
+    property <length> title-x: root.pad-start + root.plan.title.edge;
     property <length> title-w: root.plan.title.ink-width;
     property <length> title-line-h: max(root.target, root.pad-y + title-text.height);
     // ---- Seek row: elapsed time, slider, total time. ----
@@ -514,7 +521,7 @@ export component TransportDeck inherits Rectangle {
     // Fixed width of each time label, rounded up to whole pixels, so the clock text never moves the slider.
     property <length> time-w: root.round-up-px(m-time.preferred-width);
     // Left edge of the slider track, after the fixed-width elapsed label.
-    property <length> slider-x: root.pad-x + root.time-w + root.control-gap;
+    property <length> slider-x: root.pad-start + root.time-w + root.control-gap;
     // Slider track width between the two fixed-width labels; it follows only the label widths and the inset.
     property <length> slider-w: max(0px, root.avail - 2 * root.time-w - 2 * root.control-gap);
     // Thumb center on the track. It moves between half a thumb width inside each end, so at position 0 the thumb's left edge
@@ -563,7 +570,7 @@ export component TransportDeck inherits Rectangle {
 
     // Width available to the mode control: the seek row's whole span, from the elapsed time label's outer left edge to the
     // total time label's outer right edge (D136).
-    property <length> avail: root.width - 2 * root.pad-x;
+    property <length> avail: root.width - root.pad-start - root.pad-end;
     // Width of the one-row group for any selection: the four segments with their reserved check slot, less the three shared
     // hairlines.
     property <length> one-sum: root.seg-w-0 + root.seg-w-1 + root.seg-w-2 + root.seg-w-3 - 3px;
@@ -659,8 +666,8 @@ export component TransportDeck inherits Rectangle {
         x: 0px;
         y: 0px;
         width: root.width;
-        padding-left: root.pad-x;
-        padding-right: root.pad-x;
+        padding-left: root.pad-start;
+        padding-right: root.pad-end;
         padding-top: root.pad-y;
         padding-bottom: root.pad-y;
         spacing: root.group-gap;

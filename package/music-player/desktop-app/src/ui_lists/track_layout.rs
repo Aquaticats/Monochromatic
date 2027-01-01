@@ -55,6 +55,7 @@ use crate::ui_screen_scroll::{
     row_at_px,
     row_heights_with_lines,
     row_tops_with_lines,
+    text_height_px,
     top_of_px,
     track_text_metrics,
 };
@@ -62,6 +63,24 @@ use crate::ui_screen_scroll::{
 /// Width of the window at and above which the unfolded two-pane layout is used,
 /// matching `unfold-width` in `ui/app_window.slint`.
 const UNFOLD_WIDTH_PX: f32 = 600.0;
+
+/// What:
+/// `FoldLayout` holds what the fold answer adds to the track list geometry.
+/// Why:
+/// a fold that moves can change the text width and the tabletop band without changing the pane width,
+/// so the published state must remember these to measure again.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct FoldLayout {
+    /// Distance row text keeps from the pane's start edge,
+    /// in logical pixels.
+    start_inset: f32,
+    /// Distance row text keeps from the pane's end edge,
+    /// in logical pixels.
+    end_inset: f32,
+    /// The lying fold's band in the track list's own pixels,
+    /// or None.
+    band: Option<(f32, f32)>,
+}
 
 /// What:
 /// `Published` holds the geometry of the whole track list that the window's callbacks answer from.
@@ -78,6 +97,8 @@ struct Published {
     heights: Vec<f32>,
     /// The pane width in logical pixels the geometry was measured at.
     pane_width: f32,
+    /// The fold layout the geometry was measured with.
+    fold_layout: FoldLayout,
 }
 
 thread_local! {
@@ -90,6 +111,11 @@ thread_local! {
         tops: Vec::new(),
         heights: Vec::new(),
         pane_width: 0.0,
+        fold_layout: FoldLayout {
+            start_inset: 0.0,
+            end_inset: 0.0,
+            band: None,
+        },
     })));
 }
 
@@ -160,12 +186,112 @@ fn top_of_row(
 /// };
 /// ```
 pub(crate) fn active_pane_width(window: &AppWindow) -> f32 {
-    let logical: f32 = window.window().size().width as f32 / window.window().scale_factor();
-    return if logical >= UNFOLD_WIDTH_PX {
-        logical / 2.0
+    let logical_width: f32 = window.window().size().width as f32 / window.window().scale_factor();
+    let logical_height: f32 = window.window().size().height as f32 / window.window().scale_factor();
+    let answer = crate::ui_fold::answer_of(window);
+    let split: f32 = music_player::fold::pane_split_x(
+        &answer,
+        logical_width,
+        logical_height,
+        logical_width / 2.0,
+    );
+    return if logical_width >= UNFOLD_WIDTH_PX {
+        logical_width - split
     } else {
-        logical
+        logical_width
     };
+}
+
+/// What:
+/// `fold_layout_for` reads the window's fold answer into the track list's insets and band.
+/// Why:
+/// the list measures wrapped lines with the inset the pane draws,
+/// and moves rows out of a lying fold's band in the list's own coordinates.
+fn fold_layout_for(window: &AppWindow) -> FoldLayout {
+    let logical_width: f32 = window.window().size().width as f32 / window.window().scale_factor();
+    let logical_height: f32 = window.window().size().height as f32 / window.window().scale_factor();
+    let answer = crate::ui_fold::answer_of(window);
+    let start_inset: f32 = if logical_width >= UNFOLD_WIDTH_PX {
+        music_player::fold::upright_crease(&answer, logical_width, logical_height)
+            .map(|fold| return music_player::fold::crease_half_clearance(&fold))
+            .unwrap_or(0.0)
+    } else {
+        0.0
+    };
+    let pane_top: f32 = window.get_track_pane_top();
+    let band: Option<(f32, f32)> =
+        music_player::fold::lying_band(&answer, logical_width, logical_height)
+            .map(|(top, bottom)| return (top - pane_top, bottom - pane_top));
+    return FoldLayout {
+        start_inset,
+        end_inset: 0.0,
+        band,
+    };
+}
+
+/// What:
+/// `row_text_bounds` gives each row's text top and bottom in the track list's own pixels.
+/// Why:
+/// E3 and Android's tabletop rule measure where a row's glyphs lie,
+/// not its box,
+/// so the first row whose text touches the band is the one that hops with those after it.
+fn row_text_bounds(
+    rows: &[ListRow],
+    lines: &[RowLines],
+    metrics: &TrackTextMetrics,
+    heights: &[f32],
+    tops: &[f32],
+) -> Vec<(f32, f32)> {
+    let mut bounds: Vec<(f32, f32)> = Vec::with_capacity(rows.len());
+    for (index, row) in rows.iter().enumerate() {
+        let row_lines: RowLines = lines.get(index).copied().unwrap_or(RowLines {
+            title: 1,
+            supporting: u8::from(!row.supporting.is_empty()),
+            title_cut: false,
+            supporting_cut: false,
+        });
+        let base_top: f32 = tops.get(index).copied().unwrap_or(0.0);
+        let row_height: f32 = heights.get(index).copied().unwrap_or(0.0);
+        if row.kind == 1 {
+            let name_height: f32 = text_height_px(row_lines.title.max(1), metrics.label_line);
+            let count_height: f32 = if row.supporting.is_empty() {
+                0.0
+            } else {
+                text_height_px(row_lines.supporting.max(1), metrics.small_line)
+            };
+            let text_top: f32 = base_top + 16.0;
+            let text_bottom: f32 = text_top
+                + name_height
+                + if row.supporting.is_empty() {
+                    0.0
+                } else {
+                    2.0 + count_height
+                };
+            bounds.push((text_top, text_bottom));
+            continue;
+        }
+        let title_height: f32 = text_height_px(row_lines.title.max(1), metrics.title_line);
+        let supporting_height: f32 = if row.supporting.is_empty() {
+            0.0
+        } else {
+            text_height_px(row_lines.supporting.max(1), metrics.small_line)
+        };
+        if row.supporting.is_empty() && row_lines.title <= 1 {
+            let text_top: f32 = base_top + (row_height - title_height) / 2.0;
+            bounds.push((text_top, text_top + title_height));
+        } else {
+            let text_top: f32 = base_top + 12.0;
+            let text_bottom: f32 = text_top
+                + title_height
+                + if row.supporting.is_empty() {
+                    0.0
+                } else {
+                    2.0 + supporting_height
+                };
+            bounds.push((text_top, text_bottom));
+        }
+    }
+    return bounds;
 }
 
 /// What:
@@ -191,16 +317,33 @@ pub(crate) fn publish_track_layout(
     pane_width: f32,
 ) -> Vec<RowLines> {
     let metrics: TrackTextMetrics = track_text_metrics();
+    let fold_layout: FoldLayout = fold_layout_for(window);
+    let text_width: f32 = (pane_width
+        - fold_layout.start_inset.max(16.0)
+        - fold_layout.end_inset.max(16.0))
+        .max(0.0);
     let (lines, factors): (Vec<RowLines>, RowLineFactors) =
-        measure_row_lines(rows, &metrics, pane_width);
-    let tops: Vec<f32> = row_tops_with_lines(rows, &lines, &metrics);
+        measure_row_lines(rows, &metrics, text_width);
+    let base_tops: Vec<f32> = row_tops_with_lines(rows, &lines, &metrics);
     let heights: Vec<f32> = row_heights_with_lines(rows, &lines, &metrics);
+    let tops: Vec<f32> = if let Some(band) = fold_layout.band {
+        let texts: Vec<(f32, f32)> = row_text_bounds(rows, &lines, &metrics, &heights, &base_tops);
+        match music_player::fold::tabletop_row_hop(&texts, band) {
+            Some((insert_before, height)) => {
+                music_player::fold::apply_tabletop_hop(&base_tops, insert_before, height)
+            }
+            None => base_tops,
+        }
+    } else {
+        base_tops
+    };
     let total: f32 = tops.last().copied().unwrap_or(0.0);
     {
         let mut stored = published().borrow_mut();
         stored.tops = tops;
         stored.heights = heights;
         stored.pane_width = pane_width;
+        stored.fold_layout = fold_layout;
     }
     let layout = window.global::<TrackLayout>();
     if !layout.get_wired() {
@@ -312,7 +455,11 @@ pub(crate) fn pane_width_changed(
     width: f32,
 ) {
     let rows: Vec<ListRow> = crate::ui_screen::read_state(|state| return state.shown_rows.clone());
-    let already_measured: bool = (published().borrow().pane_width - width).abs() < 0.01;
+    let fold_layout: FoldLayout = fold_layout_for(window);
+    let already_measured: bool = {
+        let held = published().borrow();
+        (held.pane_width - width).abs() < 0.01 && held.fold_layout == fold_layout
+    };
     if already_measured && !rows.is_empty() {
         return;
     }

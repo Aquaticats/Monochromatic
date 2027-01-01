@@ -416,6 +416,9 @@ export component HeaderActions inherits Rectangle {
 export component UnfoldedFoldersHeader inherits Rectangle {
     // Name of the opened folder; elided before it would run under the Open pill.
     in property <string> title: "Folders";
+    // Distance the title and the Open button keep from the pane's end edge: zero without an upright fold there,
+    // and the fold clearance across the pane when one crosses the window (E2).
+    in property <length> end-inset: 0px;
     // Invoked when the Open pill is tapped.
     callback open();
     // Probe for the folder title's own width, so the header can tell when the title is cut.
@@ -439,7 +442,7 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     HorizontalLayout {
         width: root.width;
         padding-left: 16px;
-        padding-right: 8px;
+        padding-right: max(8px, root.end-inset);
         padding-top: 4px;
         padding-bottom: 4px;
         spacing: 8px;
@@ -475,12 +478,14 @@ export component UnfoldedTrackHeader inherits Rectangle {
     in property <string> folder-title;
     // True when the search button takes room before settings.
     in property <bool> show-search;
+    // Distance the pane title keeps from the pane's start edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> start-inset: 0px;
 
     // A least height of the 48 px target and the 4 px room above and below; a taller text line grows the band.
     height: max(Theme.touch-target + 8px, self.preferred-height);
     HorizontalLayout {
         width: root.width;
-        padding-left: 16px;
+        padding-left: max(16px, root.start-inset);
         padding-right: 8px;
         padding-top: 4px;
         padding-bottom: 4px;

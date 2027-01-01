@@ -46,12 +46,6 @@ use crate::ui_screen_scroll::{
 /// The family the window draws with (`default-font-family` in `app_window.slint`).
 const FONT_FAMILY: &str = "Inter Variable";
 /// What:
-/// `TEXT_INSET_PX` is the horizontal padding a row's Text sits inside,
-/// on both sides.
-/// Why:
-/// the text box measured here is the pane width less this padding,
-/// as Slint lays it out.
-const TEXT_INSET_PX: f32 = 16.0;
 /// The text roles the line cache tells apart,
 /// because each has its own size and weight.
 const ROLE_TITLE: u8 = 0;
@@ -339,25 +333,27 @@ fn cached_lines(
 }
 
 /// What:
-/// `measure_row_lines` measures the lines of every row at `width` logical pixels
+/// `measure_row_lines` measures the lines of every row in a text box `text_width` logical pixels wide
 /// and returns the line-height factors the drawn rows need.
 /// Why:
 /// the track list hands Slint one factor per text kind,
 /// so every line is exactly the height the row rule gives it (D205),
-/// and the Rust row tops agree with the drawn row heights.
+/// and the Rust row tops agree with the drawn row heights;
+/// the caller subtracts the row's text insets,
+/// which grow when a fold crosses the pane (E2).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function measureRowLines(rows: ListRow[], metrics: TrackTextMetrics, width: number):
+/// function measureRowLines(rows: ListRow[], metrics: TrackTextMetrics, textWidth: number):
 ///   { lines: RowLines[]; factors: RowLineFactors } { ... }
 /// ```
 pub(crate) fn measure_row_lines(
     rows: &[ListRow],
     metrics: &TrackTextMetrics,
-    width: f32,
+    text_width: f32,
 ) -> (Vec<RowLines>, RowLineFactors) {
     // What:
-    // `text_width` is the width the drawn Text gets inside the row's horizontal padding.
+    // `text_width` is the width the drawn Text gets inside the row's horizontal padding, already clamped at zero.
     // Why:
     // line breaks depend on this width, not the whole pane width.
     //
@@ -365,7 +361,6 @@ pub(crate) fn measure_row_lines(
     // ```ts
     // const textWidth = Math.max(0, width - 2 * 16);
     // ```
-    let text_width: f32 = (width - 2.0 * TEXT_INSET_PX).max(0.0);
     // What:
     // `prepared` holds the factors and the cloned font context, or an error without a platform.
     // Why:
