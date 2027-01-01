@@ -74,9 +74,9 @@ pub(super) fn an_existing_link_still_names_the_program(
         {
             return None;
         }
-        let directories: Vec<PathBuf> =
+        let searched: Vec<PathBuf> =
             bin_search_dirs(tool, ctx.scope, ctx.env, &extra_dirs(ctx), channel_bin);
-        if !directories
+        if !searched
             .first()
             .is_some_and(|directory| return record.real.starts_with(directory))
         {
@@ -89,9 +89,9 @@ pub(super) fn an_existing_link_still_names_the_program(
     {
         return None;
     }
-    let directories: Vec<PathBuf> =
+    let searched: Vec<PathBuf> =
         bin_search_dirs(tool, ctx.scope, ctx.env, &extra_dirs(ctx), channel_bin);
-    if directories
+    if searched
         .iter()
         .any(|directory| return existing.starts_with(directory))
     {

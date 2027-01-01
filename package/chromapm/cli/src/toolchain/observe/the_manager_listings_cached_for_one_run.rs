@@ -135,7 +135,7 @@ pub(super) fn listing_or_ask(
         return listings
             .borrow()
             .as_ref()
-            .and_then(|kept| kept.get(&key).cloned());
+            .and_then(|kept| return kept.get(&key).cloned());
     });
     if let Some(answer) = cached {
         return answer;

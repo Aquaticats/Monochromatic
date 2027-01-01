@@ -321,7 +321,7 @@ fn link_the_farm(
             // const linkPath = join(ctx.scope.exposureDir, name);
             // ```
             let link_path: PathBuf = ctx.scope.exposure_dir.join(name);
-            let found: Option<PathBuf> = an_existing_link_still_names_the_program(
+            let existing: Option<PathBuf> = an_existing_link_still_names_the_program(
                 ctx,
                 tool,
                 name,
@@ -332,7 +332,7 @@ fn link_the_farm(
             .or_else(|| {
                 return ctx.find_bin_of_in(tool, primary, &extra_dirs(ctx), channel_bin.as_deref());
             });
-            match found {
+            match existing {
                 Some(found) => {
                     // What:
                     // the link target for this name, or the failure this bin's link could not be made.

@@ -279,7 +279,7 @@ pub fn known_locks_with_evidence(
     let mut discovered: Vec<PathBuf> = vec![scope.lock_file.clone()];
     let mut unreadable: Vec<UnreadableLock> = Vec::new();
     let mut recorded: Vec<RecordedLock> = Vec::new();
-    let evidence: FolderEvidence = match evidence {
+    let read_evidence: FolderEvidence = match evidence {
         Some(found) => found.clone(),
         None => evidence_of(scope, false)?,
     };
@@ -296,7 +296,7 @@ pub fn known_locks_with_evidence(
         .other_scope_lock
         .as_ref()
         .and_then(|other| return fs::canonicalize(other).ok());
-    for entry in &evidence.existing {
+    for entry in &read_evidence.existing {
         let lock: PathBuf = entry.folder.join(LOCK_FILE_NAME);
         let folder_physical: PathBuf =
             fs::canonicalize(&entry.folder).unwrap_or_else(|_| return entry.folder.clone());
@@ -326,7 +326,7 @@ pub fn known_locks_with_evidence(
             discovered.push(lock);
         }
     }
-    for entry in &evidence.kept {
+    for entry in &read_evidence.kept {
         let lock: PathBuf = entry.folder.join(LOCK_FILE_NAME);
         if is_this_scopes_or_the_other_scopes(scope, &entry.folder, &lock) {
             continue;
@@ -354,7 +354,7 @@ pub fn known_locks_with_evidence(
             ),
         });
     }
-    for file in &evidence.unreadable {
+    for file in &read_evidence.unreadable {
         unreadable.push(UnreadableLock {
             file: file.clone(),
             state: "is not a folder record entry this release can read".to_string(),
