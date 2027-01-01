@@ -10,15 +10,16 @@ package screensonce.runtime
 // import { background } from '@compose/foundation';
 // ```
 import androidx.compose.foundation.background
-// What: `androidx.compose.foundation.layout.Box` and `requiredSize` fix the viewport to known logical sizes.
-// Why: Slint logical pixels and mdpi dp are equal in this test.
+// What: `androidx.compose.foundation.layout.Box`, `fillMaxWidth`, `height` and `requiredSize` fix the viewport and rows.
+// Why: Slint logical pixels and mdpi dp are equal in this test and each row is 20 px high.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, requiredSize } from '@compose/foundation/layout';
+// import { Box, fillMaxWidth, height, requiredSize } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 // What: `androidx.compose.material3.MaterialTheme` provides the app theme around the list.
 // Why: the scroll bar reads Material colors for its track and thumb.
@@ -142,7 +143,8 @@ private fun assertViewportClose(
 private fun FixedRowForViewport() {
     Box(
         Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
+            .height(20.dp)
             .background(Color.LightGray),
     )
 }
@@ -190,7 +192,7 @@ class SlintListViewViewportTest {
                     SlintListView(
                         state = listState,
                         count = 200,
-                        modifier = Modifier.fillMaxSize().testTag("viewport-list"),
+                        modifier = Modifier.fillMaxWidth().height(100.dp).testTag("viewport-list"),
                         key = { index -> index },
                     ) { _ ->
                         FixedRowForViewport()
@@ -243,7 +245,7 @@ class SlintListViewViewportTest {
                     SlintListView(
                         state = listState,
                         count = count.value,
-                        modifier = Modifier.fillMaxSize().testTag("policy-list"),
+                        modifier = Modifier.fillMaxWidth().height(100.dp).testTag("policy-list"),
                         key = { index -> index },
                         verticalScrollbarPolicy = policy.value,
                     ) { _ ->

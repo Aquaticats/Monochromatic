@@ -369,7 +369,7 @@ fn a_list_view_is_written_as_a_keyed_list_of_its_model() {
         "text: {text}"
     );
     assert!(
-        text.contains("topOffset.bind { -(results.contentY.value) }"),
+        text.contains("topOffset.bind { (- results.contentY.value) }"),
         "text: {text}"
     );
     assert!(

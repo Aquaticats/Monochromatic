@@ -463,22 +463,27 @@ fn add_nested_scope(
     };
     // The base type decides the state class this scope extends.
     let base_type = element.borrow().base_type.clone();
-    let base_class = match &base_type {
-        // A user component instance extends that component's state class.
-        ElementType::Component(component) => names::state_class(&component.id),
-        // A builtin extends its support item state class.
-        ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
-            Some(name) => name.to_string(),
-            None => {
-                writer.refuse(format!(
-                    "`{}` can't be written as Compose yet",
-                    builtin.name
-                ));
-                "Any".to_string()
-            }
-        },
-        // Any other base cannot be a repeated or conditional element.
-        _ => "SlintRootState".to_string(),
+    let base_class = if list_view_delegate(&element.borrow()).is_some() {
+        // A ListView element holds its live list properties over the runtime list state.
+        "ListViewElementState".to_string()
+    } else {
+        match &base_type {
+            // A user component instance extends that component's state class.
+            ElementType::Component(component) => names::state_class(&component.id),
+            // A builtin extends its support item state class.
+            ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
+                Some(name) => name.to_string(),
+                None => {
+                    writer.refuse(format!(
+                        "`{}` can't be written as Compose yet",
+                        builtin.name
+                    ));
+                    "Any".to_string()
+                }
+            },
+            // Any other base cannot be a repeated or conditional element.
+            _ => "SlintRootState".to_string(),
+        }
     };
     // The written id, or a name derived from the base type, is the readable part of the scope names.
     let written_id = element.borrow().id.to_string();
@@ -623,24 +628,29 @@ fn collect_field(
 ) {
     // Read the base type once and derive the state class.
     let base_type = element.borrow().base_type.clone();
-    let state_class = match &base_type {
-        // A user component instance uses that component's state class.
-        ElementType::Component(component) => names::state_class(&component.id),
-        // A builtin element uses its support item state class.
-        ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
-            // A supported builtin has one Kotlin item state class.
-            Some(name) => name.to_string(),
-            // An unknown builtin was refused by the checker; refuse again here.
-            None => {
-                writer.refuse(format!(
-                    "`{}` can't be written as Compose yet",
-                    builtin.name
-                ));
-                "Any".to_string()
-            }
-        },
-        // Globals and errors have no field.
-        _ => return,
+    let state_class = if list_view_delegate(&element.borrow()).is_some() {
+        // A ListView element holds its live list properties over the runtime list state.
+        "ListViewElementState".to_string()
+    } else {
+        match &base_type {
+            // A user component instance uses that component's state class.
+            ElementType::Component(component) => names::state_class(&component.id),
+            // A builtin element uses its support item state class.
+            ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
+                // A supported builtin has one Kotlin item state class.
+                Some(name) => name.to_string(),
+                // An unknown builtin was refused by the checker; refuse again here.
+                None => {
+                    writer.refuse(format!(
+                        "`{}` can't be written as Compose yet",
+                        builtin.name
+                    ));
+                    "Any".to_string()
+                }
+            },
+            // Globals and errors have no field.
+            _ => return,
+        }
     };
     // The written id, or a name derived from the element type.
     let written_id = element.borrow().id.to_string();
