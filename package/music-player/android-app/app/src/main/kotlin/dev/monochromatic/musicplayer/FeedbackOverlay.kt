@@ -45,33 +45,7 @@ import androidx.compose.runtime.rememberUpdatedState
 // ```ts
 // import type { Modifier } from '@compose/ui';
 // ```
-import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
-
-// What:     `import androidx.compose.ui.focus.FocusDirection` and `FocusManager` move the keyboard past the overlay.
-// Why:      The generated focus host walks Tab among its own stops and wraps; at a message's first and last stop the
-//           wrapper hands Tab back to the window so a keyboard user can leave the message.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { useFocusManager } from 'compose/ui/focus';
-// ```
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusManager
-
-// What:     `import androidx.compose.ui.input.key.*` reads the Tab key and whether Shift is held.
-// Why:      Forward Tab leaves after the dismiss control and Shift+Tab leaves before the first control.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // keyboard event listeners
-// ```
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 
 // What:     `import androidx.compose.ui.layout.layout` builds the placement wrapper that reports the stack height.
 // Why:      The overlay's card draws down by a fold strip without moving its top edge, so the placed root reports
@@ -119,16 +93,6 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 // import { useDensity } from '@compose/ui/platform';
 // ```
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
-
-// What:     `import dev.monochromatic.musicplayer.generated.Focus` reads the generated focus label of the message control.
-// Why:      Knowing which control holds focus tells the wrapper when Tab reaches a message edge.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Focus } from './generated/Focus';
-// ```
-import dev.monochromatic.musicplayer.generated.Focus
 
 // What:     `import dev.monochromatic.musicplayer.core.*` brings in the message model the wrapper maps to the shared
 //           item record.
@@ -323,8 +287,6 @@ internal fun feedbackOverlay(
     // ```
     /** Ids that last reported being in use and have not yet reported leaving. */
     val inUseIds = remember { mutableSetOf<String>() }
-    /** Window focus manager that takes Tab past a message edge. */
-    val focusManager: FocusManager = LocalFocusManager.current
     // What:     `BoxWithConstraints` measures the width the placement box leaves the messages.
     // Why:      The shared overlay takes that width as `available-width` so its cards cap and wrap at it.
     //
@@ -456,44 +418,11 @@ internal fun feedbackOverlay(
                 placed.place(0, 0)
             }
         }
-        Box(
-            modifier = Modifier.onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown || event.key != Key.Tab) {
-                    return@onPreviewKeyEvent false
-                }
-                /** Name the generated FocusStop publishes while one of the message's controls holds focus. */
-                val focusLabel: String = Focus.label.value
-                if (focusLabel != "feedback-action" && focusLabel != "feedback-dismiss") {
-                    return@onPreviewKeyEvent false
-                }
-                /** Whether Shift is held, so Tab walks backward. */
-                val backward: Boolean = event.isShiftPressed
-                /** Whether the message carries an action control before its dismiss control. */
-                val hasAction: Boolean = messages.any { message ->
-                    message.id == Focus.messageId.value && message.actionLabel != null
-                }
-                /** Whether Tab leaves the message after its last control. */
-                val leavingAfterLast: Boolean = !backward && focusLabel == "feedback-dismiss"
-                /** Whether Shift+Tab leaves the message before its first control. */
-                val leavingBeforeFirst: Boolean = backward &&
-                    (focusLabel == "feedback-action" || (focusLabel == "feedback-dismiss" && !hasAction))
-                if (leavingAfterLast) {
-                    focusManager.moveFocus(FocusDirection.Next)
-                    return@onPreviewKeyEvent true
-                }
-                if (leavingBeforeFirst) {
-                    focusManager.moveFocus(FocusDirection.Previous)
-                    return@onPreviewKeyEvent true
-                }
-                false
-            },
-        ) {
-            generatedScreenHost(fold = fold) {
-                FeedbackOverlay(
-                    state,
-                    reportsContentHeight.semantics { testTagsAsResourceId = true },
-                )
-            }
+        generatedScreenHost(fold = fold) {
+            FeedbackOverlay(
+                state,
+                reportsContentHeight.semantics { testTagsAsResourceId = true },
+            )
         }
     }
 }
