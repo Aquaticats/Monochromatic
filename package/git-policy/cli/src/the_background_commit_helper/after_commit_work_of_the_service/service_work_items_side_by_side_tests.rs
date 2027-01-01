@@ -1566,9 +1566,10 @@ fn a_worktrees_turn_leaves_the_map_when_nobody_holds_or_waits() {
     };
     let root: PathBuf = fixture("worktree-turn-leaves-map");
     let path: PathBuf = root.join("worktree");
-    let held = crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(
-        hold_the_worktrees_turn(path.as_path()),
-    );
+    let held =
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it(
+            hold_the_worktrees_turn(path.as_path()),
+        );
     assert!(
         worktree_turn_is_tracked(path.as_path()),
         "the map holds the worktree's turn while it is held"

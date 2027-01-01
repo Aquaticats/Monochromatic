@@ -1,0 +1,422 @@
+//! What:
+//!     Forwards a program's output streams to the caller as bytes arrive,
+//!     keeps a bounded tail of each stream for the messages at the end,
+//!     and holds the shared answer types of one streaming call.
+//! Why:
+//!     Beam's and Podman's `exec` both show a command's output while it runs,
+//!     give its bytes to the caller unchanged,
+//!     and word their deadline messages from the tails.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // package/mvm/cli/src/backend/beam/beam-stream-stderr.ts
+//! ```
+
+/// Import the stream reader and writer traits,
+/// and the error kind that names a closed output reader.
+/// What:
+///     `Read::read` fills a byte buffer from one pipe,
+///     `Write::write_all` writes bytes to a stream,
+///     and `ErrorKind::BrokenPipe` names a caller that stopped reading.
+///     Their siblings `BufRead` and `fmt::Write` read lines and write text.
+/// Why:
+///     Each stream is read byte for byte and forwarded unchanged,
+///     and a broken output pipe is told from another write failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node readable streams deliver Buffer chunks and writable streams take them.
+/// ```
+use std::io::{
+    ErrorKind,
+    Read,
+    Write,
+};
+
+/// Import the started program's two output pipe handles.
+/// What:
+///     `ChildStdout` is the program's standard-output pipe,
+///     and `ChildStderr` is its standard-error pipe.
+///     Their sibling `Child` is the still-running process that owns them.
+/// Why:
+///     Each reader thread owns one pipe handle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node's child.stdout and child.stderr are readable streams.
+/// ```
+use std::process::{
+    ChildStderr,
+    ChildStdout,
+};
+
+/// Import the lock that records whether a reader waits on its pipe.
+/// What:
+///     `Mutex` gives one shared record between the waiting main thread and each reader thread.
+///     Its sibling `RwLock` allows many readers and one writer.
+/// Why:
+///     The main thread gives up only while a reader waits on its pipe,
+///     not while it writes forwarded bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: one object read and written on one thread.
+/// ```
+use std::sync::Mutex;
+
+/// Import the clock that times a reader's wait on its pipe.
+/// What:
+///     `Instant` measures elapsed time,
+///     and `Duration` names the bound.
+///     Their sibling `SystemTime` is wall-clock time and can step.
+/// Why:
+///     Only a wait on the pipe that passes the bound ends the wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // performance.now().
+/// ```
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// Characters of streamed standard error kept to recognise a program's refusals,
+/// copied from `STREAMED_STDERR_TAIL_CHARS` in `package/mvm/cli/src/backend/beam/beam-stream-stderr.ts:22`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STREAMED_STDERR_TAIL_CHARS = 16_384;
+/// ```
+pub(crate) const STREAMED_STDERR_TAIL_CHARS: usize = 16_384;
+
+/// Bytes one pipe read asks for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const READ_CHUNK_BYTES = 8_192;
+/// ```
+pub(crate) const READ_CHUNK_BYTES: usize = 8_192;
+
+/// What one streamed stderr reading answered.
+/// What:
+///     `saw_marker` says Beam's end marker arrived,
+///     `after_marker` holds text after the last marker,
+///     and `tail` holds the bounded end of standard error.
+///     Its sibling is the tail of standard output.
+/// Why:
+///     Beam tells a gone machine from a command's own output from the marker fields,
+///     and both callers word a deadline message from the tail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BeamStreams = { sawCommandEndMarker: boolean; stderrAfterCommandEnd: string; stderrTail: string };
+/// ```
+#[derive(Default)]
+pub(crate) struct StreamedStderr {
+    /// Whether the guest script's end marker arrived.
+    pub(crate) saw_marker: bool,
+    /// Text after the last end marker.
+    pub(crate) after_marker: String,
+    /// The bounded end of standard error without markers.
+    pub(crate) tail: String,
+}
+
+/// What streamed standard output answered.
+/// What:
+///     `tail` holds its bounded end,
+///     `broken` says its reader is gone,
+///     and `write_error` names another failed write's reason.
+///     Its sibling is the filtered stderr stream.
+/// Why:
+///     The caller sizes a timeout message from the tail,
+///     ends the program when the reader is gone,
+///     and says another write failure in one line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StdoutStream = { tail: string; broken: boolean; writeError?: string };
+/// ```
+#[derive(Default)]
+pub(crate) struct StdoutStream {
+    /// The bounded end of standard output.
+    pub(crate) tail: String,
+    /// Whether a write failed because the standard-output reader went away.
+    pub(crate) broken: bool,
+    /// Another write failure's reason,
+    /// or nothing when writes succeeded.
+    pub(crate) write_error: Option<String>,
+}
+
+/// What one streaming call answered.
+/// What:
+///     `status` is the program's exit status,
+///     `timed_out` says the deadline ended it,
+///     the marker fields keep the stderr text after Beam's guest script end marker,
+///     the tails keep bounded ends of each stream,
+///     and `stdout_write_error` names another failed standard-output write's reason.
+///     Its sibling is the shared runner's `ProgramAnswer`,
+///     which captures text only.
+/// Why:
+///     The caller decides gone machine,
+///     output size,
+///     timeout and exit from these fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StreamingAnswer = { status?: number; timedOut: boolean; sawCommandEndMarker: boolean; stderrAfterCommandEnd: string; stderrTail: string; stdoutTail: string; stdoutWriteError?: string };
+/// ```
+pub(crate) struct StreamingAnswer {
+    /// Exit status,
+    /// or nothing when a signal or the deadline ended the program.
+    pub(crate) status: Option<i32>,
+    /// Whether the deadline ended the program.
+    pub(crate) timed_out: bool,
+    /// Whether the guest script's end marker arrived on standard error.
+    pub(crate) saw_command_end_marker: bool,
+    /// Standard error after the last end marker,
+    /// or empty before one arrives.
+    pub(crate) stderr_after_command_end: String,
+    /// The bounded end of standard error.
+    pub(crate) stderr_tail: String,
+    /// The bounded end of standard output.
+    pub(crate) stdout_tail: String,
+    /// Another failed standard-output write's reason,
+    /// or nothing when writes succeeded.
+    pub(crate) stdout_write_error: Option<String>,
+}
+
+/// Whether one reader is waiting on its pipe and since when.
+/// What:
+///     `waiting` is true only while a read call waits on the pipe,
+///     and `since` is the moment that wait began.
+///     Its sibling is the reader's result channel.
+/// Why:
+///     Writes to the caller's streams and arriving bytes do not count as waiting for the pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReaderProgressState = { waiting: boolean; since: number };
+/// ```
+#[derive(Default)]
+struct ReaderProgressState {
+    /// Whether the reader is blocked in a read call.
+    waiting: bool,
+    /// When the current read call began.
+    since: Option<Instant>,
+}
+
+/// Shared record of one reader's wait on its pipe.
+/// What:
+///     `ReaderProgress` holds the locked state of one reader thread.
+///     Its sibling is the channel that carries the reader's result.
+/// Why:
+///     The main thread checks whether a reader has waited on its pipe past the bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const progress = { waiting: false, since: 0 };
+/// ```
+#[derive(Default)]
+pub(crate) struct ReaderProgress {
+    /// The locked wait record.
+    state: Mutex<ReaderProgressState>,
+}
+
+/// Build one reader's shared wait record.
+impl ReaderProgress {
+    /// Borrow the locked wait record,
+    /// even after another thread panicked.
+    fn state(&self) -> std::sync::MutexGuard<'_, ReaderProgressState> {
+        // What: the lock's guard, or the record inside a lock another thread poisoned.
+        // Why:  a panicked reader thread must not turn the wait into a second panic.
+        return match self.state.lock() {
+            Ok(guard) => guard,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+    }
+
+    /// Mark that this reader is about to wait on its pipe.
+    pub(crate) fn begin_read(&self) {
+        // What: the locked wait record.
+        // Why:  the main thread reads the same record while the read blocks.
+        let mut state = self.state();
+        state.waiting = true;
+        // What: `Some(Instant::now())` records the moment the read began.
+        // Why:  the bound counts from this moment.
+        state.since = Some(Instant::now());
+    }
+
+    /// Mark that this reader's read call has answered.
+    pub(crate) fn end_read(&self) {
+        let mut state = self.state();
+        state.waiting = false;
+        // What: `None` clears the moment a read was waiting.
+        // Why:  a reader that writes forwarded bytes is not waiting on its pipe.
+        state.since = None;
+    }
+
+    /// Whether this reader has been waiting on its pipe for at least `bound`.
+    pub(crate) fn stalled_for(
+        &self,
+        bound: Duration,
+    ) -> bool {
+        let state = self.state();
+        // What: the moment the current read began, or nothing when no read waits.
+        // Why:  `?` would leave the function early, so this `let ... else` answers false instead.
+        let Some(since) = state.since else {
+            return false;
+        };
+        return state.waiting && since.elapsed() >= bound;
+    }
+}
+
+/// Keep the last `limit` characters of a text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keepTail = (text, added, limit) => (text + added).slice(-limit);
+/// ```
+pub(crate) fn append_and_keep_tail(
+    existing: &mut String,
+    added: &str,
+    limit: usize,
+) {
+    existing.push_str(added);
+    let characters: usize = existing.chars().count();
+    if characters <= limit {
+        return;
+    }
+    // What: drop the first `characters - limit` characters at a whole-character boundary.
+    // Why:  the tail keeps whole characters,
+    //       never half of one.
+    let skip: usize = characters - limit;
+    if let Some((byte_index, _character)) = existing.char_indices().nth(skip) {
+        existing.drain(..byte_index);
+    }
+}
+
+/// Write one run of bytes to standard error and flush it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeStderrBytes(bytes: Buffer): void { target.write(bytes); }
+/// ```
+pub(crate) fn write_stderr_bytes(bytes: &[u8]) {
+    let mut error_stream = std::io::stderr().lock();
+    let _ = error_stream.write_all(bytes);
+    let _ = error_stream.flush();
+}
+
+/// Build today's one-line refusal for a standard-output write that failed.
+/// What:
+///     `pub(crate) fn standard_output_write_message(reason: &str) -> String` answers
+///     `cannot write standard output: <reason>`,
+///     the message both streaming exec answers print.
+///     Its sibling is `refused`,
+///     which adds `mvm: ` and exit status one.
+/// Why:
+///     Beam's and Podman's exec word a failed write of the caller's output the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const message = `cannot write standard output: ${reason}`;
+/// ```
+pub(crate) fn standard_output_write_message(reason: &str) -> String {
+    // What: the sentence naming the operating system's reason.
+    // Why:  the caller prints it with status one.
+    return format!("cannot write standard output: {reason}");
+}
+
+/// Read standard output to its end,
+/// forwarding every byte and keeping only a bounded tail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stream.on('data', (chunk) => target.write(chunk));
+/// ```
+pub(crate) fn stream_stdout(
+    mut pipe: ChildStdout,
+    progress: &ReaderProgress,
+) -> StdoutStream {
+    // What: the answer with an empty tail and no failed write yet.
+    // Why:  each read extends it until the pipe closes.
+    let mut result = StdoutStream::default();
+    let mut buffer = [0u8; READ_CHUNK_BYTES];
+    loop {
+        progress.begin_read();
+        let read_result = pipe.read(buffer.as_mut_slice());
+        progress.end_read();
+        let count: usize = match read_result {
+            Ok(0) => break,
+            Ok(found) => found,
+            Err(_) => break,
+        };
+        let chunk: &[u8] = &buffer[..count];
+        let text: String = String::from_utf8_lossy(chunk).into_owned();
+        append_and_keep_tail(&mut result.tail, text.as_str(), STREAMED_STDERR_TAIL_CHARS);
+        // What: standard output's locked handle,
+        //       written and flushed now.
+        // Why:  a first line must reach the person before later lines exist.
+        let mut output_stream = std::io::stdout().lock();
+        let write_result = output_stream.write_all(chunk);
+        let flush_result = output_stream.flush();
+        // What: the first write failure of this chunk, when one failed.
+        // Why:  a full disk and a closed reader are told apart from it.
+        let write_failure: Option<std::io::Error> = match write_result {
+            Ok(()) => flush_result.err(),
+            Err(error) => Some(error),
+        };
+        // What: the failed write, when this chunk failed to reach the caller.
+        // Why:  the caller stops the program and words the failure.
+        if let Some(error) = write_failure {
+            if error.kind() == ErrorKind::BrokenPipe {
+                result.broken = true;
+            } else {
+                result.write_error = Some(error.to_string());
+            }
+            return result;
+        }
+    }
+    return result;
+}
+
+/// Read standard error to its end,
+/// forwarding every byte and keeping only a bounded tail.
+/// What:
+///     `pub(crate) fn stream_stderr_plain` is the reader a program without its own end marker uses,
+///     so every byte it writes reaches standard error as it arrives.
+///     Its sibling is Beam's `stream_stderr`,
+///     which also strips its guest script's end marker.
+/// Why:
+///     Podman's client lines are the command's own standard error,
+///     and the tail words a deadline message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stream.on('data', (chunk) => target.write(chunk));
+/// ```
+pub(crate) fn stream_stderr_plain(
+    mut pipe: ChildStderr,
+    progress: &ReaderProgress,
+) -> StreamedStderr {
+    // What: the answer with an empty tail and no marker seen.
+    // Why:  each read extends it until the pipe closes.
+    let mut result = StreamedStderr::default();
+    let mut buffer = [0u8; READ_CHUNK_BYTES];
+    loop {
+        progress.begin_read();
+        let read_result = pipe.read(buffer.as_mut_slice());
+        progress.end_read();
+        let count: usize = match read_result {
+            Ok(0) => break,
+            Ok(found) => found,
+            Err(_) => break,
+        };
+        let chunk: &[u8] = &buffer[..count];
+        let text: String = String::from_utf8_lossy(chunk).into_owned();
+        append_and_keep_tail(&mut result.tail, text.as_str(), STREAMED_STDERR_TAIL_CHARS);
+        write_stderr_bytes(chunk);
+    }
+    return result;
+}
