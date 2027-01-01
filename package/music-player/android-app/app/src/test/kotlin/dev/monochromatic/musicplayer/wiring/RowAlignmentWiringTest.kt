@@ -124,6 +124,8 @@ class RowAlignmentWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
     val composeTestRule = createComposeRule()
+    /** Font scale the content actually saw, for a failure message. */
+    private var seenFontScale: Float = 0f
 
     /** Input mode manager of the composition, which the ring case switches to keyboard mode. */
     private lateinit var inputModes: InputModeManager
@@ -202,6 +204,7 @@ class RowAlignmentWiringTest {
                     LocalDensity provides Density(LocalDensity.current.density, fontScale),
                     LocalLayoutDirection provides direction,
                 ) {
+                    seenFontScale = LocalDensity.current.fontScale
                     paneClearanceProvider(clearance = clearance) {
                         Column(modifier = Modifier.fillMaxSize()) {
                             unfoldedTrackHeader(folderTitle = PANE_TITLE, onSettings = { }, onSearch = { })
@@ -548,7 +551,7 @@ class RowAlignmentWiringTest {
         /** Bounds of the taller playing row in the root. */
         val bounds: DpRect = rowBox(titleOf(1)).getUnclippedBoundsInRoot()
         assertTrue(
-            "row grows at 200% text: height ${bounds.bottom.value - bounds.top.value}, title ${textBounds(titleOf(1)).bottom.value - textBounds(titleOf(1)).top.value}, style ${layoutOf(titleOf(1)).layoutInput.style}, size ${layoutOf(titleOf(1)).size}, lines ${layoutOf(titleOf(1)).lineCount}",
+            "row grows at 200% text: seen $seenFontScale height ${bounds.bottom.value - bounds.top.value}, title ${textBounds(titleOf(1)).bottom.value - textBounds(titleOf(1)).top.value}, style ${layoutOf(titleOf(1)).layoutInput.style}, size ${layoutOf(titleOf(1)).size}, lines ${layoutOf(titleOf(1)).lineCount}",
             bounds.bottom.value - bounds.top.value > ROW_HEIGHT_DP_FOR_GROWTH,
         )
         assertEquals(
