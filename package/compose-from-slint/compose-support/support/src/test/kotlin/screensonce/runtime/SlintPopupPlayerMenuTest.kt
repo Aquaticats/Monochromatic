@@ -155,6 +155,8 @@ private fun DrawPlayerPopupMenu(
     insetBottom: Float = 0f,
     foldTop: Float = Float.NaN,
     foldBottom: Float = Float.NaN,
+    foldLeft: Float = Float.NaN,
+    foldRight: Float = Float.NaN,
     returnFocus: FocusRequester? = null,
     rowFocusRequesters: List<FocusRequester> = emptyList(),
 ) {
@@ -174,6 +176,8 @@ private fun DrawPlayerPopupMenu(
         insetBottom = insetBottom,
         foldTop = foldTop,
         foldBottom = foldBottom,
+        foldLeft = foldLeft,
+        foldRight = foldRight,
         returnFocus = returnFocus,
         modifier = Modifier.testTag("popup"),
     ) {
@@ -354,6 +358,118 @@ class SlintPopupPlayerMenuTest {
                     throw AssertionError("case $index menu crossed the lower fold edge at $top")
                 }
             }
+        }
+    }
+
+    // What: `anUprightFoldKeepsTheMenuWholeOnItsSideAtEveryTextSizeAndDirection` checks left and right fold sides.
+    // Why: a fold that stands upright must keep the whole menu on the side it opened on, at 100 and 200 percent text,
+    // in right-to-left reading as in left-to-right.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('upright fold keeps the menu on its side', () => { ... });
+    // ```
+    @Test
+    fun anUprightFoldKeepsTheMenuWholeOnItsSideAtEveryTextSizeAndDirection() {
+        // The fold case currently drawn: 0 wants the right side and 1 wants the left side.
+        val foldCase = mutableStateOf(0)
+        // The current font scale, 1 for 100 percent text and 2 for 200 percent text.
+        val fontScale = mutableStateOf(1f)
+        // The current reading direction.
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        rule.setContent {
+            MaterialTheme {
+                val inherited = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(inherited.density, fontScale.value),
+                    LocalLayoutDirection provides direction.value,
+                ) {
+                    val state = remember { SlintPopupWindowState(initialOpen = true) }
+                    Box(
+                        Modifier
+                            .requiredSize(400.dp, 300.dp)
+                            .background(Color.White)
+                            .testTag("case-root"),
+                    ) {
+                        DrawPlayerPopupMenu(
+                            state = state,
+                            title = "Another Xronixle",
+                            rows = playerPopupRows,
+                            x = if (foldCase.value == 0) 260f else 20f,
+                            y = 20f,
+                            width = 280f,
+                            height = Float.NaN,
+                            windowWidth = 400f,
+                            windowHeight = 300f,
+                            foldLeft = 180f,
+                            foldRight = 220f,
+                        )
+                    }
+                }
+            }
+        }
+        for (scale in listOf(1f, 2f)) {
+            for (reading in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+                for (side in 0..1) {
+                    fontScale.value = scale
+                    direction.value = reading
+                    foldCase.value = side
+                    rule.waitForIdle()
+                    val root = rule.onNodeWithTag("case-root", useUnmergedTree = true)
+                        .fetchSemanticsNode().positionOnScreen
+                    val popup = rule.onNodeWithTag("popup", useUnmergedTree = true).fetchSemanticsNode()
+                    val left = popup.positionOnScreen.x - root.x
+                    val width = popup.boundsInRoot.width
+                    val right = left + width
+                    if (width > 180f + 1.25f) {
+                        throw AssertionError(
+                            "scale $scale reading $reading side $side menu width $width was wider than its 180 side",
+                        )
+                    }
+                    if (side == 0) {
+                        if (left < 220f - 1.25f || right > 400f + 1.25f) {
+                            throw AssertionError(
+                                "scale $scale reading $reading right-side menu spanned $left to $right, past 220 to 400",
+                            )
+                        }
+                    } else {
+                        if (left < -1.25f || right > 180f + 1.25f) {
+                            throw AssertionError(
+                                "scale $scale reading $reading left-side menu spanned $left to $right, past 0 to 180",
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // What: `bothFoldKindsCannotBeGivenAtOnce` refuses an upright and a lying fold together.
+    // Why: the two folds split different axes, so one placement cannot choose both sides.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('both fold kinds are refused', () => { ... });
+    // ```
+    @Test
+    fun bothFoldKindsCannotBeGivenAtOnce() {
+        // The exception the placement raises, or null when it accepted both folds.
+        val failure = runCatching {
+            placeSlintPopup(
+                x = 0f,
+                y = 0f,
+                popupWidth = 100f,
+                popupHeight = 100f,
+                windowWidth = 400f,
+                windowHeight = 300f,
+                foldTop = 100f,
+                foldBottom = 120f,
+                foldLeft = 100f,
+                foldRight = 120f,
+            )
+        }.exceptionOrNull()
+        if (failure !is IllegalArgumentException) {
+            throw AssertionError("both fold kinds were accepted: $failure")
         }
     }
 
