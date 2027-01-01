@@ -666,7 +666,7 @@ class PlaybackService : MediaSessionService() {
         /** The list the folder has now, which the walk is compared with, so that no second list of it is built. */
         val listed: List<Track>? = controller.listedRows()
         /** The library as the walk begins: a song that leaves it while the walk runs is not brought back by it. */
-        val since: LibraryAsItWas = controller.libraryWhenScanBegan()
+        val since: LibraryAsItWas = controller.libraryNow()
         // The listing is held through the walk only where the walk cannot say itself what differs.
         /** The listing to compare the walk's songs with afterwards, or null when the walk compares as it goes. */
         val unlisted: List<Track>? =
@@ -2401,7 +2401,7 @@ class PlaybackService : MediaSessionService() {
         backgroundWalkJob?.cancel()
         loadJob = launchLoad {
             /** The library as the rescan begins: what leaves it while the listing is read stays gone. */
-            val since: LibraryAsItWas = controller.libraryWhenScanBegan()
+            val since: LibraryAsItWas = controller.libraryNow()
             // What:     `val tracks = LibrarySource.load(this@PlaybackService)` re-resolves the
             //           CURRENT source (held SAF root, else MediaStore) and scans it.
             // Why:      The live state of the source on this foreground.

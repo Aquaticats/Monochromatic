@@ -442,7 +442,7 @@ internal suspend fun refreshOpenedSongs(
     visit: OutsideVisit,
 ): Boolean {
     /** The library as the asking begins: what leaves it meanwhile stays gone. */
-    val since: LibraryAsItWas = controller.libraryWhenScanBegan()
+    val since: LibraryAsItWas = controller.libraryNow()
     /** The address the engine holds now. */
     val loaded: String? = controller.loadedUriSnapshot()
     /** Opened songs that still answer, or that their provider did not answer about. */
@@ -487,7 +487,7 @@ internal suspend fun relistVisit(
         return refreshOpenedSongs(context = context, controller = controller, visit = visit)
     }
     /** The library as the listing begins: what leaves it while the listing is read stays gone. */
-    val since: LibraryAsItWas = controller.libraryWhenScanBegan()
+    val since: LibraryAsItWas = controller.libraryNow()
     /** The folder's songs now. */
     val walk: FolderWalkResult = withContext(Dispatchers.IO) { walkOfOutsideFolder(context, folder) }
     if (walk.complete || walk.tracks.isNotEmpty()) {

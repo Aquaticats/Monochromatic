@@ -318,8 +318,17 @@ class PlayerController(
     /** How often the library was closed; a list made before a close is not put into the library after it. */
     private var closes: Int = 0
 
-    /** How often a folder read began; a newer read supersedes an older read's list. */
-    private var scansStarted: Long = 0L
+    // What:     `private var folderChanges: Long = 0L` counts each file the app itself moved into or out of the
+    //           chosen folder: one when a file went to the trash, one when it was put back.
+    // Why:      a folder read begun before such a change must be left out when it answers, so a restored song is not
+    //           dropped and a trashed song is not brought back by an older list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private folderChanges = 0n;
+    // ```
+    /** How often the app itself moved a file into or out of the chosen folder. */
+    private var folderChanges: Long = 0L
 
     // What:     `private var requestSequence: Int = 0` counts every newer transport or selection request a person or
     //           the media session makes.
@@ -1828,14 +1837,16 @@ class PlayerController(
         since: LibraryAsItWas = libraryNow(),
         keepFolders: Boolean = false,
     ) {
-        // What:     `since.scan != 0L && scansStarted > since.scan` tests whether a later folder read has begun.
-        // Why:      a read made before a file was put back must not replace the list a later read made after it.
+        // What:     `since.folderChanges < folderChanges` tests whether the app moved a file into or out of the
+        //           folder after this read began.
+        // Why:      a read made before a file was put back must not replace the list a later read made after it, and
+        //           a read made before a trash must not bring the trashed song back.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (since.scan !== 0n && this.scansStarted > since.scan) return;
+        // if (since.folderChanges < this.folderChanges) return;
         // ```
-        if (since.scan != 0L && scansStarted > since.scan) {
+        if (since.folderChanges < folderChanges) {
             return
         }
         /** The list to install, brought up to the library of [from]. */
@@ -1845,8 +1856,9 @@ class PlayerController(
         // Each turn waits for a worker thread, after which the library is looked at again. Nothing is walked when it
         // is still the same one.
         while (from.closes == closes) {
-            // A newer folder read began while this list was being built, so this older list is stale.
-            if (since.scan != 0L && scansStarted > since.scan) {
+            // The app moved a file into or out of the folder while this list was being built, so this older list is
+            // stale.
+            if (since.folderChanges < folderChanges) {
                 return
             }
             /** The library now, read before a worker thread reads it. */
@@ -1885,7 +1897,7 @@ class PlayerController(
             if (built == null) {
                 return
             }
-            if (since.scan != 0L && scansStarted > since.scan) {
+            if (since.folderChanges < folderChanges) {
                 return
             }
             if (!changedSince(now)) {
@@ -1896,16 +1908,19 @@ class PlayerController(
     }
 
     /** The library as it is, to be compared with later; see [reconcileFromScan]. */
-    internal fun libraryNow(): LibraryAsItWas = LibraryAsItWas(uris = uris, paths = rawPaths, closes = closes)
+    internal fun libraryNow(): LibraryAsItWas =
+        LibraryAsItWas(uris = uris, paths = rawPaths, closes = closes, folderChanges = folderChanges)
 
-    /**
-     * What:     `fun libraryWhenScanBegan()` returns the library as it is now with the number of a new folder read.
-     * Why:      A folder read's answer can arrive after a later read's answer; the number lets the older answer step
-     *           aside so a restored song stays listed.
-     */
-    internal fun libraryWhenScanBegan(): LibraryAsItWas {
-        scansStarted += 1
-        return LibraryAsItWas(uris = uris, paths = rawPaths, closes = closes, scan = scansStarted)
+    // What:     `fun noteFolderChange()` adds one to the count of the app's own changes to the chosen folder.
+    // Why:      every trash and every put back by the app bumps the count, so a read begun before it answers stale.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteFolderChange(): void { this.folderChanges += 1n; }
+    // ```
+    /** Counts one file the app itself moved into or out of the chosen folder, as a trash or a put back. */
+    internal fun noteFolderChange() {
+        folderChanges += 1
     }
 
     /** Whether another library was installed, or this one closed, since [then]. */
