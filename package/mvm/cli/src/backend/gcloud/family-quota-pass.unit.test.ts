@@ -177,6 +177,57 @@ await describe({
       },
     },),
     it({
+      name: 'leaves out every option of a region without a free external address, whatever its family and size',
+      fn: async () => {
+        /**
+         Pass state after the address quota of us-central1 refused one option.
+         */
+        const pass = emptyGcloudFamilyQuotaPass();
+        /**
+         The option the quota refused.
+         */
+        const refusedOption = optionOf({
+          machineType: 'c3-highcpu-22',
+          memoryGiB: 44,
+          model: 'SPOT',
+          region: 'us-central1',
+          vcpus: 22,
+          zone: 'us-central1-a',
+        },);
+        /**
+         A smaller machine of another family in the same region.
+         */
+        const sameRegion = optionOf({
+          machineType: 'e2-standard-4',
+          memoryGiB: 16,
+          model: 'STANDARD',
+          region: 'us-central1',
+          vcpus: 4,
+          zone: 'us-central1-b',
+        },);
+        /**
+         The refused type in the next region.
+         */
+        const nextRegion = optionOf({
+          machineType: 'c3-highcpu-22',
+          memoryGiB: 44,
+          model: 'SPOT',
+          region: 'us-west4',
+          vcpus: 22,
+          zone: 'us-west4-a',
+        },);
+        expect(nextGcloudOptionAfterFamilyQuotaRefusal({
+          option: refusedOption,
+          options: [refusedOption, sameRegion, nextRegion,],
+          pass,
+          quota: {
+            metric: 'IN_USE_ADDRESSES',
+            region: 'us-central1',
+          },
+        },),).toEqual({ nextOption: nextRegion, },);
+      },
+    },),
+    it({
       name: 'leaves out spot options only when the refusal named the preemptible quota',
       fn: async () => {
         /**

@@ -3215,6 +3215,415 @@ fn a_service_whose_start_was_slow_that_is_stopped_on_a_full_pipe_still_exits() {
     );
 }
 
+/// How long the slow stand-in of the full-pipe landing controls sleeps,
+/// in whole seconds:
+/// longer than the quiet window and the notice grace of the short controls,
+/// so each reaches its line,
+/// and short enough that a landing that does not wait finishes well inside `PATIENCE`.
+const SLOW_STAND_IN_SECONDS: u64 = 4;
+
+/// How long a full-pipe landing control gives its commit.
+/// Why:
+///  Above the slow stand-in's sleep and the landing's own start,
+///  and below the watch's end bound,
+///  which a watcher held by its notice's writer reaches,
+///  so a landing held by its log's reader is red.
+const FULL_PIPE_LANDING_BOUND: Duration = Duration::from_secs(10);
+
+/// What:
+///  A stand-in Git program that runs `body` before every call and then hands the call to real Git.
+/// Why:
+///   A landing's step is made slow,
+///  silent or refused without changing the repository or the wrapper the control runs.
+fn git_stand_in(
+    fixture: &Fixture,
+    name: &str,
+    body: &str,
+) -> PathBuf {
+    let program: PathBuf = fixture.root.join(name);
+    let source: String = format!(
+        "#!/bin/sh\n{body}\nexec {} \"$@\"\n",
+        crate::support_program_names_and_time_bound::REAL_GIT
+    );
+    std::fs::write(program.as_path(), source.as_bytes()).expect("the stand-in Git");
+    std::fs::set_permissions(
+        program.as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("the stand-in Git is executable");
+    return program;
+}
+
+/// What:
+///  Starts a service on the socket of `places`,
+///  waits until it greets,
+///  and makes its standard error a full pipe nobody drains.
+/// Why:
+///   The service binds its socket before it writes its start lines,
+///  so a pipe filled at the bind would hold the service before it serves;
+///  a greeting proves it is serving,
+///  and a line the service writes after that has no room,
+///  so a landing whose line waits for a reader stands still instead of answering its commit.
+fn service_on_a_full_pipe(
+    fixture: &Fixture,
+    places: &Places,
+    extra: &[&str],
+    environment: &[(&str, String)],
+) -> (Held, FullablePipe) {
+    let pipe: FullablePipe = fullable_pipe();
+    let service_end: OwnedFd = pipe
+        .service_end
+        .try_clone()
+        .expect("a descriptor for the service's standard error");
+    let service: Held = spawn_service_with_stderr(
+        fixture.root.as_path(),
+        places,
+        SAFETY_IDLE_SECONDS,
+        extra,
+        environment,
+        Stdio::from(service_end),
+    );
+    let stream: UnixStream =
+        UnixStream::connect(&places.socket).expect("a connection to the started service");
+    let mut greeting: String = String::new();
+    let _read = std::io::BufReader::new(&stream).read_line(&mut greeting);
+    assert!(
+        greeting.contains("welcome"),
+        "the service greeted before the pipe filled: {greeting:?}"
+    );
+    drop(stream);
+    pipe.fill();
+    return (service, pipe);
+}
+
+/// What:
+///  The environment every service of these full-pipe landing controls starts with:
+///  the identity a commit and a reconcile merge need.
+/// Why:
+///   A fixture's service has a cleared environment,
+///  and its Git writes the author and committer of a merge it builds.
+fn identity_environment() -> Vec<(&'static str, String)> {
+    return vec![
+        ("GIT_AUTHOR_NAME", String::from("Fixture")),
+        ("GIT_AUTHOR_EMAIL", String::from("fixture@example.invalid")),
+        ("GIT_COMMITTER_NAME", String::from("Fixture")),
+        (
+            "GIT_COMMITTER_EMAIL",
+            String::from("fixture@example.invalid"),
+        ),
+    ];
+}
+
+/// What:
+///  A repository whose branch has an upstream origin another clone has moved ahead of,
+///  and that bare origin.
+/// Why:
+///   The next landed commit's automatic push is rejected as stale and reconciles with the remote,
+///  which publishes a merge and then fast-forwards the local branch.
+fn repository_behind_its_origin(fixture: &Fixture) -> (PathBuf, PathBuf) {
+    let repo: PathBuf = base_repository(fixture);
+    let origin: PathBuf = fixture.root.join("origin.git");
+    git(
+        fixture,
+        fixture.root.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            origin.to_str().expect("a text origin path"),
+        ],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &[
+            "remote",
+            "add",
+            "origin",
+            origin.to_str().expect("a text origin path"),
+        ],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["push", "--quiet", "--set-upstream", "origin", "main"],
+    );
+    let other: PathBuf = fixture.root.join("other");
+    git(
+        fixture,
+        fixture.root.as_path(),
+        &[
+            "clone",
+            "--quiet",
+            origin.to_str().expect("a text origin path"),
+            other.to_str().expect("a text other path"),
+        ],
+    );
+    std::fs::write(other.join("from-the-other-clone.txt"), b"remote side\n")
+        .expect("the other clone's file");
+    git(
+        fixture,
+        other.as_path(),
+        &["add", "--", "from-the-other-clone.txt"],
+    );
+    git(
+        fixture,
+        other.as_path(),
+        &["commit", "--quiet", "--message=remote side"],
+    );
+    git(
+        fixture,
+        other.as_path(),
+        &["push", "--quiet", "origin", "main"],
+    );
+    return (repo, origin);
+}
+
+/// What:
+///  A landing whose Git step is ended for showing no sign of work and run again,
+///  with its service's standard error a full pipe nobody drains,
+///  lands within `FULL_PIPE_LANDING_BOUND`.
+/// Why:
+///   The notice that the step is run again is one line of the landing's own,
+///  and a line that waits for the journal's reader holds the landing and every commit behind it.
+#[test]
+fn a_landing_whose_git_step_is_run_again_does_not_wait_for_its_log_reader() {
+    let fixture: Fixture = fixture("full-pipe-step-run-again");
+    let repo: PathBuf = base_repository(&fixture);
+    let runs: PathBuf = fixture.root.join("stand-in-runs");
+    let body: String = format!(
+        "runs='{}'\ncount=$(cat \"$runs\" 2>/dev/null || echo 0)\necho $((count + 1)) > \"$runs\"\nif [ \"$count\" -lt 1 ]; then /usr/bin/sleep {SLOW_STAND_IN_SECONDS}; fi",
+        runs.display()
+    );
+    let git_program: PathBuf = git_stand_in(&fixture, "stand-in-git", body.as_str());
+    let name: String = format!("full-pipe-run-again-{}", std::process::id());
+    let places: Places = places_for(&fixture, name.as_str(), repo.as_path());
+    let instance: String = instance_argument(repo.as_path());
+    let mut environment: Vec<(&str, String)> = identity_environment();
+    environment.extend([
+        ("CLI_GIT_CHILD_WAIT_SECONDS", String::from("1")),
+        ("CLI_GIT_WAIT_NOTICE_SECONDS", String::from("1")),
+        ("CLI_GIT_IN_PROCESS_READS", String::from("off")),
+    ]);
+    let (_service, _pipe): (Held, FullablePipe) = service_on_a_full_pipe(
+        &fixture,
+        &places,
+        &[
+            "--instance",
+            instance.as_str(),
+            "--git",
+            git_program.to_str().expect("a text stand-in path"),
+        ],
+        environment.as_slice(),
+    );
+    let mut command: Command = commit_a_command(
+        &fixture,
+        repo.as_path(),
+        runtime_for(name.as_str()).as_path(),
+    );
+    let output = output_of_within_bound(&mut command, FULL_PIPE_LANDING_BOUND)
+        .expect("the run-again line goes off the landing's thread: the commit ends within the landing bound");
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the commit landed while the service's standard error was a full pipe: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["log", "-1", "--format=%s"]).trim(),
+        MESSAGE,
+        "the commit is the branch's tip"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A landing whose Git step runs past the first notice of its wait,
+///  with its service's standard error a full pipe nobody drains,
+///  lands within `FULL_PIPE_LANDING_BOUND`.
+/// Why:
+///   The watch's notice is a line of the landing's own,
+///  and a line that waits for the journal's reader holds the landing and every commit behind it.
+#[test]
+fn a_landing_whose_slow_git_step_announces_its_wait_does_not_wait_for_its_log_reader() {
+    let fixture: Fixture = fixture("full-pipe-slow-step-notice");
+    let repo: PathBuf = base_repository(&fixture);
+    let runs: PathBuf = fixture.root.join("stand-in-runs");
+    let body: String = format!(
+        "runs='{}'\ncount=$(cat \"$runs\" 2>/dev/null || echo 0)\necho $((count + 1)) > \"$runs\"\nif [ \"$count\" -lt 1 ]; then /usr/bin/sleep {SLOW_STAND_IN_SECONDS}; fi",
+        runs.display()
+    );
+    let git_program: PathBuf = git_stand_in(&fixture, "stand-in-git", body.as_str());
+    let name: String = format!("full-pipe-slow-step-{}", std::process::id());
+    let places: Places = places_for(&fixture, name.as_str(), repo.as_path());
+    let instance: String = instance_argument(repo.as_path());
+    let mut environment: Vec<(&str, String)> = identity_environment();
+    environment.extend([
+        ("CLI_GIT_CHILD_WAIT_SECONDS", String::from("30")),
+        ("CLI_GIT_WAIT_NOTICE_SECONDS", String::from("1")),
+        ("CLI_GIT_IN_PROCESS_READS", String::from("off")),
+    ]);
+    let (_service, _pipe): (Held, FullablePipe) = service_on_a_full_pipe(
+        &fixture,
+        &places,
+        &[
+            "--instance",
+            instance.as_str(),
+            "--git",
+            git_program.to_str().expect("a text stand-in path"),
+        ],
+        environment.as_slice(),
+    );
+    let mut command: Command = commit_a_command(
+        &fixture,
+        repo.as_path(),
+        runtime_for(name.as_str()).as_path(),
+    );
+    let output = output_of_within_bound(&mut command, FULL_PIPE_LANDING_BOUND).expect(
+        "the wait notice goes off the landing's thread: the commit ends within the landing bound",
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the commit landed while the service's standard error was a full pipe: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["log", "-1", "--format=%s"]).trim(),
+        MESSAGE,
+        "the commit is the branch's tip"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A fast-forward that settles its record after the branch move failed,
+///  with its service's standard error a full pipe nobody drains,
+///  settles its after-commit work within the bound the other controls use.
+/// Why:
+///   The settle's line is one of the push's own,
+///  and a line that waits for the journal's reader holds the push and every commit behind it.
+#[test]
+fn a_fast_forward_settle_that_writes_its_notice_does_not_wait_for_the_log_reader() {
+    let fixture: Fixture = fixture("full-pipe-fast-forward-settle");
+    let (repo, origin): (PathBuf, PathBuf) = repository_behind_its_origin(&fixture);
+    let body: String = String::from(
+        "for arg in \"$@\"; do\n  case \"$arg\" in\n    \"merge: fast-forward \"*|\"merge: Merge made by\"*) echo 'fatal: could not update reference' >&2; exit 128 ;;\n  esac\ndone",
+    );
+    let git_program: PathBuf = git_stand_in(&fixture, "stand-in-git", body.as_str());
+    let name: String = format!("full-pipe-ff-settle-{}", std::process::id());
+    let places: Places = places_for(&fixture, name.as_str(), repo.as_path());
+    let instance: String = instance_argument(repo.as_path());
+    let environment: Vec<(&str, String)> = identity_environment();
+    let (_service, _pipe): (Held, FullablePipe) = service_on_a_full_pipe(
+        &fixture,
+        &places,
+        &[
+            "--instance",
+            instance.as_str(),
+            "--git",
+            git_program.to_str().expect("a text stand-in path"),
+        ],
+        environment.as_slice(),
+    );
+    let served = commit_a(
+        &fixture,
+        repo.as_path(),
+        runtime_for(name.as_str()).as_path(),
+    );
+    assert_eq!(
+        served.code,
+        Some(0),
+        "the commit landed while the service's standard error was a full pipe: {}",
+        String::from_utf8_lossy(served.stderr.as_slice())
+    );
+    let local: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"]);
+    let remote: String = git_text(&fixture, origin.as_path(), &["rev-parse", "main"]);
+    assert_ne!(
+        local.trim(),
+        remote.trim(),
+        "the refused fast-forward left the local branch at its commit while the merge was published"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["merge-base", "--is-ancestor", local.trim(), remote.trim()],
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A fast-forward waiting for a live install mark,
+///  with its service's standard error a full pipe nobody drains,
+///  ends its wait at its ceiling and settles its after-commit work within the bound the other controls use.
+/// Why:
+///   The wait's notice is one of the fast-forward's own,
+///  and a line that waits for the journal's reader holds the push and every commit behind it.
+#[test]
+fn a_fast_forward_waiting_for_the_install_mark_does_not_wait_for_the_log_reader() {
+    use super::merge_at_once_index::{
+        INSTALL_CEILING_MILLIS,
+        INSTALL_CEILING_VARIABLE,
+    };
+    let fixture: Fixture = fixture("full-pipe-install-mark-wait");
+    let (repo, origin): (PathBuf, PathBuf) = repository_behind_its_origin(&fixture);
+    let mark: PathBuf = repo
+        .join(".git/monochromatic-git-policy-cli-merges")
+        .join(".installing");
+    std::fs::create_dir_all(mark.parent().expect("the mark folder")).expect("the mark folder");
+    let owner = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner(
+        "33333333-0000-4000-8000-000000000003",
+        "2026-12-26T00:00:00.000Z",
+    )
+    .expect("a live owner");
+    std::fs::write(
+        mark.as_path(),
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::encode_transaction_owner(&owner)
+            .as_bytes(),
+    )
+    .expect("the live install mark");
+    let name: String = format!("full-pipe-install-mark-{}", std::process::id());
+    let places: Places = places_for(&fixture, name.as_str(), repo.as_path());
+    let instance: String = instance_argument(repo.as_path());
+    let mut environment: Vec<(&str, String)> = identity_environment();
+    environment.push((
+        INSTALL_CEILING_VARIABLE,
+        String::from(INSTALL_CEILING_MILLIS),
+    ));
+    let (_service, _pipe): (Held, FullablePipe) = service_on_a_full_pipe(
+        &fixture,
+        &places,
+        &["--instance", instance.as_str()],
+        environment.as_slice(),
+    );
+    let served = commit_a(
+        &fixture,
+        repo.as_path(),
+        runtime_for(name.as_str()).as_path(),
+    );
+    assert_eq!(
+        served.code,
+        Some(0),
+        "the commit landed while the service's standard error was a full pipe: {}",
+        String::from_utf8_lossy(served.stderr.as_slice())
+    );
+    let local: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"]);
+    let remote: String = git_text(&fixture, origin.as_path(), &["rev-parse", "main"]);
+    assert_ne!(
+        local.trim(),
+        remote.trim(),
+        "the held install mark kept the local branch from following the published merge"
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["merge-base", "--is-ancestor", local.trim(), remote.trim()],
+    );
+    let _removed = std::fs::remove_file(mark.as_path());
+    remove_settled(&fixture);
+}
+
 /// The seconds the notice controls make the scratch Git,
 /// or its signer,
 /// take.

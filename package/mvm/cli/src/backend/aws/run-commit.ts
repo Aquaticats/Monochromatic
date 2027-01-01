@@ -91,6 +91,7 @@ export async function awsRunCommit({
   keepNoDisk,
   location,
   memoryGiB,
+  addedNeeds,
   name,
   needs,
   prefix,
@@ -108,6 +109,7 @@ export async function awsRunCommit({
   readonly keepNoDisk?: boolean;
   readonly location?: string;
   readonly memoryGiB?: number;
+  readonly addedNeeds?: readonly string[];
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
@@ -133,6 +135,7 @@ export async function awsRunCommit({
       ...((keepNoDisk === undefined) ? {} : { keepNoDisk, }),
       ...((location === undefined) ? {} : { location, }),
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
+      ...(addedNeeds === undefined ? {} : { addedNeeds, }),
       ...((name === undefined) ? {} : { name, }),
       ...((needs === undefined) ? {} : { needs, }),
       ...((prefix === undefined) ? {} : { prefix, }),
