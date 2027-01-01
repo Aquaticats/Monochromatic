@@ -1038,3 +1038,43 @@ fn asks_each_listing_request_once() {
         );
     }
 }
+
+/// A file sink probe held open past the logger's deadline turns no comparison red.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps a held file sink probe out of the comparison', () => { ... });
+/// ```
+#[test]
+fn a_held_file_sink_probe_turns_no_comparison_red() {
+    let server: TestServer = start_server(|target| {
+        if target.contains("/instances") {
+            let mut broken = serde_json::Map::new();
+            broken.insert("name".to_owned(), Value::from("mvm-yd-02"));
+            return json_reply(&instances_answer(vec![
+                instance("mvm-yd-01", "RUNNING", "e2-medium", ZONE),
+                Value::Object(broken),
+            ]));
+        }
+        if target.contains("/machineTypes") {
+            return json_reply(&items_answer(vec![stand_in_machine_type(
+                "e2-medium",
+                ZONE,
+                Value::from(2),
+                Value::from(4096),
+            )]));
+        }
+        return Reply::Json(404, String::from("{\"error\":{\"message\":\"not found\"}}"));
+    });
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-list-held-probe-");
+    let hold: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixture.hold-file-sink-probe.ts");
+    let node_options: String = format!("--import {}", hold.display());
+    check_both(
+        "a held file sink probe",
+        &["list"],
+        &sandbox,
+        &server,
+        &[("NODE_OPTIONS", node_options.as_str())],
+    );
+}
