@@ -124,18 +124,31 @@ use std::time::Duration;
 ///     `f64` is a 64-bit fraction,
 ///     as a TS `number` is.
 /// Why:
-///     One and a half times the highest of eight ratios measured on GitHub's runners,
-///     where the test runs,
-///     in six dry-run release workflows on 2027-01-01:
-///     six x64 runs gave 3.571 to 4.349,
-///     and two arm64 runs gave 5.551 to 5.888;
+///     Each kind of machine has its own bound,
+///     because one bound for both would let an x64 start take twice as long unseen.
+///     This one is one and a half times the highest of six ratios of GitHub's x64 runners,
+///     3.571 to 4.349 in six dry-run release workflows on 2027-01-01;
 ///     the control against itself differed by at most 1.109.
-///     The earlier rented Google Cloud c3-standard-4 measurement gave 5.333 to 5.428.
+///     A rented Google Cloud c3-standard-4 gave 5.333 to 5.428 on 2026-12-25.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES = 8.832;
+/// const MOST_TIMES = process.arch === 'arm64' ? 8.832 : 6.524;
 /// ```
+#[cfg(not(target_arch = "aarch64"))]
+const MOST_TIMES: f64 = 6.524;
+
+/// What:
+///     The same bound on an arm64 machine.
+/// Why:
+///     One and a half times the higher of two ratios of GitHub's arm64 runners,
+///     5.551 and 5.888 in two of the same workflows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_TIMES = process.arch === 'arm64' ? 8.832 : 6.524;
+/// ```
+#[cfg(target_arch = "aarch64")]
 const MOST_TIMES: f64 = 8.832;
 
 /// What:

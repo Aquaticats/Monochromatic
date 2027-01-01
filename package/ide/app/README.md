@@ -5411,13 +5411,14 @@ The subject and an empty Slint window run by `slint-viewer` in the same composit
 and each turn is the processor time of every thread of the program until readiness,
 not elapsed time,
 so a wait put into the program cannot turn it red.
-The bound `MOST_TIMES` is `8.832`,
-one and a half times the highest of eight ratios measured on GitHub's runners,
+The bound `MOST_TIMES` is `6.524` on x64 and `8.832` on arm64,
+one and a half times the highest ratio measured on GitHub's runners of that kind,
 where the test runs,
 in six dry-run release workflows on 2027-01-01:
 six x64 runs gave 3.571 to 4.349,
 and two arm64 runs gave 5.551 to 5.888;
 the control against itself differed by at most 1.109.
+One bound for both would let an x64 start take twice as long unseen.
 The x64 runs were:
 53085966431 (3.686),
 53085968746 (3.571),
@@ -5426,7 +5427,7 @@ The x64 runs were:
 53085976030 (4.034) and 53085979300 (3.843);
 the arm64 runs were:
 53085966431 (5.551) and 53085968746 (5.888).
-The earlier bound was 8.142,
+An earlier bound was 8.142 for both,
 one and a half times the highest of five ratios measured on 2026-12-25 on a rented Google Cloud machine,
 c3-standard-4 with 4 vCPUs and 16 GiB and an Intel Xeon Platinum 8481C CPU @ 2.70GHz:
 ratios 5.333 to 5.428,
