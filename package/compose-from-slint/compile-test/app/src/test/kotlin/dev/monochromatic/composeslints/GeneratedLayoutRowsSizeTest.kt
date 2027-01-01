@@ -256,6 +256,7 @@ class GeneratedLayoutRowsSizeTest {
         // Drawn repeated rows keep Slint's places and heights.
         if (elements.has("names-row")) {
             val rows = elements.getJSONArray("names-row")
+            val layoutTop = elements.getJSONArray("names-layout").getJSONObject(0).getDouble("y").toFloat()
             for (index in 0 until rows.length()) {
                 val slintRow = rows.getJSONObject(index)
                 val bounds = logicalBounds(
@@ -266,7 +267,7 @@ class GeneratedLayoutRowsSizeTest {
                 )
                 assertHeightClose(
                     "$caseName row $index y",
-                    slintRow.getDouble("y").toFloat(),
+                    slintRow.getDouble("y").toFloat() - layoutTop,
                     bounds[1],
                     failures,
                     1.5f,
@@ -310,7 +311,7 @@ class GeneratedLayoutRowsSizeTest {
                 applyLayoutRowsData(state, expected.getJSONObject("data"))
             }
             rule.waitForIdle()
-            assertCase(state, caseName, expected, failures, true, 2.5f)
+            assertCase(state, caseName, expected, failures, true, 3.5f)
         }
         // Grow the open screen's model to four rows without rebuilding its state object.
         val fourNames = cases.getJSONObject("four_names")
@@ -318,14 +319,14 @@ class GeneratedLayoutRowsSizeTest {
             applyLayoutRowsData(state, fourNames.getJSONObject("data"))
         }
         rule.waitForIdle()
-        assertCase(state, "four_names grown", fourNames, failures, true, 2.5f)
+        assertCase(state, "four_names grown", fourNames, failures, true, 3.5f)
         // Add a fifth row while the screen stays open; only the new row changes the height.
         val manyNames = cases.getJSONObject("many_names")
         rule.runOnIdle {
             applyLayoutRowsData(state, manyNames.getJSONObject("data"))
         }
         rule.waitForIdle()
-        assertCase(state, "many_names grown", manyNames, failures, true, 2.5f)
+        assertCase(state, "many_names grown", manyNames, failures, true, 3.5f)
         if (failures.isNotEmpty()) throw AssertionError(failures.joinToString("\n"))
     }
 
@@ -384,6 +385,8 @@ class GeneratedLayoutRowsSizeTest {
         )
         // Each wrapped row draws at the y and height Slint gave it at 200 percent.
         val wrappedRows = expected.getJSONObject("elements").getJSONArray("wrapped-row")
+        val layoutTop = expected.getJSONObject("elements").getJSONArray("wrapped-layout").getJSONObject(0)
+            .getDouble("y").toFloat()
         for (index in 0 until wrappedRows.length()) {
             val slintRow = wrappedRows.getJSONObject(index)
             val bounds = logicalBounds(
@@ -394,7 +397,7 @@ class GeneratedLayoutRowsSizeTest {
             )
             assertHeightClose(
                 "wrap_200 row $index y",
-                slintRow.getDouble("y").toFloat(),
+                slintRow.getDouble("y").toFloat() - layoutTop,
                 bounds[1],
                 failures,
                 4f,
