@@ -45,8 +45,11 @@ use monochromatic_cargo_build_folder_copy::copying_a_build_folder::build_folder_
     FillingStats,
     fill_one_with_stats_classified,
 };
-/// Import the runner that does the filling off the service task.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+/// Import the thread of its own that runs the filling outside the process runtime.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::{
+    refused_thread_sentence,
+    spawn_named,
+};
 /// Import the test for an out-of-open-files error and the bounds of its wait.
 use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_open_files::{
     FIRST_OPEN_FILE_PAUSE,
@@ -69,6 +72,9 @@ use std::path::{
 /// The program the filling resolves,
 /// as the repair does.
 const PROGRAM: &str = "cargo";
+
+/// The thread name one filling carries in a process listing.
+const FILLING_THREAD_NAME: &str = "cli-git-build-folder-fill";
 
 /// What:
 ///  The program that cleans a staging copy:
@@ -202,7 +208,7 @@ pub(crate) async fn fill_the_entries_awaiting_with(
         }
         source_stale = source_stale || source_build_stale(entry);
         let mut outcome: Result<(Filled, FillingStats), FillFailure> =
-            fill_one_on_a_job(&fill, entry).await;
+            fill_one_on_its_own_thread(&fill, entry).await;
         let mut waited: std::time::Duration = std::time::Duration::ZERO;
         let mut pause: std::time::Duration = FIRST_OPEN_FILE_PAUSE;
         while let Err(failure) = &outcome
@@ -212,7 +218,7 @@ pub(crate) async fn fill_the_entries_awaiting_with(
             tokio::time::sleep(pause).await;
             waited += pause;
             pause = (pause * 2).min(LONGEST_OPEN_FILE_PAUSE);
-            outcome = fill_one_on_a_job(&fill, entry).await;
+            outcome = fill_one_on_its_own_thread(&fill, entry).await;
         }
         match outcome {
             Ok((Filled::Published, stats)) => {
@@ -275,40 +281,46 @@ fn filling_request_of(entry: &PrewarmEntry) -> FillingRequest {
 }
 
 /// What:
-///  One filling run as a job of the blocking pool.
+///  One filling on a thread of its own,
+///  awaited by the task that serves the record.
 /// Why:
-///  The clone and the clean are long file work and a started Cargo run,
-///  which must not hold the task that serves a commit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const fillInAJob = ([fill, entry]: [Fill, PrewarmEntry]) => fillOneWithStatsClassified(fill, fillingRequestOf(entry));
-/// ```
-fn fill_one_in_a_job(
-    (fill, entry): (Fill, PrewarmEntry)
-) -> Result<(Filled, FillingStats), FillFailure> {
-    let request: FillingRequest = filling_request_of(&entry);
-    return fill_one_with_stats_classified(&fill, &request);
-}
-
-/// What:
-///  One filling awaited off the service task.
-/// Why:
+///  The copy library's tool runner enters the process's runtime for a Cargo run,
+///  and a thread of the blocking pool still carries the runtime,
+///  so the runner answers that the runtime was asked for from inside itself and runs nothing.
+///  The thread this starts carries no runtime and leaves no worker of the runtime holding the wait.
 ///  A thread refused is a failure of this entry that says so,
 ///  and every other answer is the filling's own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const fillOneOnAJob = async (fill: Fill, entry: PrewarmEntry) => runAJobOrInTurn([fill.clone(), entry.clone()], fillInAJob);
+/// const fillOneOnItsOwnThread = async (fill: Fill, entry: PrewarmEntry) => new Promise((resolve) => spawnThread(() => resolve(fillOneWithStatsClassified(fill, fillingRequestOf(entry)))));
 /// ```
-async fn fill_one_on_a_job(
+async fn fill_one_on_its_own_thread(
     fill: &Fill,
     entry: &PrewarmEntry,
 ) -> Result<(Filled, FillingStats), FillFailure> {
-    return match run_a_job_or_in_turn((fill.clone(), entry.clone()), fill_one_in_a_job).await {
+    let held_fill: Fill = fill.clone();
+    let held_entry: PrewarmEntry = entry.clone();
+    let (sender, receiver): (
+        tokio::sync::oneshot::Sender<Result<(Filled, FillingStats), FillFailure>>,
+        tokio::sync::oneshot::Receiver<Result<(Filled, FillingStats), FillFailure>>,
+    ) = tokio::sync::oneshot::channel();
+    let _handle = match spawn_named(FILLING_THREAD_NAME, move || {
+        let request: FillingRequest = filling_request_of(&held_entry);
+        let _sent = sender.send(fill_one_with_stats_classified(&held_fill, &request));
+    }) {
+        Ok(handle) => handle,
+        Err(error) => {
+            return Err(FillFailure {
+                reason: refused_thread_sentence("copy the Cargo build folder", &error),
+                source_missing: false,
+            });
+        }
+    };
+    return match receiver.await {
         Ok(outcome) => outcome,
-        Err(refused) => Err(FillFailure {
-            reason: format!("the copy could not run on a thread of the blocking pool ({refused})"),
+        Err(_dropped) => Err(FillFailure {
+            reason: String::from("the filling ended on its own thread without an answer"),
             source_missing: false,
         }),
     };
