@@ -492,6 +492,90 @@ await describe({
       },
     },),
     it({
+      name: 'ends a machine whose create ends between the two lists it reads',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Machine that stands in no list until the create list is read, whose create has then ended.
+         */
+        const pending = 'byname-1-of-1-e01a2b3c4';
+        const state = await prepareZonedWorld({
+          sandbox,
+          world: {
+            instances: [],
+            pendingCreates: [runMachine({
+              name: `mvm-${pending}`,
+              runName: RUN_NAME,
+            },),],
+            pendingCreatesEndUnseen: true,
+          },
+        },);
+        const result = await destroyRunName({
+          name: RUN_NAME,
+          sandbox,
+          state,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(await machineNames(state,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'waits for a create that is still on its way, and ends its machine',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Machine whose create is still on its way at the first two looks.
+         */
+        const pending = 'byname-1-of-1-e01a2b3c4';
+        const state = await prepareZonedWorld({
+          sandbox,
+          world: {
+            instances: [],
+            operationListsBeforeListed: 2,
+            pendingCreates: [runMachine({
+              name: `mvm-${pending}`,
+              runName: RUN_NAME,
+            },),],
+          },
+        },);
+        const result = await destroyRunName({
+          name: RUN_NAME,
+          sandbox,
+          state,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(await machineNames(state,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'ends the machine it finds and fails when a zone did not answer',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        /**
+         Machine of the run in the zone that answers.
+         */
+        const pending = 'byname-1-of-1-e01a2b3c4';
+        const state = await prepareZonedWorld({
+          sandbox,
+          world: {
+            instances: [runMachine({
+              name: `mvm-${pending}`,
+              runName: RUN_NAME,
+            },),],
+            zoneFailures: { [OTHER_ZONE]: 'the zone did not answer', },
+          },
+        },);
+        const result = await destroyRunName({
+          name: RUN_NAME,
+          sandbox,
+          state,
+        },);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(result.stderr,).toContain('not every Google Cloud zone answered',);
+        expect(await machineNames(state,),).toEqual([],);
+      },
+    },),
+    it({
       name: 'says in one line that no machine of the run name stands, and ends with status 0',
       fn: async () => {
         await using sandbox = await createSandbox({},);

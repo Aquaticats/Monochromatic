@@ -223,6 +223,14 @@ type StandInWorld = {
    Machines whose create operation Google accepted and whose instance listing does not carry yet; the operations list answers an insert operation for each and moves them into the listing.
    */
   readonly pendingCreates?: readonly StandInInstance[];
+  /**
+   How many more operation listings answer before a pending create's machine is listed; none when left out.
+   */
+  readonly operationListsBeforeListed?: number;
+  /**
+   Whether the operation of a pending create has ended by the time the operation listing that lists its machine answers.
+   */
+  readonly pendingCreatesEndUnseen?: boolean;
   readonly rawInstances?: readonly unknown[];
   readonly disks?: readonly StandInDisk[];
   readonly images?: readonly StandInImage[];
@@ -872,6 +880,16 @@ async function listOperations({
    */
   const pending = world.pendingCreates ?? [];
   await editWorld(function releasePendingCreates(current,) {
+    /**
+     Operation listings left before the machines are listed.
+     */
+    const before = current.operationListsBeforeListed ?? 0;
+    if (before > 0) {
+      return {
+        ...current,
+        operationListsBeforeListed: before - 1,
+      };
+    }
     return {
       ...current,
       instances: [
@@ -889,7 +907,7 @@ async function listOperations({
       kind: 'compute#operation',
       name: `operation-pending-${String(index,)}`,
       operationType: 'insert',
-      status: 'RUNNING',
+      status: (world.pendingCreatesEndUnseen === true) ? 'DONE' : 'RUNNING',
       targetLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
       zone: `${API_BASE}/${project}/zones/${instance.zone}`,
     };
