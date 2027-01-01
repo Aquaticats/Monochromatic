@@ -105,7 +105,7 @@ class GeneratedStyledTextTest {
         assertUnderlined("Open folder", 0, 1)
         // A new item changes both the spoken words and the underlined letter.
         composeTestRule.runOnIdle {
-            state.item.set(S_MenuRowItem(labelBefore = "Close", access = "C", labelAfter = " window"))
+            state.item.set(S_MenuRowItem(labelBefore = "Close ", access = "w", labelAfter = "indow"))
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Close window").assertExists()
