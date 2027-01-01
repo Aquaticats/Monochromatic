@@ -64,6 +64,18 @@ on:
         required: false
         type: string
         default: github
+      rented-machines:
+        description: >-
+          Whether the Rust tests and Clippy of this run go to a machine rented at Google: as-set, the default, follows the
+          repository variable RENT_MACHINES_FOR_BRANCH_RUNS, yes rents for this run alone, and no stays on the other
+          machines, for example to compare times. Ignored for every event other than a hand-started run.
+        required: false
+        type: choice
+        options:
+          - as-set
+          - 'yes'
+          - 'no'
+        default: as-set
       no-enforce-download-speed:
         description: >-
           Lets the download of the repository take as long as it needs, for a connection that is always slow. Without it a
@@ -297,6 +309,7 @@ jobs:
       check-rust-tests-since: ${{ steps.plan.outputs.check-rust-tests-since }}
       check-rust-tests-packages: ${{ steps.plan.outputs.check-rust-tests-packages }}
       check-rust-tests-rented: ${{ steps.plan.outputs.check-rust-tests-rented }}
+      check-rust-lint-rented: ${{ steps.plan.outputs.check-rust-lint-rented }}
       check-rust-tests-matrix: ${{ steps.plan.outputs.check-rust-tests-matrix }}
       check-rust-tests-record: ${{ steps.plan.outputs.check-rust-tests-record }}
       check-rust-tests-carry: ${{ steps.plan.outputs.check-rust-tests-carry }}
@@ -532,9 +545,10 @@ jobs:
           CI_PUSH_CHECKS_PACKAGES: ${{ inputs.packages }}
           CI_PUSH_CHECKS_CASES: ${{ inputs.cases }}
           CI_PUSH_CHECKS_MACHINES: ${{ inputs.machines }}
-# A run started by hand for a branch rents the machine for its Rust tests while this repository variable is "true"
+# While RENT_MACHINES_FOR_BRANCH_RUNS is "true", a run started by hand for a branch rents the machine for its Rust tests and
+# Clippy, and so does every push to main once PUSH_CHECKS_ON_GITHUB_MACHINES says that Namespace is used up
 # (doc/decision/ci-provider.md).
-          CI_PUSH_CHECKS_RENTED: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && vars.BRANCH_RUNS_ON_RENTED_MACHINES == 'true' }}
+          CI_PUSH_CHECKS_RENTED: ${{ (github.event_name == 'workflow_dispatch' && inputs.rented-machines == 'yes') || (inputs.rented-machines != 'no' && vars.RENT_MACHINES_FOR_BRANCH_RUNS == 'true' && ((github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') || (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')))) }}
         run: node package/monorepo-task/core-exec/src/choose-which-checks-a-push-needs.ts
 # A check with a known pass writes what the check chooser knows on into this run before any other work runs: an
 # unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
@@ -1276,13 +1290,32 @@ jobs:
           CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  rust-lint-rented-run:
+    name: Rust Clippy and rustfmt
+    needs: choose-checks
+# The check rust-lint on a machine rented at Google, when the check chooser says so; the job rust-lint reads the result.
+# Only the called workflow's own job can sign in there.
+    if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-lint-rented == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/rust-checks-on-rented-machines.yml
+    with:
+      check: rust-lint
+      packages: ${{ needs.choose-checks.outputs.check-rust-lint-packages }}
+    secrets:
+      GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+      GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+      GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
   rust-lint:
     concurrency:
       group: ${{ ((needs.choose-checks.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'rust-lint', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: Rust Clippy and rustfmt (${{ matrix.shard }}/${{ matrix.shards }})
-    needs: choose-checks
+    needs:
+      - choose-checks
+      - rust-lint-rented-run
 # Each selected crate's format.rust.check and lint.clippy through Pants, in a job of its own with a record of its own, so
 # a red Clippy target never makes the closure rule check run a crate again.
     if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-lint-runs == 'true' }}
@@ -1301,8 +1334,12 @@ jobs:
 # MOST_NAMESPACE_LEGS Namespace legs (ci-push-checks-where-the-rust-jobs-run.ts); GitHub legs use the job conclusion.
       rust-lint-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.rust-lint.outcome || '' }}
       rust-lint-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.rust-lint.outcome || '' }}
+    env:
+# This job does the check itself, unless a machine was rented for it. Where no provider had one, it does it after all.
+      RUNS_HERE: ${{ matrix.rented != true || needs.rust-lint-rented-run.outputs.no-machine == 'true' }}
     steps:
       - name: Take the stored copy of the repository
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: .git
@@ -1319,26 +1356,32 @@ jobs:
           caches: 'true'
           containers: 'true'
       - name: Resolve the Ubuntu libraries and repository tools the selected crates need
+        if: ${{ env.RUNS_HERE == 'true' }}
         id: rust-lint-libraries
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-lint-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-libraries.ts
       - name: Install the system libraries the selected crates need
+        if: ${{ env.RUNS_HERE == 'true' }}
         env:
           LIBRARIES: ${{ steps.rust-lint-libraries.outputs.libraries }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
       - name: Install the pinned Rust toolchain with Clippy, rustfmt and what the closure rule's library reads
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: clippy rustfmt rustc-dev llvm-tools
       - name: Set up node, pnpm and Pants
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools the selected crates need
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: zig dylint-link cargo-about ${{ steps.rust-lint-libraries.outputs.tools }}
       - name: Make the locked toolchain the one the Pants tasks run, with the targets the Clippy commands name
+        if: ${{ env.RUNS_HERE == 'true' }}
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-lint-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
@@ -1351,6 +1394,9 @@ jobs:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-lint-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '65'
+          RENTED: ${{ env.RUNS_HERE != 'true' }}
+          RENTED_RESULT: ${{ needs.rust-lint-rented-run.result }}
+          RENTED_RECORD_STATE: ${{ needs.rust-lint-rented-run.outputs.record-state }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-lint-job-changed.ts
 # As with the closure rule check, the record step runs whenever the lint step wrote its state, red crates included, and
 # the check chooser reads the record only when every shard's part is present.
@@ -1504,8 +1550,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: ./.github/workflows/rust-tests-on-rented-machines.yml
+    uses: ./.github/workflows/rust-checks-on-rented-machines.yml
     with:
+      check: rust-tests
       packages: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
     secrets:
       GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
@@ -1549,9 +1596,11 @@ jobs:
 # Neither a hosted runner nor a Namespace machine has `io.weight` for the job's account, so a container started with a
 # disk weight is refused.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+# This job does the check itself, unless a machine was rented for it. Where no provider had one, it does it after all.
+      RUNS_HERE: ${{ matrix.rented != true || needs.rust-tests-rented-run.outputs.no-machine == 'true' }}
     steps:
       - name: Take the stored copy of the repository
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: .git
@@ -1569,10 +1618,10 @@ jobs:
           containers: 'true'
           control-group: 'true'
       - name: Set up node, pnpm and the task CLI
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/pants-setup
       - name: Name the Git package cache this leg may reuse
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         id: git-packages-key
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
@@ -1596,7 +1645,7 @@ jobs:
           restore-keys: |
             ${{ steps.git-packages-key.outputs.prefix }}
       - name: Say what this leg's crates need of the runner
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         id: needs
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
@@ -1610,24 +1659,24 @@ jobs:
           path: .cache/git-apt-packages
           key: ${{ steps.git-packages-key.outputs.key }}
       - name: Install the system libraries this leg's crates need
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
 # The step bounds the whole APT download and switches the runner's mirror list when the bound is reached.
         env:
           LIBRARIES: ${{ steps.needs.outputs.libraries }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
       - name: Install the pinned Rust toolchain and the components the crate tests read
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: rust-src clippy rustfmt rustc-dev llvm-tools
       - name: Install the repository tools this leg's tests run
-        if: ${{ matrix.rented != true }}
+        if: ${{ env.RUNS_HERE == 'true' }}
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: ${{ steps.needs.outputs.tools }}
       - name: Restore the nested compositor build
         id: compositor-cache-restore
-        if: ${{ !cancelled() && matrix.rented != true && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
+        if: ${{ !cancelled() && env.RUNS_HERE == 'true' && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
 # The key hashes the compositor's own source and build, its lock file, the locked toolchain and the Cargo config the build
 # reads, so a changed part never matches an older build (doc/decision/ci-caching.md). Linked libraries are left out: a binary
 # whose libraries are missing does not start, and the window tests check that before use. The only path dependency is a
@@ -1646,7 +1695,7 @@ jobs:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '50'
-          RENTED: ${{ matrix.rented == true }}
+          RENTED: ${{ env.RUNS_HERE != 'true' }}
           RENTED_RESULT: ${{ needs.rust-tests-rented-run.result }}
           RENTED_RECORD_STATE: ${{ needs.rust-tests-rented-run.outputs.record-state }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-changed.ts
@@ -3167,6 +3216,7 @@ jobs:
       - browser-tests
       - rust-lint
       - rust-tests
+      - rust-lint-rented-run
       - rust-tests-rented-run
       - container-tests
       - fuzz

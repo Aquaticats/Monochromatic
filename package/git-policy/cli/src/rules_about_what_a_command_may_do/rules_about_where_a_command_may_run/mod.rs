@@ -21,6 +21,8 @@
 //! - `the_guarded_commands.rs`:
 //!   the command forms the linked-worktree policy guards,
 //!   and the list of all of them that a control walks.
+//! - `conflicted_files_message_text.rs`:
+//!   the wording of the refusal of a conflict-side form.
 //! - `rejection_texts_of_the_linked_worktree_rule.rs`:
 //!   the rejection texts of the linked-worktree-only policy.
 //! - `rule_abort_operation.rs`:
@@ -74,6 +76,9 @@ pub(crate) mod rule_submodules_a_form_recurses_into;
 pub mod rule_linked_worktree_target_tree;
 
 pub mod rule_linked_worktree_only;
+
+/// The wording of the refusal of a conflict-side form.
+pub(crate) mod conflicted_files_message_text;
 
 /// The rejection texts of the linked-worktree-only policy.
 pub mod rejection_texts_of_the_linked_worktree_rule;

@@ -49,6 +49,7 @@ use crate::support_resource_limits::ServiceLaunch;
 /// import { outputOfWithinBound } from 'monochromatic-git-policy-cli/process/captured-child-run-to-its-end';
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
     PathBuf,
@@ -270,10 +271,15 @@ pub fn fixture_in(
     std::os::unix::fs::symlink(&wrapper, root.join("bin/git")).expect("git-named link");
     let answer: PathBuf = root.join("chromapm-leaves-out-answer");
     std::fs::write(answer.as_path(), b"").expect("empty leaves-out answer");
+    let cache_answer: PathBuf = root.join("chromapm-cache-folders-answer");
+    std::fs::write(cache_answer.as_path(), b"").expect("empty cache-folders answer");
+    let cache_calls: PathBuf = root.join("chromapm-cache-folders-calls");
     let calls: PathBuf = root.join("chromapm-forget-calls");
     let script: String = format!(
-        "#!/bin/sh\nif [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\nif [ \"$1\" = \"forget\" ]; then printf '%s\\n' \"$2\" >> '{}'; exit 0; fi\nexit 1\n",
+        "#!/bin/sh\nif [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\nif [ \"$1\" = \"cache-folders\" ]; then printf '%s\\n' \"$*\" >> '{}'; while IFS= read -r line || [ -n \"$line\" ]; do printf '%s\\n' \"$line\"; done < '{}'; exit 0; fi\nif [ \"$1\" = \"forget\" ]; then printf '%s\\n' \"$2\" >> '{}'; exit 0; fi\nexit 1\n",
         answer.display(),
+        cache_calls.display(),
+        cache_answer.display(),
         calls.display()
     );
     executable(root.join("bin/chromapm").as_path(), script.as_bytes());
@@ -287,6 +293,75 @@ pub fn fixture_in(
             crate::support_socket_folders::SocketFolders::default(),
         ),
     };
+}
+
+/// What:
+///  Record the folder lines the fixture's stand-in `chromapm cache-folders` prints.
+/// Why:
+///  A control about the guard's cache folders writes the answer its stand-in gives,
+///  one `owner`,
+///  `kind` and path separated by tabs,
+///  with the path percent-encoded as chromapm's report writer does
+///  (`package/chromapm/cli/src/toolchain/cache_folders.rs`,
+///  `push_percent_encoded`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFile(join(fixture.root, 'chromapm-cache-folders-answer'), folders.map(([o, k, p]) => `${o}\t${k}\t${encode(p)}\n`).join(''));
+/// ```
+pub fn set_chromapm_cache_folders(
+    fixture: &Fixture,
+    folders: &[(&str, &str, &Path)],
+) {
+    let mut text: String = String::new();
+    for (owner, kind, path) in folders {
+        text.push_str(owner);
+        text.push('\t');
+        text.push_str(kind);
+        text.push('\t');
+        text.push_str(percent_encoded_path(path).as_str());
+        text.push('\n');
+    }
+    std::fs::write(
+        fixture.root.join("chromapm-cache-folders-answer"),
+        text.as_bytes(),
+    )
+    .expect("recorded cache-folders answer");
+}
+
+/// One path as chromapm's report writes it.
+fn percent_encoded_path(path: &Path) -> String {
+    let mut text: String = String::new();
+    for byte in path.as_os_str().as_bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~/".contains(byte) {
+            text.push(char::from(*byte));
+        } else {
+            text.push_str(format!("%{:02X}", *byte).as_str());
+        }
+    }
+    return text;
+}
+
+/// What:
+///  The argument lines the fixture's stand-in `chromapm` was started with for `cache-folders`.
+/// Why:
+///  A control checks that chromapm is asked only when the answer decides a guarded command,
+///  and with the repository's folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const calls = readFileSync(join(fixture.root, 'chromapm-cache-folders-calls'), 'utf8').trim().split('\n');
+/// ```
+pub fn chromapm_cache_folder_calls(fixture: &Fixture) -> Vec<String> {
+    let Ok(text) = std::fs::read_to_string(fixture.root.join("chromapm-cache-folders-calls"))
+    else {
+        return Vec::new();
+    };
+    return text
+        .lines()
+        .filter(|line| return !line.is_empty())
+        .map(str::to_owned)
+        .collect();
 }
 
 /// What:

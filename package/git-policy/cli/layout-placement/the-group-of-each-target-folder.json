@@ -34,6 +34,7 @@
       "children": [
         "adding_the_lines_of_an_earlier_log_to_the_current_log",
         "answering_the_byte_questions_a_scan_of_git_output_asks",
+        "asking_chromapm_for_cache_folders",
         "environment_variables_for_git_children",
         "every_name_this_program_answers_to_and_keeps_on_disk",
         "how_long_the_program_waits_for_git_steps",
@@ -609,6 +610,13 @@
       "why": "Holds the worktree_copy_stage files, the staged copy of ignored files and its claims and manifests, as the map of 2026-11-07 had it.",
       "what_it_holds": "Copies the ignored state of a worktree into a private stage with a journal."
     },
+    "cli/asking_chromapm_for_cache_folders": {
+      "crate": "cli",
+      "folder": "asking_chromapm_for_cache_folders",
+      "stands_under": "waits_logs_names_and_checksums_used_everywhere",
+      "why": "Holds one question to chromapm cache-folders and the reading of its answer, shared by the worktree guard and the doctor.",
+      "what_it_holds": "The folders chromapm names for one environment and folder, with their owner and kind."
+    },
     "cli/environment_variables_for_git_children": {
       "crate": "cli",
       "folder": "environment_variables_for_git_children",
@@ -921,7 +929,7 @@
       "crate": "cli",
       "folder": "repairs_the_service_runs_for_a_new_worktree",
       "stands_under": "the_background_commit_helper",
-      "why": "Holds the package_repair_prewarm and package_repair_relink jobs, the repair of a new worktree's packages that the add hands to the helper, which is work this shelf's helper runs.",
+      "why": "Holds the package_repair_relink job, the repair of a new worktree's packages that the add hands to the helper, which is work this shelf's helper runs.",
       "what_it_holds": "The repairing of a new worktree package state that the add hands to the commit service instead of waiting for it."
     },
     "cli/replaying_changes_onto_new_commits": {

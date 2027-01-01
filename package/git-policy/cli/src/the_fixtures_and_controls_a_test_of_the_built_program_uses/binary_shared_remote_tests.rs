@@ -24,6 +24,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use crate::support_fixture_directories::{
     fixture,
     remove,
+    set_chromapm_cache_folders,
 };
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
@@ -1106,11 +1107,11 @@ fn a_linked_worktree_under_a_tool_cache_is_not_refused() {
     let place: PathBuf = cache.join("repo").join("linked");
     let (repo, linked): (PathBuf, PathBuf) =
         repository_with_worktree(&fixture, "uv-cache/repo", place.as_path());
+    set_chromapm_cache_folders(&fixture, &[("fixture-tool", "cache", cache.as_path())]);
     let observed: Observed = observe(
         wrapped(&fixture)
             .current_dir(linked.as_path())
-            .args(["remote", "set-url", "origin", OTHER_URL])
-            .env("UV_CACHE_DIR", cache.as_os_str()),
+            .args(["remote", "set-url", "origin", OTHER_URL]),
         b"",
     );
     assert_eq!(

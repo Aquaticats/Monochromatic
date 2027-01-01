@@ -986,6 +986,7 @@ cargo-shadow install                       # every first-party Cargo.lock; froze
 cargo-shadow install --frozen-lockfile     # fail naming the stale roots, write nothing
 cargo-shadow install --no-frozen-lockfile  # update stale lockfiles even in CI
 cargo-shadow install --dry-run             # report which lockfiles are stale, then restore every Cargo.lock; settles a kept journal first
+cargo-shadow install --frozen-lockfile --crate-dir package/a/b  # judge only the named crate roots (repeatable)
 cargo-shadow update                        # pnpm update for every first-party Cargo.lock under the policy
 cargo-shadow update --dry-run              # report what would change, then restore every Cargo.lock; settles a kept journal first
 ```

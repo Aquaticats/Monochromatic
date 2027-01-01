@@ -93,7 +93,7 @@
             "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
             "fixtureRoot": {
-              "path": "/work/package/git-policy/cli/target/gate-fixtures",
+              "path": "/work/package/gate-fixtures",
               "mount": "rw,size=768m,mode=1777"
             },
             "limits": [
@@ -119,7 +119,7 @@
             "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
             "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
             "fixtureRoot": {
-              "path": "/work/package/git-policy/cli/target/gate-fixtures",
+              "path": "/work/package/gate-fixtures",
               "mount": "rw,size=768m,mode=1777"
             },
             "limits": [

@@ -5880,6 +5880,11 @@ files(
     ],
 )
 
+files(
+    name="external_inputs_package_git-policy_cli.container-tests",
+    sources=["package/chromapm/cli/tests/what_other_programs_read/**"],
+)
+
 files(name="external_inputs_package_ide_app", sources=["rustfmt.toml"])
 
 files(

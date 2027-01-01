@@ -66,8 +66,8 @@
     },
     {
       "path": "detached-start.json",
-      "sha256": "4733b7cbe3906188014addb0d0fceac2e32721b7082bd9ebb0442e1825e8cd24",
-      "bytes": 78181
+      "sha256": "4159a3529b7e1d0c183835eaec459ca8ce135a9d12c45c7549bdf7dc6836d539",
+      "bytes": 77908
     },
     {
       "path": "guest-log-files.json",
@@ -76,8 +76,8 @@
     },
     {
       "path": "guest-script.json",
-      "sha256": "7c28502d8b939041c69a1f4314f611cbbacff35147976320729d0049704ee0d1",
-      "bytes": 29492
+      "sha256": "3f4d041d0d5d87b540b765ce752cb79341d0cfdc56f1c0a284d6de0037cc2ef0",
+      "bytes": 29336
     },
     {
       "path": "host-path-helpers.json",
