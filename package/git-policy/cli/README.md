@@ -6323,9 +6323,12 @@ The rule is:
   and the answer serves that invocation.
   A missing,
   old,
-  slow or broken chromapm prints one plain line and lets the guarded command go on without the guard's decision.
+  slow or broken chromapm prints one plain line and the guard stays on:
+  it then exempts only a repository whose Git directory and worktree both lie below a folder holding a regular `CACHEDIR.TAG` file with the standard signature
+  (`https://bford.info/cachedir/`).
   The exemption is chosen by the folders chromapm names for the environment of the command itself,
-  so the wrapper says on standard error which folder exempted the repository and which owner and kind chromapm gave it,
+  or by the `CACHEDIR.TAG` marker when chromapm cannot answer,
+  so the wrapper says on standard error which rule and folder exempted the repository,
   because a folder that happens to hold a repository turns the guard off for it.
 
 The guard reads the command Git will run,

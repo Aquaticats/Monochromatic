@@ -12,7 +12,11 @@
 
 /// Import getenv-style lookup and the resolved repository identity.
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
+    WorktreeIdentity,
+    common_directory,
+    worktree_root,
+};
 /// Import where the invocation was started and what it was started with.
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 /// Import the shared ceiling for one plumbing question a program answers.
@@ -46,9 +50,19 @@ use std::process::{
     Command,
     Stdio,
 };
+/// Import reading at most the bytes of CACHEDIR.TAG's signature.
+use std::io::Read;
+/// Import opening a file without following a symbolic link.
+use std::os::unix::fs::OpenOptionsExt;
 
 /// The tag every diagnostic line of this module carries.
 const TAG: &str = "worktreeGuardCacheFolders";
+
+/// The file that marks a directory as a cache (https://bford.info/cachedir/).
+const CACHEDIR_TAG_NAME: &str = "CACHEDIR.TAG";
+
+/// The first and only bytes a cache directory marker must carry.
+const CACHEDIR_TAG_SIGNATURE: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
 
 /// What:
 ///  The four targets worktree policies distinguish.
@@ -183,52 +197,62 @@ impl AllowedWorktreeDirs {
     }
 
     /// What:
-    ///  The folders for `folder`,
-    ///  or nothing when chromapm could not answer and the guard must let the command go on.
+    ///  The folders for one repository,
+    ///  asking chromapm once and,
+    ///  when it cannot answer,
+    ///  exempting only a repository below a folder marked by CACHEDIR.TAG.
     /// Why:
     ///   The answer decides whether a guarded form is exempt;
     ///  once asked,
-    ///  the same list serves every decision of the invocation,
-    ///  and a missing,
-    ///  old or broken chromapm prints one line and exempts nothing.
+    ///  the same list serves every decision of the invocation.
+    ///  A missing,
+    ///  old or broken chromapm prints one line,
+    ///  and the guard stays on for a repository not below such a marked folder.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const forFolder = (folder: string): ToolCacheDirectory[] | undefined => { if (question) { try { directories = ask(folder) } catch (line) { warn(line); return undefined } question = undefined; } return directories; };
+    /// const forRepository = (identity: WorktreeIdentity): ToolCacheDirectory[] => { if (question) { const folder = worktreeRoot(identity) ?? commonDirectory(identity); if (folder) { try { directories = ask(folder) } catch (line) { warn(line + '; guard stays on and uses CACHEDIR.TAG'); const tag = taggedFolderOf(identity); if (tag) directories = [{ path: tag, namedBy: 'CACHEDIR.TAG cache marker' }]; } } question = undefined; } return directories; };
     /// ```
-    pub(crate) fn for_folder(
+    pub(crate) fn for_repository(
         &mut self,
-        folder: &Path,
-    ) -> Option<&[ToolCacheDirectory]> {
+        identity: &WorktreeIdentity,
+    ) -> &[ToolCacheDirectory] {
         // `if let Some(question) = self.question.take()` answers the question once and removes it.
         if let Some(question) = self.question.take() {
-            match ask_chromapm_for_cache_folders(
-                folder,
-                question.environment.as_slice(),
-                &question.start_directory,
-            ) {
+            // A bare repository has no worktree root, and its common directory is the folder chromapm answers for.
+            let folder: Option<PathBuf> = worktree_root(identity)
+                .or_else(|| common_directory(identity))
+                .map(|found| return found.to_path_buf());
+            let answer: Result<Vec<ToolCacheDirectory>, String> = match folder {
+                Some(found) => ask_chromapm_for_cache_folders(
+                    found.as_path(),
+                    question.environment.as_slice(),
+                    &question.start_directory,
+                ),
+                None => Err(String::from(
+                    "this invocation names no folder to ask chromapm about",
+                )),
+            };
+            match answer {
                 Ok(directories) => self.directories = directories,
                 Err(line) => {
-                    warn(TAG, line.as_str());
-                    return None;
+                    warn(
+                        TAG,
+                        format!(
+                            "{line}; the guard stays on and exempts only a repository below a folder marked by CACHEDIR.TAG"
+                        )
+                        .as_str(),
+                    );
+                    let paths: Vec<&Path> = exempted_repository_paths(identity);
+                    if let Some(marked) = tagged_cache_folder_holding(paths.as_slice()) {
+                        self.directories.push(ToolCacheDirectory {
+                            path: marked,
+                            named_by: String::from("CACHEDIR.TAG cache marker"),
+                        });
+                    }
                 }
             }
         }
-        // `Some(...)` is the "present" case; the borrowed slice lives as long as the answer.
-        return Some(self.directories.as_slice());
-    }
-
-    /// What:
-    ///  The folders already known,
-    ///  empty before the question was asked.
-    /// Why:
-    ///   A caller that hands a fixed list to something taking a slice reads it here.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const knownSlice = (): ToolCacheDirectory[] => directories;
-    /// ```
-    pub(crate) fn known_slice(&self) -> &[ToolCacheDirectory] {
         return self.directories.as_slice();
     }
 }
@@ -259,9 +283,7 @@ fn ask_chromapm_for_cache_folders(
     let Some(program): Option<PathBuf> =
         find_chromapm_for_folder(folder, search_path.as_deref(), &start_outcome)
     else {
-        return Err(String::from(
-            "chromapm was not found; the worktree guard exempts no cache folder",
-        ));
+        return Err(String::from("chromapm was not found"));
     };
     let mut command: Command = Command::new(program.as_path());
     command
@@ -272,39 +294,35 @@ fn ask_chromapm_for_cache_folders(
     if let Ok(directory) = start_outcome.as_ref() {
         command.current_dir(directory.as_path());
     }
-    let output: std::process::Output = match output_of_within_bound(
-        &mut command,
-        PLUMBING_STEP_CEILING,
-    ) {
-        Ok(output) => output,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Err(String::from(
-                "chromapm was not found; the worktree guard exempts no cache folder",
-            ));
-        }
-        Err(error) => {
-            return Err(format!(
-                "chromapm cache-folders --folder {} could not be run ({error}); the worktree guard exempts no cache folder",
-                folder.display()
-            ));
-        }
-    };
+    let output: std::process::Output =
+        match output_of_within_bound(&mut command, PLUMBING_STEP_CEILING) {
+            Ok(output) => output,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Err(String::from("chromapm was not found"));
+            }
+            Err(error) => {
+                return Err(format!(
+                    "chromapm cache-folders --folder {} could not be run ({error})",
+                    folder.display()
+                ));
+            }
+        };
     if output.status.success() {
         return parse_cache_folders(output.stdout.as_slice()).map_err(|reason| {
             return format!(
-                "chromapm cache-folders --folder {} answered: {reason}; the worktree guard exempts no cache folder",
+                "chromapm cache-folders --folder {} answered: {reason}",
                 folder.display()
             );
         });
     }
     if output.status.code() == Some(2) {
         return Err(String::from(
-            "chromapm is too old to answer cache-folders; the worktree guard exempts no cache folder. Update chromapm and run the command again",
+            "chromapm is too old to answer cache-folders; update chromapm and run the command again",
         ));
     }
     let reason: String = first_failure_line(output.stderr.as_slice(), output.stdout.as_slice());
     return Err(format!(
-        "chromapm cache-folders --folder {} failed ({}): {reason}; the worktree guard exempts no cache folder",
+        "chromapm cache-folders --folder {} failed ({}): {reason}",
         folder.display(),
         output.status.code().map_or_else(
             || return String::from("signal"),
@@ -447,6 +465,69 @@ fn hex_digit(byte: u8) -> Result<u8, String> {
             ));
         }
     }
+}
+
+/// What:
+///  Whether one folder itself carries a regular CACHEDIR.TAG file with the standard signature.
+/// Why:
+///   A cache directory marks itself without naming a package manager;
+///  no link is followed for the tag file,
+///  and only its first 43 bytes are read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderHasCachedirTag(folder: string): boolean;
+/// ```
+fn folder_has_cachedir_tag(folder: &Path) -> bool {
+    let tag: PathBuf = folder.join(CACHEDIR_TAG_NAME);
+    let mut options: std::fs::OpenOptions = std::fs::OpenOptions::new();
+    options.read(true).custom_flags(libc::O_NOFOLLOW);
+    let Ok(file) = options.open(tag.as_path()) else {
+        return false;
+    };
+    let Ok(metadata) = file.metadata() else {
+        return false;
+    };
+    if !metadata.is_file() {
+        return false;
+    }
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut limited = file.take(CACHEDIR_TAG_SIGNATURE.len() as u64);
+    if limited.read_to_end(&mut bytes).is_err() {
+        return false;
+    }
+    return bytes.as_slice() == CACHEDIR_TAG_SIGNATURE;
+}
+
+/// What:
+///  The nearest folder above every candidate that carries a CACHEDIR.TAG marker,
+///  if one such folder holds them all.
+/// Why:
+///  Both the repository's Git directory and its worktree must lie below the same marked folder,
+///  so a checkout placed outside a cache is still the person's own work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function taggedCacheFolderHolding(paths: string[]): string | undefined;
+/// ```
+fn tagged_cache_folder_holding(paths: &[&Path]) -> Option<PathBuf> {
+    let first: &Path = *paths.first()?;
+    for ancestor in first.ancestors() {
+        if !folder_has_cachedir_tag(ancestor) {
+            continue;
+        }
+        let mut every_path_is_inside: bool = true;
+        for path in paths {
+            if !path.starts_with(ancestor) {
+                every_path_is_inside = false;
+                break;
+            }
+        }
+        if every_path_is_inside {
+            return Some(ancestor.to_path_buf());
+        }
+    }
+    return None;
 }
 
 /// What:

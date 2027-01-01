@@ -316,16 +316,15 @@ pub fn private_checks<'a, F: RepositoryFacts>(
         markdown_state(Box::new(embedded_linter())),
     );
     let arguments: Vec<OsString> = checks.arguments.clone();
-    let allowed_worktree_dirs: Vec<crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::ToolCacheDirectory> =
-        checks.allowed_worktree_dirs.known_slice().to_vec();
     let start: crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory = checks.start_directory.clone();
     let mut rebuilt: ShippedChecks<PrivateIndexFacts<&'a mut F>> = shipped_checks(
         PrivateIndexFacts::new_remembering(&mut checks.facts, index, object_directory, known),
         arguments,
         LifecycleContent::Requested(candidates),
-        allowed_worktree_dirs,
+        Vec::new(),
         &start,
     );
+    rebuilt.allowed_worktree_dirs = checks.allowed_worktree_dirs.clone();
     rebuilt.scanner_settings = scanner_settings;
     rebuilt.markdown = markdown;
     rebuilt.environment = checks.environment.clone();

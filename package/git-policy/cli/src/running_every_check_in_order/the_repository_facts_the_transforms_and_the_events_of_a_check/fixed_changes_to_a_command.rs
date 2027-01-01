@@ -64,8 +64,6 @@ use crate::running_the_real_git_program::the_git_repository_and_worktree_one_com
     ToolCacheDirectory,
     classify_effective_target,
 };
-/// The worktree root for the folder chromapm is asked about.
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might expect:
@@ -374,13 +372,7 @@ fn repository_is_exempt_from_worktree_policy(
     let Ok(location) = facts.location() else {
         return false;
     };
-    let allowed: &[ToolCacheDirectory] = match worktree_root(&location.identity) {
-        Some(folder) => match allowed_worktree_dirs.for_folder(folder) {
-            Some(found) => found,
-            None => return false,
-        },
-        None => &[],
-    };
+    let allowed: &[ToolCacheDirectory] = allowed_worktree_dirs.for_repository(&location.identity);
     return classify_effective_target(&location.identity, allowed) == EffectiveTarget::Allowlisted;
 }
 

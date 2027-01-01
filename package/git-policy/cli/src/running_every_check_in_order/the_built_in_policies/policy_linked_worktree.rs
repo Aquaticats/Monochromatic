@@ -100,7 +100,6 @@ use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_wor
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::repository_location::RepositoryLocation;
 /// The worktree a repository identity names,
 /// for the folder chromapm is asked about.
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path of raw bytes (siblings `PathBuf`,
@@ -165,14 +164,7 @@ pub(crate) fn check_linked_worktree(
         Ok(found) => found,
         Err(message) => return fact_unavailable(message),
     };
-    // A bare repository and a place outside a worktree ask no cache folder: both map to OutsideWorktree whatever the answer.
-    let allowed: &[ToolCacheDirectory] = match worktree_root(&location.identity) {
-        Some(folder) => match allowed_worktree_dirs.for_folder(folder) {
-            Some(found) => found,
-            None => return clean(),
-        },
-        None => &[],
-    };
+    let allowed: &[ToolCacheDirectory] = allowed_worktree_dirs.for_repository(&location.identity);
     let target: EffectiveTarget = classify_effective_target(&location.identity, allowed);
     // A checkout or a restore that would replace a conflict's resolution is refused before anything is measured;
     //  the refusal names every such file and keeps no copy (`policy_linked_worktree_conflicted_file_refusal.rs`).

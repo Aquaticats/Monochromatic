@@ -53,10 +53,7 @@ use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repo
 };
 /// The common Git directory,
 ///  for naming the file every worktree shares.
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
-    common_directory,
-    worktree_root,
-};
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::common_directory;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw bytes.
@@ -164,13 +161,7 @@ pub(crate) fn refuse_shared_remote_settings(
         Ok(found) => found,
         Err(message) => return fact_unavailable(message),
     };
-    let allowed: &[ToolCacheDirectory] = match worktree_root(&location.identity) {
-        Some(folder) => match allowed_worktree_dirs.for_folder(folder) {
-            Some(found) => found,
-            None => return clean(),
-        },
-        None => &[],
-    };
+    let allowed: &[ToolCacheDirectory] = allowed_worktree_dirs.for_repository(&location.identity);
     let target: EffectiveTarget = classify_effective_target(&location.identity, allowed);
     // Only a linked worktree shares its configuration with another checkout.
     if target != EffectiveTarget::LinkedWorktree {

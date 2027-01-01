@@ -335,8 +335,8 @@ pub fn main_worktree_message(command: GuardedCommand) -> String {
 }
 
 /// What:
-///  The sentence that says which chromapm folder exempted a repository from the worktree guard.
-///  `&str` borrows the owner and kind chromapm printed and `&Path` the folder it named.
+///  The sentence that says which cache-folder rule exempted a repository from the worktree guard.
+///  `&str` borrows the rule or owner and kind and `&Path` the folder it named.
 /// Why:
 ///   The exemption is chosen by the folders chromapm names for the invocation's environment,
 ///  so a folder that happens to hold the repository exempts it and nothing measured or saved anything;
@@ -353,7 +353,7 @@ pub fn exemption_notice(
     directory: &Path,
 ) -> String {
     return format!(
-        "monochromatic-git-policy-cli: this repository is exempt from the worktree guard because chromapm cache-folders names {}, which contains both its Git directory and its worktree, as the {named_by} folder. \
+        "monochromatic-git-policy-cli: this repository is exempt from the worktree guard because {named_by} names {}, which contains both its Git directory and its worktree. \
          Nothing was measured and nothing was saved, so the command runs without that guard. \
          Hint: if chromapm should not name that folder as a tool cache for this command, change the environment chromapm reads so it names no such folder.\n",
         directory.display()
