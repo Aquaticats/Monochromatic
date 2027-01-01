@@ -106,7 +106,11 @@ fn editor_at(
     settle();
     open_settings(&app);
     settle();
-    app.invoke_settings_open_template(0);
+    // The narrow form opens Track rows as a page of its own; the wide form already shows the first row's editor
+    // beside the Settings list.
+    if width < 600.0 {
+        app.invoke_settings_open_template(0);
+    }
     settle();
     advance(200);
     return app;
@@ -295,7 +299,6 @@ fn an_upright_fold_keeps_the_wide_template_editor_clear_of_its_band() {
             settle();
             open_settings(&app);
             settle();
-            app.invoke_settings_open_template(0);
             crate::ui_text_scale::set_text_scale(&app, scale);
             settle();
             advance(200);
@@ -442,7 +445,11 @@ fn the_keyboard_reaches_each_control_in_the_same_order() {
                     "at {width} px and {scale} scale the narrow editor starts on Back"
                 );
                 tap(&app, "Tab");
-                assert_eq!(focus_label(&app), "reset", "at {width} px and {scale} scale");
+                assert_eq!(
+                    focus_label(&app),
+                    "reset",
+                    "at {width} px and {scale} scale"
+                );
                 tap(&app, "Tab");
                 assert_eq!(
                     focus_label(&app),
@@ -555,7 +562,9 @@ fn a_screen_reader_hears_the_same_at_every_width_and_text_size() {
                 "at {width} px and {scale} scale the Reset button is named"
             );
             assert!(
-                stops.iter().any(|label| return label.starts_with("Insert ")),
+                stops
+                    .iter()
+                    .any(|label| return label.starts_with("Insert ")),
                 "at {width} px and {scale} scale the field rows are named"
             );
             if width < 600.0 {
