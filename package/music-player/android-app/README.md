@@ -814,7 +814,7 @@ and
 carry the methods a start and the first fling of the folder list,
 the song list and Search executed,
 recorded with `am start-activity --start-profiler` and `am profile start` and mapped back through the R8 mapping.
-Run `pants --no-pantsd run //package/music-player/android-app:profile` on a connected,
+Run `pants --no-pantsd export-codegen //package/music-player/android-app:profile` on a connected,
 unfolded device that holds an
 indexed library to record them again.
 AGP packs them with the library profiles through `androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,

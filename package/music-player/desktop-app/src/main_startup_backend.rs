@@ -79,7 +79,7 @@ pub(super) struct InitialWindowHandle {
 /// and this slot carries the window from the startup code into `app.run()`.
 impl InitialWindowHandle {
     /// What:
-    /// Stores the weak window for the first-resume hook.
+    /// Stores the weak window for the hook that fits it to the screen.
     /// Why:
     /// the hook runs inside `app.run()`,
     /// after `main` has wired the window.
@@ -99,7 +99,7 @@ impl InitialWindowHandle {
 /// on Windows and macOS the work area here chooses the smaller size directly;
 /// on Wayland the compositor's first configure gives the bounds and the clamped physical size is copied into Slint
 /// before Slint's timers run.
-struct FitWindowToScreenOnResume {
+struct FitWindowToScreenBeforeItIsMade {
     /// The window once created.
     window: Rc<RefCell<Option<slint::Weak<AppWindow>>>>,
     /// Whether the one fit already ran.
@@ -130,21 +130,23 @@ fn surface_size_of_winit_window(
 }
 
 /// What:
-/// Runs the window fit on the event loop's first resume,
+/// Runs the window fit when the event loop says that windows can be made,
 /// and copies Wayland's compositor-clamped physical size into Slint on the first pass after the window exists.
 /// Why:
 /// the size must be set before Slint creates its inactive windows,
 /// and the compositor's scale arrives only once the Wayland window exists.
-impl CustomApplicationHandler for FitWindowToScreenOnResume {
+impl CustomApplicationHandler for FitWindowToScreenBeforeItIsMade {
     /// What:
-    /// On the first resume,
+    /// The first time windows can be made,
     /// reads the preferred opening size from the component,
     /// clamps it where the platform reports the free area,
     /// and sets it as the explicit initial size.
     /// Why:
-    /// the first resume runs before Slint creates its inactive windows,
-    /// which is the last moment to give winit the first size.
-    fn resumed(
+    /// Slint creates its waiting windows right after this hook,
+    /// so it is the last moment to give winit the first size.
+    /// winit 0.31 calls `resumed` on phones and in browsers only,
+    /// so a fit placed there never runs on a desktop.
+    fn can_create_surfaces(
         &mut self,
         event_loop: &dyn i_slint_backend_winit::winit::event_loop::ActiveEventLoop,
     ) -> EventResult {
@@ -366,7 +368,7 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
         // let builder = Backend.builder().withCustomApplicationHandler(fitWindow);
         // ```
         let mut builder = Backend::builder().with_custom_application_handler(Box::new(
-            FitWindowToScreenOnResume {
+            FitWindowToScreenBeforeItIsMade {
                 window: Rc::clone(&window),
                 fitted: false,
                 waiting_for_wayland_window_size: false,

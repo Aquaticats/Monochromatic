@@ -772,7 +772,7 @@ console.log(JSON.stringify(cargoSourcesFromLock({ lockText: process.env.LOCK_TEX
         );
         const manifests = sources
           .filter(function inlineManifest(source,) {
-            return source.type === 'inline' && (source['dest-filename'] === 'Cargo.toml');
+            return (source.type === 'inline') && (source['dest-filename'] === 'Cargo.toml');
           },)
           .map(function contentsOf(source,) {
             return source.contents ?? '';
@@ -784,7 +784,8 @@ console.log(JSON.stringify(cargoSourcesFromLock({ lockText: process.env.LOCK_TEX
           return text.includes('name = "glutin"');
         },),).toBe(true,);
         const config = sources.find(function configSource(source,) {
-          return source.type === 'inline' && (source.dest === 'cargo') && (source.contents?.includes('vendored-sources'));
+          return (source.type === 'inline') && (source.dest === 'cargo')
+            && ((source.contents ?? '').includes('vendored-sources'));
         },)?.contents ?? '';
         expect(config,).toContain(`[source."git+https://github.com/Aquaticat/slint?rev=${slintRevision}"]`);
         expect(config,).toContain(`[source."git+https://github.com/slint-ui/glutin?rev=${glutinRevision}"]`);
