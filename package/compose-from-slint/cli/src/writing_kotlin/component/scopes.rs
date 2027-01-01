@@ -151,7 +151,7 @@ impl Writer {
                 }
                 _ => Vec::new(),
             };
-            let constructor_params = self.constructor_params_for_uses(&uses);
+            let constructor_params = self.constructor_plain_params_for_uses(&uses);
             let super_call = self.state_super_call(&base_type, &base_class);
             writeln!(
                 out,
@@ -344,11 +344,22 @@ impl Writer {
         writeln!(out, "@Stable\nclass {state_class}(").expect("writing into a String cannot fail");
         writeln!(out, "    val {outer_field}: {parent_state_class},")
             .expect("writing into a String cannot fail");
+        let base_uses = match &owner_base_type {
+            i_slint_compiler::element_type::ElementType::Component(child) => {
+                self.app_drawn_uses_for(&child.id)
+            }
+            _ => Vec::new(),
+        };
         for id in self.current_component_uses.clone() {
             let parameter = app_param_name(&id);
             let interface = app_interface_name(&id);
-            writeln!(out, "    val {parameter}: {interface},")
-                .expect("writing into a String cannot fail");
+            if base_uses.contains(&id) {
+                writeln!(out, "    {parameter}: {interface},")
+                    .expect("writing into a String cannot fail");
+            } else {
+                writeln!(out, "    val {parameter}: {interface},")
+                    .expect("writing into a String cannot fail");
+            }
         }
         if kind == ScopeKind::Repeater {
             let item_parameter = names::pascal(&model_field);

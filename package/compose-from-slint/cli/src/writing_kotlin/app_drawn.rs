@@ -338,4 +338,29 @@ impl Writer {
             .collect();
         return format!("({})", parameters.join(", "));
     }
+
+    /// What:
+    /// `constructor_plain_params_for_uses(uses)` spells constructor parameters without state properties.
+    /// Why:
+    /// a scope state extending an app-drawn component state already inherits the interface property.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// constructorPlainParamsForUses(uses: string[]): string { return uses.length ? '(' + uses.map(id => `${appParamName(id)}: ${appInterfaceName(id)}`).join(', ') + ')' : ''; }
+    /// ```
+    pub(crate) fn constructor_plain_params_for_uses(
+        &self,
+        uses: &[String],
+    ) -> String {
+        if uses.is_empty() {
+            return String::new();
+        }
+        let parameters: Vec<String> = uses
+            .iter()
+            .map(|id| {
+                return format!("{}: {}", app_param_name(id), app_interface_name(id));
+            })
+            .collect();
+        return format!("({})", parameters.join(", "));
+    }
 }
