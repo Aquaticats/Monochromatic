@@ -347,7 +347,8 @@ class SearchPageInTheAppWiringTest {
         assertTrue("the row offers Pause track: ${actionOf(row)}", actionOf(row).endsWith(SEARCH_TRACK_PAUSE_ACTION))
         row.performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).assertDoesNotExist()
+        composeTestRule.onNode(hasSetTextAction() and hasContentDescription(SEARCH_FIELD_LABEL))
+            .assertDoesNotExist()
         assertEquals(1, controller.uiState.currentIndex)
         assertEquals(false, controller.uiState.playing)
     }
@@ -365,7 +366,8 @@ class SearchPageInTheAppWiringTest {
         composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).assertIsFocused()
         composeTestRule.onNodeWithContentDescription(SEARCH_BACK_LABEL).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).assertDoesNotExist()
+        composeTestRule.onNode(hasSetTextAction() and hasContentDescription(SEARCH_FIELD_LABEL))
+            .assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertIsFocused()
     }
 
@@ -378,13 +380,14 @@ class SearchPageInTheAppWiringTest {
         openSearch()
         val root = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
         composeTestRule.onNodeWithTag(FOLDER_PICKER_TAG, useUnmergedTree = true).assertExists()
-        val field = composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).getUnclippedBoundsInRoot()
-        assertTrue("the query field stands in the right half: ${field.left}", field.left.value >= root.width / 2f)
+        val field = composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL)
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("the query field stands in the right half: ${field.left}", field.left >= root.width / 2f)
         val browser = composeTestRule.onNodeWithTag(FOLDER_PICKER_TAG, useUnmergedTree = true)
-            .getUnclippedBoundsInRoot()
+            .fetchSemanticsNode().boundsInRoot
         assertTrue(
             "the folder browser stays in the left half: ${browser.right}",
-            browser.right.value <= root.width / 2f,
+            browser.right <= root.width / 2f,
         )
     }
 
@@ -408,8 +411,8 @@ class SearchPageInTheAppWiringTest {
         showHost(direction = LayoutDirection.Rtl)
         openSearch()
         val rootWidth = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot.width
-        val back = composeTestRule.onNodeWithContentDescription(SEARCH_BACK_LABEL).getUnclippedBoundsInRoot()
-        assertTrue("Back stands on the end side: ${back.left}", back.left.value > rootWidth / 2f)
+        val back = composeTestRule.onNodeWithContentDescription(SEARCH_BACK_LABEL).fetchSemanticsNode().boundsInRoot
+        assertTrue("Back stands on the end side: ${back.left}", back.left > rootWidth / 2f)
     }
 
     /** A recreation keeps the query and the caret the person placed in the middle of it. */
@@ -572,7 +575,8 @@ class SearchPageInTheAppWiringTest {
         awaitResultRow("Track 02")
         composeTestRule.onNodeWithContentDescription(SEARCH_BACK_LABEL).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).assertDoesNotExist()
+        composeTestRule.onNode(hasSetTextAction() and hasContentDescription(SEARCH_FIELD_LABEL))
+            .assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription(SEARCH_BUTTON_LABEL).assertExists()
     }
 

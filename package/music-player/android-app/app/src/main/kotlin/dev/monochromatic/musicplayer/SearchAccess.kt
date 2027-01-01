@@ -426,6 +426,8 @@ internal fun searchRoute(
                 this.contentStartX.value = contentStartX
                 endInset.value = SEARCH_EDGE_INSET.value
                 lineHeightScale.value = density.fontScale
+                this.titleLineHeight.value = titleLineHeight
+                this.folderLineHeight.value = folderLineHeight
                 fieldSpeaksForItself.value = true
                 this.statusTitle.value = statusTitle
                 this.statusDetail.value = statusDetail
@@ -445,6 +447,8 @@ internal fun searchRoute(
             if (page.contentStartX.value != contentStartX) page.contentStartX.value = contentStartX
             if (page.endInset.value != SEARCH_EDGE_INSET.value) page.endInset.value = SEARCH_EDGE_INSET.value
             if (page.lineHeightScale.value != density.fontScale) page.lineHeightScale.value = density.fontScale
+            if (page.titleLineHeight.value != titleLineHeight) page.titleLineHeight.value = titleLineHeight
+            if (page.folderLineHeight.value != folderLineHeight) page.folderLineHeight.value = folderLineHeight
             if (!page.fieldSpeaksForItself.value) page.fieldSpeaksForItself.value = true
             if (page.query.value != query) page.query.value = query
             if (page.statusTitle.value != statusTitle) page.statusTitle.value = statusTitle
