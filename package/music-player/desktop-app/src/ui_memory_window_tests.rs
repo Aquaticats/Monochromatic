@@ -47,6 +47,7 @@ use crate::ui_test_support::{
     focus_label,
     fresh_window_at,
     load_library,
+    only_under,
     settle,
     tap,
 };
@@ -908,10 +909,11 @@ fn the_settings_memory_row_keeps_the_row_geometry() {
         row_height(1.0),
         "the row keeps the 72 px height at {y} and width {w}"
     );
-    let icon = elements(&app, "SettingsPage::memory-icon")
-        .into_iter()
-        .next()
-        .expect("the Memory row icon");
+    let icon = only_under(
+        &app,
+        "SettingsPage::memory-row",
+        "SettingsListRow::row-icon",
+    );
     let (ix, _iy, _iw, ih) = box_of(&icon);
     assert_eq!(
         ix,

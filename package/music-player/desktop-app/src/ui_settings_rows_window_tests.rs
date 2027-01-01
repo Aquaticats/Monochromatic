@@ -216,12 +216,14 @@ fn a_template_row_wraps_its_name_and_line_at_large_text() {
     let invented = vec![
         SettingsTemplateRow {
             label: "Track rows with an invented long name".into(),
-            line: "1 of 16 with an invented long line that needs a second line in the narrow pane".into(),
+            line: "1 of 16 with an invented long line that needs a second line in the narrow pane"
+                .into(),
             icon: "queue_music".into(),
         },
         SettingsTemplateRow {
             label: "Playing track with an invented long name".into(),
-            line: "3:20 with an invented long line that needs a second line in the narrow pane".into(),
+            line: "3:20 with an invented long line that needs a second line in the narrow pane"
+                .into(),
             icon: "play_circle".into(),
         },
     ];
@@ -257,7 +259,10 @@ fn the_volume_row_wraps_its_percentage_at_large_text_in_the_narrow_list_pane() {
     advance(100);
     let line_one = one_line(14.0, 10.0 / 7.0, scale);
     let texts = row_texts(&app, "SettingsPage::volume-row");
-    assert!(texts.len() >= 2, "the Volume row draws its title and percentage");
+    assert!(
+        texts.len() >= 2,
+        "the Volume row draws its title and percentage"
+    );
     let percentage = texts[texts.len() - 1];
     assert!(
         percentage.3 > line_one * 1.2,
@@ -418,7 +423,7 @@ fn every_button_of_the_rows_is_at_least_48_by_48() {
 /// An upright fold leaves every row box and every row text before the fold clearance at both text sizes.
 #[test]
 fn an_upright_fold_keeps_every_row_clear_of_its_band() {
-    const HEIGHT: f32 = 1000.0;
+    const HEIGHT: f32 = 1500.0;
     for width in [850.0_f32, 1100.0_f32] {
         let centre = width * 0.43;
         let fold = upright_fold(centre, 100.0, HEIGHT);
@@ -548,14 +553,7 @@ fn a_screen_reader_hears_the_same_rows_at_every_width_and_text_size() {
             assert_eq!(size_touch.accessible_label().as_deref(), Some("Text size"));
             assert_eq!(
                 size_touch.accessible_description().as_deref(),
-                Some(
-                    format!(
-                        "{}{}",
-                        if wide { "Current page. " } else { "" },
-                        app.get_text_size_spoken().as_str()
-                    )
-                    .as_str()
-                )
+                Some(app.get_text_size_spoken().as_str())
             );
 
             for (id, label, description) in [
@@ -580,14 +578,7 @@ fn a_screen_reader_hears_the_same_rows_at_every_width_and_text_size() {
                 assert_eq!(touch.accessible_label().as_deref(), Some(label));
                 assert_eq!(
                     touch.accessible_description().as_deref(),
-                    Some(
-                        format!(
-                            "{}{}",
-                            if wide { "Current page. " } else { "" },
-                            description
-                        )
-                        .as_str()
-                    )
+                    Some(description.as_str())
                 );
             }
 

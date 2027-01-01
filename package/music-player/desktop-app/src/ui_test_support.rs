@@ -46,6 +46,8 @@ use crate::ui_screen::{
 };
 /// Imports the screen state that tests fill.
 use crate::ui_screen_view::ScreenState;
+/// Imports the element handle for the row helpers.
+use i_slint_backend_testing::ElementHandle;
 /// File details model helpers (`src/ui_test_file_details.rs`).
 #[path = "ui_test_file_details.rs"]
 mod file_details;
@@ -449,6 +451,45 @@ pub(crate) fn load_library(app: &AppWindow) {
 /// the tests assert where the focus is by name.
 pub(crate) fn focus_label(app: &AppWindow) -> String {
     return app.global::<crate::Focus>().get_label().to_string();
+}
+
+/// What:
+/// `elements_under` lists the elements with the qualified id `part_id` inside every element with the qualified id
+/// `root_id`,
+/// in tree order.
+/// Why:
+/// a Settings list row component owns its icon and text,
+/// while the row's root keeps its own qualified id in
+/// `SettingsPage`.
+pub(crate) fn elements_under(
+    app: &AppWindow,
+    root_id: &str,
+    part_id: &str,
+) -> Vec<ElementHandle> {
+    let mut found: Vec<ElementHandle> = Vec::new();
+    for root in ElementHandle::find_by_element_id(app, root_id) {
+        found.extend(root.query_descendants().match_id(part_id).find_all());
+    }
+    return found;
+}
+
+/// What:
+/// `only_under` gives the one element with `part_id` inside the one element with `root_id`.
+/// Why:
+/// a single row's icon or text is checked by name without counting every row of the list.
+pub(crate) fn only_under(
+    app: &AppWindow,
+    root_id: &str,
+    part_id: &str,
+) -> ElementHandle {
+    let mut found = elements_under(app, root_id, part_id);
+    assert_eq!(
+        found.len(),
+        1,
+        "exactly one {part_id} inside {root_id}, found {}",
+        found.len()
+    );
+    return found.remove(0);
 }
 
 /// What:
