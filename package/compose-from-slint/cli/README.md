@@ -110,7 +110,8 @@ never skipped:
   embedded pictures,
   markdown features other than plain text,
   placeholders and `<u>`,
-  StyledText selection and links and any element or function outside the list above
+  StyledText selection and links,
+  and any element or function outside the list above
 
 ## Running it
 
