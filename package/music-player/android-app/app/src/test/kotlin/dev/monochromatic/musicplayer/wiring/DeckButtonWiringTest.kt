@@ -601,6 +601,8 @@ class DeckButtonWiringTest {
         rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+        println("DBGTEST after idle composed=$composed measured=$measured state.open=${state.open}")
         val composedAtStart: Int = composed
         val measuredAtStart: Int = measured
         repeat(20) { rule.mainClock.advanceTimeByFrame() }
