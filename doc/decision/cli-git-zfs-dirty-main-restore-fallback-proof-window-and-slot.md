@@ -408,3 +408,11 @@ A refused settle leaves a slot either the next add or `git worktree remove` gets
 and the refusal names both;
 a mounted binding at `settling` is served by `git worktree remove` as a mounted managed clone.
 The words above are unchanged.
+
+## Note of 2027-01-01T02:43:03-05:00
+
+The frozen proof runs only for an add whose capture was read from the live checkout.
+A capture read from the origin snapshot names the blocks the ZFS clone holds,
+so the fill does not compare the clone with it.
+The fill's writer set-aside and restore checks still notice writes into the clone.
+The rule above stays for the live-checkout capture.
