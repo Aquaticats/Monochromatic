@@ -2,19 +2,17 @@
 
 Status:
 unapproved and non-final.
-A Pi run wrote this on 2026-12-17,
+A Pi run wrote this on 2026-12-17 and updated it on 2026-12-31,
 and its report cites no owner acceptance.
 What is done:
 `run-commit` counts every commit that a branch or tag tip the remote lists names,
-or reaches through its history.
+one this checkout's objects show a tip reaches,
+or one the remote serves when asked for that hash.
 What is checked:
-the package's built tests,
-the two lints,
-and one real Beam spot machine running `run-commit`,
-which fetched an older public commit of `main` anonymously,
-followed by its destroy and a listing of the round's prefix.
+the package's built tests and the lints.
 What is open:
-nothing about this check.
+what the old text here called a Beam spot machine check was made before the hash fetch was added.
+The section below records that GitHub served an older commit of `main` by its hash on 2026-12-17.
 
 ## What the preflight reads
 
@@ -22,14 +20,19 @@ nothing about this check.
 branches and tags with `git ls-remote --refs <remote> refs/heads/* refs/tags/*`.
 A commit equal to one of those tips is taken at once.
 When it is none of them,
-the preflight tests ancestry against those tips,
-then fetches the listed tips into the checkout's object store;
-`git fetch --no-tags --no-write-fetch-head --refmap= --stdin <remote>` does it.
-No branch,
-remote-tracking or tag name changes.
-Ancestry against the listed tips is then tested again.
-A commit no listed branch or tag reaches is refused with the push command,
-as before.
+the preflight tests whether one of those tips reaches it through the history this checkout's object store holds,
+without network.
+When none does,
+it fetches that exact commit at the anonymous URL the machine fetches from,
+in an empty temporary `git init --bare` repository of its own,
+with `git fetch --quiet --depth=1 --filter=blob:none --no-tags <anonymous URL> <commit>`,
+and removes that repository afterwards.
+That fetch runs in an empty repository because Git answers from this checkout's
+own objects without asking the server when they already hold the commit,
+which would call a commit nobody pushed published.
+A commit the remote does not serve is refused with the push command.
+A refusal says when the remote did not answer at all,
+apart from when it did not hold the commit.
 
 ## That GitHub gives an older commit by name without an account
 
