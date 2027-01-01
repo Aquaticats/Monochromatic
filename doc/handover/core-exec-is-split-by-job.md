@@ -5,19 +5,21 @@ Why and in which order:
 
 ## Helpers that several parts use
 
-Out of `package/monorepo-task/core-exec` already:
+Out of `package/monorepo-task/core-exec` are the ones that most parts share:
 
 - `package/github-actions-step/core`,
   the support for programs that run as a step of a GitHub job
+- `package/github-actions-step/test-fixture`,
+  the disposable runner for tests of such programs
 - `package/download-retry/core`,
   taken by path instead of through a loader
+- `package/pants-task-invocation/core`,
+  which starts a Pants task from a program
 
-Being moved by writers:
-
-- `pants-task-invocation.ts` to `package/pants-task-invocation/core`,
-  branch `refactor/pants-task-invocation-core-leaves-core-exec`
-- the disposable runner for tests of step programs to `package/github-actions-step/test-fixture`,
-  branch `refactor/github-actions-step-test-fixture-leaves-core-exec`
+Some twenty smaller files are shared by two or three parts.
+They leave with the parts that use them.
+Until then a part that has left takes each through a file of its own in `src/taken-from-core-exec/`,
+so that folder shows what still has to leave.
 
 `playwright-image-start-check.ts` still loads `package/container-limit/core` with a loader of its own.
 It takes it by path when the browser image leaves.
@@ -28,9 +30,11 @@ It becomes `package/music-player/ci-and-release`.
 The session that works on the player agreed to the name and to this order on 2027-01-01:
 
 1.  On the branch `refactor/music-player-ci-and-release-leaves-core-exec`,
-    files that other parts use as well lose the name `music-player-…` and stay in core-exec.
+    files that other parts use as well have lost the name `music-player-…` and stay in core-exec.
     Otherwise each package would need the other.
+    Done.
 2.  On the same branch the player's files move.
+    A writer is at it since 2027-01-01.
 3.  The player's session starts the dry run of the alpha release from that branch,
     with all platforms.
     `main` keeps the old files and the old calls until it was green.
