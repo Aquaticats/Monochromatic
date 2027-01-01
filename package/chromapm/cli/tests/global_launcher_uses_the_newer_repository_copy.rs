@@ -255,6 +255,8 @@ impl Fixture {
                 .join("current")
                 .join(TOOL_BIN),
             scope: ScopeKind::Global,
+            source: None,
+            placed: None,
         };
         fs::write(record_path(&launcher), render_record(&record))
             .expect("write the launcher record");

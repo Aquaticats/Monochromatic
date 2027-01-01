@@ -387,6 +387,9 @@ pub(crate) fn finish_one_late(
         return Late::Gone;
     }
     let target: &Path = handed.target.as_path();
+    if crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_work::waits_for_the_chromapm_worker(target) {
+        return Late::Held(crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_work::chromapm_worker_refusal_sentence());
+    }
     // What:     `match` on the answer: `Ok(Some(..))` is somebody, `Err(..)` is no reading, `Ok(None)` is nobody.
     // Why:      Both of the first leave the folder for later.
     //

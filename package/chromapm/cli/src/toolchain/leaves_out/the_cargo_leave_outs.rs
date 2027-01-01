@@ -48,7 +48,7 @@ const UNITS_BY_PACKAGE: &[u8] = b"build";
 const OUTPUTS: &[u8] = b"out";
 /// The files that mark a profile folder,
 /// under Cargo's current and older names.
-const PROFILE_LOCKS: [&[u8]; 2] = [b".cargo-build-lock", b".cargo-lock"];
+pub(super) const PROFILE_LOCKS: [&[u8]; 2] = [b".cargo-build-lock", b".cargo-lock"];
 /// The most folders below a target the profile search reads.
 const TARGET_SEARCH_DEPTH: usize = 3;
 

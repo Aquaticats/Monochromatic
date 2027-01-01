@@ -293,7 +293,8 @@ await describe({
           name: 'holds no excuse a released Mac program reaches for the Mac that is not a C library',
           fn: async () => {
             const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),);
-            const paths = execFileSync('git', ['ls-files', '--', 'package/**/Cargo.toml'], {
+            // The push checks leave `package/game/` out of their checkout, and no game is released for the Mac.
+            const paths = execFileSync('git', ['ls-files', '--', 'package/**/Cargo.toml', ':(exclude)package/game/'], {
               cwd: repositoryRoot,
               encoding: 'utf8',
             },)

@@ -289,6 +289,35 @@ several hosts offer the backend,
 an SSH setting is malformed,
 or the socket folder is unusable.
 
+### `hyper-v exec`
+
+`--backend hyper-v exec <name> -- <command…>` is answered here for a machine whose ready note records it:
+a Linux machine runs the command through the PowerShell TCP relay and the local guest ssh client,
+and a Windows machine runs it through PowerShell Direct,
+streaming both streams while the command runs and exiting with the guest command's own status.
+A Linux machine refuses `--stdin` in today's words before the guest is asked,
+and a Windows machine forwards `--stdin` base64 in the host script.
+The program reads the same hosts file,
+notes,
+machine marker,
+PowerShell scripts,
+relay and guest ssh words as today's program,
+and the same failures keep today's sentences,
+including a command lost after it started,
+a relay or guest ssh connection that breaks in the middle,
+a machine whose VM is off,
+a name no ready note records,
+and a malformed marker.
+The call is handed over whole before any host is asked when the call is verbose,
+the command is empty,
+the host,
+guest ssh or upload command variable is malformed,
+the runtime folder is unusable,
+no home folder names the Hyper-V data folder,
+the provider records or a sweep line need today's program,
+the hosts file is damaged in a way this reader does not word,
+or several hosts offer the backend.
+
 ### `hyper-v destroy`
 
 `--backend hyper-v destroy <name>` and its hidden `rm` alias are answered here for one named machine:
@@ -618,7 +647,8 @@ and `mvm --backend podman list`,
 `mvm --backend libvirt list`,
 `mvm --backend libvirt destroy`,
 `mvm --backend libvirt exec`,
-`mvm --backend hyper-v list`
+`mvm --backend hyper-v list`,
+`mvm --backend hyper-v exec`
 and `mvm --backend aws list`
 and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
