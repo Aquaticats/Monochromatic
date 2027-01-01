@@ -347,7 +347,8 @@ impl XdgShellHandler for Compositor {
         // What:     `self.grabbed_popups.retain(|tracked| tracked != &destroyed);` drops the
         //           destroyed popup's entry, keeping the remaining outer popups.
         // Why:      A nested popup's parent still holds its own grab.
-        self.grabbed_popups.retain(|tracked| tracked != &destroyed);
+        self.grabbed_popups
+            .retain(|tracked| return tracked != &destroyed);
         // What:     `if self.grabbed_popups.len() == before || !self.grabbed_popups.is_empty() { return; }`
         //           returns when this popup was not a grabbed one or an outer grabbed popup remains.
         // Why:      Only the end of the whole grab chain clears the seat's pointer grab.
