@@ -188,12 +188,6 @@ fn apply_scroll_request(
 /// so the window never mixes stale models.
 pub(crate) fn project(app: &AppWindow) {
     let started = std::time::Instant::now();
-    let stage_on = std::env::var_os("MUSIC_PLAYER_STAGE_TIMING").is_some();
-    let stage = |label: &str, at: std::time::Instant| {
-        if stage_on {
-            eprintln!("[stage] {label} micros={}", at.elapsed().as_micros());
-        }
-    };
     let (screen, request): (ScreenView, Option<ScrollRequest>) = {
         let mut state = write_screen();
         // The template text is copied so the supporting line does not keep `state` borrowed while the
@@ -209,7 +203,6 @@ pub(crate) fn project(app: &AppWindow) {
         let request = next_scroll_request(&mut state, &screen);
         (screen, request)
     };
-    stage("project.view_and_scroll", started);
     // With no folder page (reading, empty or without audio) the folded header would show only a caret (EM5): it shows
     // the library's name instead. The two-pane layout keeps its own heading, which names the library already.
     let header_title: String = if screen.folder_title.is_empty() {
@@ -247,7 +240,6 @@ pub(crate) fn project(app: &AppWindow) {
         state.shown_row_of_index = row_of_index;
         previous
     };
-    stage("project.store_rows", started);
     // What:
     // `anchor` is the row at the top of the list and how far into it the view sat before this projection.
     // Why:
@@ -272,13 +264,11 @@ pub(crate) fn project(app: &AppWindow) {
         crate::ui_lists::active_pane_width(app),
     );
     drop(previous_rows);
-    stage("project.publish_layout", started);
     app.set_track_rows(track_rows_in_the_shown_model(
         app.get_track_rows(),
         &screen.rows,
         &lines,
     ));
-    stage("project.track_rows_model", started);
     apply_scroll_request(app, request, &screen.rows, anchor);
     let requested_offset: f32 = if request.is_some() {
         app.get_scroll_offset()
@@ -289,13 +279,10 @@ pub(crate) fn project(app: &AppWindow) {
         crate::ui_lists::measure_visible_rows_exact(app, &screen.rows, requested_offset)
             .unwrap_or(requested_offset);
     crate::ui_lists::refresh_rows_in_view(app, &screen.rows, visible_offset);
-    stage("project.visible_refresh", started);
     app.set_current_folder(screen.folder_title.as_str().into());
     write_screen().shown_folder = screen.folder_title.clone();
     crate::ui_picker::show(app);
-    stage("project.picker_show", started);
     crate::ui_lists::sync_rings(app);
-    stage("project.sync_rings", started);
     app.set_library_name(read_screen().library_heading().into());
     app.set_deck_title(screen.deck_title.as_str().into());
     app.set_deck_folder(screen.deck_folder.as_str().into());
@@ -308,7 +295,6 @@ pub(crate) fn project(app: &AppWindow) {
     crate::keystore_notices::refresh(app);
     crate::ui_overlays::project(app);
     crate::ui_settings::project_pages(app);
-    stage("project.tail", started);
     tracing::debug!(
         rows = screen.rows.len(),
         view_ms,

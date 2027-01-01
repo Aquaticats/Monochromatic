@@ -381,11 +381,6 @@ mod scale_tests;
 #[path = "ui_lists_scale_tests.rs"]
 mod ui_lists_scale_tests;
 
-/// Temporary measurement of a song change and opening a long list.
-#[cfg(test)]
-#[path = "ui_song_change_measure_tests.rs"]
-mod ui_song_change_measure_tests;
-
 /// Search page tests with the testing backend:
 /// refresh in place while a slow scan adds tracks (D111).
 #[cfg(test)]
