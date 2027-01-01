@@ -116,24 +116,33 @@ fn what_is_gone_leaves_a_gap() {
 ///     How long one look at everything may take.
 /// Why:
 ///     It happens once a second for as long as the window is open.
-///     Measured on 2026-12-25 on a server with 4 threads,
-///     8 disks and no sensors:
-///     0.7 to 1.1 ms with optimization.
-///     A desktop has about ten times as many threads and sensors,
-///     and a test without optimization on a busy computer takes longer,
-///     so the limit is a tenth of that second.
-const MOST_TIME: Duration = Duration::from_millis(100);
+///     Measured with optimization:
+///     0.7 to 1.1 ms on a server with 4 threads,
+///     8 disks and no sensors (2026-12-25),
+///     and 4.7 to 5.0 ms on a desktop with 32 threads at a load of 20 (2027-01-01).
+///     Only the speed task runs this test,
+///     always with optimization,
+///     so the limit is twice the desktop's time.
+const MOST_TIME: Duration = Duration::from_millis(10);
+
+/// What:
+///     How many looks the quickest is taken of.
+/// Why:
+///     Another program that takes the processor for a moment makes one look slow and not all of them,
+///     and a change that makes looking slower makes every look slow.
+const LOOKS: usize = 20;
 
 #[test]
 fn a_look_at_everything_is_quick() {
     let mut everything: Everything = Everything::default();
     // The first look opens what later ones only read again.
     everything.read();
-    let start: Instant = Instant::now();
-    everything.read();
-    let taken: Duration = start.elapsed();
-    // `println!` shows the time when the test fails,
-    // or when it is run with `--no-capture`.
-    println!("a look took {taken:?}");
-    assert!(taken < MOST_TIME, "{taken:?}");
+    let mut quickest: Duration = Duration::MAX;
+    for _ in 0..LOOKS {
+        let start: Instant = Instant::now();
+        everything.read();
+        quickest = quickest.min(start.elapsed());
+    }
+    println!("the quickest of {LOOKS} looks took {quickest:?}");
+    assert!(quickest < MOST_TIME, "{quickest:?}");
 }
