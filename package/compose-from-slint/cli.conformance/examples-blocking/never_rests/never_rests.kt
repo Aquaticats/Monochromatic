@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import dev.monochromatic.conformance.benchRobotoFlex
 import examples.never_rests.support.LocalSlintFontHost
+import examples.never_rests.support.SlintMotionHost
 import examples.never_rests.support.SlintFontHost
 
 // What: `NeverRestsExample` draws the generated NeverRestsBench with the bench palette, reading direction and text scale.
@@ -27,21 +28,23 @@ import examples.never_rests.support.SlintFontHost
 @Composable
 fun NeverRestsExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated state carries the bench properties of this screen.
-    val screenState = remember(dark, rtl, textScale) {
-        NeverRestsBenchState().apply {
-            benchDark.set(dark)
-            benchRtl.set(rtl)
-            benchTextScale.set(textScale)
-        }
-    }
     // The caption and rectangle keep their written sizes, so sp stays unscaled.
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalDensity provides Density(density.density, 1f),
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
+        SlintMotionHost {
+        val screenState = remember(dark, rtl, textScale) {
+            NeverRestsBenchState().apply {
+                benchDark.set(dark)
+                benchRtl.set(rtl)
+                benchTextScale.set(textScale)
+            }
+        }
         Box(Modifier.fillMaxSize().background(Color(0xFFFFFFFF)), contentAlignment = AbsoluteAlignment.TopLeft) {
             NeverRestsBench(screenState)
+        }
         }
     }
 }

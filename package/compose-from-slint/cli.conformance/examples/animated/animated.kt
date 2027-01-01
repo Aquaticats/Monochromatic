@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import dev.monochromatic.conformance.benchRobotoFlex
 import examples.animated.support.LocalSlintFontHost
+import examples.animated.support.SlintMotionHost
 import examples.animated.support.SlintFontHost
 
 // What: `AnimatedExample` draws the generated AnimatedBench with the bench palette, reading direction and text scale.
@@ -26,21 +27,23 @@ import examples.animated.support.SlintFontHost
 @Composable
 fun AnimatedExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated state carries the caption and the bench properties of this screen.
-    val screenState = remember(dark, rtl, textScale) {
-        AnimatedBenchState().apply {
-            benchDark.set(dark)
-            benchRtl.set(rtl)
-            benchTextScale.set(textScale)
-        }
-    }
     // The generated caption sizes already follow the bench scale, so sp stays unscaled.
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalDensity provides Density(density.density, 1f),
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
+        SlintMotionHost {
+        val screenState = remember(dark, rtl, textScale) {
+            AnimatedBenchState().apply {
+                benchDark.set(dark)
+                benchRtl.set(rtl)
+                benchTextScale.set(textScale)
+            }
+        }
         Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF14181F) else Color(0xFFFFFFFF)), contentAlignment = AbsoluteAlignment.TopLeft) {
             AnimatedBench(screenState)
+        }
         }
     }
 }

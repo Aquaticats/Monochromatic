@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.conformance.benchRobotoFlex
 import examples.player.support.LocalSlintFontHost
+import examples.player.support.SlintMotionHost
 import examples.player.support.SlintFontHost
 
 // What: `FeedbackOverlayExample` draws the generated FeedbackOverlay with the bench palette, reading direction and text scale.
@@ -27,25 +28,27 @@ import examples.player.support.SlintFontHost
 @Composable
 fun FeedbackOverlayExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated state carries the invented content of this screen.
-    val screenState = remember(dark, rtl, textScale) {
-        Theme.schemeOverride.set(if (dark) 2 else 1)
-        FeedbackOverlayState().apply {
-        availableWidth.set(411f)
-        animateEnter.set(false)
-        items.set(listOf(
-            S_FeedbackItem(id = "notice-1", text = "Moved Silver Tide to trash", kind = 1, actionLabel = "Undo", dismissible = true),
-            S_FeedbackItem(id = "notice-2", text = "That folder can't be kept open. Choose it again, or pick another folder.", kind = 0, actionLabel = "", dismissible = true),
-        ))
-        }
-    }
     // The player's sizes pass through sp under the bench font scale, matching the Sp table Slint uses.
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalDensity provides Density(density.density, textScale),
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
+        SlintMotionHost {
+        val screenState = remember(dark, rtl, textScale) {
+            Theme.schemeOverride.set(if (dark) 2 else 1)
+            FeedbackOverlayState().apply {
+            availableWidth.set(411f)
+            animateEnter.set(false)
+            items.set(listOf(
+                S_FeedbackItem(id = "notice-1", text = "Moved Silver Tide to trash", kind = 1, actionLabel = "Undo", dismissible = true),
+                S_FeedbackItem(id = "notice-2", text = "That folder can't be kept open. Choose it again, or pick another folder.", kind = 0, actionLabel = "", dismissible = true),
+            ))
+            }
+        }
         Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
             FeedbackOverlay(screenState)
+        }
         }
     }
 }

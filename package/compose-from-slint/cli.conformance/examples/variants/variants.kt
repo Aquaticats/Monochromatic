@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import dev.monochromatic.conformance.benchRobotoFlex
 import examples.variants.support.LocalSlintFontHost
+import examples.variants.support.SlintMotionHost
 import examples.variants.support.SlintFontHost
 
 // What: `VariantsExample` draws the generated VariantsPane with the bench palette and text scale.
@@ -26,18 +27,20 @@ import examples.variants.support.SlintFontHost
 @Composable
 fun VariantsExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated pane reads the theme global, whose scheme this wrapper chooses.
-    val screenState = remember(dark, rtl, textScale) {
-        Theme.schemeOverride.set(if (dark) 2 else 1)
-        VariantsPaneState()
-    }
     // The player's sizes pass through sp under the bench font scale, matching the Sp table Slint uses.
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalDensity provides Density(density.density, textScale),
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
+        SlintMotionHost {
+        val screenState = remember(dark, rtl, textScale) {
+            Theme.schemeOverride.set(if (dark) 2 else 1)
+            VariantsPaneState()
+        }
         Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
             VariantsPane(screenState)
+        }
         }
     }
 }

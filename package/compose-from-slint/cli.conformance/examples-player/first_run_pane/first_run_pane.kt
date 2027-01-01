@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.conformance.benchRobotoFlex
 import examples.player.support.LocalSlintFontHost
+import examples.player.support.SlintMotionHost
 import examples.player.support.SlintFontHost
 
 // What: `FirstRunPaneExample` draws the generated FirstRunPane with the bench palette, reading direction and text scale.
@@ -27,23 +28,25 @@ import examples.player.support.SlintFontHost
 @Composable
 fun FirstRunPaneExample(dark: Boolean, rtl: Boolean, textScale: Float) {
     // The generated state carries the invented content of this screen.
-    val screenState = remember(dark, rtl, textScale) {
-        Theme.schemeOverride.set(if (dark) 2 else 1)
-        FirstRunPaneState().apply {
-        state.set(1)
-        title.set("No audio found in the device music library")
-        body.set("The device music library was checked completely. You can open a folder that is not listed there.")
-        primaryLabel.set("Open a folder")
-        }
-    }
     // The player's sizes pass through sp under the bench font scale, matching the Sp table Slint uses.
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalDensity provides Density(density.density, textScale),
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
+        SlintMotionHost {
+        val screenState = remember(dark, rtl, textScale) {
+            Theme.schemeOverride.set(if (dark) 2 else 1)
+            FirstRunPaneState().apply {
+            state.set(1)
+            title.set("No audio found in the device music library")
+            body.set("The device music library was checked completely. You can open a folder that is not listed there.")
+            primaryLabel.set("Open a folder")
+            }
+        }
         Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
             FirstRunPane(screenState)
+        }
         }
     }
 }
