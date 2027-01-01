@@ -96,9 +96,6 @@ const SOCKET_FOLDER_NAME: &str = "mvm-host-ssh";
 /// Mode a notes folder is restored to before a case is prepared again.
 const USABLE_FOLDER_MODE: u32 = 0o700;
 
-/// Mode a notes folder gets when the note removal is to fail.
-const READ_ONLY_FOLDER_MODE: u32 = 0o555;
-
 /// Purpose the stand-in logs for a notes read,
 /// copied from `hostCallPurpose` in `package/mvm/cli/src/backend/hosts/fixture.ssh-stand-in.ts:7012`.
 const PURPOSE_READ_NOTES: &str = "read host notes";
@@ -963,22 +960,25 @@ fn ends_a_machine_that_is_gone_already() {
     );
 }
 
-/// A destroy whose note removal fails reports today's failure,
+/// A destroy whose host script fails reports today's failure,
 /// exits one and leaves the note.
+/// What:
+///     A folder at the stand-in's machine file path makes the stand-in's own write fail,
+///     which a root account cannot bypass.
+/// Why:
+///     The control must fail the end the same way for every account.
 #[test]
 fn reports_an_end_that_fails_half_way() {
     let setup = |sandbox: &Sandbox| {
         setup_one_machine(sandbox, "yd-01", "attempt-1", "id-1", "Running");
-        fs::set_permissions(
-            sandbox.host_root.join("notes").as_path(),
-            fs::Permissions::from_mode(READ_ONLY_FOLDER_MODE),
-        )
-        .expect("the notes folder must be made read-only");
+        let machines: PathBuf = sandbox.state.join(HOST_ALIAS).join("hyperv-vms.json");
+        fs::remove_file(machines.as_path()).expect("the vm file must be removable");
+        fs::create_dir(machines.as_path()).expect("the vm folder must be creatable");
     };
     let (snapshot, _sandbox) = check_both("half-way failure", &["destroy", "yd-01"], &setup, &[]);
     assert_eq!(snapshot.status, Some(1));
     assert!(
-        snapshot.stderr.contains("removing ") && snapshot.stderr.contains("failed with status 1"),
+        snapshot.stderr.contains("failed with status 1"),
         "stderr={:?}",
         snapshot.stderr
     );
@@ -987,8 +987,8 @@ fn reports_an_end_that_fails_half_way() {
         "the note must stay"
     );
     assert!(
-        !snapshot_has_path(&snapshot.host_root, "attempt-1"),
-        "the machine's folder is gone before the note removal failed"
+        snapshot_has_path(&snapshot.host_root, "attempt-1"),
+        "the machine's folder must stay"
     );
 }
 
