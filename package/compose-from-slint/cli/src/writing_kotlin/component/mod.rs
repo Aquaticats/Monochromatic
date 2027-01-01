@@ -93,8 +93,8 @@ mod popup_content;
 /// and counted-child callbacks.
 /// Why:
 /// a layout's cells,
-/// a component slot's content cells and a non-layout element's counted children are installed
-/// beside the bindings.
+/// a component slot's content cells,
+/// and a non-layout element's counted children are installed beside the bindings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -515,8 +515,10 @@ impl Writer {
                     _ => "SlintFlexboxLayout(state, modifier)",
                 };
                 let call = format!("{layout_call} {{\n{body}\n    }}");
-                let call = self.wrap_layout_semantics(&component.root_element, "state", call);
-                writeln!(out, "    {call}").expect("writing into a String cannot fail");
+                let call_with_semantics =
+                    self.wrap_layout_semantics(&component.root_element, "state", call);
+                writeln!(out, "    {call_with_semantics}")
+                    .expect("writing into a String cannot fail");
             }
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
