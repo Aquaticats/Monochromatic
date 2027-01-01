@@ -240,6 +240,7 @@ internal fun fileDetailsDialog(
     LaunchedEffect(info, measure, answered) {
         splitGroups = withContext(Dispatchers.Default) {
             beforeRowsPrepared()
+            println("DEBUGROUTE prep infoNull=${info == null} facts=${info?.hasFacts()} groups=${fileDetailRows(info, measure).size}")
             splitLongTextRows(fileDetailRows(info, measure))
         }
         if (answered) {
@@ -309,6 +310,7 @@ internal fun fileDetailsDialog(
                 }
                 /** Whether the dialog is still waiting for the read to answer. */
                 val reading: Boolean = !rowsReady
+                println("DEBUGROUTE compose split=${splitGroups.size} reading=$reading view=${buildFileDetailsView(track, splitGroups, reading, listWidthDp, measureWidthDp).facts.size}")
                 /** Generated facts and cell width for this frame. */
                 val view: FileDetailsView = remember(
                     splitGroups,
@@ -344,6 +346,7 @@ internal fun fileDetailsDialog(
                 }
                 // Copy what changed after composition, never while it runs.
                 SideEffect {
+                    println("DEBUGROUTE sideeffect stateFacts=${state.facts.value.size} viewFacts=${view.facts.size}")
                     if (state.details.value != details) state.details.value = details
                     if (state.facts.value != view.facts) state.facts.value = view.facts
                     if (state.cellWidth.value != view.cellWidth) state.cellWidth.value = view.cellWidth
