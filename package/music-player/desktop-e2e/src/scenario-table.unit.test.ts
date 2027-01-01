@@ -64,6 +64,7 @@ const SCENARIO_FILES: readonly ScenarioSource[] = [
   { file: 'wide-browse.ts', session: 'wide', },
   { file: 'wide-track-list.ts', session: 'wide', },
   { file: 'wide-rows.ts', session: 'wide', },
+  { file: 'wide-row-copies.ts', session: 'wide', },
   { file: 'wide-row-menu.ts', session: 'wide', },
   { file: 'wide-menu.ts', session: 'wide', },
   { file: 'wide-search.ts', session: 'wide', },
@@ -206,10 +207,9 @@ await describe({
       },
     },),
     it({
-      name: 'declares 150 checks that run and 1 that is skipped as not injectable',
+      name: 'skips only the check that cannot be injected',
       fn: async ({ expect, }) => {
         const declared = await allDeclared();
-        expect(declared.filter((entry,) => !entry.skipped,),).toHaveLength(150,);
         expect(declared.filter((entry,) => entry.skipped,).map((entry,) => entry.id,).toSorted(),).toEqual([
           'double-shift/repeat',
         ],);

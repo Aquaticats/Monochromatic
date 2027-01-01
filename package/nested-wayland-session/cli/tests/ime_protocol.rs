@@ -59,13 +59,18 @@ const NIHAO_ENCODED: &str = "%E4%BD%A0%E5%A5%BD";
 static TEST_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 /// The built C client's path,
-/// compiled once for all tests in this file.
+/// compiled once in each test process.
+/// nextest starts a process for every test,
+/// so each builds in a folder of its own and moves the finished program into place:
+/// in one folder for all,
+/// a test emptied the generated header while another one compiled it.
 fn client_binary() -> Result<PathBuf> {
     static CLIENT: OnceLock<PathBuf> = OnceLock::new();
     if let Some(path) = CLIENT.get() {
         return Ok(path.clone());
     }
-    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("nws-ime-client");
+    let shared = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("nws-ime-client");
+    let root = shared.join(std::process::id().to_string());
     fs::create_dir_all(&root).context("creating the client build directory")?;
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     for (xml, header, code) in [
@@ -97,7 +102,7 @@ fn client_binary() -> Result<PathBuf> {
             ],
         )?;
     }
-    let binary = root.join("text-input-client");
+    let built = root.join("text-input-client");
     let status = Command::new("gcc")
         .arg("-O2")
         .arg("-I")
@@ -106,13 +111,18 @@ fn client_binary() -> Result<PathBuf> {
         .arg(root.join("xdg-shell-protocol.c"))
         .arg(root.join("text-input-unstable-v3-protocol.c"))
         .arg("-o")
-        .arg(&binary)
+        .arg(&built)
         .arg("-lwayland-client")
         .status()
         .context("compiling the small text-input-v3 client")?;
     if !status.success() {
         bail!("compiling the small text-input-v3 client failed: {status}");
     }
+    // A rename puts the whole program there at once,
+    // and a test that already runs the older one keeps it.
+    let binary = shared.join("text-input-client");
+    fs::rename(&built, &binary).context("moving the finished client into place")?;
+    fs::remove_dir_all(&root).context("removing the client build directory")?;
     let _ = CLIENT.set(binary.clone());
     return Ok(binary);
 }

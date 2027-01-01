@@ -1,7 +1,7 @@
 //! Unit tests for selecting and appending Chinese fallback families in `slint_han_fallback_fonts.rs`.
 //!
 //! What:
-//! The tests use a font collection with no system fonts and register the bundled Inter font under
+//! The tests use a font collection with no system fonts and register the bundled Roboto Flex font under
 //! invented family names,
 //! so they prove the selection and fallback update on any system without Windows fonts installed.
 //! Why:
@@ -30,33 +30,34 @@ use std::sync::Arc;
 /// `FontInfoOverride` replaces the family name written inside the font file,
 /// and `Blob` carries the font bytes.
 /// Why:
-/// the test builds a collection from the bundled Inter font under the real Chinese family names,
+/// the test builds a collection from the bundled Roboto Flex font under the real Chinese family names,
 /// so it never depends on which fonts the host has.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Blob, Collection, CollectionOptions, FontInfoOverride } from "fontique";
 /// ```
-use slint::fontique_012::fontique::{
+use slint::fontique_013::fontique::{
     Blob,
     CollectionOptions,
     FontInfoOverride,
 };
 
 /// What:
-/// `INTER_FONT_BYTES` is the bundled Inter Variable font used as test data.
+/// `BUNDLED_FONT_BYTES` is the bundled Roboto Flex font used as test data.
 /// Why:
 /// it is an installed file of this package,
 /// so registering it gives a family identifier on every test machine.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const interFontBytes = readFileSync("../ui/fonts/InterVariable.ttf");
+/// const bundledFontBytes = readFileSync("../../../font/roboto-flex/android-res/font/roboto_flex.ttf");
 /// ```
-const INTER_FONT_BYTES: &[u8] = include_bytes!("../ui/fonts/InterVariable.ttf");
+const BUNDLED_FONT_BYTES: &[u8] =
+    include_bytes!("../../../font/roboto-flex/android-res/font/roboto_flex.ttf");
 
 /// What:
-/// `register_family` registers `INTER_FONT_BYTES` in `collection` under the family name `name`
+/// `register_family` registers `BUNDLED_FONT_BYTES` in `collection` under the family name `name`
 /// and returns that family's identifier.
 /// Why:
 /// a collection without system fonts needs one real registered family per invented installed font,
@@ -84,11 +85,11 @@ fn register_family(
     // ```ts
     // const blob = Blob.new(new Uint8Array(interFontBytes));
     // ```
-    let blob: Blob<u8> = Blob::new(Arc::new(INTER_FONT_BYTES.to_vec()));
+    let blob: Blob<u8> = Blob::new(Arc::new(BUNDLED_FONT_BYTES.to_vec()));
     // What:
     // `override_info` sets the family name fontique sees to `name`.
     // Why:
-    // the bundled Inter font otherwise registers as Inter Variable,
+    // the bundled Roboto Flex font otherwise registers as Roboto Flex,
     // not as one of the Windows Chinese family names.
     //
     // In TS you'd write (pseudocode):

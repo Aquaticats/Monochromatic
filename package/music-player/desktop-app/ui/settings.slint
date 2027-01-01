@@ -2,6 +2,7 @@
 // Playback and Appearance switches toggle in place. Text size opens its own page and marks its row as selected.
 // The leading icon pairs are fixed by group. Selection adds the theme's container fill and a bold label.
 import { Theme } from "theme.slint";
+import { Fold } from "fold.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
@@ -121,6 +122,8 @@ component SettingsSwitchRow inherits Rectangle {
     in property <int> item-index: 0;
     in property <int> item-count: 0;
     in property <length> bottom-radius: root.group-radius;
+    // Distance the switch and its text keep from the row's end edge, raised for the fold clearance when one crosses here.
+    in property <length> end-padding: 16px;
     callback touched();
     callback toggle();
     callback reveal();
@@ -163,7 +166,7 @@ component SettingsSwitchRow inherits Rectangle {
         alignment: stretch;
         cross-axis-alignment: stretch;
         padding-left: root.icon-x;
-        padding-right: 16px;
+        padding-right: root.end-padding;
         padding-top: 12px;
         padding-bottom: 12px;
         spacing-horizontal: 12px;
@@ -206,6 +209,7 @@ component SettingsSwitchRow inherits Rectangle {
                 spacing: 0px;
                 // The switch row itself speaks its title and supporting line.
                 switch-title := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     text: root.label;
                     accessible-role: none;
                     font-size: Theme.body-large;
@@ -214,6 +218,7 @@ component SettingsSwitchRow inherits Rectangle {
                     wrap: word-wrap;
                 }
                 switch-line := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     text: root.supporting;
                     accessible-role: none;
                     font-size: Theme.body-medium;
@@ -427,6 +432,14 @@ export component SettingsPage inherits Rectangle {
     in property <[SettingsTemplateRow]> rows: [];
     // True in the two-pane form: the selected row is drawn as a pill with a bold title (two channels, not color alone).
     in property <bool> wide: false;
+    // Distance row text and controls keep from the pane's end edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> end-clearance: 0px;
+    // Distance an occluding hinge hides at the pane's end edge: half the reported fold width when it hides, zero otherwise.
+    property <length> hinge-half: root.end-clearance > 0px && Fold.occluding ? max(0px, Fold.right - Fold.left) / 2 : 0px;
+    // Width of the scrollbar's grab zone (D22), reserved beside a hiding hinge.
+    property <length> bar-zone: 12px;
+    // Distance row content keeps from the pane's end edge: the fold clearance, and room for the bar beside a hiding hinge.
+    property <length> content-end: max(root.end-clearance, root.hinge-half + root.bar-zone);
     // Index of the selected row in the two-pane form; ignored in the single form.
     in property <int> selected-index: 0;
     in property <bool> licenses-selected: false;
@@ -548,6 +561,14 @@ export component SettingsPage inherits Rectangle {
     property <length> volume-row-height: 114px;
     property <length> row-gap: 2px;
     property <length> side-margin: 16px;
+    // Distance row boxes keep from the pane's end edge: the side margin, or the start of the bar beside a hiding hinge.
+    property <length> row-box-end: max(root.side-margin, root.hinge-half + root.bar-zone);
+    // End padding of a row's content inside the row box, raised so text and controls keep the fold clearance (E2) and the bar.
+    property <length> row-end-padding: max(16px, root.content-end - root.row-box-end);
+    // End padding of a full-width header, kept at least 16 px or at the content end inset.
+    property <length> full-end-padding: max(16px, root.content-end);
+    // End padding of a section heading, kept at least 24 px or at the content end inset.
+    property <length> heading-end-padding: max(24px, root.content-end);
     property <length> icon-circle: 40px;
     property <length> icon-x: 16px;
     property <length> title-x: 68px;
@@ -556,9 +577,6 @@ export component SettingsPage inherits Rectangle {
     property <length> joint-radius: 2px;
     // Corner radius of the selected row's pill: 21 px, inside the stock 21 to 22 dp.
     property <length> pill-radius: 21px;
-    // Bold weight of a selected title. The title's box is sized by a hidden copy at this weight, so selecting never
-    // changes the box (the same device as the Folders panel).
-    property <int> bold-weight: 700;
 
     // The list has no hidden stops: each row is one stop.
     property <int> focus-index: 0;
@@ -641,7 +659,11 @@ export component SettingsPage inherits Rectangle {
         }
         // The change handler runs for later moves only, so the row the page opens on is told here.
         Focus.settings-row = root.focused-row;
-        list-focus.focus();
+        // A text field on a page in the right pane keeps the keyboard when the list mounts beside it;
+        // the narrow list still takes the keyboard from a field whose page has just closed.
+        if (!root.wide || Focus.zone != 7) {
+            list-focus.focus();
+        }
     }
 
     // Scrolls the list so that a row the keyboard just reached shows whole: `row-y` is the row's y inside the list content and
@@ -691,7 +713,7 @@ export component SettingsPage inherits Rectangle {
         width: root.width;
         height: max(64px, Theme.title-large-line + 8px);
         padding-left: 16px;
-        padding-right: 16px;
+        padding-right: root.full-end-padding;
         padding-top: 4px;
         padding-bottom: 4px;
         spacing: 26px;
@@ -754,6 +776,7 @@ export component SettingsPage inherits Rectangle {
             }
         }
         header-title := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             min-height: Theme.title-large-line;
             text: "Settings";
@@ -849,7 +872,7 @@ export component SettingsPage inherits Rectangle {
                 // glyph and its text, so the state shows by shape and colour rather than colour alone.
                 if root.keystore-notice != "" || root.keyring-waiting-line != "" : VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     padding-top: 16px;
                     keystore-notice-card := Rectangle {
                         height: max(48px, notice-content.preferred-height);
@@ -857,7 +880,7 @@ export component SettingsPage inherits Rectangle {
                         background: Theme.secondary-container;
                         notice-content := HorizontalLayout {
                             padding-left: 16px;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 12px;
                             padding-bottom: 12px;
                             spacing: 12px;
@@ -877,6 +900,7 @@ export component SettingsPage inherits Rectangle {
                                 }
                             }
                             keystore-notice-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 horizontal-stretch: 1;
                                 text: root.keyring-waiting-line != "" ? root.keyring-waiting-line : root.keystore-notice;
                                 color: Theme.on-secondary-container;
@@ -900,6 +924,7 @@ export component SettingsPage inherits Rectangle {
                                     }
                                     // The Unlock button speaks its own name, so the drawn label adds no accessible text.
                                     unlock-text := Text {
+                                        font-variations: Theme.variations(self.font-size, 0);
                                         text: "Unlock";
                                         accessible-role: none;
                                         font-size: Theme.label-large;
@@ -941,11 +966,12 @@ export component SettingsPage inherits Rectangle {
                 // Section heading: 16 px above, the 14 px primary label, then 8 px before the group.
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.label-large-line;
                         text: "Templates";
                         font-size: Theme.label-large;
@@ -957,7 +983,7 @@ export component SettingsPage inherits Rectangle {
                 // One group of template rows, 16 px in from each window edge, 2 px apart.
                 group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     // One template row: icon circle, the template's name on top and the line it yields below.
@@ -998,7 +1024,7 @@ export component SettingsPage inherits Rectangle {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1028,16 +1054,18 @@ export component SettingsPage inherits Rectangle {
                                 alignment: center;
                                 spacing: 0px;
 row-title := Text {
+                                font-variations: Theme.variations(self.font-size, row-box.selected ? 150 : 0);
                                 min-height: Theme.body-large-line;
                                 text: row.label;
                                 accessible-role: none;
                                 font-size: Theme.body-large;
-                                font-weight: row-box.selected ? root.bold-weight : 400;
+                                font-weight: 400;
                                 color: row-box.selected ? Theme.on-secondary-container : Theme.on-surface;
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
                             row-line := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.body-medium-line;
                                 text: row.line;
                                 accessible-role: none;
@@ -1075,11 +1103,12 @@ row-title := Text {
                 // 16 px above is the gap between two groups (D109).
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.label-large-line;
                         text: "Playback";
                         font-size: Theme.label-large;
@@ -1093,7 +1122,7 @@ row-title := Text {
                 // a selection: neither has a pill, so the selected template and the editor beside it stay as they are.
                 switch-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     switch-row := SettingsSwitchRow {
@@ -1108,6 +1137,7 @@ row-title := Text {
                         item-count: root.stop-count;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
+                        end-padding: root.row-end-padding;
                         group-radius: root.group-radius;
                         bottom-radius: root.joint-radius;
                         reveal => { root.reveal(switch-group.y + self.y, self.height); }
@@ -1146,7 +1176,7 @@ row-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 8px;
                             spacing: 12px;
@@ -1177,6 +1207,7 @@ row-title := Text {
                                 alignment: start;
                                 // The Volume row is its slider, which speaks the name and percentage.
                                 volume-title := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
                                     min-height: Theme.body-large-line;
                                     text: "Volume";
                                     accessible-role: none;
@@ -1186,6 +1217,7 @@ row-title := Text {
                                     overflow: elide;
                                 }
                                 volume-percent-text := Text {
+                                    font-variations: Theme.variations(self.font-size, 0);
                                     min-height: Theme.body-medium-line;
                                     text: root.volume-text;
                                     accessible-role: none;
@@ -1211,11 +1243,12 @@ row-title := Text {
 
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.label-large-line;
                         text: "Appearance";
                         font-size: Theme.label-large;
@@ -1229,7 +1262,7 @@ row-title := Text {
                 // a selection, so the selected template and the editor beside it stay as they are.
                 sizes-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     invert-row := SettingsSwitchRow {
@@ -1244,6 +1277,7 @@ row-title := Text {
                         item-count: root.stop-count;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
+                        end-padding: root.row-end-padding;
                         group-radius: root.group-radius;
                         bottom-radius: root.joint-radius;
                         reveal => { root.reveal(sizes-group.y + self.y, self.height); }
@@ -1286,7 +1320,7 @@ row-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1299,6 +1333,7 @@ row-title := Text {
                                     border-radius: root.icon-circle / 2;
                                     background: SettingsColors.appearance;
                                     Text {
+                                        font-variations: Theme.variations(self.font-size, 0);
                                         text: "Aa";
                                         color: SettingsColors.on-appearance;
                                         font-size: Theme.body-large;
@@ -1313,16 +1348,18 @@ row-title := Text {
                                 alignment: center;
                                 spacing: 0px;
 size-title := Text {
+                                font-variations: Theme.variations(self.font-size, size-toggle.selected ? 150 : 0);
                                 min-height: Theme.body-large-line;
                                 text: "Text size";
                                 accessible-role: none;
                                 font-size: Theme.body-large;
-                                font-weight: size-toggle.selected ? root.bold-weight : 400;
+                                font-weight: 400;
                                 color: size-toggle.selected ? Theme.on-secondary-container : Theme.on-surface;
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
                             size-line := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.body-medium-line;
                                 text: root.text-size-summary;
                                 accessible-role: none;
@@ -1359,11 +1396,12 @@ size-title := Text {
                 // Section heading of the Memory group, the same 44 px as the other groups.
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.label-large-line;
                         text: "Memory";
                         font-size: Theme.label-large;
@@ -1376,7 +1414,7 @@ size-title := Text {
                 // when wide and keeps the editor beside it as it was.
                 memory-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
 
                     memory-row := Rectangle {
                         property <bool> selected: root.wide && root.memory-selected;
@@ -1410,7 +1448,7 @@ size-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1441,16 +1479,18 @@ size-title := Text {
                                 alignment: center;
                                 spacing: 0px;
 memory-title := Text {
+                                font-variations: Theme.variations(self.font-size, memory-row.selected ? 150 : 0);
                                 min-height: Theme.body-large-line;
                                 text: "Memory for track levels";
                                 accessible-role: none;
                                 font-size: Theme.body-large;
-                                font-weight: memory-row.selected ? root.bold-weight : 400;
+                                font-weight: 400;
                                 color: memory-row.selected ? Theme.on-secondary-container : Theme.on-surface;
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
                             memory-line := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 min-height: max(20px, root.wide ? Theme.body-small-line : Theme.body-medium-line);
                                 text: root.memory-summary;
                                 accessible-role: none;
@@ -1488,11 +1528,12 @@ memory-title := Text {
                 // Section heading of the About group, the same 44 px as the other groups.
                 VerticalLayout {
                     padding-left: 24px;
-                    padding-right: 24px;
+                    padding-right: root.heading-end-padding;
                     padding-top: 16px;
                     padding-bottom: 8px;
                     alignment: start;
                     Text {
+                        font-variations: Theme.variations(self.font-size, 0);
                         min-height: Theme.label-large-line;
                         text: "About";
                         font-size: Theme.label-large;
@@ -1504,7 +1545,7 @@ memory-title := Text {
                 // Licenses selects the other pane when both the list and details fit.
                 about-group := VerticalLayout {
                     padding-left: root.side-margin;
-                    padding-right: root.side-margin;
+                    padding-right: root.row-box-end;
                     spacing: root.row-gap;
 
                     // The Permissions row opens its page in both forms (D152) and is a selection when wide, like Licenses.
@@ -1540,7 +1581,7 @@ memory-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1569,16 +1610,18 @@ memory-title := Text {
                                 alignment: center;
                                 spacing: 0px;
 permissions-title := Text {
+                                font-variations: Theme.variations(self.font-size, permissions-row.selected ? 150 : 0);
                                 min-height: Theme.body-large-line;
                                 text: "Permissions";
                                 accessible-role: none;
                                 font-size: Theme.body-large;
-                                font-weight: permissions-row.selected ? root.bold-weight : 400;
+                                font-weight: 400;
                                 color: permissions-row.selected ? Theme.on-secondary-container : Theme.on-surface;
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
                             permissions-line := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.body-medium-line;
                                 text: "What the player may access";
                                 accessible-role: none;
@@ -1645,7 +1688,7 @@ permissions-title := Text {
                             y: 0px;
                             width: parent.width;
                             padding-left: root.icon-x;
-                            padding-right: 16px;
+                            padding-right: root.row-end-padding;
                             padding-top: 14px;
                             padding-bottom: 14px;
                             spacing: 12px;
@@ -1675,16 +1718,18 @@ permissions-title := Text {
                                 alignment: center;
                                 spacing: 0px;
 licenses-title := Text {
+                                font-variations: Theme.variations(self.font-size, licenses-row.selected ? 150 : 0);
                                 min-height: Theme.body-large-line;
                                 text: "Licenses";
                                 accessible-role: none;
                                 font-size: Theme.body-large;
-                                font-weight: licenses-row.selected ? root.bold-weight : 400;
+                                font-weight: 400;
                                 color: licenses-row.selected ? Theme.on-secondary-container : Theme.on-surface;
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
                             licenses-line := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.body-medium-line;
                                 text: "Third-party notices";
                                 accessible-role: none;
@@ -1724,7 +1769,8 @@ licenses-title := Text {
     // Scrollbar (D22): always visible and draggable for the pointer, a fading non-interactive bar for touch. It is after the
     // rows, so it is above them, and a touch area ignores the wheel, so the wheel still scrolls the list below it.
     Scrollbar {
-        x: root.width - self.width;
+        // At the pane's end edge, moved left by half a hiding hinge's width so no part of the bar lies under it.
+        x: root.width - root.hinge-half - self.width;
         y: body-flick.y;
         height: body-flick.height;
         content-y: body-flick.content-y;

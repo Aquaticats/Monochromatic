@@ -16,6 +16,10 @@ import type {
 } from '../types.ts';
 import type { GuestCommandOutcome, } from './connection-lost.ts';
 import type { CommitSource, } from './commit-source.ts';
+import type {
+  MACHINE_STILL_STANDS,
+  RunCommitMachineGoneReason,
+} from './machine-gone.ts';
 
 //region Shapes
 
@@ -56,6 +60,11 @@ export type RunCommitCreateRequest = {
    Needs the job declared that only some of the provider's machines meet.
    */
   readonly needs?: readonly VirtualMachineNeed[];
+  /**
+   Whether this run keeps no disk, snapshot or template of its own, so it
+   starts from a fresh boot disk whatever template stands.
+   */
+  readonly keepNoDisk?: boolean;
   /**
    Words naming the worktree that made the machine, for the provider record.
    */
@@ -237,6 +246,13 @@ export type RunCommitPort = {
     readonly name: string;
     readonly guestPath: string;
   },) => Promise<Buffer>;
+  /**
+   Asks the provider whether the machine still exists after a named result
+   file failed to come back, answering why it is gone when it is, and nothing
+   while it stands or the provider cannot say. Absent for ports whose machines
+   nobody takes away.
+   */
+  readonly machineGoneAfterPull?: (name: string,) => Promise<RunCommitMachineGoneReason | typeof MACHINE_STILL_STANDS>;
   /**
    Destroys the ephemeral machine and answers once the provider ended it or, where
    the provider accepts its end as its own operation, once the provider accepted

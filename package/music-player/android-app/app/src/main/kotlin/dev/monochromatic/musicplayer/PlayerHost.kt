@@ -696,6 +696,53 @@ fun playerHost(
     }
     /** Playback position and duration sampled for this frame. */
     val playbackProgress: PlaybackProgress = rememberPlaybackProgress(controller)
+    /** Example tracks of the open library, each with its address and the display path the page names. */
+    val previewExamples: List<Track> = state.exampleTracks.take(TEMPLATE_PREVIEW_ROW_COUNT).mapNotNull { example ->
+        controller.uriAt(example.entry.index)?.let { uri -> Track(uri = uri, displayPath = example.entry.name) }
+    }
+    /** Latest invalidation number of an example track, zero when none was measured again. */
+    val previewRevision: Long = previewExamples.maxOfOrNull { track ->
+        MeasureInvalidation.pending[track.uri] ?: 0L
+    } ?: 0L
+    // What:     `LaunchedEffect(route, previewExamples, previewRevision)` reads the examples' measures from the
+    //           folder's file or the private cache while Settings or an editor is open, and again when an example
+    //           was measured again.
+    // Why:      `state.measures` holds only the songs read for the open page; the examples may sit in another folder,
+    //           and the preview needs their real lengths and peaks without walking the library.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // useEffect(() => {
+    //   if (!onSettings || examples.length === 0) return;
+    //   if (revision === 0 && examples.every((t) => measures.has(t.uri))) return;
+    //   const asked = takePending(examples);
+    //   publish(await readMeasures(context, examples));
+    //   settle(asked, read);
+    // }, [route, examples, revision]);
+    // ```
+    LaunchedEffect(route, previewExamples, previewRevision) {
+        /** Whether Settings or a template editor is on screen, where the examples are drawn. */
+        val examplesShown: Boolean = route == PlayerRoute.Settings || route is PlayerRoute.TemplateEditor
+        if (!examplesShown || previewExamples.isEmpty()) {
+            return@LaunchedEffect
+        }
+        /** Whether a missing measure or a new measurement asks for a read. */
+        val needsRead: Boolean = previewRevision != 0L ||
+            previewExamples.any { track -> controller.uiState.measures[track.uri] == null }
+        if (!needsRead) {
+            return@LaunchedEffect
+        }
+        /** Pending invalidation numbers this read answers, taken before the read begins. */
+        val asked: Map<String, Long> = previewExamples.mapNotNull { track ->
+            MeasureInvalidation.pending[track.uri]?.let { number -> track.uri to number }
+        }.toMap()
+        /** Measures read for the examples from the folder's file or the private cache. */
+        val updates: Map<String, TrackMeasure> = withContext(Dispatchers.IO) {
+            TrackMeasures.readMeasures(context, previewExamples)
+        }
+        publishMeasures(controller, updates)
+        MeasureInvalidation.settle(asked = asked, read = updates.keys)
+    }
     /** Measures of the example tracks, keyed by load-order index, which the Settings preview and field list read. */
     val previewMeasures: Map<Int, TrackMeasure> = measuresByIndex(
         pageIndices = state.exampleTracks.take(TEMPLATE_PREVIEW_ROW_COUNT).map { example -> example.entry.index },

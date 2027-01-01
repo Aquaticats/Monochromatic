@@ -220,7 +220,7 @@ runs:
 
     # Ubuntu equivalents of the Fedora -devel packages in the desktop-app Containerfile:
     # pipewire (the audio backend, bindgen needs libclang), fontconfig and freetype (Slint fonts).
-    # Windowing (Wayland, X11, xkbcommon) and GL are loaded at run time and need no headers.
+    # Windowing (Wayland, xkbcommon) and GL are loaded at run time and need no headers.
     - name: Install system libraries (Linux)
       if: ${{ fromJSON(inputs.platform).os == 'linux' && inputs.tests_only != 'true' }}
       shell: bash

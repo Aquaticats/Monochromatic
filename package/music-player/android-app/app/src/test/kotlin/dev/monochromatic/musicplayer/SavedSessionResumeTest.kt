@@ -10,6 +10,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import dev.monochromatic.musicplayer.core.Resumption
 import dev.monochromatic.musicplayer.core.Session
@@ -45,7 +46,7 @@ class SavedSessionResumeTest {
     private val savedTrack: Track = Track(uri = savedUri, displayPath = "Beta/Three.mp3")
 
     /** A saved session holding [savedUri] at [positionSecs] seconds. */
-    private fun saved(positionSecs: Double = 7.25): Session = Session(selected = savedUri, positionSecs = positionSecs)
+    private fun saved(positionSecs: Double = 7.25): Session = playSession(selected = savedUri, positionSecs = positionSecs)
 
     /** Forgets the log lines of the case before. */
     @Before
@@ -77,7 +78,7 @@ class SavedSessionResumeTest {
         val gain: Float = 0.625f
         SavedSessionResume(
             controller = controller,
-            savedSession = { Session(selected = savedUri, positionSecs = 7.25, selectedGain = gain) },
+            savedSession = { playSession(selected = savedUri, positionSecs = 7.25, selectedGain = gain) },
         ).answer(startPlayback = true)
         assertEquals(listOf(savedUri to false), engine.loads)
         assertEquals(listOf<Float?>(gain), engine.loadSavedGains)
@@ -98,7 +99,7 @@ class SavedSessionResumeTest {
     @Test
     fun nothingSavedResumesNothingAndSaysSo() {
         controller.openLibrary(listOf(savedTrack))
-        val answer: Resumption = SavedSessionResume(controller = controller, savedSession = { Session() })
+        val answer: Resumption = SavedSessionResume(controller = controller, savedSession = { playSession() })
             .answer(startPlayback = true)
         assertEquals(Resumption.NothingSaved, answer)
         assertTrue(engine.loads.isEmpty())

@@ -312,6 +312,7 @@ export component KeyBadge inherits Rectangle {
     background: Theme.on-surface;
 
     label := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         text: root.text;
         color: Theme.canvas;
         font-size: Theme.body-small;

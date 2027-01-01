@@ -17,6 +17,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   RUN_COMMIT_METRICS_PATH,
   RUN_COMMIT_REPOSITORY_DIR,
 } from '../../../dist/final/node/index.mjs';
@@ -77,12 +78,16 @@ const PROJECT = 'blue-example-project';
  @returns what the run answered and left behind
  */
 async function pulledFrom({
+  again = false,
+  command = ['true',],
   pull,
   files = {},
   links = {},
   programs = {},
   world = {},
 }: {
+  readonly again?: boolean;
+  readonly command?: readonly string[];
   readonly pull: readonly string[];
   readonly files?: Readonly<Record<string, Uint8Array>>;
   readonly links?: Readonly<Record<string, string>>;
@@ -124,6 +129,7 @@ async function pulledFrom({
   const result = await runCli({
     args: [
       'run-commit',
+      ...(again ? ['--again-when-taken-away',] : []),
       '--name',
       ENDED_RUN_NAME,
       ...pull.flatMap(function named(path,) {
@@ -133,7 +139,7 @@ async function pulledFrom({
         ];
       },),
       '--',
-      'true',
+      ...command,
     ],
     backendWords: [
       '--backend',
@@ -375,16 +381,58 @@ await describe({
       },);
     },),
     it({
-      name: 'says the machine could not be asked when it is gone by the time of the pull',
+      name: 'says the machine is gone and ends 121 when Google took it back after the command and before the pull',
       fn: async () => {
         await using run = await pulledFrom({
           files: { 'small.bin': EVERY_BYTE, },
           pull: ['small.bin',],
-          world: { guestVanishesWithTheCommand: true, },
+          world: { guestVanishesAfterCommand: true, },
         },);
-        expect(run.result.exitCode,).toBe(1,);
-        expect(run.result.stderr,).toContain('failed in both ways',);
-        expect(run.result.stderr,).toContain('the machine could not be asked:',);
+        expect(run.result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(run.result.stderr,).toContain('mvm: the machine mvm-',);
+        expect(run.result.stderr,).toContain('on gcloud is gone',);
+        expect(run.result.stderr,).not.toContain('failed in both ways',);
+        expect(run.result.stderr,).not.toContain('Check that the command writes a file at this path',);
+      },
+    },),
+    it({
+      name: 'says the failed command\'s status too and ends 121 when its machine is gone before the pull',
+      fn: async () => {
+        await using run = await pulledFrom({
+          command: [
+            'sh',
+            '-c',
+            'exit 7',
+          ],
+          files: { 'small.bin': EVERY_BYTE, },
+          pull: ['small.bin',],
+          world: { guestVanishesAfterCommand: true, },
+        },);
+        expect(run.result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(run.result.stderr,).toContain('the command ended with status 7',);
+        expect(run.result.stderr,).toContain('on gcloud is gone',);
+        expect(run.result.stderr,).not.toContain('Check that the command writes a file at this path',);
+      },
+    },),
+    it({
+      name: 'runs again on a new machine when Google took the first one back before the pull and --again-when-taken-away is given',
+      fn: async () => {
+        await using run = await pulledFrom({
+          again: true,
+          files: { 'small.bin': EVERY_BYTE, },
+          pull: ['small.bin',],
+          world: { guestVanishesAfterCommand: true, },
+        },);
+        expect(run.result.exitCode,).toBe(0,);
+        expect((await readFile(join(
+          run.work,
+          'small.bin',
+        ),)).equals(EVERY_BYTE,),).toBe(true,);
+        expect(run.result.stderr,).toContain('on the gcloud provider was taken away after',);
+        expect(run.result.stderr,).toContain('running the command again on mvm-',);
+        expect(run.calls.filter(function isCreate(call,) {
+          return call.startsWith('compute instances create ',);
+        },),).toHaveLength(2,);
       },
     },),
   ],

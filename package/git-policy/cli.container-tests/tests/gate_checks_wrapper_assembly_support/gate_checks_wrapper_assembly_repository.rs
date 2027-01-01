@@ -28,7 +28,7 @@ use crate::fixture::{
 
 /// The crates the wrapper snapshot copies,
 /// in the recorded list order.
-const WRAPPER_CRATES: [&str; 12] = [
+const WRAPPER_CRATES: [&str; 13] = [
     "git-policy/cli",
     "disposable-test-folders/core-rust",
     "jsonc-edit/core-rust",
@@ -37,6 +37,7 @@ const WRAPPER_CRATES: [&str; 12] = [
     "parallel-work-within-a-budget/core-rust",
     "starting-and-watching-programs/core-rust",
     "fix-packages-after-copying-a-folder/core-rust",
+    "cargo-build-folder-copy/core-rust",
     "forbidden-strings/cli",
     "forbidden-strings/core",
     "linter/monochromatic-lint",

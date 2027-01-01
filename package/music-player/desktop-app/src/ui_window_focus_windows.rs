@@ -78,7 +78,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 ///   return setForegroundWindow(hwnd);
 /// }
 /// ```
-pub(crate) fn raise_standing_window(window: &Window) -> bool {
+pub(crate) fn raise_standing_window(window: &dyn Window) -> bool {
     // What:     `handle` is winit's raw window handle or its error.
     // Why:      A window without a Win32 handle cannot be raised here.
     //
