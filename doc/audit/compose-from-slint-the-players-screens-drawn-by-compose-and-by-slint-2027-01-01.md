@@ -252,9 +252,9 @@ not something a person sees.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/file-details-dialog-slint-left-compose-right.webp`.
 
-### `LicensesPage`: the Slint mark is gone and a blank notice line collapses
+### `LicensesPage`: the Slint mark is gone; the notice lines keep Slint's height
 
-Observed at 100 percent light,
+Observed after the empty-text mend at 100 percent light,
 left to right.
 Slint draws the 411 by 112 dp attribution band from y 64 to 176 dp
 with the "#MadeWithSlint" badge at (12, 76) dp,
@@ -267,20 +267,25 @@ at `writing_kotlin/tree/views.rs:132-133` and
 `writing_kotlin/element/collecting_scope_names.rs:433-434`.
 D213 says Android's page goes on without the mark;
 the blank gap is what is left in this drawing.
-The notice list loses its blank paragraph line:
+The blank notice line now keeps its place:
 Slint's line boxes are 15 dp high and the blank line at y 250 dp keeps its place;
-Compose's blank `notice-line` and `line-box` have height 0,
-so the next line moves up 17 dp to y 248 dp instead of 265 dp,
-and each remaining line is 14 dp high instead of 15.
-Title and heading boxes are narrower in Compose but left aligned at the same edge.
+Compose's blank line-box is also at y 250 dp with height 15 dp,
+and the following line is at y 265 dp with height 15 dp,
+as are the remaining notice lines,
+because `support/SlintTextInfo.kt` now measures an empty `Text` as one space's width and ceils the natural line height,
+while an empty `StyledText` stays 0 by 0.
+Title,
+heading and notice boxes are narrower in Compose but left aligned at the same edge;
+this is a separate text-stretching fault.
 Verdict:
-**worse** in Compose for the missing blank gap and the empty band;
-the line-height rounding is 1 dp per line.
+**worse** in Compose still for the empty band,
+for narrower text boxes,
+and for the screen-reader and test-id differences below;
+the blank line and the 15 dp line heights now match Slint.
 Source:
 generator for the empty band,
-empty-text measurement in `support/SlintTextInfo.kt`
-(`textInfoV` returns 0 for empty text),
-and line-height rounding of the two systems.
+`support/SlintTextInfo.kt` for empty-text width and ceiled line height,
+and the separate text-width and accessibility gaps.
 Screen reader:
 `text-focus` loses role groupbox and gains a click action;
 `notice-list` and `flickable` are missing from the named tree
@@ -728,6 +733,12 @@ or before `init`.
     `LicensesPage` loses its blank notice line and shifts the next line 17 dp;
     place `support/SlintTextInfo.kt` `textInfoV` and
     `RowClearOfLyingFold` min-height handling.
+    Mended:
+    an empty `Text` and `TextInput` keep one space's width and one ceiled natural line height with and without wrap,
+    an empty `StyledText` stays 0 by 0,
+    and `LicensesPage`'s blank line-box is 15 dp high at y 250 dp with the next line at y 265 dp;
+    the fixture and `GeneratedEmptyTextTest` hold the Slint 1.19.1 boxes.
+    The `ListView` row root's written `min-height` is still not applied when its content is shorter than the minimum.
 12. **Capture Compose animations settled**.
     `TrackMenu` is transparent,
     `TransportDeck`'s check mark is missing and
