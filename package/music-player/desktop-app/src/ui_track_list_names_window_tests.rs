@@ -192,7 +192,7 @@ fn a_title_that_fits_keeps_one_line_and_its_row_height() {
     let (app, _host) = fresh_window_at(WIDE_WINDOW.0, WIDE_WINDOW.1);
     load_names(&app, &names, None);
     advance(64);
-    let titles = in_pane(&app, "TrackListPane::title-text", 600.0);
+    let titles = in_pane(&app, "SongRow::title-text", 600.0);
     assert_eq!(titles.len(), 2, "both rows draw a title");
     for title in &titles {
         let (_x, _y, _w, height) = box_of(title);
@@ -220,7 +220,7 @@ fn a_title_that_needs_two_lines_takes_a_second_line_and_its_row_grows() {
     let (app, _host) = fresh_window_at(WIDE_WINDOW.0, WIDE_WINDOW.1);
     load_names(&app, &names, None);
     advance(64);
-    let titles = in_pane(&app, "TrackListPane::title-text", 600.0);
+    let titles = in_pane(&app, "SongRow::title-text", 600.0);
     let title = titles
         .iter()
         .min_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1))
@@ -254,7 +254,7 @@ fn a_title_and_the_line_under_it_both_wrap_and_the_row_holds_both() {
     });
     load_names(&app, &names, None);
     advance(64);
-    let title = in_pane(&app, "TrackListPane::title-text", 600.0)
+    let title = in_pane(&app, "SongRow::title-text", 600.0)
         .into_iter()
         .min_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1))
         .expect("the first row's title");
@@ -263,7 +263,7 @@ fn a_title_and_the_line_under_it_both_wrap_and_the_row_holds_both() {
         (title_height - 2.0 * TITLE_LINE_PX).abs() <= BOX_SLACK_PX,
         "the title takes two lines, drawn {title_height} px tall"
     );
-    let supporting = in_pane(&app, "TrackListPane::supporting-text", 600.0)
+    let supporting = in_pane(&app, "SongRow::supporting-text", 600.0)
         .into_iter()
         .find(|element| return box_of(element).1 <= 56.0 + 2.0 * TITLE_LINE_PX + 40.0)
         .expect("the first row's supporting line");
@@ -296,7 +296,7 @@ fn a_subfolder_heading_takes_a_second_line_and_its_row_grows() {
     let (app, _host) = fresh_window_at(WIDE_WINDOW.0, WIDE_WINDOW.1);
     load_names(&app, &names, None);
     advance(64);
-    let headers = in_pane(&app, "TrackListPane::header-text", 600.0);
+    let headers = in_pane(&app, "HeadingRow::header-text", 600.0);
     assert_eq!(headers.len(), 1, "one subfolder heading in the pane");
     let header = &headers[0];
     let (_x, _y, _w, header_height) = box_of(header);
@@ -335,7 +335,7 @@ fn long_names_in_every_script_take_two_lines_at_each_scale() {
         set_text_scale(&app, factor);
         crate::ui_screen::project(&app);
         advance(64);
-        let titles = in_pane(&app, "TrackListPane::title-text", 0.0);
+        let titles = in_pane(&app, "SongRow::title-text", 0.0);
         assert!(
             titles.len() >= names.len(),
             "every long name's title is drawn at factor {factor}"
@@ -377,7 +377,7 @@ fn only_a_cut_name_offers_the_full_name_tooltip() {
         !rows[1].title_wrapped && !rows[1].title_cut,
         "the fitting title stays one line and needs no tooltip"
     );
-    let touchers: Vec<ElementHandle> = in_pane(&app, "TrackListPane::row-touch", 600.0);
+    let touchers: Vec<ElementHandle> = in_pane(&app, "SongRow::row-touch", 600.0);
     let labels: Vec<String> = touchers
         .iter()
         .filter_map(|touch| return touch.accessible_label())
@@ -405,7 +405,7 @@ fn a_track_row_keeps_its_height_and_its_line_break_when_its_song_starts() {
     let (app, _host) = fresh_window_at(NARROW_WINDOW.0, NARROW_WINDOW.1);
     load_names(&app, &names, None);
     advance(64);
-    let before_title = in_pane(&app, "TrackListPane::title-text", 0.0)
+    let before_title = in_pane(&app, "SongRow::title-text", 0.0)
         .into_iter()
         .min_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1))
         .expect("the first row's title");
@@ -425,7 +425,7 @@ fn a_track_row_keeps_its_height_and_its_line_break_when_its_song_starts() {
         },
     );
     advance(64);
-    let after_title = in_pane(&app, "TrackListPane::title-text", 0.0)
+    let after_title = in_pane(&app, "SongRow::title-text", 0.0)
         .into_iter()
         .min_by(|left, right| return box_of(left).1.total_cmp(&box_of(right).1))
         .expect("the first row's title");

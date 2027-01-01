@@ -221,7 +221,7 @@ fn a_key_press_turns_the_ring_on_and_a_pointer_press_turns_it_off() {
         app.global::<Focus>().get_ring_visible(),
         "a key press shows the ring"
     );
-    let row = ElementHandle::find_by_element_id(&app, "TrackListPane::row-touch")
+    let row = ElementHandle::find_by_element_id(&app, "SongRow::row-touch")
         .next()
         .expect("a track row exists");
     let position = row.absolute_position();

@@ -1,5 +1,6 @@
 {
   "edition": "1.20",
   "main": "ui/app.slint",
-  "fonts": ["../../font/roboto-flex/android-res/font/roboto_flex.ttf"]
+  "fonts": ["../../font/roboto-flex/android-res/font/roboto_flex.ttf"],
+  "experimental-features": ["testable"]
 }

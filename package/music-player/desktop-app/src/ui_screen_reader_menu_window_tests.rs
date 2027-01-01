@@ -134,7 +134,7 @@ fn check_menu_stop(app: &AppWindow) {
 /// the pointer path opens the menu at that point and must take the keyboard the same way.
 fn first_visible_row_center(app: &AppWindow) -> (f32, f32) {
     let rows: Vec<ElementHandle> =
-        ElementHandle::find_by_element_id(app, "TrackListPane::row-touch").collect();
+        ElementHandle::find_by_element_id(app, "SongRow::row-touch").collect();
     let pane_start = app.window().size().to_logical(1.0).width / 2.0;
     let row = rows
         .iter()

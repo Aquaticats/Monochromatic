@@ -485,57 +485,33 @@ fn rust_track_row_heights_match_the_drawn_rows_at_each_scale() {
 }
 
 /// What:
-/// `layout_preferred_heights` walks the window's visible item tree and returns each layout with qualified id
-/// `id` as its window left and top edges and its own preferred height at the width the layout has.
+/// `layout_preferred_heights` lists every visible element of component type `type_name` as its window left and
+/// top edges and the preferred height its inside layout asks for.
 /// Why:
 /// the layout inside a track or heading row has to ask for exactly the height Rust measured for that row,
-/// and only the item tree exposes the preferred height of the layout Slint placed.
+/// and only the row component reports that preferred height.
 fn layout_preferred_heights(
     app: &AppWindow,
-    id: &str,
+    type_name: &str,
 ) -> Vec<(f32, f32, f32)> {
-    let inner = WindowInner::from_pub(app.window());
-    let root = ItemRc::new_root(inner.component());
     let mut found: Vec<(f32, f32, f32)> = Vec::new();
-    collect_layout_preferred_heights(&root, app, id, &mut found);
-    found.sort_by(|left, right| return left.1.total_cmp(&right.1));
-    return found;
-}
-
-/// What:
-/// `collect_layout_preferred_heights` adds every visible descendant of `item` carrying qualified id `id` to
-/// `found`.
-/// Why:
-/// one recursive walk finds the row layouts of the active pane in window coordinates.
-fn collect_layout_preferred_heights(
-    item: &ItemRc,
-    app: &AppWindow,
-    id: &str,
-    found: &mut Vec<(f32, f32, f32)>,
-) {
-    if !item.is_visible() {
-        return;
-    }
-    if let Some(entries) = item.element_type_names_and_ids(0)
-        && entries
-            .iter()
-            .any(|(_name, element_id)| return element_id.as_str() == id)
-    {
-        let position = item_absolute_position(item.clone());
-        let width = item.geometry().size.width;
-        let adapter = WindowInner::from_pub(app.window()).window_adapter();
-        let borrowed = item.borrow();
-        let preferred = borrowed
-            .as_ref()
-            .layout_info(Orientation::Vertical, width, &adapter, item)
-            .preferred;
+    for element in ElementHandle::find_by_element_type_name(app, type_name) {
+        let size = element.size();
+        if size.width <= 0.0 || size.height <= 0.0 {
+            continue;
+        }
+        let Some(value) = element.element_testable_property_value("content-preferred-height")
+        else {
+            continue;
+        };
+        let Ok(preferred) = value.as_str().trim().parse::<f32>() else {
+            continue;
+        };
+        let position = element.absolute_position();
         found.push((position.x, position.y, preferred));
     }
-    let mut child = item.first_child();
-    while let Some(next) = child {
-        collect_layout_preferred_heights(&next, app, id, found);
-        child = next.next_sibling();
-    }
+    found.sort_by(|left, right| return left.1.total_cmp(&right.1));
+    return found;
 }
 
 /// What:
@@ -630,12 +606,12 @@ fn row_layout_faults(
     let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
     let first: usize = row_at_px(&tops, scroll);
     let mut layouts: Vec<(bool, f32, f32)> = Vec::new();
-    for (x, y, preferred) in layout_preferred_heights(app, "TrackListPane::track-content") {
+    for (x, y, preferred) in layout_preferred_heights(app, "SongRow") {
         if x >= pane_left - 0.5 {
             layouts.push((false, y, preferred));
         }
     }
-    for (x, y, preferred) in layout_preferred_heights(app, "TrackListPane::header-content") {
+    for (x, y, preferred) in layout_preferred_heights(app, "HeadingRow") {
         if x >= pane_left - 0.5 {
             layouts.push((true, y, preferred));
         }
@@ -746,7 +722,7 @@ fn track_rows_keep_their_targets_and_spoken_names() {
             let track_rows: Vec<&ListRow> =
                 rows.iter().filter(|row| return row.kind == 0).collect();
             let mut targets: Vec<ElementHandle> =
-                ElementHandle::find_by_element_id(&app, "TrackListPane::row-touch")
+                ElementHandle::find_by_element_id(&app, "SongRow::row-touch")
                     .filter(|element| {
                         let position = element.absolute_position();
                         let size = element.size();

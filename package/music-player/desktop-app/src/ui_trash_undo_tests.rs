@@ -480,7 +480,7 @@ fn undo_chooses_the_trashed_playing_song_again_paused_at_its_second() {
         crate::format_time(STOPPED_AT)
     );
     let selected_rows: Vec<ElementHandle> =
-        ElementHandle::find_by_element_id(&player.app, "TrackListPane::row-touch")
+        ElementHandle::find_by_element_id(&player.app, "SongRow::row-touch")
             .filter(|row| {
                 return row.size().width > 0.0 && row.accessible_item_selected() == Some(true);
             })
