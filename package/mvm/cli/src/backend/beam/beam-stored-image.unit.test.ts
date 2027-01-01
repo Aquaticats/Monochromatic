@@ -49,6 +49,7 @@ import {
   systemdRunCalls,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
+import { copyGitRepository, } from '../../fixture.git-repository.ts';
 import { CLAIM_DELAY_ENV, } from '../../fixture.fake-systemd-run.ts';
 import {
   waitForSystemdRunCalls,
@@ -163,10 +164,12 @@ function devToolsTemplateOfAge({
  */
 async function runBeamCli({
   args,
+  cwd,
   env,
   sandbox,
 }: {
   readonly args: readonly string[];
+  readonly cwd?: string;
   readonly env: Readonly<Record<string, string>>;
   readonly sandbox: Sandbox;
 },) {
@@ -180,6 +183,7 @@ async function runBeamCli({
       '--backend',
       'beam',
     ],
+    ...((cwd === undefined) ? {} : { cwd, }),
     env,
     sandbox,
   },);
@@ -853,6 +857,121 @@ await describe({
         expect(createCall,).toContain(namedImage,);
         expect(createCall,).not.toContain('--template',);
         expect(await systemdRunCalls(sandbox,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'run-commit takes the template of this recipe before a newer one of another recipe and starts no bake',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await installQuickSystemdRun({ sandbox, },);
+        const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
+        const nowMs = Date.now();
+        const other = devToolsTemplateOfAge({
+          ageMs: HOUR_MS,
+          digest: OTHER_DIGEST,
+          nowMs,
+        },);
+        const current = devToolsTemplateOfAge({
+          ageMs: 2 * HOUR_MS,
+          nowMs,
+        },);
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: {
+            execReply: {
+              exit_code: 0,
+              stderr: '',
+              stdout: 'run-commit-through-template\n',
+            },
+            templates: {
+              [other.name]: other.record,
+              [current.name]: current.record,
+            },
+          },
+        },);
+        const result = await runBeamCli({
+          args: ['run-commit', '--', 'echo hi',],
+          cwd: fixture.work,
+          env: {
+            ...beamEnv({ state, }),
+            GIT_CONFIG_GLOBAL: '/dev/null',
+            GIT_CONFIG_NOSYSTEM: '1',
+            MVM_BEAM_COMMAND_START_WAIT_MS: '400',
+            PATH: `/usr/bin:${process.env.PATH ?? ''}`,
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('run-commit-through-template',);
+        expect(result.stderr,).toContain(`booting the stored Beam dev-tools template ${current.name}`,);
+        expect(result.stderr,).not.toContain(`booting the stored Beam dev-tools template ${other.name}`,);
+        const createCall = findBeamCall({
+          calls: await beamCalls({ state, },),
+          match: function isCreate(call,) {
+            return isBeamVmCommand({ call, words: ['new'], },);
+          },
+        },);
+        expect(createCall,).toContain('--template',);
+        expect(createCall,).toContain(current.name,);
+        expect(await systemdRunCalls(sandbox,),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'run-commit boots a template of another recipe, says why and starts one bake',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await installQuickSystemdRun({ sandbox, },);
+        const fixture = await copyGitRepository({ root: join(sandbox.home, 'git-fixture',), },);
+        const other = devToolsTemplateOfAge({
+          ageMs: HOUR_MS,
+          digest: OTHER_DIGEST,
+          nowMs: Date.now(),
+        },);
+        const state = await prepareBeamWorld({
+          machines: {},
+          sandbox,
+          scenario: {
+            execReply: {
+              exit_code: 0,
+              stderr: '',
+              stdout: 'run-commit-through-other\n',
+            },
+            templates: {
+              [other.name]: other.record,
+            },
+          },
+        },);
+        const result = await runBeamCli({
+          args: ['run-commit', '--', 'echo hi',],
+          cwd: fixture.work,
+          env: {
+            ...beamEnv({ state, }),
+            [CLAIM_DELAY_ENV]: '10',
+            GIT_CONFIG_GLOBAL: '/dev/null',
+            GIT_CONFIG_NOSYSTEM: '1',
+            MVM_BEAM_COMMAND_START_WAIT_MS: '400',
+            PATH: `/usr/bin:${process.env.PATH ?? ''}`,
+          },
+          sandbox,
+        },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('run-commit-through-other',);
+        expect(result.stderr,).toContain(`booting the stored Beam dev-tools template ${other.name}`,);
+        expect(result.stderr,).toContain('made from another recipe',);
+        expect(result.stderr,).toContain('starts a dev-tools template bake beside itself',);
+        const createCall = findBeamCall({
+          calls: await beamCalls({ state, },),
+          match: function isCreate(call,) {
+            return isBeamVmCommand({ call, words: ['new'], },);
+          },
+        },);
+        expect(createCall,).toContain('--template',);
+        expect(createCall,).toContain(other.name,);
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: BEAM_BAKE_UNIT,
+        },),).toContain('bake-stored-image',);
       },
     },),
     it({
