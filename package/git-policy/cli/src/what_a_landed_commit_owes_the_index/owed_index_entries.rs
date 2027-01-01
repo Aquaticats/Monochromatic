@@ -26,6 +26,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_v
     is_zero_object,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
@@ -137,7 +139,7 @@ pub(crate) fn with_specs(
     let mut arguments: Vec<&OsStr> = words.iter().map(OsStr::new).collect();
     arguments.push(OsStr::new("--"));
     arguments.extend(specs.iter().map(OsString::as_os_str));
-    let mut request: GitRequest = GitRequest::new(repository, arguments.as_slice()).own_pathspecs();
+    let mut request: GitRequest = own_pathspecs(GitRequest::new(repository, arguments.as_slice()));
     request.index = index.map(Path::to_path_buf);
     return match run_git(git, &request) {
         Ok(output) if output.succeeded() => Ok(output),

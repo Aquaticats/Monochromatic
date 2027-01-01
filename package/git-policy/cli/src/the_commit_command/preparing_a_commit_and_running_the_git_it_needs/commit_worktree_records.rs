@@ -36,6 +36,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     path_message_text,
 };
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{GitContext, GitFailure, GitOutput, GitRequest};
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::AddedPath;
@@ -193,8 +195,10 @@ fn list_settled(
     settled: &mut BTreeMap<Vec<u8>, (String, String)>,
 ) -> Result<(), GitFailure> {
     // The listing command: stage columns, NUL-separated, full names, and the wrapper's own pathspecs.
-    let mut request: GitRequest =
-        GitRequest::new(cwd, &["ls-files", "--stage", "-z", "--full-name", "--"]).own_pathspecs();
+    let mut request: GitRequest = own_pathspecs(GitRequest::new(
+        cwd,
+        &["ls-files", "--stage", "-z", "--full-name", "--"],
+    ));
     // `copied` hands each path over as the `&[u8]` the pathspec takes.
     for path in batch.iter().copied() {
         // The pathspec of one path: the wrapper's magic, then the path's exact bytes.

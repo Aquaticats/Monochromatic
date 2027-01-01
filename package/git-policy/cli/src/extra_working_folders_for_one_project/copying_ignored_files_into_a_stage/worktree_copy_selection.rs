@@ -30,6 +30,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
     path_bytes_of,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
@@ -358,7 +360,7 @@ pub fn read_named_ignored_roots(
     let mut selected: Vec<Vec<u8>> = Vec::new();
     for path in paths {
         assert_safe_repository_path(path.as_slice())?;
-        let request: GitRequest = GitRequest {
+        let request: GitRequest = own_pathspecs(GitRequest {
             cwd: source_root.to_path_buf(),
             arguments: vec![
                 // The named spec below is pathspec magic the wrapper writes, so every pathspec mode the caller set
@@ -376,8 +378,7 @@ pub fn read_named_ignored_roots(
             ],
             without_prefix: true,
             ..GitRequest::default()
-        }
-        .own_pathspecs();
+        });
         let output = run_git(context, &request).map_err(raw_failure_of)?;
         if output.code != Some(0) {
             return Err(raw_failure(&String::from_utf8_lossy(
