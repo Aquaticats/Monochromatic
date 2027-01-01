@@ -1,8 +1,7 @@
 # music-player
 
 A minimal native music player built with the Slint GUI toolkit.
-On Linux it pairs a winit window (Wayland,
-or X11 when no Wayland display is set) with a native PipeWire client;
+On Linux it pairs a Wayland winit window with a native PipeWire client;
 on macOS (Apple Silicon) and Windows it pairs a winit window with the OS audio engine through cpal (CoreAudio on macOS,
 WASAPI on Windows).
 The window layer is winit on every platform,
@@ -18,15 +17,12 @@ a single watched Source Root and broad codec coverage.
    Builds made with the `alsa-fallback` cargo feature
   (the Alpine build,
    see [Alpine Linux](#alpine-linux)) also open the default ALSA device when no PipeWire daemon answers.
-   The window runs on Wayland when `WAYLAND_DISPLAY` (or `WAYLAND_SOCKET`) is set and otherwise on X11 when `DISPLAY` is
-  set,
-  because the Slint `backend-winit` feature turns on both of winit's Linux window systems;
-   with neither variable set,
+   The window speaks Wayland and nothing else on Linux
+  ([no X11](../../../doc/decision/no-x11.md)):
+   the player names Slint's `backend-winit-wayland` feature,
+  so it never opens an X11 window;
+   with no Wayland display,
   startup fails with winit's error.
-   The X11 libraries (`libX11`,
-  `libxcb`,
-  `libxkbcommon-x11`) are loaded at run time,
-  not linked.
    macOS and Windows use a winit window and the OS audio engine via cpal (CoreAudio on macOS,
    WASAPI on Windows).
    The window is winit on every platform,
