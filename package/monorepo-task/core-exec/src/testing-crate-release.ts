@@ -33,6 +33,10 @@ export {
 } from './crate-release-paths.ts';
 export { cratePublishTestOf, } from './crate-publish-test-plan.ts';
 export {
+  RELEASE_SPEED_STEPS,
+  TEST_TASKS_RUN_AS_A_PROGRAM,
+} from './ci-push-checks-test-tasks-run-as-program.data.ts';
+export {
   speedTasksIn,
   speedTasksOf,
   speedTasksRedReasonOf,

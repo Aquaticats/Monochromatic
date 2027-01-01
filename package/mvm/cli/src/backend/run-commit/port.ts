@@ -10,6 +10,7 @@
  */
 
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import type {
   CreatedMachine,
 } from '../types.ts';
@@ -60,6 +61,11 @@ export type RunCommitCreateRequest = {
    */
   readonly quotaWaitSeconds?: number;
   /**
+   Whether only spot or only non-spot machines may be rented, or absent to let
+   the provider keep its own order.
+   */
+  readonly rental?: RentalKind;
+  /**
    Beam capacity tier pinned by an offer, when the virtual provider chose one.
    */
   readonly cpuTier?: 'performance' | 'shared' | 'spot';
@@ -107,6 +113,15 @@ export type RunCommitPort = {
    Validates one machine or template name for this provider.
    */
   readonly validateName: (name: string,) => void;
+  /**
+   Whether this port runs the caller's command as root, which
+   `--as-normal-user` turns into the normal account.
+   */
+  readonly runsCommandsAsRoot?: boolean;
+  /**
+   Why `--as-normal-user` cannot work on this port, said in one sentence.
+   */
+  readonly normalUserRefusal?: string;
   /**
    Validates one template name for this provider, defaulting to {@link validateName}.
    */
@@ -215,7 +230,9 @@ export type RunCommitPort = {
     readonly guestPath: string;
   },) => Promise<Buffer>;
   /**
-   Destroys the ephemeral machine and answers only when confirmed gone, or throws.
+   Destroys the ephemeral machine and answers once the provider ended it or, where
+   the provider accepts its end as its own operation, once the provider accepted
+   that request, or throws.
    */
   readonly destroyMachine: (input: {
     readonly name: string;

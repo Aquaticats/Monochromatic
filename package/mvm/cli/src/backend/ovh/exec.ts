@@ -17,6 +17,10 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
 import type { RunOutcome, } from '../types.ts';
+import {
+  refuseSpotOnOnDemandBackend,
+  type RentalKind,
+} from '../rental-kind.ts';
 import { validateOvhName, } from './config.ts';
 import {
   assertNotDeleting,
@@ -227,6 +231,7 @@ export function ovhRun({
   memoryGiB,
   needs,
   network,
+  rental,
   vcpus,
   words,
 }: {
@@ -236,6 +241,7 @@ export function ovhRun({
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly network?: NetworkMode;
+  readonly rental?: RentalKind;
   readonly vcpus?: number;
   readonly words: readonly string[];
 },): Promise<RunOutcome> {
@@ -245,6 +251,11 @@ export function ovhRun({
     backend: 'ovh',
     ...(network === undefined ? {} : { network, }),
   },);
+  if (rental !== undefined)
+    refuseSpotOnOnDemandBackend({
+      backend: 'ovh',
+      rental,
+    },);
   return ephemeralRun({
     ...(from !== undefined ? { from, } : {}),
     ...((image === undefined) ? {} : { image, }),

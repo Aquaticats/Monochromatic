@@ -34,6 +34,7 @@ import {
 } from '@optique/core/valueparser';
 
 import { VIRTUAL_MACHINE_NEEDS, } from './backend/machine-kind.ts';
+import { isRentalKind, } from './backend/rental-kind.ts';
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
@@ -42,14 +43,16 @@ import { deleteAfterOption, } from './index-parsers-delete-after.ts';
 import { endWithProcessOption, } from './index-parsers-end-with-process.ts';
 import {
   noRunReportOption,
+  rentalOption,
+  screenOption,
   standardInputOption,
 } from './index-parsers-run-options.ts';
+import { isScreenMode, } from './screen-mode.ts';
 import type {
   MvmArgs,
   SubcommandParser,
 } from './index-parsers.ts';
 import { NETWORK_MODES, } from './network-mode.ts';
-import { SCREEN_MODES, } from './screen-mode.ts';
 
 //region Shared value parsers: reusable metavar-labeled string parsers
 
@@ -226,24 +229,6 @@ const networkOption = optional(
 );
 
 /**
- Optional `--screen` for `create` and `run`: whether a local guest gets a video
- card `mvm screenshot` reads.
- */
-const screenOption = optional(
-  option(
-    '--screen',
-    choice(
-      SCREEN_MODES,
-      { metavar: 'MODE', },
-    ),
-    {
-      description:
-        message`Whether the guest gets a video card whose picture mvm screenshot saves: on by default for windows and reactos guests, off for Linux guests; libvirt only, and refused beside --from, because a clone keeps its source's setting`,
-    },
-  ),
-);
-
-/**
  TODO: deprecate Optique
  Value parser for individual command tokens after `--`, displayed as COMMAND in help
  */
@@ -271,6 +256,7 @@ export const createCmd: SubcommandParser = command(
       needs: needsVmOption,
       network: networkOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
+      rental: rentalOption,
       screen: screenOption,
       vcpus: vcpusOption,
       memory: memoryOption,
@@ -290,7 +276,8 @@ export const createCmd: SubcommandParser = command(
         ...(v.location !== undefined ? { location: v.location, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),
         ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
-        ...(v.screen !== undefined ? { screen: v.screen, } : {}),
+        ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
+        ...(isScreenMode(v.screen,) ? { screen: v.screen, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
       };
@@ -312,6 +299,7 @@ export const sizesCmd: SubcommandParser = command(
       serverType: serverTypeOption,
       location: locationOption,
       needs: needsVmOption,
+      rental: rentalOption,
       vcpus: vcpusOption,
       memory: memoryOption,
     },),
@@ -324,6 +312,7 @@ export const sizesCmd: SubcommandParser = command(
         ...(v.image !== undefined ? { image: v.image, } : {}),
         ...(v.serverType !== undefined ? { serverType: v.serverType, } : {}),
         ...(v.location !== undefined ? { location: v.location, } : {}),
+        ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
       };
@@ -398,6 +387,7 @@ export const runCmd: SubcommandParser = command(
       needs: needsVmOption,
       network: networkOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
+      rental: rentalOption,
       screen: screenOption,
       vcpus: vcpusOption,
       memory: memoryOption,
@@ -415,8 +405,9 @@ export const runCmd: SubcommandParser = command(
         ...(v.from !== undefined ? { from: v.from, } : {}),
         ...(v.image !== undefined ? { image: v.image, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),
-        ...(v.screen !== undefined ? { screen: v.screen, } : {}),
+        ...(isScreenMode(v.screen,) ? { screen: v.screen, } : {}),
         ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
+        ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
       };

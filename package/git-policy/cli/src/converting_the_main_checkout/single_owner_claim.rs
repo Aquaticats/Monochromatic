@@ -52,10 +52,13 @@
 ///  and the three steps that publish,
 ///  read and release one.
 use crate::converting_the_main_checkout::single_owner_claim_files::{
+    claims_as_read,
     generations,
+    nothing_else_changed_since,
     path_of,
     publish_new,
     read_record,
+    remove_generation,
     rewrite_as_owned,
     rewrite_as_released,
 };
@@ -209,6 +212,7 @@ pub fn take_claim(
         ClaimPurpose::AnythingElse,
         &mut do_nothing,
         &mut do_nothing,
+        &mut do_nothing,
     );
 }
 
@@ -222,6 +226,7 @@ pub(crate) fn take_claim_with_purpose(
         directory,
         prefix,
         purpose,
+        &mut do_nothing,
         &mut do_nothing,
         &mut do_nothing,
     );
@@ -251,6 +256,7 @@ pub fn take_claim_seamed(
         ClaimPurpose::AnythingElse,
         after_listing,
         &mut do_nothing,
+        &mut do_nothing,
     );
 }
 
@@ -258,11 +264,14 @@ pub fn take_claim_seamed(
 ///  Take the claim with a purpose,
 ///  and with calls at two seams a control may hold open:
 ///  `after_listing` before the next generation is created,
-///  and `after_publishing_claim` after the claim file stands and before its note is written.
+///  `after_publishing_claim` after the claim file stands and before its note is written,
+///  and `after_reading_newest` after the newest record was read and before its target generation is chosen.
 /// Why:
 ///  A control enters the moment a taker's claim stands before its note,
 ///  through this seam rather than a pause,
-///  so it can show what a waiting removal sees while another removal takes the claim.
+///  so it can show what a waiting removal sees while another removal takes the claim,
+///  and a control enters the moment a stale listing has read the newest record
+///  so it can show two claimants meeting while the collection deletes the files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,26 +283,28 @@ pub(crate) fn take_claim_with_purpose_seamed(
     purpose: ClaimPurpose,
     after_listing: &mut dyn FnMut(),
     after_publishing_claim: &mut dyn FnMut(),
+    after_reading_newest: &mut dyn FnMut(),
 ) -> Result<ClaimOutcome, MigrateError> {
     let record: ClaimRecord = own_record()?;
     for _round in 0..MOST_ROUNDS {
         let existing: Vec<u64> = generations(directory, prefix)?;
         after_listing();
-        let target: u64 = match existing.last() {
+        let Some(read) = claims_as_read(directory, prefix, existing.as_slice())? else {
+            continue;
+        };
+        let target: u64 = match read.last() {
             None => 1,
             Some(newest) => {
-                let newest_path: PathBuf = path_of(directory, prefix, *newest);
-                let Some(found) = read_record(newest_path.as_path())? else {
-                    continue;
-                };
-                if let Some(pid) = live_owner(&found, newest_path.as_path())? {
+                after_reading_newest();
+                let newest_path: PathBuf = path_of(directory, prefix, newest.generation);
+                if let Some(pid) = live_owner(&newest.record, newest_path.as_path())? {
                     return Ok(ClaimOutcome::Busy(BusyOwner {
                         pid,
-                        forced_act_since: forced_act_since_of(&found).map(String::from),
+                        forced_act_since: forced_act_since_of(&newest.record).map(String::from),
                         path: newest_path,
                     }));
                 }
-                newest + 1
+                newest.generation + 1
             }
         };
         let path: PathBuf = path_of(directory, prefix, target);
@@ -316,21 +327,16 @@ pub(crate) fn take_claim_with_purpose_seamed(
             let _withdrawn: std::io::Result<()> = std::fs::remove_file(&path);
             return Err(error);
         }
-        // A command that read an older generation may have published one below the newest after the others were removed;
-        // a newer generation than this one means this claim lost.
-        if let Some(newest) = generations(directory, prefix)?.last()
-            && *newest > target
-        {
-            let _withdrawn: std::io::Result<()> = std::fs::remove_file(&path);
-            let _note: std::io::Result<()> = remove_purpose_note(path.as_path());
+        // A collection may have deleted the files this one read and another taker may have begun again at the first number,
+        // or a newer generation may have appeared: either way this claim lost, and it goes before anything is said.
+        let stands = nothing_else_changed_since(directory, prefix, target, read.as_slice());
+        if !matches!(stands, Ok(true)) {
+            remove_generation(path.as_path());
+            let _changed: bool = stands?;
             continue;
         }
         for older in &existing {
-            if *older < target {
-                let older_path: PathBuf = path_of(directory, prefix, *older);
-                let _removed: std::io::Result<()> = std::fs::remove_file(older_path.as_path());
-                let _note: std::io::Result<()> = remove_purpose_note(older_path.as_path());
-            }
+            remove_generation(path_of(directory, prefix, *older).as_path());
         }
         return Ok(ClaimOutcome::Held(OwnerClaim {
             path,

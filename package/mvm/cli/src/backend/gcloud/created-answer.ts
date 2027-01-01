@@ -5,6 +5,7 @@
  */
 
 import type { CreatedMachine, } from '../types.ts';
+import { rentalOfGcloudModel, } from '../rental-kind.ts';
 
 //region Answer
 
@@ -64,7 +65,7 @@ export function gcloudCreatedAnswer({
     project: projectId,
     provider: 'gcloud',
     providerName: fullName,
-    spot: model === 'SPOT',
+    rental: rentalOfGcloudModel(model,),
     size: {
       ...((price === undefined) ? {} : { hourlyPrice: {
         amount: price,

@@ -86,6 +86,30 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_proof_th
     folder_of,
     record_text,
 };
+/// The binding record,
+///  its grammar and its writer,
+///  so the fixture's worktree records are ones the wrapper's reader accepts.
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
+    DatasetGuid,
+    RequestNonce,
+};
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
+    FolderIdentity,
+    Request,
+};
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::{
+    Phase,
+    RequestForm,
+};
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::record_publication::write_binding;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
+    home_folder,
+    open_or_create_home,
+};
+/// The folder name of the drawn shadows,
+/// which the start must not walk.
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
 /// The one wait this file makes on a child,
 ///  with a ceiling of the control's own:
 ///  the crate's helper that runs a command and waits for it under a bound,
@@ -166,6 +190,18 @@ const LARGE_WORKTREES: usize = 8;
 ///  so both arms meet the same host load and a median is a median of seven.
 const PAIRS: usize = 7;
 
+/// How many binding records the small shape of the worktree-record arm holds.
+const FEW_WORKTREE_RECORDS: usize = 2;
+
+/// How many binding records the large shape of the worktree-record arm holds.
+const MANY_WORKTREE_RECORDS: usize = 100;
+
+/// How many drawn trees the small shape of the worktree-record arm holds.
+const FEW_DRAWN_TREES: usize = 2;
+
+/// How many drawn trees the large shape of the worktree-record arm holds.
+const MANY_DRAWN_TREES: usize = 200;
+
 /// What:
 ///  A fixture time older than any index this test writes,
 ///  in seconds since the Unix epoch.
@@ -192,7 +228,7 @@ const TRACED_CEILING: Duration = Duration::from_secs(300);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Counts = { recordFolderListings: number; rerereListings: number; refsListings: number; worktreesListings: number; recordOpens: number; folderOpens: number; recordReads: number; recordWrites: number; refsOpens: number; worktreesOpens: number; gitOpens: number; locksCreated: number };
+/// type Counts = { recordFolderListings: number; rerereListings: number; refsListings: number; worktreesListings: number; cloneRecordListings: number; cloneRecordOpens: number; drawnListings: number; drawnOpens: number; recordOpens: number; folderOpens: number; recordReads: number; recordWrites: number; refsOpens: number; worktreesOpens: number; gitOpens: number; locksCreated: number };
 /// ```
 #[derive(Debug, Default, Eq, PartialEq)]
 struct Counts {
@@ -204,6 +240,14 @@ struct Counts {
     refs_listings: usize,
     /// How many `getdents64` calls read `worktrees` or a directory below it.
     worktrees_listings: usize,
+    /// How many `getdents64` calls read the worktree-clone record folder.
+    clone_record_listings: usize,
+    /// How many opens named a path inside the worktree-clone record folder.
+    clone_record_opens: usize,
+    /// How many `getdents64` calls read a folder of drawn shadows or one of its worktree folders.
+    drawn_listings: usize,
+    /// How many opens named a path inside the drawn shadows folder.
+    drawn_opens: usize,
     /// How many opens named a path inside the record folder,
     ///  which holds the folder's own open,
     ///  every record a reader read and every record a writer wrote.
@@ -345,6 +389,20 @@ fn counted(
         .to_str()
         .expect("a UTF-8 fixture path")
         .to_owned();
+    // The folder of this repository's worktree-clone records, which the start must not list or read about another worktree.
+    let clone_records_path: PathBuf = home_folder(git_dir);
+    // The same folder as text, compared with a decoded listing descriptor.
+    let clone_records_text: String = clone_records_path
+        .to_str()
+        .expect("a UTF-8 fixture path")
+        .to_owned();
+    // The folder of drawn shadows, which the start must not walk.
+    let drawn_path: PathBuf = git_dir.join(SHADOW_DRAWN_FOLDER);
+    // The same folder as text, compared with a decoded listing descriptor.
+    let drawn_text: String = drawn_path
+        .to_str()
+        .expect("a UTF-8 fixture path")
+        .to_owned();
     // The figures this trace shows.
     let mut counts: Counts = Counts::default();
     // `for line in trace.lines()` walks every traced call; a line that is not a call is skipped by the prefixes below.
@@ -371,6 +429,12 @@ fn counted(
             }
             if read == worktrees_text || read.starts_with(format!("{worktrees_text}/").as_str()) {
                 counts.worktrees_listings += 1;
+            }
+            if read == clone_records_text {
+                counts.clone_record_listings += 1;
+            }
+            if read == drawn_text || read.starts_with(format!("{drawn_text}/").as_str()) {
+                counts.drawn_listings += 1;
             }
             continue;
         }
@@ -406,6 +470,12 @@ fn counted(
         }
         if path.starts_with(worktrees_path.as_path()) {
             counts.worktrees_opens += 1;
+        }
+        if path.starts_with(clone_records_path.as_path()) {
+            counts.clone_record_opens += 1;
+        }
+        if path.starts_with(drawn_path.as_path()) {
+            counts.drawn_opens += 1;
         }
         if path.starts_with(git_dir) {
             counts.git_opens += 1;
@@ -595,6 +665,106 @@ fn plant_references_and_worktrees(
             std::fs::create_dir_all(admin.join(folder))
                 .expect("a folder of a linked worktree registration");
         }
+    }
+}
+
+/// One filled binding record for a fixture's slot,
+///  shaped the way the add writes it.
+/// Why:
+///  The start reads a real record of the family,
+///  not a stand-in its reader refuses.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = filledRecord(slot, registration);
+/// ```
+fn filled_record(
+    slot: &Path,
+    registration: &Path,
+) -> BindingRecord {
+    // One dataset number of the fixture.
+    let guid = |value: &str| return DatasetGuid::parse(value).expect("a fixture GUID");
+    return BindingRecord {
+        claim: 1,
+        nonce: RequestNonce::parse("9f2c41d7b0a34e6c8f5d1a2b3c4d5e6f").expect("a fixture nonce"),
+        request: Request::with_argument(RequestForm::Branch, b"topic"),
+        phase: Phase::Filled,
+        settle_reason: None,
+        checkout_dataset: String::from("tank/checkout"),
+        checkout_dataset_guid: guid("4815162342109876543"),
+        repository: b"/fixture/.git".to_vec(),
+        repository_identity: FolderIdentity::decode("131074:1763750400:123456789")
+            .expect("a fixture identity"),
+        slot: slot.as_os_str().as_encoded_bytes().to_vec(),
+        slot_identity: Some(
+            FolderIdentity::decode("131074:1763750400:123456789").expect("a fixture identity"),
+        ),
+        registration: Some(registration.as_os_str().as_encoded_bytes().to_vec()),
+        registration_identity: Some(
+            FolderIdentity::decode("131074:1763750400:123456789").expect("a fixture identity"),
+        ),
+        pool: String::from("tank"),
+        pool_guid: guid("17293822569102704641"),
+        origin_snapshot: String::from("tank/checkout@git-worktree-clone-origin-fixture"),
+        origin_snapshot_guid: Some(guid("16371409254608711923")),
+        origin_snapshot_createtxg: Some(121_293),
+        origin_dataset: Some(String::from("tank/checkout")),
+        origin_dataset_guid: Some(guid("4815162342109876543")),
+        clone_dataset: String::from("tank/monochromatic-git-worktree-clone-datasets/topic"),
+        clone_guid: Some(guid("4821193048571903102")),
+        clone_createtxg: Some(121_294),
+        pointer: Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
+    };
+}
+
+/// What:
+///  Plant `worktrees` filled worktree records and `drawn` drawn shadow trees in `repo`'s Git directory,
+///  the way live worktrees and a night of landings leave them.
+/// Why:
+///  The start of an ordinary command must read nothing whose amount grows with worktrees or drawn trees,
+///  and both planted sets make that growth countable in one trace.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantWorktreeRecordsAndDrawnTrees(repo, MANY_WORKTREE_RECORDS, MANY_DRAWN_TREES);
+/// ```
+fn plant_worktree_records_and_drawn_trees(
+    repo: &Path,
+    worktrees: usize,
+    drawn: usize,
+) {
+    // The Git common directory holding both folders.
+    let common: PathBuf = repo.join(".git");
+    // The record folder the add's writer publishes into.
+    let home: std::fs::File =
+        open_or_create_home(common.as_path()).expect("the worktree record home opens");
+    // The folder of drawn shadows.
+    let drawn_root: PathBuf = common.join(SHADOW_DRAWN_FOLDER);
+    // One filled record for every slot, filed under the slot's own name.
+    for number in 0..worktrees {
+        // The slot's name in the record folder.
+        let slot_name: String = format!("worktree-{number}");
+        // The slot folder the record names.
+        let slot: PathBuf = common
+            .join("..")
+            .join(".claude")
+            .join("worktrees")
+            .join(slot_name.as_str());
+        // The registration path the record names.
+        let registration: PathBuf = common.join("worktrees").join(slot_name.as_str());
+        // The record the add of this slot would have written once the worktree was filled.
+        let record: BindingRecord = filled_record(slot.as_path(), registration.as_path());
+        write_binding(&home, slot_name.as_str(), &record).expect("a planted worktree record");
+    }
+    // The drawn trees, spread over the worktree folders the sweep walks.
+    for number in 0..drawn {
+        // Which worktree's drawn folder holds this tree; a fixture with more trees than records puts several in one.
+        let folder_number: usize = number % worktrees.max(1);
+        // The folder of one worktree's drawn shadows.
+        let folder: PathBuf = drawn_root.join(format!("worktree-{folder_number}"));
+        // One drawn tree, named as a draw names it.
+        let tree: PathBuf = folder.join(format!("drawn-{number:08x}-0000-4000-8000-000000000000"));
+        std::fs::create_dir_all(tree.as_path()).expect("a planted drawn tree");
+        std::fs::write(tree.join("HEAD"), b"ref: refs/heads/main\n")
+            .expect("a file in the drawn tree");
     }
 }
 
@@ -879,6 +1049,110 @@ fn a_start_that_takes_a_lock_still_runs_the_pass() {
     );
     // The fixture goes, and its records with it.
     remove_settled(&fixture);
+}
+
+/// What:
+///  `#[test] fn an_ordinary_command_opens_no_more_with_many_worktree_records_and_drawn_trees` runs `cat-file -t HEAD`
+///  under the trace against a repository with a few and one with many filled worktree records and drawn shadow trees,
+///  and requires the same opens and listings of the worktree-clone record folder and the drawn folder at both sizes.
+/// Why:
+///  A repository of about a hundred worktrees held a record of each in `worktree-clones/v1` and hundreds of drawn trees
+///  in `shadow-drawn`;
+///  a start that read every record and walked every drawn tree cost seconds before Git started.
+///  An ordinary command in the main checkout needs no other worktree's record and no drawn tree,
+///  so its reads cannot grow with either.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const small = tracedCounts(fewFixture, fewRepo, ['cat-file', '-t', 'HEAD'], undefined);
+/// const large = tracedCounts(manyFixture, manyRepo, ['cat-file', '-t', 'HEAD'], undefined);
+/// expect(large.gitOpens).toBe(small.gitOpens); expect(large.cloneRecordOpens).toBe(0); expect(large.drawnOpens).toBe(0);
+/// ```
+#[test]
+fn an_ordinary_command_opens_no_more_with_many_worktree_records_and_drawn_trees() {
+    // The label a run without `strace` is known by, which names this control's own meaning.
+    let label: &str =
+        "an_ordinary_command_opens_no_more_with_many_worktree_records_and_drawn_trees";
+    if !strace_available_or_acknowledged(label) {
+        return;
+    }
+    // The two fixtures, each with a repository of one commit and no filler lock-holder records.
+    let (small_fixture, small_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache("worktree-records-small", NO_FILLER_RECORDS);
+    let (large_fixture, large_repo): (Fixture, PathBuf) =
+        fixture_holding_records_and_a_rerere_cache(label, NO_FILLER_RECORDS);
+    // Plant the few and the many worktree records and drawn trees.
+    plant_worktree_records_and_drawn_trees(
+        small_repo.as_path(),
+        FEW_WORKTREE_RECORDS,
+        FEW_DRAWN_TREES,
+    );
+    plant_worktree_records_and_drawn_trees(
+        large_repo.as_path(),
+        MANY_WORKTREE_RECORDS,
+        MANY_DRAWN_TREES,
+    );
+    // Positive control: the fixture really holds the records and trees the arms compare.
+    assert!(
+        home_folder(large_repo.join(".git").as_path())
+            .join("worktree-99.binding")
+            .is_file(),
+        "the large fixture holds many worktree records"
+    );
+    assert!(
+        large_repo.join(".git").join(SHADOW_DRAWN_FOLDER).exists(),
+        "the large fixture holds drawn trees"
+    );
+    // One ordinary read-only command in each repository, traced the way every arm of this file is.
+    let command: &[&str] = &["cat-file", "-t", "HEAD"];
+    let small: Counts = traced_counts(&small_fixture, small_repo.as_path(), command, None);
+    let large: Counts = traced_counts(&large_fixture, large_repo.as_path(), command, None);
+    eprintln!(
+        "cat-file -t HEAD: at {} worktree records and {} drawn trees the start opened {} paths inside the Git \
+         directory ({} worktree-clone record opens, {} drawn opens), listed the worktree-clone record folder {} \
+         times and the drawn folder {} times; at {} records and {} drawn trees it opened {} paths inside the Git \
+         directory ({} worktree-clone record opens, {} drawn opens), listed the record folder {} times and the drawn \
+         folder {} times",
+        FEW_WORKTREE_RECORDS,
+        FEW_DRAWN_TREES,
+        small.git_opens,
+        small.clone_record_opens,
+        small.drawn_opens,
+        small.clone_record_listings,
+        small.drawn_listings,
+        MANY_WORKTREE_RECORDS,
+        MANY_DRAWN_TREES,
+        large.git_opens,
+        large.clone_record_opens,
+        large.drawn_opens,
+        large.clone_record_listings,
+        large.drawn_listings,
+    );
+    for (name, counts) in [("small", &small), ("large", &large)] {
+        assert_eq!(
+            counts.clone_record_opens, 0,
+            "{name}: an ordinary command opens no worktree-clone record"
+        );
+        assert_eq!(
+            counts.drawn_opens, 0,
+            "{name}: an ordinary command opens nothing under the drawn folder"
+        );
+    }
+    assert_eq!(
+        large.git_opens, small.git_opens,
+        "an ordinary command opens the same number of paths inside the Git directory with many worktree records and drawn trees as with few"
+    );
+    assert_eq!(
+        large.clone_record_listings, small.clone_record_listings,
+        "an ordinary command lists the worktree-clone record folder as often at the large shape as at the small one"
+    );
+    assert_eq!(
+        large.drawn_listings, small.drawn_listings,
+        "an ordinary command lists drawn folders as often at the large shape as at the small one"
+    );
+    // Both fixtures go, and their records with them.
+    remove_settled(&small_fixture);
+    remove_settled(&large_fixture);
 }
 
 /// What:

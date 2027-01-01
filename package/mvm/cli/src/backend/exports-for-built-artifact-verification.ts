@@ -5,7 +5,20 @@
  */
 
 export * from './gcloud/exports-for-built-artifact-verification.ts';
+export * from './rental-kind.ts';
 export * from './gcloud/exports-for-iap-tunnel-verification.ts';
 export * from './aws/exports-for-built-artifact-verification.ts';
 export * from './quota-wait-report.ts';
 export * from './running-a-command-keeping-its-output.ts';
+
+/**
+ Provider record builders and the record's text, exposed for built-artifact
+ verification of the rental kind a record carries.
+
+ @internal
+ */
+export {
+  providerRecordOf,
+  readyProviderRecordOf,
+} from './provider-record-construction.ts';
+export { recordText, } from './provider-record-types.ts';

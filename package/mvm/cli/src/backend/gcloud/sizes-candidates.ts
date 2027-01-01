@@ -26,6 +26,7 @@ import {
   type GcloudPriceListInfo,
 } from './price-rows.ts';
 import type { GcloudMachineType, } from './types.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 
 //region Candidates
 
@@ -98,6 +99,15 @@ export type GcloudCandidate = {
    either part is unpriced.
    */
   readonly totalSpotUsdPerHour?: number;
+  /**
+   Standard hourly rate of one attached card, when one is attached and priced.
+   */
+  readonly graphicsCardStandardUsdPerHour?: number;
+  /**
+   Standard hourly rate of the machine and any attached card together, absent
+   when either part is unpriced.
+   */
+  readonly totalStandardUsdPerHour?: number;
 };
 
 /**
@@ -167,6 +177,31 @@ export function candidateOf({
   const totalSpot = (machineUnpriced || cardUnpriced)
     ? undefined
     : machineSpot + ((cardSpot === NO_PRICE_RATE) ? 0 : cardSpot * GRAPHICS_CARDS_PER_MACHINE);
+  /**
+   Standard rate of one card, when one is attached and priced.
+   */
+  const cardStandard = (cardType === '')
+    ? NO_PRICE_RATE
+    : gcloudGraphicsCardHourUsd({
+      accelerator: cardType,
+      prices,
+      region: type.region,
+      usage: 'OnDemand',
+    },);
+  /**
+   Standard rate of the machine alone, or the no-rate sentinel when unpriced.
+   */
+  const machineStandard = (priceRow === NO_PRICE_ROW) ? NO_PRICE_RATE : priceRow.standardUsdPerHour ?? NO_PRICE_RATE;
+  /**
+   Whether a needed card has no standard rate in the price list.
+   */
+  const cardStandardUnpriced = (cardType !== '') && (cardStandard === NO_PRICE_RATE);
+  /**
+   Standard rate of the machine and needed card together, or absent when either is unpriced.
+   */
+  const totalStandard = ((machineStandard === NO_PRICE_RATE) || cardStandardUnpriced)
+    ? undefined
+    : machineStandard + ((cardStandard === NO_PRICE_RATE) ? 0 : cardStandard * GRAPHICS_CARDS_PER_MACHINE);
   return {
     machineType: type.name,
     memoryGiB: type.memoryGiB,
@@ -178,6 +213,8 @@ export function candidateOf({
       ...((cardSpot === NO_PRICE_RATE) ? {} : { graphicsCardSpotUsdPerHour: cardSpot, }),
     }),
     ...((totalSpot === undefined) ? {} : { totalSpotUsdPerHour: totalSpot, }),
+    ...((cardStandard === NO_PRICE_RATE) ? {} : { graphicsCardStandardUsdPerHour: cardStandard, }),
+    ...((totalStandard === undefined) ? {} : { totalStandardUsdPerHour: totalStandard, }),
     region: type.region,
     vcpus: type.vcpus,
     zone: type.zone,
@@ -214,8 +251,35 @@ function spotRate(candidate: GcloudCandidate,): number | typeof NO_PRICE_RATE {
 }
 
 /**
- Orders candidates cheapest first by the pinned spot rate, with unpriced
- candidates after every priced one and sorted by size.
+ A candidate's pinned rate for one rental kind.
+
+ @param candidate - candidate
+
+ @param rental - `spot` reads the spot rate, `on-demand` the standard one
+
+ @returns USD per hour, or {@link NO_PRICE_RATE}
+ */
+function pinnedRate({
+  candidate,
+  rental,
+}: {
+  readonly candidate: GcloudCandidate;
+  readonly rental: RentalKind;
+},): number | typeof NO_PRICE_RATE {
+  if (rental === 'spot')
+    return spotRate(candidate,);
+  if (candidate.graphicsCardType !== undefined)
+    return candidate.totalStandardUsdPerHour ?? NO_PRICE_RATE;
+  return candidate.priceRow
+    ?.standardUsdPerHour
+    ?? NO_PRICE_RATE;
+}
+
+/**
+ Orders candidates cheapest first by the pinned rate of one rental kind, with
+ unpriced candidates after every priced one and sorted by size.
+
+ @param rental - `spot` orders by the spot rate, `on-demand` by the standard rate
 
  @returns a comparator for `toSorted`
 
@@ -224,13 +288,18 @@ function spotRate(candidate: GcloudCandidate,): number | typeof NO_PRICE_RATE {
  candidates.toSorted(byPinnedPrice());
  ```
  */
-export function byPinnedPrice(): (
+export function byPinnedPrice(rental: RentalKind = 'spot',): (
   left: GcloudCandidate,
   right: GcloudCandidate,
 ) => number {
   return byHourlyPrice<GcloudCandidate>({
     namesOf: typeThenZone,
-    priceOf: spotRate,
+    priceOf: function rateOf(candidate,) {
+      return pinnedRate({
+        candidate,
+        rental,
+      },);
+    },
   },);
 }
 

@@ -46,6 +46,7 @@ import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
 import { linesOfToolsLeftOut, } from './tools-left-out-of-a-run.ts';
 import { readToolchainPins, } from './toolchain-pins.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 
 /**
  Logger root of the mvm run-commit plan.
@@ -58,12 +59,14 @@ const l = tagged({ tag: 'mvm', },);
  The parsed arguments one `run-commit` call carries.
  */
 export type RunCommitArguments = {
+  readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly image?: string;
   readonly name?: string;
   readonly location?: string;
   readonly prefix?: string;
   readonly quotaWaitSeconds?: number;
+  readonly rental?: RentalKind;
   readonly vcpus?: number;
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
@@ -99,6 +102,10 @@ export type RunCommitAttemptsInput = {
  Everything the local preflight decides before a provider is chosen.
  */
 export type RunCommitPlan = {
+  /**
+   Whether the caller's command runs as the normal account instead of root.
+   */
+  readonly asNormalUser?: boolean;
   /**
    Worktree root the run starts in.
    */
@@ -294,15 +301,24 @@ export async function prepareRunCommitPlan({
     },);
   })();
   /**
+   Whether the caller's command runs as the normal account instead of root.
+   */
+  const asNormalUser = args.asNormalUser === true;
+  /**
    Guest script checking out that commit, preparing the toolchain and running the command line.
    */
   const script = runCommitScriptOf({
+    asNormalUser,
     preparation: preparationLines,
     source,
     words: args.words,
   },);
   return {
-    commandScript: runCommitCommandScriptOf({ words: args.words, },),
+    asNormalUser,
+    commandScript: runCommitCommandScriptOf({
+      asNormalUser,
+      words: args.words,
+    },),
     digest,
     ...((args.name === undefined) ? {} : { explicitTemplateName: args.name, }),
     ...((legacyTemplateName === undefined) ? {} : { legacyTemplateName, }),
@@ -312,6 +328,7 @@ export async function prepareRunCommitPlan({
     root,
     script,
     setupScript: runCommitSetupScriptOf({
+      asNormalUser,
       preparation: preparationLines,
       source,
     },),
@@ -343,7 +360,7 @@ export function setupScriptForPortOf({
   port,
   templatePresent,
 }: {
-  readonly plan: Pick<RunCommitPlan, 'preparation' | 'source'>;
+  readonly plan: Pick<RunCommitPlan, 'preparation' | 'source'> & { readonly asNormalUser?: boolean; };
   readonly port: RunCommitPort;
   readonly templatePresent: boolean;
 },): string {
@@ -360,6 +377,7 @@ export function setupScriptForPortOf({
     templatePresent,
   },);
   return runCommitSetupScriptOf({
+    asNormalUser: plan.asNormalUser === true,
     ...(snapshotTemplate ? { freshTemporary: RUN_COMMIT_FRESH_TEMPORARY_FOLDER, } : {}),
     earlyWriteback: flush,
     ...((port.checkoutFetchLowSpeedLimitBytesPerSecond === undefined)
@@ -390,10 +408,11 @@ export function scriptForPortOf({
   plan,
   port,
 }: {
-  readonly plan: Pick<RunCommitPlan, 'commandWords' | 'preparation' | 'source'>;
+  readonly plan: Pick<RunCommitPlan, 'commandWords' | 'preparation' | 'source'> & { readonly asNormalUser?: boolean; };
   readonly port: Pick<RunCommitPort, 'checkoutFetchLowSpeedLimitBytesPerSecond'>;
 },): string {
   return runCommitScriptOf({
+    asNormalUser: plan.asNormalUser === true,
     ...((port.checkoutFetchLowSpeedLimitBytesPerSecond === undefined)
       ? {}
       : { fetchLowSpeedLimitBytesPerSecond: port.checkoutFetchLowSpeedLimitBytesPerSecond, }),
@@ -426,6 +445,7 @@ export function commandScriptForPortOf({
   templatePresent,
 }: {
   readonly plan: Pick<RunCommitPlan, 'commandWords'> & {
+    readonly asNormalUser?: boolean;
     readonly gitConfigPath?: string;
     readonly home?: string;
     readonly repositoryDir?: string;
@@ -434,6 +454,7 @@ export function commandScriptForPortOf({
   readonly templatePresent: boolean;
 },): string {
   return runCommitCommandScriptOf({
+    asNormalUser: plan.asNormalUser === true,
     flush: runFlushesGuestDisk({
       port,
       templatePresent,

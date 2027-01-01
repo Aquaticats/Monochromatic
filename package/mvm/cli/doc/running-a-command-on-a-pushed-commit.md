@@ -109,12 +109,23 @@ because the machine is not expected to hold those files.
 Before any machine is made the command refuses a worktree with uncommitted or untracked changes unless `--commit` names the revision,
 and a commit the remote does not hold,
 naming the push command to run.
-A commit counts as pushed when any branch or tag the remote lists names it or reaches it through its history,
-so a commit that another push moved past on the same branch is still taken.
-The check first asks the remote for the tips of its branches and tags,
-fetches those tips into the checkout's object store with no branch,
-remote-tracking or tag name written when the commit is none of them,
-and reads reachability from them.
+A commit counts as pushed when any branch or tag the remote lists names it,
+when this checkout's objects show one of those tips reaches it,
+or when the remote answers a fetch of that exact commit at the anonymous URL the machine fetches from,
+so a commit that another push moved past on the same branch is still taken,
+and a shallow checkout does not refuse it.
+The check asks the remote for the tips of its branches and tags,
+reads reachability on this checkout's objects without network,
+and otherwise fetches that one commit into an empty bare repository of its own,
+with depth one,
+no tags,
+no folder listings,
+no file contents,
+and removes that repository afterwards.
+A commit this checkout holds cannot answer for the remote,
+so a commit never pushed is still refused,
+and a refusal says when the remote did not answer at all,
+apart from when it did not hold the commit.
 The guest gives Git's fetch a low-speed abort for the machine,
 and the command that follows has none:
 a rented data-centre machine (Beam,
@@ -327,6 +338,11 @@ the error says so and names `mvm --backend beam list` and `mvm --backend beam de
 A run ended by `SIGINT` or `SIGTERM` destroys its machine before it re-raises the signal,
 and a run that cannot confirm its machine gone says so and ends nonzero,
 as `mvm run` does.
+On Google Cloud the delete of a `run-commit` machine whose kept template disk stays is answered once Google returned the operation for the delete request,
+which Google carries out without the run;
+a refused or unanswered delete request still says the machine may stand and ends nonzero,
+and a machine Google still lists as stopping is waited for by the next run and left alone by the gone-run sweep,
+so neither removes the kept template disk it boots from.
 Two local callers of one template are kept apart by a lock,
 with a message saying to wait for the first command to finish or use another `--name`,
 and the guest script also holds `flock` on the checkout for callers on other hosts.

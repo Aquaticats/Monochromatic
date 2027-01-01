@@ -17,6 +17,7 @@ import {
   watch,
 } from 'node:fs';
 import {
+  appendFile,
   mkdir,
   mkdtempDisposable,
   readdir,
@@ -107,7 +108,10 @@ import {
   fixtureCloudRunPriceListRead,
 } from './backend/price-lists/fixture.price-lists.ts';
 import { probeWithOnlyTheDiskBusy, } from './backend/fixture.probe-with-only-the-disk-busy.ts';
-import { copyGitRepository, } from './fixture.git-repository.ts';
+import {
+  copyGitRepository,
+  FIXTURE_REMOTE_URL,
+} from './fixture.git-repository.ts';
 import { installGuestSyncStandIn, } from './fixture.guest-sync-stand-in.ts';
 import {
   it,
@@ -231,6 +235,13 @@ async function gitFixture({
       label,
     ),
   },);
+  await appendFile(
+    join(
+      sandbox.home,
+      'global-gitconfig',
+    ),
+    `[url "${copied.bare}"]\n\tinsteadOf = ${FIXTURE_REMOTE_URL}\n`,
+  );
   if (pushed)
     return copied;
   /**
@@ -277,7 +288,10 @@ function cliEnv({
 },): Record<string, string> {
   return {
     ...beamEnv({ state, }),
-    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_GLOBAL: join(
+      sandbox.home,
+      'global-gitconfig',
+    ),
     GIT_CONFIG_NOSYSTEM: '1',
     PATH: `${sandbox.bin}:${GIT_DIRECTORY}`,
   };
@@ -1726,6 +1740,11 @@ await describe({
              Fixture whose checkout stays on the older commit of `main`.
              */
             const fixture = await gitFixture({ sandbox, },);
+            gitIn({
+              args: ['config', 'uploadpack.allowReachableSHA1InWant', 'true',],
+              sandbox,
+              work: fixture.bare,
+            },);
             /**
              Second checkout that pushes one more commit to the bare remote.
              */
@@ -1813,7 +1832,7 @@ await describe({
           },
         },),
         it({
-          name: 'refuses a commit whose branch was deleted from the remote',
+          name: 'takes a commit whose branch was deleted from the remote while the remote still serves it',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             /**
@@ -1849,14 +1868,6 @@ await describe({
               sandbox,
               work: fixture.work,
             },);
-            /**
-             The commit on the branch the remote loses.
-             */
-            const topicCommit = gitIn({
-              args: ['rev-parse', 'HEAD',],
-              sandbox,
-              work: fixture.work,
-            },);
             gitIn({
               args: ['push', '--quiet', 'origin', 'topic',],
               sandbox,
@@ -1882,10 +1893,8 @@ await describe({
               },
               cwd: fixture.work,
             },);
-            expect(result.exitCode,).toBe(1,);
-            expect(result.stderr,).toContain(`the commit ${topicCommit} is not pushed to 'origin'`,);
-            expect(result.stderr,).toContain('git push origin topic',);
-            expect(await beamCalls({ state, }),).toEqual([],);
+            expect(result.exitCode,).toBe(0,);
+            expect(await beamCalls({ state, }),).not.toEqual([],);
           },
         },),
         it({
@@ -4422,6 +4431,7 @@ await describe({
                 ['gcloud', fakePort('gcloud',),],
                 ['podman', fakePort('podman',),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();
@@ -4490,6 +4500,7 @@ await describe({
                 ['gcloud', fakePort('gcloud',),],
                 ['podman', fakePort('podman',),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();
@@ -4532,6 +4543,7 @@ await describe({
                 ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', options: { templates: ['qt-local',], }, recordedProviders, records, }),],
                 ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();
@@ -4583,6 +4595,7 @@ await describe({
                 ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', recordedProviders, records, }),],
                 ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();
@@ -4634,6 +4647,7 @@ await describe({
                   ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', recordedProviders, records, }),],
                   ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
                 ],),
+                spotProviderVerdicts: () => Promise.resolve(new Map(),),
                 toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
               },);
               const previous = process.cwd();
@@ -4682,6 +4696,7 @@ await describe({
                 },),],
                 ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();
@@ -4727,6 +4742,7 @@ await describe({
                 ['libvirt', fakeVirtualRunCommitPort({ calls, kind: 'libvirt', recordedProviders, records, }),],
                 ['podman', fakeVirtualRunCommitPort({ calls, kind: 'podman', recordedProviders, records, }),],
               ],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
               toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
             },);
             const previous = process.cwd();

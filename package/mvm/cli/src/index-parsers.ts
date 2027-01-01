@@ -30,6 +30,7 @@ import {
   listCmd,
   lsCmd,
   screenshotCmd,
+  spotProvidersCmd,
 } from './index-parsers-list-and-screenshot.ts';
 import {
   destroyCmd,
@@ -72,6 +73,7 @@ export type MvmArgs =
     memoryGiB?: number;
     needs?: readonly VirtualMachineNeed[];
     network?: NetworkMode;
+    rental?: 'spot' | 'on-demand';
     serverType?: string;
     location?: string;
     quotaWaitSeconds?: number;
@@ -86,6 +88,7 @@ export type MvmArgs =
       cmd: 'list';
       prefix?: string;
     }
+    | { cmd: 'spotProviders'; }
     | { cmd: 'leftovers'; }
     | {
       cmd: 'scan-a-branch';
@@ -150,6 +153,7 @@ export type MvmArgs =
       needs?: readonly VirtualMachineNeed[];
       network?: NetworkMode;
       quotaWaitSeconds?: number;
+      rental?: 'spot' | 'on-demand';
       screen?: ScreenMode;
       vcpus?: number;
       /**
@@ -163,6 +167,7 @@ export type MvmArgs =
     }
     | {
       cmd: 'runCommit';
+      asNormalUser?: boolean;
       commit?: string;
       image?: string;
       name?: string;
@@ -170,6 +175,7 @@ export type MvmArgs =
       needs?: readonly VirtualMachineNeed[];
       prefix?: string;
       quotaWaitSeconds?: number;
+      rental?: 'spot' | 'on-demand';
       vcpus?: number;
       memoryGiB?: number;
       /**
@@ -190,6 +196,7 @@ export type MvmArgs =
       image?: string;
       memoryGiB?: number;
       needs?: readonly VirtualMachineNeed[];
+      rental?: 'spot' | 'on-demand';
       serverType?: string;
       location?: string;
       vcpus?: number;
@@ -261,6 +268,7 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
     createCmd,
     shellCmd,
     listCmd,
+    spotProvidersCmd,
     leftoversCmd,
     lsCmd,
     updateCmd,

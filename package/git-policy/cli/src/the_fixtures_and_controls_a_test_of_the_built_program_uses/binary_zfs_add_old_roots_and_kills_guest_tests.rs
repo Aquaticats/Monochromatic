@@ -25,6 +25,7 @@ use super::{
     Fixture,
     INSTALLED_ROOT_HALF_FOLDER,
     INSTALLED_ROOT_HALF_NAME,
+    NEXT_COMMAND,
     ORIGIN_SNAPSHOT_MOUNTS_FOLDER,
     ORIGIN_SNAPSHOT_RECEIPTS_FOLDER,
     ORIGIN_SNAPSHOT_REQUEST_PROPERTY,
@@ -1214,11 +1215,11 @@ fn a_kill_at_the_snapshot_settled_by_the_service_then_added_and_removed_ends_cle
         "the kill left the old origin inventory standing"
     );
     fixture.select_recovery_program();
-    let status: Output = fixture.run_wrapper_at_with_handler(fixture.root.as_path(), &["status"]);
+    let listed: Output = fixture.run_wrapper_at_with_handler(fixture.root.as_path(), NEXT_COMMAND);
     assert!(
-        status.status.success(),
-        "one git status in the main checkout succeeds: {}",
-        String::from_utf8_lossy(status.stderr.as_slice())
+        listed.status.success(),
+        "one git worktree list in the main checkout succeeds: {}",
+        String::from_utf8_lossy(listed.stderr.as_slice())
     );
     fixture.serve_the_real_handler_until("the service's try", &|| {
         let attempt: String = fixture.the_try_of(name);
