@@ -6945,6 +6945,11 @@ and every step reads the state a kill at the step before it leaves:
   A dataset that already answers at the clone's name is adopted only when its origin is the recorded snapshot;
   any other dataset there refuses.
   The phase becomes `cloned`.
+  After the clone's record,
+  the add writes the clone's local slot property `org.monochromatic:git-worktree-clone-slot`
+  and its origin snapshot mount request in one `ZFS_IOC_SET_PROP` request,
+  so OpenZFS applies both user properties in one `dsl_props_set` and the add waits for one transaction group.
+  An add that does not ask for the origin snapshot mount writes the slot property in the clone step itself.
 - The root half also mounts the add's origin snapshot read-only at a private place for a moment
   (owner's words,
   2026-12-25).
@@ -6955,7 +6960,10 @@ and every step reads the state a kill at the step before it leaves:
   and refuses the suite when the guest logged a refusal of that profile
   (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`).
   The account writes the clone's local property `org.monochromatic:git-worktree-origin-snapshot-mount-request`
+  in the same `ZFS_IOC_SET_PROP` request as the clone's local slot property when the add asks for a mount,
   with the request grammar `v1|<nonce>|<mount|unmount>|<clone GUID>|<snapshot GUID>|<snapshot creation txg>|<account>|<add pid>|<add birth>`.
+  Each property in that request makes its own history event;
+  the handler's event filter passes each event about a dataset below the clone parent.
   The handler proves the request against the pool and the checkout's account,
   mounts the snapshot read-only with `nosuid`,
   `nodev` and `noexec` at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot`
@@ -7675,8 +7683,11 @@ whose blocks written space does not count and a destroy would discard,
 and a mount the handler cannot make keeps the tree and says how to go on.
 Right after a clone is made,
 before anybody can mount it,
-the add syncs the pool and writes what the clone counts as written since the origin snapshot to `<slot>.clone-written`,
+the add reads what the clone counts as written since the origin snapshot directly after the clone request returns and writes it to `<slot>.clone-written`,
 with the add's nonce and the clone's GUID and creation transaction group.
+The clone request returns only after its own transaction group finished,
+and OpenZFS wrote the clone's zeroed log header in that group,
+so the read needs no pool sync.
 The value need not be zero
 ([why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
 A record at `snapshotted` with no clone GUID that stands after a tried add's cleanup

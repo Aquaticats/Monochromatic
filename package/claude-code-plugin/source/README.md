@@ -377,8 +377,6 @@ The `exports` map in `package.json` is the package's full public surface:
    the runtime shell and types.
 - `./handler/{plugin}`:
    the per-plugin handler trio for every cluster plugin.
-- `./handler/bash-output-filter/filter`:
-   the standalone filter module called by the `bash-output-filter` plugin's filter shim.
 - `./cli/spawn-claude`:
    the CLI module (also exposed as the `spawn-claude` bin).
 

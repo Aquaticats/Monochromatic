@@ -339,6 +339,13 @@ and what those links point at decides which code answers a call:
 - [The Konsole guide](konsole-launches-with-odytty-as-default.md) lists the programs that pick Konsole themselves,
   the per-application changes and how Konsole was removed.
 
+### KDE desktop scale
+
+- [Steam opens tiny after a test started its own KWin](a-test-kwin-writes-its-scale-into-the-desktops-settings-and-steam-opens-small.md):
+  the test KWin saved its scale into the desktop's `kwinrc`,
+  how to put it back,
+  and how to start a test KWin that leaves the desktop alone.
+
 ### KDE System Monitor
 
 - [Closing its window changes `overview.page`, and can save it without its charts](kde-system-monitor-saves-its-overview-page-when-nothing-was-edited.md):
@@ -359,6 +366,7 @@ Bash shell and CLI tool quirks that cause confusing behavior:
 
 - `2>&1 > file` splits stderr and stdout instead of merging them,
    producing interleaved output that misrepresents execution order
+- [`bash -c` ignores `BASH_ENV` when its input is a socket and no shell is around it](bash-c-ignores-bash-env-when-its-input-is-a-socket-and-no-shell-is-around-it.md)
 - [Clack note formatter snapshots need newer nested `styleText()` behavior](clack-note-nested-styletext-node-floor.md)
 - [GitHub CLI implicit repository lookup invokes a PATH-shadowed Git wrapper](gh-implicit-repository-git-wrapper.md)
 - [`gh run watch` spends one annotation read per job each refresh, and `gh api rate_limit` shows another count](gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)

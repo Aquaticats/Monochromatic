@@ -23,6 +23,19 @@ mod common;
 use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
 
 /// What:
+/// One line that a person can choose to run,
+/// with the rules behind it.
+/// Why:
+/// When rules clash,
+/// the tests look at which rule stands behind which line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Offer } from '@monochromatic-dev/before-enter/applying_rules_to_a_line/what_a_rule_looks_at_and_changes.ts';
+/// ```
+use before_enter::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Offer;
+
+/// What:
 /// All rules,
 /// ready to run,
 /// with the files they came from.
@@ -294,6 +307,18 @@ fn offered(result: &EvalResult) -> Vec<&str> {
         .collect();
 }
 
+/// What:
+/// The names of the rules behind one of these lines.
+/// Why:
+/// The question shows only the names.
+fn names_behind(offer: &Offer) -> Vec<&str> {
+    return offer
+        .rules
+        .iter()
+        .map(|rule| return rule.name.as_str())
+        .collect();
+}
+
 /// A rule that holds leaves the decision to the person,
 /// and that includes the decision between two rules.
 #[test]
@@ -305,8 +330,8 @@ fn parallel_rules_that_clash_and_hold_offer_each_result() {
         offered(&result),
         ["git push --force-with-lease", "git push --dry-run"]
     );
-    assert_eq!(result.offers[0].rules, ["lease"]);
-    assert_eq!(result.offers[1].rules, ["dry"]);
+    assert_eq!(names_behind(&result.offers[0]), ["lease"]);
+    assert_eq!(names_behind(&result.offers[1]), ["dry"]);
     assert!(
         result.warnings.iter().all(|warning| return !warning
             .text
@@ -346,7 +371,20 @@ fn every_offered_line_has_the_changes_that_nobody_disputes() {
             "pnpm ci && git push --dry-run origin main"
         ]
     );
-    assert_eq!(result.offers[1].rules, ["npm", "dry", "main"]);
+    assert_eq!(names_behind(&result.offers[1]), ["npm", "dry", "main"]);
+}
+
+/// Only one of the lines runs,
+/// and the text for afterwards has to be the one of its rule.
+#[test]
+fn each_offered_line_has_the_text_for_afterwards_of_its_own_rule() {
+    let rules = r#"{"strings":{"undo":"undo it with reflog"},"rules":[{"parallel":[{"name":"lease","when":"^git","rewrite":{"replace":"--force","with":"--force-with-lease"},"hold":true,"afterwards":{"string":"undo"}},{"name":"dry","when":"^git","rewrite":{"replace":"--force","with":"--dry-run"},"hold":true}]}]}"#;
+    let result = bash("git push --force", rules);
+    assert_eq!(
+        result.offers[0].rules[0].afterwards.as_deref(),
+        Some("before-enter: rule \"lease\": undo it with reflog")
+    );
+    assert_eq!(result.offers[1].rules[0].afterwards, None);
 }
 
 /// Two clashes in one line are two decisions,

@@ -437,7 +437,7 @@ await describe({
           '.cargo/config.toml',
           '.github/workflows/music-player-release.yml',
           '.github/actions/pants-setup/action.yml',
-          'package/monorepo-task/core-exec/src/command.ts',
+          'package/monorepo-task/core-exec/src/music-player-release-plan.ts',
         ]).map(function widens(path: string,) {
           return it({
             name: `builds every platform for ${path}, and says why`,
