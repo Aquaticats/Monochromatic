@@ -199,6 +199,50 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
             "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintTextInput.kt"
         ),
     ),
+    // What: the real Compose touch area the generated TouchArea elements draw through.
+    // Why: generated screens call the touch support's pointer, press, click, hover, wheel and cursor behaviour.
+    (
+        "SlintTouchInput.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintTouchInput.kt"
+        ),
+    ),
+    // What: the real Compose focus scope the generated FocusScope elements draw through.
+    // Why: generated screens call the focus support's focus requests, Tab order, key callbacks and click focus.
+    (
+        "SlintFocusScope.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintFocusScope.kt"
+        ),
+    ),
+    // What: the shared focus host that keeps focus scopes in declaration order.
+    // Why: key capture, key bubbling and Tab walking need one host across sibling scopes and components.
+    (
+        "SlintFocusHost.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintFocusHost.kt"
+        ),
+    ),
+    // What: the declaration-order path a generated screen carries into child components.
+    // Why: Tab order must keep its place in the file across component calls, if branches and repeated rows.
+    (
+        "SlintFocusOrder.kt",
+        include_str!("../support/SlintFocusOrder.kt"),
+    ),
+    // What: the generated TouchArea and FocusScope state wrappers around the real support states.
+    // Why: generated bindings use Prop and Cb fields while the support states keep Compose focus and pointer state.
+    (
+        "SlintTouchAndFocusElements.kt",
+        include_str!("../support/SlintTouchAndFocusElements.kt"),
+    ),
+    // What: the double Shift detector for the app's key adapter.
+    // Why: every keyboard way of one app works in the other (D217), and the generator ships the one detector.
+    (
+        "SlintDoubleShift.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintDoubleShift.kt"
+        ),
+    ),
     // What: the generated element's state wrapper and view around that text field.
     // Why: written properties bind as `Prop`s while the text field keeps its Compose state object.
     (

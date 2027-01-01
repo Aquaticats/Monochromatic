@@ -69,7 +69,7 @@ use std::cell::RefCell;
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText TextInput Timer";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea FocusScope Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText TextInput Timer";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -80,7 +80,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection AnimationTick StartTimer StopTimer RestartTimer";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection AnimationTick StartTimer StopTimer RestartTimer SetFocusItem ClearFocusItem";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.
@@ -135,7 +135,16 @@ const IMAGE_PROPERTIES: &str = "x y width height visible opacity accessible-role
 // ```ts
 // const TOUCH_PROPERTIES = COMMON + ' enabled pressed mouse-cursor has-hover';
 // ```
-const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order enabled pressed mouse-cursor has-hover";
+const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order enabled pressed mouse-cursor has-hover mouse-x mouse-y pressed-x pressed-y";
+
+// What: `FOCUS_SCOPE_PROPERTIES` lists the properties of Slint's FocusScope the generator writes.
+// Why: the player's focus scopes set enabled, click and tab focus, read has-focus and bind forward-focus.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FOCUS_SCOPE_PROPERTIES = COMMON + ' enabled focus-on-click focus-on-tab-navigation has-focus';
+// ```
+const FOCUS_SCOPE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order enabled focus-on-click focus-on-tab-navigation has-focus";
 
 // What: `LAYOUT_PROPERTIES` lists what a box layout may set.
 // Why: layout children and their alignment and padding are written by SlintHorizontalLayout and SlintVerticalLayout.
@@ -375,8 +384,10 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         "StyledText" => return Some(STYLED_TEXT_PROPERTIES),
         // Pictures carry source and fit.
         "Image" | "ImageItem" => return Some(IMAGE_PROPERTIES),
-        // Touch areas carry enabled, pressed, cursor and hover.
+        // Touch areas carry enabled, pressed, cursor, hover, pointer coordinates and window place.
         "TouchArea" => return Some(TOUCH_PROPERTIES),
+        // Focus scopes carry enabled, click and tab focus, has-focus and forward-focus.
+        "FocusScope" => return Some(FOCUS_SCOPE_PROPERTIES),
         // Box layouts carry padding, spacing and alignment.
         "HorizontalLayout" | "VerticalLayout" => return Some(LAYOUT_PROPERTIES),
         // Flexbox layouts carry direction, wrap, gaps, padding and alignments.
@@ -505,6 +516,7 @@ fn check_element(
                     || has_name(LAYOUT_CONSTRAINT_PROPERTIES, name_text)
                     || is_callback_name(&class_name, name_text)
                     || name_text == "init"
+                    || name_text == "forward-focus"
                     || element.property_declarations.contains_key(name_text)
             }
         };
@@ -589,10 +601,24 @@ fn is_callback_name(
     class_name: &str,
     name: &str,
 ) -> bool {
-    // A touch area has click, press and release callbacks.
+    // A touch area has click, move, pointer and wheel callbacks.
     if class_name == "TouchArea" {
-        // Check the three builtin callback names.
-        return matches!(name, "clicked" | "pressed" | "released");
+        // The double-clicked callback stays left out and is refused by its own name.
+        return matches!(name, "clicked" | "moved" | "pointer-event" | "scroll-event");
+    }
+    // A focus scope has capture and normal key callbacks and the three focus callbacks.
+    if class_name == "FocusScope" {
+        // Check every callback the focus support delivers.
+        return matches!(
+            name,
+            "capture-key-pressed"
+                | "capture-key-released"
+                | "key-pressed"
+                | "key-released"
+                | "focus-changed-event"
+                | "focus-gained"
+                | "focus-lost"
+        );
     }
     // A Flickable fires flicked when a user action moves its content.
     if class_name == "Flickable" {

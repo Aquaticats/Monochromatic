@@ -153,6 +153,8 @@ class SlintFocusScopeState {
     internal var parent: SlintFocusScopeState? = null
     // The scope's declaration-order number in the host.
     internal var order: Int = 0
+    // The scope's declaration-order path in the file when the generator supplies one, or null.
+    internal var orderPath: List<Int>? = null
     // The window's Compose focus manager, remembered by the scope composable.
     internal var focusManager: FocusManager? = null
     // The reason stored before a Compose focus request finishes.
@@ -220,7 +222,7 @@ class SlintFocusScopeState {
                 current.composeFocusChanged(false)
             }
             // The next tab-eligible scope after this one, or null when there is none.
-            val next = currentHost.nextTabScopeAfter(order)
+            val next = currentHost.nextTabScopeAfter(this)
             if (next == null) {
                 current?.focusManager?.clearFocus()
                 return
@@ -319,6 +321,8 @@ fun SlintFocusScope(
     state: SlintFocusScopeState,
     // Semantics, tags and other modifiers applied to the scope wrapper.
     modifier: Modifier = Modifier,
+    // The scope's declaration-order path when the generator supplies one, or null for composition order.
+    orderPath: List<Int>? = null,
     // The scope's authored children.
     content: @Composable () -> Unit = { },
 ) {
@@ -331,10 +335,11 @@ fun SlintFocusScope(
     // The shared host state for this scope tree.
     val hostState = inheritedHost ?: remember { SlintFocusHostState() }
     // The declaration-order number for this scope.
-    val order = remember(state, hostState) { hostState.allocateOrder() }
+    val order = remember(state, hostState, orderPath) { hostState.allocateOrder() }
     state.host = hostState
     state.parent = parentScope
     state.order = order
+    state.orderPath = orderPath
     state.focusManager = LocalFocusManager.current
     // Register this scope while it is composed.
     DisposableEffect(state, hostState) {

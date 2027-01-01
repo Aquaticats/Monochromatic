@@ -346,7 +346,7 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     assert!(text.contains("val pillRow = HorizontalLayoutState()"));
     assert!(text.contains("val openGlyph = FolderOpenGlyphState()"));
     assert!(text.contains("val openLabel = TextState()"));
-    assert!(text.contains("val openTouch = TouchAreaState()"));
+    assert!(text.contains("val openTouch = SlintTouchAreaElementState()"));
     assert!(text.contains("val openStop = PlayerStopState()"));
     // Properties are one `Prop` type, read as `.value` and bound with `bind`.
     assert!(text.contains("mLabel.opacity.bind { 0f }"));
@@ -1233,7 +1233,7 @@ fn focus_row_is_written_as_the_focus_support() {
     assert!(text.contains("forwardFocus.bind {"), "text: {text}");
     // Focus callbacks take Slint's reason and key event types.
     assert!(text.contains("SlintFocusReason"), "text: {text}");
-    assert!(text.contains("SlintKeyEvent"), "text: {text}");
+    assert!(text.contains("KeyEvent"), "text: {text}");
     assert!(text.contains("focusGained.f = {"), "text: {text}");
     assert!(text.contains("focusChanged.f = {"), "text: {text}");
     assert!(text.contains("keyPressed.f = {"), "text: {text}");
@@ -1268,8 +1268,8 @@ fn root_key_scope_writes_capture_and_normal_key_callbacks() {
     assert!(text.contains("modifiers).control"), "text: {text}");
     assert!(text.contains("repeat"), "text: {text}");
     // Accept and reject map to the support EventResult enum.
-    assert!(text.contains("SlintEventResult.Accept"), "text: {text}");
-    assert!(text.contains("SlintEventResult.Reject"), "text: {text}");
+    assert!(text.contains("EventResult.Accept"), "text: {text}");
+    assert!(text.contains("EventResult.Reject"), "text: {text}");
 }
 
 // What: a focus scope inside an if and inside a list row keeps its state at its place in the model.
@@ -1284,7 +1284,10 @@ fn focus_list_writes_scopes_inside_if_and_for_rows() {
     assert!(text.contains("SlintFocusScopeElement(state = state"), "text: {text}");
     // The conditional scope state is remembered inside the branch.
     assert!(text.contains("remember {"), "text: {text}");
-    assert!(text.contains("SlintFocusScopeElementState()"), "text: {text}");
+    assert!(
+        text.contains(": SlintFocusScopeElementState()"),
+        "text: {text}"
+    );
     // Arrow keys and Return are handled in the list scope's key handler.
     assert!(text.contains("keyPressed.f = {"), "text: {text}");
     // The condition and the model stay one expression, not copied rows.

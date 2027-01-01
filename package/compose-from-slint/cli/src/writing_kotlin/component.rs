@@ -193,6 +193,15 @@ impl Writer {
         };
         // The state init and composable both know where this definition's own slot sits.
         self.current_slot = own_slot.clone();
+        // Whether this selected screen contains a focus scope and needs one shared focus host.
+        let selected_root = self
+            .root_component
+            .is_some_and(|ptr| return ptr == Rc::as_ptr(component) as usize);
+        let needs_focus_host = selected_root
+            && component_reaches_focus_scope(
+                &component.root_element,
+                &mut std::collections::BTreeSet::new(),
+            );
         // Open the state class, marked stable for Compose.
         writeln!(
             out,
@@ -241,6 +250,13 @@ impl Writer {
             "@Composable\nfun {compose_name}(state: {state_class}, modifier: Modifier = Modifier{content_parameter}) {{"
         )
         .expect("writing into a String cannot fail");
+        // The component's declaration-order path, provided by its parent component call or empty at the screen root.
+        writeln!(out, "    val focusOrder = LocalSlintFocusOrder.current")
+            .expect("writing into a String cannot fail");
+        // A screen with focus scopes shares one host so sibling scopes and components walk Tab in one order.
+        if needs_focus_host {
+            writeln!(out, "    SlintFocusHost {{").expect("writing into a String cannot fail");
+        }
         // Text and text input states measure with the same font and density the composable draws with.
         let text_fields: Vec<String> = ctx.scopes[0]
             .fields
@@ -277,11 +293,47 @@ impl Writer {
                         .expect("writing into a String cannot fail");
                 }
             }
+            // A component inheriting FocusScope draws through the real focus support.
+            ElementType::Builtin(builtin) if builtin.name == "FocusScope" => {
+                self.in_composable = true;
+                let attachments = self.scope_attachments(&ctx, 0);
+                let children = self.render_children(&component.root_element, &ctx, "focusOrder");
+                self.in_composable = false;
+                let body = if attachments.is_empty() {
+                    children
+                } else {
+                    format!("{attachments}\n{children}")
+                };
+                writeln!(out, "    FlushSlintChanges()").expect("writing into a String cannot fail");
+                writeln!(
+                    out,
+                    "    SlintFocusScopeElement(state = state, orderPath = focusOrder, modifier = modifier) {{\n{body}\n    }}"
+                )
+                .expect("writing into a String cannot fail");
+            }
+            // A component inheriting TouchArea draws through the real touch support.
+            ElementType::Builtin(builtin) if builtin.name == "TouchArea" => {
+                self.in_composable = true;
+                let attachments = self.scope_attachments(&ctx, 0);
+                let children = self.render_children(&component.root_element, &ctx, "focusOrder");
+                self.in_composable = false;
+                let body = if attachments.is_empty() {
+                    children
+                } else {
+                    format!("{attachments}\n{children}")
+                };
+                writeln!(out, "    FlushSlintChanges()").expect("writing into a String cannot fail");
+                writeln!(
+                    out,
+                    "    SlintTouchAreaElement(state = state, modifier = modifier) {{\n{body}\n    }}"
+                )
+                .expect("writing into a String cannot fail");
+            }
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
                 self.in_composable = true;
                 let attachments = self.scope_attachments(&ctx, 0);
-                let children = self.render_children(&component.root_element, &ctx);
+                let children = self.render_children(&component.root_element, &ctx, "focusOrder");
                 self.in_composable = false;
                 let body = if attachments.is_empty() {
                     children
@@ -294,6 +346,10 @@ impl Writer {
                 )
                 .expect("writing into a String cannot fail");
             }
+        }
+        // Close the shared focus host around the screen when one was opened.
+        if needs_focus_host {
+            writeln!(out, "    }}").expect("writing into a String cannot fail");
         }
         // Close the composable.
         out.push_str("}\n\n");
@@ -404,7 +460,7 @@ impl Writer {
         // Write the view composable that draws the scope's root element and its children.
         writeln!(
             out,
-            "@Composable\nprivate fun {view_name}(state: {state_class}) {{"
+            "@Composable\nprivate fun {view_name}(state: {state_class}, focusOrder: List<Int>) {{"
         )
         .expect("writing into a String cannot fail");
         // Text and text input states in a nested scope also measure with the font and density they draw with.
@@ -436,7 +492,7 @@ impl Writer {
         // A nested scope's root is not a definition slot, so no `content()` belongs in its view.
         self.current_slot = None;
         let root_field = ctx.scopes[scope_index].fields[0].clone();
-        let root_view = self.render_view_call(&root_field, ctx);
+        let root_view = self.render_view_call(&root_field, ctx, "focusOrder");
         self.in_composable = false;
         if attachments.is_empty() {
             writeln!(out, "    {root_view}").expect("writing into a String cannot fail");
@@ -870,6 +926,55 @@ impl Writer {
             }
         }
     }
+}
+
+// What: `binding_field_name(name)` names the Kotlin handler field of a written callback binding.
+// Why: a callback such as `clicked` or `open-requested` lives under its camelCase field name.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function bindingFieldName(name: string): string { return ({ 'pressed': 'pressedCallback', 'released': 'releasedCallback' })[name] ?? camel(name); }
+// ```
+// What: `component_reaches_focus_scope(element, visited)` says whether an element or a component inside it has a
+// FocusScope in its tree.
+// Why: only a screen with a focus scope needs a shared host, so other screens keep their simple root layout.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function componentReachesFocusScope(element: ElementRc, visited: Set<number>): boolean { ... }
+// ```
+fn component_reaches_focus_scope(
+    element: &i_slint_compiler::object_tree::ElementRc,
+    visited: &mut std::collections::BTreeSet<usize>,
+) -> bool {
+    // A builtin FocusScope or a component inheriting one is the scope this host must share.
+    if element
+        .borrow()
+        .builtin_type()
+        .is_some_and(|builtin| return builtin.name == "FocusScope")
+    {
+        return true;
+    }
+    // Read the base type and children before recursing so no borrow spans the walk.
+    let (base_type, children) = {
+        let borrowed = element.borrow();
+        (borrowed.base_type.clone(), borrowed.children.clone())
+    };
+    // A component used as an element may hold a FocusScope inside its own definition.
+    if let ElementType::Component(component) = &base_type {
+        let address = Rc::as_ptr(component) as usize;
+        if visited.insert(address) && component_reaches_focus_scope(&component.root_element, visited)
+        {
+            return true;
+        }
+    }
+    // A plain container may hold a FocusScope below it.
+    for child in children {
+        if component_reaches_focus_scope(&child, visited) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // What: `binding_field_name(name)` names the Kotlin handler field of a written callback binding.

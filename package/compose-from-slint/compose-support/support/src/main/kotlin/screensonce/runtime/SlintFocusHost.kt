@@ -243,24 +243,64 @@ class SlintFocusHostState {
     // ```ts
     // tabEligibleScopes() { return this.scopes.filter((s) => s.enabled && s.focusOnTabNavigation && s.forwardFocus == null).sort((a, b) => a.order - b.order); }
     // ```
+    // What: `orderKey(scope)` gives the declaration-order key of one scope.
+    // Why: a generated path compares across components, if branches and rows, while older callers keep the allocated number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function orderKey(scope: SlintFocusScopeState): number[] { return scope.orderPath ?? [scope.order]; }
+    // ```
+    private fun orderKey(scope: SlintFocusScopeState): List<Int> = scope.orderPath ?: listOf(scope.order)
+
+    // What: `compareOrderKeys(left, right)` compares two declaration-order paths segment by segment.
+    // Why: a shorter prefix sorts before its children, and an if branch or row keeps its place in the file.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function compareOrderKeys(left: number[], right: number[]): number { for (let i = 0; i < Math.min(left.length, right.length); i++) { if (left[i] !== right[i]) return left[i] - right[i]; } return left.length - right.length; }
+    // ```
+    private fun compareOrderKeys(
+        left: List<Int>,
+        right: List<Int>,
+    ): Int {
+        // Walk the shared prefix of both paths.
+        val shared = minOf(left.size, right.size)
+        for (index in 0 until shared) {
+            if (left[index] != right[index]) {
+                return left[index].compareTo(right[index])
+            }
+        }
+        // One path that is a prefix of the other comes first.
+        return left.size.compareTo(right.size)
+    }
+
+    // What: `tabEligibleScopes()` lists the scopes Tab may visit in declaration order.
+    // Why: both Tab walking and the walk after a refused focus visit the same tab-eligible scopes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tabEligibleScopes() { return this.scopes.filter((s) => s.enabled && s.focusOnTabNavigation && s.forwardFocus == null).sort((a, b) => compareOrderKeys(orderKey(a), orderKey(b))); }
+    // ```
     private fun tabEligibleScopes(): List<SlintFocusScopeState> = scopes
         .filter { scope -> scope.enabled && scope.focusOnTabNavigation && scope.forwardFocus == null }
-        .sortedBy { scope -> scope.order }
+        .sortedWith { left, right -> compareOrderKeys(orderKey(left), orderKey(right)) }
 
-    // What: `nextTabScopeAfter(order)` finds the tab-eligible scope after one declaration-order number, wrapping.
+    // What: `nextTabScopeAfter(scope)` finds the tab-eligible scope after one declaration-order scope, wrapping.
     // Why: Slint's refused focus clears the current focus and moves to the next focusable scope with TabNavigation.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // nextTabScopeAfter(order) { const eligible = tabEligibleScopes(); if (!eligible.length) return null; return eligible.find((s) => s.order > order) ?? eligible[0]; }
+    // nextTabScopeAfter(scope) { const eligible = tabEligibleScopes(); if (!eligible.length) return null; const key = orderKey(scope); return eligible.find((s) => compareOrderKeys(orderKey(s), key) > 0) ?? eligible[0]; }
     // ```
-    internal fun nextTabScopeAfter(order: Int): SlintFocusScopeState? {
+    internal fun nextTabScopeAfter(scope: SlintFocusScopeState): SlintFocusScopeState? {
         // The scopes Tab may visit, in declaration order.
         val eligible = tabEligibleScopes()
         if (eligible.isEmpty()) {
             return null
         }
-        return eligible.firstOrNull { scope -> scope.order > order } ?: eligible.first()
+        // The refused scope's place in that order.
+        val key = orderKey(scope)
+        return eligible.firstOrNull { candidate -> compareOrderKeys(orderKey(candidate), key) > 0 } ?: eligible.first()
     }
 
     // What: `walkTab(backward)` moves focus to the next or previous tab-eligible scope in declaration order.
@@ -282,9 +322,13 @@ class SlintFocusHostState {
         val target: SlintFocusScopeState = if (current == null) {
             if (backward) eligible.last() else eligible.first()
         } else if (backward) {
-            eligible.lastOrNull { scope -> scope.order < current.order } ?: eligible.last()
+            // The current scope's place in declaration order.
+            val currentKey = orderKey(current)
+            eligible.lastOrNull { scope -> compareOrderKeys(orderKey(scope), currentKey) < 0 } ?: eligible.last()
         } else {
-            eligible.firstOrNull { scope -> scope.order > current.order } ?: eligible.first()
+            // The current scope's place in declaration order.
+            val currentKey = orderKey(current)
+            eligible.firstOrNull { scope -> compareOrderKeys(orderKey(scope), currentKey) > 0 } ?: eligible.first()
         }
         // A forward-focus scope is not in the eligible list; walk its target with the same reason.
         target.focus(SlintFocusReason.TabNavigation)

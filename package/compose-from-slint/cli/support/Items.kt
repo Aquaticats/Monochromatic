@@ -191,6 +191,25 @@ open class ItemState : SlintLayoutInfoSource {
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
+    // What: `val absoluteX` is this element's left edge in the window in logical pixels.
+    // Why: Slint's `absolute-position.x` places a menu at a touch area's pointer in the window.
+    val absoluteX = Prop(0f)
+    // What: `val absoluteY` is this element's top edge in the window in logical pixels.
+    // Why: Slint's `absolute-position.y` joins a touch area's `mouse-y` into a window position.
+    val absoluteY = Prop(0f)
+    // What: `val forwardFocus` is the focusable element this element sends focus() to.
+    // Why: Slint's `forward-focus` on a component root forwards `.focus()` to a scope inside it.
+    val forwardFocus = Prop<ItemState?>(null)
+    // What: `open fun focus()` transfers keyboard focus to this element or its forward-focus target.
+    // Why: Slint's `.focus()` may be written on any element; only an accepting scope takes the keyboard.
+    open fun focus() {
+        forwardFocus.value?.focus()
+    }
+    // What: `open fun clearFocus()` removes keyboard focus from this element or its forward-focus target.
+    // Why: Slint's `.clear-focus()` clears the keyboard only when the named element holds it.
+    open fun clearFocus() {
+        forwardFocus.value?.clearFocus()
+    }
     // What: `var stateInfo: SlintStateMachine?` holds this element's state machine when the source wrote `states [ ]`.
     // Why: the selected state and the previous one choose property overrides and transition animations.
     // A null field costs one reference and is only allocated for elements that declare states.
@@ -440,30 +459,6 @@ open class TextState : ItemState() {
             wrap = wrap.value != TextWrap.NoWrap,
         )
     }
-}
-
-// What: `class TouchAreaState : ItemState()` is a touch area: it draws nothing and answers presses.
-// Why: touch areas report clicks, presses and hover through callbacks and state.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// class TouchAreaState extends ItemState { enabled = new Prop(true); pressed = new Prop(false); clicked = new Cb(); }
-// ```
-open class TouchAreaState : ItemState() {
-    // Whether the area accepts touches.
-    val enabled = Prop(true)
-    // Whether the area is currently held down.
-    val pressed = Prop(false)
-    // Whether a pointer is hovering over the area.
-    val hasHover = Prop(false)
-    // The pointer cursor shown over the area.
-    val mouseCursor = Prop(MouseCursor.Default)
-    // Fires on a tap.
-    val clicked = Cb<() -> Unit>()
-    // Fires when a press starts.
-    val pressedCallback = Cb<() -> Unit>()
-    // Fires when a press ends.
-    val releasedCallback = Cb<() -> Unit>()
 }
 
 // What: `class ImageState : ItemState()` is a picture element.
