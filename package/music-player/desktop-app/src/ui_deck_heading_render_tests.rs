@@ -26,17 +26,13 @@ fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
     deck.window()
         .set_size(slint::PhysicalSize::new(width, height));
     deck.global::<crate::Theme>().set_scheme_override(2);
-    deck.set_font_family("Inter Variable".into());
     deck.set_shuffle_folder_label("Night studio".into());
     deck.show().expect("deck displayed");
     let mut single_height = None;
     let mut slash_offset = None;
     for (folder, title, wrap) in [
         ("Sun", "05 Tide", false),
-        // Slint's software renderer skips glyph zero, while FemtoVG draws
-        // its missing-glyph box. Keep the outside stroke measurable even on
-        // a DejaVu-only host. The actual CJK-first pair stays in the GPU check.
-        ("01 夜明けのランタン LANTERN ALBUM vol.3", "05 Tide", false),
+        ("夜明けのランタン LANTERN ALBUM vol.3", "05 Tide", false),
         (
             "summerNightRecordings",
             "09_midnightRadioSignal_liveMix_v3",
@@ -48,7 +44,7 @@ fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
             true,
         ),
         (
-            "02 超銀河鉄道 (Cosmic Polaris Express)",
+            "超銀河鉄道 (Cosmic Polaris Express)",
             "Air-Chronicle (Star-Canvas) (月見ユメ (Yume Tsukimi) ver.)",
             true,
         ),
@@ -127,7 +123,6 @@ fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
             room,
             deck.global::<crate::Theme>().get_title_medium(),
             6.0,
-            "Inter Variable".into(),
             crate::HeadingColors {
                 paper: deck.global::<crate::Theme>().get_deck(),
                 primary: deck.global::<crate::Theme>().get_on_surface(),

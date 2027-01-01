@@ -1,5 +1,6 @@
 // A folder's place that arrives before the list stands loads its song at once, and the list adopts it.
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import dev.monochromatic.musicplayer.core.FolderPlace
 import dev.monochromatic.musicplayer.core.LastPlaceKeeper
@@ -46,7 +47,7 @@ class FolderPlaceRestoreBeforeListTest {
         ).apply(
             FolderPlaceQuestion(
                 folder = FOLDER,
-                read = StoredSessionRead(session = Session(), sealedSelection = null),
+                read = StoredSessionRead(session = playSession(), sealedSelection = null),
                 answer = CompletableDeferred(FolderPlace(SAVED_URI, SAVED_DISPLAY, SAVED_SECOND, 10L)),
                 openNow = { SelectionOpen.Unusable },
                 awaitOpen = { SelectionOpen.Unusable },
@@ -68,7 +69,7 @@ class FolderPlaceRestoreBeforeListTest {
         assertEquals(listOf(SAVED_SECOND), engine.seeks)
         assertEquals(saved.uri, controller.loadedUriSnapshot())
         assertFalse(controller.hasPendingSavedSelection())
-        controller.finishLoad(listOf(saved), Session())
+        controller.finishLoad(listOf(saved), playSession())
         assertEquals("the list adopts the song without loading it again", listOf(saved.uri to false), engine.loads)
         assertEquals(listOf(SAVED_SECOND), engine.seeks)
         assertEquals(saved.uri, controller.loadedUriSnapshot())
@@ -105,7 +106,7 @@ class FolderPlaceRestoreBeforeListTest {
         controller.beginLoad()
         restoreBeforeList(controller)
         assertTrue("the saved selection waits for the list again", controller.hasPendingSavedSelection())
-        controller.finishLoad(listOf(Track(uri = OTHER_URI, displayPath = "Other.flac")), Session())
+        controller.finishLoad(listOf(Track(uri = OTHER_URI, displayPath = "Other.flac")), playSession())
         assertEquals("no file was reported", emptyList<UnplayableReport>(), reports)
         assertEquals("no other song loaded", listOf(SAVED_URI to false), engine.loads)
         assertNull("nothing is selected when the list lacks the song", controller.uiState.currentIndex)
@@ -126,7 +127,7 @@ class FolderPlaceRestoreBeforeListTest {
         /** The saved song. */
         val saved = Track(uri = SAVED_URI, displayPath = SAVED_DISPLAY)
         /** Saved session with its second and level. */
-        val session = Session(
+        val session = playSession(
             selected = SAVED_URI,
             selectedDisplay = SAVED_DISPLAY,
             positionSecs = SAVED_SECOND,
@@ -136,7 +137,7 @@ class FolderPlaceRestoreBeforeListTest {
         assertTrue(controller.restoreSavedSelectionAfterUnlock(session))
         engine.reportFailure(LoadFailure.TIMED_OUT)
         assertTrue("the saved selection waits for the list again", controller.hasPendingSavedSelection())
-        controller.finishLoad(listOf(saved), Session())
+        controller.finishLoad(listOf(saved), playSession())
         assertEquals("the song loads once more", listOf(SAVED_URI to false, SAVED_URI to false), engine.loads)
         assertEquals("both loads kept the saved level", listOf<Float?>(SAVED_GAIN, SAVED_GAIN), engine.loadSavedGains)
         assertEquals("the saved second is sought again", listOf(SAVED_SECOND, SAVED_SECOND), engine.seeks)
@@ -162,7 +163,7 @@ class FolderPlaceRestoreBeforeListTest {
         assertEquals("the early failure says nothing", emptyList<UnplayableReport>(), reports)
         controller.reconcileLibrary(listOf(other), feedSearch = false)
         controller.selectIndex(0)
-        controller.finishLoad(listOf(other), Session())
+        controller.finishLoad(listOf(other), playSession())
         assertEquals(listOf(SAVED_URI to false, OTHER_URI to false), engine.loads)
         assertEquals(other.uri, controller.loadedUriSnapshot())
         assertEquals(0, controller.uiState.currentIndex)

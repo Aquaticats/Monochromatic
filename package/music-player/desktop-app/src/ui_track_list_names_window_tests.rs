@@ -17,6 +17,10 @@ use music_player::track_measure::TrackMeasure;
 use slint::Model;
 
 use crate::AppWindow;
+use crate::ui_render_support::{
+    Frame,
+    Rendered,
+};
 use crate::ui_screen::{
     apply_update,
     update_state,
@@ -174,7 +178,8 @@ fn row_around(
 /// Why:
 /// the longest word wins the first line's width check and wraps inside the word.
 fn long_word() -> String {
-    return "Moonlight".repeat(9);
+    // Ten copies are about 630 px wide at 14 px in Roboto Flex, wider than the 568 px text box of the wide pane.
+    return "Moonlight".repeat(10);
 }
 
 /// A title that fits on one line keeps that line and its row keeps the 48 px target.
@@ -227,7 +232,7 @@ fn a_title_that_needs_two_lines_takes_a_second_line_and_its_row_grows() {
     );
     let row = row_around(&app, title, 600.0);
     let (_rx, _ry, _rw, row_height) = box_of(&row);
-    let with_two_line_title = 12.0 + 2.0 * TITLE_LINE_PX + 2.0 + SMALL_LINE_PX;
+    let with_two_line_title = 12.0 + 2.0 * TITLE_LINE_PX + 2.0 + SMALL_LINE_PX + 12.0;
     assert!(
         (row_height - with_two_line_title).abs() <= BOX_SLACK_PX,
         "the row grows to {with_two_line_title} px for a two-line title and its caption, drawn {row_height} px"
@@ -273,7 +278,7 @@ fn a_title_and_the_line_under_it_both_wrap_and_the_row_holds_both() {
     );
     let row = row_around(&app, &title, 600.0);
     let (_rx, _ry, _rw, row_height) = box_of(&row);
-    let expected = 12.0 + 2.0 * TITLE_LINE_PX + 2.0 + 2.0 * SMALL_LINE_PX;
+    let expected = 12.0 + 2.0 * TITLE_LINE_PX + 2.0 + 2.0 * SMALL_LINE_PX + 12.0;
     assert!(
         (row_height - expected).abs() <= BOX_SLACK_PX,
         "the row measures {expected} px for both two-line texts, drawn {row_height} px"
@@ -389,10 +394,9 @@ fn only_a_cut_name_offers_the_full_name_tooltip() {
 /// A track row that starts playing keeps its height and its line break,
 /// with no room kept for a bold copy.
 #[test]
-#[ignore = "needs Roboto Flex's grade (D218), so the bold title wraps today"]
 fn a_track_row_keeps_its_height_and_its_line_break_when_its_song_starts() {
-    // The title is 411 px wide at the regular weight, fitting the 411 px text box, and 425 px wide at weight 700,
-    // where it would need a second line; Roboto Flex's grade keeps one width for both (D218).
+    // The title fits the pane's text box on one line while it is plain; turning bold by its grade keeps one width
+    // for both states (D218).
     let title = "Silver river carries every lantern home again and again tonight";
     let names = vec![
         format!("Aster Vale/{title}.flac"),
@@ -440,4 +444,138 @@ fn a_track_row_keeps_its_height_and_its_line_break_when_its_song_starts() {
         before_row_height,
         after_row_height
     );
+}
+
+/// What:
+/// `ink_gaps_of_row` measures in the drawn picture how many blank rows lie above the first ink and below the last ink of one row.
+/// Why:
+/// the padding below the text is what a listener sees as the gap to the next song,
+/// and no element reports the blank pixels.
+fn ink_gaps_of_row(
+    frame: &Frame,
+    row: (f32, f32, f32, f32),
+) -> (f32, f32) {
+    let left: usize = row.0.ceil() as usize;
+    let right: usize = (row.0 + row.2).floor() as usize;
+    let top: usize = row.1.ceil() as usize;
+    let bottom: usize = (row.1 + row.3).floor() as usize;
+    let background: [u8; 3] = frame.at(left + 4, top + 2);
+    let x_start: usize = left + 16;
+    let x_end: usize = right - 16;
+    let mut first_ink: Option<usize> = None;
+    let mut last_ink: Option<usize> = None;
+    for y in top..bottom {
+        let inked: bool = (x_start..x_end).any(|x| {
+            let pixel: [u8; 3] = frame.at(x, y);
+            return pixel
+                .iter()
+                .zip(background.iter())
+                .any(|(channel, behind)| return channel.abs_diff(*behind) > 60);
+        });
+        if inked {
+            if first_ink.is_none() {
+                first_ink = Some(y);
+            }
+            last_ink = Some(y);
+        }
+    }
+    let first: usize = first_ink.expect("the row draws text ink");
+    let last: usize = last_ink.expect("the row draws text ink");
+    return (first as f32 - row.1, row.1 + row.3 - (last as f32 + 1.0));
+}
+
+/// A track row gives its text 12 px above and below at 100 and 200 percent,
+/// in rows with and without a supporting line,
+/// and only the rows whose text needs it grow past the 48 px and 72 px least heights.
+#[test]
+fn track_rows_keep_twelve_px_above_and_below_their_text_at_100_and_200_percent() {
+    let long_title = long_word();
+    let names = vec![
+        "Aster Vale/Quiet Morning.flac".to_owned(),
+        "Aster Vale/Still Water.flac".to_owned(),
+        format!("Aster Vale/{long_title}.flac"),
+        format!("Aster Vale/{long_title} Nocturne.flac"),
+    ];
+    let rendered = Rendered::new(1100, 760);
+    let paths: Vec<std::path::PathBuf> = names
+        .iter()
+        .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
+        .collect();
+    apply_update(&rendered.app, &Update::Library(paths.clone().into()));
+    apply_update(&rendered.app, &Update::Queue(names.clone().into()));
+    update_state(|state| {
+        for index in [1_usize, 2] {
+            state.measures.insert(
+                paths[index].as_path(),
+                TrackMeasure {
+                    duration_secs: Some(200.0),
+                    peak_dbtp: Some(-1.0),
+                    peak_exact: true,
+                },
+            );
+        }
+    });
+    apply_update(
+        &rendered.app,
+        &Update::NowPlaying {
+            index: None,
+            name: String::new(),
+            duration: 0.0,
+        },
+    );
+    for factor in [1.0_f32, 2.0] {
+        set_text_scale(&rendered.app, factor);
+        crate::ui_screen::project(&rendered.app);
+        rendered.wait(64);
+        let frame: Frame = rendered.frame();
+        let table = music_player::text_scale::table_for_factor(factor);
+        let title_line = (music_player::text_scale::scaled_px(14.0, &table) * 1.3).max(24.0);
+        let small_line = music_player::text_scale::scaled_px(12.0, &table) * 4.0 / 3.0;
+        let title_one = title_line.ceil();
+        let title_two = (2.0 * title_line).ceil();
+        let support_one = small_line.ceil();
+        let expected_heights = [
+            (12.0 + title_one + 12.0).max(48.0),
+            (12.0 + title_one + 2.0 + support_one + 12.0).max(72.0),
+            (12.0 + title_two + 2.0 + support_one + 12.0).max(72.0),
+            (12.0 + title_two + 12.0).max(48.0),
+        ];
+        let mut rows: Vec<(f32, f32, f32, f32)> =
+            ElementHandle::find_by_element_id(&rendered.app, "TrackListPane::item")
+                .map(|element| return box_of(&element))
+                .filter(|(x, _y, width, height)| {
+                    return *x >= 549.0 && *width > 0.0 && *height > 0.0;
+                })
+                .collect();
+        rows.sort_by(|left, right| return left.1.total_cmp(&right.1));
+        assert_eq!(
+            rows.len(),
+            names.len(),
+            "four track rows are drawn at {factor}"
+        );
+        for (index, row) in rows.iter().enumerate() {
+            let expected_height: f32 = expected_heights[index];
+            let (above, below) = ink_gaps_of_row(&frame, *row);
+            assert!(
+                (row.3 - expected_height).abs() <= BOX_SLACK_PX,
+                "at {factor} row {index} is {expected_height} px tall, drawn {} px",
+                row.3
+            );
+            assert!(
+                (above - 12.0).abs() <= 7.0,
+                "at {factor} row {index} leaves {above} px above its ink, expected about 12 px"
+            );
+            assert!(
+                below >= 10.0,
+                "at {factor} row {index} leaves {below} px below its ink, expected 12 px of padding and the font's own leading"
+            );
+            let min_height: f32 = if index == 0 || index == 3 { 48.0 } else { 72.0 };
+            if expected_height > min_height {
+                assert!(
+                    (above - below).abs() <= 6.0,
+                    "at {factor} row {index} has {above} px above and {below} px below its ink"
+                );
+            }
+        }
+    }
 }

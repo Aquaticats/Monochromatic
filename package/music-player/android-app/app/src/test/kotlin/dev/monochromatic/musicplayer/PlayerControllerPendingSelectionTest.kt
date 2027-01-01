@@ -10,6 +10,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     `import dev.monochromatic.musicplayer.core.Session` brings the pure saved-session value.
 // Why:      each case builds the saved session whose track the index listing lacks.
@@ -122,7 +123,7 @@ class PlayerControllerPendingSelectionTest {
     private val indexed: List<Track> = listOf(otherTrack)
 
     /** The saved session naming the track the index listing lacks. */
-    private val saved: Session = Session(
+    private val saved: Session = playSession(
         selected = SAVED_URI,
         selectedDisplay = "Album/Saved.flac",
         positionSecs = SAVED_SECOND,

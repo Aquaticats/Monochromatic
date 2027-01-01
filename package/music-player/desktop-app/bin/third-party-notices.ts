@@ -203,13 +203,14 @@ extraNotices.push({
 },);
 if (options.product === 'desktop') {
   /**
-   Inter typeface license text.
+   Roboto Flex license text, shared with the Android app and the system monitor.
    */
-  const interLicense = await readTextFile({ path: join(
-    musicPlayer,
-    'desktop-app',
-    'LICENSES',
-    'OFL-1.1.txt',
+  const robotoFlexLicense = await readTextFile({ path: join(
+    repository,
+    'package',
+    'font',
+    'roboto-flex',
+    'roboto-flex-license.txt',
   ), },);
   /**
    Slint license text vendored beside the desktop player.
@@ -250,8 +251,8 @@ if (options.product === 'desktop') {
       heading: 'Assets drawn by the program',
       entries: [
         {
-          heading: 'Inter typeface (ui/fonts/InterVariable.ttf), SIL Open Font License 1.1',
-          text: interLicense,
+          heading: 'Roboto Flex (package/font/roboto-flex/android-res/font/roboto_flex.ttf), SIL Open Font License 1.1',
+          text: robotoFlexLicense,
         },
         {
           heading: 'Material Symbols icons, Apache License 2.0',
@@ -291,7 +292,7 @@ if (options.product === 'desktop') {
     intro: [
       "This file lists the licenses of Music Player and of every third-party component built into the program: the program's own license, the typeface and icons it draws with, the Rust standard library, and every Rust crate (library) compiled into it. `music-player --licenses` prints the same text.",
       '',
-      `Music Player is licensed under the GNU Lesser General Public License, version 3 or later. The program is built with the Slint user interface toolkit, which this project uses under the Slint Royalty-free Desktop, Mobile, and Web Applications License, version 2.0, one of the three licenses Slint offers. Its text, and the crates it covers, are in the Slint section below; the Licenses page in Settings shows the "Made with Slint" widget that license asks for. The complete source code of each release is the repository tree at its tag (https://github.com/Aquaticats/Monochromatic, tag music-player-v${programVersion}), including the locally adapted audio crates. The File details notice identifies the files adapted from https://github.com/Aquaticat/Symphonia (D195). The remaining registry crates are published on crates.io under the names and versions listed.`,
+      `Music Player is licensed under the GNU Lesser General Public License, version 3 or later. The program is built with the Slint user interface toolkit, which this project uses under the Slint Royalty-free Desktop, Mobile, and Web Applications License, version 2.0, one of the three licenses Slint offers. Its text, and the crates it covers, are in the Slint section below; the Licenses page in Settings shows the "Made with Slint" widget that license asks for. The complete source code of each release is the repository tree at its tag (https://github.com/Aquaticats/Monochromatic, tag music-player-v${programVersion}), including the locally adapted audio crates. The desktop player takes its Slint crates from the fork https://github.com/Aquaticat/slint (D218), its AccessKit crates from https://github.com/Aquaticat/accesskit (D218), and the glutin crates its OpenGL backend uses from https://github.com/slint-ui/glutin, all at the revisions its Cargo.lock names. The File details notice identifies the files adapted from https://github.com/Aquaticat/Symphonia (D195). The remaining registry crates are published on crates.io under the names and versions listed.`,
       '',
       "One notice file covers the programs for every platform, so it also names crates that only another platform's program contains.",
     ],

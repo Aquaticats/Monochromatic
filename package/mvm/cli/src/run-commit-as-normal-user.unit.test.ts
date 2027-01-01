@@ -7,19 +7,32 @@
  @module
  */
 
-import { spawnSync, } from 'node:child_process';
 import {
+  execFileSync,
+  spawnSync,
+} from 'node:child_process';
+import {
+  chmod,
   mkdir,
+  mkdtemp,
   mkdtempDisposable,
   readFile,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { parseSync, } from '@optique/core/parser';
 
@@ -32,6 +45,7 @@ import {
   type RunCommitAttempt,
 } from '../dist/final/node/index.mjs';
 import { copyGitRepository, } from './fixture.git-repository.ts';
+import { gitFixture, } from './fixture.pushed-commit.ts';
 import { installGuestSyncStandIn, } from './fixture.guest-sync-stand-in.ts';
 import { createSandbox, runCli, } from './fixture.cli-harness.ts';
 import {
@@ -72,6 +86,177 @@ async function installRunuserStandIn(home: string,): Promise<void> {
       'while [ "$1" != "--" ]; do shift; done',
       'shift',
       'exec "$@"',
+      '',
+    ].join('\n',),
+    { mode: 0o755, },
+  );
+}
+
+/**
+ Moves the guest script's fixed root paths under a throwaway image root, so the
+ script touches only that folder.
+
+ @param script - guest shell script text
+
+ @param root - throwaway image root
+
+ @returns script text with those paths under the root
+
+ @example
+ ```ts
+ moveGuestPathsUnderRoot('chown ubuntu:ubuntu /opt/mvm-dev-tools', '/tmp/root');
+ ```
+ */
+function moveGuestPathsUnderRoot(script: string, root: string,): string {
+  /**
+   Guest absolute paths the script uses outside the checkout and host fixtures.
+   */
+  const guestPaths = ['/home/ubuntu', '/opt/mvm-dev-tools', '/etc', '/tmp',];
+  let moved = '';
+  let index = 0;
+  while (index < script.length) {
+    if (script.startsWith(root, index)) {
+      moved += root;
+      index += root.length;
+      for (const path of guestPaths) {
+        if (!script.startsWith(path, index))
+          continue;
+        moved += path;
+        index += path.length;
+        break;
+      }
+      continue;
+    }
+    /**
+     Guest path starting at this position, when one does.
+     */
+    let found = '';
+    for (const path of guestPaths) {
+      if (script.startsWith(path, index)) {
+        found = path;
+        break;
+      }
+    }
+    if (found === '') {
+      moved += script.charAt(index,);
+      index += 1;
+      continue;
+    }
+    moved += `${root}${found}`;
+    index += found.length;
+  }
+  return moved;
+}
+
+/**
+ Commits a symbolic link into the pushed fixture and answers the new commit.
+
+ @param fixture - pushed fixture checkout
+
+ @param path - path of the link inside the checkout
+
+ @param target - folder the link points at
+
+ @returns the new pushed commit hash
+
+ @example
+ ```ts
+ await commitSymlinkInFixture({ fixture, path: 'node_modules/pkg', target: '/store/pkg' });
+ ```
+ */
+async function commitSymlinkInFixture({
+  fixture,
+  path,
+  target,
+}: {
+  readonly fixture: Awaited<ReturnType<typeof gitFixture>>;
+  readonly path: string;
+  readonly target: string;
+},): Promise<string> {
+  /**
+   Environment in which the fixture commits without the wrapper.
+   */
+  const env = {
+    ...fixtureGitEnvironment(),
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+    HOME: fixture.root,
+  };
+  /**
+   Host path of the link.
+   */
+  const linkPath = join(fixture.work, path,);
+  await mkdir(dirname(linkPath,), { recursive: true, },);
+  await symlink(target, linkPath, 'dir',);
+  execFileSync(standingGitProgram, ['-C', fixture.work, 'add', '--', path,], { env, },);
+  execFileSync(standingGitProgram, ['-C', fixture.work, 'commit', '--quiet', '--message', 'link', '--', path,], { env, },);
+  execFileSync(standingGitProgram, ['-C', fixture.work, 'push', '--quiet', fixture.bare, 'HEAD:refs/heads/main',], { env, },);
+  return execFileSync(standingGitProgram, ['-C', fixture.work, 'rev-parse', 'HEAD',], { encoding: 'utf8', env, },).trim();
+}
+
+/**
+ Installs the stand-ins a guest script needs to run in a throwaway root
+ without root privileges, including a `chown` that makes `ubuntu` paths
+ writable and a `pnpm` that answers one store path.
+
+ @param chownLog - file recording every path the stand-in chown gives to the account
+
+ @param guestHome - throwaway root's home folder
+
+ @param pnpmCalls - file recording every call the stand-in pnpm receives
+
+ @param pnpmStore - store path the stand-in pnpm answers
+ */
+async function installThrowawayRootStandIns({
+  chownLog,
+  guestHome,
+  pnpmCalls,
+  pnpmStore,
+}: {
+  readonly chownLog: string;
+  readonly guestHome: string;
+  readonly pnpmCalls: string;
+  readonly pnpmStore: string;
+},): Promise<void> {
+  await installRunuserStandIn(guestHome,);
+  /**
+   Folder the guest script's PATH puts first.
+   */
+  const bin = join(guestHome, '.local', 'bin',);
+  await writeFile(join(bin, 'useradd',), '#!/bin/sh\nexit 0\n', { mode: 0o755, },);
+  await writeFile(
+    join(bin, 'id',),
+    [
+      '#!/bin/sh',
+      'if [ "$1" = ubuntu ]; then exit 0; fi',
+      `if [ "$1" = --user ] && [ "$2" = ubuntu ]; then printf '%s\\n' 4242; exit 0; fi`,
+      'exec /usr/bin/id "$@"',
+      '',
+    ].join('\n',),
+    { mode: 0o755, },
+  );
+  await writeFile(
+    join(bin, 'chown',),
+    [
+      '#!/bin/sh',
+      'while [ $# -gt 0 ]; do case "$1" in -*) shift ;; *) break ;; esac; done',
+      'account="$1"; shift',
+      'if [ "$account" != ubuntu:ubuntu ]; then exit 0; fi',
+      'for path do',
+      `  printf '%s\\n' "$path" >> '${chownLog}'`,
+      '  if [ -L "$path" ]; then continue; fi',
+      '  if [ -d "$path" ]; then chmod --recursive u+rwX "$path"; else chmod u+rw "$path"; fi',
+      'done',
+      '',
+    ].join('\n',),
+    { mode: 0o755, },
+  );
+  await writeFile(
+    join(bin, 'pnpm',),
+    [
+      '#!/bin/sh',
+      `printf '%s\\n' "$*" >> '${pnpmCalls}'`,
+      `printf '%s\\n' '${pnpmStore}'`,
       '',
     ].join('\n',),
     { mode: 0o755, },
@@ -335,6 +520,114 @@ await describe({
         },),).toEqual(supported,);
         expect(mixedLogged,).toEqual(['mvm run-commit --as-normal-user cannot run the command as a normal user on the podman backend: a container has no normal user account',],);
         expect(mixedPassovers,).toEqual(['the podman provider: a container has no normal user account',],);
+      },
+    },),
+    it({
+      name: 'runs the real guest script in a throwaway root so the command can write into linked packages, the pnpm store and the tools folder',
+      fn: async () => {
+        /**
+         Throwaway image root.
+         */
+        const root = await mkdtemp(join(scratchRoot(), 'mvm-normal-user-root-',),);
+        const guestHome = join(root, 'root',);
+        const repositoryDir = join(root, 'mvm-run-commit', 'repository',);
+        const gitConfigPath = join(guestHome, '.mvm', 'gitconfig',);
+        const storePath = join(guestHome, '.local', 'share', 'pnpm', 'store', 'v11',);
+        const linkedPackage = join(storePath, 'links', 'electron', 'dist',);
+        const toolsRoot = join(root, 'opt', 'mvm-dev-tools',);
+        const toolchains = join(toolsRoot, 'rustup', 'toolchains',);
+        const chownLog = join(root, 'chown-calls',);
+        const pnpmCalls = join(root, 'pnpm-calls',);
+        await mkdir(linkedPackage, { recursive: true, },);
+        await writeFile(join(linkedPackage, 'index.js',), 'old\n',);
+        await mkdir(toolchains, { recursive: true, },);
+        await writeFile(join(toolsRoot, 'manifest',), 'tools\n',);
+        await mkdir(join(root, 'tmp',), { recursive: true, },);
+        await chmod(storePath, 0o555,);
+        await chmod(linkedPackage, 0o555,);
+        await chmod(join(linkedPackage, 'index.js',), 0o444,);
+        await chmod(toolsRoot, 0o555,);
+        await chmod(toolchains, 0o555,);
+        await chmod(join(toolsRoot, 'manifest',), 0o444,);
+        const fixture = await gitFixture({ files: { 'pnpm-lock.yaml': 'lockfileVersion: 9.0\n', }, },);
+        const commit = await commitSymlinkInFixture({
+          fixture,
+          path: 'node_modules/linked-package',
+          target: linkedPackage,
+        },);
+        await installThrowawayRootStandIns({
+          chownLog,
+          guestHome,
+          pnpmCalls,
+          pnpmStore: storePath,
+        },);
+        const source = { commit, remoteUrl: fixture.bare, };
+        const env = {
+          ...fixtureGitEnvironment(),
+          HOME: root,
+        };
+        const setup = moveGuestPathsUnderRoot(
+          runCommitSetupScriptOf({ asNormalUser: true, gitConfigPath, home: guestHome, repositoryDir, source, },),
+          root,
+        );
+        const ranSetup = spawnSync('sh', ['-c', setup,], { encoding: 'utf8', env, },);
+        expect(ranSetup.stderr,).toBe('',);
+        expect(ranSetup.status,).toBe(0,);
+        expect(await readFile(pnpmCalls, 'utf8',),).toContain('store path',);
+        const commandLine = [
+          `printf 'linked\\n' > node_modules/linked-package/new.txt`,
+          `printf 'store\\n' > '${storePath}/probe.txt'`,
+          `mkdir --parents '${toolchains}/probe/bin'`,
+          `printf 'rustc\\n' > '${toolchains}/probe/bin/rustc'`,
+        ].join('\n',);
+        const command = moveGuestPathsUnderRoot(
+          runCommitCommandScriptOf({ asNormalUser: true, gitConfigPath, home: guestHome, repositoryDir, words: [commandLine,], },),
+          root,
+        );
+        const ranCommand = spawnSync('sh', ['-c', command,], { encoding: 'utf8', env, },);
+        expect(ranCommand.stderr,).toBe('',);
+        expect(ranCommand.status,).toBe(0,);
+        expect(await readFile(join(repositoryDir, 'node_modules', 'linked-package', 'new.txt',), 'utf8',),).toBe('linked\n',);
+        expect(await readFile(join(storePath, 'probe.txt',), 'utf8',),).toBe('store\n',);
+        expect(await readFile(join(toolchains, 'probe', 'bin', 'rustc',), 'utf8',),).toBe('rustc\n',);
+        const chowned = await readFile(chownLog, 'utf8',);
+        expect(chowned,).not.toContain(`${root}/etc`,);
+        expect(chowned,).not.toContain(`${root}/usr`,);
+      },
+    },),
+    it({
+      name: 'asks pnpm nothing for a checkout without pnpm',
+      fn: async () => {
+        const root = await mkdtemp(join(scratchRoot(), 'mvm-normal-user-no-pnpm-',),);
+        const guestHome = join(root, 'root',);
+        const repositoryDir = join(root, 'mvm-run-commit', 'repository',);
+        const gitConfigPath = join(guestHome, '.mvm', 'gitconfig',);
+        const pnpmCalls = join(root, 'pnpm-calls',);
+        await writeFile(pnpmCalls, '',);
+        const fixture = await gitFixture();
+        await installThrowawayRootStandIns({
+          chownLog: join(root, 'chown-calls',),
+          guestHome,
+          pnpmCalls,
+          pnpmStore: join(root, 'unused-store',),
+        },);
+        const setup = moveGuestPathsUnderRoot(
+          runCommitSetupScriptOf({
+            asNormalUser: true,
+            gitConfigPath,
+            home: guestHome,
+            repositoryDir,
+            source: { commit: fixture.commit, remoteUrl: fixture.bare, },
+          },),
+          root,
+        );
+        const ranSetup = spawnSync('sh', ['-c', setup,], {
+          encoding: 'utf8',
+          env: { ...fixtureGitEnvironment(), HOME: root, },
+        },);
+        expect(ranSetup.stderr,).toBe('',);
+        expect(ranSetup.status,).toBe(0,);
+        expect(await readFile(pnpmCalls, 'utf8',),).toBe('',);
       },
     },),
     it({

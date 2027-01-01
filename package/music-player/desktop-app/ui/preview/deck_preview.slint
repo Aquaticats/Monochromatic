@@ -1,6 +1,8 @@
 // Preview windows for the transport deck. Each exported case renders the deck with the sample data
 // from the Fold captures, so a screenshot can be compared with the matching reference.
-import "../fonts/InterVariable.ttf";
+// Render each window from this package's folder with `cargo run --example preview -- --project-root . --component <name>`;
+// `slint-project.json` names the edition
+// and the bundled font.
 import { Theme } from "../theme.slint";
 import { Sp } from "../sp.slint";
 import { TransportDeck } from "../deck.slint";
@@ -10,8 +12,8 @@ import { TransportDeck } from "../deck.slint";
 export component DeckPreview inherits Window {
     // Forced scheme: 1 light, 2 dark.
     in property <int> scheme: 2;
-    // Typeface for the preview: the window's own bundled Inter Variable, as the desktop app draws.
-    in property <string> font-family: "Inter Variable";
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     // Folder name shown in the shuffle segment of the preview.
     in property <string> folder: "Camellia";
     // Logical width of the pane that holds the deck; 443 for the cover, 414 for the inner pane.
@@ -34,7 +36,6 @@ export component DeckPreview inherits Window {
         playing: true;
         mode: 1;
         shuffle-folder-label: root.folder;
-        font-family: root.font-family;
     }
 }
 

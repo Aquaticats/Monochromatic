@@ -593,13 +593,22 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 
 // What:     `import androidx.compose.ui.text.SpanStyle` styles one highlighted range.
-// Why:      Each match is painted with the accent fill and bold text (D59).
+// Why:      Each match is painted with the accent fill and its emphasis style's graded weight (D59, D218).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// { background: fill, fontWeight: 700 }
+// { background: fill, fontWeight: 400, fontFamily: robotoFlexGrade150 }
 // ```
 import androidx.compose.ui.text.SpanStyle
+
+// What:     `import androidx.compose.ui.text.TextStyle` is the type that carries a text style's size, weight and font.
+// Why:      A matched range takes the emphasis style of the line whose text size and family it is drawn in.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TextStyle } from "compose/ui/text";
+// ```
+import androidx.compose.ui.text.TextStyle
 
 // What:     `import androidx.compose.ui.text.TextRange` names a caret or a selection by character offsets.
 // Why:      The field value is rebuilt with its caret at the end of the kept query.
@@ -619,12 +628,12 @@ import androidx.compose.ui.text.TextRange
 // ```
 import androidx.compose.ui.text.buildAnnotatedString
 
-// What:     `import androidx.compose.ui.text.font.FontWeight` makes the headlines semibold and matches bold.
-// Why:      The status headline and the emphasized match share the bold weight (D59 and the review).
+// What:     `import androidx.compose.ui.text.font.FontWeight` sets the status headline to medium weight.
+// Why:      D126 lightens the headline to medium, which is a fixed weight that never turns bold and back.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// font-weight: 600;
+// font-weight: 500;
 // ```
 import androidx.compose.ui.text.font.FontWeight
 
@@ -1054,23 +1063,30 @@ internal fun searchResultKey(result: SearchResult): String = when (result.kind) 
 }
 
 // What:     `internal fun searchHighlightedText(...)` paints each highlight range in an annotated string.
-// Why:      The title keeps its exact characters, and only valid ranges get the accent fill and bold text (D59).
+// Why:      The title keeps its exact characters, and only valid ranges get the accent fill and graded emphasis (D59).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const searchHighlightedText = (text, hs, fill, ink) => ({ text, spans: searchEmphasisSpans(text, hs).map(...) });
+// const searchHighlightedText = (text, hs, fill, ink, emphasis) =>
+//   ({ text, spans: searchEmphasisSpans(text, hs).map(...) });
 // ```
-/** Returns the text with each valid highlight range painted with the match fill and bold weight. */
+/** Returns the text with each valid highlight range painted with the match fill and [emphasis]'s graded weight. */
 internal fun searchHighlightedText(
     text: String,
     highlights: List<SearchHighlight>,
     fill: Color,
     ink: Color,
+    emphasis: TextStyle,
 ): AnnotatedString = buildAnnotatedString {
     append(text)
     searchEmphasisSpans(text, highlights).forEach { highlight ->
         addStyle(
-            SpanStyle(color = ink, background = fill, fontWeight = FontWeight.Bold),
+            SpanStyle(
+                color = ink,
+                background = fill,
+                fontWeight = emphasis.fontWeight,
+                fontFamily = emphasis.fontFamily,
+            ),
             highlight.start,
             highlight.end,
         )
@@ -1779,7 +1795,7 @@ private fun searchResultRow(
     rowText: TabletopChildHop,
     hop: TabletopRowHop,
 ) {
-    /** Whether this result is the current track, which the row marks with a bar and a bold name (D36). */
+    /** Whether this result is the current track, which the row marks with a bar and a graded name (D36, D218). */
     val current: Boolean = isCurrentTrackResult(result = result, currentTrackIndex = currentTrackIndex)
     /** Spoken kind, action and playback state of this row; with the setting on, another track is played. */
     val rowSpeech: SearchRowSemantics = searchRowSemantics(
@@ -1878,22 +1894,31 @@ private fun searchResultRow(
                     // ```
                     .tabletopChildBounds(child = child, hop = rowText, drawnUnder = hop),
             ) {
+                /** Style of the title line, body large plain or graded for the playing song. */
+                val titleStyle: TextStyle = listNameStyle(emphasised = titleEmphasised)
+                /** Graded style of the matched title letters, keeping the title line's text size. */
+                val titleEmphasis: TextStyle = emphasisedTextStyle(titleStyle)
                 Text(
-                    text = searchHighlightedText(result.name, result.nameHighlights, fill, ink),
-                    style = listNameStyle(emphasised = titleEmphasised),
+                    text = searchHighlightedText(result.name, result.nameHighlights, fill, ink, titleEmphasis),
+                    style = titleStyle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 searchRowSecondLine(result)?.let { context ->
+                    /** Body medium role of the context line under the title. */
+                    val contextStyle: TextStyle = MaterialTheme.typography.bodyMedium
+                    /** Graded style of the matched context letters, keeping body medium's text size. */
+                    val contextEmphasis: TextStyle = emphasisedTextStyle(contextStyle)
                     Text(
                         text = searchHighlightedText(
                             text = context,
                             highlights = result.parentHighlights,
                             fill = fill,
                             ink = MaterialTheme.colorScheme.onSurfaceVariant,
+                            emphasis = contextEmphasis,
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = contextStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

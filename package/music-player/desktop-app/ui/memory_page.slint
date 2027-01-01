@@ -83,6 +83,7 @@ component MemoryRow inherits Rectangle {
             padding-top: root.stacked ? 4px : 0px;
             // The number stepper speaks the setting's name and value, so the drawn label adds no accessible text.
             label-line := Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 text: root.label;
                 accessible-role: none;
                 font-size: Theme.body-large;
@@ -127,6 +128,8 @@ export component MemoryPage inherits Rectangle {
 
     // True when the page sits in Settings' right pane: no Back target, just the pane title.
     in property <bool> embedded: false;
+    // Distance the page texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
+    in property <length> start-inset: 0px;
     // Name of the setting.
     in property <string> label: "Memory for track levels";
     // Whole MB the control shows.
@@ -178,6 +181,8 @@ export component MemoryPage inherits Rectangle {
     // Header height and row geometry, in the Settings page's measures.
     property <length> header-height: 64px;
     property <length> side-margin: 16px;
+    property <length> header-start: max(root.embedded ? 24px : 16px, root.start-inset);
+    property <length> body-start: max(root.side-margin, root.start-inset - 16px);
     property <length> row-height: 72px;
     property <length> row-gap: 2px;
     property <length> group-radius: 14px;
@@ -200,7 +205,7 @@ export component MemoryPage inherits Rectangle {
         y: 0px;
         width: root.width;
         height: max(64px, Theme.title-large-line + 8px);
-        padding-left: root.embedded ? 24px : 16px;
+        padding-left: root.header-start;
         padding-right: 16px;
         padding-top: 4px;
         padding-bottom: 4px;
@@ -268,6 +273,7 @@ export component MemoryPage inherits Rectangle {
             }
         }
         header-title := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             min-height: Theme.title-large-line;
             text: root.label;
@@ -296,7 +302,7 @@ export component MemoryPage inherits Rectangle {
             padding-bottom: 18px;
 
             memory-group := VerticalLayout {
-                padding-left: root.side-margin;
+                padding-left: root.body-start;
                 padding-right: root.side-margin;
                 spacing: root.row-gap;
 
@@ -360,6 +366,7 @@ export component MemoryPage inherits Rectangle {
                         alignment: start;
                         // The reset row's button already speaks its title and line.
                         reset-title := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
                             min-height: Theme.body-large-line;
                             text: "Reset to Automatic";
                             accessible-role: none;
@@ -368,6 +375,7 @@ export component MemoryPage inherits Rectangle {
                             overflow: elide;
                         }
                         reset-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
                             min-height: Theme.body-medium-line;
                             text: root.reset-line;
                             accessible-role: none;

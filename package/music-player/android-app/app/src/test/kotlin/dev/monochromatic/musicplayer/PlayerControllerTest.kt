@@ -9,6 +9,7 @@
 // // No keyword — the file path IS the module; here it shares the SUT's namespace.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     `import dev.monochromatic.musicplayer.core.Session` imports the persistable
 //           "where the user left off" model from the `.core` sub-package (a different package, so
@@ -149,15 +150,15 @@ class PlayerControllerTest {
         // const controller = new PlayerController(new FakeAudioEngine());
         // ```
         val controller = PlayerController(FakeAudioEngine())
-        // What:     `controller.applySettings(Session())` applies an EMPTY saved session (all
-        //           defaults: nothing selected). `Session()` is the constructor using every default.
+        // What:     `controller.applySettings(playSession())` applies an EMPTY saved session (all
+        //           defaults: nothing selected). `playSession()` is the constructor using every default.
         // Why:      Mirror the cold-start order: settings applied before the load (here, defaults).
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // controller.applySettings(makeSession());
         // ```
-        controller.applySettings(Session())
+        controller.applySettings(playSession())
         // What:     `controller.beginLoad()` marks the load in progress (sets the loading flag and
         //           repaints).
         // Why:      Mirror the cold-start order before any batch arrives.
@@ -185,7 +186,7 @@ class PlayerControllerTest {
         // controller.playIndex(0);
         // ```
         controller.playIndex(0)
-        // What:     `val result = controller.finishLoad(listOf(track("u1", "a.mp3"), track("u2", "b.mp3")), Session())`
+        // What:     `val result = controller.finishLoad(listOf(track("u1", "a.mp3"), track("u2", "b.mp3")), playSession())`
         //           runs the terminal step with the full two-track list and an empty saved session,
         //           capturing the returned `FinishLoadResult`.
         // Why:      Finish the streamed load after a mid-load tap.
@@ -194,7 +195,7 @@ class PlayerControllerTest {
         // ```ts
         // const result = controller.finishLoad([track("u1","a.mp3"), track("u2","b.mp3")], makeSession());
         // ```
-        val result = controller.finishLoad(listOf(track("u1", "a.mp3"), track("u2", "b.mp3")), Session())
+        val result = controller.finishLoad(listOf(track("u1", "a.mp3"), track("u2", "b.mp3")), playSession())
         // What:     `assertEquals(FinishLoadResult.KeptUserSelectionDuringLoad, result)` asserts the
         //           kept-tap path ran. `FinishLoadResult.KeptUserSelectionDuringLoad` reads a named
         //           enum constant.
@@ -259,7 +260,7 @@ class PlayerControllerTest {
         // const controller = new PlayerController(engine);
         // ```
         val controller = PlayerController(engine)
-        // What:     `val saved = Session(selected = "u2", positionSecs = 42.0)` builds a saved session
+        // What:     `val saved = playSession(selected = "u2", positionSecs = 42.0)` builds a saved session
         //           naming track `u2` at 42 seconds (other fields default). `42.0` is a `Double`.
         // Why:      The restore must reselect `u2` and seek to 42s.
         //
@@ -267,7 +268,7 @@ class PlayerControllerTest {
         // ```ts
         // const saved = makeSession({ selected: "u2", positionSecs: 42.0 });
         // ```
-        val saved = Session(selected = "u2", positionSecs = 42.0)
+        val saved = playSession(selected = "u2", positionSecs = 42.0)
         // What:     `controller.applySettings(saved)` then `controller.beginLoad()` mirror the
         //           cold-start order.
         // Why:      Apply settings early, then begin loading.
@@ -353,7 +354,7 @@ class PlayerControllerTest {
         // const controller = new PlayerController(new FakeAudioEngine());
         // ```
         val controller = PlayerController(FakeAudioEngine())
-        // What:     `val saved = Session(selected = "u1", playbackMode = PlaybackMode.IN_ORDER)` builds a
+        // What:     `val saved = playSession(selected = "u1", playbackMode = PlaybackMode.IN_ORDER)` builds a
         //           saved session with In order as its mode. `PlaybackMode.IN_ORDER` reads a named enum constant.
         // Why:      Establish the saved baseline the user will override mid-load.
         //
@@ -361,7 +362,7 @@ class PlayerControllerTest {
         // ```ts
         // const saved = makeSession({ selected: "u1", playbackMode: "in_order" });
         // ```
-        val saved = Session(selected = "u1", playbackMode = PlaybackMode.IN_ORDER)
+        val saved = playSession(selected = "u1", playbackMode = PlaybackMode.IN_ORDER)
         // What:     `controller.applySettings(saved)` then `controller.beginLoad()` apply the saved
         //           settings early, then begin loading.
         // Why:      The saved settings become the baseline.
@@ -427,7 +428,7 @@ class PlayerControllerTest {
         // const controller = new PlayerController(new FakeAudioEngine());
         // ```
         val controller = PlayerController(FakeAudioEngine())
-        // What:     `val saved = Session(selected = "u-gone")` names a track that the scan will NOT
+        // What:     `val saved = playSession(selected = "u-gone")` names a track that the scan will NOT
         //           contain.
         // Why:      Model a track deleted since the last run.
         //
@@ -435,7 +436,7 @@ class PlayerControllerTest {
         // ```ts
         // const saved = makeSession({ selected: "u-gone" });
         // ```
-        val saved = Session(selected = "u-gone")
+        val saved = playSession(selected = "u-gone")
         // What:     `controller.applySettings(saved)` then `controller.beginLoad()` mirror the order.
         // Why:      Apply settings early, then begin loading.
         //
@@ -506,7 +507,7 @@ class PlayerControllerTest {
         // const controller = new PlayerController(new FakeAudioEngine());
         // ```
         val controller = PlayerController(FakeAudioEngine())
-        // What:     `controller.applySettings(Session())` then `controller.beginLoad()` set up the
+        // What:     `controller.applySettings(playSession())` then `controller.beginLoad()` set up the
         //           loading state.
         // Why:      Begin a load so the loading flag is true before finishing.
         //
@@ -514,7 +515,7 @@ class PlayerControllerTest {
         // ```ts
         // controller.applySettings(makeSession()); controller.beginLoad();
         // ```
-        controller.applySettings(Session())
+        controller.applySettings(playSession())
         controller.beginLoad()
         // What:     `assertTrue(controller.uiState.loading)` asserts the loading flag is set after
         //           `beginLoad`.
@@ -525,7 +526,7 @@ class PlayerControllerTest {
         // expect(controller.uiState.loading).toBe(true);
         // ```
         assertTrue(controller.uiState.loading)
-        // What:     `val result = controller.finishLoad(emptyList(), Session())` finishes with an
+        // What:     `val result = controller.finishLoad(emptyList(), playSession())` finishes with an
         //           EMPTY list. `emptyList()` returns a shared empty `List<Track>` (element type
         //           inferred from the parameter).
         // Why:      Exercise the empty-library terminal.
@@ -534,7 +535,7 @@ class PlayerControllerTest {
         // ```ts
         // const result = controller.finishLoad([], makeSession());
         // ```
-        val result = controller.finishLoad(emptyList(), Session())
+        val result = controller.finishLoad(emptyList(), playSession())
         // What:     `assertEquals(FinishLoadResult.RestoredSavedSession, result)` asserts the no-tap
         //           path ran.
         // Why:      An empty terminal with no tap is the restore path (which found nothing).
@@ -588,7 +589,7 @@ class PlayerControllerTest {
         // const controller = new PlayerController(new FakeAudioEngine());
         // ```
         val controller = PlayerController(FakeAudioEngine())
-        // What:     `controller.applySettings(Session())` then `controller.beginLoad()` set up the
+        // What:     `controller.applySettings(playSession())` then `controller.beginLoad()` set up the
         //           streaming load.
         // Why:      Mirror the cold-start order.
         //
@@ -596,7 +597,7 @@ class PlayerControllerTest {
         // ```ts
         // controller.applySettings(makeSession()); controller.beginLoad();
         // ```
-        controller.applySettings(Session())
+        controller.applySettings(playSession())
         controller.beginLoad()
         // What:     `controller.reconcileLibrary(listOf(track("u1","a.mp3"), track("u2","b.mp3")))`
         //           delivers the first batch (two tracks).
@@ -669,7 +670,7 @@ class PlayerControllerTest {
         // const controller = new PlayerController(new FakeAudioEngine());
         // ```
         val controller = PlayerController(FakeAudioEngine())
-        // What:     `controller.applySettings(Session())` then `controller.beginLoad()` set up the
+        // What:     `controller.applySettings(playSession())` then `controller.beginLoad()` set up the
         //           streaming load.
         // Why:      Mirror the cold-start order.
         //
@@ -677,7 +678,7 @@ class PlayerControllerTest {
         // ```ts
         // controller.applySettings(makeSession()); controller.beginLoad();
         // ```
-        controller.applySettings(Session())
+        controller.applySettings(playSession())
         controller.beginLoad()
         // What:     `controller.reconcileLibrary(listOf(track("u-bruno","Bruno/x.mp3"), track("u-charon","Charon/a.mp3")))`
         //           delivers a first batch with two top-level folders, so pagination yields two
@@ -747,7 +748,7 @@ class PlayerControllerTest {
     @Test
     fun duplicatePageLabelsKeepSelectedPageKind() {
         val controller = PlayerController(FakeAudioEngine())
-        controller.applySettings(Session())
+        controller.applySettings(playSession())
         controller.beginLoad()
         controller.reconcileLibrary(
             listOf(

@@ -6,6 +6,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     Android's application context.
 // Why:      The store opens the preference file through it.
@@ -92,7 +93,7 @@ class SessionStoreLastPlaceTest {
 
     @Test
     fun theLibraryAndTimeRoundTripWithThePosition() {
-        val saved = Session(positionSecs = 5.0, placeLibrary = "mark", placeWrittenAtNanos = 42L)
+        val saved = playSession(positionSecs = 5.0, placeLibrary = "mark", placeWrittenAtNanos = 42L)
         SessionStore.save(context, saved)
         val read: Session = SessionStore.read(context).session
         assertEquals(5.0, read.positionSecs, 0.0)
@@ -105,7 +106,7 @@ class SessionStoreLastPlaceTest {
         context.getSharedPreferences("session", Context.MODE_PRIVATE).edit().putString("selected_sealed", "AA==").commit()
         context.getSharedPreferences("session", Context.MODE_PRIVATE).edit()
             .putString("place_library", "mark").putLong("place_written_at", 7L).commit()
-        SessionStore.save(context, Session(), keepLockedSelection = true)
+        SessionStore.save(context, playSession(), keepLockedSelection = true)
         val read: Session = SessionStore.read(context).session
         assertEquals("an older track must not look newer", 7L, read.placeWrittenAtNanos)
         assertEquals("mark", read.placeLibrary)
