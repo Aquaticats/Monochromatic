@@ -41,6 +41,12 @@ import {
   prepareThisMachineAsGuest,
 } from './preparing-this-machine-as-the-add-suite-guest.ts';
 import { prepareStep19JoinedModuleOnThisMachine, } from './preparing-the-step-19-joined-modules-on-this-machine.ts';
+import {
+  REMOVAL_LINEAGE_ARM_MODULE_NAME,
+} from './the-add-suite-selected-modules.ts';
+import {
+  prepareTheRootUserManagerForTheLibraryShare,
+} from './preparing-the-root-user-manager-for-the-library-share.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 /**
@@ -65,6 +71,31 @@ export async function prepareJoinedModuleOnThisMachine({
   readonly module: string;
 },): Promise<void> {
   await prepareThisMachineAsGuest(options,);
+  await prepareJoinedModuleFixturesOnGuest({
+    options,
+    module,
+  },);
+}
+
+/**
+ Prepare the fixtures one joined guest module reads on an already prepared guest.
+
+ @param options - run options
+
+ @param module - the joined module this share runs alone
+
+ @example
+ ```ts
+ await prepareJoinedModuleFixturesOnGuest({ options, module: 'zfs_sweep_guest' });
+ ```
+ */
+export async function prepareJoinedModuleFixturesOnGuest({
+  options,
+  module,
+}: {
+  readonly options: Options;
+  readonly module: string;
+},): Promise<void> {
   /**
    The shared folder this backend's push destination names.
    */
@@ -87,6 +118,8 @@ export async function prepareJoinedModuleOnThisMachine({
     log: 'joined-module-base.log',
     timeout: RECORD_TIMEOUT_MS,
   },);
+  if (module === REMOVAL_LINEAGE_ARM_MODULE_NAME)
+    await prepareTheRootUserManagerForTheLibraryShare(options,);
   if (await prepareStep19JoinedModuleOnThisMachine({
     options,
     module,

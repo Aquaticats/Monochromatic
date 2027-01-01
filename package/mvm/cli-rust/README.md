@@ -190,6 +190,26 @@ One sentence differs from the TypeScript program:
 a Podman listing answer that is not JSON,
 on `list` or during a destroy's gone confirmation,
 prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
+`--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
+with the sign-in read from gcloud's configuration files and token command,
+the ordered zones,
+the paginated instances per zone and the machine types the rows name:
+the same rows,
+sizes,
+gone times,
+prefix filter and count,
+record and request failure words,
+masking of the project and every token,
+and exit status are printed without Node,
+through the TLS client of rustls with the embedded public roots.
+The call is handed over before any request when a sweep line waits,
+when a run-owned record of this computer names an owner that ended,
+when the Google Cloud gone-run sweep is due,
+when the call is verbose,
+when the call named a host alias,
+when `MVM_GCLOUD_COMMAND` names a stand-in command,
+when gcloud's configuration carries an auth setting or cannot be read,
+or when the configured project or sign-in cannot be read.
 The reading of the provider records stands in its own module for other commands to use,
 and the listing's record checks stand in one module both listings call.
 The reading of a kept zone list,
@@ -237,6 +257,12 @@ prints the worktree each record names and hands over when a sweep line waits or 
 and hands over every other form before Podman removes anything.
 `--backend podman exec <name> -- <command…>` streams the container command's output and exit status without Node,
 and hands over every other form before starting Podman.
+`--backend gcloud list` reads the zones side by side,
+instances and machine types from Compute Engine's HTTPS API through one ureq agent without Node,
+reads gcloud's cached access token from its read-only SQLite database before starting gcloud,
+prints the rows with their sizes,
+regions and gone times,
+and hands over when a cleanup would start or the sign-in or records are not plain.
 `--backend libvirt list` asks whether libvirt's session daemon answers and runs `virsh list --all`,
 prints each machine's recorded sizes and the worktree each record names,
 and hands over when no daemon answers,

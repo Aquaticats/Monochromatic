@@ -13,6 +13,21 @@ import {
   holdTheAddSuiteStopAndBackendClaims,
 } from './holding-the-add-suite-stop-and-backend-claims.ts';
 import {
+  holdTheAddSuiteRentedPlanClaims,
+} from './holding-the-add-suite-rented-plan-claims.ts';
+import {
+  holdTheAddSuiteRentedSuiteClaims,
+} from './holding-the-add-suite-rented-suite-claims.ts';
+import {
+  holdTheAddSuiteStoredModuleClaims,
+} from './holding-the-add-suite-stored-module-claims.ts';
+import {
+  holdTheRentedWorkflowClaims,
+} from './holding-the-rented-workflow-claims.ts';
+import {
+  holdTheAddSuitePrewarmedGuestClaims,
+} from './holding-the-add-suite-prewarmed-guest-claims.ts';
+import {
   claimsHeld,
   hold,
 } from './the-claims-a-check-holds.ts';
@@ -366,6 +381,11 @@ export async function holdTheAddSuiteClaims({
   },);
   await holdTheAddSuiteGuestShareClaims({ folder, },);
   await holdTheAddSuiteStopAndBackendClaims({ folder, },);
+  holdTheAddSuiteRentedPlanClaims();
+  await holdTheAddSuiteRentedSuiteClaims({ folder, },);
+  await holdTheAddSuiteStoredModuleClaims({ folder, },);
+  await holdTheRentedWorkflowClaims({ folder, },);
+  await holdTheAddSuitePrewarmedGuestClaims({ folder, },);
   hold({
     claim: 'zfs-add-arm-account refuses a guest another add arm used in its first step and names worktrees and slot records',
     holds: accountGuestCheckScript()
