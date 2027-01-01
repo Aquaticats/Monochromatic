@@ -335,6 +335,10 @@ The job's `what the job sees` steps and my own `mvm exec` probes gave:
 - Cache:
   on the first job `actions/cache@v5` said `Cache not found for input keys: kept-macOS-ARM64`,
   and `Post cache` said `Cache saved with key: kept-macOS-ARM64`.
+  On a later fresh machine the same step said `Cache hit for: kept-macOS-ARM64`,
+  `Cache restored from key: kept-macOS-ARM64`,
+  and `cache-when-present Fri Jan 1 12:42:46 PST 2027`,
+  which was the timestamp the first fresh machine wrote.
   The cache is therefore on GitHub,
   not on the fresh machine.
 - Home network:
@@ -351,9 +355,100 @@ The job's `what the job sees` steps and my own `mvm exec` probes gave:
 
 ## 4. Two jobs served by the prototype script
 
-Not yet run at this revision:
-the script waited for the Mac's one-machine-at-a-time check to pass,
-while another trial's machine was listed.
+The script is `serve-jobs.sh` in my scratch folder.
+It polls `GET .../actions/runs?status=queued` every five seconds,
+reads `GET .../actions/runs/{run_id}/jobs` for the label,
+waits until `mvm --backend utm list` says `no VMs found`
+(checking every 120 s for at most 40 min),
+mints a configuration named `macjob-fresh-s<N>` with `labels: ["self-hosted", <label>]`,
+creates the machine with `--image macos --vcpus 4 --memory 3 --delete-after 50m`,
+runs `curl` for the runner tarball inside the guest,
+pushes the configuration file,
+starts `./run.sh --jitconfig "$(cat jitconfig)"` in the guest with `nohup`,
+polls the job until `completed`,
+and runs `mvm --backend utm destroy`.
+
+A first attempt with label `trial-fresh-two` exposed a fault in the script:
+I started two jobs three seconds apart
+(runs `53197627315` at 20:49:11 and `53197641445` at 20:49:19),
+and the script found the later run,
+`53197641445`,
+first.
+It made runner `macjob-fresh-2-1` for that run,
+but GitHub assigned the job of the *other* run,
+`53197627315`,
+to the runner:
+its job record says `runner_name: "macjob-fresh-2-1"`,
+`started_at: 2027-01-01T20:56:43Z`,
+`completed_at: 2027-01-01T20:57:22Z`,
+`conclusion: "success"`.
+The script kept polling `53197641445`,
+which stayed `queued` with no `runner_name`,
+so it never destroyed the machine.
+I stopped the script,
+destroyed `macjob-fresh-2-1` in 15,663 ms,
+and cancelled run `53197641445`,
+which then showed `status: "completed", conclusion: "cancelled"`.
+This is a fault of the launcher's choice of job,
+not of GitHub:
+the runner asked only for `self-hosted` and the label,
+and either queued job matched.
+
+A second run with label `trial-fresh-seq`,
+where I dispatched each job only after the previous machine was gone,
+served two jobs in one script run:
+
+- Job 1,
+  run `53199094332`:
+  dispatched at 16:01:35 local,
+  script found it at 16:01:42,
+  configuration 828 ms,
+  create 18,370 ms (runner `macjob-fresh-s1`,
+  deadline 2027-01-01T21:51:46Z),
+  runner fetch 18,486 ms,
+  configuration push 5,809 ms,
+  runner start 2,857 ms.
+  GitHub job `started_at` 2027-01-01T21:02:46Z,
+  `completed_at` 2027-01-01T21:03:28Z,
+  `conclusion: "success"`;
+  from dispatch to job start was 71 s.
+  The script logged `job-done` 60,609 ms after starting the runner,
+  and `destroy` 15,659 ms.
+- Job 2,
+  run `53199386551`:
+  dispatched at 16:04:02 local,
+  script found it at 16:04:07,
+  configuration 1,681 ms,
+  waiting for the empty machine list 10 s,
+  create 22,598 ms (runner `macjob-fresh-s2`,
+  deadline 2027-01-01T21:54:24Z),
+  runner fetch 22,687 ms,
+  configuration push 7,474 ms,
+  runner start 3,999 ms.
+  GitHub job `started_at` 2027-01-01T21:05:25Z,
+  `completed_at` 2027-01-01T21:06:08Z,
+  `conclusion: "success"`;
+  from dispatch to job start was 83 s.
+  The script logged `job-done` 52,828 ms and `destroy` 18,558 ms,
+  then printed `served 2`.
+
+What was left afterwards:
+
+- At GitHub:
+  `gh api .../actions/runners` answered `{"runners":[],"total_count":0}`;
+  both runs are `completed` with `success`;
+  two artifacts named `trial-trial-fresh-seq-1`
+  (5,561 and 5,572 bytes) remain from the two jobs,
+  along with the earlier `trial-trial-fresh-mac-1` and `trial-trial-fresh-two-1` artifacts;
+  and the cache `kept-macOS-ARM64` (300 bytes for our job) has `last_accessed_at: 2027-01-01T21:05:37.779208Z`.
+- On the Mac:
+  `mvm --backend utm list` said `no VMs found` once another trial's machine ended;
+  `ls -d /Volumes/MacData/mvm/macos-macjob-fresh-s*` said `no matches found`;
+  the notes folder held no note for our machines;
+  the script wrote no file on the Mac.
+  The shared folder `/Volumes/MacData/agent/mac-job-ways-trial-2027-01-01`
+  was removed during this window by another trial's cleanup;
+  I had written nothing into it.
 
 ## 5. What goes wrong on purpose
 
