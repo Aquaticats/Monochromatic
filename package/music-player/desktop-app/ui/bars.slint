@@ -86,9 +86,13 @@ component IconTarget inherits Rectangle {
     preferred-height: content.preferred-height;
     // Circular hover and pressed layer, 40 px centered in the least 48 px target.
     StateLayer {
+        // The 40 px shade is centered in the target's width.
         x: (parent.width - self.width) / 2;
+        // The 40 px shade is centered in the target's height.
         y: (parent.height - self.height) / 2;
+        // The shade is the 40 px circle the button draws.
         width: 40px;
+        // The shade is the 40 px circle the button draws.
         height: 40px;
         radius: self.width / 2;
         tint: Theme.on-surface;
@@ -124,16 +128,22 @@ component IconTarget inherits Rectangle {
     }
     // The ring lies over the 40 px circle and reaches 3 px, so it stays inside the least 48 px target.
     FocusRing {
+        // The ring hugs the 40 px circle centered in the target.
         x: (parent.width - self.width) / 2;
+        // The ring hugs the 40 px circle centered in the target.
         y: (parent.height - self.height) / 2;
+        // The ring is 40 px around the 40 px circle.
         width: 40px;
+        // The ring is 40 px around the 40 px circle.
         height: 40px;
         round: true;
         active: stop.ring;
     }
     // The badge lies over the target's top-right corner without moving the glyph.
     KeyBadge {
+        // The badge hugs the target's right edge.
         x: root.width - self.width;
+        // The badge hugs the target's top edge.
         y: 0px;
         text: root.badge;
     }
@@ -206,6 +216,7 @@ component OpenPill inherits Rectangle {
         // The glyph and the words sit in one row: 16 px at each end, 8 px between them. With the glyph alone the
         // row is the 40 px circle and the glyph centres in it.
         pill-row := HorizontalLayout {
+            // The row spans the visible pill.
             width: parent.width;
             padding-left: root.icon-only ? root.glyph-only-padding : root.start-padding;
             padding-right: root.icon-only ? root.glyph-only-padding : root.end-padding;
@@ -253,7 +264,9 @@ component OpenPill inherits Rectangle {
     }
     // The badge lies over the target's top-right corner without moving the pill.
     KeyBadge {
+        // The badge hugs the target's right edge.
         x: root.width - self.width;
+        // The badge hugs the target's top edge.
         y: 0px;
         text: root.badge;
     }
@@ -321,8 +334,9 @@ export component CoverTopRow inherits Rectangle {
     height: root.row-height + root.fold-shift;
     // The header row moves below a lying fold's band by the component's strip, as the Permissions row does.
     fold-row := RowClearOfLyingFold {
-        // The strip spans the header's width and height.
+        // The strip spans the header's width.
         width: root.width;
+        // The strip spans the header's height, including its own padding.
         height: root.height;
         band-top: root.band-top;
         band-bottom: root.band-bottom;
@@ -347,8 +361,11 @@ export component CoverTopRow inherits Rectangle {
                 min-height: Theme.touch-target;
                 // Pill-shaped hover and pressed layer over the whole trigger, 40 px tall centered in the target.
                 StateLayer {
+                    // The 40 px shade is centered in the target's height.
                     y: (parent.height - self.height) / 2;
+                    // The shade spans the whole trigger width.
                     width: parent.width;
+                    // The shade is the 40 px pill the trigger draws.
                     height: 40px;
                     radius: 20px;
                     tint: Theme.on-surface;
@@ -357,6 +374,7 @@ export component CoverTopRow inherits Rectangle {
                 }
                 // The trigger button speaks the folder name, so the drawn title adds no accessible text.
                 title-row := HorizontalLayout {
+                    // The title and caret row spans the trigger.
                     width: parent.width;
                     spacing: 0px;
                     cross-axis-alignment: center;
@@ -408,20 +426,25 @@ export component CoverTopRow inherits Rectangle {
                 }
                 // The ring lies over the 40 px pill centered in the target.
                 FocusRing {
+                    // The ring is centered vertically around the 40 px pill.
                     y: (parent.height - 40px) / 2;
+                    // The ring is 40 px tall around the 40 px pill.
                     height: 40px;
                     round: true;
                     active: trigger-stop.ring;
                 }
                 // The badge lies over the trigger's top-right corner without moving the title.
                 KeyBadge {
+                    // The badge hugs the trigger's right edge.
                     x: parent.width - self.width;
+                    // The badge hugs the trigger's top edge.
                     y: 0px;
                     text: Keys.badges.folder-trigger;
                 }
             }
             // Room the search button takes when it shows, between the trigger and the Open pill.
             if root.show-search : Rectangle {
+                // One 48 px search target sits here.
                 width: Theme.touch-target;
             }
             // Open pill sits left of the search and settings buttons, with 8 px between neighbors, so the trigger ends before it.
@@ -434,6 +457,7 @@ export component CoverTopRow inherits Rectangle {
             }
             // The settings target's room at the right end (HeaderActions draws over it).
             Rectangle {
+                // One 48 px settings target sits here.
                 width: Theme.touch-target;
             }
         }
@@ -478,6 +502,7 @@ export component HeaderActions inherits HorizontalLayout {
     }
     // In the folded header the Open pill stands between search and settings, as it does in the cover row.
     if root.show-search && root.search-spacer > 0px : Rectangle {
+        // The spacer is as wide as the folded header's Open pill.
         width: root.search-spacer;
     }
     IconTarget {
@@ -538,8 +563,9 @@ export component UnfoldedFoldersHeader inherits Rectangle {
     height: root.row-height + root.fold-shift;
     // The header row moves below a lying fold's band by the component's strip, as the Permissions row does.
     fold-row := RowClearOfLyingFold {
-        // The strip spans the header's width and height.
+        // The strip spans the header's width.
         width: root.width;
+        // The strip spans the header's height, including its own padding.
         height: root.height;
         band-top: root.band-top;
         band-bottom: root.band-bottom;
@@ -613,8 +639,9 @@ export component UnfoldedTrackHeader inherits Rectangle {
     height: root.row-height + root.fold-shift;
     // The header row moves below a lying fold's band by the component's strip, as the Permissions row does.
     fold-row := RowClearOfLyingFold {
-        // The strip spans the header's width and height.
+        // The strip spans the header's width.
         width: root.width;
+        // The strip spans the header's height, including its own padding.
         height: root.height;
         band-top: root.band-top;
         band-bottom: root.band-bottom;
@@ -650,14 +677,17 @@ export component UnfoldedTrackHeader inherits Rectangle {
             }
             // The search target's room at the right end (HeaderActions draws over it).
             if root.show-search : Rectangle {
+                // One 48 px search target sits here.
                 width: Theme.touch-target;
             }
             // The gap between the search and settings targets in HeaderActions.
             if root.show-search : Rectangle {
+                // The gap is the same 8 px the actions row puts between its targets.
                 width: root.action-spacing;
             }
             // The settings target's room at the right end (HeaderActions draws over it).
             Rectangle {
+                // One 48 px settings target sits here.
                 width: Theme.touch-target;
             }
         }
