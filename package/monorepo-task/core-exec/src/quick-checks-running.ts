@@ -112,7 +112,7 @@ export const NOT_JUDGED_STATUS = 2;
 /**
  The sign that nothing is built first because no selected check reads built output.
  */
-const NO_BUILD: unique symbol = Symbol('no selected check needs a build first',);
+const NO_BUILD: unique symbol = Symbol('runQuickChecks builds nothing first, because no selected check names a target in buildsFirst',);
 
 /**
  The words before the targets that are built before the checks that read what they write.

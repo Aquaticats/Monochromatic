@@ -62,11 +62,15 @@ await describe({
     it({
       name: 'is read with its package folder and its name',
       fn: async () => {
-        expect(programsStartedBy([
+        /**
+         A command as a BUILD file holds it: its own function first, then two programs it starts.
+         */
+        const command = [
           'const runWorkspaceNode = (packagePath, entryName) => {}',
           'runWorkspaceNode(\'package/a/b\', \'one\', [])',
           'runWorkspaceNode(\'package/c/d\', \'two\', [\'--fix\'])',
-        ].join(String.raw`\n`,),),).toStrictEqual(['package/a/b/src/one.ts', 'package/c/d/src/two.ts',],);
+        ].join(String.raw`\n`,);
+        expect(programsStartedBy(command,),).toStrictEqual(['package/a/b/src/one.ts', 'package/c/d/src/two.ts',],);
       },
     },),
     it({
