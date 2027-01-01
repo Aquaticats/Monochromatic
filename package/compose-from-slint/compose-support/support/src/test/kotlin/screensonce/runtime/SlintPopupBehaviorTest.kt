@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 // ```ts
 // import { remember } from '@compose/runtime';
 // ```
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -212,6 +213,7 @@ class SlintPopupBehaviorTest {
         policy: SlintPopupClosePolicy,
         returnFocus: FocusRequester? = null,
         passReturnFocus: Boolean = true,
+        focusHost: Boolean = false,
     ): PopupBehaviorState {
         // The state the test inspects after its actions.
         val behavior = PopupBehaviorState()
@@ -225,6 +227,7 @@ class SlintPopupBehaviorTest {
                 }
                 val rootFocus = remember { FocusRequester() }
                 CompositionLocalProvider(LocalSlintRootFocus provides rootFocus) {
+                val screen = @Composable {
                 Box(
                     Modifier
                         .requiredSize(400.dp, 300.dp)
@@ -233,6 +236,14 @@ class SlintPopupBehaviorTest {
                         .focusGroup()
                         .testTag("background"),
                 ) {
+                    Box(
+                        Modifier
+                            .offset(100.dp, 10.dp)
+                            .size(80.dp, 40.dp)
+                            .background(Color.Red)
+                            .focusable()
+                            .testTag("first"),
+                    )
                     Box(
                         Modifier
                             .offset(10.dp, 10.dp)
@@ -268,6 +279,12 @@ class SlintPopupBehaviorTest {
                                 .clickable { behavior.rowClicked = true },
                         )
                     }
+                }
+                }
+                if (focusHost) {
+                    SlintFocusHost { screen() }
+                } else {
+                    screen()
                 }
                 }
             }
@@ -470,6 +487,39 @@ class SlintPopupBehaviorTest {
         rule.onNodeWithTag("popup").assertIsFocused()
         rule.onNodeWithTag("trigger").assertIsNotFocused()
         // Closing with Escape returns focus to where it was.
+        rule.onNodeWithTag("popup").performKeyInput { pressKey(Key.Escape) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("status").assertTextEquals("CLOSED")
+        rule.onNodeWithTag("trigger").assertIsFocused()
+    }
+
+    // What: `popupOpeningWithAFocusHostLeavesFocusOffTheFirstStopAndReturnsIt` checks the hidden focus sink.
+    // Why: clearing focus with the view focus manager lets Compose focus the first stop again; the sink keeps focus
+    // off it while the popup is open and the trigger still gets focus back when the popup closes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('focus host sink keeps focus off the first stop', () => { ... });
+    // ```
+    @Test
+    fun popupOpeningWithAFocusHostLeavesFocusOffTheFirstStopAndReturnsIt() {
+        // The behavior screen with a focus host and no explicit return requester.
+        val behavior = setBehaviorScreen(
+            SlintPopupClosePolicy.CloseOnClick,
+            passReturnFocus = false,
+            focusHost = true,
+        )
+        // Put keyboard focus on the trigger first.
+        rule.runOnIdle { behavior.triggerFocus.requestFocus() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("trigger").assertIsFocused()
+        // Opening moves focus into the popup and leaves the first stop in the parent unfocused.
+        rule.onNodeWithTag("trigger").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("popup").assertIsFocused()
+        rule.onNodeWithTag("first").assertIsNotFocused()
+        rule.onNodeWithTag("trigger").assertIsNotFocused()
+        // Closing returns focus to the trigger.
         rule.onNodeWithTag("popup").performKeyInput { pressKey(Key.Escape) }
         rule.waitForIdle()
         rule.onNodeWithTag("status").assertTextEquals("CLOSED")
