@@ -143,34 +143,46 @@ fn doctor_says_nothing_about_a_slot_whose_claim_a_live_process_holds() {
         tries: 0,
     };
     write_attempt(home.as_path(), "topic", NONCE, &attempt).expect("the record writes");
-    let mut claim = match take_claim(home.as_path(), claim_prefix("topic").as_os_str()) {
-        Ok(ClaimOutcome::Held(claim)) => claim,
-        _ => panic!("the test takes the slot claim"),
-    };
+    let mut claim_while_mounted =
+        match take_claim(home.as_path(), claim_prefix("topic").as_os_str()) {
+            Ok(ClaimOutcome::Held(claim)) => claim,
+            _ => panic!("the test takes the slot claim"),
+        };
     assert_eq!(
         doctor_unfinished_adds_report(common.as_path()),
         "",
         "a live slot claim is not reported as an add that stays"
     );
-    claim.release().expect("the test gives the slot claim back");
-    let said: String = doctor_unfinished_adds_report(common.as_path());
-    assert!(said.contains(reason.as_str()), "{said}");
+    claim_while_mounted
+        .release()
+        .expect("the test gives the slot claim back");
+    let said_while_mounted: String = doctor_unfinished_adds_report(common.as_path());
+    assert!(
+        said_while_mounted.contains(reason.as_str()),
+        "{said_while_mounted}"
+    );
     publish_under(
         common.as_path(),
         &record_naming(Phase::Claimed, slot.as_path(), registration.as_path(), None),
         "topic",
     );
-    let mut claim = match take_claim(home.as_path(), claim_prefix("topic").as_os_str()) {
-        Ok(ClaimOutcome::Held(claim)) => claim,
-        _ => panic!("the test takes the slot claim"),
-    };
+    let mut claim_while_cut_off =
+        match take_claim(home.as_path(), claim_prefix("topic").as_os_str()) {
+            Ok(ClaimOutcome::Held(claim)) => claim,
+            _ => panic!("the test takes the slot claim"),
+        };
     assert_eq!(
         doctor_unfinished_adds_report(common.as_path()),
         "",
         "a live slot claim is not reported as a cut-off add"
     );
-    claim.release().expect("the test gives the slot claim back");
-    let said: String = doctor_unfinished_adds_report(common.as_path());
-    assert!(said.contains(reason.as_str()), "{said}");
+    claim_while_cut_off
+        .release()
+        .expect("the test gives the slot claim back");
+    let said_while_cut_off: String = doctor_unfinished_adds_report(common.as_path());
+    assert!(
+        said_while_cut_off.contains(reason.as_str()),
+        "{said_while_cut_off}"
+    );
     remove(root.as_path());
 }
