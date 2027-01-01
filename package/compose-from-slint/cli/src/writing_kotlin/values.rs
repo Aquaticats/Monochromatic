@@ -42,6 +42,17 @@ impl Writer {
         expression: &Expression,
         ctx: &ComponentCtx,
     ) -> String {
+        // A list view's scroll calls move the live list instead of a stored property.
+        if let Expression::FunctionCall {
+            function,
+            arguments,
+            ..
+        } = expression
+        {
+            if let Some(text) = self.list_view_call(function, arguments, ctx) {
+                return text;
+            }
+        }
         // A code block runs its statements in order.
         if let Expression::CodeBlock(statements) = expression {
             let mut rendered: Vec<String> = Vec::new();
@@ -195,6 +206,46 @@ impl Writer {
         path.push_str(field);
         path.push_str(".value");
         return path;
+    }
+
+    // What: `list_view_call(function, arguments, ctx)` renders a ListView function call when the callee is one.
+    // Why: `results.ensure-row-visible(row, behavior)` moves the live list instead of refusing a user function call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // listViewCall(function: Callable, arguments: Expression[], ctx: ComponentCtx): string | undefined {
+    //   if (function.kind === 'Function' && function.name === 'ensure-row-visible') { return `${path}(${args[0]}, ${args[1]}); Unit`; }
+    //   return undefined;
+    // }
+    // ```
+    fn list_view_call(
+        &mut self,
+        function: &i_slint_compiler::expression_tree::Callable,
+        arguments: &[Expression],
+        ctx: &ComponentCtx,
+    ) -> Option<String> {
+        // An element function call names the element through its NamedReference.
+        let i_slint_compiler::expression_tree::Callable::Function(reference) = function else {
+            return None;
+        };
+        // Only ensure-row-visible is written for a ListView element.
+        if reference.declared_name().as_str() != "ensure-row-visible" {
+            return None;
+        }
+        // The element that declares the function is the list that moves.
+        let element = reference.element();
+        if crate::checking_what_can_be_written::list_view_delegate(&element).is_none() {
+            return None;
+        }
+        // Two arguments are the row and the scroll behavior.
+        if arguments.len() != 2 {
+            return None;
+        }
+        // The Kotlin path is the element's field followed by the camelCase function name.
+        let path = self.property_path(reference, ctx);
+        let row = self.ex(&arguments[0], ctx);
+        let behavior = self.ex(&arguments[1], ctx);
+        return Some(format!("{path}({row}, {behavior}); Unit"));
     }
 
     // What: `property_path(reference, ctx)` names the Kotlin property field without `.value`.

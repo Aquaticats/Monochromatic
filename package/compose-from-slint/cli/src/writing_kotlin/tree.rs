@@ -305,6 +305,12 @@ impl Writer {
         };
         // The base type determines the call form.
         let base_type = field.element.borrow().base_type.clone();
+        // A ListView element owns a keyed `for` delegate and is drawn by the list support.
+        if let Some(delegate) =
+            crate::checking_what_can_be_written::list_view_delegate(&field.element)
+        {
+            return self.render_list_view(&receiver, &delegate, ctx);
+        }
         // Build the element's own call, with children where the kind holds them.
         match &base_type {
             // A user component instance calls its own generated composable.
@@ -353,6 +359,94 @@ impl Writer {
             }
             // Globals and errors have no view.
             _ => return String::new(),
+        }
+    }
+
+    // What: `render_list_view(receiver, delegate, ctx)` writes one ListView call with its keyed rows.
+    // Why: the model stays one count and one key lookup, and each row gets remembered state by its item key.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // renderListView(receiver: string, delegate: ElementRc, ctx: ComponentCtx): string {
+    //   return `SlintListViewElement(element = ${receiver}, count = list.size, key = { i -> list[i] }) { i -> ... }`;
+    // }
+    // ```
+    fn render_list_view(
+        &mut self,
+        receiver: &str,
+        delegate: &ElementRc,
+        ctx: &ComponentCtx,
+    ) -> String {
+        // The row scope holds the delegate's item, index and child state.
+        let Some(scope_index) = ctx.scope_for_repeater_element(delegate) else {
+            self.current_location =
+                crate::checking_what_can_be_written::location_of_element(&delegate.borrow());
+            self.refuse("this `ListView` row can't be written as Compose yet".to_string());
+            return String::new();
+        };
+        // Clone the scope data before any expression rendering borrows the context.
+        let scope = &ctx.scopes[scope_index];
+        let state_class = scope.state_class.clone();
+        let view_name = scope.view_name.clone();
+        let state_var = scope.state_var.clone();
+        let outer_field = scope.outer_field.clone();
+        let model_field = scope.model_field.clone();
+        let index_field = scope.index_field.clone();
+        // The delegate's model expression lives on the repeated element record.
+        let model = {
+            let borrowed = delegate.borrow();
+            let repeated = borrowed
+                .repeated
+                .as_ref()
+                .expect("a ListView delegate is a repeated element");
+            repeated.model.clone()
+        };
+        // The lambda parameter and row locals are named after the scope so two lists never clash.
+        let row_index = format!("rowIndex{scope_index}");
+        let row_item = format!("rowItem{scope_index}");
+        // The call to the row's own composable, placed when its root wrote a position or size.
+        let row_view = format!("{view_name}({state_var})");
+        let placed_row = if has_place_bindings(delegate) {
+            format!(
+                "SlintPlace({state_var}.x.value, {state_var}.y.value, {state_var}.width.value, {state_var}.height.value) {{\n{row_view}\n}}"
+            )
+        } else {
+            row_view
+        };
+        // The row state remembers its first item and index, and updates a moved row's index outside compose.
+        let item_parameter = names::pascal(&model_field);
+        let index_parameter = names::pascal(&index_field);
+        let row_body = |item_expr: &str| -> String {
+            return format!(
+                "val {row_item} = {item_expr}\nval {state_var} = remember {{ {state_class}({outer_field} = state, initial{item_parameter} = {row_item}, initial{index_parameter} = {row_index}) }}\nSideEffect {{\n    {state_var}.{index_field}.set({row_index})\n}}\n{placed_row}"
+            );
+        };
+        // The model decides the count, the key and each row's item expression.
+        match model_loop(&model) {
+            Some(ModelLoop::Count(count_expression)) => {
+                // A count model repeats its index and needs no list value.
+                let count_value = self.ex(count_expression, ctx);
+                let body = row_body(&row_index);
+                return format!(
+                    "SlintListViewElement(\n    element = {receiver},\n    count = maxOf(0f, ({count_value}).toFloat()).toInt(),\n    modifier = Modifier,\n    key = {{ {row_index} -> {row_index} }},\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
+                );
+            }
+            Some(ModelLoop::List(list_expression)) => {
+                // A list model is read at each row index so a million-row model stays one list, never a copy.
+                let list_value = self.ex(list_expression, ctx);
+                let item_expr = format!("({list_value})[{row_index}]");
+                let body = row_body(&item_expr);
+                return format!(
+                    "SlintListViewElement(\n    element = {receiver},\n    count = ({list_value}).size,\n    modifier = Modifier,\n    key = {{ {row_index} -> {item_expr} }},\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
+                );
+            }
+            None => {
+                // The checker refuses unsupported models before the writer runs; refuse again here.
+                self.current_location =
+                    crate::checking_what_can_be_written::location_of_element(&delegate.borrow());
+                self.refuse("this `ListView` model can't be written as Compose yet".to_string());
+                return String::new();
+            }
         }
     }
 
