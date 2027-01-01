@@ -39,8 +39,8 @@ use serde_json::Value;
 
 /// Import one Beam command answer.
 /// What:
-///     `BeamAnswer` holds the exit status,
-/// streams and deadline flag of one Beam run.
+///     `ProgramAnswer` holds the exit status,
+/// streams and deadline flag of one program run.
 ///     Its sibling is the parsed machine list this module builds.
 /// Why:
 ///     The reader words failures from these fields.
@@ -49,7 +49,7 @@ use serde_json::Value;
 /// ```ts
 /// import type { BeamAnswer } from './beam-command-runner.ts';
 /// ```
-use crate::beam_list_command::BeamAnswer;
+use crate::running_a_program_with_a_deadline::ProgramAnswer;
 
 /// Import the masking of provider identifiers and addresses.
 /// What:
@@ -160,7 +160,7 @@ pub(crate) enum ListFailure {
 
 /// Build the error sentence for a failed Beam command answer.
 /// What:
-///     `fn parse_beam_error(answer: &BeamAnswer) -> String` checks the deadline,
+///     `fn parse_beam_error(answer: &ProgramAnswer) -> String` checks the deadline,
 ///     nonzero status and JSON parse in today's order and returns the first failure sentence.
 ///     Its sibling is today's `parseBeamJson` and the returned JSON value pair.
 /// Why:
@@ -170,7 +170,7 @@ pub(crate) enum ListFailure {
 /// ```ts
 /// function parseBeamJson({ answer, what }) { ... }
 /// ```
-fn parse_beam_json(answer: &BeamAnswer) -> Result<Value, String> {
+fn parse_beam_json(answer: &ProgramAnswer) -> Result<Value, String> {
     // What: the command's own words masked before any message quotes them.
     // Why:  no identifier or address may reach an error line.
     let combined: String = format!("{}{}", answer.stderr, answer.stdout);
@@ -330,7 +330,9 @@ fn incomplete_summary(unreadable: usize) -> String {
 /// ```ts
 /// function machinesFromListAnswer({ answer }) { ... }
 /// ```
-pub(crate) fn machines_from_list_answer(answer: &BeamAnswer) -> Result<Vec<Machine>, ListFailure> {
+pub(crate) fn machines_from_list_answer(
+    answer: &ProgramAnswer
+) -> Result<Vec<Machine>, ListFailure> {
     // What: the parsed answer value, or today's failure sentence.
     // Why:  every later check reads the parsed JSON tree.
     let parsed: Value = match parse_beam_json(answer) {

@@ -74,6 +74,26 @@ when the provider-record folder or one record is not the plain case,
 when the call is verbose,
 when the call named a host alias,
 or when the configured Podman command variable is malformed.
+`--backend libvirt list` and its `ls` alias are answered here from one `virsh list --all` call after the daemon question,
+with the same words,
+environment,
+and 120-second listing deadline today's program uses,
+and with the machine sizes recorded in each `meta.json`:
+the same rows,
+prefix filter and count,
+failed-command words,
+unresponsive and missing-connection words,
+and exit status are printed without Node,
+including the worktree a provider record names beside its machine,
+and the call is handed over before libvirt starts when the configured virsh or qemu-img variable is malformed,
+when a sweep line waits for this provider,
+when a run-owned record of this computer names an owner that ended,
+when the provider-record folder or one record is not the plain case,
+when the call is verbose,
+or when the call named a host alias.
+A call that finds no session daemon answering,
+or finds the daemon gone between the question and the listing,
+is handed over because today's program starts the daemon in its own user unit.
 One sentence differs from the TypeScript program:
 an answer that is not JSON prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
 The reading of the provider records stands in its own module for other commands to use,
@@ -113,6 +133,11 @@ machine types and dated price list without Node when all three are young.
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
 `--backend podman list` runs one `podman ps` call with today's words and deadline without Node,
 prints the worktree each record names and hands over when a sweep line waits or a run-owned owner ended.
+`--backend libvirt list` asks whether libvirt's session daemon answers and runs `virsh list --all`,
+prints each machine's recorded sizes and the worktree each record names,
+and hands over when no daemon answers,
+when a sweep line waits,
+or when a run-owned owner ended.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
@@ -184,6 +209,7 @@ which the branch scan's own parser refuses),
 `mvm --backend gcloud sizes`,
 `mvm --backend beam sizes`,
 `mvm --backend beam list`
-and `mvm --backend podman list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend podman list`
+and `mvm --backend libvirt list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.
