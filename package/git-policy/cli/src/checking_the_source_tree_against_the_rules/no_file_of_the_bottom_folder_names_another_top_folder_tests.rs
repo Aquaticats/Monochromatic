@@ -88,7 +88,7 @@ fn no_file_of_the_bottom_folder_names_another_top_folder() {
     let mut found: Vec<String> = Vec::new();
     for file in sources
         .iter()
-        .filter(|file| file.path.starts_with(&format!("{THE_BOTTOM_FOLDER}/")))
+        .filter(|file| return file.path.starts_with(&format!("{THE_BOTTOM_FOLDER}/")))
     {
         let text: String = std::fs::read_to_string(root.join(file.path.as_str()))
             .expect("a source file of this crate");
