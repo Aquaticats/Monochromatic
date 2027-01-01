@@ -32,6 +32,7 @@ import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   fixtureGitEnvironment,
@@ -917,6 +918,51 @@ await describe({
         // The sandbox is made for one command, so it gets the lifetime no command meets.
         expect(forwarded?.forOneCommand,).toBe(true,);
         expect(forwarded?.image,).toBeUndefined();
+      },
+    },),
+    it({
+      name: 'does not choose this workstation for a run-commit with a rental kind',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture({ sandbox, },);
+        await using world = await buildWorld({},);
+        const previous = process.cwd();
+        using _cwd = {
+          [Symbol.dispose](): void {
+            process.chdir(previous,);
+          },
+        };
+        process.chdir(fixture.work,);
+        const outcome = await world.backend.runCommit?.({ prefix: 'rq', rental: 'on-demand', words: ['true',], },);
+        expect(outcome?.exitCode,).toBe(0,);
+        expect(world.providers.podman.creates,).toHaveLength(0,);
+        expect(world.providers.libvirt.creates,).toHaveLength(0,);
+        expect(world.providers['beam-container'].creates,).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'names the way without a rental kind when no rented run-commit place is left',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const fixture = await gitFixture({ sandbox, },);
+        await using world = await buildWorld({ runCommitPorts: new Map(), },);
+        const previous = process.cwd();
+        using _cwd = {
+          [Symbol.dispose](): void {
+            process.chdir(previous,);
+          },
+        };
+        process.chdir(fixture.work,);
+        let said = '';
+        try {
+          await world.backend.runCommit?.({ prefix: 'rq', rental: 'on-demand', words: ['true',], },);
+        }
+        catch (error: unknown) {
+          said = caughtValueText(error,);
+        }
+        expect(said,).toContain('no rented place is left',);
+        expect(said,).toContain('--no-spot',);
+        expect(said,).toContain('--rental on-demand',);
       },
     },),
     it({

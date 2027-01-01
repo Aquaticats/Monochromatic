@@ -57,6 +57,7 @@ use crate::command_options::{
     needs_vm_option,
     network_option,
     no_run_report_option,
+    no_spot_option,
     quota_wait_seconds_option,
     ranged_integer_option,
     rental_option,
@@ -99,6 +100,7 @@ pub(crate) fn create_command() -> Command {
         .arg(network_option())
         .arg(quota_wait_seconds_option())
         .arg(rental_option())
+        .arg(no_spot_option())
         .arg(screen_option())
         .arg(vcpus_option())
         .arg(memory_option())
@@ -132,6 +134,7 @@ pub(crate) fn sizes_command() -> Command {
         .arg(location_option())
         .arg(needs_vm_option())
         .arg(rental_option())
+        .arg(no_spot_option())
         .arg(vcpus_option())
         .arg(memory_option())
         .arg(disk_option())
@@ -213,6 +216,7 @@ pub(crate) fn run_command() -> Command {
         .arg(network_option())
         .arg(quota_wait_seconds_option())
         .arg(rental_option())
+        .arg(no_spot_option())
         .arg(screen_option())
         .arg(vcpus_option())
         .arg(memory_option())
@@ -252,6 +256,7 @@ pub(crate) fn run_commit_command() -> Command {
         .arg(needs_vm_option())
         .arg(ranged_integer_option("quota-wait-seconds", "SECONDS", "Longest a Beam or Google Cloud create refused by the account's processor quota waits for room before failing, in seconds; omitted waits until the provider accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal", MINIMUM_QUOTA_WAIT_SECONDS))
         .arg(rental_option())
+        .arg(no_spot_option())
         .arg(ranged_integer_option("vcpus", "COUNT", "Fewest virtual CPUs a fresh machine may have", MINIMUM_COUNT))
         .arg(ranged_integer_option("memory", "GIB", "Least memory a fresh machine may have, in gibibytes", MINIMUM_COUNT))
         .arg(ranged_integer_option("disk-gib", "GIB", "Least disk a fresh machine may have, in gibibytes", MINIMUM_COUNT))

@@ -173,6 +173,9 @@ and `on-demand` is a machine it keeps.
 Omitted keeps today's order at every place;
 a backend that rents nothing refuses the option when named alone,
 and `sizes` lists and prices only the kind asked for.
+`--no-spot` asks for a machine the provider keeps and does not take back,
+the same as `--rental on-demand`;
+beside `--rental spot` it is refused in one sentence naming both words.
 
 Before a `run-commit` machine is rented,
 `mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
