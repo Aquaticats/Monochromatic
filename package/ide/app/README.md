@@ -5350,8 +5350,7 @@ which `bin/ci-job-runs-without-a-container.ts` lists,
 `lint.clippy` and `test` run on the runner itself without the container image.
 `runtime` and `notices` write the same `target` files,
 and `test` runs the release profile with `cpu-vulkan-for-tests`
-(whose default `gui` feature is on)
-in the package's `target` folder,
+(whose default `gui` feature is on) in the package's `target` folder,
 then the program's own tests in the test profile with `cpu-vulkan-for-tests` and `SLINT_EMIT_DEBUG_INFO=1`.
 That is the profile,
 the features and the place of `test.speed`,
