@@ -126,7 +126,7 @@ class GeneratedMotionTest {
         var current = 0
         for (index in times.indices) {
             if (times[index] > current) {
-                rule.mainClock.advanceTimeBy((times[index] - current).toLong())
+                rule.mainClock.advanceTimeBy((times[index] - current).toLong(), ignoreFrameDuration = true)
                 current = times[index]
                 rule.waitForIdle()
             }
@@ -156,7 +156,7 @@ class GeneratedMotionTest {
         var current = 0
         for (index in inTimes.indices) {
             if (inTimes[index] > current) {
-                rule.mainClock.advanceTimeBy((inTimes[index] - current).toLong())
+                rule.mainClock.advanceTimeBy((inTimes[index] - current).toLong(), ignoreFrameDuration = true)
                 current = inTimes[index]
                 rule.waitForIdle()
             }
@@ -170,7 +170,7 @@ class GeneratedMotionTest {
         var outCurrent = 0
         for (index in outTimes.indices) {
             if (outTimes[index] > outCurrent) {
-                rule.mainClock.advanceTimeBy((outTimes[index] - outCurrent).toLong())
+                rule.mainClock.advanceTimeBy((outTimes[index] - outCurrent).toLong(), ignoreFrameDuration = true)
                 outCurrent = outTimes[index]
                 rule.waitForIdle()
             }
@@ -197,7 +197,7 @@ class GeneratedMotionTest {
         val expected = intsOf(json.getString("counts"))
         var current = 0
         for (index in times.indices) {
-            rule.mainClock.advanceTimeBy((times[index] - current).toLong())
+            rule.mainClock.advanceTimeBy((times[index] - current).toLong(), ignoreFrameDuration = true)
             current = times[index]
             rule.waitForIdle()
             val actual = rule.runOnIdle { return@runOnIdle state.ticks.value }
@@ -225,7 +225,7 @@ class GeneratedMotionTest {
         val expected = intsOf(json.getString("counts"))
         var current = 0
         for (frame in 1..times.size) {
-            rule.mainClock.advanceTimeBy((times[frame - 1] - current).toLong())
+            rule.mainClock.advanceTimeBy((times[frame - 1] - current).toLong(), ignoreFrameDuration = true)
             current = times[frame - 1]
             rule.waitForIdle()
             if (frame == 4) {

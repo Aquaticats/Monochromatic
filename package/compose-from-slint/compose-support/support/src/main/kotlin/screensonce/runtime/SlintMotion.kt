@@ -43,6 +43,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.round
 import kotlin.math.roundToInt
@@ -390,7 +391,8 @@ fun slintInterpolate(
 }
 
 // What: `fun interpolateChannel(from, to, progress)` interpolates one 0..1 colour channel in 8-bit steps.
-// Why: Slint stores colours as 8-bit channels, so its animation frames are rounded to 1/255.
+// Why: Slint stores colours as 8-bit channels and quantizes them as its `color.rs` `round` does, so a half step
+// truncates down instead of up.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -401,9 +403,11 @@ private fun interpolateChannel(
     to: Float,
     progress: Float,
 ): Float {
-    // Move in 8-bit units and round to the nearest step.
+    // Move in 8-bit units, adding a half only above the midpoint as Slint's quantize does.
     val bytes = from * 255f + progress * (to * 255f - from * 255f)
-    return bytes.roundToInt().coerceIn(0, 255) / 255f
+    val fraction = bytes - floor(bytes)
+    val quantized = if (fraction > 0.5f) bytes + 0.5f else bytes
+    return quantized.toInt().coerceIn(0, 255) / 255f
 }
 
 // What: `class SlintAnimationState<T>` computes one transition from a value to another at a given instant.

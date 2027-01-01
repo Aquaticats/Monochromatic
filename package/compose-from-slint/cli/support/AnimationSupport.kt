@@ -10,6 +10,15 @@ package screensonce.runtime
 // ```
 import java.lang.ref.WeakReference
 
+// What: `java.util.WeakHashMap` is a map whose keys the garbage collector may remove while no one else holds them.
+// Why: the dependency registry can key listeners by props that screens discard, without keeping those props alive.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // WeakMap is built in.
+// ```
+import java.util.WeakHashMap
+
 // What: `Box`, `offset` and `layout` build a place whose bounds are read in the layout phase.
 // Why: an animated x, y, width or height must not recompose the element that draws it.
 //

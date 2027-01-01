@@ -34,6 +34,9 @@ class SlintTimerController {
     // Frame time when `restart()` was called, consumed by the next effect launch.
     internal var pendingRestartAtNanos: Long? = null
 
+    // Whether the timer's first composition has happened, so the initial running state starts at zero.
+    internal var firstComposition: Boolean = true
+
     // What: `fun restart()` asks the timer loop to restart now.
     // Why: generated `timer.restart()` lands here and keeps the next deadline anchored to the call instant.
     //
@@ -71,18 +74,25 @@ fun SlintTimerEffect(
     val runningNow = running()
     val intervalNow = intervalMs()
     val generation = controller.restartGeneration
+    // Only the first composition starts an already-running timer at time zero, as Slint's init does.
+    val isFirstComposition = controller.firstComposition
+    controller.firstComposition = false
     LaunchedEffect(runningNow, intervalNow, generation) {
         // A stopped timer does nothing until its running switch changes.
         if (!runningNow) return@LaunchedEffect
         // Convert the interval to frame nanoseconds.
         val intervalNanos = (intervalNow.coerceAtLeast(0f) * 1_000_000f).toLong()
-        // A restart anchors the next fire at the call instant; a fresh start anchors at the current frame time.
+        // A restart anchors the next fire at the call instant; a running switch waits for the next frame as Slint's
+        // change handler does. A timer running at composition anchors at its init instant.
         val pendingRestart = controller.pendingRestartAtNanos
         controller.pendingRestartAtNanos = null
-        val startNanos = if (generation > 0 && pendingRestart != null) {
-            pendingRestart
-        } else {
-            SlintMotionRuntime.nowNanos
+        val startNanos = when {
+            generation > 0 && pendingRestart != null -> pendingRestart
+            isFirstComposition -> SlintMotionRuntime.nowNanos
+            else -> withFrameNanos { nanos ->
+                SlintMotionRuntime.observeFrame(nanos)
+                nanos
+            }
         }
         // Next deadline in frame nanoseconds.
         var nextFireNanos = startNanos + intervalNanos
