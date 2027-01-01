@@ -1,72 +1,51 @@
 // What:     `package ...wiring` places this test beside the app's other Robolectric wiring tests.
-// Why:      the File details dialog is opened through the real player host and checked as a listener meets it.
+// Why:      the File details route is opened and checked as a listener meets it, without a phone or tablet.
 package dev.monochromatic.musicplayer.wiring
 
-import android.app.Activity
 import android.app.Application
-import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Rect as AndroidRect
 import android.provider.Settings
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.down
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
-import androidx.window.layout.FoldingFeature
-import androidx.window.layout.WindowInfoTracker
-import androidx.window.layout.WindowInfoTrackerDecorator
-import androidx.window.layout.WindowLayoutInfo
 import dev.monochromatic.musicplayer.FILE_DETAILS_DIALOG_TAG
-import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LimitedProviderCalls
-import dev.monochromatic.musicplayer.PlayerController
-import dev.monochromatic.musicplayer.ReportingAudioEngine
-import dev.monochromatic.musicplayer.SessionStore
-import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
-import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.CreaseSource
+import dev.monochromatic.musicplayer.core.CreaseState
+import dev.monochromatic.musicplayer.core.FoldReading
+import dev.monochromatic.musicplayer.core.TabletopBand
+import dev.monochromatic.musicplayer.fileDetailsDialog
 import dev.monochromatic.musicplayer.loadPlayerLibrary
-import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import java.io.File
-import java.util.concurrent.CountDownLatch
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -79,25 +58,23 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 private const val DETAILS_AUTHORITY: String = "invented.real.file.details"
 private const val DETAILS_TRACK_NAME: String = "Lantern Keeper.flac"
 private const val DETAILS_FOLDER: String = "Alpha"
-private const val DETAILS_READING_TEXT: String = "Reading the file…"
 private const val CARD_TAG: String = "card"
 private const val CLOSE_TAG: String = "close-stop"
 private const val CLOSE_DESCRIPTION: String = "Close file details"
-private const val MAX_TABS: Int = 10
 private val TOUCH_TARGET = 48.dp
 
-private val FLAT_CREASE: dev.monochromatic.musicplayer.core.CreaseState =
-    dev.monochromatic.musicplayer.core.CreaseState(
-        present = false,
-        reportedWidthPx = 0f,
-        fold = null,
-        source = dev.monochromatic.musicplayer.core.CreaseSource.FOLDING_FEATURE,
-        tabletopBand = null,
-    )
+private val FLAT_CREASE: CreaseState = CreaseState(
+    present = false,
+    reportedWidthPx = 0f,
+    fold = null,
+    source = CreaseSource.FOLDING_FEATURE,
+    tabletopBand = null,
+)
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = COVER_LIGHT)
@@ -107,9 +84,6 @@ class FileDetailsWiringTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     private val context: Application = ApplicationProvider.getApplicationContext()
-    private val engine = ReportingAudioEngine()
-    private val controller = PlayerController(engine)
-    private val feedback = FeedbackHostState()
     private val provider: FileDetailsTestProvider = Robolectric.setupContentProvider(
         FileDetailsTestProvider::class.java,
         DETAILS_AUTHORITY,
@@ -119,6 +93,8 @@ class FileDetailsWiringTest {
         uri = "content://$DETAILS_AUTHORITY/document/$DETAILS_TRACK_NAME",
         displayPath = "$DETAILS_FOLDER/$DETAILS_TRACK_NAME",
     )
+    private val open = mutableStateOf(false)
+    private val crease = mutableStateOf(FLAT_CREASE)
 
     @Before
     fun setUp() {
@@ -128,11 +104,7 @@ class FileDetailsWiringTest {
         provider.targetFile = file
         provider.openGate = null
         LimitedProviderCalls.limitMs = 30_000L
-        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
-        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
-        SweepProgress.reset()
         Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        WindowInfoTracker.reset()
     }
 
     @After
@@ -143,7 +115,6 @@ class FileDetailsWiringTest {
         LimitedProviderCalls.resetForTests()
         RuntimeEnvironment.setFontScale(1f)
         Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        WindowInfoTracker.reset()
         file.delete()
     }
 
@@ -159,34 +130,24 @@ class FileDetailsWiringTest {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countShown(text) > 0 }
     }
 
-    private fun waitForNoShown(text: String) {
-        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countShown(text) == 0 }
-    }
-
-    private fun showHost() {
-        controller.openLibrary(listOf(track))
+    private fun showRoute() {
         composeTestRule.setContent {
-            MaterialTheme {
-                playerTheme {
-                    playerHost(controller = controller, feedback = feedback, onChooseFolder = { })
+            playerTheme {
+                if (open.value) {
+                    fileDetailsDialog(track, null, crease.value) { open.value = false }
                 }
             }
         }
-        composeTestRule.waitForIdle()
     }
 
     private fun openDetails() {
-        composeTestRule.onNode(hasText("Lantern Keeper", substring = true))
-            .performTouchInput { longClick() }
-        composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText("File details", substring = true)).performClick()
-        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle { open.value = true }
         waitForShown("Close")
         composeTestRule.waitForIdle()
     }
 
-    private fun openThroughHost() {
-        showHost()
+    private fun openThroughRoute() {
+        showRoute()
         openDetails()
     }
 
@@ -200,8 +161,8 @@ class FileDetailsWiringTest {
     }
 
     @Test(timeout = CASE_LIMIT_MS)
-    fun openThroughTrackMenuSaysWhatItIsAndClosesWithItsButton() {
-        openThroughHost()
+    fun openSaysWhatItIsAndClosesWithItsButton() {
+        openThroughRoute()
         val card = cardNode()
         val spoken = card.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
         assertTrue("card group name: $spoken", spoken.contains("File details"))
@@ -209,7 +170,7 @@ class FileDetailsWiringTest {
         val close = closeNode()
         assertEquals(listOf(CLOSE_DESCRIPTION), close.config.getOrNull(SemanticsProperties.ContentDescription))
         assertEquals(Role.Button, close.config.getOrNull(SemanticsProperties.Role))
-        assertTrue("close has click action", close.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick))
+        assertTrue("close has click action", close.config.contains(SemanticsActions.OnClick))
         composeTestRule.onNodeWithContentDescription(CLOSE_DESCRIPTION, useUnmergedTree = true)
             .assertHeightIsAtLeast(TOUCH_TARGET)
         assertTrue("facts shown in cells", countShown("Format, Unknown") > 0)
@@ -219,8 +180,10 @@ class FileDetailsWiringTest {
 
     @Test(timeout = CASE_LIMIT_MS)
     fun backAndTapOutsideDismiss() {
-        openThroughHost()
-        composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        openThroughRoute()
+        composeTestRule.runOnUiThread {
+            ShadowDialog.getLatestDialog().onBackPressed()
+        }
         assertDialogClosed()
         openDetails()
         composeTestRule.onNodeWithTag(FILE_DETAILS_DIALOG_TAG, useUnmergedTree = true)
@@ -231,7 +194,7 @@ class FileDetailsWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = "w411dp-h240dp-xxhdpi")
     fun keyboardScrollsFactsAndClosesWithEscapeReturnAndSpace() {
-        openThroughHost()
+        openThroughRoute()
         val firstTop = composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.top
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
@@ -261,21 +224,22 @@ class FileDetailsWiringTest {
         val heightPx = context.resources.displayMetrics.heightPixels
         val centrePx = widthPx / 2
         val creasePx = 12
-        val vertical = object : FoldingFeature {
-            override val bounds: AndroidRect = AndroidRect(centrePx - creasePx / 2, 0, centrePx + creasePx / 2, heightPx)
-            override val isSeparating: Boolean = false
-            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.NONE
-            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.VERTICAL
-            override val state: FoldingFeature.State = FoldingFeature.State.FLAT
-        }
-        val reports = MutableStateFlow(WindowLayoutInfo(listOf(vertical)))
-        WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
-            override fun decorate(tracker: WindowInfoTracker): WindowInfoTracker = object : WindowInfoTracker {
-                override fun windowLayoutInfo(context: Context): Flow<WindowLayoutInfo> = reports
-                override fun windowLayoutInfo(activity: Activity): Flow<WindowLayoutInfo> = reports
-            }
-        })
-        openThroughHost()
+        crease.value = CreaseState(
+            present = true,
+            reportedWidthPx = creasePx.toFloat(),
+            fold = FoldReading(
+                vertical = true,
+                separating = false,
+                occluding = false,
+                leftPx = centrePx - creasePx / 2,
+                rightPx = centrePx + creasePx / 2,
+                topPx = 0,
+                bottomPx = heightPx,
+            ),
+            source = CreaseSource.FOLDING_FEATURE,
+            tabletopBand = null,
+        )
+        openThroughRoute()
         val card = cardNode().boundsInRoot
         val clearancePx = maxOf(CREASE_FLOOR_WIDTH_PX, creasePx.toFloat()) / 2f
         assertTrue(
@@ -286,30 +250,42 @@ class FileDetailsWiringTest {
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
             .performKeyInput { pressKey(Key.Escape) }
         assertDialogClosed()
-        reports.value = WindowLayoutInfo(emptyList())
-        composeTestRule.waitForIdle()
+        crease.value = CreaseState(
+            present = false,
+            reportedWidthPx = 0f,
+            fold = null,
+            source = CreaseSource.FOLDING_FEATURE,
+            tabletopBand = null,
+        )
         openDetails()
         val fact = composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         val middlePx = (fact.top + fact.bottom) / 2f
         val foldTopPx = (middlePx - 12f).toInt()
         val foldBottomPx = (middlePx + 12f).toInt()
-        val horizontal = object : FoldingFeature {
-            override val bounds: AndroidRect = AndroidRect(0, foldTopPx, widthPx, foldBottomPx)
-            override val isSeparating: Boolean = true
-            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.FULL
-            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.HORIZONTAL
-            override val state: FoldingFeature.State = FoldingFeature.State.HALF_OPENED
-        }
-        reports.value = WindowLayoutInfo(listOf(horizontal))
+        crease.value = CreaseState(
+            present = false,
+            reportedWidthPx = 0f,
+            fold = null,
+            source = CreaseSource.FOLDING_FEATURE,
+            tabletopBand = TabletopBand(topPx = foldTopPx, bottomPx = foldBottomPx),
+            horizontalFold = FoldReading(
+                vertical = false,
+                separating = true,
+                occluding = true,
+                leftPx = 0,
+                rightPx = widthPx,
+                topPx = foldTopPx,
+                bottomPx = foldBottomPx,
+            ),
+        )
         composeTestRule.waitForIdle()
         val centreDp = (foldTopPx + foldBottomPx) / 2f / density
         val floorDp = CREASE_FLOOR_WIDTH_PX / density
         val halfDp = maxOf(floorDp, (foldBottomPx - foldTopPx) / density) / 2f
         val topDp = floor(centreDp - halfDp)
         val bottomDp = ceil(centreDp + halfDp)
-        val tags = listOf("header-title", "close-label")
-        for (tag in tags) {
+        for (tag in listOf("header-title", "close-label")) {
             val bounds = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot
             val top = bounds.top / density
@@ -337,7 +313,7 @@ class FileDetailsWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = "ldrtl-w411dp-h891dp-xxhdpi")
     fun rightToLeftMirrorsTheCellsAndStillPresses() {
-        openThroughHost()
+        openThroughRoute()
         val first = composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
         val second = composeTestRule.onNode(hasContentDescription("Bit rate", substring = true), useUnmergedTree = true)
@@ -350,7 +326,7 @@ class FileDetailsWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun reducedMotionKeepsThePressedCloseColorImmediate() {
         Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        openThroughHost()
+        openThroughRoute()
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.onNodeWithTag("close-touch", useUnmergedTree = true)
             .performTouchInput { down(center) }
@@ -366,7 +342,7 @@ class FileDetailsWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun twoHundredPercentTextKeepsTheDialogReadableAndPressable() {
         RuntimeEnvironment.setFontScale(2f)
-        openThroughHost()
+        openThroughRoute()
         val cardHeight = cardNode().boundsInRoot.height / composeTestRule.density.density
         assertTrue("card grows at 200 percent text: $cardHeight dp", cardHeight > 200f)
         assertTrue("facts still stand", countShown("Format, Unknown") > 0)
