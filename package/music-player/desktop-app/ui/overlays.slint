@@ -55,8 +55,9 @@ export component FeedbackOverlay inherits Rectangle {
     in property <length> message-control-gap: 12px;
     // Side padding inside an action control around its label. Android sets Material's 12 px text-button padding.
     in property <length> message-action-padding: 8px;
-    // Least height of one message's text box: two and a half lines of body text.
-    property <length> message-text-min-height: Theme.body-medium * 2.5;
+    // Least height of one message's text box: two and a half lines of body text. Android sets 0 px because its old
+    // hand-written card let the 8 px inset and the 48 px touch target set the height.
+    in property <length> message-text-min-height: Theme.body-medium * 2.5;
     // Width a message text keeps beside its controls before they stand below it: ten body text sizes, about three
     // ordinary words a line. At 100 percent every card has at least this much room beside its controls, so no card
     // changes there.
