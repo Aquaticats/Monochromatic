@@ -34,7 +34,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_names_and_states::the_names_not_destroyed;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_holder_scan::{
-    refuse_the_holders,
+    refuse_the_holders_before_the_head,
     remember_held_holders,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_inputs::RemovalCompletion;
@@ -272,7 +272,7 @@ pub(super) fn the_head_destroy_while_the_pool_says_busy(
     // while (true) { check(); const head = destroy(); if (!busy(head) || !wait?.anotherTry()) break; }
     // ```
     let head: HeadDestroyed = loop {
-        *the.residual = (*the.residual).max(refuse_the_holders(input, the.plan)?);
+        refuse_the_holders_before_the_head(input, the.plan)?;
         refuse_a_marked_or_replaced_origin(input.check, the.planned, the.plan)?;
         // What: the destroy is asked under the two numbers the forced act answers, and that step is the destruction step's.
         // Why:  the removal may not name the folder that sets the bound, so the arm the crate root threads down answers it,

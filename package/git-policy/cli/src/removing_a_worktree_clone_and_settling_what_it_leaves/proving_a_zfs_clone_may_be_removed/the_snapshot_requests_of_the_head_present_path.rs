@@ -29,6 +29,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     refuse_a_marked_or_replaced_origin,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_forced_acts::ForcedActs;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_snapshot_settlement::{
     amend_the_plan,
     settle_the_recorded_names,
@@ -76,8 +77,10 @@ pub(super) fn send_the_remaining(
     requests: &mut Vec<BatchOutcome>,
     residual: &mut usize,
     _forced: &mut ForcedActs,
+    first_scan: &mut Option<HolderScan>,
     names_are_settled: bool,
 ) -> Result<(), RemovalStop> {
+    let mut first_scan: Option<HolderScan> = first_scan.take();
     if !names_are_settled {
         let live: Vec<crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject> =
             the_live_snapshots(input, plan)?;
@@ -105,8 +108,10 @@ pub(super) fn send_the_remaining(
     )?;
     for chunk in requested.chunks() {
         *residual = (*residual).max(
-            crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_holder_scan::refuse_the_holders(
-                input, plan,
+            crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion_holder_scan::refuse_the_holders_before_a_snapshot(
+                input,
+                plan,
+                &mut first_scan,
             )?,
         );
         refuse_a_marked_or_replaced_origin(input.check, planned, plan)?;

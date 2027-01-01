@@ -677,14 +677,24 @@ fn a_holder_that_appears_after_the_last_scan_is_caught_by_the_destroy_and_named(
             keepers,
             ..
         } => assert!(
-            keepers.iter().any(|line| return line.contains("process 4242 (keeper)")),
+            keepers
+                .iter()
+                .any(|line| return line.contains("process 4242 (keeper)")),
             "the busy search names the keeper: {keepers:?}"
         ),
         other => panic!("the busy answer is the stop, not {other:?}"),
     }
-    assert_eq!(holders.calls.get(), 1, "the holder read ran once after the unmount");
+    assert_eq!(
+        holders.calls.get(),
+        1,
+        "the holder read ran once after the unmount"
+    );
     assert_eq!(device.sent.borrow().len(), 1, "the batch was sent");
-    assert_eq!(head.sent.borrow().len(), 1, "the head request was sent and refused");
+    assert_eq!(
+        head.sent.borrow().len(),
+        1,
+        "the head request was sent and refused"
+    );
 }
 
 #[test]
@@ -2112,7 +2122,7 @@ fn a_removal_reads_each_mount_namespace_once_after_the_unmount() {
             &self,
             _dataset: &str,
             _worktree: &Path,
-        ) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy::WhoKeepsItBusy {
+        ) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy::WhoKeepsItBusy{
             return Default::default();
         }
         fn check_the_unmount_scan(
@@ -2207,7 +2217,8 @@ fn a_removal_reads_each_mount_namespace_once_after_the_unmount() {
     }
     let workspace: PathBuf =
         monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("completion-holder-read-count-trace");
-    let canonical: PathBuf = std::fs::canonicalize(workspace.as_path()).expect("the workspace path");
+    let canonical: PathBuf =
+        std::fs::canonicalize(workspace.as_path()).expect("the workspace path");
     if !strace_available_or_acknowledged(CONTROL) {
         return;
     }
