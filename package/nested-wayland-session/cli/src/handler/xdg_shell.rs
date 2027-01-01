@@ -396,14 +396,14 @@ impl XdgShellHandler for Compositor {
     fn grab(
         &mut self,
         surface: PopupSurface,
-        seat: wl_seat::WlSeat,
+        seat_resource: wl_seat::WlSeat,
         serial: Serial,
     ) {
-        // What:     `let Some(seat) = Seat::<Compositor>::from_resource(&seat) else { ... };`
+        // What:     `let Some(seat) = Seat::<Compositor>::from_resource(&seat_resource) else { ... };`
         //           finds this display's seat behind the client's wl_seat resource;
         //           the `let ... else` returns early when the resource belongs to no seat.
         // Why:      The grab must be installed on the seat that owns the keyboard and pointer.
-        let Some(seat) = Seat::<Compositor>::from_resource(&seat) else {
+        let Some(seat) = Seat::<Compositor>::from_resource(&seat_resource) else {
             warn!("a popup grab named a seat this compositor does not own");
             return;
         };
@@ -480,7 +480,7 @@ impl XdgShellHandler for Compositor {
             // Why:      Another active pointer grab must keep its pointer unless this popup nests in it.
             if pointer.is_grabbed()
                 && !(pointer.has_grab(serial)
-                    || pointer.has_grab(grab.previous_serial().unwrap_or_else(|| grab.serial())))
+                    || pointer.has_grab(grab.previous_serial().unwrap_or(grab.serial())))
             {
                 // What:     `let _ = grab.ungrab(PopupUngrabStrategy::All);` dismisses the popup chain.
                 // Why:      The popup is denied its grab and must be dismissed.
