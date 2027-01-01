@@ -423,6 +423,13 @@ pub mod the_current_link_beside_versions;
 /// The Git wrapper calls `chromapm leaves-out` on the add's waiting path.
 pub mod leaves_out;
 
+/// What:
+/// The package links one folder gives another,
+/// for a merge build folder.
+/// Why:
+/// The Git program asks chromapm for them instead of knowing a package manager.
+pub mod package_links;
+
 /// The `install` command.
 pub mod sync;
 
