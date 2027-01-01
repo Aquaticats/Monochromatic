@@ -108,7 +108,7 @@ const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-
 // ```ts
 // const TEXT_PROPERTIES = COMMON + ' text color font-size font-weight ...';
 // ```
-const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order text color font-size font-weight font-italic letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor max-lines";
+const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order text color font-family font-size font-weight font-italic font-variations letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor max-lines";
 
 // What: `STYLED_TEXT_PROPERTIES` adds the styled characters, default colour, size and alignment to the common ones.
 // Why: those are what Slint's StyledText draws and what a screen reader reads.
@@ -117,7 +117,7 @@ const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role 
 // ```ts
 // const STYLED_TEXT_PROPERTIES = COMMON + ' text default-color default-font-size horizontal-alignment vertical-alignment';
 // ```
-const STYLED_TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step text default-color default-font-size horizontal-alignment vertical-alignment";
+const STYLED_TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step text default-color default-font-family default-font-size default-font-variations horizontal-alignment vertical-alignment";
 
 // What: `IMAGE_PROPERTIES` adds picture source and fit to the common ones.
 // Why: those decide which picture is drawn and how it fills its cell.
@@ -190,7 +190,7 @@ const LISTVIEW_PROPERTIES: &str = "x y width height visible opacity accessible-r
 // ```ts
 // const WINDOW_PROPERTIES = COMMON + ' background clip title preferred-width preferred-height default-font-size';
 // ```
-const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background clip title preferred-width preferred-height default-font-size";
+const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background clip title icon preferred-width preferred-height default-font-family default-font-size default-font-variations";
 
 // What: `LAYOUT_CONSTRAINT_PROPERTIES` lists the sizes and stretch every drawn element may set.
 // Why: Slint puts these reserved properties on every element, and the generator passes them to the layout cells.
@@ -503,7 +503,10 @@ fn check_element(
                 binding.value_expression(),
                 i_slint_compiler::expression_tree::Expression::Invalid
             );
-        if !invalid_placeholder {
+        // A window icon is accepted and left undrawn on Android, so its picture expression needs no check.
+        let is_window_icon =
+            name_text == "icon" && matches!(class_name.as_str(), "Window" | "WindowItem");
+        if !invalid_placeholder && !is_window_icon {
             // Walk the binding's expression tree.
             check_expression(&binding.expression, &binding, element, refusals);
         }

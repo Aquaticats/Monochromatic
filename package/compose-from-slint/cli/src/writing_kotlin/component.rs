@@ -243,7 +243,9 @@ impl Writer {
         let text_fields: Vec<String> = ctx.scopes[0]
             .fields
             .iter()
-            .filter(|field| return field.state_class == "TextState")
+            .filter(|field| {
+                return field.state_class == "TextState" || field.state_class == "StyledTextState";
+            })
             .map(|field| {
                 if field.is_root {
                     return "state".to_string();
@@ -407,7 +409,9 @@ impl Writer {
         let text_fields: Vec<String> = ctx.scopes[scope_index]
             .fields
             .iter()
-            .filter(|field| return field.state_class == "TextState")
+            .filter(|field| {
+                return field.state_class == "TextState" || field.state_class == "StyledTextState";
+            })
             .map(|field| {
                 if field.is_root {
                     return "state".to_string();
@@ -628,6 +632,16 @@ impl Writer {
             if field.state_class == "ScrollViewElementState"
                 && self.current_location.starts_with("builtin:")
             {
+                continue;
+            }
+            // An Android window has no icon of its own, so its written icon stays undrawn.
+            let is_window_icon = name == "icon"
+                && matches!(
+                    &element.borrow().base_type,
+                    ElementType::Builtin(builtin)
+                        if builtin.name == "Window" || builtin.name == "WindowItem"
+                );
+            if is_window_icon {
                 continue;
             }
             // The target field prefix: empty for the root or a global, `field.` for a child.

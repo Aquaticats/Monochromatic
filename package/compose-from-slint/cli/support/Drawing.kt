@@ -341,9 +341,17 @@ fun SlintComponent(
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
-    // Draw the root and its written children at Slint's physical top left.
-    Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
-        content()
+    // Publish the window's default family and variations for every text below this root.
+    val rootDefaults = state as? SlintRootState
+    // The window's written default family, or empty to keep an enclosing default.
+    val defaultFamily = rootDefaults?.defaultFontFamily?.value.orEmpty()
+    // The window's written default variations, or empty to keep an enclosing default.
+    val defaultVariations = rootDefaults?.defaultFontVariations?.value ?: emptyList()
+    ProvideSlintFontDefaults(defaultFamily, defaultVariations) {
+        // Draw the root and its written children at Slint's physical top left.
+        Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
+            content()
+        }
     }
 }
 
@@ -412,10 +420,17 @@ fun Text(state: TextState) {
     val color = (state.color.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Wrapping follows Slint's wrap mode, whose default is no-wrap.
     val wraps = state.wrap.value != TextWrap.NoWrap
-    // What: `style` is the inherited text style with this text's size, weight, slant, tracking, linear advances
-    // and the font's own line height.
+    // Resolve the host family and its variation axes for this text.
+    val resolvedFontFamily = rememberSlintFontFamily(state.fontFamily.value, state.fontVariations.value)
+    // Keep the resolved family for the pure measuring functions.
+    state.resolvedFontFamily = resolvedFontFamily
+    // The inherited text style carrying the app's font and line settings.
+    val inheritedStyle = LocalTextStyle.current
+    // What: `style` is the inherited text style with this text's family, size, weight, slant, tracking, linear
+    // advances and the font's own line height.
     // Why: measurement uses the same style, so widths match Slint to the pixel and wrap decisions hold.
-    val style = LocalTextStyle.current.copy(
+    val style = inheritedStyle.copy(
+        fontFamily = resolvedFontFamily ?: inheritedStyle.fontFamily,
         fontSize = state.fontSize.value.sp,
         fontWeight = FontWeight(state.fontWeight.value),
         fontStyle = if (state.fontItalic.value) FontStyle.Italic else FontStyle.Normal,
@@ -447,7 +462,7 @@ fun Text(state: TextState) {
     // Draw the characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.alpha(state.opacity.value).then(semantics).slintAssignedSize(state),
+        modifier = Modifier.alpha(state.opacity.value).then(semantics).slintAssignedSize(state).slintTestTag(state),
         color = color,
         textAlign = alignment,
         softWrap = wraps,

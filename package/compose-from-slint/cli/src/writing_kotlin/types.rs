@@ -150,6 +150,7 @@ impl Writer {
             "BuiltInMouseCursor" => Some("MouseCursor"),
             "ScrollBehavior" => Some("SlintScrollBehavior"),
             "ScrollBarPolicy" => Some("ScrollBarPolicy"),
+            "OperatingSystemType" => Some("OperatingSystemType"),
             _ => None,
         };
         if let Some(name) = support_name {

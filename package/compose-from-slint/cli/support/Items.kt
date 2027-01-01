@@ -53,6 +53,14 @@ import androidx.compose.ui.graphics.Color
 // import { SolidColor } from '@compose/ui/graphics';
 // ```
 import androidx.compose.ui.graphics.SolidColor
+// What: `import androidx.compose.ui.text.font.FontFamily` types the host-resolved font family.
+// Why: a text state keeps the family the host built with its variation axes for checking and drawing.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FontFamily } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.font.FontFamily
 
 // What: `class Img(val name: String)` names a picture the host can load.
 // Why: a Slint `image` property holds a picture reference; `Img.NONE` is the absent picture.
@@ -324,6 +332,12 @@ open class SlintRootState : RectangleState() {
     val title = Prop("")
     // The window's default text size.
     val defaultFontSize = Prop(14f)
+    // The window's default font family name, empty when the window writes none.
+    val defaultFontFamily = Prop("")
+    // The window's default OpenType variation settings, empty when the window writes none.
+    val defaultFontVariations = Prop<List<String>>(emptyList())
+    // The window's icon picture. Android has no window icon, so this stays undrawn.
+    val icon = Prop<Img>(Img.NONE)
 }
 
 // What: `open class RectangleState : ItemState()` is a rectangle with fill, border and corner radii.
@@ -377,6 +391,12 @@ open class TextState : ItemState() {
     val fontItalic = Prop(false)
     // Extra spacing between letters in logical pixels.
     val letterSpacing = Prop(0f)
+    // The written font family name, empty to use the enclosing window's default.
+    val fontFamily = Prop("")
+    // The written OpenType variation settings, empty to use the enclosing window's default.
+    val fontVariations = Prop<List<String>>(emptyList())
+    // The host-resolved family with its variation axes, installed by the text composable.
+    var resolvedFontFamily: FontFamily? = null
     // Horizontal alignment inside the text's box.
     val horizontalAlignment = Prop(HorizontalAlignment.Left)
     // Vertical alignment inside the text's box.
@@ -410,6 +430,7 @@ open class TextState : ItemState() {
             fontWeight = fontWeight.value,
             letterSpacing = letterSpacing.value,
             wrap = wrap.value != TextWrap.NoWrap,
+            fontFamily = resolvedFontFamily,
         )
     }
 
@@ -434,6 +455,7 @@ open class TextState : ItemState() {
             fontWeight = fontWeight.value,
             letterSpacing = letterSpacing.value,
             wrap = wrap.value != TextWrap.NoWrap,
+            fontFamily = resolvedFontFamily,
         )
     }
 }

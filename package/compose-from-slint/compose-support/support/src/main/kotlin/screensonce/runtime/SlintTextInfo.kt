@@ -117,7 +117,9 @@ class SlintTextMetrics(
         fontSize: Float,
         fontWeight: Int,
         letterSpacing: Float,
+        fontFamily: FontFamily? = null,
     ): TextStyle = baseStyle.copy(
+        fontFamily = fontFamily ?: baseStyle.fontFamily,
         fontSize = fontSize.sp,
         fontWeight = FontWeight(fontWeight),
         letterSpacing = letterSpacing.sp,
@@ -177,12 +179,14 @@ fun textInfoH(
     letterSpacing: Float = 0f,
     // Whether the text wraps at word boundaries.
     wrap: Boolean = false,
+    // The host-resolved family with its variation axes, or null to inherit the metrics base style.
+    fontFamily: FontFamily? = null,
 ): LayoutInfo {
     if (text.isEmpty()) {
         // An empty text asks for no room in either direction.
         return LayoutInfo()
     }
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily)
     // What: `singleLine` is the unconstrained single-line measurement of the whole text.
     // Why: its width is the preferred horizontal size on both wrapped and unwrapped text.
     //
@@ -264,11 +268,13 @@ fun textInfoV(
     letterSpacing: Float = 0f,
     // Whether the text wraps at word boundaries.
     wrap: Boolean = false,
+    // The host-resolved family with its variation axes, or null to inherit the metrics base style.
+    fontFamily: FontFamily? = null,
 ): LayoutInfo {
     if (text.isEmpty()) {
         return LayoutInfo()
     }
-    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing)
+    val style = metrics.textStyle(fontSize, fontWeight, letterSpacing, fontFamily)
     // What: `constraints` limits the line width when the parent's width is finite.
     // Why: wrapped text computes its height at that width; unbounded text uses its single-line height.
     //
@@ -331,6 +337,8 @@ class SlintText(
     private val letterSpacing: Float = 0f,
     // Whether the text wraps at word boundaries.
     private val wrap: Boolean = false,
+    // The host-resolved family with its variation axes, or null to inherit the metrics base style.
+    private val fontFamily: FontFamily? = null,
 ) : SlintLayoutInfoSource {
     // What: `override fun infoH(ownHeight)` answers the text's horizontal budget.
     // Why: a text's width does not depend on its height.
@@ -340,7 +348,7 @@ class SlintText(
     // override infoH(ownHeight?: number): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap); }
     // ```
     override fun infoH(ownHeight: Float): LayoutInfo =
-        textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap)
+        textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontFamily)
 
     // What: `override fun infoV(assignedWidth)` answers the text's height at the width its parent solved.
     // Why: wrapped lines make height a function of width.
@@ -350,5 +358,5 @@ class SlintText(
     // override infoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap); }
     // ```
     override fun infoV(assignedWidth: Float): LayoutInfo =
-        textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap)
+        textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap, fontFamily)
 }

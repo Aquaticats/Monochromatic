@@ -179,6 +179,20 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ),
     // The StyledText element, its state and the markdown helper `@markdown` becomes.
     ("StyledText.kt", include_str!("../support/StyledText.kt")),
+    // The host font request, axis parser and family cache.
+    (
+        "SlintFonts.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintFonts.kt"
+        ),
+    ),
+    // The host's platform answer that Platform.os reads.
+    (
+        "SlintPlatform.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintPlatform.kt"
+        ),
+    ),
     // The wrap-then-elide drawing Slint's max-lines does.
     (
         "MaxLinesText.kt",

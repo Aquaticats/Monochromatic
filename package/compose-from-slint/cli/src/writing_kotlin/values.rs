@@ -52,6 +52,16 @@ impl Writer {
     ) -> String {
         // The written property name.
         let name = reference.declared_name().to_string();
+        // A Platform global property reads the host's answer instead of a screen property.
+        let platform_element = reference.element();
+        let is_platform = matches!(
+            &platform_element.borrow().base_type,
+            i_slint_compiler::element_type::ElementType::Builtin(builtin)
+                if builtin.name == "Platform"
+        );
+        if is_platform && name == "os" {
+            return "SlintPlatform.os".to_string();
+        }
         // Preferred size reads go through the element's info functions.
         if name == "preferred-width" || name == "preferred-height" {
             let element = reference.element();
