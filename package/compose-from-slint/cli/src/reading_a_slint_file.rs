@@ -103,8 +103,6 @@ pub struct ReadSlint {
     pub loader: slint_compiler::typeloader::TypeLoader,
     /// The root `.slint` file the generator was asked to read.
     pub root_path: SourcePath,
-    /// The compiler's lowered loader kept alive because the raw document's repeater references point at its elements.
-    pub keep_alive: slint_compiler::typeloader::TypeLoader,
 }
 
 /// What:
@@ -265,15 +263,11 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     // ```ts
     // const [diagnostics, loader, raw] = await loadRootFile(source, text, {}, configuration, true);
     // ```
-    let (diagnostics, loader, raw) = spin_on::spin_on(slint_compiler::load_root_file(
-        &source,
-        text,
-        Default::default(),
-        configuration,
-        true,
-    ));
+    let mut diagnostics = Default::default();
+    let mut loader = slint_compiler::typeloader::TypeLoader::new(configuration, &mut diagnostics);
+    spin_on::spin_on(loader.load_file(&source, text, false, &mut diagnostics));
     if profiling {
-        eprintln!("PROFILE compiler-load-root {:?}", profile_started.elapsed());
+        eprintln!("PROFILE compiler-load-file {:?}", profile_started.elapsed());
     }
     // What: when diagnostics hold errors, join each error as `file:line:column: message` and return it.
     // Why: a `.slint` file the compiler itself refuses must stop with the same file-and-line shape.
@@ -303,30 +297,16 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
         // Join the lines into one refusal text.
         return Err(lines.join("\n"));
     }
-    // What: `raw` is the snapshot loader that kept the early document after the import passes.
-    // Why: the later passes have inlined components and solved layouts away in the lowered loader.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rawLoader = raw ?? throw new Error('the compiler kept no early document');
-    // ```
-    let raw_loader = raw.ok_or_else(|| {
-        return format!(
-            "{}: the compiler kept no early document",
-            options.slint_file.display()
-        );
-    })?;
     // The early document must exist under the root path.
-    if raw_loader.get_document(&source).is_none() {
+    if loader.get_document(&source).is_none() {
         return Err(format!(
             "{}: the compiler returned no early document",
             options.slint_file.display()
         ));
     }
-    // Hand both back to the writer.
+    // Hand the loader back to the writer.
     return Ok(ReadSlint {
-        loader: raw_loader,
+        loader,
         root_path: source,
-        keep_alive: loader,
     });
 }
