@@ -67,7 +67,9 @@ a single watched Source Root and broad codec coverage.
    A screen reader hears the seek bar as `Track position` with the time,
    such as `0:03 of 3:20`.
    While a song plays it does not speak every second;
-   Left and Right move five seconds and Home and End jump to the ends,
+   Left and Right move five seconds,
+   Page Up and Page Down a tenth of the song,
+   and Home and End jump to the ends,
    and each speaks the new time once.
    in one row the Shuffle segment takes the width the other three leave,
    and in the 2×2 block and the one-per-row arrangement the folder name may use the cell's whole label width (D135).

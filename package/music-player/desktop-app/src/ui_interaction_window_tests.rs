@@ -332,7 +332,7 @@ fn a_toast_body_swallows_the_click_that_would_reach_the_track_row_under_it() {
     let (card_x, card_y, card_width, card_height) = box_of(&toast_card(&app));
     // The point sits on the message text, left of the dismiss button, over a track row of the pane.
     let point = (card_x + card_width / 4.0, card_y + card_height / 2.0);
-    let row_under = elements(&app, "TrackListPane::row-touch")
+    let row_under = elements(&app, "SongRow::row-touch")
         .into_iter()
         .map(|row| return box_of(&row))
         .find(|(x, y, width, height)| {
@@ -405,7 +405,7 @@ fn row_point(
     app: &AppWindow,
     unfolded: bool,
 ) -> (f32, f32) {
-    let rows: Vec<ElementHandle> = elements(app, "TrackListPane::row-touch");
+    let rows: Vec<ElementHandle> = elements(app, "SongRow::row-touch");
     let wanted_x = if unfolded { 600.0 } else { 0.0 };
     let row = rows
         .iter()
@@ -527,7 +527,7 @@ fn the_menu_is_wide_enough_for_its_longest_shortcut() {
 fn every_track_row_is_a_named_list_item_with_its_state_and_action() {
     let (app, host) = library_window(1200.0, 800.0);
     // The window builds both layouts; the track list on screen is the one in the right pane.
-    let rows: Vec<ElementHandle> = elements(&app, "TrackListPane::row-touch")
+    let rows: Vec<ElementHandle> = elements(&app, "SongRow::row-touch")
         .into_iter()
         .filter(|row| return box_of(row).0 >= 600.0)
         .collect();
@@ -592,7 +592,7 @@ fn every_track_row_is_a_named_list_item_with_its_state_and_action() {
 #[test]
 fn a_left_click_on_the_selected_row_toggles_play_and_pause_and_never_reloads_it() {
     let (app, host) = library_window(1200.0, 800.0);
-    let current: ElementHandle = elements(&app, "TrackListPane::row-touch")
+    let current: ElementHandle = elements(&app, "SongRow::row-touch")
         .into_iter()
         .filter(|row| return box_of(row).0 >= 600.0)
         .find(|row| return row.accessible_item_selected() == Some(true))
@@ -610,7 +610,7 @@ fn a_left_click_on_the_selected_row_toggles_play_and_pause_and_never_reloads_it(
 #[test]
 fn a_left_click_on_an_unselected_row_only_selects_it() {
     let (app, host) = library_window(1200.0, 800.0);
-    let unselected: ElementHandle = elements(&app, "TrackListPane::row-touch")
+    let unselected: ElementHandle = elements(&app, "SongRow::row-touch")
         .into_iter()
         .filter(|row| return box_of(row).0 >= 600.0)
         .find(|row| return row.accessible_item_selected() == Some(false))
@@ -724,10 +724,10 @@ fn the_seek_handle_sits_on_the_track_ends_and_keeps_its_gap_to_the_bars() {
     for (position, label) in [(0.0, "start"), (100.0, "middle"), (200.0, "end")] {
         crate::ui_screen::apply_update(&app, &Update::Position(position));
         settle();
-        let thumbs = elements(&app, "TransportDeck::seek-thumb");
-        let touches = elements(&app, "TransportDeck::seek-touch");
-        let filled = elements(&app, "TransportDeck::seek-filled");
-        let unfilled = elements(&app, "TransportDeck::seek-unfilled");
+        let thumbs = elements(&app, "SeekRow::seek-thumb");
+        let touches = elements(&app, "SeekRow::seek-touch");
+        let filled = elements(&app, "SeekRow::seek-filled");
+        let unfilled = elements(&app, "SeekRow::seek-unfilled");
         assert_eq!(thumbs.len(), touches.len());
         for index in 0..thumbs.len() {
             let (thumb_x, _ty, thumb_width, _th) = box_of(&thumbs[index]);

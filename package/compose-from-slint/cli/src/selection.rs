@@ -13,19 +13,38 @@
 //! ```
 
 /// What:
-/// `use i_slint_compiler::object_tree::{Component, ElementType};` imports component and base-kind records.
+/// `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum of an element.
 /// Why:
-/// selection walks element trees and component references by their compiler records.
+/// selection follows a component's base chain to find every component and global a screen reaches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Component, ElementType } from 'i-slint-compiler/object_tree';
+/// import type { ElementType } from 'i-slint-compiler/element_type';
 /// ```
 use i_slint_compiler::element_type::ElementType;
+
+/// What:
+/// `use i_slint_compiler::expression_tree::{Callable, Expression};` imports the callable and expression records.
+/// Why:
+/// selection inspects each binding expression to find component instances and global references it reaches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Callable, Expression } from 'i-slint-compiler/expression_tree';
+/// ```
 use i_slint_compiler::expression_tree::{
     Callable,
     Expression,
 };
+/// What:
+/// `use i_slint_compiler::object_tree::Component;` imports one component's early record.
+/// Why:
+/// selection returns the reachable components as `Rc<Component>` for the checker and the writer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Component } from 'i-slint-compiler/object_tree';
+/// ```
 use i_slint_compiler::object_tree::Component;
 
 /// What:

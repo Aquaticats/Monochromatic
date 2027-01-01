@@ -138,10 +138,10 @@ fn the_drawn_seek_bar_near_its_end_has_no_loose_dot_or_square_rest_and_rounds_th
     // At the middle of the song both parts of the track are wide, which measures the layout and
     // gives the frame for the inner corner check.
     let middle = rendered.frame();
-    let filled = element_box(app, "TransportDeck::seek-filled");
-    let unfilled = element_box(app, "TransportDeck::seek-unfilled");
-    let thumb = element_box(app, "TransportDeck::seek-thumb");
-    let touch = element_box(app, "TransportDeck::seek-touch");
+    let filled = element_box(app, "SeekRow::seek-filled");
+    let unfilled = element_box(app, "SeekRow::seek-unfilled");
+    let thumb = element_box(app, "SeekRow::seek-thumb");
+    let touch = element_box(app, "SeekRow::seek-touch");
 
     let track_height = filled.3;
     let threshold = track_height / 2.0;
@@ -163,8 +163,8 @@ fn the_drawn_seek_bar_near_its_end_has_no_loose_dot_or_square_rest_and_rounds_th
     crate::ui_screen::apply_update(app, &Update::Position(position));
     settle();
     let near_end = rendered.frame();
-    let near_end_thumb = element_box(app, "TransportDeck::seek-thumb");
-    let near_end_filled = element_box(app, "TransportDeck::seek-filled");
+    let near_end_thumb = element_box(app, "SeekRow::seek-thumb");
+    let near_end_filled = element_box(app, "SeekRow::seek-filled");
     // The unfilled piece runs from the filled piece's right edge across the handle and its two
     // gaps to the track's end, so its width follows from their drawn boxes even when it is hidden.
     let gap_and_half_thumb = gap + thumb_width / 2.0;

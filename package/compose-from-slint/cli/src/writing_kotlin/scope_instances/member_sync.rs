@@ -1,83 +1,71 @@
-//! Keeps the generated state objects of `if` and `for` scopes across composition and size reads.
+//! Writes one scope state class's nested scope holder fields and its `syncSlintScopes` method.
 //!
 //! What:
-//! each scope state class gets the holder fields and `syncSlintScopes` method for its nested `if` and `for`
-//! elements,
-//! and each composable calls that method before it draws or reads a layout size.
+//! `emit_scope_instance_members` declares one conditional or repeated holder per nested scope,
+//! propagates text metrics and creates or updates row and conditional instances from their models.
 //! Why:
-//! a layout's pure size functions and its composable cells must see the same row states,
-//! a repeated row must keep its state at its place when the model changes,
-//! and a list view's million-row delegate must still be built lazily by the list runtime.
+//! layout size functions and composables must share the same instance objects across composition.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // methods on Writer emitting scope holders, sync methods and layout cell lists
+//! // method on Writer emitting holder fields and syncSlintScopes
 //! ```
 
 /// What:
-/// `use super::element::{ComponentCtx, ScopeKind, is_popup_window};` imports the component's scope table and scope kinds.
+/// `use super::super::element::{ComponentCtx, ScopeKind, is_popup_window};` imports the component scope table and kinds.
 /// Why:
-/// holder fields and sync methods are emitted per scope,
-/// with one shape for `for` and one for `if`,
-/// while a popup state is not an item state and carries no child metrics field.
+/// holder fields and metric propagation depend on scope kinds and skip popups.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ComponentCtx, ScopeKind, isPopupWindow } from './element';
+/// import { isPopupWindow, ScopeKind, type ComponentCtx } from '../element';
 /// ```
-use super::element::{
+use super::super::element::{
     ComponentCtx,
     ScopeKind,
     is_popup_window,
 };
 
 /// What:
-/// `use super::tree::{ModelLoop, model_loop};` imports the model-shape classifier shared with the tree writer.
+/// `use super::super::tree::{ModelLoop, model_loop};` imports the model-shape classifier shared with the tree writer.
 /// Why:
-/// the sync method walks a count model by count and a list model by its list,
-/// as the view loop does.
+/// a count model syncs by number and a list model syncs by list values.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ModelLoop, modelLoop } from './tree';
+/// import { ModelLoop, modelLoop } from '../tree';
 /// ```
-use super::tree::{
+use super::super::tree::{
     ModelLoop,
     model_loop,
 };
 
 /// What:
-/// `use super::{Writer, cell_constraint_arguments, element_ptr, layout_cell, names};` imports writer helpers.
+/// `use super::super::names;` imports Kotlin name helpers.
 /// Why:
-/// the generated cells and row state constructors use the same constraints and field names as the view tree.
+/// row item and index constructor parameters use Kotlin PascalCase names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Writer, cellConstraintArguments, elementPtr, layoutCell, names } from './mod';
+/// import * as names from '../names';
 /// ```
-use super::{
-    Writer,
-    cell_constraint_arguments,
-    element_ptr,
-    layout_cell,
-    names,
-};
+use super::super::names;
 
 /// What:
-/// `use i_slint_compiler::object_tree::ElementRc;` imports the compiler's shared element cell.
+/// `use super::super::writer_state::Writer;` imports the generation run's state record.
 /// Why:
-/// a layout's children are walked by their compiler element records.
+/// holder and sync emission are methods on the shared writer state.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ElementRc } from 'i-slint-compiler/object_tree';
+/// import { Writer } from '../writer_state';
 /// ```
-use i_slint_compiler::object_tree::ElementRc;
+use super::super::writer_state::Writer;
 
 /// What:
-/// `use std::fmt::Write;` brings `writeln!` for appending generated Kotlin lines.
+/// `use std::fmt::Write;` brings `writeln!` for building sync method lines in a String.
 /// Why:
-/// holder declarations and sync methods are written straight into the state class text.
+/// holder declarations and sync methods are appended to the state class text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,40 +73,16 @@ use i_slint_compiler::object_tree::ElementRc;
 /// ```
 use std::fmt::Write;
 
+/// What:
+/// `impl Writer` here writes one scope's nested instance holder fields and its sync method.
+/// Why:
+/// the layout solver and the drawn composable read the same conditional and row state objects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // method on Writer emitting holder fields and syncSlintScopes
+/// ```
 impl Writer {
-    /// What:
-    /// `scope_has_text(ctx, scope_index)` says whether a scope or a nested scope below it draws text.
-    /// Why:
-    /// only that composable needs a text measurer installed on its state and row states.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// scopeHasText(ctx: ComponentCtx, scopeIndex: number): boolean
-    /// ```
-    pub(super) fn scope_has_text(
-        &self,
-        ctx: &ComponentCtx,
-        scope_index: usize,
-    ) -> bool {
-        // A text, styled text or text input state field in this scope needs metrics.
-        let direct = ctx.scopes[scope_index].fields.iter().any(|field| {
-            return matches!(
-                field.state_class.as_str(),
-                "TextState" | "StyledTextState" | "TextInputState"
-            );
-        });
-        if direct {
-            return true;
-        }
-        // A nested scope below this one may hold the text.
-        for nested in &ctx.scopes[scope_index].nested {
-            if self.scope_has_text(ctx, *nested) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /// What:
     /// `emit_scope_instance_members(ctx, scope_index, out, indent)` declares holders and writes sync and metrics methods.
     /// Why:
@@ -128,7 +92,7 @@ impl Writer {
     /// ```ts
     /// emitScopeInstanceMembers(ctx, scopeIndex, out, indent): void
     /// ```
-    pub(super) fn emit_scope_instance_members(
+    pub(crate) fn emit_scope_instance_members(
         &mut self,
         ctx: &ComponentCtx,
         scope_index: usize,
@@ -358,153 +322,5 @@ impl Writer {
         // Restore the writer context.
         self.current_scope = old_scope;
         self.in_composable = old_in_composable;
-    }
-
-    /// What:
-    /// `emit_scope_composable_metrics_and_sync(ctx, scope_index, out, indent)` writes the top lines of a scope composable.
-    /// Why:
-    /// metrics reach every row state and the nested instances match their models before any binding or layout reads them.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// emitScopeComposableMetricsAndSync(ctx, scopeIndex, out, indent): void
-    /// ```
-    pub(super) fn emit_scope_composable_metrics_and_sync(
-        &mut self,
-        ctx: &ComponentCtx,
-        scope_index: usize,
-        out: &mut String,
-        indent: &str,
-    ) {
-        // Install the text measurer when this scope or one below it draws text.
-        if self.scope_has_text(ctx, scope_index) {
-            writeln!(out, "{indent}val metrics = rememberSlintTextMetrics()")
-                .expect("writing into a String cannot fail");
-            writeln!(out, "{indent}state.applyTextMetrics(metrics)")
-                .expect("writing into a String cannot fail");
-            // Keep the direct text field assignments the text field and room tests look for.
-            let text_fields: Vec<String> = ctx.scopes[scope_index]
-                .fields
-                .iter()
-                .filter(|field| {
-                    return matches!(
-                        field.state_class.as_str(),
-                        "TextState" | "StyledTextState" | "TextInputState"
-                    );
-                })
-                .map(|field| {
-                    if field.is_root {
-                        return "state".to_string();
-                    }
-                    return format!("state.{}", field.field);
-                })
-                .collect();
-            for target in text_fields {
-                writeln!(out, "{indent}{target}.metrics = metrics")
-                    .expect("writing into a String cannot fail");
-            }
-        }
-        // Bring every nested `if` and `for` instance in line with its model before the tree reads it.
-        writeln!(out, "{indent}state.syncSlintScopes()")
-            .expect("writing into a String cannot fail");
-    }
-
-    /// What:
-    /// `layout_cells_lambda_body(ctx, scope_index, children, slot_insertion)` builds the `.cells` lambda body.
-    /// Why:
-    /// a layout's pure info and its drawn cells must count static children,
-    /// repeated rows and present conditionals
-    /// in declaration order.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// layoutCellsLambdaBody(ctx, scopeIndex, children, slotInsertion): string
-    /// ```
-    pub(super) fn layout_cells_lambda_body(
-        &self,
-        ctx: &ComponentCtx,
-        scope_index: usize,
-        children: &[ElementRc],
-        slot_insertion: Option<usize>,
-    ) -> String {
-        // Statements inside the buildList call, in declaration order.
-        let mut statements: Vec<String> = Vec::new();
-        // Whether any dynamic child starts a nested scope and needs the sync call first.
-        let mut has_dynamic = false;
-        // Walk each child and the slot position at the end in order.
-        for (child_index, child) in children.iter().enumerate() {
-            if slot_insertion == Some(child_index) {
-                statements.push("addAll(slintContentCells())".to_string());
-            }
-            let child_ptr = element_ptr(child);
-            let nested_scope = ctx.scopes[scope_index]
-                .nested
-                .iter()
-                .copied()
-                .find(|nested| {
-                    return element_ptr(&ctx.scopes[*nested].owner_element) == child_ptr;
-                });
-            if let Some(nested_index) = nested_scope {
-                let child_scope = &ctx.scopes[nested_index];
-                // ListView delegates are drawn by the lazy list, not as ordinary layout content.
-                if child_scope.is_list_view_delegate {
-                    continue;
-                }
-                has_dynamic = true;
-                if child_scope.kind == ScopeKind::Conditional {
-                    let field = format!("{}State", child_scope.state_var);
-                    let local = format!("slintConditional{child_index}");
-                    let cell = layout_cell(&local, &child_scope.owner_element);
-                    statements.push(format!("val {local} = {field}"));
-                    statements.push(format!(
-                        "if ({local} != null) {{\n        add({cell})\n    }}"
-                    ));
-                } else {
-                    let field = format!("{}Rows", child_scope.state_var);
-                    // Reuse one cell per row and refresh its constraints, so a size read allocates no row cells.
-                    let constraint_assignments: Vec<String> =
-                        cell_constraint_arguments("slintRow", &child_scope.owner_element)
-                            .split(", ")
-                            .map(|part| return format!("slintRowCell.{part}"))
-                            .collect();
-                    statements.push(format!(
-                        "addAll({field}.cells(\n        create = {{ slintRow -> SlintBoxCell(source = slintRow) }},\n        update = {{ slintRowCell, slintRow ->\n            {}\n        }},\n    ))",
-                        constraint_assignments.join("\n            ")
-                    ));
-                }
-                continue;
-            }
-            // A static child becomes one cell when this scope owns its field.
-            let Some(index) = ctx.scopes[scope_index].by_ptr.get(&child_ptr) else {
-                continue;
-            };
-            let Some(field) = ctx.scopes[scope_index].fields.get(*index) else {
-                continue;
-            };
-            if field.field.is_empty() {
-                continue;
-            }
-            let cell = layout_cell(&field.field, &field.element);
-            statements.push(format!("add({cell})"));
-        }
-        // A slot at the end of the children comes after them all.
-        if slot_insertion == Some(children.len()) {
-            statements.push("addAll(slintContentCells())".to_string());
-        }
-        // Build the lambda body with the sync call before the list when needed.
-        let mut body = String::new();
-        if has_dynamic {
-            body.push_str("syncSlintScopes()\n    ");
-        }
-        body.push_str("buildList {\n");
-        for statement in statements {
-            // Each nested line of a generated statement carries the buildList indentation.
-            let indented = statement.replace('\n', "\n        ");
-            body.push_str("        ");
-            body.push_str(&indented);
-            body.push('\n');
-        }
-        body.push_str("    }");
-        return body;
     }
 }

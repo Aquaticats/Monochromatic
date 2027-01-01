@@ -348,10 +348,10 @@ Keep the support shapes every branch shares:
 and `Cell` in the copied `SlintBoxLayout.kt` as the one layout cell.
 A new element kind adds its state class under `support/`,
 its view in `support/Drawing.kt` (and its state wrappers in `support/LayoutStates.kt` when it is a layout),
-its name to `ALLOWED_ELEMENTS` and property table in `src/checking_what_can_be_written.rs`,
-its `item_state_class` mapping in `src/writing_kotlin/element.rs`,
-and its call in `render_view_call` in `src/writing_kotlin/tree.rs`.
-A new layout also adds its layout cell list in `src/writing_kotlin/component.rs`
+its name to `ALLOWED_ELEMENTS` and property table in `src/checking_what_can_be_written/property_tables.rs`,
+its `item_state_class` mapping in `src/writing_kotlin/element/kinds.rs`,
+and its call in `render_view_call` in `src/writing_kotlin/tree/views.rs`.
+A new layout also adds its layout cell list in `src/writing_kotlin/component/fields_and_bindings.rs`
 and copies its support sources through `src/support_files.rs` from `package/compose-from-slint/compose-support`.
 Add one Rust test for the written text and one drawn check in `compile-test`.
 
