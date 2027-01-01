@@ -1000,3 +1000,115 @@ fn keeps_no_more_than_a_bounded_tail_of_each_output() {
         "the program kept more than a bounded tail: {most_kib} KiB resident"
     );
 }
+
+/// A slow standard-output reader that pauses longer than the pipe bound still gets every byte.
+#[test]
+fn delivers_every_byte_to_a_reader_that_pauses_longer_than_the_pipe_bound() {
+    let node: PathBuf = node_on_path();
+    let out_bytes: Vec<u8> = vec![b'a'; 300_000];
+    let mut bytes_reply = serde_json::Map::new();
+    bytes_reply.insert("contains".to_owned(), Value::from("slow-reader"));
+    bytes_reply.insert("exit_code".to_owned(), Value::from(0));
+    bytes_reply.insert(
+        "stdoutBase64".to_owned(),
+        Value::from(base64_of(out_bytes.as_slice())),
+    );
+    bytes_reply.insert("stderrBase64".to_owned(), Value::from(""));
+    let mut scenario = no_scenario();
+    scenario.insert("execBytes".to_owned(), Value::Object(bytes_reply));
+    let sandbox: Sandbox = make_sandbox("mvm-beam-exec-slow-reader-", dev_world(scenario));
+    let mut child = program_command(
+        Path::new(BIN),
+        &[],
+        &["exec", "dev", "--", "slow-reader"],
+        &sandbox,
+        node.as_path(),
+    )
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null())
+    .spawn()
+    .expect("the Rust program must start");
+    let mut stdout = child.stdout.take().expect("stdout must be piped");
+    thread::sleep(Duration::from_millis(3_500));
+    let mut received: Vec<u8> = Vec::new();
+    std::io::Read::read_to_end(&mut stdout, &mut received).expect("the output must be readable");
+    let status = child.wait().expect("the Rust program must finish");
+    assert_eq!(status.code(), Some(0));
+    assert_eq!(received.len(), out_bytes.len());
+    assert_eq!(received, out_bytes);
+}
+
+/// A failed standard-output write other than a closed pipe is named and exits 1.
+#[test]
+fn reports_a_standard_output_write_error_and_exits_one() {
+    let node: PathBuf = node_on_path();
+    let mut scenario = no_scenario();
+    scenario.insert(
+        "execReply".to_owned(),
+        json_value(r#"{"exit_code": 0, "stdout": "written\n", "stderr": ""}"#),
+    );
+    let sandbox: Sandbox = make_sandbox("mvm-beam-exec-dev-full-", dev_world(scenario));
+    let full: fs::File = fs::OpenOptions::new()
+        .write(true)
+        .open("/dev/full")
+        .expect("the test needs /dev/full");
+    let mut child = program_command(
+        Path::new(BIN),
+        &[],
+        &["exec", "dev", "--", "write-full"],
+        &sandbox,
+        node.as_path(),
+    )
+    .stdout(Stdio::from(full))
+    .stderr(Stdio::piped())
+    .spawn()
+    .expect("the Rust program must start");
+    let mut stderr = child.stderr.take().expect("stderr must be piped");
+    let mut error_text = String::new();
+    std::io::Read::read_to_string(&mut stderr, &mut error_text)
+        .expect("the error output must be readable");
+    let status = child.wait().expect("the Rust program must finish");
+    assert_eq!(status.code(), Some(1));
+    assert_eq!(
+        error_text.lines().count(),
+        1,
+        "one line expected: {error_text:?}"
+    );
+    assert!(
+        error_text.contains("No space left on device"),
+        "the line must give the reason: {error_text:?}"
+    );
+}
+
+/// Stderr held for a possible refusal prints all of a command's own long text.
+#[test]
+fn prints_all_held_stderr_when_it_grows_past_the_bound() {
+    let node: PathBuf = node_on_path();
+    let text: String = format!(
+        "resourceexhausted received message larger than max\n{}END\n",
+        "a".repeat(20_000)
+    );
+    let mut reply = serde_json::Map::new();
+    reply.insert("contains".to_owned(), Value::from("long-own-stderr"));
+    reply.insert("exit_code".to_owned(), Value::from(0));
+    reply.insert("stderr".to_owned(), Value::from(text.as_str()));
+    reply.insert("stdout".to_owned(), Value::from(""));
+    let mut scenario = no_scenario();
+    scenario.insert(
+        "execContainsReplies".to_owned(),
+        Value::Array(vec![Value::Object(reply)]),
+    );
+    let sandbox: Sandbox = make_sandbox("mvm-beam-exec-long-stderr-", dev_world(scenario));
+    let output: Output = program_command(
+        Path::new(BIN),
+        &[],
+        &["exec", "dev", "--", "long-own-stderr"],
+        &sandbox,
+        node.as_path(),
+    )
+    .output()
+    .expect("the Rust program must start");
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(output.stdout.as_slice(), b"");
+    assert_eq!(output.stderr, text.as_bytes());
+}
