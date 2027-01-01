@@ -35,6 +35,10 @@ use std::io::{
 };
 /// Import `PermissionsExt` to make the trap `node` script executable.
 use std::os::unix::fs::PermissionsExt as _;
+/// Import `CommandExt` to start each program in its own process group.
+use std::os::unix::process::CommandExt as _;
+/// Import `ExitStatusExt` to read the signal that ended a program.
+use std::os::unix::process::ExitStatusExt as _;
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,
@@ -839,6 +843,150 @@ fn streams_windows_output_before_the_command_ends() {
         )
     );
     assert_eq!(rust_output.stdout.as_slice(), b"first\nsecond\n");
+}
+
+/// Start one program in its own process group,
+/// signal that group once its first output line arrives,
+/// and answer its streams and status.
+fn interrupt_after_first_line(
+    program: &Path,
+    words: &[&str],
+    args: &[&str],
+    sandbox: &Sandbox,
+) -> Output {
+    let mut command = program_command(program, words, args, sandbox, &[]);
+    command.process_group(0);
+    command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = command.spawn().expect("the program must start");
+    let stdout_pipe = child.stdout.take().expect("the stdout pipe must stand");
+    let mut reader = BufReader::new(stdout_pipe);
+    let mut first_line = String::new();
+    reader
+        .read_line(&mut first_line)
+        .expect("the first line must be readable");
+    assert_eq!(
+        first_line, "before\n",
+        "the command must print before the interrupt"
+    );
+    let group: i32 = child.id() as i32;
+    let sent = unsafe { libc::kill(-group, libc::SIGINT) };
+    assert_eq!(sent, 0, "the interrupt must reach the program's group");
+    let mut rest_stdout: Vec<u8> = Vec::new();
+    reader
+        .read_to_end(&mut rest_stdout)
+        .expect("the rest of standard output must be readable");
+    let mut stdout_bytes: Vec<u8> = first_line.into_bytes();
+    stdout_bytes.extend_from_slice(rest_stdout.as_slice());
+    let mut stderr_pipe = child.stderr.take().expect("the stderr pipe must stand");
+    let mut stderr_bytes: Vec<u8> = Vec::new();
+    stderr_pipe
+        .read_to_end(&mut stderr_bytes)
+        .expect("standard error must be readable");
+    let status = child.wait().expect("the program must finish");
+    return Output {
+        status,
+        stdout: stdout_bytes,
+        stderr: stderr_bytes,
+    };
+}
+
+/// A person's interrupt ends a Windows command in the guest and reports 130.
+#[test]
+fn ends_a_windows_command_on_interrupt_and_stops_the_guest_process() {
+    let setup = |sandbox: &Sandbox| {
+        write_windows_machine(sandbox, "win-1", "id-win-1");
+        write_world(
+            sandbox,
+            json_value(
+                r#"{"mode": "ok", "windowsExecChunks": [{"stream": "O", "text": "before\n"}, {"stream": "O", "text": "after\n", "delayMs": 5000}]}"#,
+            ),
+        );
+    };
+    let node: PathBuf = node_on_path();
+    let rust_sandbox: Sandbox = make_sandbox("mvm-hyper-v-exec-interrupt-win-", node.as_path());
+    setup(&rust_sandbox);
+    let rust_output: Output = interrupt_after_first_line(
+        Path::new(BIN),
+        &[],
+        &["exec", "win-1", "--", "Write-Output", "hi"],
+        &rust_sandbox,
+    );
+    let ts_sandbox: Sandbox = make_sandbox("mvm-hyper-v-exec-interrupt-win-ts-", node.as_path());
+    setup(&ts_sandbox);
+    let cli_path: PathBuf =
+        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+            .expect("the checkout's TypeScript program must resolve");
+    let cli_text: String = cli_path.to_string_lossy().into_owned();
+    let ts_output: Output = interrupt_after_first_line(
+        node.as_path(),
+        &[cli_text.as_str()],
+        &["exec", "win-1", "--", "Write-Output", "hi"],
+        &ts_sandbox,
+    );
+    assert!(!rust_sandbox.node_marker.exists(), "the Rust program must not start Node");
+    assert_eq!(rust_output.status.signal(), None);
+    assert_eq!(rust_output.status.code(), Some(130));
+    assert_eq!(ts_output.status.code(), Some(130));
+    assert_eq!(rust_output.stdout.as_slice(), b"before\n");
+    assert_eq!(rust_output.stdout.as_slice(), ts_output.stdout.as_slice());
+    assert_eq!(rust_output.stderr.as_slice(), ts_output.stderr.as_slice());
+    let rust_stopped: Vec<Value> =
+        json_lines(rust_sandbox.state.join(HOST_ALIAS).join("stopped-pids.jsonl").as_path());
+    let ts_stopped: Vec<Value> =
+        json_lines(ts_sandbox.state.join(HOST_ALIAS).join("stopped-pids.jsonl").as_path());
+    assert_eq!(rust_stopped, ts_stopped);
+    assert_eq!(rust_stopped, vec![json_value(r#"{"pid":4242}"#)]);
+}
+
+/// A person's interrupt ends a Linux command in the guest and stops the relay.
+#[test]
+fn ends_a_linux_command_on_interrupt_and_stops_the_relay() {
+    let setup = |sandbox: &Sandbox| {
+        write_linux_machine(sandbox, "linux-1", "id-linux-1");
+        write_world(sandbox, json_value(r#"{"mode": "ok"}"#));
+        write_guest_world(
+            sandbox,
+            json_value(
+                r#"{"stdout": [{"text": "before\n"}, {"text": "after\n", "delayMs": 5000}], "exitCode": 0}"#,
+            ),
+        );
+    };
+    let node: PathBuf = node_on_path();
+    let rust_sandbox: Sandbox = make_sandbox("mvm-hyper-v-exec-interrupt-linux-", node.as_path());
+    setup(&rust_sandbox);
+    let rust_output: Output = interrupt_after_first_line(
+        Path::new(BIN),
+        &[],
+        &["exec", "linux-1", "--", "true"],
+        &rust_sandbox,
+    );
+    let ts_sandbox: Sandbox = make_sandbox("mvm-hyper-v-exec-interrupt-linux-ts-", node.as_path());
+    setup(&ts_sandbox);
+    let cli_path: PathBuf =
+        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+            .expect("the checkout's TypeScript program must resolve");
+    let cli_text: String = cli_path.to_string_lossy().into_owned();
+    let ts_output: Output = interrupt_after_first_line(
+        node.as_path(),
+        &[cli_text.as_str()],
+        &["exec", "linux-1", "--", "true"],
+        &ts_sandbox,
+    );
+    assert!(!rust_sandbox.node_marker.exists(), "the Rust program must not start Node");
+    assert_eq!(rust_output.status.signal(), None);
+    assert_eq!(rust_output.status.code(), Some(130));
+    assert_eq!(ts_output.status.code(), Some(130));
+    assert_eq!(rust_output.stdout.as_slice(), b"before\n");
+    assert_eq!(rust_output.stdout.as_slice(), ts_output.stdout.as_slice());
+    assert_eq!(rust_output.stderr.as_slice(), ts_output.stderr.as_slice());
+    assert_eq!(
+        normalized_relays(&rust_sandbox),
+        normalized_relays(&ts_sandbox)
+    );
+    assert_eq!(
+        normalized_guest_calls(&rust_sandbox),
+        normalized_guest_calls(&ts_sandbox)
+    );
 }
 
 /// Run one program with stdout piped and answer whether its first line arrived before it exited.
