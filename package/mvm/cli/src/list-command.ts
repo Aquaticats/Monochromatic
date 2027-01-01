@@ -39,6 +39,8 @@ const DEFAULT_TERMINAL_COLUMNS = 120;
  @param prefix - names this caller may see
 
  @param complete - whether an empty result proves absence
+
+ @returns the machines this listing showed
  */
 function showRows({
   vms,
@@ -50,7 +52,7 @@ function showRows({
   readonly prefix?: string;
   readonly complete: boolean;
   readonly worktrees: ReadonlyMap<string, string>;
-},): void {
+},): readonly VmInfo[] {
   /**
    This round's own machines and the count left out: a round that names its own
    prefix reads only its own, and the count says how many machines of other
@@ -71,11 +73,11 @@ function showRows({
    */
   const { shown, } = listing;
   if (shown.length === 0) {
-    if (!complete)
-      return;
-    console.error((prefix === undefined) ? 'no VMs found' : 'no VM begins this round\'s prefix',);
+    if (complete)
+      console.error((prefix === undefined) ? 'no VMs found' : 'no VM begins this round\'s prefix',);
+    return shown;
   }
-  else {
+  {
     /**
      Widest machine name in this listing plus one space.
      */
@@ -184,6 +186,7 @@ function showRows({
       );
     }
   }
+  return shown;
 }
 
 /**
@@ -192,6 +195,8 @@ function showRows({
  @param backend - the backend asked
 
  @param prefix - a round's own prefix, or omitted to print every machine
+
+ @returns the machines this listing showed, after the same prefix filter
 
  @throws IncompleteListingError after displaying readable rows when the inventory remains uncertain
 
@@ -208,7 +213,7 @@ export async function printListing({
   readonly backend: Backend;
   readonly host?: string;
   readonly prefix?: string;
-},): Promise<void> {
+},): Promise<readonly VmInfo[]> {
   /**
    Keep the display filter identical on success and failure.
    */
@@ -235,7 +240,7 @@ export async function printListing({
     }
   }
   try {
-    showRows({
+    return showRows({
       vms: await backend.list(host === undefined ? {} : { host, },),
       ...filter,
       complete: true,

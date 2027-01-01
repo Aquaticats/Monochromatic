@@ -21,6 +21,7 @@ import { message, } from '@optique/core/message';
 import {
   map,
   optional,
+  withDefault,
 } from '@optique/core/modifiers';
 // TODO: deprecate Optique
 import type { Parser, } from '@optique/core/parser';
@@ -80,6 +81,40 @@ const byOption = optional(
 
 //endregion The one word and its reading
 
+//region The all form's words
+
+/**
+ TODO: deprecate Optique
+ Option parser for `--prefix PREFIX`, the round's machines a sweep ends.
+ */
+const destroyPrefixOption = optional(
+  option(
+    '--prefix',
+    string({ metavar: 'PREFIX', },),
+    {
+      description:
+        message`With --all, end only the machines whose name begins this round's own prefix, as yd-, with or without mvm- in front`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
+ Flag parser for `--no-enforce-one-round`, which ends every machine on purpose.
+ */
+const noEnforceOneRoundOption = withDefault(
+  flag(
+    '--no-enforce-one-round',
+    {
+      description:
+        message`With --all, end every managed VM even though no prefix names one round`,
+    },
+  ),
+  false,
+);
+
+//endregion The all form's words
+
 //region The two forms
 
 /**
@@ -90,15 +125,19 @@ const destroyAllParser = map(
   object({
     all: flag(
       '--all',
-      { description: message`Destroy every managed VM`, },
+      { description: message`Destroy the machines of one round; write --prefix to name that round, or --no-enforce-one-round to end every managed VM`, },
     ),
     by: byOption,
+    noEnforceOneRound: noEnforceOneRoundOption,
+    prefix: destroyPrefixOption,
   },),
   function toDestroyAllArgs(v,): MvmArgs {
     return {
       cmd: 'destroy',
       all: true,
       ...(v.by === undefined ? {} : { by: v.by, }),
+      ...(v.noEnforceOneRound ? { noEnforceOneRound: true, } : {}),
+      ...(v.prefix === undefined ? {} : { prefix: v.prefix, }),
     };
   },
 );
@@ -132,7 +171,7 @@ export const destroyCmd: SubcommandParser = command(
     destroyAllParser,
     destroyNameParser,
   ),
-  { brief: message`Stop and delete the machines one word names: on OVHcloud --by name ends every machine the listing holds under the name and --by id ends the one machine with that identifier; on Google Cloud --by run-name ends every machine a run-commit of that name made; --all ends every managed VM`, },
+  { brief: message`Stop and delete the machines one word names: on OVHcloud --by name ends every machine the listing holds under the name and --by id ends the one machine with that identifier; on Google Cloud --by run-name ends every machine a run-commit of that name made; --all ends nothing without --prefix, which ends one round's machines, or --no-enforce-one-round, which ends every managed VM`, },
 );
 
 /**
