@@ -212,54 +212,50 @@ export component LicensesPage inherits Rectangle {
                     band-bottom: Fold.band-bottom(root.width, root.height);
                     // The row's window top before its own strip: list top, scroll offset, and its place in the list.
                     row-top: root.list-top + notice-list.content-y + fold-block.y;
-                    // The block starts at the page text inset (or the fold clearance) and stops before the scrollbar zone.
-                    padding-left: max(root.text-inset, root.start-inset);
-                    padding-right: root.scrollbar-room;
-                    // Section titles and subsection titles take Android's spacing around their Material title roles;
-                    // prose and preformatted lines take the 6 px above and below a paragraph.
-                    space-before-text: block.kind == LicenseBlockKind.section ? 24px
-                        : block.kind == LicenseBlockKind.subsection ? 16px : 6px;
-                    padding-bottom: block.kind == LicenseBlockKind.section || block.kind == LicenseBlockKind.subsection
-                        ? 8px : 6px;
                     // The row's whole padded text block stays off a lying fold band.
-                    row-height: (block.kind == LicenseBlockKind.section ? 24px
-                        : block.kind == LicenseBlockKind.subsection ? 16px : 6px)
-                        + (block.kind == LicenseBlockKind.section || block.kind == LicenseBlockKind.subsection
-                            ? block-heading.preferred-height : block-paragraph.preferred-height)
-                        + (block.kind == LicenseBlockKind.section || block.kind == LicenseBlockKind.subsection ? 8px : 6px);
-                    text-inset: block.kind == LicenseBlockKind.section ? 24px
-                        : block.kind == LicenseBlockKind.subsection ? 16px : 6px;
-                    text-height: block.kind == LicenseBlockKind.section || block.kind == LicenseBlockKind.subsection
-                        ? block-heading.preferred-height : block-paragraph.preferred-height;
-                    // A section title is the Android page's title-medium in on-surface, a subsection title its label-large
-                    // in primary, and both are headings for TalkBack.
-                    if block.kind == LicenseBlockKind.section || block.kind == LicenseBlockKind.subsection :
-                        block-heading := HeadingText {
-                            font-variations: Theme.variations(self.font-size, 0);
-                            horizontal-stretch: 1;
-                            min-width: 0px;
-                            text: block.text;
-                            font-size: block.kind == LicenseBlockKind.section ? Theme.title-medium : Theme.label-large;
-                            font-weight: 500;
-                            color: block.kind == LicenseBlockKind.section ? Theme.on-surface : Theme.primary;
-                            wrap: word-wrap;
-                            line-height-factor: block.kind == LicenseBlockKind.section
-                                ? Theme.title-medium-line-factor : Theme.label-large-line-factor;
-                        }
-                    // Wrapped prose is one body-medium paragraph that wraps to the page; preformatted lines keep the
-                    // desktop page's body-small face and their line breaks.
-                    if block.kind == LicenseBlockKind.prose || block.kind == LicenseBlockKind.lines :
-                        block-paragraph := Text {
-                            font-variations: Theme.variations(self.font-size, 0);
-                            horizontal-stretch: 1;
-                            min-width: 0px;
-                            text: block.text;
-                            font-size: block.kind == LicenseBlockKind.prose ? Theme.body-medium : Theme.body-small;
-                            color: block.kind == LicenseBlockKind.prose ? Theme.on-surface : Theme.on-surface-variant;
-                            wrap: word-wrap;
-                            line-height-factor: block.kind == LicenseBlockKind.prose
-                                ? Theme.body-medium-line-factor : 1;
-                        }
+                    row-height: block-pad.preferred-height;
+                    text-inset: block-pad.padding-top;
+                    text-height: block-pad.preferred-height - block-pad.padding-top - block-pad.padding-bottom;
+                    block-pad := HorizontalLayout {
+                        // The block starts at the page text inset (or the fold clearance) and stops before the scrollbar zone.
+                        padding-left: max(root.text-inset, root.start-inset);
+                        padding-right: root.scrollbar-room;
+                        // Section titles and subsection titles take Android's spacing around their Material title roles;
+                        // prose and preformatted lines take the 6 px above and below a paragraph.
+                        padding-top: block.kind == LicenseBlockKind.section ? 24px
+                            : block.kind == LicenseBlockKind.subsection ? 16px : 6px;
+                        padding-bottom: block.kind == LicenseBlockKind.section || block.kind == LicenseBlockKind.subsection
+                            ? 8px : 6px;
+                        // A section title is the Android page's title-medium in on-surface, a subsection title its layout
+                        // label-large in primary, and both are headings for TalkBack.
+                        if block.kind == LicenseBlockKind.section || block.kind == LicenseBlockKind.subsection :
+                            section-heading := HeadingText {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                text: block.text;
+                                font-size: block.kind == LicenseBlockKind.section ? Theme.title-medium : Theme.label-large;
+                                font-weight: 500;
+                                color: block.kind == LicenseBlockKind.section ? Theme.on-surface : Theme.primary;
+                                wrap: word-wrap;
+                                line-height-factor: block.kind == LicenseBlockKind.section
+                                    ? Theme.title-medium-line-factor : Theme.label-large-line-factor;
+                            }
+                        // Wrapped prose is one body-medium paragraph that wraps to the page; preformatted lines keep the
+                        // desktop page's body-small face and their line breaks.
+                        if block.kind == LicenseBlockKind.prose || block.kind == LicenseBlockKind.lines :
+                            lines-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                text: block.text;
+                                font-size: block.kind == LicenseBlockKind.prose ? Theme.body-medium : Theme.body-small;
+                                color: block.kind == LicenseBlockKind.prose ? Theme.on-surface : Theme.on-surface-variant;
+                                wrap: word-wrap;
+                                line-height-factor: block.kind == LicenseBlockKind.prose
+                                    ? Theme.body-medium-line-factor : 1;
+                            }
+                    }
                 }
             }
         }

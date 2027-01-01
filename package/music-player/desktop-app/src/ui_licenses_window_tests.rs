@@ -206,9 +206,9 @@ const BLOCK_NOTICES: &str = "========================================\nInvented 
 const BLOCK_PROSE: &str = "This invented paragraph is long enough to count as a wrapped line of prose. Its second line is also long enough to count in the page's reader. end.";
 
 /// The element ids of the four text kinds a notice block can draw.
-const NOTICE_TEXT_IDS: [&str; 4] = [
-    "LicensesPage::block-heading",
-    "LicensesPage::block-paragraph",
+const NOTICE_TEXT_IDS: [&str; 2] = [
+    "LicensesPage::section-heading",
+    "LicensesPage::lines-text",
 ];
 
 /// Every notice block text element the page has built,

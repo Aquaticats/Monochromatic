@@ -34,8 +34,6 @@ export component RowClearOfLyingFold inherits VerticalLayout {
     in property <length> text-inset: 0px;
     // Height of this row's text block, so the whole block is kept off the band.
     in property <length> text-height: 0px;
-    // Space above the text block inside the row, kept in addition to the fold strip so a padded row keeps its top gap.
-    in property <length> space-before-text: 0px;
     // True when this row learns its window top from where the layout placed it, so rows of a `for` in a layout need no
     // row before them.
     in property <bool> at-layout-place: false;
@@ -78,8 +76,7 @@ export component RowClearOfLyingFold inherits VerticalLayout {
         }
     }
 
-    // The row's own space above the text plus the strip above the row's content, so the box, fill, ring and target
-    // move with its text.
-    padding-top: root.space-before-text + root.shift;
+    // The strip goes above the row's content, so the row's box, fill, ring and target move with its text.
+    padding-top: root.shift;
     @children
 }
