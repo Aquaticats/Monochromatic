@@ -453,7 +453,7 @@ fn a_screen_reader_hears_the_same_heading_at_each_width_and_text_size() {
                     .expect("the visible heading");
                 let subtitle = app.get_deck_subtitle().to_string();
                 let spoken = accessible_of(&heading);
-                let mut folders: Vec<(AccessibleRole, String, String)> = spoken
+                let folders: Vec<(AccessibleRole, String, String)> = spoken
                     .iter()
                     .filter(|(role, label, _description)| {
                         return *role == AccessibleRole::Button
@@ -470,7 +470,6 @@ fn a_screen_reader_hears_the_same_heading_at_each_width_and_text_size() {
                     )],
                     "at {width} px and {scale} scale"
                 );
-                folders.clear();
                 let titles: Vec<(AccessibleRole, String, String)> = spoken
                     .iter()
                     .filter(|(role, label, _description)| {
@@ -556,8 +555,7 @@ fn the_state_line_leaves_its_dot_out_when_it_breaks_and_centers_both_lines() {
         let label = text.accessible_label().unwrap_or_default().to_string();
         if label.contains("12 of 345") {
             place = Some((label, box_found));
-        }
-        if label.contains("No sound output") {
+        } else if label.contains("No sound output") {
             words = Some((label, box_found));
         }
     }
@@ -578,7 +576,6 @@ fn the_state_line_leaves_its_dot_out_when_it_breaks_and_centers_both_lines() {
         box_of(&whole)
     );
     let place_center = place_box.0 + place_box.2 / 2.0;
-    let words_center = words_box.0 + words_box.2 / 2.0;
     assert!(
         (place_center - line_center).abs() <= 1.0,
         "the place line centers on the line axis {line_center}, not {place_center}: {place_box:?} in {line_box:?}"
