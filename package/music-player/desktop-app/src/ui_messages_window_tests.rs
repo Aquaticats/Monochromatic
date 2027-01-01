@@ -31,8 +31,7 @@ const SCALES: [f32; 2] = [1.0, 2.0];
 /// The smallest side a hit area may have.
 const TARGET_SIZE: f32 = 48.0;
 /// An invented folder name long enough to wrap at every width and text size.
-const LONG_FOLDER: &str =
-    "音楽フォルダーのとても長い名前 — Ωμέγα — Кириллица — العربية — very long folder name";
+const LONG_FOLDER: &str = "音楽フォルダーのとても長い名前 — Ωμέγα — Кириллица — العربية — very long folder name with many more words to wrap over three lines in the widest pane at the ordinary text size — 日本語の長い名前 — русское длинное имя — اسم مجلد طويل — a name that reaches past every line and keeps going";
 
 /// A made-up lying fold across the whole window width at `centre_y`,
 /// `height` logical pixels tall.
@@ -426,7 +425,7 @@ fn an_upright_fold_keeps_the_wide_folder_write_line_clear_of_its_band() {
                 "FolderWriteNoticeSettingsLine::line-text",
                 "FolderWriteNoticeSettingsLine::line-learn-touch",
             ] {
-                let (x, y, box_width, box_height) = box_of(&only(&app, id));
+                let (x, _y, box_width, _box_height) = box_of(&only(&app, id));
                 assert!(
                     x + box_width <= split_x - clearance + 0.5,
                     "at {width} px and {scale} scale {id} ends at {}, past the fold clear limit {}",
