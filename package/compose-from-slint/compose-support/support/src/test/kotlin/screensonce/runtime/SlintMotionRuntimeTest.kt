@@ -182,11 +182,11 @@ class SlintMotionRuntimeTest {
     // ```ts
     // function sampleSeries(times: number[], read: () => number): number[] { ... }
     // ```
-    private fun sampleSeries(
+    private fun <T> sampleSeries(
         times: List<Int>,
-        read: () -> Float,
-    ): List<Float> {
-        val values = ArrayList<Float>()
+        read: () -> T,
+    ): List<T> {
+        val values = ArrayList<T>()
         var current = 0
         for (time in times) {
             if (time > current) {
