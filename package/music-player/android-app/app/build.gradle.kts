@@ -797,7 +797,7 @@ abstract class GenerateComposeFromSlintKotlinTask @Inject constructor(
                 commandLine(
                     generator.get().asFile.absolutePath,
                     "--slint-file",
-                    slintFile.get().absolutePath,
+                    slintFile.get().asFile.absolutePath,
                     "--component",
                     component,
                     "--kotlin-package",
