@@ -412,7 +412,27 @@ class MemoryWiringTest {
         composeTestRule.waitForIdle()
         numberNode(64).assertExists()
         composeTestRule.onNodeWithContentDescription(resetLineChosen(TEST_AUTOMATIC_MB)).assertExists()
-        assertEquals("recomposition applies nothing else", listOf("apply track level memory limit given=64 MB"), applyLogLines())
+        assertEquals(
+            "recomposition applies nothing else",
+            listOf("apply track level memory limit given=64 MB"),
+            applyLogLines(),
+        )
+    }
+
+    /** Typing the unchanged number or an empty field applies nothing else through the host. */
+    @Test
+    fun typingTheUnchangedNumberOrAnEmptyFieldAppliesNothingElse() {
+        openPage()
+        startTyping()
+        fieldNode().performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        startTyping()
+        fieldNode().performKeyInput { pressKey(Key.Backspace) }
+        composeTestRule.waitForIdle()
+        fieldNode().performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        numberNode(TEST_AUTOMATIC_MB).assertExists()
+        assertEquals(listOf("apply track level memory limit given=automatic"), applyLogLines())
     }
 
     @Test
@@ -781,7 +801,7 @@ class MemoryWiringTest {
         val minus = minusNode(8).getUnclippedBoundsInRoot()
         val plus = plusNode(32).getUnclippedBoundsInRoot()
         val top = root.bottom.value - KEYBOARD_HEIGHT_DP
-        assertTrue("number cell bottom ${number.bottom} stays above keyboard top $top", number.bottom.value <= top + 0.5f)
+        assertTrue("number cell bottom stays above keyboard top $top", number.bottom.value <= top + 0.5f)
         assertTrue("minus bottom ${minus.bottom} stays above keyboard top $top", minus.bottom.value <= top + 0.5f)
         assertTrue("plus bottom ${plus.bottom} stays above keyboard top $top", plus.bottom.value <= top + 0.5f)
         assertTrue("number cell stays inside the screen", sitsInside(number, root))
