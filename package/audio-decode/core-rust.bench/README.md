@@ -1,7 +1,12 @@
 # Compare Music Player decoder speed
 
-Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust.bench:test`.
-It compares an optimized [shared decoder](../core-rust/README.md)
+Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust.bench:test` for the sample,
+count and rule checks on a build with no optimizations.
+Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust.bench:test.speed`
+for the timing comparisons on the optimized build a release hands out.
+A test that times something has a name that begins with `how_fast_`:
+that is how the two tasks tell them apart.
+The speed comparisons compare the optimized [shared decoder](../core-rust/README.md)
 with the previously shipped Symphonia and C Opus paths.
 Fixtures are in memory.
 This isolates the time to open a stream and turn packets into sound from the storage device.
@@ -17,7 +22,8 @@ The whole-file test includes reading through the end.
 The WAVE reader returns more frames in its first buffer than the old reader.
 
 The PCM,
-FLAC and Opus fixture comparison checks every audible sample before timing.
+FLAC and Opus fixture comparison checks every audible sample in the ordinary test,
+while `test.speed` measures the timed turns separately.
 PCM and FLAC must match exactly.
 Opus may differ by one signed 16-bit step.
 For `seek.webm`,
@@ -28,9 +34,19 @@ The test separately checks FFmpeg's exact output size and compares the entire au
 [The PCM conversion gate](src/pcm_speed_tests.rs)
 times signed 16,
 24 and 32-bit integers,
-32-bit floats and both G.711 tables against copying a block of the same result length.
+32-bit floats and both G.711 tables against the old `Vec::with_capacity` and `push` form,
+in the same turns on the same machine.
 It includes the shared `core-rust/src/pcm.rs` source directly so reading a container cannot hide a slow converter,
-and holds each conversion to a named bound chosen above the measured copy noise and below the measured `push` ratio.
+and holds each conversion to a named bound taken from measurements on AMD,
+Intel and ARM machines.
+On x86-64 the AVX2 build measured 0.82 or less of the push form,
+so the bound is below one and catches the push form coming back.
+On ARM the signed 24-bit iterator form measured 1.052 of the push form on Neoverse-N1:
+the x86-64 build sets `target-feature=+avx2`,
+while the ARM build may use only the baseline NEON instructions,
+so a listener on ARM gets the slightly slower iterator form.
+The ARM bound for signed 24-bit admits that measurement,
+while the other bounds stay below one.
 
 [The desktop HE-AAC test](../../music-player/desktop-app/src/decode_he_aac_speed_tests.rs)
 uses the original FFmpeg subprocess as the control.
@@ -46,6 +62,11 @@ pants --no-pantsd run //package/music-player/desktop-app:test -- \
 
 ## Reading the measurements
 
+The speed task runs its tests one at a time,
+so no comparison shares the machine with another test.
+The Matroska turn check measured control medians within 1.4% of each other,
+with the closest candidate median at 0.904 over turns of about 8 ms,
+so its turns stay distinguishable from noise alone.
 Each case rotates the new path and two copies of the old path through one warm-up and nine measured rounds.
 The [sampling rule](src/compare_playback_cost.rs) keeps all original turns.
 If the middle halves of the two timing distributions overlap,
@@ -289,8 +310,8 @@ All 106 decoder tests and both release comparison tests passed on Linux.
 The [clock tests](../core-rust/src/mp4_clock_tests.rs) include fractional time scales,
 invalid tables,
 wide offsets and conflicting iTunes metadata.
-The reverse lookup timing measures the in-memory clock alone.
-It does not establish a speed comparison for reading or decoding an MP4 file.
+The clock test checks the in-memory clock alone without timing it;
+speed comparisons for reading or decoding an MP4 file are in `test.speed`.
 
 ## Progressive MP4 release comparison, 2026-12-31T08:23:14-05:00
 

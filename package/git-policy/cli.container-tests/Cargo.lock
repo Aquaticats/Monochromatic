@@ -89,12 +89,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "arraydeque"
-version = "0.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7d902e3d592a523def97af8f317b08ce16b7ab854c1985a0c671e6f15cebc236"
-
-[[package]]
 name = "async-trait"
 version = "0.1.95"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -992,15 +986,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hashlink"
-version = "0.12.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8fe4badf6aa94b0c8888a01da97c6c5b5757556ca683880f3bc77ff3ca3d2aae"
-dependencies = [
- "hashbrown 0.17.2",
-]
-
-[[package]]
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1447,18 +1432,10 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "libc",
  "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
  "rustix",
  "serde_json",
  "tracing",
-]
-
-[[package]]
-name = "monochromatic-catalog-specifier"
-version = "0.1.1"
-dependencies = [
- "globset",
- "monochromatic-jsonc-edit",
- "yaml-rust2",
 ]
 
 [[package]]
@@ -1479,6 +1456,7 @@ dependencies = [
  "libc",
  "monochromatic-cargo-build-folder-copy",
  "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-starting-and-watching-programs",
  "rustix",
  "serde_json",
@@ -1507,13 +1485,13 @@ dependencies = [
  "libc",
  "miniz_oxide",
  "monochromatic-cargo-build-folder-copy",
- "monochromatic-catalog-specifier",
  "monochromatic-dependent-version-bump-check",
  "monochromatic-fix-packages-after-copying-a-folder",
  "monochromatic-javascript-text",
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
  "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-zfs-request-to-openzfs-kernel-device",
  "rustix",
@@ -1585,6 +1563,10 @@ dependencies = [
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-quoting-a-word-for-every-shell"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-starting-and-watching-programs"
@@ -3384,16 +3366,6 @@ name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
-
-[[package]]
-name = "yaml-rust2"
-version = "0.13.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4a8af4469040402b7fe43c26575bab9a3069f0717c4a2931ecf4fb8728ee4cec"
-dependencies = [
- "arraydeque",
- "hashlink",
-]
 
 [[package]]
 name = "yoke"

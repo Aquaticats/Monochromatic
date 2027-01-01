@@ -362,6 +362,18 @@ internal class MusicFolderTestProvider : ContentProvider() {
     var hideRenamedDocument: Boolean = false
     /** Exception the next delete throws, once. */
     var deleteFailure: Exception? = null
+
+    // What:     `var deleteRemovesThenFails: Exception?` makes the next delete remove the document, store its failure
+    //           for the next query, and fail the delete call itself.
+    // Why:      A provider that deletes a file and then fails the existence question is the one trash error that
+    //           still changed the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let deleteRemovesThenFails: Error | null = null;
+    // ```
+    /** Failure the next delete throws after removing the document, which the query after it throws too. */
+    var deleteRemovesThenFails: Exception? = null
     /** Exception the next open throws, once. */
     var openFailure: Exception? = null
     /** Whether the next open answers a null descriptor. */
@@ -635,6 +647,23 @@ internal class MusicFolderTestProvider : ContentProvider() {
         val id: String = documentIdOf(uri)
         /** Whether one document was removed. */
         val removed: Boolean = documents.remove(id) != null
+        // What:     `deleteRemovesThenFails?.let { failure -> ... }` takes the failure once, stores it for the next
+        //           query, and throws it from the delete call.
+        // Why:      the trash flow then sees the delete fail and asks whether the document still exists, which the
+        //           stored failure refuses.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (deleteRemovesThenFails !== null) {
+        //   const failure = deleteRemovesThenFails; deleteRemovesThenFails = null;
+        //   queryFailure = failure; throw failure;
+        // }
+        // ```
+        deleteRemovesThenFails?.let { failure ->
+            deleteRemovesThenFails = null
+            queryFailure = failure
+            throw failure
+        }
         return Bundle().apply { putBoolean("result", removed) }
     }
 

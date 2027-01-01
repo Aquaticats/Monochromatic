@@ -164,7 +164,7 @@ fn a_removal_that_did_not_finish_left_a_folder_report(
     // ```ts
     // const operandTarget = shellQuote(pathBytes(target));
     // ```
-    let operand_target: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+    let operand_target: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
         target.as_os_str().as_encoded_bytes(),
     );
     // What:     the names standing at the top of the folder, or the one line that says it could not be listed.
@@ -222,7 +222,7 @@ fn a_leaving_folder_a_failed_removal_left_report(
     target: &Path,
     reason: &str,
 ) -> String {
-    let operand_target: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+    let operand_target: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
         target.as_os_str().as_encoded_bytes(),
     );
     return format!(

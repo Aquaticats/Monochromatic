@@ -179,6 +179,7 @@ export function createGcloudRunCommitPort({
       },);
       if (templateSaved
         && (state !== undefined)
+        && (state.keepNoDisk !== true)
         && (state.templateDropped !== true)) {
         await removeOtherGcloudRunCommitTemplateDisks({
           keepZone: state.zone,

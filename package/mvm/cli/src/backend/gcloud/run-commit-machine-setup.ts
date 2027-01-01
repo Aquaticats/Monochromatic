@@ -163,9 +163,9 @@ export async function resolveGcloudRunCommitSetup({
    */
   const fullName = `${VM_PREFIX}${request.name}`;
   /**
-   Disk name the worktree template keeps.
+   Disk name the worktree template keeps, or the machine's own name when this run keeps no disk.
    */
-  const templateDiskName = templateDiskNameOf(request.templateName,);
+  const templateDiskName = (request.keepNoDisk === true) ? fullName : templateDiskNameOf(request.templateName,);
   /**
    The project the commands run in.
    */

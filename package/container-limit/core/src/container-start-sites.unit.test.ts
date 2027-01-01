@@ -388,6 +388,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts',
     'package/monorepo-task/core-exec/src/ci-push-checks-where-the-typescript-jobs-run.ts',
     'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-task.ts',
+    // This step moves the second `podman` of a rented machine out of the way; it starts no container.
+    'package/monorepo-task/core-exec/src/ci-rented-machine-keeps-ubuntus-programs.ts',
     // The table of the quick checks looks for the word `podman` in a changed file; it starts nothing.
     'package/monorepo-task/core-exec/src/quick-checks-table.data.ts',
     'package/monorepo-task/core-exec/src/depends.ts',

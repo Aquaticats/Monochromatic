@@ -637,6 +637,9 @@ class SlintTextInputSource(
 // class SlintTextInputState { ... }
 // ```
 @Stable
+// What: `@Suppress("DEPRECATION")` keeps Compose's deprecated clipboard manager out of compiler warnings.
+// Why: the field still copies, cuts and pastes synchronously; the replacement Clipboard API is suspend.
+@Suppress("DEPRECATION")
 class SlintTextInputState(
     // The initial text the field shows.
     initialText: String = "",
@@ -1358,6 +1361,9 @@ private fun inputTransformationFor(type: InputType): InputTransformation = objec
 // ```ts
 // @Composable fun SlintTextInput(state: SlintTextInputState, modifier: Modifier = Modifier) { ... }
 // ```
+// What: `@Suppress("DEPRECATION")` keeps Compose's deprecated clipboard manager out of compiler warnings.
+// Why: the field still copies, cuts and pastes synchronously; the replacement Clipboard API is suspend.
+@Suppress("DEPRECATION")
 @Composable
 fun SlintTextInput(
     // The field state with its properties, callbacks and text.

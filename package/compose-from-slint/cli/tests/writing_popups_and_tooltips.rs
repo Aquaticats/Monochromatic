@@ -49,13 +49,13 @@ fn fixture_folder() -> tempfile::TempDir {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function optionsFor(file: string): GeneratorOptions { return { slintFile: file, component: '*', ... }; }
+// function optionsFor(file: string): GeneratorOptions { return { slintFile: file, components: ['*'], ... }; }
 // ```
 fn options_for(file: PathBuf) -> GeneratorOptions {
     // One window per example file; `*` selects the exported component.
     return GeneratorOptions {
         slint_file: file,
-        component: "*".to_string(),
+        components: vec!["*".to_string()],
         kotlin_package: "test.screens".to_string(),
         output_folder: PathBuf::from("unused"),
         style_folder: None,
@@ -80,13 +80,26 @@ fn generate(name: &str) -> (String, Vec<(String, String)>) {
         // Failure: the refusal text.
         Err(refusal) => panic!("example {name} was refused:\n{refusal}"),
     };
-    // The first file is the generated window, the rest are support files.
-    let (first_name, first_text) = files[0].clone();
+    // The root component file is named after the component and ends in .kt.
+    let first_name = &files[0].0;
     assert!(
         first_name.ends_with(".kt"),
         "window file name: {first_name}"
     );
-    return (first_text, files[1..].to_vec());
+    // Join every generated component, global and type file so assertions can read them together.
+    let text = files
+        .iter()
+        .filter(|(path, _text)| return !path.starts_with("support/"))
+        .map(|(_path, text)| return text.clone())
+        .collect::<Vec<String>>()
+        .join("\n");
+    // Support files are the ones under the support folder.
+    let support = files
+        .iter()
+        .filter(|(path, _text)| return path.starts_with("support/"))
+        .cloned()
+        .collect::<Vec<(String, String)>>();
+    return (text, support);
 }
 
 // What: `refused_fixture(source)` writes one `.slint` fixture and returns the generator's refusal text.

@@ -172,6 +172,7 @@ export type MvmArgs =
       asNormalUser?: boolean;
       commit?: string;
       image?: string;
+      keepNoDisk?: boolean;
       name?: string;
       location?: string;
       needs?: readonly VirtualMachineNeed[];

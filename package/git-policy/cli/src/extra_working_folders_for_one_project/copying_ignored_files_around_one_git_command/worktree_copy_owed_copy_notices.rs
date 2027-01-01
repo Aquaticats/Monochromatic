@@ -105,7 +105,7 @@ pub(crate) fn not_finished_notice(
     reason: &str,
 ) -> String {
     let shown: String = quote(destination.to_string_lossy().as_ref());
-    let commands: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+    let commands: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
         destination.as_os_str().as_bytes(),
     );
     return format!(

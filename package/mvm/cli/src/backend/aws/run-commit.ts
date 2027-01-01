@@ -88,6 +88,7 @@ export async function awsRunCommit({
   asNormalUser,
   commit,
   diskGiB,
+  keepNoDisk,
   location,
   memoryGiB,
   name,
@@ -104,6 +105,7 @@ export async function awsRunCommit({
   readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly diskGiB?: number;
+  readonly keepNoDisk?: boolean;
   readonly location?: string;
   readonly memoryGiB?: number;
   readonly name?: string;
@@ -128,6 +130,7 @@ export async function awsRunCommit({
       ...((asNormalUser === undefined) ? {} : { asNormalUser, }),
       ...((commit === undefined) ? {} : { commit, }),
       ...((diskGiB === undefined) ? {} : { diskGiB, }),
+      ...((keepNoDisk === undefined) ? {} : { keepNoDisk, }),
       ...((location === undefined) ? {} : { location, }),
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
       ...((name === undefined) ? {} : { name, }),

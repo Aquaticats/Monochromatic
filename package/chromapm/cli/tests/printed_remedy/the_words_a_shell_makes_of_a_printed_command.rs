@@ -120,179 +120,18 @@ pub(crate) fn command_of(
 /// What:
 /// The words a POSIX shell gives a program for one printed command's text,
 /// with every quoting form removed and nothing run,
-/// or the reason the text holds syntax a shell would act on.
+/// through the shared fixture that reads the escaped `"$(printf '...')"` run and refuses any other command substitution.
 /// Why:
 /// The printed text is the whole of what a person pastes,
-/// so its words are what the program receives;
-/// a parser that refuses the shell's own live syntax is what makes "the text holds no `$(`,
-/// `;` or backquote outside quoting" a fact a control can assert rather than a reading of the printer.
-/// `$'...'` is read because a path holding a control character is printed that way,
-/// which is the one form a POSIX shell cannot spell inside single quotes and keep on one line.
+/// so its words are what the program receives,
+/// and the shared quoting crate writes a control byte or a line break on one line through that exact run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function theWords(printed: string): Buffer[] // throws on an unquoted metacharacter
 /// ```
 pub(crate) fn the_words(printed: &str) -> Result<Vec<Vec<u8>>, String> {
-    let bytes: &[u8] = printed.as_bytes();
-    let mut words: Vec<Vec<u8>> = Vec::new();
-    let mut word: Vec<u8> = Vec::new();
-    let mut a_word_has_begun: bool = false;
-    let mut at: usize = 0;
-    while at < bytes.len() {
-        let byte: u8 = bytes[at];
-        if byte == b' ' || byte == b'\t' {
-            if a_word_has_begun {
-                words.push(std::mem::take(&mut word));
-                a_word_has_begun = false;
-            }
-            at += 1;
-            continue;
-        }
-        if byte == b'\'' {
-            // What: a single-quoted stretch, which a shell reads byte for byte until the next single quote.
-            // Why: everything a person's path may hold other than `'` arrives unchanged this way.
-            a_word_has_begun = true;
-            at += 1;
-            loop {
-                let Some(found) = bytes.get(at) else {
-                    return Err(String::from("a single quote is never closed"));
-                };
-                at += 1;
-                if *found == b'\'' {
-                    break;
-                }
-                word.push(*found);
-            }
-            continue;
-        }
-        if byte == b'"' {
-            // What: a double-quoted stretch, where a backslash escapes `\\`, `"`, `$`, a backquote and a line break.
-            // Why: the parser has to read the shell's own escaping or it would hold a different text than a person's shell.
-            a_word_has_begun = true;
-            at += 1;
-            loop {
-                let Some(found) = bytes.get(at) else {
-                    return Err(String::from("a double quote is never closed"));
-                };
-                if *found == b'"' {
-                    at += 1;
-                    break;
-                }
-                if *found == b'\\' {
-                    let Some(escaped) = bytes.get(at + 1) else {
-                        return Err(String::from("a backslash ends the text"));
-                    };
-                    if matches!(*escaped, b'\\' | b'"' | b'$' | b'`' | b'\n') {
-                        word.push(*escaped);
-                        at += 2;
-                        continue;
-                    }
-                }
-                word.push(*found);
-                at += 1;
-            }
-            continue;
-        }
-        if byte == b'\\' {
-            // What: an unquoted backslash, which protects the one byte after it.
-            // Why: a bare value with one awkward byte may be printed this way.
-            let Some(escaped) = bytes.get(at + 1) else {
-                return Err(String::from("a backslash ends the text"));
-            };
-            word.push(*escaped);
-            a_word_has_begun = true;
-            at += 2;
-            continue;
-        }
-        if byte == b'$' && bytes.get(at + 1) == Some(&b'\'') {
-            // What: the ANSI-C quoted form, which bash, zsh and ksh read.
-            // Why: a path holding a line break or a terminal escape has no spelling inside single quotes that stays on one
-            //  line, so this is the form the printer may use and the one the parser has to read.
-            a_word_has_begun = true;
-            at += 2;
-            loop {
-                let Some(found) = bytes.get(at) else {
-                    return Err(String::from("a `$'` form is never closed"));
-                };
-                if *found == b'\'' {
-                    at += 1;
-                    break;
-                }
-                if *found != b'\\' {
-                    word.push(*found);
-                    at += 1;
-                    continue;
-                }
-                let Some(escape) = bytes.get(at + 1) else {
-                    return Err(String::from("a `$'` form ends in a backslash"));
-                };
-                at += 2;
-                match *escape {
-                    b'n' => word.push(b'\n'),
-                    b't' => word.push(b'\t'),
-                    b'r' => word.push(b'\r'),
-                    b'a' => word.push(0x07),
-                    b'b' => word.push(0x08),
-                    b'f' => word.push(0x0c),
-                    b'v' => word.push(0x0b),
-                    b'\\' => word.push(b'\\'),
-                    b'\'' => word.push(b'\''),
-                    b'"' => word.push(b'"'),
-                    b'x' => {
-                        let (Some(high), Some(low)) = (bytes.get(at), bytes.get(at + 1)) else {
-                            return Err(String::from("a `\\x` escape is not two digits"));
-                        };
-                        let Some(value) = hexadecimal(*high, *low) else {
-                            return Err(String::from("a `\\x` escape is not two digits"));
-                        };
-                        word.push(value);
-                        at += 2;
-                    }
-                    other => {
-                        return Err(format!(
-                            "the command holds the escape `\\{}`, which this parser does not read",
-                            char::from(other)
-                        ));
-                    }
-                }
-            }
-            continue;
-        }
-        if byte.is_ascii_alphanumeric() || b"_@%+=:,./-".contains(&byte) {
-            word.push(byte);
-            a_word_has_begun = true;
-            at += 1;
-            continue;
-        }
-        return Err(format!(
-            "the command holds `{}` outside any quoting, which a shell reads as syntax",
-            char::from(byte)
-        ));
-    }
-    if a_word_has_begun {
-        words.push(word);
-    }
-    return Ok(words);
-}
-
-/// What:
-/// The byte two hexadecimal digits spell.
-/// Why:
-/// The `$'...'` form writes a control byte as `\xHH`,
-/// and a control has to read it back to compare it with the path it built.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const hexadecimal = (high: number, low: number): number | undefined => parseInt(String.fromCharCode(high, low), 16);
-/// ```
-fn hexadecimal(
-    high: u8,
-    low: u8,
-) -> Option<u8> {
-    let high_digit: u8 = char::from(high).to_digit(16)? as u8;
-    let low_digit: u8 = char::from(low).to_digit(16)? as u8;
-    return Some(high_digit * 16 + low_digit);
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_printed_command_and_its_words::the_words(printed);
 }
 
 /// What:

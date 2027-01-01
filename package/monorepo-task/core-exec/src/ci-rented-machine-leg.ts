@@ -14,6 +14,7 @@
 import {
   mkdir,
   readFile,
+  statfs,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -38,6 +39,8 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
+import { keepOnlyUbuntusPrograms, } from './ci-rented-machine-keeps-ubuntus-programs.ts';
+import { installUbuntuPackages, } from './namespace-machine-setup-machine.ts';
 
 /**
  Where the steps keep what a runner keeps, from the root of the checkout. `mvm` brings a file back from there.
@@ -48,6 +51,27 @@ const TEMPORARY = '.cache/ci-runner-temp';
  Where `mvm` keeps the tools it prepared, the Rust toolchains among them.
  */
 const PREPARED_TOOLS = '/opt/mvm-dev-tools';
+
+/**
+ Where `rustup` and its stand-ins for `cargo`, `rustc` and the others are. Called through them, a program learns its
+ toolchain from `RUSTUP_TOOLCHAIN`, which the driver of the closure rule cannot be built without; the links `mvm` puts on
+ the search path name the toolchain's own programs instead.
+ */
+const RUSTUP_PROGRAMS = join(
+  PREPARED_TOOLS,
+  'rustup-cargo/bin',
+);
+
+/**
+ The system's own folders of programs. They come first, as on a machine of GitHub, because tests name programs such as
+ `/usr/bin/git`; the folders `mvm` adds bring a Git and a Podman of their own.
+ */
+const SYSTEM_PROGRAMS = [
+  '/usr/sbin',
+  '/usr/bin',
+  '/sbin',
+  '/bin',
+] as const;
 
 /**
  Folder of the step programs, from the root of the checkout.
@@ -120,6 +144,11 @@ const STEPS = [
 const SECOND = 1_000;
 
 /**
+ The bytes of one gigabyte.
+ */
+const GIGABYTE = 1_000_000_000;
+
+/**
  Environment variables by name.
  */
 type Variables = Readonly<Record<string, string>>;
@@ -154,10 +183,15 @@ function firstEnvironment(temporary: string,): Variables {
     CONTAINER_LIMIT_DISK_WEIGHT: 'off',
     GITHUB_ACTIONS: 'true',
     GITHUB_WORKSPACE: process.cwd(),
-    PATH: `${join(
-      cargoHome,
-      'bin',
-    )}${delimiter}${requiredEnvironment('PATH',)}`,
+    PATH: [
+      join(
+        cargoHome,
+        'bin',
+      ),
+      RUSTUP_PROGRAMS,
+      ...SYSTEM_PROGRAMS,
+      requiredEnvironment('PATH',),
+    ].join(delimiter,),
     RUNNER_ARCH: 'X64',
     RUNNER_OS: 'Linux',
     RUNNER_PLATFORM: 'Linux-X64',
@@ -235,8 +269,16 @@ async function runOneStep({
       ...files,
     },
   },);
+  /**
+   How full the disk is now.
+   */
+  const {
+    blocks,
+    bfree,
+    bsize,
+  } = await statfs(process.cwd(),);
+  say(`rented machine: ${step} took ${String(Math.round((Date.now() - began) / SECOND,),)} s, ${String(Math.round(((blocks - bfree) * bsize) / GIGABYTE,),)} GB of the disk are used`,);
   if (status !== 0) throw new StepExitError(step === TEST_STEP ? status : PREPARATION_FAILED_STATUS,);
-  say(`rented machine: ${step} took ${String(Math.round((Date.now() - began) / SECOND,),)} s`,);
   /**
    What the step wrote into each file, in the order of their names.
    */
@@ -296,19 +338,28 @@ async function runLeg(): Promise<void> {
     temporary,
     { recursive: true, },
   );
-  /**
-   Number of the user this runs as.
-   */
-  const { uid, } = userInfo();
-  // The Rust step adds to the toolchains `mvm` prepared, which belong to `root`.
+  // Where `rustup` looks for toolchains without `RUSTUP_HOME`: a task hands on only the variables it names.
   await runProgramOrEnd({
-    file: 'sudo',
+    file: 'ln',
     args: [
-      'chown',
-      '--recursive',
-      String(uid,),
-      PREPARED_TOOLS,
+      '--symbolic',
+      '--force',
+      '--no-dereference',
+      join(
+        PREPARED_TOOLS,
+        'rustup',
+      ),
+      join(
+        homedir(),
+        '.rustup',
+      ),
     ],
+    cwd: process.cwd(),
+  },);
+  await keepOnlyUbuntusPrograms();
+  // What a GitHub machine has on board, as a Namespace machine gets it too.
+  await installUbuntuPackages({
+    containers: true,
     cwd: process.cwd(),
   },);
   // One after another: each step needs what the one before it left on the machine.

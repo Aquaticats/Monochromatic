@@ -484,7 +484,25 @@ The guest command runs under
 the scope the probe read `io.weight` in on a fresh Ubuntu 24.04.5 guest;
 a guest without `io.weight` runs without the weight and prints one line saying why.
 So on Google Cloud the command is root and its checkout lies below `/root`,
-which the login account `ubuntu` may not enter.
+which the login account `ubuntu` may not enter,
+unless `--as-normal-user` asks for the ordinary account described next.
+`--as-normal-user` runs the command line as the ordinary account `ubuntu`,
+which can use `sudo` without a password.
+The checkout,
+the account's home and Cargo folders,
+the run's Git configuration,
+the temporary folders,
+`/opt/mvm-dev-tools` where rustup adds a toolchain,
+and pnpm's store belong to that account.
+pnpm's store path is asked of pnpm in the checkout (`pnpm store path`),
+never spelled in mvm;
+a checkout without `pnpm-lock.yaml`,
+or a machine without `pnpm`,
+asks nothing.
+`/etc`,
+`/usr`
+and the folders the image's own services use stay root's.
+Without the option nothing changes and the command runs as root.
 `--pull` and GCloud `mvm pull` therefore read as root when the path lies below `/root`:
 root copies the named file into a folder of `ubuntu`,
 `scp` fetches that copy,

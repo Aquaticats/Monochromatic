@@ -456,5 +456,22 @@
         "severity": "off"
       }
     }
+  },
+  {
+    "name": "layout-cargo-build-folder-copy",
+    "files": [
+      "package/cargo-build-folder-copy/core-rust/**/*.rs"
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/cargo-build-folder-copy/core-rust/layout-allow-list/folder-rule.txt"
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/cargo-build-folder-copy/core-rust/layout-allow-list/file-rule.txt"
+      }
+    }
   }
+
 ]

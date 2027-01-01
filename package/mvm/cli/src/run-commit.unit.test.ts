@@ -55,6 +55,8 @@ import {
   RUN_COMMIT_METRICS_PATH,
   RUN_RECORDS_DIR_ENV,
   RUN_RECORD_VERSION,
+  RUN_COMMIT_SETUP_MARKER,
+  createLibvirtRunCommitPort,
   jobKeyOf,
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
   GCLOUD_HYPERDISK_QUOTA_METRIC,
@@ -2009,6 +2011,69 @@ await describe({
           },
         },),
         it({
+          name: 'keeps no template when a run with --keep-no-disk ends, and leaves an existing template untouched',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                execReply: {
+                  exit_code: 0,
+                  stderr: '',
+                  stdout: 'ok\n',
+                },
+              },
+            },);
+            const fresh = await runCli({
+              args: ['run-commit', '--keep-no-disk', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(fresh.exitCode === 0 ? '' : fresh.stderr,).toBe('',);
+            expect(fresh.exitCode,).toBe(0,);
+            expect(Object.keys((await readBeamWorld({ state, },)).templates ?? {},),).toEqual([],);
+            expect((await beamCalls({ state, },)).some(function isTemplateCreate(call,) {
+              return call.includes('template',) && (call[call.indexOf('template',) + 1] === 'create');
+            },),).toBe(false,);
+            const first = await runCli({
+              args: ['run-commit', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(first.exitCode,).toBe(0,);
+            const templateNames = Object.keys((await readBeamWorld({ state, },)).templates ?? {},);
+            expect(templateNames,).toHaveLength(1,);
+            const before = await beamCalls({ state, },);
+            const second = await runCli({
+              args: ['run-commit', '--keep-no-disk', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(second.exitCode === 0 ? '' : second.stderr,).toBe('',);
+            expect(second.exitCode,).toBe(0,);
+            const after = await beamCalls({ state, },);
+            expect(Object.keys((await readBeamWorld({ state, },)).templates ?? {},),).toEqual(templateNames,);
+            expect(after.filter(function isTemplateCreate(call,) {
+              return call.includes('template',) && (call[call.indexOf('template',) + 1] === 'create');
+            },),).toHaveLength(1,);
+            const keptNew = (await readBeamWorld({ state, },)).machines;
+            expect(Object.keys(keptNew,),).toEqual([],);
+            const secondNew = after.slice(before.length,).filter(function isNew(call,) {
+              return subcommandOf(call,)[0] === 'new';
+            },);
+            expect(secondNew,).toHaveLength(1,);
+            expect(secondNew[0]?.join(' ',),).not.toContain('--template',);
+          },
+        },),
+        it({
           name: 'gives another worktree another template name and honours a two-letter prefix on machines and templates',
           fn: async () => {
             await using sandbox = await createSandbox({},);
@@ -2996,6 +3061,195 @@ await describe({
             expect(world.instances ?? [],).toEqual([],);
             expect(world.disks ?? [],).toHaveLength(1,);
             expect((world.disks ?? [])[0]?.labels?.['mvm-template'],).toBe(templateName,);
+          },
+        },),
+        it({
+          name: 'keeps no disk when a run with --keep-no-disk succeeds and asks Google to delete the boot disk with its machine',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--keep-no-disk', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode === 0 ? '' : result.stderr,).toBe('',);
+            expect(result.exitCode,).toBe(0,);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'update', },),).toEqual([],);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(1,);
+            expect(creates[0]?.join(' ',),).toContain(',boot=yes,auto-delete=yes',);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
+          },
+        },),
+        it({
+          name: 'starts a --keep-no-disk run from a fresh disk and leaves an existing kept template disk untouched',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const templateName = await worktreeMachineNameOf({ root: fixture.work, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                disks: [
+                  {
+                    labels: { 'mvm-template': templateName, mvm: 'true', },
+                    name: `mvm-${templateName}`,
+                    zone: 'northamerica-northeast1-a',
+                  },
+                ],
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--keep-no-disk', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode === 0 ? '' : result.stderr,).toBe('',);
+            expect(result.exitCode,).toBe(0,);
+            expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'create', },),)
+              .toHaveLength(1,);
+            const creates = await gcloudCallsOf({ first: 'compute', second: 'instances', state, third: 'create', },);
+            expect(creates,).toHaveLength(1,);
+            expect(creates[0]?.join(' ',),).toContain(',boot=yes,auto-delete=yes',);
+            expect(creates[0]?.join(' ',),).not.toContain(`--disk=name=mvm-${templateName},`);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toHaveLength(1,);
+            expect(world.disks?.[0]?.name,).toBe(`mvm-${templateName}`,);
+            expect(world.disks?.[0]?.labels?.['mvm-template'],).toBe(templateName,);
+          },
+        },),
+        it({
+          name: 'leaves no disk when SIGTERM ends a running --keep-no-disk run',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                sshHeld: true,
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const { child, ended, } = await startGcloudRunCommitChild({
+              args: ['run-commit', '--keep-no-disk', '--', 'true',],
+              sandbox,
+              state,
+              work: fixture.work,
+            },);
+            await waitForGcloudSshCall({ child, state, },);
+            child.kill('SIGTERM',);
+            const ending = await ended;
+            expect(ending.code,).not.toBe(0,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
+          },
+        },),
+        it({
+          name: 'leaves no disk when setup of a --keep-no-disk run fails',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                sshContainsReplies: [{
+                  contains: RUN_COMMIT_SETUP_MARKER,
+                  exit_code: 125,
+                  stderr: 'apt failed\n',
+                  stdout: '',
+                },],
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--keep-no-disk', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(125,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
+          },
+        },),
+        it({
+          name: 'leaves no disk when a pull fails on a --keep-no-disk run',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            await using guest = await prepareStandInGuest({
+              files: { 'small.bin': Buffer.from('data',), },
+              folder: join(sandbox.state, 'guest',),
+              repository: RUN_COMMIT_REPOSITORY_DIR,
+            },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                guestFolder: guest.folder,
+                machineTypes: gcloudStandardMachineTypes(),
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--keep-no-disk', '--pull', 'never-written.bin', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(1,);
+            expect(result.stderr,).toContain('failed in both ways',);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
+          },
+        },),
+        it({
+          name: 'leaves no disk of any machine lost under --again-when-taken-away with --keep-no-disk',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const state = await prepareGcloudWorld({
+              sandbox,
+              world: {
+                machineTypes: gcloudStandardMachineTypes(),
+                machineVanishesAfterReadinessProbe: true,
+                zones: gcloudStandardZones(),
+              },
+            },);
+            const result = await runCli({
+              args: ['run-commit', '--keep-no-disk', '--again-when-taken-away', '--', 'true',],
+              backendWords: ['--backend', 'gcloud',],
+              env: await gcloudCliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+            const world = await readGcloudWorld({ state, },);
+            expect(world.instances ?? [],).toEqual([],);
+            expect(world.disks ?? [],).toEqual([],);
           },
         },),
         it({
@@ -4566,6 +4820,120 @@ await describe({
               return call.startsWith('beam:',) || call.startsWith('gcloud:',) || call.startsWith('podman:',);
             },),).toBe(false,);
             expect(await records.list(),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'hands --keep-no-disk to the provider that runs and saves no template',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
+            const calls: string[] = [];
+            const requests: RunCommitCreateRequest[] = [];
+            const recordedProviders: string[] = [];
+            const fakePort: RunCommitPort = {
+              ...fakeVirtualRunCommitPort({ calls, kind: 'beam', options: { templates: ['qt-old',], }, recordedProviders, records, }),
+              createMachine: async (request: RunCommitCreateRequest,) => {
+                requests.push(request,);
+                calls.push('beam:createMachine',);
+                /**
+                 Provider the record written before the create names.
+                 */
+                const held = await records.read(request.name,);
+                recordedProviders.push(((typeof held) === 'symbol') ? 'none' : held.provider,);
+                return { provider: 'beam', providerName: `mvm-${request.name}`, sizeLine: 'beam size', };
+              },
+            };
+            const backend = createAsksEachPlaceInTurnBackend({
+              containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
+              listGcloudOffers: () => Promise.resolve([],),
+              logReadings: () => {},
+              probeResources: () => Promise.resolve({ atOrAboveThreshold: false, readings: [], }),
+              readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
+              readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),
+              readGcloudPriceList: () => Promise.resolve({ readOn: '2026-12-19', status: 'current', }),
+              records,
+              runCommitPorts: new Map([['beam', fakePort,],],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
+              toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
+            },);
+            const previous = process.cwd();
+            using _cwd = {
+              [Symbol.dispose](): void {
+                process.chdir(previous,);
+              },
+            };
+            process.chdir(fixture.work,);
+            const outcome = await backend.runCommit?.({ keepNoDisk: true, needs: ['own-kernel',], prefix: 'qt', words: ['true',], },);
+            expect(outcome?.exitCode,).toBe(0,);
+            expect(outcome?.machineGone,).toBe(true,);
+            expect(recordedProviders,).toEqual(['beam',],);
+            expect(requests,).toHaveLength(1,);
+            expect(requests[0]?.keepNoDisk,).toBe(true,);
+            expect(requests[0]?.templatePresent,).toBe(false,);
+            expect(calls,).toContain('beam:createMachine',);
+            expect(calls,).toContain('beam:destroy',);
+            expect(calls,).not.toContain('beam:createTemplate',);
+          },
+        },),
+        it({
+          name: 'leaves no template when auto runs a --keep-no-disk job on this workstation libvirt port',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            const fixture = await gitFixture({ sandbox, },);
+            const records = createProviderRecordStore({ dir: join(sandbox.home, 'provider-records',), },);
+            const templatesDirectory = join(sandbox.state, 'templates',);
+            await mkdir(templatesDirectory, { recursive: true, },);
+            let qemuCalls = 0;
+            const creations: { readonly backingTemplatePath?: string; readonly image?: string; readonly name: string; }[] = [];
+            const machineDisk = join(sandbox.state, 'machine-disk',);
+            await writeFile(machineDisk, 'disk',);
+            const backend = createAsksEachPlaceInTurnBackend({
+              containerToolchain: () => Promise.resolve({ platform: 'linux', podman: true, reason: '', usable: true, }),
+              listGcloudOffers: () => Promise.resolve([],),
+              logReadings: () => {},
+              probeResources: () => Promise.resolve({ atOrAboveThreshold: false, readings: [], }),
+              readBeamPriceList: () => Promise.resolve(fixtureBeamPriceListRead(),),
+              readCloudRunPriceList: () => Promise.resolve(fixtureCloudRunPriceListRead(),),
+              readGcloudPriceList: () => Promise.resolve({ readOn: '2026-12-19', status: 'current', }),
+              records,
+              runCommitPorts: new Map([['libvirt', createLibvirtRunCommitPort({
+                operations: {
+                  async create(args,) {
+                    creations.push(args,);
+                    return { provider: 'libvirt', providerName: args.name, sizeLine: 'local size', };
+                  },
+                  destroy: () => Promise.resolve(),
+                  exec: () => Promise.resolve({ exitCode: 0, stderr: '', stdout: '', }),
+                  pullFile: () => Promise.resolve(Buffer.from('',),),
+                },
+                diskPathOf: () => machineDisk,
+                qemuImg: async (args: readonly string[],) => {
+                  qemuCalls += 1;
+                  await writeFile(args[4] ?? machineDisk, 'template',);
+                  return '';
+                },
+                stopMachine: () => Promise.resolve(),
+                templatesDirectory,
+              },),],],),
+              spotProviderVerdicts: () => Promise.resolve(new Map(),),
+              toolchain: () => Promise.resolve({ kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, }),
+            },);
+            const previous = process.cwd();
+            using _cwd = {
+              [Symbol.dispose](): void {
+                process.chdir(previous,);
+              },
+            };
+            process.chdir(fixture.work,);
+            const outcome = await backend.runCommit?.({ keepNoDisk: true, needs: ['own-kernel',], prefix: 'qt', words: ['true',], },);
+            expect(outcome?.exitCode,).toBe(0,);
+            expect(outcome?.machineGone,).toBe(true,);
+            expect(creations,).toHaveLength(1,);
+            expect(creations[0]?.image,).toBe('ubuntu',);
+            expect('backingTemplatePath' in (creations[0] ?? {}),).toBe(false,);
+            expect(qemuCalls,).toBe(0,);
+            expect(await readdir(templatesDirectory,),).toEqual([],);
           },
         },),
         it({

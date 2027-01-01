@@ -233,6 +233,9 @@ slint-interpreter = { git = "https://github.com/Aquaticat/slint", rev = "0a499ee
 [catalogs.pinned]
 # Slint's testing backend has no semver guarantee and must equal the resolved slint release (package/ide/app).
 i-slint-backend-testing = "=1.19.1"
+# The browser selector starts Slint's font collection prefetch (package/browser-selector/desktop-app), so it must equal
+# the resolved slint release.
+i-slint-core = "=1.19.1"
 # All rust-analyzer crates share one exact release (package/linter/monochromatic-lint and its fuzz sidecar).
 ra_ap_hir = "=0.0.336"
 ra_ap_hir_ty = "=0.0.336"

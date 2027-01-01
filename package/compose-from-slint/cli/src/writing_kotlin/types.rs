@@ -12,45 +12,56 @@
 //! // methods on Writer rendering types and defaults
 //! ```
 
-// What: `use super::Writer;` imports the writer state whose enum table and location refusals use.
-// Why: these methods are `impl Writer` blocks in a sibling module.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Writer } from './mod';
-// ```
-use super::Writer;
+/// What:
+/// `use super::writer_state::Writer;` imports the writer state whose enum table and location refusals use.
+/// Why:
+/// these methods are `impl Writer` blocks in a sibling module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Writer } from './mod';
+/// ```
+use super::writer_state::Writer;
 
-// What: `use super::names;` imports the naming helpers for generated enum class and constant names.
-// Why: a user enum and its values need stable PascalCase Kotlin identifiers.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import * as names from './names';
-// ```
+/// What:
+/// `use super::names;` imports the naming helpers for generated enum class and constant names.
+/// Why:
+/// a user enum and its values need stable PascalCase Kotlin identifiers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as names from './names';
+/// ```
 use super::names;
 
-// What: `use i_slint_compiler::langtype::{Enumeration, Function, Type};` imports Slint's type records.
-// Why: mapping and default values read property types, enum values and callback signatures.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Enumeration, Function, Type } from 'i-slint-compiler/langtype';
-// ```
+/// What:
+/// `use i_slint_compiler::langtype::{Enumeration, Function, Type};` imports Slint's type records.
+/// Why:
+/// mapping and default values read property types,
+/// enum values and callback signatures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Enumeration, Function, Type } from 'i-slint-compiler/langtype';
+/// ```
 use i_slint_compiler::langtype::{
     Enumeration,
     Function,
     Type,
 };
 
-// What: `builtin_struct_name(name)` names a value struct the support already declares, or `None`.
-// Why: `KeyEvent` and `KeyboardModifiers` arrive in key callbacks typed by Slint, and the support
-// `KeyEvent` class is the one the text field handler parameter has.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function builtinStructName(name: string): string | undefined { return ({ KeyEvent: 'KeyEvent', KeyboardModifiers: 'KeyboardModifiers' })[name]; }
-// ```
+/// What:
+/// `builtin_struct_name(name)` names a value struct the support already declares,
+/// or `None`.
+/// Why:
+/// `KeyEvent` and `KeyboardModifiers` arrive in key callbacks typed by Slint,
+/// and the support
+/// `KeyEvent` class is the one the text field handler parameter has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function builtinStructName(name: string): string | undefined { return ({ KeyEvent: 'KeyEvent', KeyboardModifiers: 'KeyboardModifiers' })[name]; }
+/// ```
 fn builtin_struct_name(name: &str) -> Option<&'static str> {
     // Match each support value struct by its written Slint name.
     match name {
@@ -67,15 +78,33 @@ fn builtin_struct_name(name: &str) -> Option<&'static str> {
     }
 }
 
+/// What:
+/// `impl Writer` here holds Slint-to-Kotlin type spelling:
+/// `ty`,
+/// `default_value`,
+/// `callback_type`,
+/// `structure`,
+/// `enumeration` and the builtin struct names.
+/// Why:
+/// declared fields,
+/// callbacks and generated data classes all ask the same type rules for their Kotlin spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // methods on Writer mapping Slint types to Kotlin types and defaults
+/// ```
 impl Writer {
-    // What: `ty(&mut self, t: &Type) -> String` returns the Kotlin type name of one Slint type.
-    // Why: properties, callbacks and functions need matching Kotlin type spellings.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // ty(t: Type): string
-    // ```
-    pub(super) fn ty(
+    /// What:
+    /// `ty(&mut self, t: &Type) -> String` returns the Kotlin type name of one Slint type.
+    /// Why:
+    /// properties,
+    /// callbacks and functions need matching Kotlin type spellings.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// ty(t: Type): string
+    /// ```
+    pub(crate) fn ty(
         &mut self,
         t: &Type,
     ) -> String {
@@ -146,15 +175,18 @@ impl Writer {
         }
     }
 
-    // What: `enumeration(&mut self, e: &Enumeration) -> String` returns the Kotlin enum class name for one Slint enum
-    // and records a declaration for user-defined enums.
-    // Why: builtin enums keep the support names; user enums need one generated Kotlin enum class.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // enumeration(e: Enumeration): string { register `enum class E_Name { ... }`; return name; }
-    // ```
-    pub(super) fn enumeration(
+    /// What:
+    /// `enumeration(&mut self, e: &Enumeration) -> String` returns the Kotlin enum class name for one Slint enum
+    /// and records a declaration for user-defined enums.
+    /// Why:
+    /// builtin enums keep the support names;
+    /// user enums need one generated Kotlin enum class.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// enumeration(e: Enumeration): string { register `enum class E_Name { ... }`; return name; }
+    /// ```
+    pub(crate) fn enumeration(
         &mut self,
         e: &Enumeration,
     ) -> String {
@@ -205,14 +237,16 @@ impl Writer {
         return class_name;
     }
 
-    // What: `structure(&mut self, s: &Struct) -> String` returns the Kotlin data class name of a Slint struct.
-    // Why: a struct-valued property needs a Kotlin record type with its written fields.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // structure(s: Struct): string { register `data class S_Name(val a: ...)`; return name; }
-    // ```
-    pub(super) fn structure(
+    /// What:
+    /// `structure(&mut self, s: &Struct) -> String` returns the Kotlin data class name of a Slint struct.
+    /// Why:
+    /// a struct-valued property needs a Kotlin record type with its written fields.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// structure(s: Struct): string { register `data class S_Name(val a: ...)`; return name; }
+    /// ```
+    pub(crate) fn structure(
         &mut self,
         s: &i_slint_compiler::langtype::Struct,
     ) -> String {
@@ -249,14 +283,16 @@ impl Writer {
         return class_name;
     }
 
-    // What: `default_value(&mut self, t: &Type) -> String` returns the Kotlin initial value of one Slint type.
-    // Why: every `Prop` starts with a value a reader sees before any binding runs.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // defaultValue(t: Type): string
-    // ```
-    pub(super) fn default_value(
+    /// What:
+    /// `default_value(&mut self, t: &Type) -> String` returns the Kotlin initial value of one Slint type.
+    /// Why:
+    /// every `Prop` starts with a value a reader sees before any binding runs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// defaultValue(t: Type): string
+    /// ```
+    pub(crate) fn default_value(
         &mut self,
         t: &Type,
     ) -> String {
@@ -349,14 +385,16 @@ impl Writer {
         }
     }
 
-    // What: `callback_type(&mut self, signature: &Function) -> String` returns the Kotlin function type of a callback.
-    // Why: `Cb<(Int) -> Unit>` types the handler field of a callback.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // callbackType(signature: Function): string { return `(${args.map(ty).join(', ')}) -> ${ty(ret)}`; }
-    // ```
-    pub(super) fn callback_type(
+    /// What:
+    /// `callback_type(&mut self, signature: &Function) -> String` returns the Kotlin function type of a callback.
+    /// Why:
+    /// `Cb<(Int) -> Unit>` types the handler field of a callback.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// callbackType(signature: Function): string { return `(${args.map(ty).join(', ')}) -> ${ty(ret)}`; }
+    /// ```
+    pub(crate) fn callback_type(
         &mut self,
         signature: &Function,
     ) -> String {

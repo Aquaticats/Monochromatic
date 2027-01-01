@@ -15,6 +15,8 @@ internal class LibraryAsItWas(
     val paths: List<String>,
     /** How often the library had been closed. A list made before a close is of another library. */
     val closes: Int,
+    /** How often the app itself moved a file into or out of the chosen folder when this snapshot was taken. */
+    val folderChanges: Long = 0L,
 )
 
 /**

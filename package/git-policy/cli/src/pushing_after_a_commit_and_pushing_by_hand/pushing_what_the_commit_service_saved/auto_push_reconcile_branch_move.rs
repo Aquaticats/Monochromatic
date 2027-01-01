@@ -267,6 +267,32 @@ pub(crate) async fn branch_not_at_pushed_commit_awaiting(
 }
 
 /// What:
+///  Read whether Git's `update-ref` words name a moved reference (`Some(true)`),
+///  a locked reference (`Some(false)`),
+///  or another refusal (`None`).
+/// Why:
+///   Git reports both a held lock and a compare-and-swap mismatch as `cannot lock ref`;
+///  only a mismatch means the branch moved,
+///  and only a lock means the reference is locked,
+///  and the push's reconcile and the typed fetch read the same words here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function updateRefRefusalKindOf(stderr): boolean | undefined; // true = moved, false = locked
+/// ```
+pub(crate) fn update_ref_refusal_kind_of(stderr: &[u8]) -> Option<bool> {
+    let detail = String::from_utf8_lossy(stderr);
+    let moved: bool = detail.contains("is at ") && detail.contains(" but expected ");
+    let locked: bool = detail.contains("cannot lock ref")
+        || detail.contains("Unable to create")
+        || detail.contains(".lock");
+    if moved {
+        return Some(true);
+    }
+    return locked.then_some(false);
+}
+
+/// What:
 ///  The reason line for an `update-ref` Git refused,
 ///  naming a locked reference or a branch that moved meanwhile as what they are.
 /// Why:
@@ -280,17 +306,12 @@ pub(crate) async fn branch_not_at_pushed_commit_awaiting(
 /// ```
 pub(crate) fn update_ref_refusal_of(stderr: &[u8]) -> String {
     let detail = String::from_utf8_lossy(stderr);
-    let first = detail.lines().next().unwrap_or_default().trim();
-    if detail.contains("is at ") && detail.contains(" but expected ") {
-        return String::from("the branch moved after the commit landed");
-    }
-    if detail.contains("cannot lock ref")
-        || detail.contains("Unable to create")
-        || detail.contains(".lock")
-    {
-        return format!("the reference is locked, so Git refused the fast-forward: {first}");
-    }
-    return format!("Git refused the fast-forward: {first}");
+    let first: &str = detail.lines().next().unwrap_or_default().trim();
+    return match update_ref_refusal_kind_of(stderr) {
+        Some(true) => String::from("the branch moved after the commit landed"),
+        Some(false) => format!("the reference is locked, so Git refused the fast-forward: {first}"),
+        None => format!("Git refused the fast-forward: {first}"),
+    };
 }
 
 /// What:

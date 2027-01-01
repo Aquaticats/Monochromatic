@@ -58,6 +58,9 @@ tracing = { workspace = true }
 # The process runtime a synchronous clone enters and the places slow work and every job take, so a clone of a
 # source build folder leaves one place of the process's bound free for the work a person waits for.
 monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1" }
+# The one spelling of a word inside a printed shell command, shared with the Git program and the other packages that
+# print one.
+monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
@@ -75,5 +78,5 @@ monochromatic-starting-and-watching-programs = { path = "../../starting-and-watc
 [workspace.dependencies]
 libc = ">=0.2.192"
 rustix = ">=1.1.7"
-serde_json = ">=1.0.157"
+serde_json = ">=1.0.158"
 tracing = ">=0.1.45"

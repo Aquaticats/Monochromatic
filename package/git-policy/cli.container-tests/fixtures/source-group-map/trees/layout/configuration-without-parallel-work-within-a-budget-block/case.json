@@ -25,6 +25,10 @@
         {
           "block": "layout-fix-packages-after-copying-a-folder",
           "job": "fix-packages-after-copying-a-folder"
+        },
+        {
+          "block": "layout-cargo-build-folder-copy",
+          "job": "cargo-build-folder-copy"
         }
       ],
       "faults": [

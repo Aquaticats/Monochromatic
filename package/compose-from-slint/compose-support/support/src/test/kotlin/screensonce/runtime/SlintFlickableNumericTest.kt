@@ -19,14 +19,16 @@ import androidx.compose.foundation.background
 // import { focusable } from '@compose/foundation';
 // ```
 import androidx.compose.foundation.focusable
-// What: `Box`, `fillMaxSize`, `height`, `offset`, `requiredSize`, `size` and `width` lay out test nodes.
+// What: `Box`, `Row`, `absoluteOffset`, `fillMaxSize`, `height`, `offset`, `requiredSize`, `size` and `width` lay out test nodes.
 // Why: each fixture window and content child is drawn at exact logical sizes.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, fillMaxSize, height, offset, requiredSize, size, width } from '@compose/foundation/layout';
+// import { Box, Row, absoluteOffset, fillMaxSize, height, offset, requiredSize, size, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -61,6 +63,7 @@ import androidx.compose.runtime.setValue
 // ```ts
 // import { Modifier } from '@compose/ui';
 // ```
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 // What: `FocusRequester`, `focusRequester` and `LocalLayoutDirection` place focus and reading direction.
 // Why: focus reveal and right-to-left tests drive those device states.
@@ -287,7 +290,8 @@ private fun FlickableChild(
 ) {
     Box(
         Modifier
-            .offset(x.dp, y.dp)
+            // Slint's x is physical left to right even in a right-to-left reading direction.
+            .absoluteOffset(x.dp, y.dp)
             .size(width.dp, height.dp)
             .background(color)
             .testTag(tag),
@@ -900,6 +904,52 @@ class SlintFlickableNumericTest {
             }
         }
     }
+
+    // What: `contentFollowsReadingDirectionChangeWhileStanding` changes the reading direction around a standing Flickable.
+    // Why: Slint's Flickable keeps its scroll offsets physical, while the layouts and texts inside it still mirror for a right-to-left reader.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('content follows reading direction change', () => { ... });
+    // ```
+    @Test
+    fun contentFollowsReadingDirectionChangeWhileStanding() {
+        // The reading direction the test changes while the Flickable stands.
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        rule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalLayoutDirection provides direction.value) {
+                    val state = remember {
+                        FlickableElementState().apply {
+                            contentWidth.bind { 200f }
+                            contentHeight.bind { 100f }
+                        }
+                    }
+                    state.attach(rememberSlintFlickableState())
+                    Box(Modifier.requiredSize(200.dp, 100.dp).background(Color.White).testTag("root")) {
+                        SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
+                            Row(Modifier.fillMaxSize()) {
+                                // The first row cell reads right to left at the mirrored end of the row.
+                                Box(Modifier.size(20.dp).testTag("marker"))
+                                Box(Modifier.size(20.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        // The marker's left edge before the reading direction changes.
+        val root = rule.onNodeWithTag("root", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val before = rule.onNodeWithTag("marker", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertFlickableClose("marker before direction change", before.left - root.left, 0f, 1f)
+        // Flip the reading direction while the Flickable stands.
+        rule.runOnIdle { direction.value = LayoutDirection.Rtl }
+        rule.waitForIdle()
+        // The marker moved to the mirrored end of the row.
+        val after = rule.onNodeWithTag("marker", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertFlickableClose("marker after direction change", after.left - root.left, 180f, 1f)
+    }
 }
 
 // What: `DrawFlickableFixture` draws one measured fixture with the support runtime.
@@ -925,7 +975,7 @@ private fun DrawFlickableFixture(name: String) {
     when (name) {
         "flickable_vertical" -> {
             SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
-                Box(Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
                     FlickableChild("first", 0f, 80f, 80f, 30f, Color.Red)
                     FlickableChild("second", 0f, 130f, 80f, 30f, Color.Green)
                 }
@@ -941,7 +991,7 @@ private fun DrawFlickableFixture(name: String) {
             }
             horizontal.attach(rememberSlintFlickableState())
             SlintFlickableElement(horizontal, Modifier.fillMaxSize().testTag("flick")) {
-                Box(Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
                     FlickableChild("first", 100f, 20f, 30f, 30f, Color.Red)
                     FlickableChild("second", 160f, 20f, 30f, 30f, Color.Green)
                 }
@@ -956,10 +1006,11 @@ private fun DrawFlickableFixture(name: String) {
             auto.attach(rememberSlintFlickableState())
             SlintFlickableElement(auto, Modifier.fillMaxSize().testTag("flick")) {
                 Box(
-                    Modifier
+                    modifier = Modifier
                         .requiredSize(200.dp, 300.dp)
                         .background(Color.LightGray)
                         .testTag("child"),
+                    contentAlignment = AbsoluteAlignment.TopLeft,
                 ) {
                     FlickableChild("marker", 0f, 250f, 50f, 30f, Color.Blue)
                 }
@@ -975,7 +1026,7 @@ private fun DrawFlickableFixture(name: String) {
             }
             scrollView.attach(rememberSlintFlickableState())
             SlintScrollViewElement(scrollView, Modifier.fillMaxSize().testTag("view")) {
-                Box(Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
                     FlickableChild("first", 0f, 120f, 60f, 30f, Color.Red)
                 }
             }

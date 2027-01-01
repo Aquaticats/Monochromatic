@@ -160,20 +160,20 @@ fn named_by_refspecs_of(
                 &format!(
                     "no `remote.{remote}.push` refspec sends it anywhere, so Git pushes other refs or nothing for it. Add a refspec for it, or push it \
              with `git push {operand_remote} {quoted_branch}`.",
-                    operand_remote = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+                    operand_remote = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
                         remote.as_bytes()
                     ),
-                    quoted_branch = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(branch.as_bytes())
+                    quoted_branch = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(branch.as_bytes())
                 ),
             ),
             Judged::Refused(reason) => skip(
                 branch,
                 &format!(
                     "{reason} Fix `remote.{remote}.push`, or push it with `git push {operand_remote} {quoted_branch}`.",
-                    operand_remote = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+                    operand_remote = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
                         remote.as_bytes()
                     ),
-                    quoted_branch = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(branch.as_bytes())
+                    quoted_branch = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(branch.as_bytes())
                 ),
             ),
             Judged::Unjudged(text) => skip(

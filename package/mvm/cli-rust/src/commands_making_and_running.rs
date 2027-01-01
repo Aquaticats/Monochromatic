@@ -51,6 +51,7 @@ use crate::command_options::{
     flag_option,
     from_option,
     image_option,
+    keep_no_disk_option,
     location_option,
     memory_option,
     needs_vm_option,
@@ -243,6 +244,7 @@ pub(crate) fn run_commit_command() -> Command {
         .arg(flag_option("as-normal-user", "Run the command line as a normal user account that can use sudo without a password, instead of as root; mvm's own steps before the command still run as root, and the checkout, home and temporary folders belong to the account; the default stays root"))
         .arg(value_option("commit", "REVISION", "Commit to run in the checkout, as any revision git rev-parse takes; omitted runs the worktree's HEAD and refuses uncommitted changes; the commit must be pushed to the remote"))
         .arg(value_option("image", "NAME", "Guest system a run-commit machine boots: windows makes a Windows machine under the hyper-v backend; leave out --image for a Linux machine"))
+        .arg(keep_no_disk_option())
         .arg(value_option("name", "NAME", "Name the persistent template (the local libvirt qcow2 file, Beam's template or Google Cloud's kept boot disk) and the machine's words (unless --prefix also names them): the machine takes the words of --name cut to each place's limit with random digits, and a name too long for a place is shortened there from whole words and a digest of the full name, with one line saying the name it is kept under; omitted derives a stable name from the worktree's folder or branch words and canonical path"))
         .arg(value_option("location", "REGIONS", "Regions the aws backend's run-commit machine may be made in, separated by commas; omitted searches every enabled region"))
         .arg(value_option("prefix", "WORDS", "Words naming the ephemeral machine, and the derived template when --name is absent, such as fix-lint; it wins the machine's words over --name, a round's two letters such as qd still work, and omitted uses --name's words or the worktree's folder or branch words; words with no letter or digit are refused"))

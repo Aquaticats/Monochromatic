@@ -49,7 +49,7 @@ fn removal_command(worktree: &Path) -> String {
     // ```ts
     // const operand = operandAfterTheEndOfOptions(worktree);
     // ```
-    let operand: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+    let operand: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
         worktree.as_os_str().as_encoded_bytes(),
     );
     return format!("git worktree remove {operand}");

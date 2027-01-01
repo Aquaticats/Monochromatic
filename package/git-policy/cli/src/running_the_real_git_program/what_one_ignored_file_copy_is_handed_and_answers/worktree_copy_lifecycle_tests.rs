@@ -2604,7 +2604,7 @@ fn a_creation_from_a_source_still_being_filled_copies_nothing_and_says_so() {
             // ```ts
             // operandAfterTheEndOfOptions(topic)
             // ```
-            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
                 topic.as_os_str().as_encoded_bytes()
             )
         )

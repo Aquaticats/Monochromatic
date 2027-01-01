@@ -44,7 +44,7 @@ fn is_dash_word(word: &[u8]) -> bool {
 
 #[cfg(unix)]
 fn quoted_word(word: &[u8]) -> String {
-    return monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(word);
+    return monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(word);
 }
 
 /// What:
@@ -227,10 +227,13 @@ fn linked_worktree_note_when_main_served(
     };
     let main_root: &Path = common_dir.parent()?;
     let quoted_linked: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
             worktree_root.as_os_str().as_encoded_bytes(),
         );
-    let quoted_main: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_under_a_dot_slash(main_root.as_os_str().as_encoded_bytes());
+    let quoted_main: String =
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_under_a_dot_slash(
+            main_root.as_os_str().as_encoded_bytes(),
+        );
     let sentence: String = format!(
         "monochromatic-git-policy-cli: this add copies the ignored files of {quoted_linked} one by one; the same command for the main checkout clones in seconds with the main checkout's ignored files and build folders"
     );

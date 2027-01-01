@@ -17,6 +17,7 @@ import androidx.compose.foundation.Canvas
 // import { BoxWithConstraints } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 
 // What: `import androidx.compose.foundation.layout.size` sizes the canvas to the measured text.
 // Why: the text node keeps the size the measured layout gave it.
@@ -37,6 +38,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 
+// What: `import androidx.compose.ui.Alignment` places the measured canvas vertically inside a taller cell.
+// Why: Slint's vertical-alignment centers or bottom-aligns limited text inside its box.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Alignment } from '@compose/ui';
+// ```
+import androidx.compose.ui.Alignment
 // What: `import androidx.compose.ui.Modifier` is Compose's per-element configuration chain.
 // Why: alpha and semantics come from the text element that calls this view.
 //
@@ -199,7 +208,16 @@ fun MaxLinesText(
     maxLines: Int,
 ) {
     // The box gives this text the width its parent assigned before the one measure runs.
-    BoxWithConstraints(modifier = Modifier.alpha(state.opacity.value)) {
+    BoxWithConstraints(
+        // Fill the layout cell's height before placing the measured canvas at the written vertical alignment.
+        modifier = Modifier.alpha(state.opacity.value).fillMaxHeight(),
+        // Keep the canvas at the start edge horizontally while placing it at the written vertical alignment.
+        contentAlignment = when (state.verticalAlignment.value) {
+            VerticalAlignment.Top -> Alignment.TopStart
+            VerticalAlignment.Center -> Alignment.CenterStart
+            VerticalAlignment.Bottom -> Alignment.BottomStart
+        },
+    ) {
         // The current density converts pixels and Compose units.
         val density = LocalDensity.current
         // The fallback measurer when no composable installed the text's metrics yet.

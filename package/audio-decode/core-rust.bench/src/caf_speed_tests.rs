@@ -26,11 +26,34 @@ fn pcm() -> Vec<u8> {
     return file;
 }
 
+/// Check each CAF path against the previous player's samples.
+#[test]
+fn caf_matches_the_previous_samples() {
+    let linear = pcm();
+    for (name, bytes) in [
+        ("tone-pcm.caf", linear.as_slice()),
+        (
+            "tone-ima.caf",
+            include_bytes!("../../../music-player/desktop-app/fixture/tone-ima.caf"),
+        ),
+        (
+            "tone-alac.caf",
+            include_bytes!("../../../music-player/desktop-app/fixture/tone-alac.caf"),
+        ),
+        (
+            "tone-aac.caf",
+            include_bytes!("../../../music-player/desktop-app/fixture/tone-aac.caf"),
+        ),
+    ] {
+        crate::mp3_speed_tests::verify(name, bytes);
+    }
+}
+
 /// Measure each complete probe,
 /// first block through end,
 /// and primed midpoint seek.
 #[test]
-fn caf_start_playback_and_seek_meet_the_previous_cost() {
+fn how_fast_caf_starts_plays_and_seeks() {
     let mut failures = Vec::new();
     let linear = pcm();
     for (name, bytes) in [
@@ -48,7 +71,7 @@ fn caf_start_playback_and_seek_meet_the_previous_cost() {
             include_bytes!("../../../music-player/desktop-app/fixture/tone-aac.caf"),
         ),
     ] {
-        crate::mp3_speed_tests::check(name, bytes, &mut failures);
+        crate::mp3_speed_tests::time(name, bytes, &mut failures);
     }
     assert!(failures.is_empty(), "CAF speed checks failed {failures:?}");
 }

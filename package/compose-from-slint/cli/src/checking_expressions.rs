@@ -12,32 +12,38 @@
 //! export function checkExpression(expression: Expression, binding, element, refusals): void
 //! ```
 
-// What: `use i_slint_compiler::expression_tree::Expression;` imports resolved expression nodes.
-// Why: the check matches each expression variant.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Expression } from 'i-slint-compiler/expression_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::expression_tree::Expression;` imports resolved expression nodes.
+/// Why:
+/// the check matches each expression variant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Expression } from 'i-slint-compiler/expression_tree';
+/// ```
 use i_slint_compiler::expression_tree::Expression;
 
-// What: `use i_slint_compiler::langtype::Type;` imports Slint's type record.
-// Why: a cast only has Kotlin text for supported target types.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Type } from 'i-slint-compiler/langtype';
-// ```
+/// What:
+/// `use i_slint_compiler::langtype::Type;` imports Slint's type record.
+/// Why:
+/// a cast only has Kotlin text for supported target types.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Type } from 'i-slint-compiler/langtype';
+/// ```
 use i_slint_compiler::langtype::Type;
 
-// What: `use crate::checking_what_can_be_written::{SUPPORTED_FUNCTIONS, format_location, location_of_element};`
-// imports the supported function list and source location formatting.
-// Why: a refusal names the binding's file and line and checks builtin names against one list.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { SUPPORTED_FUNCTIONS, formatLocation, locationOfElement } from './checking_what_can_be_written';
-// ```
+/// What:
+/// `use crate::checking_what_can_be_written::{SUPPORTED_FUNCTIONS, format_location, location_of_element};`
+/// imports the supported function list and source location formatting.
+/// Why:
+/// a refusal names the binding's file and line and checks builtin names against one list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SUPPORTED_FUNCTIONS, formatLocation, locationOfElement } from './checking_what_can_be_written';
+/// ```
 use crate::checking_what_can_be_written::{
     Refusals,
     SUPPORTED_FUNCTIONS,
@@ -47,13 +53,16 @@ use crate::checking_what_can_be_written::{
     location_of_element,
 };
 
-// What: `check_expression(expression, binding, element, refusals)` walks one expression tree for unsupported shapes.
-// Why: expressions are where most gaps hide; refusing them here guarantees the writer never sees one.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function checkExpression(expression: Expression, binding, element, refusals): void
-// ```
+/// What:
+/// `check_expression(expression, binding, element, refusals)` walks one expression tree for unsupported shapes.
+/// Why:
+/// expressions are where most gaps hide;
+/// refusing them here guarantees the writer never sees one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkExpression(expression: Expression, binding, element, refusals): void
+/// ```
 pub(crate) fn check_expression(
     expression: &Expression,
     binding: &i_slint_compiler::expression_tree::BindingExpression,
@@ -213,13 +222,15 @@ pub(crate) fn check_expression(
     });
 }
 
-// What: `is_flickable_element(element)` says whether a function reference belongs to a Flickable or ScrollView.
-// Why: the scroll-to function is refused by its own name rather than as an unknown user function.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isFlickableElement(element: ElementRc): boolean { return element baseType is builtin Flickable or component ScrollView; }
-// ```
+/// What:
+/// `is_flickable_element(element)` says whether a function reference belongs to a Flickable or ScrollView.
+/// Why:
+/// the scroll-to function is refused by its own name rather than as an unknown user function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isFlickableElement(element: ElementRc): boolean { return element baseType is builtin Flickable or component ScrollView; }
+/// ```
 fn is_flickable_element(element: &i_slint_compiler::object_tree::ElementRc) -> bool {
     // Inspect the base type of the referenced element.
     match &element.borrow().base_type {
@@ -235,13 +246,16 @@ fn is_flickable_element(element: &i_slint_compiler::object_tree::ElementRc) -> b
     }
 }
 
-// What: `check_builtin_function_name(name, location, refusals)` decides whether a builtin function has a Kotlin form.
-// Why: the supported list is in one place, so a refused function names the feature it belongs to.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function checkBuiltinFunctionName(name: string, location: string, refusals: string[]): void
-// ```
+/// What:
+/// `check_builtin_function_name(name, location, refusals)` decides whether a builtin function has a Kotlin form.
+/// Why:
+/// the supported list is in one place,
+/// so a refused function names the feature it belongs to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkBuiltinFunctionName(name: string, location: string, refusals: string[]): void
+/// ```
 fn check_builtin_function_name(
     name: &str,
     location: &str,
@@ -269,13 +283,15 @@ fn check_builtin_function_name(
     }
 }
 
-// What: `feature_behind_function(name)` names the left-out feature a builtin function belongs to.
-// Why: a refusal saying "popups and menus" tells a reader which feature is missing.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function featureBehind(name: string): string | undefined
-// ```
+/// What:
+/// `feature_behind_function(name)` names the left-out feature a builtin function belongs to.
+/// Why:
+/// a refusal saying "popups and menus" tells a reader which feature is missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function featureBehind(name: string): string | undefined
+/// ```
 fn feature_behind_function(name: &str) -> Option<&'static str> {
     // Match the function names whose feature is left out for now.
     match name {
@@ -300,14 +316,17 @@ fn feature_behind_function(name: &str) -> Option<&'static str> {
     }
 }
 
-// What: `focus_target_is_text_input(arguments)` says whether a focus builtin call names a `TextInput`.
-// Why: the text field support offers `focus()` and `clearFocus()` itself, while focus on other elements waits for
-// the keyboard focus piece.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function focusTargetIsTextInput(args: Expression[]): boolean { const first = args[0]; return first is ElementReference && first.element.baseType === 'TextInput'; }
-// ```
+/// What:
+/// `focus_target_is_text_input(arguments)` says whether a focus builtin call names a `TextInput`.
+/// Why:
+/// the text field support offers `focus()` and `clearFocus()` itself,
+/// while focus on other elements waits for
+/// the keyboard focus piece.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function focusTargetIsTextInput(args: Expression[]): boolean { const first = args[0]; return first is ElementReference && first.element.baseType === 'TextInput'; }
+/// ```
 fn focus_target_is_text_input(arguments: &[Expression]) -> bool {
     // The first argument of a member call is the element the function belongs to.
     let Some(Expression::ElementReference(weak_element)) = arguments.first() else {
@@ -327,13 +346,16 @@ fn focus_target_is_text_input(arguments: &[Expression]) -> bool {
     );
 }
 
-// What: `supported_cast_target(to)` says whether the writer has Kotlin text for a cast to this type.
-// Why: a cast to a model, path or callback has no Kotlin form in this piece.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function supportedCastTarget(to: Type): boolean
-// ```
+/// What:
+/// `supported_cast_target(to)` says whether the writer has Kotlin text for a cast to this type.
+/// Why:
+/// a cast to a model,
+/// path or callback has no Kotlin form in this piece.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function supportedCastTarget(to: Type): boolean
+/// ```
 fn supported_cast_target(to: &Type) -> bool {
     // Only plain scalar types and unit products have Kotlin cast text.
     let plain = matches!(
@@ -352,13 +374,16 @@ fn supported_cast_target(to: &Type) -> bool {
     return plain || to.as_unit_product().is_some();
 }
 
-// What: `variant_name_of(expression)` names a typed expression variant for a refusal message.
-// Why: debug formatting prints the whole inner data; only the variant's first word is useful.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function variantNameOf(expression: Expression): string
-// ```
+/// What:
+/// `variant_name_of(expression)` names a typed expression variant for a refusal message.
+/// Why:
+/// debug formatting prints the whole inner data;
+/// only the variant's first word is useful.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function variantNameOf(expression: Expression): string
+/// ```
 fn variant_name_of(expression: &Expression) -> String {
     // Format the expression once and take its leading alphanumeric word.
     let text = format!("{expression:?}");

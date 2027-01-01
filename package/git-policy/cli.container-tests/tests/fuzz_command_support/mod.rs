@@ -42,7 +42,7 @@ use tempfile::{
     TempDir,
 };
 
-const CRATE_ENTRIES: [(&str, &[&str]); 12] = [
+const CRATE_ENTRIES: &[(&str, &[&str])] = &[
     (
         "git-policy/cli",
         &[
@@ -64,10 +64,6 @@ const CRATE_ENTRIES: [(&str, &[&str]); 12] = [
     ),
     (
         "jsonc-edit/core-rust",
-        &["Cargo.toml", "Cargo.lock", "src", "fixtures"],
-    ),
-    (
-        "catalog-specifier/core-rust",
         &["Cargo.toml", "Cargo.lock", "src", "fixtures"],
     ),
     (
@@ -174,7 +170,7 @@ fn materialize_package_tree(root: &Path) {
     let verification = VERIFICATION_CRATE_ENTRIES
         .iter()
         .map(|entry| return (entry.crate_folder, entry.names));
-    for (crate_folder, names) in CRATE_ENTRIES.into_iter().chain(verification) {
+    for (crate_folder, names) in CRATE_ENTRIES.iter().copied().chain(verification) {
         for name in names {
             let entry: PathBuf = root.join("package").join(crate_folder).join(name);
             if DIRECTORY_ENTRIES.contains(name) {

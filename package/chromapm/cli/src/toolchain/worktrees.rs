@@ -75,11 +75,8 @@ use super::error::ToolchainError;
 use super::runner::Runner;
 /// Imports the scope whose folders are recorded.
 use super::scope::Scope;
-/// Imports the rules a path inside a printed command or sentence obeys.
-use crate::a_path_in_a_printed_line::{
-    quoted_for_a_shell,
-    shown_in_a_sentence,
-};
+/// Imports the rule a path inside a printed sentence obeys.
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
 /// One known lock a run could not read,
@@ -298,7 +295,10 @@ pub fn known_locks(
             });
             continue;
         }
-        let folder: String = quoted_for_a_shell(&entry.folder);
+        let folder: String =
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line(
+                entry.folder.as_os_str().as_encoded_bytes(),
+            );
         unreadable.push(UnreadableLock {
             file: lock,
             state: format!(

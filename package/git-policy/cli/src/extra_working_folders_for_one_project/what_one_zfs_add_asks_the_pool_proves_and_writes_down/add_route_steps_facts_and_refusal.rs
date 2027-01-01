@@ -48,7 +48,7 @@ use super::add_zfs_own_destroy::TheWaitAnAddLends;
 /// import { TheWaitForAHolderToLeave } from './waitingForAHolderToLeave';
 /// ```
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::waiting_for_a_holder_to_leave::TheWaitForAHolderToLeave;
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::{
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::{
     operand_under_a_dot_slash,
     shell_quote,
 };

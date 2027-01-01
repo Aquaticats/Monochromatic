@@ -114,6 +114,11 @@ rusqlite = { workspace = true, default-features = false, features = ["bundled"] 
 # A private compiler cache scoped to a frozen install, and disposable test fixtures.
 tempfile = { workspace = true }
 
+# Copies one package's build folder from the main checkout at its first build in a linked worktree:
+# the clone, its leave-outs, the clean and the publish, the same door the Git program's service calls.
+[target.'cfg(target_os = "linux")'.dependencies]
+monochromatic-cargo-build-folder-copy = { path = "../../cargo-build-folder-copy/core-rust", version = "=0.1.0-alpha.1" }
+
 [dev-dependencies]
 # The one proof that a control starting this test program again ran the test it names: a name that matches no test makes
 # libtest exit 0 with `running 0 tests`, so the child's own output is read through this crate's `finished` and `passed`

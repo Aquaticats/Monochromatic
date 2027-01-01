@@ -176,9 +176,15 @@ export async function buildQuotaRefusalMessage({
     : (waited === 'deadline')
       ? ` It waited ${String(quotaWaitSeconds,)} seconds for room before the deadline passed.`
       : '';
+  /**
+   Clause saying another provider would be tried when a wait ended.
+   */
+  const otherProviderClause = (waited === 'none')
+    ? ''
+    : ' --backend auto would go on to another provider.';
   return `creating ${name} failed: Google Cloud's project quota refused the request (${reason}${listing.failure}). ${String(listing.callerCount,)} running ${
     (listing.callerCount === 1) ? 'machine stands' : 'machines stand'
-  } under the caller's prefix "${prefix}" and ${String(listing.totalCount,)} under the mvm- prefix in Google Cloud; ${quotaLine}; ending one lets the call work again (list with \`mvm --backend gcloud list\`, end one with \`mvm --backend gcloud destroy <name>\`).${waitedClause}${
+  } under the caller's prefix "${prefix}" and ${String(listing.totalCount,)} under the mvm- prefix in Google Cloud; ${quotaLine}; ending one lets the call work again (list with \`mvm --backend gcloud list\`, end one with \`mvm --backend gcloud destroy <name>\`).${waitedClause}${otherProviderClause}${
     discardFailedCreateSentence({
       fullName,
       name,

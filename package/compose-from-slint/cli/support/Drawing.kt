@@ -412,11 +412,14 @@ fun SlintComponent(
         state.assignedWidth = measured.width / density.density
         state.assignedHeight = measured.height / density.density
     }
-    // Record the root's place in the window so a written `absolute-position` reads it.
+    // Record the root's place in the window so a written `absolute-position` reads it and changed handlers follow it.
     base = base.onGloballyPositioned { coordinates ->
         val place = coordinates.positionInRoot()
-        state.absoluteX.set(place.x / density.density)
-        state.absoluteY.set(place.y / density.density)
+        val logicalX = place.x / density.density
+        val logicalY = place.y / density.density
+        state.absoluteX.set(logicalX)
+        state.absoluteY.set(logicalY)
+        state.absolutePosition.set(LogicalPosition(logicalX, logicalY))
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
@@ -490,6 +493,28 @@ fun Rectangle(
     Box(modifier = base.graphicsLayer { alpha = state.opacity.value }.slintAssignedSize(state).slintSemantics(state).slintTestTag(state), contentAlignment = AbsoluteAlignment.TopLeft) {
         content()
     }
+}
+
+// What: `fun verticalAlignmentOf(alignment)` maps Slint's vertical text alignment to Compose's vertical alignment.
+// Why: a text in a box taller than itself stands at the box's top, middle or bottom as the `.slint` file wrote.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function verticalAlignmentOf(alignment: VerticalAlignment): Alignment.Vertical {
+//   switch (alignment) {
+//     case VerticalAlignment.Top: return Alignment.Top;
+//     case VerticalAlignment.Center: return Alignment.CenterVertically;
+//     case VerticalAlignment.Bottom: return Alignment.Bottom;
+//   }
+// }
+// ```
+internal fun verticalAlignmentOf(alignment: VerticalAlignment): Alignment.Vertical = when (alignment) {
+    // Aligned to the top edge of the containing box.
+    VerticalAlignment.Top -> Alignment.Top
+    // Vertically centered in the containing box.
+    VerticalAlignment.Center -> Alignment.CenterVertically
+    // Aligned to the bottom edge of the containing box.
+    VerticalAlignment.Bottom -> Alignment.Bottom
 }
 
 // What: `@Composable fun Text(state)` draws a text element with its font, colour, alignment and wrap.
@@ -568,7 +593,10 @@ fun Text(state: TextState) {
     // Draw the characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics).slintAssignedSize(state).slintTestTag(state),
+        modifier = Modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics).slintAssignedSize(state).slintTestTag(state)
+            // Fill the layout cell's height, then place the text's own line box at Slint's vertical alignment inside it.
+            .fillMaxHeight()
+            .wrapContentHeight(verticalAlignmentOf(state.verticalAlignment.value)),
         color = color,
         textAlign = alignment,
         softWrap = wraps,

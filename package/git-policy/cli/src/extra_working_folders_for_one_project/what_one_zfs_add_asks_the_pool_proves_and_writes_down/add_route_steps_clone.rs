@@ -227,7 +227,7 @@ fn refuse_a_clone_that_is_not_legacy_from_the_container(
     // const quotedName = shellQuote(facts.name);
     // ```
     let operand_name: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(facts.name.as_bytes());
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(facts.name.as_bytes());
     // What: the container dataset the clone sits under, quoted the same way for its own read.
     // Why:  the second command takes a dataset name, and the same quoting decides its words.
     //
@@ -235,7 +235,7 @@ fn refuse_a_clone_that_is_not_legacy_from_the_container(
     // ```ts
     // const quotedContainer = shellQuote(steps.route.container_dataset);
     // ```
-    let operand_container: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+    let operand_container: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
         steps.route.container_dataset.as_bytes(),
     );
     return Err(StepRefusal::refused(format!(

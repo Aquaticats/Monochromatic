@@ -172,6 +172,12 @@ pub(crate) fn building() -> bool {
     return PENDING.with_borrow(Option::is_some);
 }
 
+/// Tells the next picker on this thread to measure names by their length instead of shaping the fonts.
+#[cfg(test)]
+pub(crate) fn measure_names_by_length_for_test() {
+    widths::stand_in_widths_by_length();
+}
+
 /// Brings the window's picker up to the shown list and folder.
 /// While the picker is closed nothing is shown,
 /// and a large list is made ready once the window has rested.

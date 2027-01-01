@@ -128,6 +128,17 @@ class TextInputTextProp(
         value = newValue
     }
 
+    // What: `fun linkTwoWay(other)` shares this field's text with another generated property.
+    // Why: a `.slint` `text <=> root.draft-text` keeps both sides one property, with the right side winning at the start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // linkTwoWay(other: Prop<string>) { this.backing.linkTwoWay(other); }
+    // ```
+    fun linkTwoWay(other: Prop<String>) {
+        backing.linkTwoWay(other)
+    }
+
     // What: `fun onChanged(handler)` installs a written `changed text =>` callback.
     // Why: the changed callback runs later when the text differs from the value at its last run.
     fun onChanged(handler: () -> Unit) {

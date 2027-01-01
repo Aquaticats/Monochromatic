@@ -15,23 +15,29 @@
 //! export function supportFiles(kotlinPackage: string): [string, string][]
 //! ```
 
-// What: `use crate::GENERATED_FILE_LICENSE_TEXT` imports the licence notice every generated file carries.
-// Why: a support file that travels into an app must name the licence and the output exception (D213).
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { GENERATED_FILE_LICENSE_TEXT } from './lib';
-// ```
+/// What:
+/// `use crate::GENERATED_FILE_LICENSE_TEXT` imports the licence notice every generated file carries.
+/// Why:
+/// a support file that travels into an app must name the licence and the output exception (D213).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GENERATED_FILE_LICENSE_TEXT } from './lib';
+/// ```
 use crate::GENERATED_FILE_LICENSE_TEXT;
 
-// What: `pub const SUPPORT_FILES` lists each support file with its source text, embedded at compile time.
-// Why: `include_str!` puts the Kotlin source inside the binary, so the installed generator carries its own
-// runtime with no data folder to find at run time.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const SUPPORT_FILES = [['Props.kt', readIncludedFile('../support/Props.kt')], ...];
-// ```
+/// What:
+/// `pub const SUPPORT_FILES` lists each support file with its source text,
+/// embedded at compile time.
+/// Why:
+/// `include_str!` puts the Kotlin source inside the binary,
+/// so the installed generator carries its own
+/// runtime with no data folder to find at run time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SUPPORT_FILES = [['Props.kt', readIncludedFile('../support/Props.kt')], ...];
+/// ```
 pub const SUPPORT_FILES: &[(&str, &str)] = &[
     // What: `("Props.kt", include_str!("../support/Props.kt"))` embeds one Kotlin file under its file name.
     // Why: `Props.kt` holds the property, callback and state-holder types every generated file uses.
@@ -374,16 +380,19 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ),
 ];
 
-// What: `pub fn files(kotlin_package: &str) -> Vec<(String, String)>` returns each support file as
-// `("support/<name>", text)` with its package line and licence notice set for this output.
-// Why: the command line writes them beside the window file, and every window of an app shares them.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export function files(kotlinPackage: string): [string, string][] {
-//   return SUPPORT_FILES.map(([name, source]) => [`support/${name}`, render(name, source, kotlinPackage)]);
-// }
-// ```
+/// What:
+/// `pub fn files(kotlin_package: &str) -> Vec<(String, String)>` returns each support file as
+/// `("support/<name>", text)` with its package line and licence notice set for this output.
+/// Why:
+/// the command line writes them beside the window file,
+/// and every window of an app shares them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function files(kotlinPackage: string): [string, string][] {
+///   return SUPPORT_FILES.map(([name, source]) => [`support/${name}`, render(name, source, kotlinPackage)]);
+/// }
+/// ```
 pub fn files(kotlin_package: &str) -> Vec<(String, String)> {
     // What: `let mut out: Vec<(String, String)> = Vec::new()` collects one pair per support file.
     // Why: the result is returned in a fixed order the tests can compare.
@@ -422,17 +431,20 @@ pub fn files(kotlin_package: &str) -> Vec<(String, String)> {
     return out;
 }
 
-// What: `fn render(source: &str, kotlin_package: &str) -> String` puts the licence notice above one support file
-// and rewrites its placeholder package line to the caller's package.
-// Why: a support file's package must match the generated window's package, and its notice must travel
-// with it (D213).
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function render(source: string, kotlinPackage: string): string {
-//   return GENERATED_FILE_LICENSE_TEXT + '\n' + source.replace('package screensonce.runtime', `package ${kotlinPackage}.support`);
-// }
-// ```
+/// What:
+/// `fn render(source: &str, kotlin_package: &str) -> String` puts the licence notice above one support file
+/// and rewrites its placeholder package line to the caller's package.
+/// Why:
+/// a support file's package must match the generated window's package,
+/// and its notice must travel
+/// with it (D213).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function render(source: string, kotlinPackage: string): string {
+///   return GENERATED_FILE_LICENSE_TEXT + '\n' + source.replace('package screensonce.runtime', `package ${kotlinPackage}.support`);
+/// }
+/// ```
 fn render(
     source: &str,
     kotlin_package: &str,

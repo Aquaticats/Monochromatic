@@ -5,10 +5,7 @@ use monochromatic_audio_decode::mp4::{
     Codec,
     Reader,
 };
-use std::{
-    io::Cursor,
-    time::Instant,
-};
+use std::io::Cursor;
 use symphonia::core::{
     formats::{
         TrackType,
@@ -148,14 +145,7 @@ fn check(
     assert_eq!(clock.packet_count(), number);
     assert_eq!(clock.packet_at(heard), None);
     assert_eq!(heard, expected_frames);
-    let start = Instant::now();
-    for target in (0..heard).rev() {
-        std::hint::black_box(clock.packet_at(std::hint::black_box(target)));
-    }
-    eprintln!(
-        "{name}: {number} packets, {heard} audible frames, reverse lookups in {:?}",
-        start.elapsed()
-    );
+    eprintln!("{name}: {number} packets, {heard} audible frames");
     return heard;
 }
 

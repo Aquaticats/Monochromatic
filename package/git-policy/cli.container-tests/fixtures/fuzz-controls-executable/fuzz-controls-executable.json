@@ -2269,10 +2269,10 @@
       "expected": {
         "status": 1,
         "stdout": "",
-        "stderr": "NativeVerificationError: Copying 53 snapshot entries into <root> failed.",
+        "stderr": "NativeVerificationError: Copying 55 snapshot entries into <root> failed.",
         "error": {
           "name": "NativeVerificationError",
-          "message": "Copying 53 snapshot entries into <root> failed."
+          "message": "Copying 55 snapshot entries into <root> failed."
         },
         "evidenceFiles": {},
         "invocations": [],

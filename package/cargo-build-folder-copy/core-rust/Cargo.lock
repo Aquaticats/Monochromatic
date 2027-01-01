@@ -67,6 +67,7 @@ dependencies = [
  "monochromatic-disposable-test-folders",
  "monochromatic-empty-home",
  "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-starting-and-watching-programs",
  "rustix",
  "serde_json",
@@ -95,6 +96,10 @@ dependencies = [
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-quoting-a-word-for-every-shell"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-starting-and-watching-programs"

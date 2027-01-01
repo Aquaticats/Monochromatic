@@ -647,6 +647,7 @@ dependencies = [
  "monochromatic-empty-home",
  "monochromatic-jsonc-edit",
  "monochromatic-putting-a-hook-into-every-shell",
+ "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-speed-comparison-in-turns",
  "regex",
  "rustix",
@@ -685,6 +686,10 @@ dependencies = [
  "windows",
  "zeroize",
 ]
+
+[[package]]
+name = "monochromatic-quoting-a-word-for-every-shell"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-speed-comparison-in-turns"

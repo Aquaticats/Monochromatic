@@ -490,7 +490,8 @@ pub fn the_remedy_for_a_lock_that_cannot_be_read(error: &std::io::Error) -> Stri
 /// `git merge --abort`,
 /// and `git checkout HEAD -- <the lock>`,
 /// which puts the committed copy back and clears the unmerged status,
-/// and whose path is quoted for a shell (`crate::a_path_in_a_printed_line::quoted_for_a_shell`),
+/// and whose path is quoted for a shell
+/// (`monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line`),
 /// so a folder holding a space or a line break still reaches git as one word
 /// (the second-pass read of `0.2.7-alpha.27`,
 /// L1,
@@ -518,9 +519,12 @@ pub fn the_remedy_for_a_lock_that_is_not_a_lock(file: &Path) -> String {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const quoted = quotedForAShell(file);
+    // const quoted = shellQuoteOnOneLine(file.asEncodedBytes());
     // ```
-    let quoted: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(file);
+    let quoted: String =
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line(
+            file.as_os_str().as_encoded_bytes(),
+        );
     return format!(
         "finish the merge and commit it, or abort it with `git merge --abort`, or put the committed copy back with \
          `git checkout HEAD -- {quoted}` where that checkout is; a lock that a write that died cut short is put back from \

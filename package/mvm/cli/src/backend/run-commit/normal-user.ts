@@ -6,6 +6,7 @@
  @module
  */
 
+import { DEV_TOOLS_ROOT, } from '../../dev-tools-recipe-paths.ts';
 import type { RunCommitAttempt, } from './port.ts';
 
 //region Constants
@@ -113,6 +114,11 @@ export function normalUserOwnershipLinesOf({
     `chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(`${rootHome}/.cargo`,)}`,
     `chown ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(markerDirectory,)} 2>/dev/null || true`,
     `chown ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(gitConfigPath,)} 2>/dev/null || true`,
+    `if [ -f ${quoted(`${checkoutDirectory}/pnpm-lock.yaml`,)} ] && command -v pnpm >/dev/null 2>&1; then`,
+    `  mvm_pnpm_store="$(cd ${quoted(checkoutDirectory,)} && pnpm store path 2>/dev/null || true)"`,
+    `  if [ -n "$mvm_pnpm_store" ] && [ -d "$mvm_pnpm_store" ]; then chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} "$mvm_pnpm_store"; fi`,
+    'fi',
+    `if [ -d ${quoted(DEV_TOOLS_ROOT,)} ]; then chown --recursive ${RUN_COMMIT_NORMAL_ACCOUNT}:${RUN_COMMIT_NORMAL_ACCOUNT} ${quoted(DEV_TOOLS_ROOT,)}; fi`,
     ...temporaryLines,
   ];
 }

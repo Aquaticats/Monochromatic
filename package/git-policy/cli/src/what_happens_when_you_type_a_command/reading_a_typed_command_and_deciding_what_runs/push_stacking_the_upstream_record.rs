@@ -44,7 +44,7 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 /// What every line a run adds begins with.
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::run_line_prefix;
 /// One shell word for a printed command.
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Standard error as a writable stream.

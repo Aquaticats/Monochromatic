@@ -356,6 +356,26 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
     //           let Slint pick the backend, honoring SLINT_BACKEND; the Wayland app-id
     //           call is the only thing dropped, and only for that test-only run.
     if std::env::var_os("SLINT_MCP_PORT").is_none() {
+        // What:
+        // `i_slint_core::font_collection::prefetch()` starts Slint's system font collection on a background
+        // thread named `slint-font-collection` and returns a guard whose drop discards that pending collection.
+        // `let _prefetch` keeps the guard alive until `set_platform` below takes the collection;
+        // the leading underscore only says the handle is never read.
+        // Why:
+        // Slint's backend selector starts this prefetch before building the winit backend,
+        // but this program builds `Backend` directly, so without it `set_platform` reads every installed
+        // font on the main thread. Starting it here overlaps the font scan with the backend build,
+        // and it runs only after `finish_start` returned a player start,
+        // so a later start that hands its files to a running player still opens no font.
+        // Gotcha:
+        // `let _ = i_slint_core::font_collection::prefetch();` drops the guard at once and discards the
+        // prefetched collection, leaving the main thread to read every font again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const prefetch = iSlintCore.fontCollection.prefetch();
+        // ```
+        let _prefetch = i_slint_core::font_collection::prefetch();
         // What:     `let mut builder = Backend::builder().with_custom_application_handler(...)`.
         //           `Backend::builder()` starts a backend builder; `.with_custom_application_handler`
         //           registers the hook that fits the first window. `mut` marks the

@@ -9,6 +9,16 @@ package screensonce.runtime
 // ```
 import androidx.compose.material3.LocalTextStyle
 
+// What: `import androidx.compose.foundation.layout.wrapContentHeight` aligns a styled text inside a taller cell.
+// Why: Slint's vertical-alignment centers or bottom-aligns the text's own line inside its box.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { wrapContentHeight } from '@compose/foundation/layout';
+// ```
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.wrapContentHeight
+
 // What: `import androidx.compose.material3.MaterialTheme` provides Material 3's default surface colour.
 // Why: a styled text with no colour named takes Material 3's on-surface colour.
 //
@@ -351,7 +361,10 @@ fun StyledText(state: StyledTextState) {
     // Draw the styled characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.alpha(state.opacity.value).then(semantics),
+        modifier = Modifier.alpha(state.opacity.value).then(semantics)
+            // Fill the layout cell's height, then place the styled text at Slint's vertical alignment inside it.
+            .fillMaxHeight()
+            .wrapContentHeight(verticalAlignmentOf(state.verticalAlignment.value)),
         color = color,
         fontSize = state.defaultFontSize.value.sp,
         textAlign = alignment,

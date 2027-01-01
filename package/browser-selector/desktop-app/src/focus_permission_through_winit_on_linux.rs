@@ -158,6 +158,22 @@ pub fn ignore_permission_given_to_this_process() {
 /// export function selectWindowSystem(): FocusPermissions;
 /// ```
 pub fn select_window_system() -> Result<FocusPermissions, slint::PlatformError> {
+    // What:     `i_slint_core::font_collection::prefetch()` starts a background thread that reads the system's
+    //           fonts into Slint's collection and returns a guard; `let _prefetch` keeps that guard alive until
+    //           `set_platform` below takes the collection. `_` at the start of the name tells Rust the value is
+    //           never read, not that it is dropped at once.
+    // Why:      `slint::BackendSelector` starts this prefetch before it builds the winit backend;
+    //           building `Backend::builder()` directly skips it, and then `set_platform` reads every font on the
+    //           thread that opens the window. Holding the guard makes that discovery overlap the backend build
+    //           as it did before, so the first link costs no more main-thread processor time than before.
+    // Gotcha:   `let _ = ...` drops the guard at once and discards the prefetched collection, so the main
+    //           thread discovers the fonts again; the binding must stay named until `set_platform` takes it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prefetch = iSlintCore.fontCollection.prefetch();
+    // ```
+    let _prefetch = i_slint_core::font_collection::prefetch();
     // What:     `Rc::new(RefCell::new(None))` makes the shared box, holding nothing; `None` is the "nothing"
     //           case of `Option`.
     // Why:      See the record.

@@ -141,7 +141,7 @@ fn stays_kept_words(
     after_earlier: bool,
 ) -> String {
     let reference: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_scratch_ref_names_and_values::scratch_ref(held.seq);
-    let operand_reference: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(reference.as_bytes());
+    let operand_reference: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(reference.as_bytes());
     let record: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::path_of(held.git_dir.as_path(), held.seq).display().to_string();
     let place: &str = if after_earlier {
         "it does not land after the earlier held commit of this branch by itself"

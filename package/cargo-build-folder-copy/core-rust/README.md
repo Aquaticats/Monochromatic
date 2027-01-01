@@ -42,12 +42,12 @@ holding the door and the steps it runs:
   the modes and times,
   the CMake cache removal and the open-file share.
 - `clean_arguments.rs`,
-  `cargo_lock*.rs`,
-  `shell_quotes.rs` and `what_pwsh_reads_differently_and_the_note_about_it.rs`:
+  `cargo_lock*.rs`:
   the `cargo clean --locked` arguments,
   the command a person runs instead,
-  the lock bytes kept across a clean and the checked-out lock put back without replacing a file nobody kept,
-  and the quoting of a printed command.
+  and the lock bytes kept across a clean and the checked-out lock put back without replacing a file nobody kept.
+
+The quoting of a printed command stands in `monochromatic-quoting-a-word-for-every-shell`.
 
 ## What a caller hands it
 

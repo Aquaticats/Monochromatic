@@ -165,10 +165,6 @@ pub const CRATE_ENTRIES: &[CrateSnapshotEntries] = &[
         names: &["Cargo.toml", "Cargo.lock", "src", "fixtures"],
     },
     CrateSnapshotEntries {
-        crate_folder: "catalog-specifier/core-rust",
-        names: &["Cargo.toml", "Cargo.lock", "src", "fixtures"],
-    },
-    CrateSnapshotEntries {
         crate_folder: "dependent-version-bump-check/core-rust",
         names: &["Cargo.toml", "Cargo.lock", "src"],
     },
@@ -186,6 +182,10 @@ pub const CRATE_ENTRIES: &[CrateSnapshotEntries] = &[
     },
     CrateSnapshotEntries {
         crate_folder: "cargo-build-folder-copy/core-rust",
+        names: &["Cargo.toml", "Cargo.lock", "src"],
+    },
+    CrateSnapshotEntries {
+        crate_folder: "quoting-a-word-for-every-shell/core-rust",
         names: &["Cargo.toml", "Cargo.lock", "src"],
     },
     CrateSnapshotEntries {

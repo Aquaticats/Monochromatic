@@ -1,42 +1,18 @@
 /**
  What the steps on and around a rented machine decide, apart from the machine itself (doc/decision/ci-provider.md).
 
- Imports nothing, because both steps run with a Node that has no package installed yet.
+ Imports only sibling files that need no package, because both steps run with a Node that has none installed yet.
 
  @module
  */
 
-/**
- How many machines one leg may use up. Nothing measured yet says how often a second one is taken back too.
- */
-export const MOST_MACHINES = 3;
+import { cratesAtOnceOf, } from './ci-push-checks-rust-crates-at-once.ts';
 
 /**
  What the machine's program ends with when a step before the tests failed there. Another machine would fail the same way.
- No step of the leg ends with it, and `mvm` hands it on as the command's own status.
+ `mvm` hands it on as the command's own status.
  */
 export const PREPARATION_FAILED_STATUS = 90;
-
-/**
- How a machine is rented. A spot machine costs about a tenth, and its provider may take it back at any moment.
- */
-export type Rental = 'spot' | 'on-demand';
-
-/**
- How the leg rents a machine: the last one is one that nobody takes back.
-
- @param machine - which machine of the leg it is, counted from one
-
- @returns the kind, in `mvm`'s words
-
- @example
- ```ts
- rentalOf(1); // 'spot'
- ```
- */
-export function rentalOf(machine: number,): Rental {
-  return machine < MOST_MACHINES ? 'spot' : 'on-demand';
-}
 
 /**
  What a package list or shard may hold, since both go into a command line.
@@ -68,34 +44,76 @@ export function isSafeInACommandLine(value: string,): boolean {
 }
 
 /**
- What a leg does after `mvm` has ended.
+ A machine as `mvm` takes it: processors, and GiB of memory.
+ */
+export type MachineSize = {
+  readonly processors: string;
+  readonly memory: string;
+};
 
- @param status - what `mvm` ended with
+/**
+ The machine for a few crates. Its 16 processors used at most 44 GiB when all 107 crates ran on it, six at once, on
+ 2027-01-01.
+ */
+export const SMALL_MACHINE: MachineSize = {
+  processors: '16',
+  memory: '64',
+};
 
- @param tested - whether the tests on the machine ran to their end, red or green
+/**
+ The machine for more crates than the small one tests at once. Each hour costs twice as much and a long run takes about
+ half as many, while an agent waits for its end: all 107 crates took 40 minutes on the small one. A still larger one
+ would leave too little of the 128 processors Google lets us rent at once to other runs.
+ */
+export const LARGE_MACHINE: MachineSize = {
+  processors: '32',
+  memory: '128',
+};
 
- @param machine - which machine of the leg this was, counted from one
+/**
+ The bytes of one GiB.
+ */
+const GIBIBYTE = 1_073_741_824;
 
- @returns `ended` when the status is the tests' own, `cannot-be-prepared` when a step before them failed on the machine,
- otherwise whether there is another machine to rent: this one was not to be had or was taken back
+/**
+ The size of the machine for a leg.
+
+ @param crates - how many crates the leg tests
+
+ @returns the small machine as long as it tests all of them at once
 
  @example
  ```ts
- afterAMachine({ status: 121, tested: false, machine: 1 }); // 'rent-the-next'
+ machineFor(1); // SMALL_MACHINE
  ```
  */
-export function afterAMachine({
-  status,
-  tested,
-  machine,
-}: {
-  readonly status: number;
-  readonly tested: boolean;
-  readonly machine: number;
-},): 'ended' | 'cannot-be-prepared' | 'rent-the-next' | 'give-up' {
-  if (tested || (status === 0)) return 'ended';
-  if (status === PREPARATION_FAILED_STATUS) return 'cannot-be-prepared';
-  return machine < MOST_MACHINES ? 'rent-the-next' : 'give-up';
+export function machineFor(crates: number,): MachineSize {
+  /**
+   How many crates the pool runs at once on the small machine.
+   */
+  const atOnce = cratesAtOnceOf({
+    processors: Number(SMALL_MACHINE.processors,),
+    totalMemoryBytes: Number(SMALL_MACHINE.memory,) * GIBIBYTE,
+  },);
+  return crates > atOnce ? LARGE_MACHINE : SMALL_MACHINE;
+}
+
+/**
+ What the job says when `mvm` ended and no test result came back.
+
+ @param status - what `mvm` ended with
+
+ @returns the error line, which says that the crates are not to blame and what helps
+
+ @example
+ ```ts
+ withoutAResult(90); // '::error::The rented machine could not be prepared …'
+ ```
+ */
+export function withoutAResult(status: number,): string {
+  if (status === PREPARATION_FAILED_STATUS)
+    return '::error::The rented machine could not be prepared for these crates, so no test ran. The step that failed stands above, and another machine would fail the same way.';
+  return `::error::No rented machine brought a test result (mvm ended with ${String(status,)}), so this says nothing about the crates. Start the run again, or set the repository variable BRANCH_RUNS_ON_RENTED_MACHINES to false to use the other machines.`;
 }
 
 /**

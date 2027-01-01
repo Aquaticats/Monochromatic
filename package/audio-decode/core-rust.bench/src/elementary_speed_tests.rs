@@ -5,33 +5,61 @@
 /// Files have a single audio stream,
 /// no container time offsets,
 /// and one tick per frame.
-use crate::mp3_speed_tests::check;
+use crate::mp3_speed_tests::{
+    time,
+    verify,
+};
+
+/// Verify samples through EOF for the raw stream fixtures.
+#[test]
+fn elementary_matches_the_previous_samples() {
+    verify(
+        "slope.mp1",
+        include_bytes!("../../../music-player/desktop-app/fixture/slope.mp1"),
+    );
+    verify(
+        "tone.mp2",
+        include_bytes!("../../../music-player/desktop-app/fixture/tone.mp2"),
+    );
+    verify(
+        "seek.mp2",
+        include_bytes!("../../../music-player/desktop-app/fixture/seek.mp2"),
+    );
+    verify(
+        "tone.aac",
+        include_bytes!("../../../music-player/desktop-app/fixture/tone.aac"),
+    );
+    verify(
+        "seek.aac",
+        include_bytes!("../../../music-player/desktop-app/fixture/seek.aac"),
+    );
+}
 
 /// Verify samples through EOF before comparing the time taken for each operation.
 #[test]
-fn elementary_start_playback_and_seek_meet_the_previous_cost() {
+fn how_fast_elementary_files_start_play_and_seek() {
     let mut failures = Vec::new();
-    check(
+    time(
         "slope.mp1",
         include_bytes!("../../../music-player/desktop-app/fixture/slope.mp1"),
         &mut failures,
     );
-    check(
+    time(
         "tone.mp2",
         include_bytes!("../../../music-player/desktop-app/fixture/tone.mp2"),
         &mut failures,
     );
-    check(
+    time(
         "seek.mp2",
         include_bytes!("../../../music-player/desktop-app/fixture/seek.mp2"),
         &mut failures,
     );
-    check(
+    time(
         "tone.aac",
         include_bytes!("../../../music-player/desktop-app/fixture/tone.aac"),
         &mut failures,
     );
-    check(
+    time(
         "seek.aac",
         include_bytes!("../../../music-player/desktop-app/fixture/seek.aac"),
         &mut failures,

@@ -93,6 +93,7 @@ type StandInInstance = {
   readonly machineType?: string;
   readonly labels?: Readonly<Record<string, string>>;
   readonly disks?: readonly string[];
+  readonly autoDeleteDisks?: readonly string[];
   readonly image?: string;
   readonly terminationTimestamp?: string;
   readonly halted?: boolean;
@@ -467,6 +468,37 @@ async function editWorld(change: (current: StandInWorld,) => StandInWorld,): Pro
 }
 
 /**
+ A world without its instances, and without the disks their deletion removes with them, as a machine taken away loses its auto-deleted boot disk.
+
+ @param current - the world the machines vanish from
+
+ @returns the world after the vanishing
+ */
+function withoutAllInstances(current: StandInWorld,): StandInWorld {
+  /**
+   Disks attached with auto-delete to the machines that vanish.
+   */
+  const autoDeleted = new Set(
+    (current.instances ?? []).flatMap(function autoDisksOf(instance,) {
+      return instance.autoDeleteDisks ?? [];
+    },),
+  );
+  if (autoDeleted.size === 0) {
+    return {
+      ...current,
+      instances: [],
+    };
+  }
+  return {
+    ...current,
+    disks: (current.disks ?? []).filter(function keepsDisk(disk,) {
+      return !autoDeleted.has(disk.name,);
+    },),
+    instances: [],
+  };
+}
+
+/**
  Appends one invocation's argument vector to the call log.
 
  @param args - argument vector, executable excluded
@@ -773,7 +805,10 @@ async function listInstances({
           disks: (instance.disks ?? [])
             .map(function oneAttachedDisk(diskName: string,) {
               return {
-                autoDelete: false,
+                autoDelete: (instance.autoDeleteDisks === undefined)
+                  ? (diskName === instance.name)
+                  : instance.autoDeleteDisks
+                    .includes(diskName),
                 deviceName: diskName,
                 source: `${API_BASE}/${project}/zones/${instance.zone}/disks/${diskName}`,
               };
@@ -1718,7 +1753,14 @@ async function deleteInstance({
               return true;
             if (argv.includes('--delete-disks=all',) && (target.disks ?? []).includes(disk.name,))
               return false;
-            return disk.name !== name;
+            /**
+             Whether this disk goes with the machine.
+             */
+            const autoDeleted = (target.autoDeleteDisks === undefined)
+              ? (disk.name === name)
+              : target.autoDeleteDisks
+                .includes(disk.name);
+            return !autoDeleted;
           },),
         }),
       instances: (current.instances ?? []).filter(function keepsOther(instance,) {
@@ -1972,6 +2014,7 @@ async function createInstance({
    */
   const newInstance: {
     disks: string[];
+    autoDeleteDisks?: readonly string[];
     image?: string;
     machineType: string;
     name: string;
@@ -2243,6 +2286,18 @@ async function createInstance({
   if (accelerators.length > 0)
     newInstance.accelerators = accelerators;
   newInstance.disks = [(attachedDiskName === '') ? name : attachedDiskName,];
+  /**
+   Whether this machine deletes its attached boot disk with it.
+   */
+  const autoDeleteBootDisk = (attachedDiskName === '')
+    || ((diskWord !== undefined)
+      && diskWord.split(',',)
+        .includes('auto-delete=yes',));
+  /**
+   Name of the disk this instance boots from.
+   */
+  const bootDiskName = (attachedDiskName === '') ? name : attachedDiskName;
+  newInstance.autoDeleteDisks = autoDeleteBootDisk ? [bootDiskName,] : [];
   if ((attachedDiskName !== '')
     && (!(world.disks ?? []).some(function sameDisk(disk,) {
       return (disk.name === attachedDiskName) && (disk.zone === zone);
@@ -3158,10 +3213,7 @@ async function computeSsh({
   if (readinessProbe) {
     if (world.machineVanishesAfterReadinessProbe === true) {
       await editWorld(function vanishAfterProbe(current,) {
-        return {
-          ...current,
-          instances: [],
-        };
+        return withoutAllInstances(current,);
       },);
     }
     return;
@@ -3183,10 +3235,7 @@ async function computeSsh({
       const { answerStandInGuestCommand, } = await import('./fixture.gcloud-guest-files.ts');
       if (world.guestVanishesWithTheCommand === true) {
         await editWorld(function vanishWithCommand(current,) {
-          return {
-            ...current,
-            instances: [],
-          };
+          return withoutAllInstances(current,);
         },);
       }
       await answerStandInGuestCommand({
@@ -3253,10 +3302,7 @@ async function computeSsh({
     }
     if (world.guestVanishesWithTheCommand === true) {
       await editWorld(function vanishWithCommand(current,) {
-        return {
-          ...current,
-          instances: [],
-        };
+        return withoutAllInstances(current,);
       },);
     }
   }

@@ -318,6 +318,18 @@ class PlayerController(
     /** How often the library was closed; a list made before a close is not put into the library after it. */
     private var closes: Int = 0
 
+    // What:     `private var folderChanges: Long = 0L` counts each file the app itself moved into or out of the
+    //           chosen folder: one when a file went to the trash, one when it was put back.
+    // Why:      a folder read begun before such a change must be left out when it answers, so a restored song is not
+    //           dropped and a trashed song is not brought back by an older list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private folderChanges = 0n;
+    // ```
+    /** How often the app itself moved a file into or out of the chosen folder. */
+    private var folderChanges: Long = 0L
+
     // What:     `private var requestSequence: Int = 0` counts every newer transport or selection request a person or
     //           the media session makes.
     // Why:      a Play request that waits for the cache to unlock drops itself when a newer Play, tap or pause arrives.
@@ -1825,6 +1837,18 @@ class PlayerController(
         since: LibraryAsItWas = libraryNow(),
         keepFolders: Boolean = false,
     ) {
+        // What:     `since.folderChanges < folderChanges` tests whether the app moved a file into or out of the
+        //           folder after this read began.
+        // Why:      a read made before a file was put back must not replace the list a later read made after it, and
+        //           a read made before a trash must not bring the trashed song back.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (since.folderChanges < this.folderChanges) return;
+        // ```
+        if (since.folderChanges < folderChanges) {
+            return
+        }
         /** The list to install, brought up to the library of [from]. */
         var wanted: List<Track> = tracks
         /** The library that [wanted] agrees with. */
@@ -1832,6 +1856,11 @@ class PlayerController(
         // Each turn waits for a worker thread, after which the library is looked at again. Nothing is walked when it
         // is still the same one.
         while (from.closes == closes) {
+            // The app moved a file into or out of the folder while this list was being built, so this older list is
+            // stale.
+            if (since.folderChanges < folderChanges) {
+                return
+            }
             /** The library now, read before a worker thread reads it. */
             val now: LibraryAsItWas = libraryNow()
             if (now.uris !== from.uris) {
@@ -1868,6 +1897,9 @@ class PlayerController(
             if (built == null) {
                 return
             }
+            if (since.folderChanges < folderChanges) {
+                return
+            }
             if (!changedSince(now)) {
                 reconcileBuilt(built, feedSearch = true, followCurrent = followCurrent)
                 return
@@ -1876,7 +1908,20 @@ class PlayerController(
     }
 
     /** The library as it is, to be compared with later; see [reconcileFromScan]. */
-    internal fun libraryNow(): LibraryAsItWas = LibraryAsItWas(uris = uris, paths = rawPaths, closes = closes)
+    internal fun libraryNow(): LibraryAsItWas =
+        LibraryAsItWas(uris = uris, paths = rawPaths, closes = closes, folderChanges = folderChanges)
+
+    // What:     `fun noteFolderChange()` adds one to the count of the app's own changes to the chosen folder.
+    // Why:      every trash and every put back by the app bumps the count, so a read begun before it answers stale.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // noteFolderChange(): void { this.folderChanges += 1n; }
+    // ```
+    /** Counts one file the app itself moved into or out of the chosen folder, as a trash or a put back. */
+    internal fun noteFolderChange() {
+        folderChanges += 1
+    }
 
     /** Whether another library was installed, or this one closed, since [then]. */
     internal fun changedSince(then: LibraryAsItWas): Boolean = then.uris !== uris || then.closes != closes

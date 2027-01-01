@@ -742,7 +742,8 @@ abstract class BuildComposeFromSlintTask @Inject constructor(
 }
 
 /**
- * Runs compose-from-slint over `app_window.slint` for each component in `components` and writes the generated Kotlin into [outputDir].
+ * Runs compose-from-slint once over `app_window.slint` with every component in `components` and writes one Kotlin file
+ * per reached component, global, enum and struct into [outputDir].
  */
 @CacheableTask
 abstract class GenerateComposeFromSlintKotlinTask @Inject constructor(
@@ -781,39 +782,42 @@ abstract class GenerateComposeFromSlintKotlinTask @Inject constructor(
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
-    /** Deletes the previous output and regenerates every selected component. */
+    /** Deletes the previous output and regenerates every selected component in one run. */
     @TaskAction
     fun generate() {
         val output = outputDir.get().asFile
         output.deleteRecursively()
         output.mkdirs()
+        val errors = ByteArrayOutputStream()
+        val outputText = ByteArrayOutputStream()
+        // What: `arguments` holds the one generator run over every listed screen.
+        // Why: screens share components and globals, and one run writes each reached component to one file once.
+        val arguments = mutableListOf(
+            generator.get().asFile.absolutePath,
+            "--slint-file",
+            slintFile.get().asFile.absolutePath,
+        )
         for (component in components.get()) {
-            val errors = ByteArrayOutputStream()
-            val outputText = ByteArrayOutputStream()
-            // What: `execOperations.exec` runs the generator and captures its streams so a refusal is the failure message itself.
-            // Why: the build prints the file, line and reason exactly as the generator gives them, with no Gradle process noise above them.
-            // In TS: `execFileSync(generator, ['--slint-file', slintFile, '--component', component, '--kotlin-package', pkg, '--output-folder', output], { stdio: 'pipe' })`.
-            val result = execOperations.exec {
-                commandLine(
-                    generator.get().asFile.absolutePath,
-                    "--slint-file",
-                    slintFile.get().asFile.absolutePath,
-                    "--component",
-                    component,
-                    "--kotlin-package",
-                    kotlinPackage.get(),
-                    "--output-folder",
-                    output.absolutePath,
-                )
-                standardOutput = outputText
-                errorOutput = errors
-                isIgnoreExitValue = true
-            }
-            if (result.exitValue != 0) {
-                val refusal = errors.toString().trim()
-                val message = refusal.ifEmpty { outputText.toString().trim() }
-                throw GradleException(message.ifEmpty { "compose-from-slint refused $component with status ${result.exitValue}" })
-            }
+            arguments.add("--component")
+            arguments.add(component)
+        }
+        arguments.add("--kotlin-package")
+        arguments.add(kotlinPackage.get())
+        arguments.add("--output-folder")
+        arguments.add(output.absolutePath)
+        // What: `execOperations.exec` runs the generator and captures its streams so a refusal is the failure message itself.
+        // Why: the build prints the file, line and reason exactly as the generator gives them, with no Gradle process noise above them.
+        // In TS: `execFileSync(generator, arguments, { stdio: 'pipe' })`.
+        val result = execOperations.exec {
+            commandLine(arguments)
+            standardOutput = outputText
+            errorOutput = errors
+            isIgnoreExitValue = true
+        }
+        if (result.exitValue != 0) {
+            val refusal = errors.toString().trim()
+            val message = refusal.ifEmpty { outputText.toString().trim() }
+            throw GradleException(message.ifEmpty { "compose-from-slint refused ${components.get()} with status ${result.exitValue}" })
         }
     }
 }
@@ -828,7 +832,7 @@ val buildComposeFromSlint: TaskProvider<BuildComposeFromSlintTask> = tasks.regis
     program.set(layout.buildDirectory.file("compose-from-slint/compose-from-slint$ending"))
 }
 
-// The generated Kotlin is never committed; each component named in `composeFromSlintScreens` is written into build/generated.
+// The generated Kotlin is never committed; one run writes the components named in `composeFromSlintScreens` and every reached declaration into build/generated.
 val generateComposeFromSlintKotlin: TaskProvider<GenerateComposeFromSlintKotlinTask> = tasks.register<GenerateComposeFromSlintKotlinTask>("generateComposeFromSlintKotlin") {
     dependsOn(buildComposeFromSlint)
     generator.set(buildComposeFromSlint.flatMap { it.program })

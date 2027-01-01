@@ -3,8 +3,11 @@
 //! Integer predictor results must match the previous player exactly.
 
 /// Both WAVE ADPCM and MPEG audio use a one-tick-per-frame seek clock.
-/// The shared check includes full sample comparison and rotating old-player controls.
-use crate::mp3_speed_tests::check;
+/// The shared checks cover full sample comparison and rotating old-player controls.
+use crate::mp3_speed_tests::{
+    time,
+    verify,
+};
 
 /// Construct a Microsoft ADPCM file with a full second of alternating signed residuals.
 /// Start each channel with a distinct delta and use each standard predictor in turn.
@@ -66,16 +69,28 @@ fn microsoft(channels: u16) -> Vec<u8> {
     return file;
 }
 
+/// The sample check covers the stored fixture and both generated channel layouts.
 #[test]
-fn adpcm_start_playback_and_seek_meet_the_previous_cost() {
+fn adpcm_matches_the_previous_samples() {
+    verify(
+        "invented-ima-adpcm-3bits.wav",
+        include_bytes!("../../../music-player/desktop-app/fixture/invented-ima-adpcm-3bits.wav"),
+    );
+    verify("microsoft-mono.wav", &microsoft(1));
+    verify("microsoft-stereo.wav", &microsoft(2));
+}
+
+/// The speed check covers the stored fixture and both generated channel layouts.
+#[test]
+fn how_fast_adpcm_starts_plays_and_seeks() {
     let mut failures = Vec::new();
-    check(
+    time(
         "invented-ima-adpcm-3bits.wav",
         include_bytes!("../../../music-player/desktop-app/fixture/invented-ima-adpcm-3bits.wav"),
         &mut failures,
     );
-    check("microsoft-mono.wav", &microsoft(1), &mut failures);
-    check("microsoft-stereo.wav", &microsoft(2), &mut failures);
+    time("microsoft-mono.wav", &microsoft(1), &mut failures);
+    time("microsoft-stereo.wav", &microsoft(2), &mut failures);
     assert!(
         failures.is_empty(),
         "ADPCM speed checks failed {failures:?}"

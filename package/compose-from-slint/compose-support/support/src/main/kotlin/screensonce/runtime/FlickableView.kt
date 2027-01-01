@@ -239,6 +239,9 @@ fun SlintScrollViewElement(
 // ```ts
 // @Composable function SlintFlickableSurface(element, modifier, showScrollViewBars, content) { ... }
 // ```
+// What: `@Suppress("DEPRECATION")` keeps Compose's deprecated bring-into-view responder out of compiler warnings.
+// Why: this support still calls the responder API while the replacement brings scroll requests through the newer node API.
+@Suppress("DEPRECATION")
 @Composable
 private fun SlintFlickableSurface(
     element: FlickableElementState,
@@ -252,6 +255,8 @@ private fun SlintFlickableSurface(
     val runtime = element.runtimeState ?: return
     // Current density converts logical units and device pixels.
     val density = LocalDensity.current
+    // The device's reading direction, which the scrolling content keeps while the scroll axes stay physical.
+    val deviceLayoutDirection = LocalLayoutDirection.current
     // Initial offsets read from bound content-x and content-y before the runtime takes over;
     // an unbound offset reads the stored value so scrolling does not recompose the surface.
     val initialX = if (element.contentX.hasBinding()) element.contentX.value else element.storedContentX
@@ -311,9 +316,9 @@ private fun SlintFlickableSurface(
     // A focusable child calls bringIntoViewRequester; this responder turns that into a scroll.
     val responder = remember(runtime) {
         object : BringIntoViewResponder {
-            override fun calculateRectForParent(rect: Rect): Rect = rect
-            override suspend fun bringChildIntoView(child: () -> Rect?) {
-                val rect = child() ?: return
+            override fun calculateRectForParent(localRect: Rect): Rect = localRect
+            override suspend fun bringChildIntoView(localRect: () -> Rect?) {
+                val rect = localRect() ?: return
                 runtime.bringRectIntoView(rect)
             }
         }
@@ -370,7 +375,7 @@ private fun SlintFlickableSurface(
             }
         }
     // Slint's Flickable is physical left to right, so the reading direction never reverses its scroll axis;
-    // generated layouts mirror themselves from the device answer.
+    // the scrolling content below gets the device's own reading direction back so its layouts can mirror.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         // Box around the viewport so the finite viewport measures both the scrolling content and the bars.
         Box(modifier = viewportModifier) {
@@ -438,7 +443,9 @@ private fun SlintFlickableSurface(
                     runtime.recordContent(size.width / density.density, size.height / density.density)
                 }
                 Box(modifier = contentModifier) {
-                    content()
+                    CompositionLocalProvider(LocalLayoutDirection provides deviceLayoutDirection) {
+                        content()
+                    }
                 }
             }
             // ScrollView draws its two bars over the viewport.

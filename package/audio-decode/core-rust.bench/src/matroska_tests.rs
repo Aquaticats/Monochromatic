@@ -216,21 +216,17 @@ impl TakeATurn for Batch<'_> {
     }
 }
 
-/// Compare the same work in all arms,
-/// using the package's existing calibration.
-fn measure(
-    case: Case<'_>,
-    failures: &mut Vec<String>,
-) {
-    let starts = Previous::open(&case).timeline();
-    let mut prior = Previous::open(&case);
+/// Verify the samples of every phase against the previous player.
+fn verify(case: &Case<'_>) {
+    let starts = Previous::open(case).timeline();
+    let mut prior = Previous::open(case);
     let old = prior.whole();
     assert_eq!(old.len(), case.frames * case.channels);
     case.check(&old, &case.audio(false), "whole");
-    case.check(&[Previous::open(&case).peak()], &[case.peak()], "true peak");
+    case.check(&[Previous::open(case).peak()], &[case.peak()], "true peak");
     let mut player = case.open();
     let first = player.next_chunk().expect("first");
-    let mut control = Previous::open(&case);
+    let mut control = Previous::open(case);
     case.check(&control.first(), &first, "first");
     for target in case.targets() {
         let expected = control.seek(target, &starts);
@@ -243,6 +239,17 @@ fn measure(
             "sequential reference after seek",
         );
     }
+}
+
+/// Compare the same work in all arms,
+/// using the package's existing calibration.
+fn time(
+    case: Case<'_>,
+    failures: &mut Vec<String>,
+) {
+    let starts = Previous::open(&case).timeline();
+    let old = Previous::open(&case).whole();
+    let first = case.open().next_chunk().expect("first");
     for phase in [Phase::First, Phase::Whole, Phase::Peak, Phase::Seek] {
         // Match playback_tests' two million samples and 128 opens per turn.
         let work = match phase {
@@ -261,36 +268,47 @@ fn measure(
     }
 }
 
+/// AAC-LC contributes one complete packet of encoder delay.
+/// Vorbis removes its own first overlap.
+/// Positive DiscardPadding is measured separately.
+macro_rules! recording {
+    ($name:literal, $rate:literal, $channels:literal, $frames:literal, $front:literal, $back:literal, $exact:literal) => {
+        Case {
+            name: $name,
+            bytes: include_bytes!(concat!("../../../music-player/desktop-app/fixture/", $name)),
+            rate: $rate,
+            channels: $channels,
+            frames: $frames,
+            leading: $front,
+            trailing: $back,
+            lossless: $exact,
+        }
+    };
+}
+
 #[test]
-fn matroska_is_no_slower_for_each_codec_and_phase() {
-    let mut failures = Vec::new();
-    // AAC-LC contributes one complete packet of encoder delay. Vorbis removes
-    // its own first overlap. Positive DiscardPadding is measured separately.
-    macro_rules! recording {
-        ($name:literal, $rate:literal, $channels:literal, $frames:literal, $front:literal, $back:literal, $exact:literal) => {
-            measure(
-                Case {
-                    name: $name,
-                    bytes: include_bytes!(concat!(
-                        "../../../music-player/desktop-app/fixture/",
-                        $name
-                    )),
-                    rate: $rate,
-                    channels: $channels,
-                    frames: $frames,
-                    leading: $front,
-                    trailing: $back,
-                    lossless: $exact,
-                },
-                &mut failures,
-            )
-        };
-    }
+fn matroska_matches_the_previous_samples() {
     // FFmpeg n9.1 skip_samples and discard_padding supply the trim counts
     // for MPEG. Apple Lossless stores a short final frame directly.
-    recording!("matroska-alac.mka", 48_000, 2, 14_400, 0, 0, true);
-    recording!("matroska-mp2.mka", 48_000, 2, 14_400, 481, 95, false);
-    recording!(
+    verify(&recording!(
+        "matroska-alac.mka",
+        48_000,
+        2,
+        14_400,
+        0,
+        0,
+        true
+    ));
+    verify(&recording!(
+        "matroska-mp2.mka",
+        48_000,
+        2,
+        14_400,
+        481,
+        95,
+        false
+    ));
+    verify(&recording!(
         "matroska-libmp3lame.mka",
         48_000,
         2,
@@ -298,13 +316,106 @@ fn matroska_is_no_slower_for_each_codec_and_phase() {
         1_105,
         623,
         false
+    ));
+    verify(&recording!(
+        "invented-matroska.mka",
+        44_100,
+        2,
+        44_100,
+        0,
+        0,
+        true
+    ));
+    verify(&recording!(
+        "unfinished-matroska.mka",
+        8_000,
+        1,
+        3_072,
+        0,
+        0,
+        true
+    ));
+    verify(&recording!(
+        "first-sound.mkv",
+        44_100,
+        2,
+        44_100,
+        0,
+        508,
+        false
+    ));
+    verify(&recording!(
+        "seek.mka", 22_050, 1, 26_460, 1_024, 164, false
+    ));
+    verify(&recording!(
+        "cues-aac.mka",
+        48_000,
+        1,
+        288_000,
+        1_024,
+        768,
+        false
+    ));
+    verify(&recording!(
+        "halves-aac.mka",
+        48_000,
+        1,
+        768_000,
+        1_024,
+        0,
+        false
+    ));
+}
+
+#[test]
+fn how_fast_matroska_is_for_each_codec_and_phase() {
+    let mut failures = Vec::new();
+    // FFmpeg n9.1 skip_samples and discard_padding supply the trim counts
+    // for MPEG. Apple Lossless stores a short final frame directly.
+    time(
+        recording!("matroska-alac.mka", 48_000, 2, 14_400, 0, 0, true),
+        &mut failures,
     );
-    recording!("invented-matroska.mka", 44_100, 2, 44_100, 0, 0, true);
-    recording!("unfinished-matroska.mka", 8_000, 1, 3_072, 0, 0, true);
-    recording!("first-sound.mkv", 44_100, 2, 44_100, 0, 508, false);
-    recording!("seek.mka", 22_050, 1, 26_460, 1_024, 164, false);
-    recording!("cues-aac.mka", 48_000, 1, 288_000, 1_024, 768, false);
-    recording!("halves-aac.mka", 48_000, 1, 768_000, 1_024, 0, false);
+    time(
+        recording!("matroska-mp2.mka", 48_000, 2, 14_400, 481, 95, false),
+        &mut failures,
+    );
+    time(
+        recording!(
+            "matroska-libmp3lame.mka",
+            48_000,
+            2,
+            14_400,
+            1_105,
+            623,
+            false
+        ),
+        &mut failures,
+    );
+    time(
+        recording!("invented-matroska.mka", 44_100, 2, 44_100, 0, 0, true),
+        &mut failures,
+    );
+    time(
+        recording!("unfinished-matroska.mka", 8_000, 1, 3_072, 0, 0, true),
+        &mut failures,
+    );
+    time(
+        recording!("first-sound.mkv", 44_100, 2, 44_100, 0, 508, false),
+        &mut failures,
+    );
+    time(
+        recording!("seek.mka", 22_050, 1, 26_460, 1_024, 164, false),
+        &mut failures,
+    );
+    time(
+        recording!("cues-aac.mka", 48_000, 1, 288_000, 1_024, 768, false),
+        &mut failures,
+    );
+    time(
+        recording!("halves-aac.mka", 48_000, 1, 768_000, 1_024, 0, false),
+        &mut failures,
+    );
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 

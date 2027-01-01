@@ -137,7 +137,7 @@ fn elements(
 /// a screen reader hears the line the deck draws,
 /// so the test asks the drawn subtitle text itself.
 fn deck_line(app: &AppWindow) -> String {
-    return ElementHandle::find_by_element_id(app, "TransportDeck::subtitle-text")
+    return ElementHandle::find_by_element_id(app, "DeckHeading::subtitle-text")
         .next()
         .and_then(|line| return line.accessible_label())
         .unwrap_or_default()
@@ -1072,7 +1072,7 @@ fn a_hundred_character_folder_name_ends_inside_the_picker_with_its_full_name_ava
 fn deck_boxes(app: &AppWindow) -> Vec<(String, (f32, f32, f32, f32))> {
     let mut boxes = Vec::new();
     for id in [
-        "TransportDeck::seek-touch",
+        "SeekRow::seek-touch",
         "TransportDeck::seg-0",
         "TransportDeck::seg-1",
         "TransportDeck::seg-2",
@@ -1479,7 +1479,7 @@ fn a_text_that_no_row_or_button_says_is_left_for_a_screen_reader_to_read() {
         ("UnfoldedTrackHeader::pane-title", "Aster Vale"),
         ("TrackListPane::header-text", "Live"),
         ("TrackListPane::header-count", "1 track"),
-        ("TransportDeck::subtitle-text", "1 of 2"),
+        ("DeckHeading::subtitle-text", "1 of 2"),
     ] {
         let read = readable_texts(&app, id);
         assert!(

@@ -18,12 +18,39 @@ use crate::lean_keyed_folder::{
     keyed_build_dir,
     leave_ledger,
     mark_built,
+    may_compile,
     read_ledger,
     read_ledger_answer,
     toolchain_of,
     workspace_key,
 };
 use crate::test_scratch::scratch;
+
+#[test]
+fn only_a_command_that_compiles_may_copy_or_mark_a_build_folder() {
+    let words = |parts: &[&str]| {
+        return parts
+            .iter()
+            .map(|part| return OsString::from(part))
+            .collect::<Vec<OsString>>();
+    };
+    for verb in [
+        "build", "check", "clippy", "test", "run", "bench", "doc", "rustc", "nextest",
+    ] {
+        assert!(may_compile(&words(&[verb])), "{verb}");
+    }
+    for quiet in [
+        &["metadata"][..],
+        &["fetch"],
+        &["clean"],
+        &["fmt"],
+        &["locate-project"],
+        &["--version"],
+        &["build", "--help"],
+    ] {
+        assert!(!may_compile(&words(quiet)), "{quiet:?}");
+    }
+}
 
 #[test]
 fn the_base_is_what_precedes_the_workspace_hash_and_nothing_else_is_keyed() {

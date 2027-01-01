@@ -45,7 +45,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_loc
     home_folder,
     open_or_create_home,
 };
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::{
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::{
     operand_after_the_end_of_options,
     operand_under_a_dot_slash,
 };

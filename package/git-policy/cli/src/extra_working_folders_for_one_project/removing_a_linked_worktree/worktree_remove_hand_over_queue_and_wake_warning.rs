@@ -31,7 +31,7 @@ pub(super) fn not_woken_warning(
     why: &str,
 ) -> String {
     let path: String = target.display().to_string();
-    let operand_path: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+    let operand_path: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
         target.as_os_str().as_encoded_bytes(),
     );
     return format!(

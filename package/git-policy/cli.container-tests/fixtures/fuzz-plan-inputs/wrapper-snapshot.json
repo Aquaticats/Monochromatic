@@ -4,11 +4,12 @@
   "pathCrates": [
     "disposable-test-folders/core-rust",
     "jsonc-edit/core-rust",
-    "catalog-specifier/core-rust",
     "dependent-version-bump-check/core-rust",
     "parallel-work-within-a-budget/core-rust",
     "starting-and-watching-programs/core-rust",
     "fix-packages-after-copying-a-folder/core-rust",
+    "cargo-build-folder-copy/core-rust",
+    "quoting-a-word-for-every-shell/core-rust",
     "forbidden-strings/cli",
     "forbidden-strings/core",
     "linter/monochromatic-lint",
@@ -18,11 +19,12 @@
     "git-policy/cli",
     "disposable-test-folders/core-rust",
     "jsonc-edit/core-rust",
-    "catalog-specifier/core-rust",
     "dependent-version-bump-check/core-rust",
     "parallel-work-within-a-budget/core-rust",
     "starting-and-watching-programs/core-rust",
     "fix-packages-after-copying-a-folder/core-rust",
+    "cargo-build-folder-copy/core-rust",
+    "quoting-a-word-for-every-shell/core-rust",
     "forbidden-strings/cli",
     "forbidden-strings/core",
     "linter/monochromatic-lint",
@@ -102,22 +104,6 @@
       "to": "<root>/snapshot-context/package/jsonc-edit/core-rust/fixtures"
     },
     {
-      "from": "<packageRoot>/catalog-specifier/core-rust/Cargo.toml",
-      "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/Cargo.toml"
-    },
-    {
-      "from": "<packageRoot>/catalog-specifier/core-rust/Cargo.lock",
-      "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/Cargo.lock"
-    },
-    {
-      "from": "<packageRoot>/catalog-specifier/core-rust/src",
-      "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/src"
-    },
-    {
-      "from": "<packageRoot>/catalog-specifier/core-rust/fixtures",
-      "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/fixtures"
-    },
-    {
       "from": "<packageRoot>/dependent-version-bump-check/core-rust/Cargo.toml",
       "to": "<root>/snapshot-context/package/dependent-version-bump-check/core-rust/Cargo.toml"
     },
@@ -164,6 +150,30 @@
     {
       "from": "<packageRoot>/fix-packages-after-copying-a-folder/core-rust/src",
       "to": "<root>/snapshot-context/package/fix-packages-after-copying-a-folder/core-rust/src"
+    },
+    {
+      "from": "<packageRoot>/cargo-build-folder-copy/core-rust/Cargo.toml",
+      "to": "<root>/snapshot-context/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/cargo-build-folder-copy/core-rust/Cargo.lock",
+      "to": "<root>/snapshot-context/package/cargo-build-folder-copy/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/cargo-build-folder-copy/core-rust/src",
+      "to": "<root>/snapshot-context/package/cargo-build-folder-copy/core-rust/src"
+    },
+    {
+      "from": "<packageRoot>/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+      "to": "<root>/snapshot-context/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+      "to": "<root>/snapshot-context/package/quoting-a-word-for-every-shell/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/quoting-a-word-for-every-shell/core-rust/src",
+      "to": "<root>/snapshot-context/package/quoting-a-word-for-every-shell/core-rust/src"
     },
     {
       "from": "<packageRoot>/forbidden-strings/cli/Cargo.toml",

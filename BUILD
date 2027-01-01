@@ -559,15 +559,29 @@ files(
 
 files(
     name="workspace_sources_package_cargo-build-folder-copy_core-rust",
-    sources=["package/disposable-test-folders/core-rust/**"],
+    sources=[
+        "package/disposable-test-folders/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
+        "package/quoting-a-word-for-every-shell/core-rust/**",
+    ],
+)
+
+files(
+    name="workspace_sources_package_quoting-a-word-for-every-shell_core-rust",
+    sources=[
+        "package/starting-and-watching-programs/core-rust/**",
+        "package/test-harness/empty-home-rust/**",
+    ],
 )
 
 files(
     name="workspace_sources_package_cargo-shadow_cli",
     sources=[
+        "package/cargo-build-folder-copy/core-rust/**",
         "package/dependency-catalog/core-native/**",
         "package/installing-a-user-unit/core-rust/**",
         "package/old-leftover-removal/core-rust/**",
+        "package/parallel-work-within-a-budget/core-rust/**",
     ],
 )
 
@@ -2102,6 +2116,7 @@ files(
         "package/cargo-build-folder-copy/core-rust/**",
         "package/disposable-test-folders/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
+        "package/quoting-a-word-for-every-shell/core-rust/**",
         "package/starting-and-watching-programs/core-rust/**",
     ],
 )
@@ -2443,7 +2458,6 @@ files(
         "package/async-time/core/**",
         "package/cachyos-image/core/**",
         "package/cargo-build-folder-copy/core-rust/**",
-        "package/catalog-specifier/core-rust/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
@@ -2464,6 +2478,7 @@ files(
         "package/or-throw/core/**",
         "package/ownership-marker/foreign-borrowed/**",
         "package/parallel-work-within-a-budget/core-rust/**",
+        "package/quoting-a-word-for-every-shell/core-rust/**",
         "package/shell-argument/core/**",
         "package/starting-and-watching-programs/core-rust/**",
         "package/test-container/core/**",
@@ -2483,7 +2498,6 @@ files(
         "package/async-time/core/**",
         "package/cachyos-image/core/**",
         "package/cargo-build-folder-copy/core-rust/**",
-        "package/catalog-specifier/core-rust/**",
         "package/caught-value/core/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
@@ -2505,6 +2519,7 @@ files(
         "package/or-throw/core/**",
         "package/ownership-marker/foreign-borrowed/**",
         "package/parallel-work-within-a-budget/core-rust/**",
+        "package/quoting-a-word-for-every-shell/core-rust/**",
         "package/shell-argument/core/**",
         "package/starting-and-watching-programs/core-rust/**",
         "package/test-harness/core-diagnostic/**",
@@ -6892,6 +6907,7 @@ adhoc_tool(
         "//package/browser-selector/shared-by-client-and-server:build",
         "//package/browserslist/core-rust:build",
         "//package/cargo-build-folder-copy/core-rust:build",
+        "//package/quoting-a-word-for-every-shell/core-rust:build",
         "//package/cargo-shadow/cli:build",
         "//package/catalog-specifier/core-rust:build",
         "//package/caught-value/core:build",
@@ -7598,6 +7614,7 @@ adhoc_tool(
         "//package/browser-selector/shared-by-client-and-server:test",
         "//package/browserslist/core-rust:test",
         "//package/cargo-build-folder-copy/core-rust:test",
+        "//package/quoting-a-word-for-every-shell/core-rust:test",
         "//package/cargo-shadow/cli:test",
         "//package/catalog-specifier/core-rust:test",
         "//package/chromapm/cli:test",
@@ -8127,6 +8144,7 @@ adhoc_tool(
         "//package/browserslist/core-rust:lint",
         "//package/cachyos-image/core:lint",
         "//package/cargo-build-folder-copy/core-rust:lint",
+        "//package/quoting-a-word-for-every-shell/core-rust:lint",
         "//package/cargo-shadow/cli:lint",
         "//package/catalog-specifier/core-rust:lint",
         "//package/caught-value/core:lint",

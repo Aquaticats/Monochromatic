@@ -212,7 +212,7 @@ pub(crate) fn the_failed_acts_receipt_sentence(ask: &TheActsReceiptAsAPersonRead
     // Why:  a slot is a folder name a person typed and may hold a space, a quote, a `$`, a backtick or a line break,
     //       so a command that printed it bare would reach Git and this wrapper as several operands or as shell
     //       syntax, and one that begins with a dash would reach them as an option.
-    // Gotcha: this folder may not take `monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes` itself,
+    // Gotcha: this folder may not take `monochromatic_quoting_a_word_for_every_shell::shell_quotes` itself,
     //       because `rust/folder-uses-links` closes it against the folder that holds the quoter and no allow-list
     //       line may be added, so the sentence asks the delegation the crate already keeps beside the quoter,
     //       `waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote`, which takes a path's own bytes to the one quoter and

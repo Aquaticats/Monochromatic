@@ -23,6 +23,7 @@ use crate::support_fixture_directories::{
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::{
     Observed,
+    observe,
     observe_without_waiting_for_the_after_commit_work,
 };
 use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
@@ -35,6 +36,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 use git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETING_PREFIX;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -242,6 +244,130 @@ fn a_removal_finished_after_a_kill_is_forgotten() {
     wait_for_hidden_gone(fixture.root.as_path());
     let calls: Vec<String> = wait_for_chromapm_forget_calls(&fixture);
     assert_asked_only_for(calls.as_slice(), linked.as_path());
+    settle_service_work(repo.as_path());
+    remove(&fixture);
+}
+
+/// What:
+///  A search path that holds the fixture's Git wrapper and no chromapm.
+/// Why:
+///  A person's computer without chromapm must see no line about it.
+fn path_without_chromapm(fixture: &Fixture) -> String {
+    let programs: PathBuf = fixture.root.join("bin-without-chromapm");
+    std::fs::create_dir(programs.as_path()).expect("a folder of programs without chromapm");
+    std::os::unix::fs::symlink(fixture.root.join("bin/git"), programs.join("git"))
+        .expect("the wrapper named git");
+    return format!("{}:/usr/bin:/bin", programs.display());
+}
+
+/// What:
+///  A removal on a computer without chromapm says nothing about it on the terminal.
+/// Why:
+///  There is no chromapm record to leave behind,
+///  so the removal has nothing to report.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(stderr).not.toContain('chromapm');
+/// ```
+#[test]
+fn a_removal_without_chromapm_says_nothing_about_it() {
+    let fixture: Fixture = fixture("removal-forget-no-chromapm-quiet");
+    let (repo, _linked) = a_plain_worktree(&fixture);
+    let removed: Observed = observe(
+        wrapped(&fixture)
+            .env("PATH", path_without_chromapm(&fixture))
+            .current_dir(repo.as_path())
+            .args(["worktree", "remove", "../topic"]),
+        b"",
+    );
+    assert_eq!(removed.code, Some(0), "{}", stderr_of(&removed));
+    assert!(
+        !stderr_of(&removed).contains("chromapm"),
+        "the removal says nothing about chromapm where none is installed: {}",
+        stderr_of(&removed)
+    );
+    settle_service_work(repo.as_path());
+    remove(&fixture);
+}
+
+/// What:
+///  A removal with verbose diagnostics on names a missing chromapm as one plain debug line.
+/// Why:
+///  A person looking into a removal reads why chromapm was not asked,
+///  without a service log's `at_ms`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(stderr).toContain('[debug]'); expect(stderr).toContain('chromapm was not found'); expect(stderr).not.toContain('at_ms');
+/// ```
+#[test]
+fn a_removal_without_chromapm_names_it_in_a_debug_line() {
+    let fixture: Fixture = fixture("removal-forget-no-chromapm-debug");
+    let (repo, _linked) = a_plain_worktree(&fixture);
+    let removed: Observed = observe(
+        wrapped(&fixture)
+            .env("PATH", path_without_chromapm(&fixture))
+            .env("MONOCHROMATIC_VERBOSE", "true")
+            .current_dir(repo.as_path())
+            .args(["worktree", "remove", "../topic"]),
+        b"",
+    );
+    let said: String = stderr_of(&removed);
+    assert_eq!(removed.code, Some(0), "{said}");
+    assert!(
+        said.contains("[debug]"),
+        "the missing chromapm is a debug line: {said}"
+    );
+    assert!(
+        said.contains("chromapm was not found"),
+        "the line names chromapm: {said}"
+    );
+    assert!(
+        !said.contains("at_ms"),
+        "a person reads a plain line without at_ms: {said}"
+    );
+    settle_service_work(repo.as_path());
+    remove(&fixture);
+}
+
+/// What:
+///  A chromapm too old to forget ends the removal with one plain warning line and no `at_ms`.
+/// Why:
+///  The command's own warning reaches the person in the diagnostic shape,
+///  not the service log's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(stderr).toContain('[warn]'); expect(stderr).toContain('too old'); expect(stderr).not.toContain('at_ms');
+/// ```
+#[test]
+fn an_old_chromapm_warns_plainly_without_at_ms() {
+    let fixture: Fixture = fixture("removal-forget-old-chromapm-plain");
+    let (repo, _linked) = a_plain_worktree(&fixture);
+    executable(
+        fixture.root.join("bin/chromapm").as_path(),
+        b"#!/bin/sh\nexit 2\n",
+    );
+    let removed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "remove", "../topic"],
+    );
+    let said: String = stderr_of(&removed);
+    assert_eq!(removed.code, Some(0), "{said}");
+    assert!(
+        said.contains("[warn]"),
+        "the refusal is a warning line: {said}"
+    );
+    assert!(
+        said.contains("chromapm is too old to answer forget"),
+        "the warning names the refusal: {said}"
+    );
+    assert!(
+        !said.contains("at_ms"),
+        "a person reads a plain line without at_ms: {said}"
+    );
     settle_service_work(repo.as_path());
     remove(&fixture);
 }

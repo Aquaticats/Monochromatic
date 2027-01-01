@@ -96,6 +96,8 @@ export function runCommitDiskCreateArgs({
 
  @param deleteAfter - how long Google Cloud lets the machine run before deleting it
 
+ @param autoDeleteBootDisk - whether Google Cloud deletes the boot disk with the machine
+
  @param attempt - zone and machine type of this attempt
 
  @param diskName - name of the disk attached as boot
@@ -119,6 +121,7 @@ export function runCommitDiskCreateArgs({
  */
 export function runCommitInstanceArgs({
   attempt,
+  autoDeleteBootDisk = false,
   deleteAfter,
   diskName,
   labels,
@@ -128,6 +131,7 @@ export function runCommitInstanceArgs({
   route,
 }: {
   readonly attempt: GcloudCreateAttempt;
+  readonly autoDeleteBootDisk?: boolean;
   readonly deleteAfter: string;
   readonly diskName: string;
   readonly labels: string;
@@ -138,7 +142,7 @@ export function runCommitInstanceArgs({
 },): readonly string[] {
   return [
     ...gcloudMachineTypeArgs(attempt,),
-    `--disk=name=${diskName},boot=yes,auto-delete=no`,
+    `--disk=name=${diskName},boot=yes,auto-delete=${autoDeleteBootDisk ? 'yes' : 'no'}`,
     '--no-service-account',
     '--no-scopes',
     ...gcloudNetworkArgs(route,),
@@ -198,6 +202,7 @@ export function runCommitOptionInstanceCreateArgs({
     setup.fullName,
     ...runCommitInstanceArgs({
       attempt: option.attempt,
+      autoDeleteBootDisk: request.keepNoDisk === true,
       deleteAfter: gcloudOneCommandDeleteAfter(),
       diskName,
       labels: runCommitMachineLabels({

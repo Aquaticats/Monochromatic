@@ -61,6 +61,11 @@ export type RunCommitCreateRequest = {
    */
   readonly needs?: readonly VirtualMachineNeed[];
   /**
+   Whether this run keeps no disk, snapshot or template of its own, so it
+   starts from a fresh boot disk whatever template stands.
+   */
+  readonly keepNoDisk?: boolean;
+  /**
    Words naming the worktree that made the machine, for the provider record.
    */
   readonly worktree?: string;

@@ -69,7 +69,7 @@ pub fn remove_tree(path: &Path) -> std::io::Result<()> {
                 format!(
                     "{} is a mount point, so its content is not part of any tree to remove; unmount it first (`umount {}`)",
                     path.display(),
-                    monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+                    monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
                         path.as_os_str().as_encoded_bytes()
                     )
                 ),

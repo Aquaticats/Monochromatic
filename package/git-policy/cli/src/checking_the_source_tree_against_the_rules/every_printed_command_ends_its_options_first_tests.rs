@@ -1075,8 +1075,8 @@ fn every_printed_command_ends_its_options_before_the_operand_a_person_named() {
     assert!(
         found.is_empty(),
         "a value a printed command names is read by the program as an option when it begins with a dash, so every \
-         printed command builds its operand part through `monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options`, or \
-         through `monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_under_a_dot_slash` where the program refuses the mark, or holds a `--` \
+         printed command builds its operand part through `monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options`, or \
+         through `monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_under_a_dot_slash` where the program refuses the mark, or holds a `--` \
          word before the value; a place that must stay goes on `KEPT_PLACES` under the class whose reason keeps it, \
          and the list only shrinks (issue 6832):\n{}",
         found.join("\n")
@@ -1150,7 +1150,7 @@ fn the_scan_finds_a_planted_operand_and_passes_a_built_one() {
             ),
             (
                 "built.rs",
-                "pub fn said(operand: &std::path::Path) -> String {\n    let operand_part: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(operand.as_os_str().as_encoded_bytes());\n    return format!(\"run `rm --recursive {operand_part}`\");\n}\n",
+                "pub fn said(operand: &std::path::Path) -> String {\n    let operand_part: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(operand.as_os_str().as_encoded_bytes());\n    return format!(\"run `rm --recursive {operand_part}`\");\n}\n",
             ),
             (
                 "marked.rs",
@@ -1198,7 +1198,7 @@ fn the_scan_finds_a_program_word_printed_bare_and_passes_a_quoted_one() {
             ),
             (
                 "quoted_program.rs",
-                "pub fn said(program: &str) -> String {\n    let quoted_program: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(program.as_bytes());\n    return format!(\"Run `{quoted_program} --version`\");\n}\n",
+                "pub fn said(program: &str) -> String {\n    let quoted_program: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(program.as_bytes());\n    return format!(\"Run `{quoted_program} --version`\");\n}\n",
             ),
             ("lib.rs", "pub mod bare_program;\npub mod quoted_program;\n"),
         ],

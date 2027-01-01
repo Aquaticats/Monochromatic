@@ -69,17 +69,19 @@ await describe({
               'opt-level = 3',
               '',
             ].join('\n',),);
+          },
+        },),
+        it({
+          name: 'leaves the file as it is when a second run on the same machine brings the same settings',
+          fn: async function leavesTheSameSettings() {
+            await using scratch = await usingTempDirectory({ prefix: 'cargo-runner-settings-', },);
+            /**
+             The Cargo home this case writes into.
+             */
+            const cargoHome = join(scratch.path, 'cargo-home',);
             await appendCargoSettings({ cargoHome, },);
-            expect(await readFile(join(cargoHome, 'config.toml',), 'utf8',),).toBe(`${[
-              '[build]',
-              'build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"',
-              'incremental = false',
-              '[profile.dev]',
-              'debug = 0',
-              '[profile.dev.build-override]',
-              'opt-level = 3',
-              '',
-            ].join('\n',)}${DEFAULT_SETTINGS}`,);
+            await appendCargoSettings({ cargoHome, },);
+            expect(await readFile(join(cargoHome, 'config.toml',), 'utf8',),).toBe(DEFAULT_SETTINGS,);
           },
         },),
         it({

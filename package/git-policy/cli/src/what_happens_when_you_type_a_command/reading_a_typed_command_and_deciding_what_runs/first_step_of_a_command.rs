@@ -136,7 +136,7 @@ pub fn legacy_notice(directory: &Path) -> String {
 /// quotes or bytes that are not UTF-8;
 /// a word cut by one of them would remove a different path.
 ///  One function decides how such a word is spelled:
-/// `monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote`,
+/// `monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote`,
 /// whose doc names the four shells it is for and their measured versions.
 ///  This takes the path's bytes to it,
 /// so the word the note prints and the word a sentence prints are the same reading of the same rule,
@@ -151,12 +151,16 @@ pub fn shell_word(path: &Path) -> String {
     {
         /// The Unix view of a path as raw bytes.
         use std::os::unix::ffi::OsStrExt;
-        return monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(path.as_os_str().as_bytes());
+        return monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+            path.as_os_str().as_bytes(),
+        );
     }
     // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
     #[cfg(not(unix))]
     {
-        return monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(path.to_string_lossy().as_bytes());
+        return monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+            path.to_string_lossy().as_bytes(),
+        );
     }
 }
 

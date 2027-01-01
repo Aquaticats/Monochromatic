@@ -70,7 +70,7 @@ use crate::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_CO
 /// ```ts
 /// import { shellQuote } from '../worktree/shell_quote';
 /// ```
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 /// What:
 ///  `Path` is a borrowed filesystem path,
 ///  whose owned sibling is `PathBuf`.

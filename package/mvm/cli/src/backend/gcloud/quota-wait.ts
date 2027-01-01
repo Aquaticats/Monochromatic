@@ -188,6 +188,8 @@ function waitForGcloudQuotaRetry({
 
  @param quotaWaitSeconds - longest this create waits in seconds, or omitted for no deadline
 
+ @param removeLabelledDisk - whether a refusal removes a labelled disk of the requested name, defaulting to yes
+
  @param requestVcpus - virtual CPUs the request needs
 
  @param rl - logger the wait reports through
@@ -214,6 +216,7 @@ export async function handleGcloudQuotaRefusal({
   project,
   quotaWait,
   quotaWaitSeconds,
+  removeLabelledDisk,
   requestVcpus,
   rl,
   signal,
@@ -228,6 +231,7 @@ export async function handleGcloudQuotaRefusal({
   readonly project: GcloudProject;
   readonly quotaWait: GcloudQuotaWaitState;
   readonly quotaWaitSeconds?: number;
+  readonly removeLabelledDisk?: boolean;
   readonly requestVcpus: number;
   readonly rl: GcloudLog;
   readonly signal: AbortSignal;
@@ -243,6 +247,7 @@ export async function handleGcloudQuotaRefusal({
     return await discardFailedGcloudCreate({
       fullName,
       project,
+      ...((removeLabelledDisk === undefined) ? {} : { removeLabelledDisk, }),
       rl,
       zones,
     },);

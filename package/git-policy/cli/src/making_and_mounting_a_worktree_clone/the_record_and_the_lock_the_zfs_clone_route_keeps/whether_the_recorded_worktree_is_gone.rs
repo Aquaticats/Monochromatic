@@ -39,7 +39,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 /// ```ts
 /// import { shellQuote } from './shell-words';
 /// ```
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 /// Import the types that carry a path's exact bytes.
 /// What:
 ///     `OsStr` is borrowed text as the operating system holds it,

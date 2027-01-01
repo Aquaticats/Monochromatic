@@ -1,0 +1,3 @@
+[package]
+name = "fixture-cargo-build-folder-copy-core-rust"
+version = "0.0.0"

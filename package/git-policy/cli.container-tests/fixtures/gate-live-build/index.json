@@ -80,8 +80,8 @@
     },
     {
       "path": "live-path.json",
-      "bytes": 98860,
-      "sha256": "45ca8c6bdaf009a3a1c1372d2f25097ba1efa1a59d2c78234c17b78271a06a0f"
+      "bytes": 104170,
+      "sha256": "aa1e1891e3b742d9c980d6be0513f05dac5bc7fa9f1852ddd074002c200f22d6"
     },
     {
       "path": "replaced-image.json",

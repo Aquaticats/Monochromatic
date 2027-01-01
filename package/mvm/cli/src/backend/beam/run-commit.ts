@@ -81,6 +81,7 @@ export async function beamRunCommit({
   asNormalUser,
   commit,
   diskGiB,
+  keepNoDisk,
   memoryGiB,
   name,
   needs,
@@ -96,6 +97,7 @@ export async function beamRunCommit({
   readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly diskGiB?: number;
+  readonly keepNoDisk?: boolean;
   readonly memoryGiB?: number;
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
@@ -126,6 +128,7 @@ export async function beamRunCommit({
       ...(againWhenTakenAway === undefined ? {} : { againWhenTakenAway, }),
       ...(asNormalUser === undefined ? {} : { asNormalUser, }),
       ...(commit === undefined ? {} : { commit, }),
+      ...(keepNoDisk === undefined ? {} : { keepNoDisk, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),

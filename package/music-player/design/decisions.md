@@ -7837,7 +7837,7 @@ Lists whose rows all have one height,
 or whose place nobody keeps,
 go on using `ListView`.
 
-#### On Android the song row is shared, and the list is Android's own (2027-01-01T04:50:00-05:00)
+#### On Android the song row is shared, and the list is Android's own (2027-01-01T04:44:00-05:00)
 
 **Written by Claude**,
 from [a trial of the desktop's whole list written for Android](../../../doc/audit/music-player-desktop-song-list-written-for-android-2027-01-01.md).

@@ -13,69 +13,100 @@
 //! // methods on Writer emitting two-way links
 //! ```
 
-// What: `use super::element::{ComponentCtx, callback_signature};` imports the scope table and callback lookup.
-// Why: links need each element's field path and must refuse callback aliases.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { ComponentCtx, callbackSignature } from './element';
-// ```
+/// What:
+/// `use super::element::{ComponentCtx, callback_signature};` imports the scope table and callback lookup.
+/// Why:
+/// links need each element's field path and must refuse callback aliases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ComponentCtx, callbackSignature } from './element';
+/// ```
 use super::element::{
     ComponentCtx,
     callback_signature,
 };
 
-// What: `use super::{Writer, names};` imports the writer state and naming helpers.
-// Why: links are written into the current state class init under written property names.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Writer, names } from './mod';
-// ```
-use super::{
-    Writer,
-    names,
-};
+/// What:
+/// `use super::names;` imports Kotlin name helpers.
+/// Why:
+/// links are written under written property names as Kotlin fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as names from './names';
+/// ```
+use super::names;
 
-// What: `use crate::checking_what_can_be_written::location_of_binding;` formats a binding's source line.
-// Why: a writer-stage refusal for an unsupported two-way target names its file and line.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { locationOfBinding } from '../checking_what_can_be_written';
-// ```
+/// What:
+/// `use super::writer_state::Writer;` imports the generation run's state record.
+/// Why:
+/// two-way link emission is a method on the shared writer state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Writer } from './writer_state';
+/// ```
+use super::writer_state::Writer;
+
+/// What:
+/// `use crate::checking_what_can_be_written::location_of_binding;` formats a binding's source line.
+/// Why:
+/// a writer-stage refusal for an unsupported two-way target names its file and line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { locationOfBinding } from '../checking_what_can_be_written';
+/// ```
 use crate::checking_what_can_be_written::location_of_binding;
 
-// What: `use i_slint_compiler::expression_tree::{Expression, TwoWayBinding};` imports expressions and link targets.
-// Why: the link writer matches each written `<=>` target and skips its invalid placeholder expression.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { Expression, TwoWayBinding } from 'i-slint-compiler/expression_tree';
-// ```
+/// What:
+/// `use i_slint_compiler::expression_tree::{Expression, TwoWayBinding};` imports expressions and link targets.
+/// Why:
+/// the link writer matches each written `<=>` target and skips its invalid placeholder expression.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Expression, TwoWayBinding } from 'i-slint-compiler/expression_tree';
+/// ```
 use i_slint_compiler::expression_tree::{
     Expression,
     TwoWayBinding,
 };
 
-// What: `use std::fmt::Write;` brings `writeln!` for building generated lines in a String.
-// Why: each link is appended to the state class init text.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // template literals
-// ```
+/// What:
+/// `use std::fmt::Write;` brings `writeln!` for building generated lines in a String.
+/// Why:
+/// each link is appended to the state class init text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // template literals
+/// ```
 use std::fmt::Write;
 
+/// What:
+/// `impl Writer` here holds `emit_two_way_links_for_scope`,
+/// which writes `<=>` links into a state init.
+/// Why:
+/// linking two properties is kept apart from ordinary bindings so the right-hand side wins first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // method on Writer emitting two-way links
+/// ```
 impl Writer {
-    // What: `emit_two_way_links_for_scope(ctx, scope_index, out, indent)` emits every `<=>` link of one scope.
-    // Why: links must run before ordinary bindings in the same scope, matching Slint's init order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // emitTwoWayLinksForScope(ctx: ComponentCtx, scopeIndex: number, out: string, indent: string): void
-    // ```
-    pub(super) fn emit_two_way_links_for_scope(
+    /// What:
+    /// `emit_two_way_links_for_scope(ctx, scope_index, out, indent)` emits every `<=>` link of one scope.
+    /// Why:
+    /// links must run before ordinary bindings in the same scope,
+    /// matching Slint's init order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitTwoWayLinksForScope(ctx: ComponentCtx, scopeIndex: number, out: string, indent: string): void
+    /// ```
+    pub(crate) fn emit_two_way_links_for_scope(
         &mut self,
         ctx: &ComponentCtx,
         scope_index: usize,
@@ -150,16 +181,18 @@ impl Writer {
     }
 }
 
-// What: `is_invalid_two_way_binding(binding)` says whether the binding is only a `<=>` link without an expression.
-// Why: the ordinary binding writer skips that placeholder so no `bind { Unit }` is written.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function isValidTwoWayBinding(binding: BindingExpression): boolean {
-//   return binding.twoWayBindings.length === 0 || binding.valueExpression.kind !== 'Invalid';
-// }
-// ```
-pub(super) fn has_ordinary_expression(
+/// What:
+/// `is_invalid_two_way_binding(binding)` says whether the binding is only a `<=>` link without an expression.
+/// Why:
+/// the ordinary binding writer skips that placeholder so no `bind { Unit }` is written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isValidTwoWayBinding(binding: BindingExpression): boolean {
+///   return binding.twoWayBindings.length === 0 || binding.valueExpression.kind !== 'Invalid';
+/// }
+/// ```
+pub(crate) fn has_ordinary_expression(
     binding: &i_slint_compiler::expression_tree::BindingExpression
 ) -> bool {
     // A binding with no two-way links always writes its expression.

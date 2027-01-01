@@ -144,6 +144,7 @@ export const asRoot = [
   'a_file_saved_after_its_entry_was_compared_and_before_the_unmount_keeps_the_tree',
   'what_happens_to_a_persons_files_written_before_the_restore',
   'kept_writers::a_tracked_file_edited_at_the_restore_is_set_aside_and_named',
+  'kept_writers::a_tracked_write_before_the_proof_is_set_aside_and_named',
   'kept_writers::a_tracked_file_replaced_by_an_outside_link_keeps_the_target',
   'kept_writers::an_untracked_new_file_at_the_restore_is_set_aside_and_named',
   'kept_writers::a_new_file_whose_name_the_commit_has_keeps_its_bytes_in_the_trash',

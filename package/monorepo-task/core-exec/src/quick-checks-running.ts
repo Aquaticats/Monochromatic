@@ -239,6 +239,8 @@ function whyLinesOf(text: string,): readonly string[] {
 
  @param workflowTestFiles - the Git listing of the core-exec tests that name the workflow folders
 
+ @param onCheckRed - receives each red check's result as soon as the check ends, after its whole output is written
+
  @returns one result per check in table order and whether any was red
 
  @example
@@ -252,12 +254,14 @@ export async function runQuickChecks({
   root,
   runProgram: run,
   workflowTestFiles,
+  onCheckRed,
 }: {
   readonly checks: readonly table.QuickCheck[];
   readonly change: table.Change;
   readonly root: string;
   readonly runProgram: RunProgram;
   readonly workflowTestFiles?: () => Promise<readonly string[]>;
+  readonly onCheckRed?: (result: QuickCheckResult,) => Promise<void>;
 },): Promise<QuickChecksRun> {
   /**
    The checks this change selects.
@@ -357,102 +361,33 @@ export async function runQuickChecks({
     return 0;
   },);
   /**
-   One node command, started at once beside the Pants chain.
+   How many commands of each check have not ended yet.
+   */
+  const remainingByCheck = commandsByCheck.map(function count(commands: readonly table.Command[],): number {
+    return commands.length;
+  },);
+  /**
+   One result promise per check, resolved as soon as that check's commands end.
+   */
+  const resultsByCheck = checks.map(function resultPromise() {
+    return Promise.withResolvers<QuickCheckResult>();
+  },);
+  /**
+   One check's result, after its commands ended.
 
-   @param item - the command line and the check that runs it
+   @param check - the check in the table
+
+   @param index - the check's place in the table
+
+   @returns what the check ended as
    */
-  async function runNodeCommand(item: RunItem,): Promise<void> {
-    /**
-     The table index of the check that runs the command.
-     */
-    const { index, } = item;
-    /**
-     The command words.
-     */
-    const { command, } = item;
-    /**
-     What this check's commands answered so far.
-     */
-    const list = outcomesByCheck[index];
-    if (list === undefined) return;
-    /**
-     When this command started, on a monotonic clock.
-     */
-    const begin = performance.now();
-    if (beginByCheck[index] === 0) beginByCheck[index] = begin;
-    /**
-     The check that runs the command.
-     */
-    const row = checks[index];
-    if (row === undefined) return;
-    if (row.buildsCoreExecFirst === true) {
-      /**
-       What the core-exec build answered.
-       */
-      const buildOutcome = await buildPromise;
-      if ((buildOutcome !== NO_BUILD) && isRedOutcome(buildOutcome,)) {
-        list.push(buildOutcome,);
-        endByCheck[index] = performance.now();
-        return;
-      }
-    }
-    /**
-     What the node command answered.
-     */
-    const outcome = await runCommand(command,);
-    list.push(outcome,);
-    endByCheck[index] = performance.now();
-  }
-  /**
-   The promises of the node commands, all started at once.
-   */
-  const nodeWork: Promise<void>[] = [];
-  for (const item of items) {
-    /**
-     The command words of this item.
-     */
-    const { command, } = item;
-    if (command[0] === 'node') nodeWork.push(runNodeCommand(item,),);
-  }
-  /* oxlint-disable eslint/no-await-in-loop -- Pants commands share one store and lock, so they run one after another. */
-  if (needsBuild) await buildPromise;
-  for (const item of items) {
-    /**
-     The command words of this item.
-     */
-    const { command, } = item;
-    if (command[0] !== 'pants') continue;
-    /**
-     The table index of the check that runs the command.
-     */
-    const { index, } = item;
-    /**
-     What this check's commands answered so far.
-     */
-    const list = outcomesByCheck[index];
-    if (list === undefined) continue;
-    /**
-     When this command started, on a monotonic clock.
-     */
-    const begin = performance.now();
-    if (beginByCheck[index] === 0) beginByCheck[index] = begin;
-    /**
-     What the Pants command answered.
-     */
-    const outcome = await runCommand(command,);
-    list.push(outcome,);
-    endByCheck[index] = performance.now();
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  await Promise.all(nodeWork,);
-  /**
-   One result per check, in table order.
-   */
-  const results = await Promise.all(checks.map(async function resultOf(check: table.QuickCheck,): Promise<QuickCheckResult> {
-    /**
-     The check's place in the table.
-     */
-    const index = checks.indexOf(check,);
+  async function resultOf({
+    check,
+    index,
+  }: {
+    readonly check: table.QuickCheck;
+    readonly index: number
+  },): Promise<QuickCheckResult> {
     if (!selectedNames.has(check.name,)) {
       return {
         name: check.name,
@@ -537,6 +472,150 @@ export async function runQuickChecks({
       seconds,
       reasons,
     };
+  }
+  /**
+   Resolves one check's result and hands a red one to the callback, after its whole output is written.
+
+   @param index - the check's place in the table
+   */
+  async function finishCheck(index: number,): Promise<void> {
+    /**
+     The check at this place in the table.
+     */
+    const check = checks[index];
+    if (check === undefined) return;
+    /**
+     What this check ended as.
+     */
+    const result = await resultOf({
+      check,
+      index,
+    },);
+    if (((result.status === 'failed') || (result.status === 'cannot-start')) && (onCheckRed !== undefined)) {
+      await onCheckRed(result,);
+    }
+    resultsByCheck[index]
+      ?.resolve(result,);
+  }
+  /**
+   Records one command's answer and resolves the check when it was its last command.
+
+   @param index - the check's place in the table
+
+   @param outcome - what the command answered
+   */
+  async function commandEnded({
+    index,
+    outcome,
+  }: {
+    readonly index: number;
+    readonly outcome: CommandOutcome
+  },): Promise<void> {
+    outcomesByCheck[index]
+      ?.push(outcome,);
+    endByCheck[index] = performance.now();
+    remainingByCheck[index] = (remainingByCheck[index] ?? 0) - 1;
+    if ((remainingByCheck[index] ?? 0) <= 0) await finishCheck(index,);
+  }
+  /**
+   One node command, started at once beside the Pants chain.
+
+   @param item - the command line and the check that runs it
+   */
+  async function runNodeCommand(item: RunItem,): Promise<void> {
+    /**
+     The table index of the check that runs the command.
+     */
+    const { index, } = item;
+    /**
+     The command words.
+     */
+    const { command, } = item;
+    /**
+     What this check's commands answered so far.
+     */
+    const list = outcomesByCheck[index];
+    if (list === undefined) return;
+    /**
+     When this command started, on a monotonic clock.
+     */
+    const begin = performance.now();
+    if (beginByCheck[index] === 0) beginByCheck[index] = begin;
+    /**
+     The check that runs the command.
+     */
+    const row = checks[index];
+    if (row === undefined) return;
+    if (row.buildsCoreExecFirst === true) {
+      /**
+       What the core-exec build answered.
+       */
+      const buildOutcome = await buildPromise;
+      if ((buildOutcome !== NO_BUILD) && isRedOutcome(buildOutcome,)) {
+        list.push(buildOutcome,);
+        endByCheck[index] = performance.now();
+        remainingByCheck[index] = 0;
+        await finishCheck(index,);
+        return;
+      }
+    }
+    /**
+     What the node command answered.
+     */
+    await commandEnded({
+      index,
+      outcome: await runCommand(command,),
+    },);
+  }
+  /**
+   The promises of the node commands, all started at once.
+   */
+  const nodeWork: Promise<void>[] = [];
+  for (const item of items) {
+    /**
+     The command words of this item.
+     */
+    const { command, } = item;
+    if (command[0] === 'node') nodeWork.push(runNodeCommand(item,),);
+  }
+  for (const [index, remaining,] of remainingByCheck.entries()) if (remaining === 0) void finishCheck(index,);
+  /* oxlint-disable eslint/no-await-in-loop -- Pants commands share one store and lock, so they run one after another. */
+  if (needsBuild) await buildPromise;
+  for (const item of items) {
+    /**
+     The command words of this item.
+     */
+    const { command, } = item;
+    if (command[0] !== 'pants') continue;
+    /**
+     The table index of the check that runs the command.
+     */
+    const { index, } = item;
+    /**
+     What this check's commands answered so far.
+     */
+    const list = outcomesByCheck[index];
+    if (list === undefined) continue;
+    /**
+     When this command started, on a monotonic clock.
+     */
+    const begin = performance.now();
+    if (beginByCheck[index] === 0) beginByCheck[index] = begin;
+    /**
+     What the Pants command answered.
+     */
+    await commandEnded({
+      index,
+      outcome: await runCommand(command,),
+    },);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  await Promise.all(nodeWork,);
+  /**
+   One result per check in table order.
+   */
+  const results = await Promise.all(resultsByCheck.map(function resultOfCheck(deferred,) {
+    return deferred.promise;
   },),);
   return {
     results,

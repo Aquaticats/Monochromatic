@@ -39,6 +39,17 @@ import androidx.compose.foundation.layout.requiredSize
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
 
+// What:     `import androidx.compose.runtime.getValue`, `mutableStateOf` and `setValue` hold the changing text scale.
+// Why:      the level check changes the text size while both pages stand.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Kotlin property delegation for Compose state
+// ```
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
 // What:     `import androidx.compose.ui.Modifier` attaches sizes and tags to the page boxes.
 // Why:      the pages are measured at the same size and captured separately.
 //
@@ -130,6 +141,15 @@ import androidx.compose.ui.test.onNodeWithTag
 // ```
 import androidx.compose.ui.test.onRoot
 
+// What:     `import androidx.compose.ui.graphics.PixelMap` types the captured page pixels the level checks read.
+// Why:      the title and arrow centres are measured from the drawn ink at every text size.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { PixelMap } from '@compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.PixelMap
+
 // What:     `import androidx.compose.ui.unit.Density` sets the test text scale.
 // Why:      100% keeps the system density and 200% doubles only the font scale.
 //
@@ -148,14 +168,14 @@ import androidx.compose.ui.unit.Density
 // ```
 import androidx.compose.ui.unit.dp
 
-// What:     `import dev.monochromatic.musicplayer.GeneratedScreenHost` supplies the generated page's host.
+// What:     `import dev.monochromatic.musicplayer.generatedScreenHost` supplies the generated page's host.
 // Why:      the generated page must draw with the app's answers.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { GeneratedScreenHost } from '../GeneratedScreenHost';
+// import { generatedScreenHost } from '../GeneratedScreenHost';
 // ```
-import dev.monochromatic.musicplayer.GeneratedScreenHost
+import dev.monochromatic.musicplayer.generatedScreenHost
 
 // What:     `import dev.monochromatic.musicplayer.PermissionsAllowed` gives the handwritten page its row states.
 // Why:      the handwritten page is drawn with both permissions allowed.
@@ -210,6 +230,16 @@ import java.io.File
 // import { expect } from 'test';
 // ```
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+
+// What:     `import kotlin.math.abs` measures how far a title is from its arrow.
+// Why:      the level check compares the drawn title and arrow centres.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Math.abs is global.
+// ```
+import kotlin.math.abs
 
 // What:     `import org.junit.Rule` and `Test` run the picture cases.
 // Why:      Robolectric draws the Compose pages with native graphics.
@@ -306,7 +336,7 @@ class GeneratedPermissionsPagePicturesTest {
                             )
                         }
                         Box(modifier = Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT).testTag(GENERATED_PAGE_TAG)) {
-                            GeneratedScreenHost(fold = flatCrease()) {
+                            generatedScreenHost(fold = flatCrease()) {
                                 PermissionsPage(state, Modifier.fillMaxSize())
                             }
                         }
@@ -333,6 +363,133 @@ class GeneratedPermissionsPagePicturesTest {
                     .compress(Bitmap.CompressFormat.PNG, 100, out)
             }
         }
+    }
+
+    // What:     `inkCenterY(pixels, fromX, toX, maxY, density, background)` reads one drawn region's vertical middle.
+    // Why:      the title and the back arrow are level when their drawn ink centres agree at every text size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function inkCenterY(pixels, fromX, toX, maxY, density, background): number { ... }
+    // ```
+    private fun inkCenterY(
+        // The captured page pixels.
+        pixels: PixelMap,
+        // Left edge of the region in logical pixels.
+        fromX: Float,
+        // Right edge of the region in logical pixels.
+        toX: Float,
+        // Bottom edge of the region in logical pixels.
+        maxY: Float,
+        // Device pixels per logical pixel.
+        density: Float,
+        // The page's background ARGB colour.
+        background: Int,
+    ): Float {
+        // Index of the first region column in device pixels.
+        val startX: Int = (fromX * density).toInt().coerceIn(0, pixels.width)
+        // Index after the last region column in device pixels.
+        val endX: Int = (toX * density).toInt().coerceIn(0, pixels.width)
+        // Index after the last region row in device pixels.
+        val endY: Int = (maxY * density).toInt().coerceIn(0, pixels.height)
+        // The background colour's red channel.
+        val backgroundRed: Int = (background shr 16) and 0xFF
+        // The background colour's green channel.
+        val backgroundGreen: Int = (background shr 8) and 0xFF
+        // The background colour's blue channel.
+        val backgroundBlue: Int = background and 0xFF
+        // Topmost ink row, or a value past the region when nothing was drawn.
+        var top: Int = Int.MAX_VALUE
+        // Bottommost ink row, or -1 when nothing was drawn.
+        var bottom: Int = -1
+        for (y in 0 until endY) {
+            for (x in startX until endX) {
+                // The pixel's ARGB colour.
+                val color: Int = pixels[x, y].toArgb()
+                // The red channel difference from the background.
+                val red: Int = abs(((color shr 16) and 0xFF) - backgroundRed)
+                // The green channel difference from the background.
+                val green: Int = abs(((color shr 8) and 0xFF) - backgroundGreen)
+                // The blue channel difference from the background.
+                val blue: Int = abs((color and 0xFF) - backgroundBlue)
+                if (maxOf(red, green, blue) > 32) {
+                    top = minOf(top, y)
+                    bottom = maxOf(bottom, y)
+                }
+            }
+        }
+        if (bottom < top) {
+            throw AssertionError("no ink was drawn in x=$fromX..$toX y=0..$maxY logical pixels")
+        }
+        // The middle row of the drawn ink in logical pixels.
+        return ((top + bottom + 1) / 2f) / density
+    }
+
+    // What:     `@Test fun titleStandsLevelWithTheArrowAtEveryTextSize()` measures both pages at three text sizes.
+    // Why:      the generated title must stand level with its Back arrow at 100, 130 and 200 percent as the handwritten one does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('title stands level with the arrow at every text size', () => { ... });
+    // ```
+    /** Confirms the generated and handwritten titles stay level with their arrows at 100, 130 and 200 percent text. */
+    @Test
+    fun titleStandsLevelWithTheArrowAtEveryTextSize() {
+        // The system text scale the test changes between 100, 130 and 200 percent.
+        val scale = mutableStateOf(1f)
+        // The generated page's state with the Android notification row.
+        val state = generatedPermissionsState()
+        composeTestRule.setContent {
+            // The density keeping the display scale and setting the requested text scale.
+            val inherited = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(inherited.density, scale.value)) {
+                playerTheme {
+                    Row {
+                        Box(modifier = Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT).testTag(HANDWRITTEN_PAGE_TAG)) {
+                            permissionsPage(
+                                allowed = PermissionsAllowed(music = true, notifications = true),
+                                onPress = { },
+                                onBack = { },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        Box(modifier = Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT).testTag(GENERATED_PAGE_TAG)) {
+                            generatedScreenHost(fold = flatCrease()) {
+                                PermissionsPage(state, Modifier.fillMaxSize())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The device density that turns logical pixel measurements into device pixels.
+        val density: Float = composeTestRule.density.density
+        // Each way the title and arrow fail to stand level.
+        val failures = ArrayList<String>()
+        // The three text scales the plan measures.
+        for (textScale in listOf(1f, 1.3f, 2f)) {
+            composeTestRule.runOnIdle { scale.value = textScale }
+            composeTestRule.waitForIdle()
+            for ((name, tag) in listOf("handwritten" to HANDWRITTEN_PAGE_TAG, "generated" to GENERATED_PAGE_TAG)) {
+                // The drawn pixels of one page.
+                val pixels = composeTestRule.onNodeWithTag(tag, useUnmergedTree = true)
+                    .captureToImage().toPixelMap()
+                // The canvas colour sampled at the page corner.
+                val background: Int = pixels[CORNER_OFFSET_PX, pixels.height - CORNER_OFFSET_PX].toArgb()
+                // The drawn middle of the Back arrow in the header's start column.
+                val arrowY: Float = inkCenterY(pixels, 0f, 80f, 64f, density, background)
+                // The drawn middle of the title after the arrow column.
+                val titleY: Float = inkCenterY(pixels, 84f, PAGE_WIDTH.value, 64f, density, background)
+                // How far apart the title and arrow centres stand in logical pixels.
+                val difference: Float = abs(titleY - arrowY)
+                if (difference > 0.75f) {
+                    failures.add(
+                        "$name at ${(textScale * 100).toInt()} percent: title $titleY vs arrow $arrowY differ by $difference dp",
+                    )
+                }
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     /** Draws the light 100 percent picture and checks the shared canvas. */

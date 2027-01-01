@@ -136,6 +136,186 @@ use super::the_remote_a_typed_command_names::{
 // printAfterARefusal(keptTail, endedWith, target);
 // ```
 use super::the_sentence_after_the_refusal::print_after_a_refusal;
+// What: The one reading of Git's reference-refusal words, which the automatic push's reconcile uses too.
+// Why:  A fetch that met another fetch reads the same words, and a second reading could drift from the push's.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { UpdateRefRefusal, updateRefRefusalKindOf } from './auto_push_reconcile_branch_move';
+// ```
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::update_ref_refusal_kind_of;
+// What: The automatic push's reconcile attempt bound.
+// Why:  A typed fetch that meets the same reference race repeats up to the same number of attempts.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { MAX_RECONCILE_ATTEMPTS } from './words_and_limits_of_a_reconcile';
+// ```
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::words_and_limits_of_a_reconcile::MAX_RECONCILE_ATTEMPTS;
+
+/// What:
+///  Whether a character ends a progress or output line.
+/// Why:
+///  Progress lines end with a carriage return and other lines with a line feed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isLineEnd = (ch: string) => ch === '\n' || ch === '\r';
+/// ```
+fn is_line_end(ch: char) -> bool {
+    return ch == '\n' || ch == '\r';
+}
+
+/// What:
+///  Whether every failure Git printed on standard error was a reference that stood at another value than expected,
+///  or a reference lock another writer held.
+/// Why:
+///  Only this race may be asked again;
+///  any other failure keeps Git's own output,
+///  order and status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function onlyAReferenceRaceRefusal(stderr: Buffer): boolean;
+/// ```
+fn only_a_reference_race_refusal(stderr: &[u8]) -> bool {
+    let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(stderr);
+    let mut saw_a_failure: bool = false;
+    for line in text.split(is_line_end) {
+        let trimmed: &str = line.trim_start();
+        if trimmed.starts_with("error: ") || trimmed.starts_with("fatal: ") {
+            match update_ref_refusal_kind_of(trimmed.as_bytes()) {
+                Some(_race) => saw_a_failure = true,
+                None => return false,
+            }
+        } else if trimmed.starts_with("! ") && !line.contains("(unable to update local ref)") {
+            return false;
+        }
+    }
+    return saw_a_failure;
+}
+
+/// What:
+///  Whether the words after `fetch` ask for its porcelain report.
+/// Why:
+///  Git writes that report to standard output and a fetch asking for it is not asked again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fetchAsksForPorcelain(region: string[]): boolean;
+/// ```
+fn fetch_asks_for_porcelain(region: &[OsString]) -> bool {
+    let mut porcelain: bool = false;
+    for word in region {
+        match word.as_encoded_bytes() {
+            b"--porcelain" => porcelain = true,
+            b"--no-porcelain" => porcelain = false,
+            _ => {}
+        }
+    }
+    return porcelain;
+}
+
+/// What:
+///  The line starts whose line and every later byte are held back until a fetch attempt is judged.
+/// Why:
+///  Progress lines pass through as they arrive,
+///  and a failed attempt's refusal is discarded if it is asked again.
+const HELD_LINE_STARTS: &[&[u8]] = &[b"error: ", b"fatal: ", b" ! "];
+
+/// What:
+///  A writer that passes bytes through at once until a line starts with a failure marker,
+///  then holds that line and every byte after it.
+/// Why:
+///  An ordinary fetch keeps its progress on screen as Git writes it,
+///  and a retried attempt's refusal is thrown away instead of printed.
+struct HeldBack {
+    /// The bytes held from the first failure line to the end of the attempt.
+    held: Vec<u8>,
+    /// The bytes of a line start still being matched against `HELD_LINE_STARTS`.
+    pending: Vec<u8>,
+    /// Whether no byte of the current line has been read,
+    /// after the stream start or a line end.
+    at_line_start: bool,
+    /// Whether the first failure line has been met and everything after it is held.
+    holding: bool,
+}
+
+impl HeldBack {
+    /// A writer about to pass the first attempt through.
+    fn new() -> Self {
+        return Self {
+            held: Vec::new(),
+            pending: Vec::new(),
+            at_line_start: true,
+            holding: false,
+        };
+    }
+
+    /// Write the line start still undecided and flush,
+    /// answering the held bytes.
+    fn finish_attempt(&mut self) -> Vec<u8> {
+        let mut stderr = std::io::stderr();
+        if !self.pending.is_empty() {
+            let _written = std::io::Write::write_all(&mut stderr, self.pending.as_slice());
+            self.pending.clear();
+        }
+        let _flushed = std::io::Write::flush(&mut stderr);
+        return std::mem::take(&mut self.held);
+    }
+}
+
+impl std::io::Write for HeldBack {
+    fn write(
+        &mut self,
+        bytes: &[u8],
+    ) -> std::io::Result<usize> {
+        let mut live: Vec<u8> = Vec::new();
+        for &byte in bytes {
+            if self.holding {
+                self.held.push(byte);
+                continue;
+            }
+            if self.pending.is_empty() && !self.at_line_start {
+                live.push(byte);
+                if byte == b'\n' || byte == b'\r' {
+                    self.at_line_start = true;
+                }
+                continue;
+            }
+            self.at_line_start = false;
+            self.pending.push(byte);
+            let mut matched: bool = false;
+            let mut prefix: bool = false;
+            for start in HELD_LINE_STARTS {
+                if *start == self.pending.as_slice() {
+                    matched = true;
+                }
+                if start.starts_with(self.pending.as_slice()) {
+                    prefix = true;
+                }
+            }
+            if matched {
+                self.held.append(&mut self.pending);
+                self.holding = true;
+            } else if byte == b'\n' || byte == b'\r' {
+                live.append(&mut self.pending);
+                self.at_line_start = true;
+            } else if !prefix {
+                live.append(&mut self.pending);
+            }
+        }
+        if !live.is_empty() {
+            let mut stderr = std::io::stderr();
+            let _written = std::io::Write::write_all(&mut stderr, live.as_slice());
+        }
+        return Ok(bytes.len());
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        return std::io::Write::flush(&mut std::io::stderr());
+    }
+}
 
 /// What:
 ///  The relay for a typed network command whose remote ssh or HTTP(S) carries,
@@ -149,6 +329,7 @@ use super::the_sentence_after_the_refusal::print_after_a_refusal;
 ///  an `ls-remote` or `remote update` over ssh,
 ///  a remote Git cannot name,
 ///  or a URL this wrapper cannot word all keep today's behaviour.
+///  A typed fetch over ssh or HTTP(S) whose every held failure is a reference race asks again up to the automatic push's bound.
 ///  An `Err` distinguishes failure to start Git from losing its result after it started.
 ///
 /// In TS you'd write (pseudocode):
@@ -186,6 +367,15 @@ pub fn relay_when_a_transport_carries(
                 return None;
             }
         };
+    // What: `retry_fetch` is true for a typed fetch the relay runs and whose porcelain report is not asked for.
+    // Why:  Only that fetch asks again after a reference race, and a porcelain fetch keeps today's way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const retryFetch = command === 'fetch' && !fetchAsksForPorcelain(region);
+    // ```
+    let retry_fetch: bool =
+        command == TypedNetworkCommand::Fetch && !fetch_asks_for_porcelain(region);
     // What: `RemoteRead` says where the URL comes from: a clone's own word, or a remote the repository knows.
     // Why:   The two need different questions to Git.
     //
@@ -305,6 +495,7 @@ pub fn relay_when_a_transport_carries(
     // const command = gitCommand(git, argv, overlay, owner);
     // ```
     let mut failed_try: u32 = 1;
+    let mut reference_attempt: u32 = 1;
     loop {
         let git_to_run: std::process::Command = git_command(real_git, arguments, overlay, owner);
         // What: Keep the point of failure when setting up the relay.
@@ -326,11 +517,21 @@ pub fn relay_when_a_transport_carries(
         // ```ts
         // const relayed = readToTheChildSEnd(start);
         // ```
-        let relayed: RelayedErrorStream =
-            match read_to_the_child_s_end(started, &mut std::io::stderr()) {
+        let mut held: Vec<u8> = Vec::new();
+        let relayed: RelayedErrorStream = if retry_fetch {
+            let mut held_back: HeldBack = HeldBack::new();
+            let finished = match read_to_the_child_s_end(started, &mut held_back) {
                 Ok(finished) => finished,
                 Err(error) => return Some(Err(GitRunFailure::AfterStart(error))),
             };
+            held = held_back.finish_attempt();
+            finished
+        } else {
+            match read_to_the_child_s_end(started, &mut std::io::stderr()) {
+                Ok(finished) => finished,
+                Err(error) => return Some(Err(GitRunFailure::AfterStart(error))),
+            }
+        };
         // The repository's record names this Git, so a lock it takes is explainable after this process is gone.
         crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::note_child_started(relayed.child_number);
         // What: `match` picks by variant: a code passes through and a signal is kept for the caller to end by.
@@ -343,12 +544,28 @@ pub fn relay_when_a_transport_carries(
         // return 'exited' in relayed.outcome ? { ran: code } : { signalled: relayed.outcome.signaled };
         // ```
         let (ended_with, ending): (i32, TypedNetworkCommandEnding) = match relayed.outcome {
-        ChildOutcome::Exited(code) => (code, TypedNetworkCommandEnding::Ran(code)),
-        ChildOutcome::Signaled(signal) => (
-            crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::SIGNAL_EXIT_BASE.saturating_add(signal),
-            TypedNetworkCommandEnding::Signalled(signal),
-        ),
-    };
+            ChildOutcome::Exited(code) => (code, TypedNetworkCommandEnding::Ran(code)),
+            ChildOutcome::Signaled(signal) => (
+                crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::starting_git_with_the_callers_arguments::SIGNAL_EXIT_BASE.saturating_add(signal),
+                TypedNetworkCommandEnding::Signalled(signal),
+            ),
+        };
+        if retry_fetch {
+            // The automatic push's reconcile bound (`MAX_RECONCILE_ATTEMPTS`) bounds the attempts.
+            let retry: bool = ended_with != 0
+                && !matches!(ending, TypedNetworkCommandEnding::Signalled(_))
+                && reference_attempt < MAX_RECONCILE_ATTEMPTS
+                && only_a_reference_race_refusal(held.as_slice());
+            if retry {
+                reference_attempt = reference_attempt.saturating_add(1);
+                continue;
+            }
+            if !held.is_empty() {
+                let mut stderr = std::io::stderr();
+                let _written = std::io::Write::write_all(&mut stderr, held.as_slice());
+                let _flushed = std::io::Write::flush(&mut stderr);
+            }
+        }
         if ssh_relays {
             print_after_a_refusal(relayed.kept.as_slice(), ended_with, &target);
             return Some(Ok(ending));

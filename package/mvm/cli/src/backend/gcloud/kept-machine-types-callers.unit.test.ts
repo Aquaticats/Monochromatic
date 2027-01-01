@@ -10,6 +10,7 @@
 
 import {
   mkdir,
+  readdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -26,16 +27,21 @@ import {
   checkedSandboxEnvironment,
   createSandbox,
   runCli,
+  STARTED_PROCESS_FILE_ENV,
 } from '../../fixture.cli-harness.ts';
 import {
   ageKeptTypes,
+  ageKeptZones,
   keptTypesFiles,
+  keptZoneFiles,
 } from './fixture.gcloud-kept-types.ts';
 import {
+  GCLOUD_STAND_IN_PATH,
   gcloudCalls,
   gcloudEnv,
   prepareGcloudWorld,
   readGcloudWorld,
+  updateGcloudWorld,
   type GcloudWorld,
 } from './fixture.gcloud-world.ts';
 import { it, } from '../../fixture.test-limits.ts';
@@ -47,6 +53,16 @@ import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
  Words that open the line saying types came from the kept answer.
  */
 const KEPT_WORDS = 'machine types as read from Google Cloud at ';
+
+/**
+ Preload that records each Node process started under the environment.
+ */
+const PROCESS_RECORDER = new URL('../../fixture.count-started-node-processes.ts', import.meta.url,).href;
+
+/**
+ Project id the stand-in world and its kept answers use.
+ */
+const PROJECT_ID = 'stand-in-project';
 
 /**
  Two zones in two regions.
@@ -208,6 +224,225 @@ await describe({
     describe({
       name: 'gcloud sizes',
       children: [
+        it({
+          name: 'asks Google nothing and starts no gcloud while the kept machine types, zone list and price list are young',
+          fn: async () => {
+            await using made = await standIn({ instances: [], },);
+            /**
+             The listing that fills both kept answers.
+             */
+            const first = await made.run(['sizes',],);
+            expect(first.exitCode,).toBe(0,);
+            /**
+             What the first listing asked.
+             */
+            const callsAfterFirst = await gcloudCalls({ state: made.state, },);
+            expect(callsAfterFirst.some(function isZones(call,) {
+              return call[1] === 'zones';
+            },),).toBe(true,);
+            expect(callsAfterFirst.some(function isTypes(call,) {
+              return call[1] === 'machine-types';
+            },),).toBe(true,);
+            /**
+             File every Node process of the second listing appends one line to.
+             */
+            const startedFile = join(
+              made.sandbox.home,
+              'started-node-processes.txt',
+            );
+            /**
+             The listing that finds both kept answers and the price list young.
+             */
+            const second = await runCli({
+              args: ['sizes',],
+              backendWords: [
+                '--backend',
+                'gcloud',
+              ],
+              env: {
+                ...gcloudEnv({ state: made.state, },),
+                MVM_GCLOUD_PROJECT: PROJECT_ID,
+                MVM_GCLOUD_COMMAND: JSON.stringify([
+                  process.execPath,
+                  GCLOUD_STAND_IN_PATH,
+                ],),
+                [STARTED_PROCESS_FILE_ENV]: startedFile,
+                NODE_OPTIONS: `--import=${PROCESS_RECORDER}`,
+              },
+              sandbox: made.sandbox,
+            },);
+            expect(second.exitCode,).toBe(0,);
+            expect(await gcloudCalls({ state: made.state, },),).toHaveLength(callsAfterFirst.length,);
+            /**
+             Lines the started Node processes wrote.
+             */
+            const started = (await readFile(
+              startedFile,
+              'utf8',
+            ))
+              .split('\n',)
+              .filter(function isLine(line,) {
+                return line !== '';
+              },);
+            expect(started,).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'keeps the zone list beside the machine types, reads a damaged or other-shaped one as missing, and asks it again a day later',
+          fn: async () => {
+            await using made = await standIn();
+            await made.run(['sizes',],);
+            /**
+             The kept zone list of this case.
+             */
+            const [zonePath = '',] = await keptZoneFiles({ sandbox: made.sandbox, },);
+            expect(zonePath,).not.toBe('',);
+            expect(zonePath,).not.toContain(PROJECT_ID,);
+            /**
+             Its content as written.
+             */
+            const content = await readFile(
+              zonePath,
+              'utf8',
+            );
+            expect(content,).not.toContain(PROJECT_ID,);
+            /**
+             Parsed zone list.
+             */
+            const parsed: unknown = JSON.parse(content,);
+            expect(parsed,).toHaveProperty('readAt',);
+            expect(parsed,).toHaveProperty('zones',);
+            /**
+             Calls made before this one listing.
+             */
+            const freshBefore = (await gcloudCalls({ state: made.state, },)).length;
+            await made.run(['sizes',],);
+            /**
+             Google calls made by one listing after a moment.
+             */
+            async function callsSince(before: number,) {
+              return (await gcloudCalls({ state: made.state, },)).slice(before);
+            }
+            /**
+             Calls the young listing made.
+             */
+            const freshCalls = await callsSince(freshBefore,);
+            expect(freshCalls.filter(function isZones(call,) {
+              return call[1] === 'zones';
+            },),).toEqual([],);
+            await writeFile(
+              zonePath,
+              '{',
+            );
+            /**
+             Calls made with a damaged zone file.
+             */
+            const damagedBefore = (await gcloudCalls({ state: made.state, },)).length;
+            await made.run(['sizes',],);
+            expect((await callsSince(damagedBefore,)).filter(function isZones(call,) {
+              return call[1] === 'zones';
+            },),).toHaveLength(1,);
+            await writeFile(
+              zonePath,
+              JSON.stringify({
+                readAt: '2026-12-24T12:00:00.000Z',
+                zones: [{ name: 'us-central1-a', },],
+              },),
+            );
+            /**
+             Calls made with a zone file of another shape.
+             */
+            const otherShapeBefore = (await gcloudCalls({ state: made.state, },)).length;
+            await made.run(['sizes',],);
+            expect((await callsSince(otherShapeBefore,)).filter(function isZones(call,) {
+              return call[1] === 'zones';
+            },),).toHaveLength(1,);
+            await ageKeptZones({ sandbox: made.sandbox, },);
+            /**
+             Calls made with a zone file a day old.
+             */
+            const oldBefore = (await gcloudCalls({ state: made.state, },)).length;
+            await made.run(['sizes',],);
+            /**
+             Calls the day-old listing made.
+             */
+            const oldCalls = await callsSince(oldBefore,);
+            expect(oldCalls.filter(function isZones(call,) {
+              return call[1] === 'zones';
+            },),).toHaveLength(1,);
+            expect(oldCalls.filter(function isTypes(call,) {
+              return call[1] === 'machine-types';
+            },),).toEqual([],);
+          },
+        },),
+        it({
+          name: 'keeps no zone list from a refused answer, and keeps one once an answer comes',
+          fn: async () => {
+            await using made = await standIn({ zonesFails: 'PERMISSION_DENIED', },);
+            /**
+             The listing whose zone question was refused.
+             */
+            const refused = await made.run(['sizes',],);
+            expect(refused.exitCode,).not.toBe(0,);
+            expect(await keptZoneFiles({ sandbox: made.sandbox, },),).toEqual([],);
+            await updateGcloudWorld({
+              state: made.state,
+              change: function withoutRefusal(current,) {
+                /**
+                 World fields beside the refusal.
+                 */
+                const { zonesFails: _zonesFails, ...rest } = current;
+                return rest;
+              },
+            },);
+            /**
+             The listing whose zone answer came.
+             */
+            const answered = await made.run(['sizes',],);
+            expect(answered.exitCode,).toBe(0,);
+            expect(await keptZoneFiles({ sandbox: made.sandbox, },),).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'leaves one whole zone file when two listings write at once',
+          fn: async () => {
+            await using made = await standIn();
+            /**
+             Both listings' results.
+             */
+            const results = await Promise.all([
+              made.run(['sizes',],),
+              made.run(['sizes',],),
+            ],);
+            for (const result of results)
+              expect(result.exitCode,).toBe(0,);
+            /**
+             Everything in the kept answers folder.
+             */
+            const names = await readdir(join(
+              made.sandbox.home,
+              '.cache',
+              'mvm',
+              'gcloud-machine-types',
+            ),);
+            expect(names.filter(function isPart(name,) {
+              return name.startsWith('.',);
+            },),).toEqual([],);
+            /**
+             The kept zone list.
+             */
+            const [zonePath = '',] = await keptZoneFiles({ sandbox: made.sandbox, },);
+            expect(zonePath,).not.toBe('',);
+            /**
+             Its parsed content.
+             */
+            const parsed: unknown = JSON.parse(await readFile(
+              zonePath,
+              'utf8',
+            ),);
+            expect(parsed,).toHaveProperty('zones',);
+          },
+        },),
         it({
           name: 'asks nothing while the answer is young, saying when it was read, and once when it is not',
           fn: async () => {

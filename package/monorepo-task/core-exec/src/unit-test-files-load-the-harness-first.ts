@@ -49,6 +49,7 @@ const HARNESS_SPECIFIERS: ReadonlySet<string> = new Set([
 const FILES_WITHOUT_THE_HARNESS: ReadonlySet<string> = new Set([
   'package/music-player/android-app/bin/instrumented-runner.unit.test.ts',
   'package/music-player/android-app/bin/uniffi-lock-agreement.unit.test.ts',
+  'package/music-player/android-app/bin/verify-built-baseline-profile.unit.test.ts',
 ],);
 
 /**

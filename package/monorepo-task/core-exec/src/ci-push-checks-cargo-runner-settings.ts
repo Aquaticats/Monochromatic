@@ -13,6 +13,7 @@
 import {
   appendFile,
   mkdir,
+  readFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -47,6 +48,9 @@ const DEFAULT_CARGO_HOME = '.cargo';
  runner's compile needs neither of. A file carries them because Pants hands a task only the environment variables its
  target names.
 
+ A file that holds these settings already stays as it is: a job can run twice on one rented machine, and Cargo refuses a
+ file that names a table twice.
+
  @param cargoHome - The Cargo home folder whose `config.toml` the settings go into
 
  @param buildLines - further lines of the `[build]` table
@@ -71,21 +75,43 @@ export async function appendCargoSettings({
     cargoHome,
     { recursive: true, },
   );
+  /**
+   The file Cargo reads.
+   */
+  const path = join(
+    cargoHome,
+    'config.toml',
+  );
+  /**
+   What this call adds to it.
+   */
+  const settings = `${[
+    ...CARGO_CONFIG_LINES.flatMap(function withBuildLines(line: string,): readonly string[] {
+      if (line !== BUILD_TABLE) return [line,];
+      return [
+        line,
+        ...buildLines,
+      ];
+    },),
+    ...furtherLines,
+  ].join('\n',)}\n`;
+  // Makes the file when there is none, so the read after it always finds one.
   await appendFile(
-    join(
-      cargoHome,
-      'config.toml',
-    ),
-    `${[
-      ...CARGO_CONFIG_LINES.flatMap(function withBuildLines(line: string,): readonly string[] {
-        if (line !== BUILD_TABLE) return [line,];
-        return [
-          line,
-          ...buildLines,
-        ];
-      },),
-      ...furtherLines,
-    ].join('\n',)}\n`,
+    path,
+    '',
+    'utf8',
+  );
+  /**
+   What the file holds before this call.
+   */
+  const before = await readFile(
+    path,
+    'utf8',
+  );
+  if (before.includes(settings,)) return;
+  await appendFile(
+    path,
+    settings,
     'utf8',
   );
 }

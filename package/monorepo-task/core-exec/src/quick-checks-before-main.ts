@@ -24,7 +24,10 @@ import {
   type ProgramRequest,
   type ProgramResult,
 } from './github-actions-step-support-program.ts';
-import { runQuickChecks, } from './quick-checks-running.ts';
+import {
+  runQuickChecks,
+  type QuickCheckResult,
+} from './quick-checks-running.ts';
 import * as table from './quick-checks-table.data.ts';
 
 //region Reading the checkout with Git
@@ -34,7 +37,7 @@ import * as table from './quick-checks-table.data.ts';
 
  @param args - the arguments after the program's name
 
- @returns the base commit, empty when none was named, and the only check names, empty when all run
+ @returns the base commit, empty when none was named, the only check names, empty when all run, and whether a red check prints as soon as it ends
 
  @throws Error when an argument is unknown or lacks its value
 
@@ -45,7 +48,8 @@ import * as table from './quick-checks-table.data.ts';
  */
 function programOptionsOf(args: readonly string[],): {
   readonly base: string;
-  readonly only: readonly string[]
+  readonly only: readonly string[];
+  readonly printRedEarly: boolean
 } {
   /**
    The options named so far.
@@ -53,9 +57,11 @@ function programOptionsOf(args: readonly string[],): {
   const options: {
     base: string;
     only: string[];
+    printRedEarly: boolean;
   } = {
     base: '',
     only: [],
+    printRedEarly: false,
   };
   /**
    The argument positions consumed as another flag's value.
@@ -69,8 +75,12 @@ function programOptionsOf(args: readonly string[],): {
       if (options.base === '') throw new Error('--base needs one commit to compare against',);
       continue;
     }
+    if (argument === '--print-red-early') {
+      options.printRedEarly = true;
+      continue;
+    }
     if ((argument !== '--base') && (argument !== '--only')) {
-      throw new Error('usage: quick-checks-before-main.ts [--base <commit>] [--only <check name>]...',);
+      throw new Error('usage: quick-checks-before-main.ts [--base <commit>] [--only <check name>]... [--print-red-early]',);
     }
     /**
      The value after the flag.
@@ -92,6 +102,7 @@ function programOptionsOf(args: readonly string[],): {
   return {
     base: options.base,
     only: options.only,
+    printRedEarly: options.printRedEarly,
   };
 }
 
@@ -284,6 +295,26 @@ function statusWordOf(status: string,): string {
 }
 
 /**
+ Prints one check's result line and the lines under it.
+
+ @param result - the check's result
+ */
+function printResult(result: QuickCheckResult,): void {
+  /**
+   The check's seconds.
+   */
+  const { seconds, } = result;
+  /**
+   The seconds column's text, or a dash when the check did not run.
+   */
+  const secondsText = result.status === 'not-needed'
+    ? '-'
+    : `${seconds.toFixed(1,)}s`;
+  console.log(`${statusWordOf(result.status,)} ${secondsText} ${result.name}`,);
+  for (const reason of result.reasons) console.log(`  ${reason}`,);
+}
+
+/**
  Run the command over the checkout this process works in.
 
  @param args - the arguments after the program's name
@@ -358,6 +389,10 @@ async function main(args: readonly string[],): Promise<void> {
   const change = await readChangeOf(requested,);
   console.log(`quick checks from ${change.base} to ${change.head}`,);
   /**
+   The red check names already printed early.
+   */
+  const printedRedChecks = new Set<string>();
+  /**
    Every check's result and whether any check was red.
    */
   const outcome = await runQuickChecks({
@@ -366,22 +401,19 @@ async function main(args: readonly string[],): Promise<void> {
     root,
     runProgram: runCaptured,
     workflowTestFiles: workflowTestFilesOf,
+    ...(options.printRedEarly
+      ? {
+        onCheckRed: function printRed(result: QuickCheckResult,): Promise<void> {
+          printedRedChecks.add(result.name,);
+          printResult(result,);
+          return Promise.resolve();
+        },
+      }
+      : {}),
   },);
   for (const result of outcome.results) {
-    /**
-     The check's seconds.
-     */
-    const { seconds, } = result;
-    /**
-     The seconds column's text, or a dash when the check did not run.
-     */
-    const secondsText = result.status === 'not-needed'
-      ? '-'
-      : `${seconds.toFixed(1,)}s`;
-    console.log(`${statusWordOf(result.status,)} ${secondsText} ${result.name}`,);
-    for (const reason of result.reasons) {
-      console.log(`  ${reason}`,);
-    }
+    if (printedRedChecks.has(result.name,)) continue;
+    printResult(result,);
   }
   if (outcome.failed) process.exitCode = 1;
 }

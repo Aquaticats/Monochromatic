@@ -1,26 +1,16 @@
 //! What:
-//! The two rules that decide how a path is spelled in a line this tool prints:
-//! quoted so that a shell reads it as one word inside a command a person pastes
-//! (`quoted_for_a_shell`),
-//! and shown so that a character nobody can see cannot end the line nor drive the terminal
-//! (`shown_in_a_sentence`).
+//! The rule that decides how a path is shown in a sentence this tool prints:
+//! every character nobody can see escaped (`shown_in_a_sentence`).
+//! A path inside a command a person pastes is quoted by
+//! `monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line`.
 //! Why:
 //! Every path here comes from the account:
 //! the home folder,
 //! the data folder,
 //! a worktree,
 //! a lock.
-//! A folder's name may hold a space,
-//! a single quote,
-//! a double quote,
-//! a line break or a terminal escape,
-//! and each of the two places a path is printed has its own grammar to obey:
-//! inside a command the shell decides where a word ends,
-//! and inside a sentence the reader and the terminal decide where the line ends.
-//! Printed bare,
-//! a folder named `a space` made a command naming `<the path>` five words,
-//! so the pasted command named files that are not there,
-//! and a home folder named with a line break turned one sentence into five lines,
+//! A folder's name may hold a line break or a terminal escape,
+//! and printed bare it turned one sentence into five lines,
 //! the second of which read as a line of the tool's own words
 //! (measured 2026-12-01 in a throwaway account,
 //! `doc/paths-in-the-lines-this-tool-prints-2026-12-01.md`).
@@ -41,69 +31,15 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // a-path-in-a-printed-line.ts
-//! export function quotedForAShell(path: string): string   // one word a POSIX shell reads back, on one line
 //! export function shownInASentence(text: string): string   // the text, with every character nobody can see escaped
 //! ```
 
 /// Imports `OsStrExt` from `std::os::unix::ffi`,
 /// which lends a path's own bytes,
-/// so a path holding no valid text is quoted by the same rule as any other.
+/// so a path holding no valid text is shown by the same rule as any other.
 use std::os::unix::ffi::OsStrExt;
-/// Imports the borrowed path type both functions take.
+/// Imports the borrowed path type the rule takes.
 use std::path::Path;
-
-/// What:
-/// The bytes a POSIX shell leaves alone in a word:
-/// the letters and digits,
-/// and `@`,
-/// `%`,
-/// `+`,
-/// `=`,
-/// `:`,
-/// `,`,
-/// `.`,
-/// `/`,
-/// `_` and `-`.
-/// Why:
-/// A path of only these bytes is written as it is,
-/// which keeps the common path readable,
-/// and every other byte is what the two quoting forms below exist for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isBare = (byte: number): boolean => /[A-Za-z0-9@%+=:,./_-]/.test(String.fromCharCode(byte));
-/// ```
-fn is_bare_in_a_shell(byte: u8) -> bool {
-    return byte.is_ascii_alphanumeric() || b"@%+=:,./_-".contains(&byte);
-}
-
-/// What:
-/// One byte as the ANSI-C quoted form `$'...'` spells it:
-/// `\n`,
-/// `\t` and `\r` named,
-/// a backslash and a single quote escaped,
-/// a printable ASCII byte as itself,
-/// and every other byte as `\xHH`.
-/// Why:
-/// A path holding a line break or a terminal escape cannot be spelled inside single quotes on one line,
-/// so the printed command would carry the very byte this rule exists to keep out of it;
-/// the `$'...'` form keeps the text on one line and reads back byte for byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const escapedInAShell = (byte: number): string => byte === 10 ? '\\n' : byte === 9 ? '\\t' : byte === 13 ? '\\r' : byte === 92 ? '\\\\' : byte === 39 ? "\\'" : byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : `\\x${byte.toString(16).padStart(2, '0')}`;
-/// ```
-fn escaped_in_a_shell(byte: u8) -> String {
-    return match byte {
-        b'\n' => String::from("\\n"),
-        b'\t' => String::from("\\t"),
-        b'\r' => String::from("\\r"),
-        b'\\' => String::from("\\\\"),
-        b'\'' => String::from("\\'"),
-        0x20..=0x7e => char::from(byte).to_string(),
-        other => format!("\\x{other:02x}"),
-    };
-}
 
 /// What:
 /// Whether one byte is a character a reader cannot see or cannot trust:
@@ -141,7 +77,7 @@ fn needs_an_escape(character: char) -> bool {
 /// and why:
 /// a backslash,
 /// because a printed line carries commands whose own spelling is the shell's business,
-/// and one of those spellings (`$'...'`) is made of backslashes that belong to the shell's grammar
+/// and one of those spellings (`"$(printf '...')"`) is made of backslashes that belong to the shell's grammar
 /// and not to the sentence around it;
 /// a backtick,
 /// because the backticks of a printed sentence delimit the commands in it.
@@ -164,98 +100,6 @@ fn shown_character(character: char) -> String {
         other if needs_an_escape(other) => format!("\\u{{{:x}}}", u32::from(other)),
         other => other.to_string(),
     };
-}
-
-/// What:
-/// A path as one word a POSIX shell reads back as exactly that path,
-/// printed on one line.
-/// Why:
-/// A path printed inside a command a person pastes has to arrive as one argument:
-/// a space would split it,
-/// a quote would end the quoting earlier than the reader thinks,
-/// a `;`,
-/// a `$( )` or a backquote would run something else,
-/// and a line break would end the command.
-/// A path of bare bytes is written as it is;
-/// any other path is written inside single quotes,
-/// with each single quote of it closed,
-/// escaped and opened again,
-/// which is the form every POSIX shell reads;
-/// and a path holding a byte nobody can see,
-/// or a byte that is no text,
-/// is written in the `$'...'` form that bash,
-/// zsh and ksh read,
-/// because no single-quoted spelling of it stays on one line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function quotedForAShell(path: string): string {
-///   const bytes = Buffer.from(path, 'latin1');
-///   if (bytes.length === 0) return "''";
-///   if ([...bytes].every(isBare)) return path;
-///   if ([...bytes].some((byte) => byte < 0x20 || byte > 0x7e)) return `$'${[...bytes].map(escapedInAShell).join('')}'`;
-///   return `'${path.replaceAll("'", "'\\''")}'`;
-/// }
-/// ```
-pub fn quoted_for_a_shell(path: &Path) -> String {
-    let bytes: &[u8] = path.as_os_str().as_bytes();
-    // What: the empty path, which is one word a shell reads as nothing.
-    // Why: an empty word has to be quoted or a command would lose the argument altogether.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (bytes.length === 0) return "''";
-    // ```
-    if bytes.is_empty() {
-        return String::from("''");
-    }
-    // What: whether every byte of the path is one a shell leaves alone.
-    // Why: that is the only case the path is printed as a person wrote it.
-    let bare: bool = bytes.iter().all(|byte| return is_bare_in_a_shell(*byte));
-    if bare {
-        // What: the path's bytes as text, which is safe here because a bare byte is ASCII.
-        // Why: the common path stays readable in the sentence around the command.
-        return String::from_utf8_lossy(bytes).to_string();
-    }
-    // What: whether the path's bytes are text a single-quoted word can hold on one line:
-    //  valid UTF-8 with no control byte among them.
-    // Why: a character nobody can see has no spelling inside single quotes that stays on one line, and a byte
-    //  that is no text at all cannot stand in a text this program prints, so those two are what the
-    //  `$'...'` form is for. Every other path, including one of another script's characters, keeps the form
-    //  every POSIX shell reads.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const holdsNoUnseeableByte = isWellFormedText(bytes) && ![...bytes].some((byte) => byte < 0x20 || byte === 0x7f);
-    // ```
-    let readable: bool = std::str::from_utf8(bytes).is_ok()
-        && !bytes
-            .iter()
-            .any(|byte| return *byte < 0x20 || *byte == 0x7f);
-    if readable {
-        // What: the path inside single quotes, with each single quote closed, escaped and opened again.
-        // Why: inside single quotes a shell reads every byte literally, so only the quote itself needs this.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return `'${text.replaceAll("'", "'\\''")}'`;
-        // ```
-        let plain: String = String::from_utf8_lossy(bytes).replace('\'', "'\\''");
-        return format!("'{plain}'");
-    }
-    // What: every byte of the path as the `$'...'` form spells it, joined into one form.
-    // Why: a line break or a terminal escape inside the printed command would end the line the command is on.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return `$'${[...bytes].map(escapedInAShell).join('')}'`;
-    // ```
-    let mut spelled: String = String::from("$'");
-    for byte in bytes {
-        spelled.push_str(escaped_in_a_shell(*byte).as_str());
-    }
-    spelled.push('\'');
-    return spelled;
 }
 
 /// What:
@@ -318,7 +162,7 @@ pub fn shown_in_a_sentence(path: &Path) -> String {
     return shown;
 }
 
-/// The controls of the two rules.
+/// The controls of the sentence rule and of the path quoting it leaves alone.
 /// `#[path]` keeps its file beside this one and named for what it holds,
 /// so each module declares its own controls and the crate root's list stays a list of subjects.
 #[cfg(test)]

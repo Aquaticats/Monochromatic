@@ -116,6 +116,9 @@ All public names live in package `screensonce.runtime`.
   and to `scrollToItem` or `animateScrollToItem` against measured row heights for a long jump.
   Row heights come from the list's assigned width through the row's own layout;
   `contentHeight` sums the measured rows and adds a frozen estimate for rows not measured yet.
+- `ListViewProperty.linkTwoWay(other)` and `Prop.linkTwoWay(other: ListViewProperty<T>)`
+  link a page property to a list's live `contentY` in either direction,
+  so `scroll-y <=> list.content-y` stays one value as Slint does.
 - `ensureRowVisible(row, SlintScrollBehavior.Instant)`,
   `Animated` or `Smooth` aligns an off-screen or
   partially visible row to the viewport top,
@@ -635,8 +638,9 @@ All public names live in package `screensonce.runtime`:
 - `SlintTextInput(state, modifier)` draws one `SlintTextInputState` with Compose's
   own `BasicTextField` state API,
   or `BasicSecureTextField` for `input-type: password`.
-- `SlintTextInputState` holds `text`,
-  `preeditText`,
+- `SlintTextInputState` holds `text` as a `TextInputTextProp` whose `linkTwoWay(other: Prop<String>)` shares its value
+  with another generated property for `text <=> root.draft-text`;
+  `SlintTextInputState` also holds `preeditText`,
   `cursorPositionByteOffset`,
   `anchorPositionByteOffset`,
   `hasFocus` and `hasSelection`,
@@ -926,6 +930,10 @@ on ScrollView,
 `visibleWidth`,
 `visibleHeight` and `scrolled`.
 `SlintFlickableElement` and `SlintScrollViewElement` draw the clipped scrolling content.
+The scroll axes stay physically left to right,
+as Slint's Flickable does,
+while the content inside receives the device's reading direction,
+so a generated page's layouts mirror while its offsets stay physical and a direction change reaches them while it stands.
 Scroll state is Compose `ScrollState`,
 so a finger flings with Android's fling.
 Wheel scrolling works even when `interactive` is false,
@@ -953,7 +961,8 @@ mouse drag panning only while `mouse-drag-pan-enabled` is true,
 mouse drag pan disabled leaving touch panning on,
 text growth at 200 percent keeping the top place,
 clipping and state restoration,
-and right-to-left drawing.
+right-to-left drawing,
+and a reading direction change while the Flickable stands.
 `SlintFlickablePerformanceTest` changes content-y by 40 px and measured
 0 content compositions,
 0 child measures and 51,096 bytes allocated on the test thread

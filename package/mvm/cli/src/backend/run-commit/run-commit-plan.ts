@@ -63,6 +63,7 @@ export type RunCommitArguments = {
   readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly image?: string;
+  readonly keepNoDisk?: boolean;
   readonly name?: string;
   readonly location?: string;
   readonly prefix?: string;

@@ -154,16 +154,18 @@ fn command_that_makes_a_worktree(typed_ref: &str) -> String {
     let short: String = short_name(typed_ref);
     let directory: String = format!("../{}", short.replace('/', "-"));
     let quoted_directory: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
             directory.as_bytes(),
         );
     let quoted_ref: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
             typed_ref.as_bytes(),
         );
     if typed_ref.starts_with("refs/heads/") {
         let quoted_short: String =
-            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(short.as_bytes());
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                short.as_bytes(),
+            );
         return format!("git worktree add {quoted_directory} {quoted_short}");
     }
     return format!("git worktree add --detach {quoted_directory} {quoted_ref}");

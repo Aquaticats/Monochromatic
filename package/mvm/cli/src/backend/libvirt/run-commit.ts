@@ -52,6 +52,7 @@ export async function libvirtRunCommit({
   asNormalUser,
   commit,
   diskGiB,
+  keepNoDisk,
   memoryGiB,
   name,
   needs,
@@ -64,6 +65,7 @@ export async function libvirtRunCommit({
   readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly diskGiB?: number;
+  readonly keepNoDisk?: boolean;
   readonly memoryGiB?: number;
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
@@ -84,6 +86,7 @@ export async function libvirtRunCommit({
       ...(asNormalUser === undefined ? {} : { asNormalUser, }),
       ...(commit === undefined ? {} : { commit, }),
       ...(diskGiB === undefined ? {} : { diskGiB, }),
+      ...(keepNoDisk === undefined ? {} : { keepNoDisk, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),

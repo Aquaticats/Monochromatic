@@ -136,11 +136,17 @@ pub(super) fn adding_the_copy_this_build_cannot_publish(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const quotedCopy = quotedForAShell(copy);
-    // const quotedVersion = quotedForAShell(versionDir);
+    // const quotedCopy = shellQuoteOnOneLine(copy.asEncodedBytes());
+    // const quotedVersion = shellQuoteOnOneLine(versionDir.asEncodedBytes());
     // ```
-    let quoted_copy: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(&copy);
-    let quoted_version: String = crate::a_path_in_a_printed_line::quoted_for_a_shell(version_dir);
+    let quoted_copy: String =
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line(
+            copy.as_os_str().as_encoded_bytes(),
+        );
+    let quoted_version: String =
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote_on_one_line(
+            version_dir.as_os_str().as_encoded_bytes(),
+        );
     // What:     the inner refusal's own parts, which the sentence about the copy is added to.
     // Why:      the sentence belongs where the text form would have put it, at the end of the refusal's last part,
     //           and the parts before it stay parts of their own.

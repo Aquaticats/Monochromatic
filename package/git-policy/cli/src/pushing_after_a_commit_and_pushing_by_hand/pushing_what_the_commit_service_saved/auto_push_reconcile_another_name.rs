@@ -181,21 +181,25 @@ pub(crate) fn foreign_branch_notice(
         .strip_prefix("refs/heads/")
         .unwrap_or(destination.merge_ref.as_str());
     let remote: &str = destination.remote.as_str();
-    let operand_remote: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(remote.as_bytes());
-    let quoted_branch: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_under_a_dot_slash(branch.as_bytes());
+    let operand_remote: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(remote.as_bytes());
+    let quoted_branch: String =
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_under_a_dot_slash(
+            branch.as_bytes(),
+        );
     let other_name: String = format!("{branch}-local");
     let push_refspec: String = format!("{branch}:refs/heads/{other_name}");
     let quoted_push_refspec: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
             push_refspec.as_bytes(),
         );
     let quoted_short: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            short.as_bytes(),
-        );
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(short.as_bytes());
     let tracking_name: String = format!("{remote}/{short}");
-    let quoted_tracking: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_under_a_dot_slash(tracking_name.as_bytes());
-    let merge_target: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(tracking_name.as_bytes());
+    let quoted_tracking: String =
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_under_a_dot_slash(
+            tracking_name.as_bytes(),
+        );
+    let merge_target: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(tracking_name.as_bytes());
     return format!(
         "a branch named `{short}` with other commits is already on `{remote}`, and this branch does not follow it and is not known to have had it, so nothing was fetched, merged or moved. The commit is saved on this computer and, if no other branch of `{remote}` holds it, exists only here. Push this branch under another name with `git push {operand_remote} {quoted_push_refspec}`; or, if that remote branch is your own, follow it with `git fetch {operand_remote} {quoted_short}` and `git branch --set-upstream-to={quoted_tracking} {quoted_branch}` and merge it with `git merge {merge_target}`."
     );

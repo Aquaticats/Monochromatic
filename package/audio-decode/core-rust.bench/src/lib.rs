@@ -298,7 +298,7 @@ mod mp4_audio_speed_tests;
 mod caf_speed_tests;
 
 /// What:
-///     `pcm_speed_tests` holds uncompressed PCM conversion to a small multiple of copying its result block.
+///     `pcm_speed_tests` holds uncompressed PCM conversion ahead of the old per-sample push form.
 /// Why:
 ///     Container read time can hide a slow converter,
 ///     so this gate times the shared PCM source directly.

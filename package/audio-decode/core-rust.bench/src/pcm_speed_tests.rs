@@ -1,6 +1,6 @@
-//! Hold uncompressed PCM conversion to a small multiple of copying a result block.
+//! Hold uncompressed PCM conversion ahead of the per-sample push form.
 //! Reading a container can outweigh a slow conversion,
-//! so this test times the converter alone.
+//! so this test times the converter alone against the old `Vec::with_capacity` and `push` loop.
 
 /// Include the real shared PCM source so the speed gate covers the exact code containers call.
 /// Why:
@@ -40,53 +40,65 @@ use std::{
 /// while this block shows the conversion loop's own cost.
 const BLOCK_SAMPLES: usize = 1 << 16;
 
-/// The number of samples one turn converts or copies before stopping the clock.
+/// The number of samples one turn converts before stopping the clock.
 /// Why:
 /// Two million samples per turn is the existing budget shared by the playback comparisons.
 const TURN_SAMPLES: usize = 2_000_000;
 
-/// Measured copy-control arms agreed within 1.5 on the probes;
+/// Measured control arms agreed within 1.5 on the probes;
 /// allow a little more for busy machines.
 /// Why:
 /// A control spread beyond this only refuses a verdict when the bound lies between its two arms.
 const MOST_CONTROL_SPREAD: f64 = 2.0;
 
-/// Conversion may take at most this many times copying a result block for signed 16-bit PCM.
+/// Conversion may take at most this many times the per-sample push form for signed 16-bit PCM.
 /// Why:
-/// The measured post-fix ratio is about 1 and copying a result block is the memory floor;
-/// the measured `Vec::with_capacity` with `push` ratio is above 12.
-const SIGNED16_MOST_TIMES: f64 = 4.0;
+/// Measured ratios were 0.069 on AMD EPYC,
+/// 0.130 on Intel Xeon and 0.187 on ARM Neoverse-N1,
+/// while the push form itself is 1.0.
+const SIGNED16_MOST_TIMES: f64 = 0.40;
 
-/// Conversion may take at most this many times copying a result block for signed 24-bit PCM.
+/// Conversion may take at most this many times the per-sample push form for signed 24-bit PCM.
 /// Why:
-/// Packed 24-bit unpacking is the slowest layout;
-/// its measured post-fix ratio was about 9.7 on x86-64-v3 and 10.3 on an ARM cloud VM,
-/// reaching 10.5 beside other tests,
-/// while the x86 `push` form was 16.6.
-const SIGNED24_MOST_TIMES: f64 = 13.0;
+/// On x86-64 the AVX2 build measured 0.741 on AMD EPYC and 0.699 on Intel Xeon,
+/// while the push form itself is 1.0.
+/// On ARM the iterator form measured 1.052 of the push form on Neoverse-N1,
+/// so the listener there gets the slightly slower iterator form.
+/// The x86-64 build sets `target-feature=+avx2`,
+/// while the ARM build may use only the baseline NEON instructions,
+/// and the 24-bit iterator form gained nothing on that processor.
+/// `cfg!` is a value and no attribute:
+/// both numbers compile on every system,
+/// so Clippy has nothing to read here on the Mac,
+/// where the C library of this package can't be built from Linux.
+const SIGNED24_MOST_TIMES: f64 = if cfg!(target_arch = "aarch64") {
+    1.20
+} else {
+    0.90
+};
 
-/// Conversion may take at most this many times copying a result block for signed 32-bit PCM.
+/// Conversion may take at most this many times the per-sample push form for signed 32-bit PCM.
 /// Why:
-/// The measured post-fix ratio is about 1 and the measured `push` form is above 11.
-const SIGNED32_MOST_TIMES: f64 = 4.0;
+/// Measured ratios were 0.101 on AMD EPYC,
+/// 0.141 on Intel Xeon and 0.169 on ARM Neoverse-N1,
+/// while the push form itself is 1.0.
+const SIGNED32_MOST_TIMES: f64 = 0.40;
 
-/// Conversion may take at most this many times copying a result block for 32-bit float PCM.
+/// Conversion may take at most this many times the per-sample push form for 32-bit float PCM.
 /// Why:
-/// The post-fix ratio was about 6.8 on x86-64-v3,
-/// up to 8.5 beside other tests,
-/// and 5 to 6 on ARM,
-/// while the x86 `push` form was above 13;
-/// the bound leaves room for the finite check pass and ARM variance while catching the early-return loop on x86.
-const FLOAT32_MOST_TIMES: f64 = 10.5;
+/// Measured ratios were 0.738 on AMD EPYC,
+/// 0.815 on Intel Xeon and 0.664 on ARM Neoverse-N1,
+/// while the push form itself is 1.0;
+/// the finite check is separate from the push loop,
+/// so the gain shows directly against the old check-and-push loop.
+const FLOAT32_MOST_TIMES: f64 = 0.90;
 
-/// Conversion may take at most this many times copying a result block for either G.711 table.
+/// Conversion may take at most this many times the per-sample push form for either G.711 table.
 /// Why:
-/// The post-fix ratio was about 4.5 on x86-64-v3,
-/// up to 5.5 beside other tests,
-/// and 2.7 on ARM,
-/// while the measured `push` form was above 11 on x86
-/// and above 6 on ARM.
-const LAW_MOST_TIMES: f64 = 8.0;
+/// Measured ratios were 0.284 and 0.276 on AMD EPYC,
+/// 0.339 and 0.344 on Intel Xeon and 0.437 and 0.439 on ARM Neoverse-N1,
+/// while the push form itself is 1.0.
+const LAW_MOST_TIMES: f64 = 0.60;
 
 /// The six converter paths this gate covers.
 #[derive(Clone, Copy, Debug)]
@@ -105,47 +117,57 @@ enum Kind {
     MuLaw,
 }
 
-/// Build deterministic input bytes and a result-sized copy source for one converter path.
+/// Build deterministic input bytes for one converter path.
 /// Why:
-/// Both timed sides allocate and write one `Vec<f32>` of the same length,
+/// Both timed sides receive identical bytes and allocate one result of the same length,
 /// so only conversion work differs.
-fn fixture(kind: Kind) -> (Vec<u8>, Vec<f32>) {
+fn fixture(kind: Kind) -> Vec<u8> {
     let mut bytes = Vec::new();
-    let mut copy_source = Vec::new();
     match kind {
         Kind::Signed16 => {
             for value in i16::MIN..=i16::MAX {
                 bytes.extend_from_slice(&value.to_le_bytes());
             }
-            copy_source = vec![0.0; BLOCK_SAMPLES];
         }
         Kind::Signed24 => {
             for index in 0..BLOCK_SAMPLES * size_of::<[u8; 3]>() {
                 bytes.push(index as u8);
             }
-            copy_source = vec![0.0; BLOCK_SAMPLES];
         }
         Kind::Signed32 => {
             for index in 0..BLOCK_SAMPLES * size_of::<i32>() {
                 bytes.push(index as u8);
             }
-            copy_source = vec![0.0; BLOCK_SAMPLES];
         }
         Kind::Float32 => {
             for index in 0..BLOCK_SAMPLES {
                 let value = index as f32 / BLOCK_SAMPLES as f32;
                 bytes.extend_from_slice(&value.to_le_bytes());
-                copy_source.push(value);
             }
         }
         Kind::ALaw | Kind::MuLaw => {
             for index in 0..BLOCK_SAMPLES {
                 bytes.push(index as u8);
             }
-            copy_source = vec![0.0; BLOCK_SAMPLES];
         }
     }
-    return (bytes, copy_source);
+    return bytes;
+}
+
+/// The 256 expanded values one G.711 law uses,
+/// built once outside the timed turns.
+/// Why:
+/// The old push form pushed one lookup per byte;
+/// building the table from the production converter keeps its values identical without timing the table construction.
+fn expanded_law_values(kind: Kind) -> Vec<f32> {
+    let convert = match kind {
+        Kind::ALaw => pcm::alaw,
+        Kind::MuLaw => pcm::mulaw,
+        _ => return Vec::new(),
+    };
+    return (0..=u8::MAX)
+        .map(|byte| return convert(&[byte])[0])
+        .collect();
 }
 
 /// Convert one complete fixture block through the exact shared source function.
@@ -166,22 +188,111 @@ fn convert(
     };
 }
 
+/// The old per-sample push loop for integer PCM.
+/// Why:
+/// This control keeps the `Vec::with_capacity` and `push` shape the optimized converter replaced.
+fn push_integers<const N: usize>(
+    bytes: &[u8],
+    mask: i32,
+    unpack: impl Fn([u8; N]) -> i32 + Clone,
+) -> Vec<f32> {
+    let magnitude = (1_u64 << (N * u8::BITS as usize - 1)) as f32;
+    let (samples, _) = bytes.as_chunks::<N>();
+    let mut decoded = Vec::with_capacity(samples.len());
+    for &sample in samples {
+        decoded.push((unpack(sample) & mask) as f32 / magnitude);
+    }
+    return decoded;
+}
+
+/// The old per-sample finite check and push loop for floating-point PCM.
+/// Why:
+/// This control rejects non-finite samples inside the loop and pushes one value at a time as the old converter did.
+fn push_floats<const N: usize>(
+    bytes: &[u8],
+    unpack: impl Fn([u8; N]) -> f32 + Clone,
+) -> std::io::Result<Vec<f32>> {
+    let (samples, _) = bytes.as_chunks::<N>();
+    let mut decoded = Vec::with_capacity(samples.len());
+    for &sample in samples {
+        let value = unpack(sample);
+        if !value.is_finite() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "non-finite PCM sample",
+            ));
+        }
+        decoded.push(value);
+    }
+    return Ok(decoded);
+}
+
+/// The old per-sample push loop for signed 16-bit PCM.
+/// Why:
+/// Masking at 16 bits before widening keeps the control identical to the old converter.
+fn push_signed16(
+    bytes: &[u8],
+    mask: i32,
+    unpack: impl Fn([u8; size_of::<i16>()]) -> i16 + Clone,
+) -> Vec<f32> {
+    let precision = mask as i16;
+    let (words, _) = bytes.as_chunks::<{ size_of::<i16>() }>();
+    let mut decoded = Vec::with_capacity(words.len());
+    for &word in words {
+        let signed = unpack(word) & precision;
+        decoded.push(f32::from(signed) * (1.0 / -f32::from(i16::MIN)));
+    }
+    return decoded;
+}
+
+/// The old per-sample push loop for one G.711 law.
+/// Why:
+/// Both laws share one table lookup per byte and differ only in the table values.
+fn push_law(
+    bytes: &[u8],
+    values: &[f32],
+) -> Vec<f32> {
+    let mut decoded = Vec::with_capacity(bytes.len());
+    for &byte in bytes {
+        decoded.push(values[usize::from(byte)]);
+    }
+    return decoded;
+}
+
+/// Convert one complete fixture block through the old per-sample push form.
+/// Why:
+/// The control side must perform the same conversion the optimized form replaced.
+fn push_form(
+    kind: Kind,
+    bytes: &[u8],
+    law_values: &[f32],
+) -> Vec<f32> {
+    return match kind {
+        Kind::Signed16 => push_signed16(bytes, -1, i16::from_le_bytes),
+        Kind::Signed24 => push_integers(bytes, -1, pcm::signed24_little),
+        Kind::Signed32 => push_integers(bytes, -1, pcm::signed32_little),
+        Kind::Float32 => push_floats(bytes, f32::from_le_bytes).expect("finite float fixture"),
+        Kind::ALaw | Kind::MuLaw => push_law(bytes, law_values),
+    };
+}
+
 /// One timed case:
-/// the converter under test and the result-sized copy it is compared with.
+/// the production converter and the old per-sample push form it is compared with.
 struct Case {
     /// Which sample layout this case converts.
     kind: Kind,
-    /// Input bytes converted on the subject side.
+    /// Input bytes converted on both sides.
     bytes: Vec<u8>,
-    /// Result-sized float block copied on the control side.
-    copy_source: Vec<f32>,
-    /// How many conversions or copies one turn performs.
+    /// Expanded G.711 values,
+    /// empty for non-law kinds.
+    law_values: Vec<f32>,
+    /// How many conversions one turn performs.
     passes: usize,
 }
 
 /// Give the shared comparer one subject turn and two identical control turns.
 impl TimeASide for Case {
-    /// Time one batch of conversion or of result-sized copying.
+    /// Time one batch of the production conversion or the old push form.
     fn time(
         &mut self,
         side: Side,
@@ -190,7 +301,7 @@ impl TimeASide for Case {
         for _ in 0..self.passes {
             let output = match side {
                 Side::Subject => convert(self.kind, black_box(&self.bytes)),
-                Side::Control => self.copy_source.to_vec(),
+                Side::Control => push_form(self.kind, black_box(&self.bytes), &self.law_values),
             };
             black_box(output);
         }
@@ -198,9 +309,9 @@ impl TimeASide for Case {
     }
 }
 
-/// Check every converter path against its copy control and collect all failures at once.
+/// Check every converter path against the old push form and collect all failures at once.
 #[test]
-fn uncompressed_pcm_conversion_stays_near_a_result_copy() {
+fn how_fast_uncompressed_pcm_is_converted() {
     let cases = [
         ("signed16", Kind::Signed16, SIGNED16_MOST_TIMES),
         ("signed24", Kind::Signed24, SIGNED24_MOST_TIMES),
@@ -212,11 +323,12 @@ fn uncompressed_pcm_conversion_stays_near_a_result_copy() {
     let passes = (TURN_SAMPLES / BLOCK_SAMPLES).clamp(1, 128);
     let mut failures = Vec::new();
     for (name, kind, most_times) in cases {
-        let (bytes, copy_source) = fixture(kind);
+        let bytes = fixture(kind);
+        let law_values = expanded_law_values(kind);
         let mut case = Case {
             kind,
             bytes,
-            copy_source,
+            law_values,
             passes,
         };
         let judgement = compare_two_programs(
@@ -240,6 +352,6 @@ fn uncompressed_pcm_conversion_stays_near_a_result_copy() {
     }
     assert!(
         failures.is_empty(),
-        "PCM conversion took too long against a result copy: {failures:?}"
+        "PCM conversion took too long against the per-sample push form: {failures:?}"
     );
 }

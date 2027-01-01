@@ -455,3 +455,28 @@ fun SlintFocusHost(
         }
     }
 }
+
+// What: `SlintFocusHostScope(content)` creates a focus host only when no host is above this component.
+// Why: a generated component can be drawn alone, where its sibling scopes need one host,
+// or inside another generated screen, whose host must stay shared across both trees.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable fun SlintFocusHostScope(content: () => void) {
+//   if (LocalSlintFocusHost.current === null) <SlintFocusHost>{content()}</SlintFocusHost>;
+//   else content();
+// }
+// ```
+@Composable
+fun SlintFocusHostScope(
+    // The component's content, which may register focus scopes.
+    content: @Composable () -> Unit,
+) {
+    // The host inherited from an enclosing generated component, or null at a screen root.
+    val inheritedHost = LocalSlintFocusHost.current
+    if (inheritedHost == null) {
+        SlintFocusHost { content() }
+    } else {
+        content()
+    }
+}

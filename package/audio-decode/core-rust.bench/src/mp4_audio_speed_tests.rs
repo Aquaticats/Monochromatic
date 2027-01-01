@@ -40,15 +40,13 @@ fn samples(bytes: &[u8]) -> (Vec<f32>, usize) {
     }
 }
 
-/// Validate the whole waveform and the true peak before measuring speed.
+/// Validate the whole waveform and the true peak before speed is measured.
 /// The historical reader ignored fl32's big-endian declaration.
-/// Keep that
-/// timing control and check the actual PCM using the source WAVE samples.
+/// Keep that control and check the actual PCM using the source WAVE samples.
 #[test]
-fn quicktime_and_mp4_audio_match_the_source_and_meet_player_speed() {
+fn quicktime_and_mp4_audio_match_the_source() {
     static INPUTS: OnceLock<Vec<fixture::Case>> = OnceLock::new();
     let cases = INPUTS.get_or_init(fixture::cases);
-    let mut failures = Vec::new();
     for case in cases {
         let (reference, channels) = samples(case.source);
         let (decoded, layout) = samples(&case.bytes);
@@ -87,11 +85,22 @@ fn quicktime_and_mp4_audio_match_the_source_and_meet_player_speed() {
             case.name,
             decoded.len()
         );
+    }
+}
+
+/// Measure each ISO audio description against the previous player.
+#[test]
+fn how_fast_quicktime_and_mp4_audio_are() {
+    static INPUTS: OnceLock<Vec<fixture::Case>> = OnceLock::new();
+    let cases = INPUTS.get_or_init(fixture::cases);
+    let mut failures = Vec::new();
+    for case in cases {
+        let sample_count = samples(&case.bytes).0.len();
         measure(
             case.name,
             &case.bytes,
             Access::Complete,
-            decoded.len(),
+            sample_count,
             &mut failures,
         );
     }

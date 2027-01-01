@@ -50,13 +50,13 @@ fn example_folder() -> PathBuf {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function optionsFor(file: string): GeneratorOptions { return { slintFile: file, component: '*', ... }; }
+// function optionsFor(file: string): GeneratorOptions { return { slintFile: file, components: ['*'], ... }; }
 // ```
 fn options_for(file: PathBuf) -> GeneratorOptions {
     // One window per example file; `*` selects the exported component.
     return GeneratorOptions {
         slint_file: file,
-        component: "*".to_string(),
+        components: vec!["*".to_string()],
         kotlin_package: "test.screens".to_string(),
         output_folder: PathBuf::from("unused"),
         style_folder: None,
@@ -78,7 +78,7 @@ fn generate_with(
 ) -> (String, Vec<(String, String)>, String) {
     // Options for this example file and requested component.
     let mut options = options_for(example_folder().join(name));
-    options.component = component.to_string();
+    options.components = vec![component.to_string()];
     // Run the generator; a refusal panics the test with its text.
     let files = match window_to_kotlin(&options) {
         // Success: the produced files.
@@ -86,12 +86,23 @@ fn generate_with(
         // Failure: the refusal text names the file and line.
         Err(refusal) => panic!("example {name} was refused:\n{refusal}"),
     };
-    // First file name and text; the rest are support files.
-    let (first_name, first_text) = files[0].clone();
-    // Remaining support file pairs.
-    let rest = files[1..].to_vec();
-    // Return window text, support files and the window file's name.
-    return (first_text, rest, first_name);
+    // The first file is the root component; all non-support files together hold the generated declarations.
+    let first_name = files[0].0.clone();
+    // Join every generated component, global and type file so assertions can read them together.
+    let text = files
+        .iter()
+        .filter(|(path, _text)| return !path.starts_with("support/"))
+        .map(|(_path, text)| return text.clone())
+        .collect::<Vec<String>>()
+        .join("\n");
+    // Support files are the ones under the support folder.
+    let rest = files
+        .iter()
+        .filter(|(path, _text)| return path.starts_with("support/"))
+        .cloned()
+        .collect::<Vec<(String, String)>>();
+    // Return generated text, support files and the root file's name.
+    return (text, rest, first_name);
 }
 
 // What: `generate(name)` generates every exported component of one example.
@@ -313,7 +324,7 @@ fn child_component_keeps_its_written_name() {
     // Generated window text.
     let (text, _support, _name) = generate("child_component.slint");
     // The child component keeps its written name instead of a compiler-generated one.
-    assert!(text.contains("open class PillState : SlintRootState()"));
+    assert!(text.contains("open class PillState : RectangleState()"));
     assert!(text.contains("fun Pill(state: PillState, modifier: Modifier = Modifier)"));
     assert!(!text.contains("C_Pill"));
     assert!(!text.contains("Pill_root"));
@@ -338,7 +349,7 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     // The file is named after the written component.
     assert_eq!(name, "OpenPill.kt");
     // State class and composable keep the written component name.
-    assert!(text.contains("open class OpenPillState : SlintRootState()"));
+    assert!(text.contains("open class OpenPillState : RectangleState()"));
     assert!(text.contains("fun OpenPill(state: OpenPillState, modifier: Modifier = Modifier)"));
     // One field per written element id.
     assert!(text.contains("val mLabel = TextState()"));
@@ -363,9 +374,9 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     // Role, name and action come from FocusStop, which PlayerStop inherits, not from the use site.
     assert!(text.contains("accessibleRole.bind { AccessibleRole.Button }"));
     assert!(text.contains("accessibleLabel.bind { spokenName.value }"));
-    assert!(text.contains("actionDefault.f = { activated.f?.invoke(); Unit }"));
+    assert!(text.contains("actionDefault.f = { activated.f?.invoke() }"));
     assert!(text.contains("openStop.spokenName.bind { \"Open folder\" }"));
-    assert!(text.contains("openStop.activated.f = { clicked.f?.invoke(); Unit }"));
+    assert!(text.contains("openStop.activated.f = { clicked.f?.invoke() }"));
     assert!(text.contains("FocusStop(state, modifier)"));
 }
 
@@ -940,9 +951,7 @@ fn accessibility_properties_and_actions_are_written() {
     assert!(text.contains("volumeSlider.accessibleValueMinimum.bind {"));
     assert!(text.contains("volumeSlider.accessibleValueMaximum.bind {"));
     assert!(text.contains("volumeSlider.accessibleValueStep.bind {"));
-    assert!(
-        text.contains("volumeSlider.actionSetValue.f = { a0 -> valueSet.f?.invoke(a0); Unit }")
-    );
+    assert!(text.contains("volumeSlider.actionSetValue.f = { a0 -> valueSet.f?.invoke(a0) }"));
     assert!(text.contains("volumeSlider.actionIncrement.f = {"));
     assert!(text.contains("volumeSlider.actionDecrement.f = {"));
     assert!(text.contains("sizeSpinbox.accessibleReadOnly.bind { false }"));
@@ -1204,7 +1213,7 @@ fn a_missing_component_name_is_refused() {
     // Options naming a component the example does not have.
     let mut options = options_for(example_folder().join("one_rectangle.slint"));
     // A name no example declares.
-    options.component = "NoSuchWindow".to_string();
+    options.components = vec!["NoSuchWindow".to_string()];
     // Ask the generator for it.
     let result = window_to_kotlin(&options);
     // It must be refused.
@@ -1566,5 +1575,52 @@ fn pointer_event_modifiers_is_refused_by_name_and_line() {
     assert!(
         refusal.contains("pointer_modifiers.slint:4"),
         "refusal: {refusal}"
+    );
+}
+
+// What: two screens sharing a global and a component write each reached declaration to its own file once.
+// Why: two screens generated into one package must not declare the same Kotlin class or object twice.
+#[test]
+fn two_screens_share_each_reached_component_and_global_once() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture inside it.
+    let fixture = folder.path().join("shared.slint");
+    // Two screens reach one shared component and one shared global.
+    let source = "export global SharedTheme {\n    in-out property <color> ink: #fff;\n}\ncomponent SharedBox inherits Rectangle {\n    background: SharedTheme.ink;\n}\nexport component FirstScreen inherits Window {\n    width: 100px;\n    SharedBox { }\n}\nexport component SecondScreen inherits Window {\n    width: 100px;\n    SharedBox { }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for both screens in one run.
+    let mut options = options_for(fixture);
+    options.components = vec!["FirstScreen".to_string(), "SecondScreen".to_string()];
+    // Generate the two screens.
+    let files = window_to_kotlin(&options).expect("the shared fixture must be generated");
+    // Every reached component and global has its own Kotlin file once.
+    for name in [
+        "FirstScreen.kt",
+        "SecondScreen.kt",
+        "SharedBox.kt",
+        "SharedTheme.kt",
+    ] {
+        let count = files
+            .iter()
+            .filter(|(path, _text)| return path == name)
+            .count();
+        assert_eq!(count, 1, "file {name} appears {count} times");
+    }
+    // Each screen file holds only its own composable, not the other screen's.
+    let first = files
+        .iter()
+        .find(|(path, _text)| return path == "FirstScreen.kt")
+        .expect("FirstScreen.kt")
+        .1
+        .clone();
+    assert!(first.contains("fun FirstScreen("), "text: {first}");
+    assert!(!first.contains("fun SecondScreen("), "text: {first}");
+    // The shared component and global are not duplicated in a screen file.
+    assert!(!first.contains("object SharedTheme"), "text: {first}");
+    assert!(
+        !first.contains("open class SharedBoxState"),
+        "text: {first}"
     );
 }

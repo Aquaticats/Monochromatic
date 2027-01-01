@@ -214,6 +214,8 @@ export type EndedRun = {
 /**
  Starts the run in a process group of its own.
 
+ @param extraArgs - additional run-commit options before the command
+
  @param prepared - prepared case
 
  @param sandbox - sandbox whose home the child gets
@@ -226,9 +228,11 @@ export type EndedRun = {
  ```
  */
 export function startEndedRun({
+  extraArgs = [],
   prepared,
   sandbox,
 }: {
+  readonly extraArgs?: readonly string[];
   readonly prepared: EndedRunCase;
   readonly sandbox: Sandbox;
 },): EndedRun {
@@ -244,6 +248,7 @@ export function startEndedRun({
       'run-commit',
       '--name',
       ENDED_RUN_NAME,
+      ...extraArgs,
       '--',
       'true',
     ],

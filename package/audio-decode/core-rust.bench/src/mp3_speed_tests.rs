@@ -237,11 +237,10 @@ fn timed(
 }
 
 /// Check the start,
-/// audible end and true midpoint before measuring those operations.
-pub(super) fn check(
+/// audible end and true midpoint before any timing.
+pub(super) fn verify(
     name: &str,
     bytes: &[u8],
-    failures: &mut Vec<String>,
 ) {
     let baseline = previous_player::decode(bytes, false);
     let current = shared(bytes, false);
@@ -287,6 +286,22 @@ pub(super) fn check(
     } else {
         samples_match(name, &prior, &new);
     }
+}
+
+/// Time first sound,
+/// whole playback and a primed midpoint seek against the previous player.
+pub(super) fn time(
+    name: &str,
+    bytes: &[u8],
+    failures: &mut Vec<String>,
+) {
+    let current = shared(bytes, false);
+    let first = shared(bytes, true);
+    let source = open(bytes);
+    let channels = usize::from(source.channels());
+    let midpoint = current.len() / channels / 2;
+    let seconds = midpoint as f64 / f64::from(source.rate());
+    let (_, new) = seek(bytes, seconds, true);
     timed(
         &format!("{name} first"),
         Phase::First,
@@ -313,19 +328,37 @@ pub(super) fn check(
 /// Stereo MPEG-1,
 /// mono MPEG-2 and low-rate MPEG-2.5 exercise different reservoir histories.
 #[test]
-fn mp3_start_playback_and_seek_meet_the_old_cost() {
+fn mp3_matches_the_previous_samples() {
+    verify(
+        "tone.mp3",
+        include_bytes!("../../../music-player/desktop-app/fixture/tone.mp3"),
+    );
+    verify(
+        "seek.mp3",
+        include_bytes!("../../../music-player/desktop-app/fixture/seek.mp3"),
+    );
+    verify(
+        "seek-8khz.mp3",
+        include_bytes!("../../../music-player/desktop-app/fixture/seek-8khz.mp3"),
+    );
+}
+
+/// Stereo MPEG-1,
+/// mono MPEG-2 and low-rate MPEG-2.5 exercise different reservoir histories.
+#[test]
+fn how_fast_mp3_starts_plays_and_seeks() {
     let mut failures = Vec::new();
-    check(
+    time(
         "tone.mp3",
         include_bytes!("../../../music-player/desktop-app/fixture/tone.mp3"),
         &mut failures,
     );
-    check(
+    time(
         "seek.mp3",
         include_bytes!("../../../music-player/desktop-app/fixture/seek.mp3"),
         &mut failures,
     );
-    check(
+    time(
         "seek-8khz.mp3",
         include_bytes!("../../../music-player/desktop-app/fixture/seek-8khz.mp3"),
         &mut failures,

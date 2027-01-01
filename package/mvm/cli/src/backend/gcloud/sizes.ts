@@ -52,7 +52,7 @@ import {
   gcloudPriceListInfoOf,
 } from './price-rows.ts';
 import { resolveGcloudProject, } from './runner.ts';
-import { resolveGcloudZones, } from './zones.ts';
+import { keptGcloudZones, } from './zones.ts';
 import type { RentalKind, } from '../rental-kind.ts';
 import {
   byPinnedPrice,
@@ -243,7 +243,7 @@ export async function gcloudSizes({
   /**
    Ordered zones the listing reads from.
    */
-  const zones = await resolveGcloudZones({
+  const zones = await keptGcloudZones({
     ...((location === undefined) ? {} : { location, }),
     project,
   },);

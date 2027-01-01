@@ -23,6 +23,24 @@ fn hold_at_restore(
     return child;
 }
 
+/// Hold one add at the proof step until `release` stands.
+fn hold_at_proof(
+    fixture: &Fixture,
+    name: &str,
+    release: &Path,
+) -> Child {
+    let _stale: std::io::Result<()> = std::fs::remove_file(release);
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut command: Command = fixture.add_command(name, None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "proof")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let _held: String = fixture.serve_the_real_handler_until_the_next_hold(&child, release, "");
+    return child;
+}
+
 /// The path a line of the add names as where the person's bytes are.
 fn kept_path_in(
     stderr: &str,
@@ -74,6 +92,64 @@ fn a_tracked_file_edited_at_the_restore_is_set_aside_and_named() {
     let kept: String = kept_path_in(&stderr, "plain.txt")
         .expect("the line names plain.txt and where its bytes are");
     assert_eq!(std::fs::read(kept.as_str()).ok().as_deref(), Some(edited));
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
+
+#[test]
+fn a_tracked_write_before_the_proof_is_set_aside_and_named() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "kept-before-proof";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let release: PathBuf = PathBuf::from("/root/zfs-kept-before-proof-release");
+    let child: Child = hold_at_proof(&fixture, name, release.as_path());
+    let slot: PathBuf = fixture.slot(name);
+    let edited: &[u8] = b"edited after the snapshot and before the proof\n";
+    std::fs::write(slot.join("plain.txt"), edited).expect("the edit is saved");
+    let added: &[u8] = b"added after the snapshot and before the proof\n";
+    std::fs::write(slot.join("before-proof-new.txt"), added).expect("the new file is saved");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    assert!(
+        !stderr.contains("the frozen proof refused"),
+        "the clone cut from the snapshot is not compared with it: {stderr}"
+    );
+    let timing: String = fixture.timing_record_line(name);
+    assert!(
+        !timing.contains("\"zfsProof\""),
+        "the add ran no frozen proof step: {timing}"
+    );
+    assert_eq!(
+        std::fs::read(slot.join("plain.txt")).ok().as_deref(),
+        Some(b"plain\n".as_slice()),
+        "the commit's version stands there now: {stderr}"
+    );
+    assert!(
+        !slot.join("before-proof-new.txt").exists(),
+        "the commit's tree stands there now: {stderr}"
+    );
+    assert!(
+        stderr.contains("written while the worktree was still being made"),
+        "the fill's own step notices and names the writes: {stderr}"
+    );
+    let kept: String = kept_path_in(&stderr, "plain.txt")
+        .expect("the line names plain.txt and where its bytes are");
+    assert_eq!(std::fs::read(kept.as_str()).ok().as_deref(), Some(edited));
+    let kept_new: String = kept_path_in(&stderr, "before-proof-new.txt")
+        .expect("the line names before-proof-new.txt and where its bytes are");
+    assert_eq!(
+        std::fs::read(kept_new.as_str()).ok().as_deref(),
+        Some(added)
+    );
     let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
     fixture.clear_the_slot(name);
     restore.forget();

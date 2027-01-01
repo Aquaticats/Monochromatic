@@ -2235,6 +2235,10 @@ and the three rows the push-checks catalogue already describes read that catalog
 The `node` command lines run at once;
 the `pants` command lines run one after another in one chain beside them,
 with the core-exec build as the chain's first link for the checks that read its built output.
+With `--print-red-early` the command prints each red check's block as soon as that check ends,
+after its whole output is written,
+and prints the rest of the report when every check ends;
+a run by hand without the flag prints the same report as before.
 The changed paths are `git diff --name-only <base> HEAD`,
 and the core-exec unit tests that name the workflow or action folder come from `git grep --files-with-matches`.
 The lint row reads the changed files alone,
@@ -2279,10 +2283,14 @@ Each step prints one line;
 the last line is `landed <commit>` or a line starting `not landed: ` beside a nonzero exit status.
 The quick checks and `--before-landing` keep their whole output under `<worktree>/.cache/land-a-branch-on-main/`.
 When the quick checks are red,
-`src/land-a-branch-running-the-checks.ts` runs the red checks again on `origin/main`
-in a disposable worktree under the main checkout's `.claude/worktrees/`,
+`src/land-a-branch-running-the-checks.ts` reads each red check's block as it comes,
+and compares that check with `origin/main` in a disposable worktree under the main checkout's `.claude/worktrees/`,
 with `--base=<branch head>` so the diff names the branch's changed files,
 and removes that worktree afterwards.
+A check whose finding stands only on the branch ends the quick-checks process group at once,
+with its children,
+and refuses the landing naming every red check already red at that moment and each one's log;
+a red check that also stands on `origin/main` stops nothing and the other checks keep running.
 It compares each red check's output line by line,
 taking out the worktree's path,
 timestamps,
@@ -2300,6 +2308,8 @@ On this computer on 2026-12-31,
 in a throwaway clone of this repository with one changed `README.md` whose bold heading made the repository linter check red,
 the second quick-checks run took 0.4 s,
 and the whole comparison including the disposable worktree took 13 s.
+The early stop reads one check at a time as it comes,
+so a second check still running when one branch-only finding is found is ended with the quick-checks process group.
 Clippy,
 rustfmt and each crate's tests stay out of the command:
 a caller passes them with `--before-landing`.

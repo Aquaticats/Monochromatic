@@ -30,6 +30,88 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## How many processors may be rented at Google at once
+
+Put here on 2027-01-01,
+because only you can answer for your account.
+Nothing waits for it except speed:
+runs that find no room wait or end red.
+
+Google lets all machines of the account have 128 processors together.
+You asked for that number on 2026-12-25.
+In the night to 2027-01-01 it was full:
+112 were in use when a run asked for 32 more.
+From now on the large test runs of every agent's branch rent there too,
+with 16 or 32 processors each.
+
+A higher limit costs nothing by itself;
+only what runs is paid.
+What it changes is how much could be spent at once if something went wrong:
+128 spot processors cost about half a dollar an hour,
+512 about two,
+and machines nobody takes back about ten times that.
+
+Ranking:
+512 > 256 > stay at 128.
+The first beats the second because Google may cut down what one asks for,
+and asking twice costs another wait.
+The second beats the third because the limit was full in the first night.
+
+- Ask for 512 (recommended).
+  An agent sends the request through Google's own quota service;
+  Google decides,
+  sometimes at once and sometimes after days.
+- Ask for 256.
+  The same,
+  with half the amount that could run at once.
+- Stay at 128.
+  Runs then go on to other providers when Google is full,
+  which costs about twice as much there.
+
+Answer:
+
+## How much memory this computer keeps for files
+
+Put here on 2027-01-01,
+after the question tool had asked on 2026-12-31 and run out without an answer.
+Nothing was changed.
+
+ZFS keeps files it has read in memory,
+so they need not come from the disk again.
+It may use up to 65 GB,
+but it aims for 2,
+measured twice:
+on 2026-12-31 in the evening and on 2027-01-01 at 04:02.
+Both times about 16,000 to 18,000 reads a second went to the disk instead,
+and half of the time every running program stood waiting for it.
+
+The cause is a setting of yours from November:
+always keep 8 GB free,
+so that a virtual machine can start.
+Only 4 to 5 GB are free,
+so ZFS gives up its file memory until nothing is left to give.
+
+Ranking:
+2 GB free and at least 8 GB for files > only 2 GB free > leave the settings.
+The first beats the second because other programs could otherwise still push the file memory down to nothing.
+The second beats the third because the third leaves the cause in place.
+
+- Keep 2 GB free,
+  and at least 8 GB for files (recommended).
+  Tried first,
+  ten minutes with the old and ten with the new setting,
+  twice each;
+  taken back when the disk reads do not clearly drop.
+  Against it:
+  a large virtual machine may have to wait until memory becomes free.
+- Keep 2 GB free,
+  and no lower bound for files.
+- Leave the settings,
+  and only clear out the 5 GB that lie in `/tmp`,
+  which is memory too.
+
+Answer:
+
 ## How jobs of GitHub reach the Mac
 
 Put here on 2026-12-31,

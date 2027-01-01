@@ -20,40 +20,51 @@
 //! writeFiles(options.outputFolder, files);
 //! ```
 
-// What: `use clap::Parser` imports the derive macro that builds the option parser from a struct.
-// Why: the plan says options are read with `clap` as the repository's other Rust programs do.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { parseArgs } from 'node:util';
-// ```
+/// What:
+/// `use clap::Parser` imports the derive macro that builds the option parser from a struct.
+/// Why:
+/// the plan says options are read with `clap` as the repository's other Rust programs do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseArgs } from 'node:util';
+/// ```
 use clap::Parser;
 
-// What: `use compose_from_slint::{GeneratorOptions, window_to_kotlin}` imports the library entry point
-// and the option record it takes.
-// Why: the binary only parses the command line and saves files; all behaviour lives in the library.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { windowToKotlin } from './lib';
-// ```
+/// What:
+/// `use compose_from_slint::{GeneratorOptions, window_to_kotlin}` imports the library entry point
+/// and the option record it takes.
+/// Why:
+/// the binary only parses the command line and saves files;
+/// all behaviour lives in the library.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { windowToKotlin } from './lib';
+/// ```
 use compose_from_slint::{
     GeneratorOptions,
     list_what_is_missing,
     window_to_kotlin,
 };
 
-// What: `struct Cli` is the command line: one field per option, each with a long flag and help text.
-// Why: `#[derive(Parser)]` generates `--help`, errors for mistyped flags and the parsing code from these
-// fields, so the help text and the checks cannot drift apart.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// interface Cli {
-//   slintFile: string; component: string; kotlinPackage: string; outputFolder: string;
-//   styleFolder?: string; appDrawnComponents: string[];
-// }
-// ```
+/// What:
+/// `struct Cli` is the command line:
+/// one field per option,
+/// each with a long flag and help text.
+/// Why:
+/// `#[derive(Parser)]` generates `--help`,
+/// errors for mistyped flags and the parsing code from these
+/// fields,
+/// so the help text and the checks cannot drift apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Cli {
+///   slintFile: string; components: string[]; kotlinPackage: string; outputFolder: string;
+///   styleFolder?: string; appDrawnComponents: string[];
+/// }
+/// ```
 #[derive(Debug, Parser)]
 // What: `#[command(...)]` sets the program name and description printed by `--help`.
 // Why: a person running the command sees what it does without opening the README.
@@ -67,85 +78,111 @@ use compose_from_slint::{
     about = "Writes Jetpack Compose Kotlin from a .slint window, refusing whatever it cannot write."
 )]
 struct Cli {
-    // What: `#[arg(long)]` makes `--slint-file` the flag; `PathBuf` reads it as a path.
-    // Why: the plan's first input is the `.slint` file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // slintFile: string; // --slint-file
-    // ```
+    /// What:
+    /// `#[arg(long)]` makes `--slint-file` the flag;
+    /// `PathBuf` reads it as a path.
+    /// Why:
+    /// the plan's first input is the `.slint` file.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// slintFile: string; // --slint-file
+    /// ```
     #[arg(long)]
     slint_file: std::path::PathBuf,
-    // What: `--component` names the window inside the file; `*` writes every exported component.
-    // Why: the plan's second input is the window to write.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // component: string; // --component
-    // ```
-    #[arg(long)]
-    component: String,
-    // What: `--kotlin-package` is the Kotlin `package` of the generated window file.
-    // Why: the plan's third input is the Kotlin package; the support files use it plus `.support`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // kotlinPackage: string; // --kotlin-package
-    // ```
+    /// What:
+    /// `--component` names one window inside the file;
+    /// repeat it for more,
+    /// and `*` adds every exported component.
+    /// Why:
+    /// several screens of one window share components and globals,
+    /// so one run writes each of their files once.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// components: string[]; // --component, repeated
+    /// ```
+    #[arg(long = "component", value_name = "COMPONENT")]
+    component: Vec<String>,
+    /// What:
+    /// `--kotlin-package` is the Kotlin `package` of the generated window file.
+    /// Why:
+    /// the plan's third input is the Kotlin package;
+    /// the support files use it plus `.support`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// kotlinPackage: string; // --kotlin-package
+    /// ```
     #[arg(long)]
     kotlin_package: String,
-    // What: `--output-folder` is the folder that receives the window file and `support/`.
-    // Why: the plan's fourth input is an output folder the program creates when missing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // outputFolder: string; // --output-folder
-    // ```
+    /// What:
+    /// `--output-folder` is the folder that receives the window file and `support/`.
+    /// Why:
+    /// the plan's fourth input is an output folder the program creates when missing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// outputFolder: string; // --output-folder
+    /// ```
     #[arg(long)]
     output_folder: std::path::PathBuf,
-    // What: `--style-folder` is the folder holding the Material 3 `.slint` parts the app supplies.
-    // Why: the plan's fifth input; without it Slint's own fluent style is used.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // styleFolder?: string; // --style-folder
-    // ```
+    /// What:
+    /// `--style-folder` is the folder holding the Material 3 `.slint` parts the app supplies.
+    /// Why:
+    /// the plan's fifth input;
+    /// without it Slint's own fluent style is used.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// styleFolder?: string; // --style-folder
+    /// ```
     #[arg(long)]
     style_folder: Option<std::path::PathBuf>,
-    // What: `--app-drawn` names a component the app draws with its own Compose part; repeat the flag for
-    // more than one.
-    // Why: the plan's sixth input; a named component gets an interface and the app's composable is called.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // appDrawnComponents: string[]; // --app-drawn Name
-    // ```
+    /// What:
+    /// `--app-drawn` names a component the app draws with its own Compose part;
+    /// repeat the flag for
+    /// more than one.
+    /// Why:
+    /// the plan's sixth input;
+    /// a named component gets an interface and the app's composable is called.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// appDrawnComponents: string[]; // --app-drawn Name
+    /// ```
     #[arg(long = "app-drawn", value_name = "COMPONENT")]
     app_drawn: Vec<String>,
-    // What: `--list-what-is-missing` is a switch that prints every refusal and writes no file.
-    // Why: a count of what each screen still needs asks the generator for all its gaps without an output folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // listWhatIsMissing: boolean; // --list-what-is-missing
-    // ```
+    /// What:
+    /// `--list-what-is-missing` is a switch that prints every refusal and writes no file.
+    /// Why:
+    /// a count of what each screen still needs asks the generator for all its gaps without an output folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// listWhatIsMissing: boolean; // --list-what-is-missing
+    /// ```
     #[arg(long)]
     list_what_is_missing: bool,
 }
 
-// What: `fn main()` parses the command line, generates the files and writes them, or prints a refusal.
-// Why: the program's whole job is one call into the library plus saving what it returns.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function main(): void {
-//   const cli = Cli.parse();
-//   try {
-//     const files = windowToKotlin(toOptions(cli));
-//     for (const [path, text] of files) writeFileSync(join(cli.outputFolder, path), text);
-//   } catch (e) { console.error(e.message); process.exitCode = 1; }
-// }
-// ```
+/// What:
+/// `fn main()` parses the command line,
+/// generates the files and writes them,
+/// or prints a refusal.
+/// Why:
+/// the program's whole job is one call into the library plus saving what it returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function main(): void {
+///   const cli = Cli.parse();
+///   try {
+///     const files = windowToKotlin(toOptions(cli));
+///     for (const [path, text] of files) writeFileSync(join(cli.outputFolder, path), text);
+///   } catch (e) { console.error(e.message); process.exitCode = 1; }
+/// }
+/// ```
 fn main() {
     // What: `Cli::parse()` reads `std::env::args`, prints help or a usage error and exits when needed.
     // Why: `clap` handles `--help`, `--version` and bad flags before any work starts.
@@ -164,7 +201,7 @@ fn main() {
     // ```
     let options = GeneratorOptions {
         slint_file: cli.slint_file.clone(),
-        component: cli.component.clone(),
+        components: cli.component.clone(),
         kotlin_package: cli.kotlin_package.clone(),
         output_folder: cli.output_folder.clone(),
         style_folder: cli.style_folder.clone(),

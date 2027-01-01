@@ -272,6 +272,24 @@ class Prop<T>(
     // ```
     private var delegate: Prop<T>? = null
 
+    // What: `private var externalRead` reads a linked property outside Prop, such as a list's content-y.
+    // Why: a two-way link to a list's scroll offset must read the live list value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private externalRead: (() => T) | undefined = undefined;
+    // ```
+    private var externalRead: (() -> T)? = null
+
+    // What: `private var externalWrite` sends a write to a linked property outside Prop.
+    // Why: a two-way link to a list's scroll offset must move the list when the property is set.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private externalWrite: ((v: T) => void) | undefined = undefined;
+    // ```
+    private var externalWrite: ((T) -> Unit)? = null
+
     // What: `private fun root(): Prop<T>` follows delegate links to the property that owns the shared state.
     // Why: every read and write of a linked property must reach the one side that keeps the value and binding.
     //
@@ -383,6 +401,13 @@ class Prop<T>(
             val owner = root()
             // A read during an animated or state-selection evaluation records the owner as a dependency.
             SlintPropTracking.recordRead(owner)
+            // A link to a property outside Prop reads that property's live value.
+            val externalRead = owner.externalRead
+            if (externalRead != null) {
+                // Subscribe to target assignments without reading a stale stored value.
+                check(owner.animationVersion >= 0)
+                return externalRead.invoke()
+            }
             // An animated binding reads through its track so the value moves at frame times.
             val animated = owner.animatedTrack
             if (animated != null) {
@@ -396,6 +421,15 @@ class Prop<T>(
         set(newValue) {
             // Write through any two-way link to the property that owns the value.
             val owner = root()
+            // A link to a property outside Prop sends the write there.
+            val externalWrite = owner.externalWrite
+            if (externalWrite != null) {
+                externalWrite.invoke(newValue)
+                owner.animationVersion += 1
+                SlintPropTracking.notifyChanged(owner)
+                scheduleChangeIfNeeded()
+                return
+            }
             // An animated property animates to an assigned value with its written animation, as Slint does.
             val animated = owner.animatedTrack
             if (animated != null) {
@@ -474,10 +508,44 @@ class Prop<T>(
         if (left === right) {
             return
         }
+        // A left side already linked to a list or field hands that link to the right side, so the chain stays one value.
+        val externalRead = left.externalRead
+        val externalWrite = left.externalWrite
+        if (externalRead != null && externalWrite != null) {
+            // The right side's current value wins at the start of the new link.
+            val rightValue = right.value
+            left.externalRead = null
+            left.externalWrite = null
+            right.externalRead = externalRead
+            right.externalWrite = externalWrite
+            externalWrite.invoke(rightValue)
+        }
         // Point the left side at the right side, so every property linked to either shares the right side's state.
         left.delegate = right
         // Whoever read the left side before reads the right side's value from now on.
         SlintPropTracking.notifyChanged(left)
+    }
+
+    // What: `fun linkTwoWay(other: ListViewProperty<T>)` links this property with a list's live scroll property.
+    // Why: Slint's `scroll-y <=> results.content-y` keeps the list offset and the page property one value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // linkTwoWay(other: ListViewProperty<T>) { const owner = this.root(); owner.externalRead = () => other.value; owner.externalWrite = (v) => other.set(v); }
+    // ```
+    fun linkTwoWay(other: ListViewProperty<T>) {
+        // The property that owns this link's stored value and binding.
+        val owner = root()
+        // Reads follow the list's live offset.
+        owner.externalRead = { other.value }
+        // Writes move the list.
+        owner.externalWrite = { value -> other.set(value) }
+        // A link replaces any stored binding or animation on the left side.
+        owner.binding = null
+        owner.animatedTrack = null
+        owner.delegate = null
+        // Whoever read this property before follows the list from now on.
+        SlintPropTracking.notifyChanged(owner)
     }
 
     // What: `fun bindAnimated(spec, compute)` installs a binding whose changes animate between values.
