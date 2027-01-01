@@ -374,7 +374,7 @@ await describe({
               },
               {
                 name: 'lint.types',
-                runnable: '//:tsrs',
+                runnable: 'tsrs',
                 args: ['--build',],
               },
             ],),);
