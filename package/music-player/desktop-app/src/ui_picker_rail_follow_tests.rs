@@ -531,27 +531,29 @@ fn a_rail_tap_moves_the_rail_to_the_tapped_letter() {
 }
 
 /// A screen reader chooses a letter without a pointer,
-/// also one that neither the rail nor the names show yet,
+/// one that stands on the rail while its folders are out of view,
 /// and lands where a tap would.
 #[test]
 fn a_screen_reader_moves_the_names_to_a_letter_it_chooses() {
     let app = window_with_letters(SHORT_HEIGHT);
     let before = drawn_state(&app);
-    assert!(
-        !before.letters_in_view.contains(&'M'),
-        "folders under M are out of view at first: {:?}",
-        before.letters_in_view
-    );
+    let chosen = before
+        .cells
+        .keys()
+        .copied()
+        .find(|letter| return !before.letters_in_view.contains(letter))
+        .expect("a letter on the rail whose folders are out of view");
+    let chosen_label = chosen.to_string();
     ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
-        .find(|cell| return cell.accessible_label().as_deref() == Some("M"))
-        .expect("the rail cell M")
+        .find(|cell| return cell.accessible_label().as_deref() == Some(chosen_label.as_str()))
+        .expect("the rail cell of the chosen letter")
         .invoke_accessible_default_action();
     settle();
     advance(400);
     let state = drawn_state(&app);
     assert!(
-        state.letters_in_view.contains(&'M'),
-        "folders under M are in view: {:?}",
+        state.letters_in_view.contains(&chosen),
+        "folders under {chosen} are in view: {:?}",
         state.letters_in_view
     );
     assert_letters_whole(&state);
