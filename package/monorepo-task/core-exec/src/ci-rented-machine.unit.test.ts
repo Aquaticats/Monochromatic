@@ -15,8 +15,8 @@ import {
   decisionsOnARentedMachine,
   googleSignInConfigurationOf,
   isSafeInACommandLine,
-  MACHINE_GONE_STATUS,
   MOST_MACHINES,
+  rentalOf,
   RENTED_CHECK_ID,
   RENTED_MATRIX,
   rentedLineOf,
@@ -179,29 +179,51 @@ await describe({
       name: afterAMachine.name,
       children: [
         it({
-          name: 'keeps the status of tests that ended, green or red',
+          name: 'keeps the status of tests that ended, red on the last machine too',
           fn: async () => {
             expect(afterAMachine({
               status: 0,
+              tested: true,
               machine: 1,
             },),).toBe('ended',);
             expect(afterAMachine({
               status: 1,
+              tested: true,
+              machine: 1,
+            },),).toBe('ended',);
+            expect(afterAMachine({
+              status: 1,
+              tested: true,
               machine: MOST_MACHINES,
             },),).toBe('ended',);
           },
         },),
         it({
-          name: 'rents the next machine until the last one is gone too',
+          name: 'rents the next machine when one brought no result, until the last one brought none either',
           fn: async () => {
             expect(afterAMachine({
-              status: MACHINE_GONE_STATUS,
+              status: 1,
+              tested: false,
               machine: MOST_MACHINES - 1,
             },),).toBe('rent-the-next',);
             expect(afterAMachine({
-              status: MACHINE_GONE_STATUS,
+              status: 1,
+              tested: false,
               machine: MOST_MACHINES,
             },),).toBe('give-up',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: rentalOf.name,
+      children: [
+        it({
+          name: 'takes spot machines first and one nobody takes back last',
+          fn: async () => {
+            expect(rentalOf(1,),).toBe('spot',);
+            expect(rentalOf(MOST_MACHINES - 1,),).toBe('spot',);
+            expect(rentalOf(MOST_MACHINES,),).toBe('on-demand',);
           },
         },),
       ],

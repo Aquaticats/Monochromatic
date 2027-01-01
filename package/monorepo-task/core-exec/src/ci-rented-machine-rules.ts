@@ -7,15 +7,30 @@
  */
 
 /**
- What `mvm run-commit` ends with when the machine is gone and the command's own status with it, as the trial of
- 2026-12-31 showed.
- */
-export const MACHINE_GONE_STATUS = 121;
-
-/**
  How many machines one leg may use up. Nothing measured yet says how often a second one is taken back too.
  */
 export const MOST_MACHINES = 3;
+
+/**
+ How a machine is rented. A spot machine costs about a tenth, and its provider may take it back at any moment.
+ */
+export type Rental = 'spot' | 'on-demand';
+
+/**
+ How the leg rents a machine: the last one is one that nobody takes back.
+
+ @param machine - which machine of the leg it is, counted from one
+
+ @returns the kind, in `mvm`'s words
+
+ @example
+ ```ts
+ rentalOf(1); // 'spot'
+ ```
+ */
+export function rentalOf(machine: number,): Rental {
+  return machine < MOST_MACHINES ? 'spot' : 'on-demand';
+}
 
 /**
  What a package list or shard may hold, since both go into a command line.
@@ -51,23 +66,28 @@ export function isSafeInACommandLine(value: string,): boolean {
 
  @param status - what `mvm` ended with
 
+ @param tested - whether the tests on the machine ran to their end, red or green
+
  @param machine - which machine of the leg this was, counted from one
 
- @returns `ended` when the status is the tests' own, otherwise whether there is another machine to rent
+ @returns `ended` when the status is the tests' own, otherwise whether there is another machine to rent: this one was not
+ to be had, could not be prepared or was taken back
 
  @example
  ```ts
- afterAMachine({ status: 121, machine: 1 }); // 'rent-the-next'
+ afterAMachine({ status: 121, tested: false, machine: 1 }); // 'rent-the-next'
  ```
  */
 export function afterAMachine({
   status,
+  tested,
   machine,
 }: {
   readonly status: number;
+  readonly tested: boolean;
   readonly machine: number;
 },): 'ended' | 'rent-the-next' | 'give-up' {
-  if (status !== MACHINE_GONE_STATUS) return 'ended';
+  if (tested || (status === 0)) return 'ended';
   return machine < MOST_MACHINES ? 'rent-the-next' : 'give-up';
 }
 

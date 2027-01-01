@@ -1,12 +1,9 @@
 #!/usr/bin/env node
 
 /**
- What a rented machine does for one leg of the Rust tests: the same steps the job on GitHub has after its checkout, as a
- normal user, because many tests are about permissions the `root` of a fresh machine does not have to ask for
- (doc/decision/ci-provider.md, "What the trial on Google Cloud measured").
-
- `mvm run-commit` starts it as `root` in the checkout. It then makes a user, gives that user a copy of the checkout and
- starts itself again as that user.
+ What a rented machine does for one leg of the Rust tests: the same steps the job on GitHub has after its checkout.
+ `mvm run-commit --as-normal-user` starts it in the checkout, as an ordinary user with `sudo`, because many tests are about
+ permissions that `root` does not have to ask for (doc/decision/ci-provider.md).
 
  @example
  ```bash
@@ -17,7 +14,6 @@
 import {
   mkdir,
   readFile,
-  rm,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -33,22 +29,15 @@ import { valuesOfRunnerFile, } from './ci-rented-machine-rules.ts';
 import {
   failWith,
   requiredEnvironment,
-  runProgram,
   runProgramOrEnd,
   runStep,
   say,
-  StepExitError,
 } from './github-actions-step-support.ts';
 
 /**
- The user the tests run as.
+ Where the steps keep what a runner keeps, from the root of the checkout. `mvm` brings a file back from there.
  */
-const RUNNER_USER = 'ci';
-
-/**
- Where that user's checkout is.
- */
-const RUNNER_CHECKOUT = `/home/${RUNNER_USER}/checkout`;
+const TEMPORARY = '.cache/ci-runner-temp';
 
 /**
  Where `mvm` keeps the tools it prepared, the Rust toolchains among them.
@@ -64,106 +53,6 @@ const STEP_FOLDER = 'package/monorepo-task/core-exec/src';
  The components the crates' tests read, as the job on GitHub names them.
  */
 const RUST_COMPONENTS = 'rust-src clippy rustfmt rustc-dev llvm-tools';
-
-/**
- Makes the user and its checkout and starts this program again as that user.
-
- @example
- ```ts
- await becomeTheRunnerUser();
- ```
- */
-async function becomeTheRunnerUser(): Promise<void> {
-  /**
-   Whether a prepared disk has the user already.
-   */
-  const known = await runProgram({
-    file: 'id',
-    args: [RUNNER_USER,],
-    cwd: '/',
-    captureStdout: true,
-    discardStderr: true,
-  },);
-  if (known.status !== 0) {
-    await runProgramOrEnd({
-      file: 'useradd',
-      args: [
-        '--create-home',
-        '--shell',
-        '/bin/bash',
-        RUNNER_USER,
-      ],
-      cwd: '/',
-    },);
-  }
-  await writeFile(
-    '/etc/sudoers.d/ci-runner',
-    `${RUNNER_USER} ALL=(ALL) NOPASSWD:ALL\n`,
-    { mode: 0o440, },
-  );
-  await runProgramOrEnd({
-    file: 'loginctl',
-    args: [
-      'enable-linger',
-      RUNNER_USER,
-    ],
-    cwd: '/',
-  },);
-  await mkdir(
-    RUNNER_CHECKOUT,
-    { recursive: true, },
-  );
-  await runProgramOrEnd({
-    file: 'rsync',
-    args: [
-      '--archive',
-      '--delete',
-      '--exclude=target',
-      `${process.cwd()}/`,
-      `${RUNNER_CHECKOUT}/`,
-    ],
-    cwd: '/',
-  },);
-  // The step that sets up Rust appends to this file and expects a machine that never had it.
-  await rm(
-    `/home/${RUNNER_USER}/.cargo/config.toml`,
-    { force: true, },
-  );
-  await runProgramOrEnd({
-    file: 'chown',
-    args: [
-      '--recursive',
-      `${RUNNER_USER}:${RUNNER_USER}`,
-      `/home/${RUNNER_USER}`,
-      PREPARED_TOOLS,
-    ],
-    cwd: '/',
-  },);
-  /**
-   How the leg ended.
-   */
-  const leg = await runProgram({
-    file: 'runuser',
-    args: [
-      '--user',
-      RUNNER_USER,
-      '--',
-      'env',
-      `HOME=/home/${RUNNER_USER}`,
-      `PATH=${requiredEnvironment('PATH',)}`,
-      `PACKAGES=${requiredEnvironment('PACKAGES',)}`,
-      `SHARD=${requiredEnvironment('SHARD',)}`,
-      `GITHUB_EVENT_NAME=${requiredEnvironment('GITHUB_EVENT_NAME',)}`,
-      process.execPath,
-      join(
-        STEP_FOLDER,
-        'ci-rented-machine-leg.ts',
-      ),
-    ],
-    cwd: RUNNER_CHECKOUT,
-  },);
-  throw new StepExitError(leg.status,);
-}
 
 /**
  Ends the leg when the machine carries an account of ours at Google, because the tests, and every package they install,
@@ -234,7 +123,7 @@ type Variables = Readonly<Record<string, string>>;
 
  @example
  ```ts
- firstEnvironment('/home/ci/runner-temp').RUNNER_OS; // 'Linux'
+ firstEnvironment('/work/.cache/ci-runner-temp').RUNNER_OS; // 'Linux'
  ```
  */
 function firstEnvironment(temporary: string,): Variables {
@@ -286,7 +175,7 @@ function firstEnvironment(temporary: string,): Variables {
 
  @example
  ```ts
- await runOneStep({ step: 'rust-toolchain-setup.ts', temporary: '/home/ci/runner-temp', environment: {} });
+ await runOneStep({ step: 'rust-toolchain-setup.ts', temporary: '/work/.cache/ci-runner-temp', environment: {} });
  ```
  */
 async function runOneStep({
@@ -386,13 +275,24 @@ async function runLeg(): Promise<void> {
    Where the steps keep what a runner keeps.
    */
   const temporary = join(
-    homedir(),
-    'runner-temp',
+    process.cwd(),
+    TEMPORARY,
   );
   await mkdir(
     temporary,
     { recursive: true, },
   );
+  // The Rust step adds to the toolchains `mvm` prepared, which belong to `root`.
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'chown',
+      '--recursive',
+      String(userInfo().uid,),
+      PREPARED_TOOLS,
+    ],
+    cwd: process.cwd(),
+  },);
   // One after another: each step needs what the one before it left on the machine.
   await STEPS.reduce(
     async function afterTheOneBefore(
@@ -409,4 +309,4 @@ async function runLeg(): Promise<void> {
   );
 }
 
-await runStep(process.getuid?.() === 0 ? becomeTheRunnerUser : runLeg,);
+await runStep(runLeg,);

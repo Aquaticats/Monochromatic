@@ -22,8 +22,8 @@ import { join, } from 'node:path';
 import {
   afterAMachine,
   isSafeInACommandLine,
-  MACHINE_GONE_STATUS,
   MOST_MACHINES,
+  rentalOf,
   valuesOfRunnerFile,
 } from './ci-rented-machine-rules.ts';
 import {
@@ -43,9 +43,10 @@ import {
 const MVM = 'package/mvm/cli/src/cli.ts';
 
 /**
- The file in which the last step on the machine leaves its outputs. `mvm` puts it into the folder it was called in.
+ The file in which the last step on the machine leaves its outputs, from the root of its checkout. `mvm` puts it into the
+ folder it was called in.
  */
-const OUTPUTS_ON_THE_MACHINE = '/home/ci/runner-temp/GITHUB_OUTPUT';
+const OUTPUTS_ON_THE_MACHINE = '.cache/ci-runner-temp/GITHUB_OUTPUT';
 
 /**
  The output that says which crates are red.
@@ -177,6 +178,9 @@ async function testOnARentedMachine(): Promise<void> {
         'run-commit',
         '--name',
         disk,
+        '--rental',
+        rentalOf(machine,),
+        '--as-normal-user',
         '--vcpus',
         '16',
         '--memory',
@@ -189,25 +193,24 @@ async function testOnARentedMachine(): Promise<void> {
       ],
       cwd: process.cwd(),
     },);
+    /**
+     Whether the tests ran to their end.
+     */
+    const tested = await takeOverTheOutputs();
     if (afterAMachine({
       status,
+      tested,
       machine,
     },) === 'ended') {
-      /**
-       Whether the tests ran to their end.
-       */
-      const tested = await takeOverTheOutputs();
       if (status === 0) return;
-      if (!tested)
-        say('::error::No test result came back from the rented machine, so this leg says nothing about the crates. Start the run again, or set the repository variable BRANCH_RUNS_ON_RENTED_MACHINES to false to use the other machines.',);
       throw new StepExitError(status,);
     }
-    say(`::notice::Rented machine ${String(machine,)} of at most ${String(MOST_MACHINES,)} was taken back before the tests ended.`,);
+    say(`::notice::Machine ${String(machine,)} of at most ${String(MOST_MACHINES,)} (${rentalOf(machine,)}) brought no test result; mvm ended with ${String(status,)}.`,);
   }
   /* oxlint-enable eslint/no-await-in-loop */
   failWith({
-    message: `::error::${String(MOST_MACHINES,)} rented machines in a row were taken back before the tests ended.`,
-    status: MACHINE_GONE_STATUS,
+    message: `::error::None of ${String(MOST_MACHINES,)} rented machines brought a test result, so this says nothing about the crates. Start the run again, or set the repository variable BRANCH_RUNS_ON_RENTED_MACHINES to false to use the other machines.`,
+    status: 1,
   },);
 }
 

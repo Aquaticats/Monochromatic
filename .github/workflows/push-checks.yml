@@ -1551,6 +1551,7 @@ jobs:
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Take the stored copy of the repository
+        if: ${{ matrix.rented != true }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: .git
@@ -1568,6 +1569,7 @@ jobs:
           containers: 'true'
           control-group: 'true'
       - name: Set up node, pnpm and the task CLI
+        if: ${{ matrix.rented != true }}
         uses: ./.github/actions/pants-setup
       - name: Name the Git package cache this leg may reuse
         if: ${{ matrix.rented != true }}

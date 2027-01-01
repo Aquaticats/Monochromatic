@@ -8,8 +8,8 @@ export { googleSignInConfigurationOf, } from './ci-google-sign-in-configuration.
 export {
   afterAMachine,
   isSafeInACommandLine,
-  MACHINE_GONE_STATUS,
   MOST_MACHINES,
+  rentalOf,
   valuesOfRunnerFile,
 } from './ci-rented-machine-rules.ts';
 export {
