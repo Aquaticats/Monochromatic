@@ -890,7 +890,7 @@ fn asks_zones_together_when_each_zone_holds_until_several_stand_open() {
             };
             let mut held = state_for_handler
                 .lock()
-                .unwrap_or_else(|error| error.into_inner());
+                .unwrap_or_else(|error| return error.into_inner());
             held.0 += 1;
             if held.0 >= 2 {
                 held.1 = true;
@@ -904,7 +904,7 @@ fn asks_zones_together_when_each_zone_holds_until_several_stand_open() {
                 }
                 let waited = changed_for_handler
                     .wait_timeout(held, remaining)
-                    .unwrap_or_else(|error| error.into_inner());
+                    .unwrap_or_else(|error| return error.into_inner());
                 held = waited.0;
                 if waited.1.timed_out() {
                     break;
@@ -1023,7 +1023,7 @@ fn asks_each_listing_request_once() {
     let recorded = server
         .requests
         .lock()
-        .unwrap_or_else(|error| error.into_inner());
+        .unwrap_or_else(|error| return error.into_inner());
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     for target in recorded.iter() {
         if target.contains("/instances") || target.contains("/machineTypes") {

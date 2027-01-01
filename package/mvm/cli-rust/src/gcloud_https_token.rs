@@ -307,7 +307,10 @@ impl GcloudReadContext {
     /// const tokenOf = (context) => context.provider.token;
     /// ```
     pub(crate) fn current_token(&self) -> Option<String> {
-        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(|error| return error.into_inner());
         return state.token.clone();
     }
 
@@ -321,7 +324,10 @@ impl GcloudReadContext {
         &self,
         text: &str,
     ) -> String {
-        let state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(|error| return error.into_inner());
         // What: the text with tokens replaced so far.
         // Why:  every token this read held is masked wherever it appears.
         let mut redacted: String = text.to_owned();
@@ -347,7 +353,10 @@ impl GcloudReadContext {
     ) -> Option<String> {
         // What: the shared token state held while the renewal runs.
         // Why:  one renewal serves every request that saw the same rejected token.
-        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(|error| return error.into_inner());
         if let Some(current) = state.token.as_ref()
             && current != rejected
         {
