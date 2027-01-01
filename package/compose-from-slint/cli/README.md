@@ -736,3 +736,27 @@ and the compile test draws the examples under Robolectric,
 reads the placement against host insets,
 checks the hovering and non-hovering tooltip answers,
 and checks both at 200 percent text and from right to left.
+
+A popup's own `x`,
+`y`,
+`width` and `height` bindings keep their `animate` blocks through the same animated property binding as other elements,
+and a percent popup width or height resolves against the host's window size when the window answers it.
+The popup state carries `stateInfo` for that animation and `widthPercent` and `heightPercent` for the percent bindings.
+
+The combinations with the pieces that landed beside this one each have a small example cut from the player's files with invented words:
+`popup_contents_slot.slint` puts a component that takes contents in a popup and gives its child a percent width,
+a minimum width and a stretch;
+`popup_in_supplied_contents.slint` writes a popup inside the contents one component supplies to another;
+`popup_text_input.slint` puts a text field in a popup whose edited handler writes a window property;
+`tooltip_layout_cell.slint` wraps tooltips around layout cells that carry a percent size,
+a minimum size and a stretch;
+and `popup_animated_place.slint` animates a popup's place between two authored edges.
+`tests/writing_popup_combinations.rs` checks each generated shape and that none of those places is refused,
+and `GeneratedPopupCombinationsTest` draws them under Robolectric with real clicks,
+typing,
+hover,
+200 percent text and right to left.
+One combination is left out:
+a popup written inside a `Tooltip`'s `Tip` child,
+because the player has no such place and a tip is itself a lazy popup scope,
+so the example would not correspond to any player screen.
