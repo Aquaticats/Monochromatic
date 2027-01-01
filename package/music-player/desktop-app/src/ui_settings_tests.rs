@@ -335,7 +335,12 @@ fn the_second_line_of_every_row_has_the_room_up_to_the_end_of_its_row() {
     // A limit on the title's width binds the whole column it stands in,
     // and then the line below is cut with room beside it.
     for width in [360.0, 443.0, 850.0] {
-        let app = open_settings_at(width);
+        // The lookup finds only what is inside the window,
+        // and the last row of the narrow form lies below the height the other tests use.
+        let (app, _host) = fresh_window_at(width, 2.0 * WINDOW_HEIGHT);
+        crate::ui_settings::replace_saver(record_save);
+        open_settings(&app);
+        settle();
         for (line_id, touch_id) in SECOND_LINES {
             let lines = elements(&app, line_id);
             let touches = elements(&app, touch_id);
