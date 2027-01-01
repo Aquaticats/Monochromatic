@@ -352,6 +352,7 @@ class GeneratedOpeningBookkeepingTest {
     @Test
     fun generatedLicensesOpening() {
         SlintMeasurement.reset()
+        val openStart = System.nanoTime()
         val state = licensesState()
         val allocatedBefore = openingAllocatedBytes()
         rule.setContent {
@@ -365,13 +366,14 @@ class GeneratedOpeningBookkeepingTest {
         }
         rule.waitForIdle()
         SlintMeasurement.stop()
+        val openNanos = System.nanoTime() - openStart
         val allocatedBytes = openingAllocatedBytes() - allocatedBefore
         val nodes = compositionNodes(rule.onRoot().fetchSemanticsNode().layoutInfo)
         println(
             "PERF opening generated licenses layoutNodes=${nodes.layoutNodes} modifierNodes=${nodes.modifierNodes} " +
                 "mutableStates=${SlintMeasurement.mutableStates} derivedStates=${SlintMeasurement.derivedStates} " +
                 "stateReads=${SlintMeasurement.stateReads} compositionLocals=${SlintMeasurement.compositionLocals} " +
-                "allocationsBytes=$allocatedBytes",
+                "allocationsBytes=$allocatedBytes nanos=$openNanos",
         )
         assertTrue(
             "one generated Licenses opening creates fewer state cells than one budget per layout node, " +
@@ -385,6 +387,7 @@ class GeneratedOpeningBookkeepingTest {
     @Test
     fun handwrittenLicensesOpening() {
         SlintMeasurement.reset()
+        val openStart = System.nanoTime()
         val allocatedBefore = openingAllocatedBytes()
         rule.setContent {
             MaterialTheme {
@@ -395,13 +398,14 @@ class GeneratedOpeningBookkeepingTest {
         }
         rule.waitForIdle()
         SlintMeasurement.stop()
+        val openNanos = System.nanoTime() - openStart
         val allocatedBytes = openingAllocatedBytes() - allocatedBefore
         val nodes = compositionNodes(rule.onRoot().fetchSemanticsNode().layoutInfo)
         println(
             "PERF opening handwritten licenses layoutNodes=${nodes.layoutNodes} modifierNodes=${nodes.modifierNodes} " +
                 "mutableStates=${SlintMeasurement.mutableStates} derivedStates=${SlintMeasurement.derivedStates} " +
                 "stateReads=${SlintMeasurement.stateReads} compositionLocals=${SlintMeasurement.compositionLocals} " +
-                "allocationsBytes=$allocatedBytes",
+                "allocationsBytes=$allocatedBytes nanos=$openNanos",
         )
         assertTrue("the hand-written Licenses page drew layout nodes", nodes.layoutNodes > 0)
     }
@@ -411,6 +415,7 @@ class GeneratedOpeningBookkeepingTest {
     @Test
     fun generatedPermissionsOpening() {
         SlintMeasurement.reset()
+        val openStart = System.nanoTime()
         val state = permissionsState()
         val allocatedBefore = openingAllocatedBytes()
         rule.setContent {
@@ -424,13 +429,14 @@ class GeneratedOpeningBookkeepingTest {
         }
         rule.waitForIdle()
         SlintMeasurement.stop()
+        val openNanos = System.nanoTime() - openStart
         val allocatedBytes = openingAllocatedBytes() - allocatedBefore
         val nodes = compositionNodes(rule.onRoot().fetchSemanticsNode().layoutInfo)
         println(
             "PERF opening generated permissions layoutNodes=${nodes.layoutNodes} modifierNodes=${nodes.modifierNodes} " +
                 "mutableStates=${SlintMeasurement.mutableStates} derivedStates=${SlintMeasurement.derivedStates} " +
                 "stateReads=${SlintMeasurement.stateReads} compositionLocals=${SlintMeasurement.compositionLocals} " +
-                "allocationsBytes=$allocatedBytes",
+                "allocationsBytes=$allocatedBytes nanos=$openNanos",
         )
         assertTrue(
             "one generated Permissions opening creates fewer state cells than one budget per layout node, " +
@@ -444,6 +450,7 @@ class GeneratedOpeningBookkeepingTest {
     @Test
     fun handwrittenPermissionsOpening() {
         SlintMeasurement.reset()
+        val openStart = System.nanoTime()
         val allocatedBefore = openingAllocatedBytes()
         rule.setContent {
             MaterialTheme {
@@ -454,13 +461,14 @@ class GeneratedOpeningBookkeepingTest {
         }
         rule.waitForIdle()
         SlintMeasurement.stop()
+        val openNanos = System.nanoTime() - openStart
         val allocatedBytes = openingAllocatedBytes() - allocatedBefore
         val nodes = compositionNodes(rule.onRoot().fetchSemanticsNode().layoutInfo)
         println(
             "PERF opening handwritten permissions layoutNodes=${nodes.layoutNodes} modifierNodes=${nodes.modifierNodes} " +
                 "mutableStates=${SlintMeasurement.mutableStates} derivedStates=${SlintMeasurement.derivedStates} " +
                 "stateReads=${SlintMeasurement.stateReads} compositionLocals=${SlintMeasurement.compositionLocals} " +
-                "allocationsBytes=$allocatedBytes",
+                "allocationsBytes=$allocatedBytes nanos=$openNanos",
         )
         assertTrue("the hand-written Permissions page drew layout nodes", nodes.layoutNodes > 0)
     }
