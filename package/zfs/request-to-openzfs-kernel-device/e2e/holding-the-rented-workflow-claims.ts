@@ -294,6 +294,12 @@ export async function holdTheRentedWorkflowClaims({
    The runner's text.
    */
   const rentedRunner = await textOf(RENTED_RUNNER,);
+  /**
+   The Google sign-in step's text, which proves the job's note is accepted before any machine is rented.
+   */
+  const signInScript = await textOf(
+    '../../../../package/monorepo-task/core-exec/src/ci-google-sign-in.ts',
+  );
   hold({
     claim: 'the suite workflow calls one rented-machines workflow job and runs the GitHub parts only when no machine can be rented or an archive run is reused',
     holds: suiteWorkflow.includes('uses: ./.github/workflows/git-wrapper-zfs-worktree-tests-on-rented-machines.yml',)
@@ -312,7 +318,8 @@ export async function holdTheRentedWorkflowClaims({
       && rentedWorkflow.includes('name: suite-share-rented',)
       && rentedRunner.includes('\'zfs-add-suite\'',)
       && rentedRunner.includes('\'--backend\'',)
-      && rentedRunner.includes('\'gcloud\'',),
+      && rentedRunner.includes('\'gcloud\'',)
+      && signInScript.includes('print-access-token',),
   },);
 }
 
