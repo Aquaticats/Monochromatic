@@ -477,6 +477,30 @@ fn record_snapshot(records: &Path) -> Vec<(String, Vec<u8>)> {
     return snapshot;
 }
 
+/// Remove logger notices a loaded host can add to a program's standard error.
+/// What:
+///     `fn without_logger_notices` drops every line starting `logger notice:`.
+///     Its sibling is `normalized_info_times`,
+/// which removes the clock reading from stdout.
+/// Why:
+///     Today's logger prints that notice when its own file probe misses its five-second bound on a busy disk,
+///     which is not a word of the destroy's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withoutLoggerNotices = (text) => text.split('\n').filter((line) => !line.startsWith('logger notice:')).join('\n');
+/// ```
+fn without_logger_notices(text: &str) -> String {
+    let mut out = String::new();
+    for line in text.split_inclusive('\n') {
+        if line.starts_with("logger notice:") {
+            continue;
+        }
+        out.push_str(line);
+    }
+    return out;
+}
+
 /// One program's complete result and world after its destroy ran.
 struct Snapshot {
     /// Exit status the program reported.
@@ -521,7 +545,7 @@ fn run_one(
     return Snapshot {
         status: output.status.code(),
         stdout: normalized_info_times(String::from_utf8_lossy(output.stdout.as_slice()).as_ref()),
-        stderr: String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
+        stderr: without_logger_notices(String::from_utf8_lossy(output.stderr.as_slice()).as_ref()),
         calls,
         state,
         home: home_snapshot(sandbox.home.as_path()),

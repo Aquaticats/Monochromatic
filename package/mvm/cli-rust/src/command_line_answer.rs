@@ -421,11 +421,18 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
         Some(index) => index,
         None => issued.raw_words.len(),
     };
+    // What: whether any raw word before `--` is `--prefix` or `--prefix=...`.
+    // Why:  that word alone decides whether a destroy call is handed over here.
+    let mut names_prefix: bool = false;
+    for argument in issued.raw_words[..prefix_boundary].iter() {
+        if argument == "--prefix" || argument.starts_with("--prefix=") {
+            names_prefix = true;
+            break;
+        }
+    }
     if let Some(word) = issued.kept_words.first()
         && (word == "destroy" || word == "rm")
-        && issued.raw_words[..prefix_boundary]
-            .iter()
-            .any(|argument| return argument == "--prefix" || argument.starts_with("--prefix="))
+        && names_prefix
     {
         return Answer::HandOver;
     }

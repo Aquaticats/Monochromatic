@@ -1,6 +1,5 @@
 //! What:
-//!     Times `mvm --backend libvirt destroy` answered by this program against today's
-//!     TypeScript program run directly,
+//!     Times `mvm --backend libvirt destroy` answered by this program against today's TypeScript program run directly,
 //!     in turns on the clock,
 //!     over the libvirt stand-in both use.
 //! Why:

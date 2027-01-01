@@ -1,10 +1,8 @@
 //! What:
-//!     Builds the refusal sentences and step-failure diagnostics today's libvirt
-//!     destroy prints,
+//!     Builds the refusal sentences and step-failure diagnostics today's libvirt destroy prints,
 //!     and the name rule and `--by id` refusal it checks before libvirt runs.
 //! Why:
-//!     Every wrong call and every stopped step must say today's exact words after
-//!     `mvm: `,
+//!     Every wrong call and every stopped step must say today's exact words after `mvm: `,
 //!     naming the machine as typed,
 //!     what is left and what to type next,
 //!     with libvirt's or the operating system's answer under it.

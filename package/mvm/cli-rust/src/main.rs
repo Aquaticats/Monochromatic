@@ -420,6 +420,20 @@ mod libvirt_list_answer;
 mod libvirt_destroy_answer;
 
 /// What:
+///     Reads and removes one libvirt machine's local files and backing links.
+/// Why:
+///     The destroy keeps today's template check,
+///     shared-file count,
+///     folder removal and hidden-link removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { removeMachineFolder } from './vm-folder.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_destroy_files;
+
+/// What:
 ///     Builds today's libvirt destroy refusal and step-failure sentences.
 /// Why:
 ///     Every refusal and stopped step prints today's exact words.
