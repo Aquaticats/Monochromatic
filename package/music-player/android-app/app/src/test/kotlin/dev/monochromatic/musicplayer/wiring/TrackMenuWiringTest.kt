@@ -317,7 +317,7 @@ class TrackMenuWiringTest {
         )
     }
 
-    /** The card stays inside a low window, clamps to its 8 dp margins, and its rows stay at least 48 dp. */
+    /** The card fills a low window to its edges, as the old hand-written popup did, and its rows stay at least 48 dp. */
     @Test(timeout = CASE_LIMIT_MS)
     @Config(qualifiers = LOW_WINDOW)
     fun aLowWindowClampsTheCardAndKeepsTheRowsUsable() {
@@ -325,15 +325,14 @@ class TrackMenuWiringTest {
         openByLongPress()
         val view = popupView()
         val windowHeightPx = context.resources.configuration.screenHeightDp * density()
-        val marginPx = 8f * density()
         val originY = popupOrigin().y
         assertTrue(
-            "card top $originY and height ${view.height} stay inside $windowHeightPx with 8 dp margins",
-            originY >= 0 && originY + view.height <= windowHeightPx - marginPx + 2f,
+            "card top $originY and height ${view.height} stay inside $windowHeightPx",
+            originY >= 0 && originY + view.height <= windowHeightPx + 2f,
         )
         assertTrue(
-            "card height ${view.height} is at most the window less two margins $windowHeightPx",
-            view.height <= windowHeightPx - 2f * marginPx + 2f,
+            "card height ${view.height} fills the window $windowHeightPx",
+            view.height <= windowHeightPx + 2f,
         )
         rows().forEachIndexed { index, row ->
             val bounds = row.getUnclippedBoundsInRoot()

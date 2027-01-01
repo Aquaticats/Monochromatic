@@ -39,6 +39,8 @@ export component RowClearOfLyingFold inherits VerticalLayout {
     in property <bool> at-layout-place: false;
     // True when an earlier row already opened the strip; this row then follows it in the layout instead of opening another.
     in property <bool> strip-taken: false;
+    // Extra room each side of the row inside its parent: zero unless a host keeps the focus ring inside the card.
+    in property <length> side-inset: 0px;
     // Window top edge of this row after layout, kept outside a binding so its own strip never feeds back into it.
     property <length> placed-top: 0px;
     // Top edge of this row used by the rule before its own strip: the given place or the learned one.
@@ -81,5 +83,7 @@ export component RowClearOfLyingFold inherits VerticalLayout {
 
     // The strip goes above the row's content, so the row's box, fill, ring and target move with its text.
     padding-top: root.shift;
+    padding-left: root.side-inset;
+    padding-right: root.side-inset;
     @children
 }

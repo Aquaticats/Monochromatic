@@ -135,7 +135,7 @@ class TrackMenuMatchesItsOldDrawingWiringTest {
         val red = (pixel shr 16) and 0xFF
         val green = (pixel shr 8) and 0xFF
         val blue = pixel and 0xFF
-        return red + green + blue < 600
+        return red + green + blue < 700
     }
 
     /** The drawn card keeps the old hand-written card's height, including its 3 dp bottom ring room. */

@@ -53,6 +53,13 @@ export component TrackMenu inherits Rectangle {
     in property <bool> heading-clears-fold: false;
     // Room the card keeps above and below itself in the window.
     in property <length> edge-margin: 8px;
+    // Weight of the row labels and inline values: 400 on the desktop; Android keeps Material label-large's medium
+    // weight, which its old hand-written rows drew.
+    in property <int> label-weight: 400;
+    // Space the rows keep inside the card's side edges and the card keeps below its last row for a focus ring drawn
+    // inside the card: 0 on the desktop, whose ring reaches past the card; Android keeps the old hand-written row's
+    // 3 px ring outset.
+    in property <length> ring-inset: 0px;
     // Least width of the card: the Android menu width of 280 px.
     property <length> least-card-width: 280px;
     // Widest the card may grow: 360 px, wide enough for the longest shortcut hint at the ordinary text size and still
@@ -75,8 +82,8 @@ export component TrackMenu inherits Rectangle {
     // toward it, because an ellipsized track name must not widen the menu.
     out property <length> card-width: min(root.card-max-width, max(root.least-card-width, max(heading.preferred-width, rows.preferred-width)));
     // Natural height of the whole menu before the window's limit: the heading and the rows without the ring room the
-    // rows layout adds above and below them.
-    property <length> natural-height: heading.preferred-height + rows.preferred-height - 2 * root.ring-reach;
+    // rows layout adds above and below them, plus any room the card keeps below its last row.
+    property <length> natural-height: heading.preferred-height + rows.preferred-height - 2 * root.ring-reach + root.ring-inset;
     // True when the rows are taller than the card's room in the window, so they scroll.
     property <bool> scrollable: root.natural-height > root.height + 0.5px;
     // Fade-in progress, 0 when the menu is created and 1 after `Theme.motion-enter`, so the menu does not pop in.
@@ -259,7 +266,7 @@ export component TrackMenu inherits Rectangle {
                         // The rule sits 5 px below the cell's top edge, centered in its 11 px cell.
                         y: 5px;
                         // The rule runs from its start to 8 px short of the card's end edge.
-                        width: parent.width - self.x - 8px;
+                        width: root.width - self.x - 8px;
                         // The rule is 1 px thick.
                         height: 1px;
                         background: Theme.outline-variant;
@@ -271,6 +278,8 @@ export component TrackMenu inherits Rectangle {
                     at-layout-place: true;
                     band-top: root.band-top;
                     band-bottom: root.band-bottom;
+                    // The row keeps any room the host leaves for a ring drawn inside the card.
+                    side-inset: root.ring-inset;
                     // The whole action row is the block the band keeps clear, so its box, fill and ring move with its text.
                     text-inset: 0px;
                     text-height: row-card.height;
@@ -308,7 +317,7 @@ export component TrackMenu inherits Rectangle {
                             height: 0px;
                             visible: false;
                             label-measure := StyledText {
-                                default-font-variations: Theme.variations(Theme.label-large, 0);
+                                default-font-variations: Theme.variationsAtWeight(Theme.label-large, 0, root.label-weight);
                                 // Wide enough to keep the measured label on one line, so its preferred width is the whole line.
                                 width: 100000px;
                                 default-font-size: Theme.label-large;
@@ -322,6 +331,7 @@ export component TrackMenu inherits Rectangle {
                                 text: item.value == "" ? "" : " · " + item.value;
                                 accessible-role: none;
                                 font-size: Theme.label-large;
+                                font-weight: root.label-weight;
                                 wrap: no-wrap;
                             }
                             shortcut-measure := Text {
@@ -384,7 +394,8 @@ export component TrackMenu inherits Rectangle {
                                 horizontal-stretch: 1;
                                 // The shortcut stands beside the label in a row or under it in a column.
                                 flex-direction: row-card.shortcut-below ? FlexboxLayoutDirection.column : FlexboxLayoutDirection.row;
-                                flex-wrap: no-wrap;
+                                // An inline value that does not fit beside its label wraps below it, instead of squeezing the label's word.
+                                flex-wrap: item.value != "" && item.shortcut == "" ? wrap : no-wrap;
                                 // A row stretches its spacer so the shortcut sits at the row's end; other rows keep their texts at their own widths.
                                 alignment: row-card.shortcut-below || item.shortcut == "" ? start : stretch;
                                 // Label and inline value sit tight together and the spacer makes the old label-to-shortcut distance.
@@ -394,7 +405,7 @@ export component TrackMenu inherits Rectangle {
 
                                 // The label with its access letter underlined (D114).
                                 row-label := StyledText {
-                                    default-font-variations: Theme.variations(Theme.label-large, 0);
+                                    default-font-variations: Theme.variationsAtWeight(Theme.label-large, 0, root.label-weight);
                                     horizontal-stretch: 0;
                                     text: @markdown("\{item.label-before}<u>\{item.access}</u>\{item.label-after}");
                                     default-color: row-card.foreground;
@@ -413,6 +424,7 @@ export component TrackMenu inherits Rectangle {
                                     accessible-role: none;
                                     color: Theme.on-surface-variant;
                                     font-size: Theme.label-large;
+                                    font-weight: root.label-weight;
                                     line-height-factor: Theme.label-large-line-factor;
                                     vertical-alignment: center;
                                 }
