@@ -313,18 +313,19 @@ pub fn forbid_list(
 /// `chromapm forget` and the first take-over clean up a folder that was deleted,
 /// and a `forbidden` marker beside the copy is a person's refusal that always stays.
 /// A run that may not write removes nothing.
+/// The answer is whether one of the two files was removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function removeAllowanceOfAFolderThatIsGone(root: string, physical: string, write: boolean): void {
-///   if (!write) return
+/// export function removeAllowanceOfAFolderThatIsGone(root: string, physical: string, write: boolean): boolean {
+///   if (!write) return false
 ///   const file = allowedListFileForPhysicalFolder(root, physical)
 ///   let removed = false
 ///   for (const path of [file, join(dirname(file), 'same-allowance-as')]) {
 ///     try { unlinkSync(path); removed = true }
 ///     catch (error) { if (error.code === 'ENOENT') continue; say(`chromapm: warning: cannot remove ${path}: ${error}`) }
 ///   }
-///   if (!removed) return
+///   if (!removed) return false
 ///   const stop = dirname(root)
 ///   for (let folder = dirname(file); folder !== stop; folder = dirname(folder)) {
 ///     try { rmdirSync(folder) } catch (error) {
@@ -332,13 +333,14 @@ pub fn forbid_list(
 ///       if (error.code !== 'ENOENT') { say(`chromapm: warning: cannot remove the empty folder ${folder}: ${error}`); break }
 ///     }
 ///   }
+///   return true
 /// }
 /// ```
 pub(crate) fn remove_allowance_of_a_folder_that_is_gone(
     allowed_lists_root: &Path,
     physical_folder: &Path,
     write: bool,
-) {
+) -> bool {
     // What: whether this run may change the state folder.
     // Why: a dry run or `list` must leave a deleted folder's allowance in place.
     //
@@ -347,7 +349,7 @@ pub(crate) fn remove_allowance_of_a_folder_that_is_gone(
     // if (!write) return
     // ```
     if !write {
-        return;
+        return false;
     }
     // What: the gone folder's allowed copy path.
     // Why: both allowance files stand beside that copy.
@@ -361,7 +363,7 @@ pub(crate) fn remove_allowance_of_a_folder_that_is_gone(
             Ok(file) => file,
             Err(error) => {
                 crate::notices::say(&format!("chromapm: warning: {}", error.text()));
-                return;
+                return false;
             }
         };
     // What: the folder holding the allowed copy and its records.
@@ -372,7 +374,7 @@ pub(crate) fn remove_allowance_of_a_folder_that_is_gone(
     // const folder = dirname(file)
     // ```
     let Some(folder) = file.parent() else {
-        return;
+        return false;
     };
     // What: the borrowed-allowance record's path.
     // Why: a gone folder must leave neither that record nor its allowed copy.
@@ -407,7 +409,7 @@ pub(crate) fn remove_allowance_of_a_folder_that_is_gone(
         }
     }
     if !removed_any {
-        return;
+        return false;
     }
     // What: the folder above `allowed-lists`, where the walk upward stops.
     // Why: the walk removes empty folders up to and including `allowed-lists` but never its parent.
@@ -436,4 +438,5 @@ pub(crate) fn remove_allowance_of_a_folder_that_is_gone(
         }
         directory = current.parent();
     }
+    return true;
 }

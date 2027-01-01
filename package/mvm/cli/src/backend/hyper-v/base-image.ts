@@ -1,6 +1,6 @@
 /**
  The one read-only base disk Linux machines under Hyper-V on a host stand on:
- an Ubuntu 24.04 amd64 cloud image, checked against Canonical's checksum,
+ an Ubuntu 26.04 amd64 cloud image, checked against Canonical's checksum,
  converted here to a dynamic VHDX, uploaded once, and never started itself.
 
  One caller makes it while others wait and are told in one line; a maker that

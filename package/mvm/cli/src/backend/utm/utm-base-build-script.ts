@@ -64,7 +64,7 @@ export const NETPLAN_HARDWARE_ADDRESS_SED_ARGS: readonly string[] = [
 
  @example
  ```ts
- utmBaseBuildScript({ bundle: '/Volumes/MacData/mvm/base/mvm-base.utm', efiSourceSha256, folder: '/Volumes/MacData/mvm/base', imageName: 'noble-server-cloudimg-arm64.img', qemuImgSourceSha256 });
+ utmBaseBuildScript({ bundle: '/Volumes/MacData/mvm/base/mvm-base.utm', efiSourceSha256, folder: '/Volumes/MacData/mvm/base', imageName: 'resolute-server-cloudimg-arm64.img', qemuImgSourceSha256 });
  ```
  */
 export function utmBaseBuildScript({
@@ -85,8 +85,8 @@ mkdir -p ${posixQuote(`${bundle}/Data`,)}
 cd ${posixQuote(folder,)}
 printf '%s\\t%s\\n' "$$" "$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')" > ${posixQuote(`${folder}/maker-process`,)}
 if [ ! -f ${imageName} ]; then
-  curl -fL -o ${imageName} https://cloud-images.ubuntu.com/noble/current/${imageName}
-  curl -fL -o SHA256SUMS https://cloud-images.ubuntu.com/noble/current/SHA256SUMS
+  curl -fL -o ${imageName} https://cloud-images.ubuntu.com/resolute/current/${imageName}
+  curl -fL -o SHA256SUMS https://cloud-images.ubuntu.com/resolute/current/SHA256SUMS
 fi
 expected="$(awk -v name=${imageName} '$2 == name || $2 == "*" name { print $1 }' SHA256SUMS)"
 actual="$(shasum -a 256 ${imageName} | awk '{ print $1 }')"

@@ -6,7 +6,7 @@ console and guest agent they show;
 see [Backends](the-backends-and-how-one-is-named.md) for the other places a machine can run.
 
 ```sh
-# Create a new VM (downloads Ubuntu 24.04 LTS cloud image on first run)
+# Create a new VM (downloads Ubuntu 26.04 LTS cloud image on first run)
 mvm --backend libvirt create dev-01
 
 # Create a VM with a different image

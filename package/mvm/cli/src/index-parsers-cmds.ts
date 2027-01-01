@@ -40,6 +40,7 @@ import {
   MINIMUM_VCPUS,
 } from './backend/size-request.ts';
 import { deleteAfterOption, } from './index-parsers-delete-after.ts';
+import { diskOption, } from './index-parsers-disk.ts';
 import { endWithProcessOption, } from './index-parsers-end-with-process.ts';
 import {
   noRunReportOption,
@@ -260,6 +261,7 @@ export const createCmd: SubcommandParser = command(
       screen: screenOption,
       vcpus: vcpusOption,
       memory: memoryOption,
+      disk: diskOption,
     },),
     function toCreateArgs(v,): MvmArgs {
       return {
@@ -280,6 +282,7 @@ export const createCmd: SubcommandParser = command(
         ...(isScreenMode(v.screen,) ? { screen: v.screen, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
+        ...(v.disk !== undefined ? { diskGiB: v.disk, } : {}),
       };
     },
   ),
@@ -302,6 +305,7 @@ export const sizesCmd: SubcommandParser = command(
       rental: rentalOption,
       vcpus: vcpusOption,
       memory: memoryOption,
+      disk: diskOption,
     },),
     function toSizesArgs(v,): MvmArgs {
       return {
@@ -315,6 +319,7 @@ export const sizesCmd: SubcommandParser = command(
         ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
+        ...(v.disk !== undefined ? { diskGiB: v.disk, } : {}),
       };
     },
   ),

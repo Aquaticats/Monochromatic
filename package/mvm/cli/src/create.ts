@@ -110,6 +110,7 @@ const l = tagged({ tag: 'mvm', },);
  */
 export async function create({
   backingTemplatePath,
+  diskGiB,
   image = DEFAULT_IMAGE,
   memoryGiB,
   name,
@@ -118,6 +119,7 @@ export async function create({
   vcpus,
 }: {
   readonly backingTemplatePath?: string;
+  readonly diskGiB?: number;
   readonly image?: string;
   readonly memoryGiB?: number;
   readonly name: string;
@@ -212,6 +214,7 @@ export async function create({
    line below and the domain cannot disagree.
    */
   const allocation = guestAllocation({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
     guest,
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),

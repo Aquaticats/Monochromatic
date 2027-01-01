@@ -11,7 +11,9 @@
  */
 
 import {
+  diskGiBArgument,
   isEmptySizeRequest,
+  NO_NUMBER,
   type SizeRequest,
 } from './backend/size-request.ts';
 import type {
@@ -49,14 +51,20 @@ import {
  ```
  */
 export async function sizes({
+  diskGiB,
   image,
   memoryGiB,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
   /**
+   Disk size asked for, in gibibytes, or absent when none was asked.
+   */
+  const disk = diskGiBArgument(diskGiB,);
+  /**
    The floors this listing asks about, read as a create reads them.
    */
   const request: SizeRequest = {
+    ...((disk === NO_NUMBER) ? {} : { diskGiB: disk, }),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),
   };
@@ -70,6 +78,7 @@ export async function sizes({
    The numbers and the disk a create with these arguments would allocate.
    */
   const allocation = guestAllocation({
+    ...((disk === NO_NUMBER) ? {} : { diskGiB: disk, }),
     guest,
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),

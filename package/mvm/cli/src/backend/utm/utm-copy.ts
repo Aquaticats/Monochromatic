@@ -103,6 +103,7 @@ const BYTES_PER_GIBIBYTE = 1_073_741_824;
 export function utmCopyMakerScript({
   baseBundle,
   bundle,
+  diskGiB = DEFAULT_LINUX_DISK_GIB,
   encodedPlist,
   encodedUserData,
   folder,
@@ -110,6 +111,7 @@ export function utmCopyMakerScript({
 }: {
   readonly baseBundle: string;
   readonly bundle: string;
+  readonly diskGiB?: number;
   readonly encodedPlist: string;
   readonly encodedUserData: string;
   readonly folder: string;
@@ -121,7 +123,7 @@ mkdir -p "$folder"
 printf '%s\\t%s\\n' "$$" "$(ps -p $$ -o lstart= | sed 's/^ *//;s/ *$//')" > "$folder/maker-process"
 cp -c -R ${posixQuote(baseBundle,)} ${posixQuote(bundle,)}
 disk=${posixQuote(`${bundle}/Data/disk.raw`,)}
-wanted_bytes=${String(DEFAULT_LINUX_DISK_GIB * BYTES_PER_GIBIBYTE,)}
+wanted_bytes=${String(diskGiB * BYTES_PER_GIBIBYTE,)}
 current_bytes="$(stat -f %z "$disk")"
 if [ "$current_bytes" -lt "$wanted_bytes" ]; then
   truncate -s "$wanted_bytes" "$disk"
@@ -180,6 +182,7 @@ export async function makeUtmMachine({
   baseBundle,
   bundle,
   cpus,
+  diskGiB,
   display = false,
   folder,
   key,
@@ -193,6 +196,7 @@ export async function makeUtmMachine({
   readonly baseBundle: string;
   readonly bundle: string;
   readonly cpus: number;
+  readonly diskGiB?: number;
   readonly display?: boolean;
   readonly folder: string;
   readonly key: {
@@ -255,6 +259,7 @@ ssh_pwauth: false
   const script = utmCopyMakerScript({
     baseBundle,
     bundle,
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
     encodedPlist,
     encodedUserData,
     folder,

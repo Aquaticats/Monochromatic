@@ -38,7 +38,7 @@ import { removeDeadlineTaskScript, } from './scheduled-task.ts';
  @example
  ```ts
  const script = createMachineScript({
-   baseDiskPath: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+   baseDiskPath: 'C:\\ProgramData\\mvm\\base\\ubuntu-26.04-amd64.vhdx',
    diskPath: 'C:\\ProgramData\\mvm\\web-1\\disk.vhdx',
    folder: 'C:\\ProgramData\\mvm\\web-1',
    machineName: 'mvm-web-1',
@@ -51,6 +51,7 @@ import { removeDeadlineTaskScript, } from './scheduled-task.ts';
 export function createMachineScript({
   baseDiskPath,
   diskPath,
+  diskSizeGb = DEFAULT_LINUX_DISK_GIB,
   folder,
   machineName,
   memoryGiB,
@@ -59,6 +60,7 @@ export function createMachineScript({
 }: {
   readonly baseDiskPath: string;
   readonly diskPath: string;
+  readonly diskSizeGb?: number;
   readonly folder: string;
   readonly machineName: string;
   readonly memoryGiB: number;
@@ -77,7 +79,7 @@ export function createMachineScript({
    Default Linux disk size word Hyper-V's New-VHD takes, read from the shared
    default so every backend gives a machine without a wish the same disk.
    */
-  const diskSize = `${String(DEFAULT_LINUX_DISK_GIB,)}GB`;
+  const diskSize = `${String(diskSizeGb,)}GB`;
   return [
     '# mvm-hyper-v-create',
     makerIdentityFirstActScript({ folder, },),

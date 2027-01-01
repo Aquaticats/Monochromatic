@@ -2,7 +2,7 @@
 //!  The image a rented gate's machine is made from and the two lines a call prints about it.
 //! Why:
 //!  A gate's containers run on the machine's own kernel,
-//!  so OVHcloud boots the catalogue Ubuntu 26.04 while the other backends keep their Ubuntu 24.04 defaults.
+//!  so OVHcloud boots the catalogue Ubuntu 26.04 while the other backends keep mvm's own default image.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -64,15 +64,15 @@ use crate::rented_options_machine_size::gate_machine_size_words;
 /// ```
 pub const RENTED_GATE_GUEST_IMAGE: &str = "Ubuntu 26.04";
 /// What:
-///  `RENTED_GATE_GCLOUD_GUEST_IMAGE` is Google Cloud's default Ubuntu 24.04 image family.
+///  `RENTED_GATE_GCLOUD_GUEST_IMAGE` is Google Cloud's default Ubuntu 26.04 image family.
 /// Why:
 ///  A GCloud gate machine boots this family from `ubuntu-os-cloud`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const RENTED_GATE_GCLOUD_GUEST_IMAGE = 'ubuntu-2404-lts-amd64';
+/// export const RENTED_GATE_GCLOUD_GUEST_IMAGE = 'ubuntu-2604-lts-amd64';
 /// ```
-pub const RENTED_GATE_GCLOUD_GUEST_IMAGE: &str = "ubuntu-2404-lts-amd64";
+pub const RENTED_GATE_GCLOUD_GUEST_IMAGE: &str = "ubuntu-2604-lts-amd64";
 
 /// What:
 ///  `gate_machine_create_words_with` builds the image,
@@ -151,13 +151,13 @@ pub fn gate_machine_image_line_of(
             "git-policy rented gate: '{name}' is made from Beam's own default Ubuntu 24.04 image, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
         ),
         GuestBackendKind::Gcloud => format!(
-            "git-policy rented gate: '{name}' is made from Google Cloud's {RENTED_GATE_GCLOUD_GUEST_IMAGE} Ubuntu 24.04 image family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
+            "git-policy rented gate: '{name}' is made from Google Cloud's {RENTED_GATE_GCLOUD_GUEST_IMAGE} Ubuntu 26.04 image family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
         ),
         GuestBackendKind::AsksEachPlaceInTurn => format!(
-            "git-policy rented gate: '{name}' is made from the Ubuntu 24.04 image of the provider the virtual provider chooses: libvirt's default, Beam's own default, or Google Cloud's {RENTED_GATE_GCLOUD_GUEST_IMAGE} family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
+            "git-policy rented gate: '{name}' is made from the Ubuntu image of the provider the virtual provider chooses: libvirt's default, Beam's own default, or Google Cloud's {RENTED_GATE_GCLOUD_GUEST_IMAGE} family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
         ),
         GuestBackendKind::Libvirt => format!(
-            "git-policy rented gate: '{name}' is made from the libvirt default Ubuntu 24.04 image, and its containers run on the guest kernel this call reads and prints below"
+            "git-policy rented gate: '{name}' is made from the libvirt default Ubuntu 26.04 image, and its containers run on the guest kernel this call reads and prints below"
         ),
     };
 }

@@ -16,7 +16,7 @@
 
  @example
  ```ts
- imageArchitectureOf('ubuntu-2404-lts-arm64'); // 'ARM64'
+ imageArchitectureOf('ubuntu-2604-lts-arm64'); // 'ARM64'
  imageArchitectureOf(); // 'X86_64'
  ```
  */

@@ -23,6 +23,7 @@ import { withVirtualizationTools, } from '../../dev-tools-virtualization.ts';
 import { toolchainLockOnMain, } from '../../toolchain-lock-on-main.ts';
 import { claimStoredImageBake, } from '../stored-cloud-images/index.ts';
 import { awsCreate, } from './create.ts';
+import { AWS_UBUNTU_IMAGE_BASE, } from './machine-settings.ts';
 import { awsDestroy, } from './destroy.ts';
 import {
   awsBakeMachineNameOf,
@@ -315,6 +316,7 @@ export async function bakeAwsDevToolsImage({
     rl,
     ...((signal === undefined) ? {} : { signal, }),
     tags: awsStoredImageTags({
+      base: AWS_UBUNTU_IMAGE_BASE,
       digest: recipe.digest,
       madeAtMs: nowMs,
     },),

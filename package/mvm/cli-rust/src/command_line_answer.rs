@@ -64,6 +64,25 @@ use monochromatic_mvm::command_line::command;
 /// ```
 use crate::backend_refusal::backend_refusal;
 
+/// Import the scan's own parser and answer.
+/// What:
+///     `answer` reads one `scan-a-branch` command line and answers it or asks for a hand-over,
+///     and `ScanAnswer` is either a hand-over or the lines and status the scan prints.
+///     Their sibling is this module's general `Answer`,
+/// which main prints the same way.
+/// Why:
+///     A scan handed a listing file answers without Node,
+/// and a scan needing a provider's listing stays handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runBranchScan } from './branch-scan-main.ts';
+/// ```
+use crate::scan_a_branch_answer::{
+    ScanAnswer,
+    answer as scan_a_branch_answer,
+};
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -116,6 +135,27 @@ pub(crate) enum Answer {
         /// Why:
         ///     `main` prints it and exits one without starting Node.
         error: Error,
+    },
+    /// A `scan-a-branch` call this program answered itself.
+    Scan {
+        /// What:
+        ///     `stdout` owns every finding line the scan prints.
+        ///     Its sibling is the count lines on the error stream.
+        /// Why:
+        ///     `main` writes it on standard output.
+        stdout: String,
+        /// What:
+        ///     `stderr` owns every count and refusal line the scan prints.
+        ///     Its sibling is the finding lines on standard output.
+        /// Why:
+        ///     `main` writes it on standard error.
+        stderr: String,
+        /// What:
+        ///     `status` is the scan's exit status.
+        ///     Its sibling is each refusal status of the other commands.
+        /// Why:
+        ///     `main` ends the process with it.
+        status: i32,
     },
     /// A wrong call refused because its backend word is missing or unknown.
     Backend {
@@ -193,11 +233,32 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     {
         return Answer::HandOver;
     }
-    let is_scan: bool = issued
+    // What: `scan-a-branch` reads its own words with today's strict parser and refusal status two.
+    // Why:  a handed listing answers without Node, and a call needing a provider's listing stays handed over.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (keptWords[0] === 'scan-a-branch') return scanBranchAnswer(keptWords.slice(1));
+    // ```
+    if issued
         .kept_words
         .first()
         .map(is_scan_a_branch)
-        .unwrap_or(false);
+        .unwrap_or(false)
+    {
+        return match scan_a_branch_answer(&issued.kept_words[1..]) {
+            ScanAnswer::HandOver => Answer::HandOver,
+            ScanAnswer::Answered {
+                stdout,
+                stderr,
+                status,
+            } => Answer::Scan {
+                stdout,
+                stderr,
+                status,
+            },
+        };
+    }
     // What: `Vec::with_capacity(...)` leaves room for clap's program name and every kept word.
     // Why:  clap reads argument zero as the program name.
     //
@@ -210,16 +271,6 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     argv.extend(issued.kept_words.iter().cloned());
     match command().try_get_matches_from(argv) {
         Ok(matches) => {
-            // What: the branch scan owns its parser, so every parse it accepts stays handed over.
-            // Why:  today's branch scan runs its own strict parser and exit status two.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (isScan) return { kind: 'handOver' };
-            // ```
-            if is_scan {
-                return Answer::HandOver;
-            }
             // What: `bake-windows-dev-tools` is today's hidden command that names no backend.
             // Why:  today's program runs it before resolving a backend.
             //
@@ -239,9 +290,6 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
         }
         Err(error) => {
             if error.kind() == ErrorKind::DisplayHelp {
-                if is_scan && !scan_line_without_help_parses(issued.kept_words.as_slice()) {
-                    return Answer::HandOver;
-                }
                 // What: `Answer::Help(error)` carries clap's help page to print on standard output.
                 // Why:  main exits zero after printing it.
                 //
@@ -252,9 +300,6 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
                 return Answer::Help {
                     error,
                 };
-            }
-            if is_scan {
-                return Answer::HandOver;
             }
             // What: `Answer::Refusal(error)` carries clap's own message for standard error.
             // Why:  main prints it and exits one without starting Node.
@@ -458,32 +503,4 @@ fn strip_global_flags(raw: &[String]) -> (Vec<String>, String) {
     // return [kept, backendValue];
     // ```
     return (kept, backend_value);
-}
-
-/// Tell whether the branch scan's own options and values parse when the help word is left out.
-/// What:
-///     `fn scan_line_without_help_parses(filtered: &[String]) -> bool` builds the same words without `--help`
-///     and lets clap parse them.
-/// Why:
-///     `scan-a-branch --help extra` is a refusal today,
-/// and clap's help action stops before it sees `extra`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return clapParser.tryParse(words.filter((word) => word !== '--help')).ok;
-/// ```
-fn scan_line_without_help_parses(filtered: &[String]) -> bool {
-    // What: `Vec::with_capacity(filtered.len() + 1)` leaves room for the program name and every kept word.
-    // Why:  the check parser reads the same command line without the help word.
-    let mut argv: Vec<String> = Vec::with_capacity(filtered.len() + 1);
-    argv.push(String::from("mvm"));
-    for word in filtered {
-        if word == "--help" {
-            continue;
-        }
-        argv.push(word.clone());
-    }
-    // What: `try_get_matches_from(argv)` answers whether every remaining word is valid for the scan.
-    // Why:  a trailing word or missing value it refuses belongs to today's strict parser.
-    return command().try_get_matches_from(argv).is_ok();
 }
