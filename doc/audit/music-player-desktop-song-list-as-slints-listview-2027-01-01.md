@@ -6,7 +6,8 @@ Decided by none:
 this is an audit record,
 not a change to the player's code.
 Checked by Claude with the commands and numbers named in this file.
-The tree of the branch leaves `ui/tracks.slint` and `src/ui_lists/` as they were.
+The tree of the branch leaves `package/music-player/desktop-app/ui/tracks.slint` and
+`package/music-player/desktop-app/src/ui_lists/` as they were.
 
 ## The answer
 
@@ -37,7 +38,8 @@ or to ask where a row starts.
   a `VerticalLayout` and a `for` over `root.built-count` slots,
   and binds `content-height: TrackLayout.total-height + root.bottom-inset`.
   `package/music-player/desktop-app/src/ui_lists.rs`,
-  `src/ui_lists/track_layout.rs` and `src/ui_lists/track_layout_state.rs`
+  `package/music-player/desktop-app/src/ui_lists/track_layout.rs` and
+  `package/music-player/desktop-app/src/ui_lists/track_layout_state.rs`
   measure widths and line counts with Parley,
   store every row's top and height,
   and install `TrackLayout.row-at` and `TrackLayout.top-of`.
@@ -140,7 +142,8 @@ the true total height is 7,199,616 px and the true top of row 90,000 is 6,480,00
   A middle offset was not measured after this first blocker.
 - The hand-built list publishes the exact top of every row and keeps
   the top row and its pixel delta across a model change or a width change
-  (`src/ui_screen_projection.rs` and `src/ui_lists/track_layout_geometry.rs`);
+  (`package/music-player/desktop-app/src/ui_screen_projection.rs` and
+  `package/music-player/desktop-app/src/ui_lists/track_layout_geometry.rs`);
   its breakpoint test `the_track_list_keeps_its_place_when_the_window_narrows_and_widens_again`
   passes on the baseline.
 
@@ -162,9 +165,9 @@ A 3,000-row probe with the same 48/72/96 px blocks was stepped 240 px at a time.
   the run,
   with `content-y` also jumping when the seek crossed a block.
 - The hand-built list's `content-height` is the exact sum of every row height
-  (`src/ui_lists/track_layout_state.rs`,
+  (`package/music-player/desktop-app/src/ui_lists/track_layout_state.rs`,
   `recompute_geometry`),
-  bound in `ui/tracks.slint`;
+  bound in `package/music-player/desktop-app/ui/tracks.slint`;
   the baseline test `the_thumb_follows_the_list`
   passes.
 - At the ordinary text size the candidate's top-of-list screenshots differed
@@ -195,7 +198,7 @@ changing one visible model row left `content-y` at -179,400 px
 and the top row at 2,990 before and after.
 The baseline test `a_song_change_costs_the_same_in_a_list_ten_times_as_long`
 passes,
-and `src/ui_screen_projection_song_change.rs` rewrites only two rows.
+and `package/music-player/desktop-app/src/ui_screen_projection_song_change.rs` rewrites only two rows.
 This is the one required behavior that the `ListView` repeater supports
 without a gap.
 
@@ -207,11 +210,11 @@ without a gap.
   (`internal/core/model/repeater/scroll.rs:28`).
   It uses the full viewport height and knows no `bottom-inset`,
   so the last row cannot be brought clear of a notice that overlays the list
-  (`ui/tracks.slint` `keep-row-visible` uses `flick.height - bottom-inset`).
+  (`package/music-player/desktop-app/ui/tracks.slint` `keep-row-visible` uses `flick.height - bottom-inset`).
   The ring and track menu also read `TrackLayout.row_offset_at` and
   `TrackLayout.row_height_at`,
   which `ListView` does not expose.
-- `RowClearOfLyingFold` (`ui/row_clear_of_lying_fold.slint`) needs the row's
+- `RowClearOfLyingFold` (`package/music-player/desktop-app/ui/row_clear_of_lying_fold.slint`) needs the row's
   text top before any strip and the `strip-taken` state from the row before it.
   A `ListView` delegate has neither:
   the repeater owns the row positions and
@@ -222,7 +225,7 @@ without a gap.
   Driving a row's padding from `absolute-position` would make its own height
   change its position and the layout loop.
   The hand-built list inserts one strip from the exact `row_text_bounds`
-  computed by `src/ui_lists/track_layout_state.rs`;
+  computed by `package/music-player/desktop-app/src/ui_lists/track_layout_state.rs`;
   the baseline test `a_lying_fold_keeps_the_sideways_split_and_hops_song_rows_clear_of_its_band`
   passes.
 - No folded candidate was measured in the nested session because the fold
