@@ -300,14 +300,14 @@ fn a_file_the_checkout_changed_after_the_snapshot_is_not_set_aside() {
     );
     let checkout: PathBuf = root.join("checkout");
     std::fs::create_dir_all(checkout.as_path()).expect("the checkout folder");
-    std::fs::write(checkout.join("notes.txt"), b"changed in the checkout after the snapshot\n")
-        .expect("the checkout file");
+    std::fs::write(
+        checkout.join("notes.txt"),
+        b"changed in the checkout after the snapshot\n",
+    )
+    .expect("the checkout file");
     let listed: Vec<Vec<u8>> = vec![b"notes.txt".to_vec()];
     let kept: Vec<Vec<u8>> = differing_paths_between(
-        (
-            clone.as_path(),
-            &[snapshot.as_path(), checkout.as_path()],
-        ),
+        (clone.as_path(), &[snapshot.as_path(), checkout.as_path()]),
         &no_commit(),
         &[],
         listed.as_slice(),

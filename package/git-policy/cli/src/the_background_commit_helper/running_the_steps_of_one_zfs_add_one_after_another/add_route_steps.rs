@@ -145,7 +145,7 @@ pub fn step_mount(
 pub(crate) fn step_fill(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
-    start_unmount: Option<&mut dyn FnMut(PreparedOriginSnapshotUnmount)>,
+    mut start_unmount: Option<&mut dyn FnMut(PreparedOriginSnapshotUnmount)>,
 ) -> Result<
     Option<crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash>,
     StepRefusal,
@@ -178,15 +178,20 @@ pub(crate) fn step_fill(
         inherited_from.push(snapshot_mount.as_path());
     }
     inherited_from.push(steps.route.source_root.as_path());
-    let prepared: Option<PreparedOriginSnapshotUnmount> = if start_unmount.is_some() && snapshot_mount.is_dir() {
-        Some(prepare_origin_snapshot_unmount(steps.route.source_root.as_path(), record)?)
-    } else {
-        None
-    };
+    let prepared: Option<PreparedOriginSnapshotUnmount> =
+        if start_unmount.is_some() && snapshot_mount.is_dir() {
+            Some(prepare_origin_snapshot_unmount(
+                steps.route.source_root.as_path(),
+                record,
+            )?)
+        } else {
+            None
+        };
     let mut prepared_for_start: Option<PreparedOriginSnapshotUnmount> = prepared;
-    let mut start_unmount = start_unmount;
     let mut start_the_unmount = || {
-        if let (Some(request), Some(start)) = (prepared_for_start.take(), start_unmount.as_deref_mut()) {
+        if let (Some(request), Some(start)) =
+            (prepared_for_start.take(), start_unmount.as_deref_mut())
+        {
             start(request);
         }
     };

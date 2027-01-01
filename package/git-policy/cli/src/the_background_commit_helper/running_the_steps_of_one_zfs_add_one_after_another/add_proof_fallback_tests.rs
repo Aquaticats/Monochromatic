@@ -1717,7 +1717,12 @@ fn a_resumed_mount_records_the_fill_tree_before_the_mounted_phase() {
     std::fs::create_dir_all(admin.as_path()).expect("the registration");
     std::fs::write(admin.join("index"), b"stand-in index\n").expect("the published index");
     let pointer: Vec<u8> = std::fs::read(slot.join(".git")).expect("the pointer reads");
-    let mut record = record_naming(Phase::Mounted, slot.as_path(), admin.as_path(), Some(pointer));
+    let mut record = record_naming(
+        Phase::Mounted,
+        slot.as_path(),
+        admin.as_path(),
+        Some(pointer),
+    );
     let common: PathBuf = repo.join(".git");
     let home: std::fs::File = open_or_create_home(common.as_path()).expect("the record home");
     let home_path: PathBuf = home_folder(common.as_path());
@@ -1748,8 +1753,11 @@ fn a_resumed_mount_records_the_fill_tree_before_the_mounted_phase() {
         checks_out_a_branch: false,
     };
     let device_file: PathBuf = root.join("a-file-opened-as-the-device");
-    std::fs::write(device_file.as_path(), b"the resumed mount makes no pool request")
-        .expect("the device file");
+    std::fs::write(
+        device_file.as_path(),
+        b"the resumed mount makes no pool request",
+    )
+    .expect("the device file");
     let device: OpenedDevice = OpenedDevice {
         device: ZfsDevice::open_at(device_file.as_path()).expect("the device file opens"),
     };

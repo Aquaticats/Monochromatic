@@ -116,7 +116,7 @@ fn restore_and_name_what_was_kept(
         bool,
         Option<TrashManifest>,
         Option<&mut dyn FnMut()>,
-    ),
+    )
 ) -> Result<Option<TrashManifest>, String> {
     // What: what the clean is about to remove is asked and written down before the clean runs.
     //  `?` returns at once when Git or the record refuses, with the clone as it was.

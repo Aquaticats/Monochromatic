@@ -73,8 +73,7 @@ fn the_fill_keeps_the_snapshot_in_its_origins_and_starts_the_unmount_after_the_l
         .map(str::trim_start)
         .filter(|line| return !line.starts_with("//"))
         .collect::<Vec<&str>>()
-        .join("
-")
+        .join("\n")
         .split_whitespace()
         .collect();
     assert!(
@@ -94,8 +93,7 @@ fn the_fill_keeps_the_snapshot_in_its_origins_and_starts_the_unmount_after_the_l
         .map(str::trim_start)
         .filter(|line| return !line.starts_with("//"))
         .collect::<Vec<&str>>()
-        .join("
-")
+        .join("\n")
         .split_whitespace()
         .collect();
     let read: usize = restore
