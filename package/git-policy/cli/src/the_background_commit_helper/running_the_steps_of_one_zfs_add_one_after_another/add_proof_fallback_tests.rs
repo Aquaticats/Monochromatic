@@ -25,6 +25,11 @@ use super::super::add_proof_settle::{
     ResumedSettle,
     resume_a_proof_settle,
 };
+use super::super::add_route_steps_waiting::resume_the_mount;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::{
+    FillTreeProof,
+    read_fill_tree_proof,
+};
 /// Import the question whether Git's own checkout already ended in a slot.
 /// What:
 ///  `gits_own_checkout_ended` reads the registration's index,
@@ -1684,6 +1689,110 @@ fn a_fallback_keeps_and_names_existing_files_while_other_callers_still_refuse() 
     assert_eq!(
         std::fs::read(refusing_destination.join("node_modules/data-0")).expect("kept"),
         b"other\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A repeated add that finds the clone already mounted records the fill tree proof before the mounted phase.
+/// Why:
+///  A kill between the half's mount appearing at the slot and the first mount's finish leaves the record at cloned with no fill tree record;
+///  recording it on the resume path closes that gap without a pool or a ZFS mount.
+#[test]
+fn a_resumed_mount_records_the_fill_tree_before_the_mounted_phase() {
+    let root: PathBuf =
+        std::fs::canonicalize(fixture("resume-mount-records-fill-tree")).expect("the root");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the repository");
+    std::fs::write(repo.join("kept.txt"), b"kept\n").expect("the tracked file");
+    git(repo.as_path(), &["add", "--", "kept.txt"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=fixture", "--", "kept.txt"],
+    );
+    let slot: PathBuf = root.join("slot");
+    std::fs::create_dir_all(slot.as_path()).expect("the slot");
+    std::fs::write(slot.join(".git"), b"gitdir: ../admin\n").expect("the slot pointer");
+    let admin: PathBuf = root.join("admin");
+    std::fs::create_dir_all(admin.as_path()).expect("the registration");
+    std::fs::write(admin.join("index"), b"stand-in index\n").expect("the published index");
+    let pointer: Vec<u8> = std::fs::read(slot.join(".git")).expect("the pointer reads");
+    let mut record = record_naming(Phase::Mounted, slot.as_path(), admin.as_path(), Some(pointer));
+    let common: PathBuf = repo.join(".git");
+    let home: std::fs::File = open_or_create_home(common.as_path()).expect("the record home");
+    let home_path: PathBuf = home_folder(common.as_path());
+    let route: RouteFacts = RouteFacts {
+        source_root: repo.clone(),
+        common_dir: common.clone(),
+        git_dir: common.clone(),
+        destination: slot.clone(),
+        slot: String::from("topic"),
+        checkout_dataset: record.checkout_dataset.clone(),
+        container_dataset: String::from("tank/clones"),
+        pool: String::from("tank"),
+    };
+    let names: AddNames = AddNames {
+        nonce: record.nonce.clone(),
+        origin_snapshot: record.origin_snapshot.clone(),
+        clone_dataset: record.clone_dataset.clone(),
+        request: record.request.clone(),
+    };
+    let context = git_context();
+    let source: SnapshotSource =
+        common_source(&context, &main_identity(repo.as_path())).expect("a clean source");
+    let plan: AddPlan = AddPlan {
+        destination: slot.clone(),
+        insert_at: 2,
+        quiet: false,
+        target: Some(OsString::from("HEAD")),
+        checks_out_a_branch: false,
+    };
+    let device_file: PathBuf = root.join("a-file-opened-as-the-device");
+    std::fs::write(device_file.as_path(), b"the resumed mount makes no pool request")
+        .expect("the device file");
+    let device: OpenedDevice = OpenedDevice {
+        device: ZfsDevice::open_at(device_file.as_path()).expect("the device file opens"),
+    };
+    let stops: Stops = Stops::none();
+    let arguments: Vec<OsString> = [
+        String::from("worktree"),
+        String::from("add"),
+        slot.display().to_string(),
+        String::from("HEAD"),
+    ]
+    .iter()
+    .map(OsString::from)
+    .collect();
+    let steps: Steps<'_> = Steps {
+        route: &route,
+        names: &names,
+        source: &source,
+        plan: &plan,
+        context: &context,
+        home: &home,
+        home_path: home_path.as_path(),
+        device: &device,
+        checkout_guid: DatasetGuid::parse("4815162342109876543").expect("the checkout guid"),
+        pool_guid: DatasetGuid::parse("17293822569102704641").expect("the pool guid"),
+        arguments: arguments.as_slice(),
+        real_git: context.real_git.as_path(),
+        overlay: context.overlay.as_slice(),
+        quiet: false,
+        stops: &stops,
+        out: RefCell::new(Vec::new()),
+        holder_wait: TheWaitForAHolderToLeave::for_an_add(),
+    };
+    resume_the_mount(&steps, &mut record).expect("the resumed mount records its proof");
+    assert_eq!(record.phase, Phase::Mounted);
+    let proof = read_fill_tree_proof(home_path.as_path(), "topic", &record.nonce)
+        .expect("the fill tree record is readable");
+    assert!(
+        matches!(
+            proof,
+            Some(FillTreeProof::OriginSnapshot(found))
+                if found == record.origin_snapshot
+        ),
+        "the resumed mount publishes the origin snapshot proof before the mounted phase"
     );
     remove(root.as_path());
 }

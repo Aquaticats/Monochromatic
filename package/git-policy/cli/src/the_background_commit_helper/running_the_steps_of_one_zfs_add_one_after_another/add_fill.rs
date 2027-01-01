@@ -150,7 +150,8 @@ impl From<String> for FillRefusal {
 /// the exchange refused,
 /// or the result is not the worktree the record names.
 pub(crate) fn fill_the_clone_telling_a_proof_refusal(
-    input: &FillInput<'_>
+    input: &FillInput<'_>,
+    start_unmount: Option<&mut dyn FnMut()>,
 ) -> Result<Filled, FillRefusal> {
     let root: std::fs::File = match open_root(input.clone_root) {
         Ok(root) => root,
@@ -355,7 +356,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     if !only_exchange
         && the_restore_still_runs(input.admin_path, input.clone_root, already_exchanged)
     {
-        manifest = restore_the_clone(input, fresh_proof, manifest)?;
+        manifest = restore_the_clone(input, fresh_proof, manifest, start_unmount)?;
         if !fresh_proof && let Some(administration) = original_git.as_deref() {
             record_fill_change(
                 input.home,
@@ -420,7 +421,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
 /// the exchange refused,
 /// or the result is not the worktree the record names.
 pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
-    return match fill_the_clone_telling_a_proof_refusal(input) {
+    return match fill_the_clone_telling_a_proof_refusal(input, None) {
         Ok(filled) => Ok(filled),
         Err(refusal) => Err(refusal.message),
     };

@@ -1100,46 +1100,37 @@ fn an_add_waits_for_one_folder_of_a_try_and_not_for_the_whole_try() {
 }
 
 /// What:
-///  A capture read from the snapshot starts the origin snapshot unmount on a scoped thread before the mount and fill.
+///  A fill starts the origin snapshot unmount on a scoped thread after the last snapshot read,
+///  and the finish waits for that answer.
 /// Why:
 ///  The unmount request waits for a transaction group of the pool,
-///  and starting it as soon as the capture is read lets that wait run beside the fill instead of after it.
+///  and the snapshot is not read again after the fill's writer set-aside,
+///  so its wait runs beside the restore and the exchange.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const capture = attempts.indexOf('step_capture_from_the_snapshot(');
-/// const prepare = attempts.indexOf('prepare_origin_snapshot_unmount(');
+/// const mount = attempts.indexOf('step_mount(');
 /// const start = attempts.indexOf('start_or_run_with(');
-/// expect(capture).toBeLessThan(prepare); expect(prepare).toBeLessThan(start);
-/// expect(start).toBeLessThan(attempts.indexOf('step_mount('));
+/// expect(mount).toBeLessThan(start);
+/// expect(attempts).toContain('step_fill(steps,record,Some(&mutstart_unmount))');
 /// ```
 #[test]
-fn the_capture_read_starts_the_unmount_on_its_own_thread_before_the_fill() {
+fn the_fill_starts_the_unmount_on_its_own_thread_after_the_last_snapshot_read() {
     let attempts: String = the_code_of_a_file(include_str!("add_proof_attempts.rs"));
-    let capture: usize = attempts
-        .find("step_capture_from_the_snapshot(")
-        .expect("the attempt loop reads the capture from the snapshot");
-    let prepare: usize = attempts
-        .find("prepare_origin_snapshot_unmount(")
-        .expect("the capture read prepares the unmount request");
-    let start: usize = attempts
-        .find("start_or_run_with(")
-        .expect("the prepared unmount starts on its own scoped thread");
     let mount: usize = attempts
         .find("step_mount(")
         .expect("the attempt loop mounts the clone");
+    let start: usize = attempts
+        .find("start_or_run_with(")
+        .expect("the prepared unmount starts on its own scoped thread");
     assert!(
-        capture < prepare && prepare < start,
-        "the unmount request is prepared and started right after the capture is read"
+        mount < start,
+        "the unmount thread starts inside the fill, after the mount and before the restore writes"
     );
     assert!(
-        start < mount,
-        "the unmount thread starts before the mount step and so beside the fill"
-    );
-    assert!(
-        attempts.contains("read_from_the_snapshot")
-            && attempts.contains("ask_the_unmount_on_its_own_thread"),
-        "only a capture this run read from the snapshot starts the unmount, on the thread beside the fill"
+        attempts.contains("ask_the_unmount_on_its_own_thread")
+            && attempts.contains("step_fill(steps,record,Some(&mutstart_unmount))"),
+        "the fill hands the unmount thread its callback"
     );
 }
 

@@ -117,7 +117,7 @@ fn fill_the_kept_clone(
 ) -> Result<Option<PendingTrash>, StepRefusal> {
     mark_the_fill_allowed(steps, record)?;
     bind_the_kept_clone_as_mounted(steps, record)?;
-    return step_fill(steps, record, false);
+    return step_fill(steps, record, None);
 }
 
 /// What:

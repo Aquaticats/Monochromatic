@@ -123,6 +123,13 @@ pub(super) fn finish_mount(
     )
     .map_err(StepRefusal::refused)?;
     steps.stops.after("mount");
+    record_the_origin_mount(
+        steps.home_path,
+        steps.route.slot.as_str(),
+        &record.nonce,
+        record.origin_snapshot.as_str(),
+    )
+    .map_err(StepRefusal::refused)?;
     record.phase = Phase::Mounted;
     return write_the_record(steps, record);
 }

@@ -282,3 +282,55 @@ fn an_untracked_file_written_after_the_listing_and_before_the_snapshot_is_not_se
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A file the checkout changed after the snapshot was taken stays as the snapshot holds it,
+///  and only a fill that left the snapshot out sets it aside.
+/// Why:
+///  The snapshot is the place that answers truly for what the clone took from it,
+///  while the live checkout changes from other sessions.
+#[test]
+fn a_file_the_checkout_changed_after_the_snapshot_is_not_set_aside() {
+    let (root, clone, snapshot) = a_clone_beside_its_snapshot("keep-inherited-changed-after");
+    an_inherited_file(
+        snapshot.as_path(),
+        clone.as_path(),
+        "notes.txt",
+        b"written before the snapshot\n",
+    );
+    let checkout: PathBuf = root.join("checkout");
+    std::fs::create_dir_all(checkout.as_path()).expect("the checkout folder");
+    std::fs::write(checkout.join("notes.txt"), b"changed in the checkout after the snapshot\n")
+        .expect("the checkout file");
+    let listed: Vec<Vec<u8>> = vec![b"notes.txt".to_vec()];
+    let kept: Vec<Vec<u8>> = differing_paths_between(
+        (
+            clone.as_path(),
+            &[snapshot.as_path(), checkout.as_path()],
+        ),
+        &no_commit(),
+        &[],
+        listed.as_slice(),
+        &[],
+    )
+    .expect("the clone is read");
+    assert!(
+        kept.is_empty(),
+        "the snapshot answers for the file the clone took from it: {:?}",
+        kept
+    );
+    let without_snapshot: Vec<Vec<u8>> = differing_paths_between(
+        (clone.as_path(), &[checkout.as_path()]),
+        &no_commit(),
+        &[],
+        listed.as_slice(),
+        &[],
+    )
+    .expect("the clone is read without the snapshot");
+    assert_eq!(
+        without_snapshot,
+        vec![b"notes.txt".to_vec()],
+        "leaving the snapshot out sets the snapshot's own file aside as a writer's"
+    );
+    remove(root.as_path());
+}

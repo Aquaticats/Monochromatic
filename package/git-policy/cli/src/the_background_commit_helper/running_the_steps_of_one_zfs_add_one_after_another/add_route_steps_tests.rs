@@ -54,29 +54,62 @@ fn the_stop_switch_names_the_steps_the_guest_arms_kill_at() {
 }
 
 /// What:
-///  The fill leaves the origin snapshot out of its inherited places once the add has asked for that mount to go.
+///  The fill keeps the snapshot among its inherited places and starts the unmount only after the last read of it.
 /// Why:
-///  The unmount thread may remove the mount before the restore reads the clone's writers,
-///  so a fill that still opened the snapshot would race it and could hold the mount busy against the unmount.
+///  The snapshot answers truly for what it holds even after the live checkout changes,
+///  so leaving it out would set a person's file aside as if a writer had written it.
+///  Once the writer set-aside has read the snapshot there is no later reader in the fill,
+///  so the unmount request starts on its own thread before the restore writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(code).toContain('if!the_origin_mount_is_asked_to_go&&snapshot_mount.is_dir()');
+/// expect(code).toContain('inherited_from.push(snapshot_mount.as_path())');
+/// expect(code).not.toContain('the_origin_mount_is_asked_to_go');
 /// ```
 #[test]
-fn the_fill_keeps_the_snapshot_out_of_its_origins_when_it_is_asked_to_go() {
-    let source: &str = include_str!("add_route_steps.rs");
-    let code: String = source
+fn the_fill_keeps_the_snapshot_in_its_origins_and_starts_the_unmount_after_the_last_read() {
+    let steps: String = include_str!("add_route_steps.rs")
         .lines()
         .map(str::trim_start)
         .filter(|line| return !line.starts_with("//"))
         .collect::<Vec<&str>>()
-        .join("\n")
+        .join("
+")
         .split_whitespace()
         .collect();
     assert!(
-        code.contains("if!the_origin_mount_is_asked_to_go&&snapshot_mount.is_dir()"),
-        "the fill skips the snapshot origin once the unmount request is out"
+        steps.contains("inherited_from.push(snapshot_mount.as_path())"),
+        "the fill asks the mounted snapshot for what the clone took from it"
+    );
+    assert!(
+        !steps.contains("the_origin_mount_is_asked_to_go"),
+        "the fill no longer drops the snapshot from its inherited places"
+    );
+    assert!(
+        steps.contains("prepare_origin_snapshot_unmount("),
+        "the fill forms the unmount request it starts after the last read"
+    );
+    let restore: String = include_str!("add_fill_restore.rs")
+        .lines()
+        .map(str::trim_start)
+        .filter(|line| return !line.starts_with("//"))
+        .collect::<Vec<&str>>()
+        .join("
+")
+        .split_whitespace()
+        .collect();
+    let read: usize = restore
+        .find("set_aside_who_wrote(")
+        .expect("the fill reads the snapshot while it sets writers aside");
+    let start: usize = restore
+        .find("ifletSomestart=start_unmount{start();}")
+        .expect("the fill starts the unmount right after the last read");
+    let writes: usize = restore
+        .find("restore_dirty_carrying(")
+        .expect("the restore writes the clone after the unmount starts");
+    assert!(
+        read < start && start < writes,
+        "the unmount starts after the last snapshot read and before the restore writes its first file"
     );
 }
 

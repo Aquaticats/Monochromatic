@@ -50,7 +50,6 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     UnmountAskEnd,
     UnmountOnItsOwnThread,
     ask_the_unmount_on_its_own_thread,
-    prepare_origin_snapshot_unmount,
     unmount_the_origin_snapshot,
 };
 use super::add_route_run_end::{
@@ -184,7 +183,7 @@ pub(crate) fn run_proof_attempts<'scope, 'env>(
                 .map_err(StepRefusal::refused)?
                 .is_some();
             if !capture_now {
-                let read_from_the_snapshot: bool = end_step_with(
+                let _read_from_the_snapshot: bool = end_step_with(
                     begin_step("zfsCaptureFromSnapshot"),
                     match step_capture_from_the_snapshot(steps, record) {
                         Ok(read) => Ok(read),
@@ -202,31 +201,6 @@ pub(crate) fn run_proof_attempts<'scope, 'env>(
                         }
                     },
                 )?;
-                // What: the capture is read, so the snapshot is asked to go on a thread of its own beside the mount and fill.
-                // Why:  its request waits for a transaction group, and the fill no longer reads the snapshot once its mount is asked to go.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (readFromSnapshot && mountPath(nonce).isDirectory()) startUnmountOnItsOwnThread(scope, prepared);
-                // ```
-                if read_from_the_snapshot
-                    && origin_snapshot_mount_path(record.nonce.as_str()).is_dir()
-                {
-                    let prepared: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::PreparedOriginSnapshotUnmount =
-                        prepare_origin_snapshot_unmount(
-                            steps.route.source_root.as_path(),
-                            record,
-                        )?;
-                    *unmount_started = Some(start_or_run_with(
-                        scope,
-                        UnmountOnItsOwnThread {
-                            device: steps.device,
-                            prepared,
-                            stops: steps.stops,
-                        },
-                        ask_the_unmount_on_its_own_thread,
-                    ));
-                }
             }
         }
         end_step_with(begin_step("zfsMount"), step_mount(steps, record))?;
@@ -241,10 +215,24 @@ pub(crate) fn run_proof_attempts<'scope, 'env>(
         // ```
         steps.stops.hold("proof").map_err(StepRefusal::refused)?;
         let filled = match record.phase {
-            Phase::Mounted => Some(end_step_with(
-                begin_step("zfsFill"),
-                step_fill(steps, record, unmount_started.is_some()),
-            )),
+            Phase::Mounted => {
+                let mut start_unmount =
+                    |prepared: crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::PreparedOriginSnapshotUnmount| {
+                        *unmount_started = Some(start_or_run_with(
+                            scope,
+                            UnmountOnItsOwnThread {
+                                device: steps.device,
+                                prepared,
+                                stops: steps.stops,
+                            },
+                            ask_the_unmount_on_its_own_thread,
+                        ));
+                    };
+                Some(end_step_with(
+                    begin_step("zfsFill"),
+                    step_fill(steps, record, Some(&mut start_unmount)),
+                ))
+            }
             _filled => None,
         };
         // What: a filled attempt leaves the unmount it already started for the finish to wait for,

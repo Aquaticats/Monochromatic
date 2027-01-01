@@ -660,7 +660,7 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
         let admin: std::fs::File = open_root(admin_path.as_path()).expect("the registration opens");
         write_the_private_index(&admin, bytes.as_slice()).expect("the private index is written");
     }
-    let _restored = restore_the_clone(&input, true, second).expect("the restore runs");
+    let _restored = restore_the_clone(&input, true, second, None).expect("the restore runs");
     if person {
         std::fs::write(slot.join("plain.txt"), b"a person wrote this\n")
             .expect("the person's file");

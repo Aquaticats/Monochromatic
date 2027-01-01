@@ -110,7 +110,13 @@ fn read_the_fence((source, context): (&SnapshotSource, &GitContext)) -> Result<F
 /// The clean,
 /// the reset or its own proof refused.
 fn restore_and_name_what_was_kept(
-    (input, target, fresh_proof, carried): (&FillInput<'_>, &Target, bool, Option<TrashManifest>)
+    (input, target, fresh_proof, carried, start_unmount): (
+        &FillInput<'_>,
+        &Target,
+        bool,
+        Option<TrashManifest>,
+        Option<&mut dyn FnMut()>,
+    ),
 ) -> Result<Option<TrashManifest>, String> {
     // What: what the clean is about to remove is asked and written down before the clean runs.
     //  `?` returns at once when Git or the record refuses, with the clone as it was.
@@ -148,6 +154,9 @@ fn restore_and_name_what_was_kept(
             questions.ignored.as_slice(),
         ),
     )?;
+    if let Some(start) = start_unmount {
+        start();
+    }
     end_step_with(
         begin_step("zfsRestore"),
         restore_dirty_carrying(
@@ -196,6 +205,7 @@ pub(super) fn restore_the_clone(
     input: &FillInput<'_>,
     fresh_proof: bool,
     carried: Option<TrashManifest>,
+    start_unmount: Option<&mut dyn FnMut()>,
 ) -> Result<Option<TrashManifest>, String> {
     let target: Target = Target {
         admin: input.admin_path.to_path_buf(),
@@ -212,7 +222,7 @@ pub(super) fn restore_the_clone(
     ) = run_beside_caller(
         ((input.source, input.context), read_the_fence),
         (
-            (input, &target, fresh_proof, carried),
+            (input, &target, fresh_proof, carried, start_unmount),
             restore_and_name_what_was_kept,
         ),
     );
