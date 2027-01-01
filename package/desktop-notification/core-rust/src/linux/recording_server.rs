@@ -298,8 +298,13 @@ impl PrivateBus {
     /// A service that takes a new notification and every close,
     /// and refuses with an error reply each call that would replace a notification already up.
     pub fn serve_refusing_replacements(&self) -> (Connection, Calls, Closed) {
-        let (connection, calls, closed, _questions) =
-            self.serve(Behavior::default(), Some(&["actions"]), true, None, Duration::ZERO);
+        let (connection, calls, closed, _questions) = self.serve(
+            Behavior::default(),
+            Some(&["actions"]),
+            true,
+            None,
+            Duration::ZERO,
+        );
         return (connection, calls, closed);
     }
 

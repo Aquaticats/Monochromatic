@@ -42,7 +42,10 @@ fn a_daemon_that_never_prints_its_address_ends_at_the_address_wait() {
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         return PrivateBus::start_spawned_in(folder.clone(), daemon, Duration::from_millis(100));
     }));
-    assert!(outcome.is_err(), "a daemon that prints no address fails the start");
+    assert!(
+        outcome.is_err(),
+        "a daemon that prints no address fails the start"
+    );
     assert!(
         started.elapsed() < Duration::from_millis(700),
         "the start ends at its address wait, not when the daemon exits: {:?}",
