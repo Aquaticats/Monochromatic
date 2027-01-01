@@ -107,11 +107,9 @@ impl Fixture {
     /// class Fixture { constructor(name: string) { ... } }
     /// ```
     fn new(name: &str) -> Fixture {
-        let tmp = std::env::var_os("TMPDIR")
-            .expect("the empty home hands this test a temporary folder");
-        let root = PathBuf::from(tmp)
-            .join("what-a-command-needs")
-            .join(name);
+        let tmp =
+            std::env::var_os("TMPDIR").expect("the empty home hands this test a temporary folder");
+        let root = PathBuf::from(tmp).join("what-a-command-needs").join(name);
         fs::create_dir_all(root.as_path()).expect("the fixture folder is made");
         return Fixture {
             root,
@@ -124,7 +122,10 @@ impl Fixture {
     }
 
     /// Make one folder inside the fixture.
-    fn make_folder(&self, relative: &str) {
+    fn make_folder(
+        &self,
+        relative: &str,
+    ) {
         fs::create_dir_all(self.root.join(relative)).expect("a fixture folder is made");
     }
 
@@ -174,7 +175,10 @@ impl NeedsCase {
     ) -> NeedsCase {
         return NeedsCase {
             root: String::from(root),
-            words: words.iter().map(|word| return String::from(*word)).collect(),
+            words: words
+                .iter()
+                .map(|word| return String::from(*word))
+                .collect(),
             added_needs: added_needs
                 .iter()
                 .map(|value| return String::from(*value))
@@ -297,59 +301,143 @@ fn all_cases() -> (Vec<NeedsCase>, Vec<String>) {
 
     let lock_root = lock_fixture.path_text();
     lock_roots.push(lock_root.clone());
-    lock_roots.push(lock_fixture.root.join("package/rust-crate/src").to_string_lossy().into_owned());
-    lock_roots.push(lock_fixture.root.join("package/plain-package").to_string_lossy().into_owned());
+    lock_roots.push(
+        lock_fixture
+            .root
+            .join("package/rust-crate/src")
+            .to_string_lossy()
+            .into_owned(),
+    );
+    lock_roots.push(
+        lock_fixture
+            .root
+            .join("package/plain-package")
+            .to_string_lossy()
+            .into_owned(),
+    );
 
     let android_package = "package/music-player/android-app";
     let hidden_script = "printf %s Y2FyZ28gdGVzdA== | base64 --decode | bash";
     let long_word = "a".repeat(4096);
-    let long_path = joined(&["//package/", &"b".repeat(2048), ":task"], "");
+    let long_segment = "c".repeat(60);
+    let long_segments = vec![long_segment.as_str(); 40];
+    let long_joined = long_segments.join("/");
+    let long_path = joined(&["//package/", long_joined.as_str(), ":task"], "");
 
     let word_sets: Vec<Vec<&str>> = vec![
         vec![],
         vec!["-"],
         vec!["--", "-", "//package/-:build"],
         vec!["cargo", "--version", "&&", "node", "--version"],
-        vec!["pants", "--no-pantsd", "export-codegen", "//package/rust-crate:test"],
-        vec!["pants", "--no-pantsd", "export-codegen", "//package/js-package:build"],
-        vec!["pants", "--no-pantsd", "export-codegen", "//package/rust-crate-with-typescript:lint.types"],
-        vec!["pants", "--no-pantsd", "export-codegen", "//package/plain-package:build"],
-        vec!["pants", "--no-pantsd", "export-codegen", "//package/oxlint-package:build"],
-        vec!["pants", "--no-pantsd", "export-codegen", "//package/has-workspace-target:build"],
-        vec!["pants", "--no-pantsd", "export-codegen", "//package/music-player/android-app:test.unit"],
-        vec!["pants", "--no-pantsd", "export-codegen", "//package/linter/kotlin:test"],
-        vec!["pants", "//package/gradle-marked:test", "//package/marker-in-settings:test", "//package/plain-gradle:test"],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/rust-crate:test",
+        ],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/js-package:build",
+        ],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/rust-crate-with-typescript:lint.types",
+        ],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/plain-package:build",
+        ],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/oxlint-package:build",
+        ],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/has-workspace-target:build",
+        ],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/music-player/android-app:test.unit",
+        ],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/linter/kotlin:test",
+        ],
+        vec![
+            "pants",
+            "//package/gradle-marked:test",
+            "//package/marker-in-settings:test",
+            "//package/plain-gradle:test",
+        ],
         vec!["pants", "//package/nested/platform/android/app:test"],
         vec!["uname", "-a"],
         vec!["tsrs", "--noEmit"],
         vec!["adb", "devices"],
-        vec!["gradlew", "--version", "ANDROID_HOME", "com.android.application"],
+        vec![
+            "gradlew",
+            "--version",
+            "ANDROID_HOME",
+            "com.android.application",
+        ],
         vec![hidden_script],
-        vec!["pants", "--no-pantsd", "export-codegen", "//package/logger/core:build"],
-        vec!["/usr/bin/cargo", "cargo", "cargo", "/usr/bin/node", "/usr/bin/tsrs", "tsrs"],
-        vec!["/opt/tools/monochromatic-lint", "podman", "pants", "/usr/bin/cc", "clippy"],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/logger/core:build",
+        ],
+        vec![
+            "/usr/bin/cargo",
+            "cargo",
+            "cargo",
+            "/usr/bin/node",
+            "/usr/bin/tsrs",
+            "tsrs",
+        ],
+        vec![
+            "/opt/tools/monochromatic-lint",
+            "podman",
+            "pants",
+            "/usr/bin/cc",
+            "clippy",
+        ],
         vec!["cargo 'test'", "\"node\" --version", "a$b"],
         vec!["cargo\nnode\tgcc", "cargo\rrust"],
         vec![" cargo тест 測試 🚀 --version", "cargo"],
-        vec!["//package/", "//package/:build", "//package/@scope/pkg:task", "//package/a//package/b:task"],
-        vec!["//package/UPPER/Case:task", "cargo", "//package/rust-crate:test"],
+        vec![
+            "//package/",
+            "//package/:build",
+            "//package/@scope/pkg:task",
+            "//package/a//package/b:task",
+        ],
+        vec![
+            "//package/UPPER/Case:task",
+            "cargo",
+            "//package/rust-crate:test",
+        ],
         vec![long_word.as_str(), "cargo", long_path.as_str()],
     ];
     for words in &word_sets {
-        cases.push(NeedsCase::new(
-            lock_root.as_str(),
-            words.as_slice(),
-            &[],
-        ));
+        cases.push(NeedsCase::new(lock_root.as_str(), words.as_slice(), &[]));
     }
     let nested_root = lock_fixture.root.join("package/rust-crate");
     let nested_root_text = nested_root.to_string_lossy().into_owned();
     cases.push(NeedsCase::new(nested_root_text.as_str(), &["cargo"], &[]));
-    cases.push(NeedsCase::new(
-        nested_root_text.as_str(),
-        &["node"],
-        &[],
-    ));
+    cases.push(NeedsCase::new(nested_root_text.as_str(), &["node"], &[]));
     cases.push(NeedsCase::new(
         lock_root.as_str(),
         &[hidden_script],
@@ -390,21 +478,13 @@ fn all_cases() -> (Vec<NeedsCase>, Vec<String>) {
         &[],
         &["package/absent-package"],
     ));
-    cases.push(NeedsCase::new(
-        lock_root.as_str(),
-        &[],
-        &["not-a-need"],
-    ));
+    cases.push(NeedsCase::new(lock_root.as_str(), &[], &["not-a-need"]));
     cases.push(NeedsCase::new(
         lock_root.as_str(),
         &[],
         &["package/rust-crate", "bogus"],
     ));
-    cases.push(NeedsCase::new(
-        lock_root.as_str(),
-        &[],
-        &["?weird"],
-    ));
+    cases.push(NeedsCase::new(lock_root.as_str(), &[], &["?weird"]));
     cases.push(NeedsCase::new(
         lock_root.as_str(),
         &[],
@@ -442,10 +522,18 @@ fn all_cases() -> (Vec<NeedsCase>, Vec<String>) {
     no_lock_fixture.write_file("package/js-package/package.json", "{}");
     let no_lock_root = no_lock_fixture.path_text();
     lock_roots.push(no_lock_root.clone());
-    cases.push(NeedsCase::new(no_lock_root.as_str(), &["cargo", "test"], &[]));
+    cases.push(NeedsCase::new(
+        no_lock_root.as_str(),
+        &["cargo", "test"],
+        &[],
+    ));
     cases.push(NeedsCase::new(no_lock_root.as_str(), &[], &["android"]));
     cases.push(NeedsCase::new(no_lock_root.as_str(), &[], &["not-a-need"]));
-    cases.push(NeedsCase::new(no_lock_root.as_str(), &[], &["package/rust-crate"]));
+    cases.push(NeedsCase::new(
+        no_lock_root.as_str(),
+        &[],
+        &["package/rust-crate"],
+    ));
 
     return (cases, lock_roots);
 }
