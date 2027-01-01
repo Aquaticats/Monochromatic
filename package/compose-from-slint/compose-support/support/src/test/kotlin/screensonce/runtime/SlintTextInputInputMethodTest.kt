@@ -383,4 +383,59 @@ class SlintTextInputInputMethodTest {
         rule.waitForIdle()
         assertEquals("the keyboard action calls accepted too", 2, accepted)
     }
+
+    @Test
+    fun passwordFieldRefusesCopyAndKeepsItsText() {
+        val state = SlintTextInputState("secret").apply {
+            fontSize = 16f
+            singleLine = true
+            inputType = InputType.Password
+            accessibleRole = AccessibleRole.TextInput
+            accessibleLabel = "Password"
+        }
+        lateinit var clipboardManager: ClipboardManager
+        rule.setContent {
+            MaterialTheme {
+                clipboardManager = LocalClipboardManager.current
+                Box(Modifier.requiredSize(200.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("field").performClick()
+        rule.waitForIdle()
+        val before = clipboardManager.getText()?.text
+        state.selectAll()
+        state.copy()
+        rule.waitForIdle()
+        assertEquals("a password field never copies its letters", before, clipboardManager.getText()?.text)
+        assertEquals("the password text stays in the field", "secret", state.text)
+    }
+
+    @Test
+    fun focusWorksBeforeCompositionAndAfterIt() {
+        val state = SlintTextInputState("x").apply {
+            fontSize = 16f
+            singleLine = true
+            accessibleRole = AccessibleRole.TextInput
+            accessibleLabel = "Focus"
+        }
+        state.focus()
+        rule.setContent {
+            MaterialTheme {
+                Box(Modifier.requiredSize(200.dp, 60.dp)) {
+                    SlintTextInput(state, Modifier.fillMaxSize().testTag("field"))
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertTrue("a focus request before composition lands on the field", state.hasFocus)
+        rule.runOnIdle { state.clearFocus() }
+        rule.waitForIdle()
+        assertTrue("clear-focus removes focus", !state.hasFocus)
+        rule.runOnIdle { state.focus() }
+        rule.waitForIdle()
+        assertTrue("a later focus request lands on the field", state.hasFocus)
+    }
 }
