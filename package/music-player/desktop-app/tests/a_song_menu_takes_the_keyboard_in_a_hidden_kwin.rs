@@ -30,6 +30,7 @@ use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::kwin_for_a_t
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::messages_of_wayland_debug::{
     Message,
     message_of,
+    object_named_by,
 };
 /// The first window the player's Wayland messages create.
 use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::window_seen_in_messages::new_window_in;
@@ -532,6 +533,67 @@ fn wait_for_popup_keyboard(
 }
 
 /// What:
+///     How far the player's drawing starts right of and below the corner of its window.
+///     It is the negated corner of the newest `set_window_geometry` the main window sent,
+///     and zero for a window that sent none.
+/// Why:
+///     A KWin without a decoration plugin,
+///     such as the one on GitHub's runner,
+///     lets the player draw its own title bar above its drawing.
+///     KWin's `clientGeometry` then starts at the title bar,
+///     and a click counted from there lands that much too high.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function drawingOffsetInWindow(messages: Message[], windowSurface: number): [number, number];
+/// ```
+fn drawing_offset_in_window(
+    messages: &[Message],
+    window_surface: u32,
+) -> (f64, f64) {
+    // What:     `Option<u32>` holds the number of the window's `xdg_surface` once its message was read.
+    // Why:      `get_xdg_surface(new id xdg_surface#31, wl_surface#30)` pairs the two numbers, and the geometry is
+    //           sent on the first of them; a popup has another one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let shell: number | undefined;
+    // ```
+    let mut shell: Option<u32> = None;
+    let mut offset = (0.0, 0.0);
+    for message in messages {
+        if message.name == "get_xdg_surface" {
+            let surface = message
+                .arguments
+                .get(1)
+                .and_then(|argument| return object_named_by(argument));
+            if surface == Some(window_surface) {
+                shell = message
+                    .arguments
+                    .first()
+                    .and_then(|argument| return object_named_by(argument));
+            }
+        }
+        if message.name != "set_window_geometry" || Some(message.object) != shell {
+            continue;
+        }
+        let corner: Vec<f64> = message
+            .arguments
+            .iter()
+            .take(2)
+            .filter_map(|argument| return argument.parse().ok())
+            .collect();
+        assert_eq!(
+            corner.len(),
+            2,
+            "the window geometry names no corner: {message:?}"
+        );
+        offset = (-corner[0], -corner[1]);
+    }
+    return offset;
+}
+
+/// What:
 ///     Runs a KWin script that prints the player's `clientGeometry` in KWin's log,
 ///     and answers its left and top coordinates on the virtual desktop.
 /// Why:
@@ -892,8 +954,13 @@ fn the_song_menu_takes_the_keyboard_in_a_hidden_kwin() {
     // A real right click on the first track row opens the menu at the pointer,
     // and its popup asks KWin for the keyboard with the pointer press's serial.
     let (client_x, client_y) = player_client_origin(&kwin, player.id(), "player-client-origin");
-    let row_point = (client_x + TRACK_ROW_POINT_X, client_y + TRACK_ROW_POINT_Y);
     let log_before_right_click = fs::read_to_string(&log_path).unwrap_or_default();
+    let (drawing_x, drawing_y) =
+        drawing_offset_in_window(&wayland_messages(&log_before_right_click), window_surface);
+    let row_point = (
+        client_x + drawing_x + TRACK_ROW_POINT_X,
+        client_y + drawing_y + TRACK_ROW_POINT_Y,
+    );
     let messages_before_right_click = wayland_messages(&log_before_right_click).len();
     let menus_before_right_click = log_before_right_click.matches("track menu filled").count();
     kwin.click(row_point.0, row_point.1, PointerButton::Right);
