@@ -68,6 +68,15 @@ pub trait ReadBaseLockfiles {
         &self,
         roots: &[&str],
     ) -> Vec<LockBaseRead>;
+
+    /// Return every crate root whose lockfile the base revision holds,
+    /// or nothing when this reader answers only for the roots its caller names.
+    /// Why:
+    /// the trusted base is every lockfile at that revision,
+    /// so a reader that can list them lets a comparison check named folders without losing versions other locks hold.
+    fn all_lockfile_roots(&self) -> Result<Option<Vec<String>>, String> {
+        return Ok(None);
+    }
 }
 
 /// Adapt a callback for one root to the interface for reading a group.
@@ -120,6 +129,19 @@ struct GitLockfiles {
 
 /// Read a group with `git cat-file` when the requests fit its NUL-delimited protocol.
 impl ReadBaseLockfiles for GitLockfiles {
+    /// List every `Cargo.lock` path of the base commit with one `git ls-tree -r`.
+    /// Why:
+    /// the paths are relative to the catalog root,
+    /// so one walk names the catalog root's lockfile and every lockfile below it.
+    fn all_lockfile_roots(&self) -> Result<Option<Vec<String>>, String> {
+        return super::git_base_lockfile_roots::all_lockfile_roots_at(
+            &self.root,
+            &self.commit,
+            self.limit,
+        )
+        .map(Some);
+    }
+
     /// Keep replies in root order,
     /// and settle every `missing` reply with one `git ls-tree`,
     /// or with the individual reader's own answer when that question did not settle it.
@@ -366,7 +388,7 @@ fn lockfiles_the_base_holds(
     // const names = new Set(Buffer.from(out).toString().split('\0').filter((n) => n !== ''));
     // ```
     let mut held: BTreeSet<String> = BTreeSet::new();
-    for name in listed.stdout.split(|byte: &u8| return *byte == 0) {
+    for name in listed.stdout.split(is_nul) {
         if name.is_empty() {
             continue;
         }
@@ -409,17 +431,22 @@ pub(crate) fn base_lockfile_texts(
     reader: &dyn ReadBaseLockfiles,
     roots: &[&str],
 ) -> Result<Vec<String>, String> {
-    let answers: Vec<LockBaseRead> = reader.read_lockfiles(roots);
-    if answers.len() != roots.len() {
+    let listed: Vec<String> = match reader.all_lockfile_roots()? {
+        Some(found) => found,
+        None => roots.iter().copied().map(str::to_string).collect(),
+    };
+    let selected: Vec<&str> = listed.iter().map(String::as_str).collect();
+    let answers: Vec<LockBaseRead> = reader.read_lockfiles(&selected);
+    if answers.len() != selected.len() {
         return Err(format!(
             "cargo-shadow: the verification base gave {} lockfile answers for {} crate roots, so no versions were checked. Run the command again with a reader that answers every root once in order.",
             answers.len(),
-            roots.len()
+            selected.len()
         ));
     }
-    let mut texts: Vec<String> = Vec::with_capacity(roots.len());
+    let mut texts: Vec<String> = Vec::with_capacity(selected.len());
     let mut unreadable: Vec<String> = Vec::new();
-    for (root, answer) in roots.iter().zip(answers) {
+    for (root, answer) in selected.iter().zip(answers) {
         match answer {
             LockBaseRead::Text(text) => texts.push(text),
             LockBaseRead::Absent => texts.push(String::new()),
