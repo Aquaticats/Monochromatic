@@ -89,3 +89,20 @@ const HELPER_ONLY_MAPPING = [
 test('reports a row source whose profile names only a helper of the file', () => {
   assert.deepEqual(missingRowSources(BOUNDARY_PROFILE, HELPER_ONLY_MAPPING,), ['TrackListPane.kt',],);
 });
+
+/**
+ Made-up boundary input where the Search row function carries the hyphenated suffix Kotlin gives a value-class
+ parameter, not a capture of a real mapping file.
+ */
+const MANGLED_ROW_MAPPING = [
+  'dev.monochromatic.musicplayer.TrackListPaneKt -> aaa:',
+  '    1:2:void trackRow():10:10 -> x',
+  'dev.monochromatic.musicplayer.FolderNameListKt -> bbb:',
+  '    1:2:void folderNameLine():20:20 -> y',
+  'dev.monochromatic.musicplayer.SearchPageKt -> ccc:',
+  '    1:2:void searchResultRow-tOXsyB8():30:30 -> z',
+].join('\n',);
+
+test('accepts a row function whose Kotlin value-class name has a suffix', () => {
+  assert.deepEqual(missingRowSources(BOUNDARY_PROFILE, MANGLED_ROW_MAPPING,), [],);
+});

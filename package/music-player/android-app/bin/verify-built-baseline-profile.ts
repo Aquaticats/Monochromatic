@@ -16,8 +16,22 @@ import { readFileSync, } from 'node:fs';
 /** Package that holds the app's Kotlin classes. */
 const PACKAGE_NAME = 'dev.monochromatic.musicplayer';
 
-/** Source files whose rows the song list, the folder list and Search draw. */
-export const ROW_SOURCES = ['TrackListPane.kt', 'FolderNameList.kt', 'SearchPage.kt',] as const;
+/** One row a list draws, with the source file and Kotlin function that draw it. */
+export interface RowSource {
+  /** What a listener sees the row as, printed when the built profile misses it. */
+  readonly row: string;
+  /** Source file whose top-level functions the Kotlin compiler puts in the file's `Kt` class. */
+  readonly source: string;
+  /** Kotlin function that draws the row, before any value-class name suffix R8 writes with a hyphen. */
+  readonly functionName: string;
+}
+
+/** Rows the song list, the folder list and Search draw, whose drawing functions the built profile must name. */
+export const ROW_SOURCES: readonly RowSource[] = [
+  { row: 'song row', source: 'TrackListPane.kt', functionName: 'trackRow', },
+  { row: 'folder row', source: 'FolderNameList.kt', functionName: 'folderNameLine', },
+  { row: 'Search result row', source: 'SearchPage.kt', functionName: 'searchResultRow', },
+];
 
 /**
  Obfuscated `class|method` pairs a built baseline profile text names.
@@ -103,11 +117,25 @@ export function declaredMethodsOfMapping(mapping: string,): Map<string, { classN
 }
 
 /**
- Row source files whose declared row methods the built profile names none of.
+ Whether a method R8's mapping declares is the Kotlin function that draws a row.
+
+ Kotlin mangles a function with a value-class parameter by adding a hyphen and a hash, such as
+ `searchResultRow-tOXsyB8`, and R8's mapping keeps that suffix, so the function is matched before the hyphen.
+
+ @param declaredName - method name in R8's mapping
+ @param functionName - Kotlin function declared in the row source file
+ @returns true for the row's own drawing function, false for a helper or lambda beside it
+ */
+function drawsRow(declaredName: string, functionName: string,): boolean {
+  return declaredName === functionName || declaredName.startsWith(`${functionName}-`,);
+}
+
+/**
+ Row source files whose drawing function for the row the built profile names none of.
 
  @param profile - text of the built baseline profile after R8 rewrote it
  @param mapping - text of R8's `mapping.txt`
- @returns row source files with no method named by the built profile
+ @returns row source files whose drawing function the built profile does not name
 
  @example
  ```ts
@@ -119,13 +147,18 @@ export function missingRowSources(profile: string, mapping: string,): string[] {
   const named = namedPairsOfBuiltProfile(profile,);
   /** Declared classes and methods from the mapping. */
   const declared = declaredMethodsOfMapping(mapping,);
-  return ROW_SOURCES.filter(function isMissing(source,) {
-    const rowClass = `${PACKAGE_NAME}.${source.slice(0, -'.kt'.length,)}Kt`;
-    for (const pair of named) {
-      if (declared.get(pair,)?.className === rowClass) return false;
-    }
-    return true;
-  },);
+  return ROW_SOURCES
+    .filter(function isMissing(rowSource,) {
+      const rowClass = `${PACKAGE_NAME}.${rowSource.source.slice(0, -'.kt'.length,)}Kt`;
+      for (const pair of named) {
+        const method = declared.get(pair,);
+        if (method?.className === rowClass && drawsRow(method.methodName, rowSource.functionName,)) return false;
+      }
+      return true;
+    },)
+    .map(function sourceOf(rowSource,) {
+      return rowSource.source;
+    },);
 }
 
 /**
@@ -147,12 +180,12 @@ export function rowProfileSamples(profile: string, mapping: string,): string[] {
   const declared = declaredMethodsOfMapping(mapping,);
   /** Samples collected, one for each row source found. */
   const samples: string[] = [];
-  for (const source of ROW_SOURCES) {
-    const rowClass = `${PACKAGE_NAME}.${source.slice(0, -'.kt'.length,)}Kt`;
+  for (const rowSource of ROW_SOURCES) {
+    const rowClass = `${PACKAGE_NAME}.${rowSource.source.slice(0, -'.kt'.length,)}Kt`;
     for (const pair of named) {
       const method = declared.get(pair,);
-      if (method?.className !== rowClass) continue;
-      samples.push(`${source}: ${method.className}.${method.methodName} -> ${pair}`,);
+      if (method?.className !== rowClass || !drawsRow(method.methodName, rowSource.functionName,)) continue;
+      samples.push(`${rowSource.source}: ${method.className}.${method.methodName} -> ${pair}`,);
       break;
     }
   }
@@ -169,8 +202,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const mapping = readFileSync(mappingPath, 'utf8',);
   const missing = missingRowSources(profile, mapping,);
   if (missing.length > 0) {
+    const missingRows = ROW_SOURCES
+      .filter(rowSource => missing.includes(rowSource.source,),)
+      .map(rowSource => `${rowSource.row} (${rowSource.functionName} in ${rowSource.source})`,);
     throw new Error(
-      `The release baseline profile names no row code of ${missing.join(', ',)}; record it again with `
+      `The release baseline profile names no function that draws ${missingRows.join(', ',)}; record it again with `
         + '`pants --no-pantsd run //package/music-player/android-app:profile`. '
         + `The built profile is ${profilePath}.`,
     );
