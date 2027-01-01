@@ -1849,19 +1849,19 @@ pin the editor's row dividers to their rows,
 and the track menu's group dividers and the alphabet rail's section hairlines take the same row offset.
 The message without tracks is covered by `theMessageHopsTheHinge` in `PlayerWithoutTracksWiringTest`.
 The feedback overlay
-([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)),
-and the track menu
-([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)),
-move their text out of the band too,
-but no case renders either of them in a band:
-none of the cases draws the overlay or the menu.
+generated from [`overlays.slint`](../desktop-app/ui/overlays.slint)
+moves its message stack out of the band through the shared `RowClearOfLyingFold`,
+which `FeedbackOverlayWiringTest.aLyingFoldMovesTheMessageTextOffItsBand` checks in a band.
+The track menu
+([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt))
+moves its rows too,
+but no case renders it in a band.
 The menu draws in a popup window of its own,
 so the band is first said in that window's pixels
 (`tabletopBandInPopup`),
 or its rows would be placed against another window's zero.
 A surface that draws one block and has no rows to move one by one
-(the search status block,
-the feedback overlay's message) takes `tabletopHoppedBlock`,
+(the search status block) takes `tabletopHoppedBlock`,
 which moves the block whole.
 A container whose children change forgets the ones it no longer draws
 (`TabletopChildHop.retain`),
@@ -2177,10 +2177,10 @@ so both follow the system light and dark scheme and show each state through text
 and `KeystoreNoticeWiringTest` renders the pill and the Settings line in both schemes.
 The prompt-dismissed event has an entry point on `KeystoreNotices`,
 but Android never emits it because Android has no system keystore prompt.
-Both player notices show their whole wording at any overlay width:
-`feedbackTextMaxLines` and `feedbackTextOverflow` in [`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
-leave `KEYSTORE_NOTICE` and `KEYSTORE_LINE` without a line cap and without an ellipsis,
-while the other feedback kinds keep the two-line limit (D83).
+Every feedback message shows its whole wording at any overlay width:
+the shared `overlays.slint` wraps the text to as many lines as it needs,
+without a line cap or an ellipsis,
+where the old Android card capped most messages at two lines.
 `KeystoreNoticeWiringTest` lays the measuring-again notice out at the narrowest two-pane overlay width
 and checks that its last line ends at the end of its text with no ellipsis.
 Unapproved and non-final:
@@ -2282,18 +2282,31 @@ help and Settings lines from one snapshot call.
 ## The feedback overlay
 
 The transient feedback messages
-([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt):
+are the generated `FeedbackOverlay` from
+[`overlays.slint`](../desktop-app/ui/overlays.slint),
+wrapped by [`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt):
 the `Move to trash` Undo,
-and the two-line errors) float over the list,
+errors and notices.
+They float over the list,
 not at the player's bottom edge (D29,
 D83).
-The two keystore notices are the exception to the two-line limit:
-they wrap to as many lines as their wording needs at the width the overlay has,
+Every message grows with its text and is never cut off:
+the shared file wraps it to as many lines as it needs,
 without an ellipsis,
-so their whole text shows at every width.
-The message about a track that could not be played has no line cap either:
-two lines at the ordinary font,
-and whole at the largest one.
+where the old hand-written card capped most messages at two lines.
+At 100 percent a one-line or a two-line message is the same 48 dp card,
+and each further line makes the card one line taller;
+controls that would squeeze the text below ten body text sizes move below it together (D214).
+A new message fades in over `Theme.motion-enter` (120 ms);
+with animator animations switched off it appears at once.
+The shared card has no drop shadow,
+where the old hand-written card drew a 3 dp elevation;
+its 24 dp corners and colour roles stay.
+On Android the message text takes Material's body line height and the Undo label its label line height;
+the desktop keeps the font's own.
+A tap on a message's words or empty space stays on the card:
+the shared card's touch-area shield keeps it from the list row underneath,
+where the old hand-written card let the tap through.
 Where the room above the deck is lower than the messages,
 they come down over the deck by what is missing
 (`OpeningTrackWiringTest`).
@@ -2337,11 +2350,14 @@ The Undo and notice pill stays for its own visible time (D8):
 four seconds,
 which the two-line error message shares (D83).
 While the user is on the pill that time stops (D8 as amended on 2026-12-04):
-keyboard focus inside its `Undo` control or its dismiss control,
-and the pointer anywhere over the card,
-both hold the message,
-and the whole visible time starts over once focus and the pointer have both left,
+keyboard focus inside the card,
+a pointer anywhere over the pill,
+a finger held down on the pill,
+and the screen reader's focus inside the pill message,
+all hold the message,
+and the whole visible time starts over once they have all left,
 so a keyboard user who tabs to `Undo` near the end still has the whole time to read the pill.
+An error card holds while keyboard focus is inside it and leaves its timing untouched by the pointer or a finger (D83).
 Until that record the app hid the pill after its four seconds whatever the user was doing.
 
 When the user has set a longer system accessibility timeout the pill follows it:
@@ -2382,25 +2398,38 @@ one run of each arm,
 the settings deleted again after.
 Neither the pause nor the longer time has been tried on a physical phone.
 
+The shared `overlays.slint` reports each change of a card's `in-use` through `pill-in-use`:
+its `in-use` covers keyboard focus inside the card and,
+for a pill,
+the pointer over any part of it,
+a finger held down on it,
+and the id the screen reader rests on (`reader-message-id`).
 [`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)
-reads both signals in composition,
-`Modifier.hoverable` for the pointer and `Modifier.onFocusChanged` for focus inside the pill,
+copies the messages,
+the available width,
+the tabletop band and the screen reader's message id into the generated state after composition,
+sets Android's per-kind dismiss words,
 and reports each change through `onInUseChange`,
 which `PlayerHost` passes to the host's `hold` and `release`.
-The report watches the message itself as well as the two signals (`LaunchedEffect(message, inUse)`),
-so a replacement message with the same id also stays visible while the pointer rests on it.
+It also releases any id still held when the overlay leaves.
+The shared card's `shown-id` report keeps a replacement message under the pointer or focus held too.
 `core/FeedbackQueue.kt` keeps the stop on the entry itself,
 so a message that is dismissed,
 expired or replaced takes its stop with it,
 and a held message asks the expiry effect for no wake-up at all.
 `FeedbackQueueTest`,
 `FeedbackHostStateTest` and `FeedbackPillHoldWiringTest` pin the pause and the restart,
-`FeedbackHostAccessibilityTimeoutTest` pins the platform call the pill's time comes from,
-and three cases drive the real pill,
-each reading the queue it left:
-one focuses its `Undo` control,
-one rests a pointer on its text and then on that control,
-and one changes the text of a notice under the pointer while keeping its id.
+`FeedbackOverlayWiringTest` pins the finger hold,
+the long message growth,
+the polite live regions,
+two messages at once,
+the callbacks and their 48 dp targets,
+the lying fold hop,
+right to left,
+200 percent text,
+the painted fade,
+and the error card's keyboard hold,
+and `FeedbackHostAccessibilityTimeoutTest` pins the platform call the pill's time comes from.
 
 ### What colour the Undo and notice pill takes
 
@@ -2421,11 +2450,12 @@ and it stands out against the list in both.
 `PlayerTheme.kt` builds the three roles from the derived ones
 (the scheme's on-surface,
 the scheme's canvas and the other scheme's primary),
-and `feedbackColors` in `FeedbackOverlay.kt` is the one place the drawing and the test ask which roles a message kind takes.
+and the shared `overlays.slint` selects them for each message kind;
+`FeedbackOverlayWiringTest` reads the painted card fills in light and dark.
 
 [D8](../design/decisions.md#d8-move-to-trash--delete-immediately-offer-undo-revised-2026-09-03)
 records the raised surface colour both apps drew the pill in before that amendment.
-The two-line error message keeps its error container and the content on it (D83).
+The error message keeps its error container and the content on it (D83).
 
 Its text and its `Undo` label hold the AA floor the theme tests already hold every other text pair to,
 at rest and under the hover and pressed layers,
@@ -2438,10 +2468,10 @@ The D117 focus ring around the `Undo` and dismiss controls takes `inversePrimary
 The ring is drawn just inside the controls' edge,
 as the list rows draw theirs (`FocusRingPlacement.INSIDE`),
 because each control fills the 48 dp pill and a ring outside it would land on the list.
-`FeedbackOverlayModelTest` reads the three colours and the ring pair in both appearances.
 The shared `theme-roles` crate's contrast tests hold the pill's text and action pairs to AA at rest
 and under both layers,
-and `FocusRingContrastTest` holds both rings to 3 to 1 on the pill.
+`FocusRingContrastTest` holds both rings to 3 to 1 on the pill,
+and the desktop overlay colour tests measure the shared file's drawn roles.
 
 Unapproved and non-final:
 agent rounds wrote this section,
@@ -3224,8 +3254,10 @@ and `TextSizePage`,
 which the app's Settings page shows,
 `FileDetailsDialog`,
 which the track menu shows,
-and `FirstRunPane`,
-which the player without tracks shows.
+`FirstRunPane`,
+which the player without tracks shows,
+and `FeedbackOverlay`,
+the transient messages.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3278,6 +3310,33 @@ TalkBack's order and words in every state,
 the sentence's line height,
 an even headline break on a narrow phone,
 and right-to-left alignment.
+The generated FeedbackOverlay is wrapped by
+[`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt),
+which supplies the width the placement leaves,
+the lying fold's band,
+Android's per-kind dismiss words (`name-dismiss-by-kind`),
+the screen reader's message id (`reader-message-id`,
+read from `rememberScreenReaderFocusName`),
+and releases any still-held timer when the overlay leaves.
+The shared `overlays.slint` holds those two Android-only properties,
+the finger-held pill and the explicit widths its root needs as a placed component,
+with the desktop's defaults keeping its own look.
+The wrapper calls `generatedScreenHost` only while a message is visible,
+so no generated class of the overlay is touched before the first message appears;
+[`FeedbackOverlayFirstMessageWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/FeedbackOverlayFirstMessageWiringTest.kt)
+checks that on a fresh class loader.
+[`FeedbackOverlayWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/FeedbackOverlayWiringTest.kt)
+draws the overlay through the real host:
+its touch hold,
+long message growth,
+polite live regions,
+two messages with Undo above the error,
+the action and dismiss callbacks with 48 dp targets,
+the lying fold hop,
+right-to-left order,
+200 percent text,
+the painted fade and both card fills in their theme roles in light and dark,
+and the error card's keyboard hold.
 [`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
 opens it through the real app and checks both presses,
 Back,
