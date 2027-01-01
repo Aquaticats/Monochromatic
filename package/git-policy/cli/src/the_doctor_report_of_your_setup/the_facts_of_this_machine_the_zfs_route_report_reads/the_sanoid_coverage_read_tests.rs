@@ -487,9 +487,11 @@ fn the_sanoid_file_and_pool_change_the_report_and_leave_the_file_alone() {
         "{:?}",
         changed.lines
     );
-    assert!(std::fs::read(path)
-        .expect("the empty file remains")
-        .is_empty());
+    assert!(
+        std::fs::read(path)
+            .expect("the empty file remains")
+            .is_empty()
+    );
 }
 
 /// What:

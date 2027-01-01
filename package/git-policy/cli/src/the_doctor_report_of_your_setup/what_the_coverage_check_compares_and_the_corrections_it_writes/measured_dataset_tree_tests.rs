@@ -16,10 +16,10 @@
 //! ```
 
 use super::{
-    has_path_mountpoint,
-    is_under,
     MeasuredDataset,
     MeasuredTree,
+    has_path_mountpoint,
+    is_under,
 };
 
 /// A tree of four datasets with the mount points a machine reports.
