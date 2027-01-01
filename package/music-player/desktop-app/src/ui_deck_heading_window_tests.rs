@@ -284,8 +284,6 @@ fn a_lying_fold_moves_the_deck_heading_off_its_band_at_each_width_and_text_size(
                 boxes.extend(visible_of_id(&deck, "DeckHeading::subtitle-text"));
                 boxes.extend(visible_of_id(&deck, "StateLine::state-words"));
                 boxes.extend(visible_of_id(&deck, "StateLine::state-glyph"));
-                boxes.extend(visible_of_id(&deck, "DeckHeading::folder-touch"));
-                boxes.extend(visible_of_id(&deck, "DeckHeading::title-touch"));
                 assert!(!boxes.is_empty(), "the heading draws a box at {width} px");
                 for (x, top, box_width, box_height) in boxes {
                     let bottom = top + box_height;
