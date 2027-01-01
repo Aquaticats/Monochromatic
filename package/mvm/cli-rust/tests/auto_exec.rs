@@ -25,7 +25,9 @@ use monochromatic_empty_home::real_home_path;
 
 /// Turns the logger's file sink off for programs this test starts.
 mod file_sink_off;
-/// Declare the shared Google Cloud exec sandbox and stand-ins.
+/// Declare the shared Google Cloud exec sandbox and stand-ins;
+/// this binary uses only the subset the auto exec cases need.
+#[allow(dead_code)]
 mod gcloud_exec_support;
 
 /// Import the Google Cloud support helpers this file uses.
@@ -331,11 +333,10 @@ fn new_world(prefix: &str) -> World {
     .expect("the trap node must be writable");
     fs::set_permissions(node_script.as_path(), fs::Permissions::from_mode(0o700))
         .expect("the trap node must be executable");
-    let mut env: Vec<(String, String)> = Vec::new();
-    env.push((
+    let env: Vec<(String, String)> = vec![(
         String::from("MVM_PROVIDER_RECORDS_DIR"),
         records.to_string_lossy().into_owned(),
-    ));
+    )];
     return World {
         _root: root,
         _runtime: None,
