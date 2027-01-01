@@ -41,6 +41,13 @@ unreadable,
 of another shape,
 from the future or older than today's program accepts.
 No request to Google is written here.
+`--backend beam sizes` is answered here from the kept Beam dated price list in the same folder,
+with today's lines and status,
+and the whole call is handed over when that file is missing,
+unreadable or older than a day;
+a disk size,
+named server type or location is refused in today's words without Node.
+No request to Beam is written here.
 The reading of a kept zone list,
 a kept machine-types list and a dated price list stand in their own modules for other backends to use.
 Every other call is handed over to today's TypeScript program unchanged.
@@ -71,6 +78,7 @@ The hidden worker words and a `scan-a-branch` call with no `--live-listing` file
 `spot-providers` reads the log without a backend and without Node.
 `--backend gcloud sizes` reads the kept zone list,
 machine types and dated price list without Node when all three are young.
+`--backend beam sizes` reads the kept Beam dated price list without Node when it is young.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
@@ -138,7 +146,8 @@ MVM_PROGRAM_UNDER_TEST="$PWD/package/mvm/cli-rust/target/release/mvm" pants --no
 
 Its speed tests compare a call it hands over (`mvm scan-a-branch --bogus`,
 which the branch scan's own parser refuses),
-`mvm spot-providers` and `mvm --backend gcloud sizes`
+`mvm spot-providers`,
+`mvm --backend gcloud sizes` and `mvm --backend beam sizes`
 with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

@@ -477,3 +477,72 @@ fn an_ordinary_add_with_source_changes_prints_nothing_and_sets_nothing_aside() {
     fixture.clear_the_slot(name);
     restore.forget();
 }
+
+/// A file the main checkout holds at the snapshot that its earlier untracked listing did not name
+/// came from the snapshot and is never recorded as a writer's.
+/// Why:
+///  The issue of 2026-12-31 met the fill moving such a document into the trash as a writer's,
+///  and the finished worktree could not be removed with that one entry kept.
+#[test]
+fn an_untracked_file_written_after_the_listing_and_before_the_snapshot_is_not_set_aside() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "kept-before-snapshot";
+    let restore = fixture.shared_restore(Some(name));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let late: &str = "notes-from-source.txt";
+    let _old_gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join(late));
+    let release: PathBuf = PathBuf::from("/root/zfs-kept-before-snapshot-release");
+    let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _stale_waiting: std::io::Result<()> =
+        std::fs::remove_file(release.with_extension("waiting"));
+    let mut command: Command = fixture.add_command(name, None);
+    command
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_STEP", "before-snapshot")
+        .env("CLI_GIT_TEST_ONLY_ZFS_ADD_HOLD_UNTIL", release.as_os_str());
+    let child: Child = spawn_owned(&mut command).expect("the add starts");
+    let _held: String =
+        fixture.serve_the_real_handler_until_the_next_hold(&child, release.as_path(), "");
+    let mine: &[u8] = b"written after the listing\n";
+    std::fs::write(fixture.root.join(late), mine).expect("the late file is saved");
+    std::fs::write(release.as_path(), b"release\n").expect("the control releases the add");
+    fixture.serve_the_real_handler_until_end(&child);
+    let output: Output = output_of_the_started_child(child);
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add succeeds: {stderr}");
+    assert!(
+        !stderr.contains("written while the worktree was still being made"),
+        "the file came from the snapshot and is nobody's write: {stderr}"
+    );
+    let slot: PathBuf = fixture.slot(name);
+    assert!(
+        !slot.join(late).exists(),
+        "the clean removed the file from the new worktree: {stderr}"
+    );
+    assert_eq!(
+        std::fs::read(fixture.root.join(late)).ok().as_deref(),
+        Some(mine),
+        "the main checkout keeps the file"
+    );
+    assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
+    let mut removal: Command = fixture.remove_command(name);
+    let removal_child: Child = spawn_owned(&mut removal).expect("the removal starts");
+    fixture.serve_the_real_handler_until_end(&removal_child);
+    let removed: Output = output_of_the_started_child(removal_child);
+    let removed_said: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(removed.stdout.as_slice()),
+        String::from_utf8_lossy(removed.stderr.as_slice())
+    );
+    assert!(
+        removed.status.success(),
+        "the finished worktree removes: {removed_said}"
+    );
+    let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
+    let _late_gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join(late));
+    fixture.clear_the_slot(name);
+    restore.forget();
+}
