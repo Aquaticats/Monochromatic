@@ -135,12 +135,23 @@ because the machine is not expected to hold those files.
 Before any machine is made the command refuses a worktree with uncommitted or untracked changes unless `--commit` names the revision,
 and a commit the remote does not hold,
 naming the push command to run.
-A commit counts as pushed when any branch or tag the remote lists names it or reaches it through its history,
-so a commit that another push moved past on the same branch is still taken.
-The check first asks the remote for the tips of its branches and tags,
-fetches those tips into the checkout's object store with no branch,
-remote-tracking or tag name written when the commit is none of them,
-and reads reachability from them.
+A commit counts as pushed when any branch or tag the remote lists names it,
+when this checkout's objects show one of those tips reaches it,
+or when the remote answers a fetch of that exact commit at the anonymous URL the machine fetches from,
+so a commit that another push moved past on the same branch is still taken,
+and a shallow checkout does not refuse it.
+The check asks the remote for the tips of its branches and tags,
+reads reachability on this checkout's objects without network,
+and otherwise fetches that one commit into an empty bare repository of its own,
+with depth one,
+no tags,
+no folder listings,
+no file contents,
+and removes that repository afterwards.
+A commit this checkout holds cannot answer for the remote,
+so a commit never pushed is still refused,
+and a refusal says when the remote did not answer at all,
+apart from when it did not hold the commit.
 The guest gives Git's fetch a low-speed abort for the machine,
 and the command that follows has none:
 a rented data-centre machine (Beam,
