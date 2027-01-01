@@ -39,14 +39,32 @@ use serde_json::Value;
 /// ```
 use std::env;
 
+/// Import the file type that gives one program standard input from a file.
+/// What:
+///     `std::fs::File` is an open handle to one file,
+/// borrowed from the kernel by descriptor number.
+///     Its sibling `std::io::Stdin` is this process's own standard input,
+/// which a child cannot open through `/dev/fd/0` after it is replaced.
+/// Why:
+///     The SSH call's message file is that file,
+/// opened and then unlinked so no name stays on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FileHandle } from 'node:fs/promises';
+/// ```
+use std::fs::File;
+
 /// Import the standard-input kind.
 /// What:
 ///     `Stdio::null` gives a child an empty standard input,
-///     and `Stdio::piped` opens a pipe for caller text.
+///     `Stdio::piped` opens a pipe for caller text,
+///     and `Stdio::from(File)` names an already open file.
 ///     Their sibling `Stdio::inherit` shares this process's input.
 /// Why:
 ///     A tool without input gets an empty one,
-/// and an SSH call writes its script to a pipe.
+/// an SSH call writes its script to a pipe,
+/// and the SSH message file is an already open file its child opens as `/dev/fd/0`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -327,16 +345,95 @@ pub(crate) fn run_program(
     input: Option<&str>,
     deadline_ms: Option<u64>,
 ) -> Result<ProgramAnswer, std::io::Error> {
+    // What: the standard input this call gives the program, a pipe when it has text to write and nothing otherwise.
+    // Why:  only a call with input needs a pipe written from this process.
+    let stdin: Stdio = if input.is_some() {
+        Stdio::piped()
+    } else {
+        Stdio::null()
+    };
+    return run_program_with_standard_input(
+        executable,
+        leading,
+        args,
+        env_entries,
+        input,
+        stdin,
+        deadline_ms,
+    );
+}
+
+/// Run one program whose standard input is an already open file.
+/// What:
+///     `pub(crate) fn run_program_with_stdin_file` starts `executable` with `leading` and `args`,
+///     giving it `stdin_file` as standard input and no text written from this process,
+///     and answers its streams and status or the operating system's start error.
+///     Its sibling is `run_program`,
+///which writes optional text to a pipe and gives no input otherwise.
+/// Why:
+///     One SSH call opens its message file,
+///     unlinks it,
+///     and lets the child write there through `/dev/fd/0` while its own standard input reads nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runProgramWithStdinFile(executable, leading, args, env, stdinFile, deadlineMs) { ... }
+/// ```
+pub(crate) fn run_program_with_stdin_file(
+    executable: &str,
+    leading: &[String],
+    args: &[&str],
+    env_entries: &[(&str, &str)],
+    stdin_file: File,
+    deadline_ms: Option<u64>,
+) -> Result<ProgramAnswer, std::io::Error> {
+    // What: the open file wrapped as the child's standard input.
+    // Why:  `Command::stdin` takes a `Stdio`, and the file is that stream.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stdin = stdinFile;
+    // ```
+    let stdin: Stdio = Stdio::from(stdin_file);
+    return run_program_with_standard_input(
+        executable,
+        leading,
+        args,
+        env_entries,
+        None,
+        stdin,
+        deadline_ms,
+    );
+}
+
+/// Run one program with the standard input the caller chose.
+/// What:
+///     `fn run_program_with_standard_input` is the command builder and deadline loop shared by the two public runners.
+///     Its siblings are `run_program` and `run_program_with_stdin_file`,
+///which choose the standard input and call this one.
+/// Why:
+///     The start,
+/// deadline and stream reading stay one copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runProgramWithStandardInput(executable, leading, args, env, input, stdin, deadlineMs) { ... }
+/// ```
+fn run_program_with_standard_input(
+    executable: &str,
+    leading: &[String],
+    args: &[&str],
+    env_entries: &[(&str, &str)],
+    input: Option<&str>,
+    stdin: Stdio,
+    deadline_ms: Option<u64>,
+) -> Result<ProgramAnswer, std::io::Error> {
     // What: the complete command builder with the executable and leading words.
     // Why:  the caller's own words and environment entries follow it.
     let mut command: Command = Command::new(executable);
     command.args(leading);
     command.args(args);
-    if input.is_some() {
-        command.stdin(Stdio::piped());
-    } else {
-        command.stdin(Stdio::null());
-    }
+    command.stdin(stdin);
     command.stdout(Stdio::piped());
     command.stderr(Stdio::piped());
     for (name, value) in env_entries {

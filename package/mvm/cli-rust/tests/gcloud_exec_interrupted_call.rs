@@ -110,10 +110,15 @@ fn interrupt_the_call(
         .stderr(Stdio::null())
         .spawn()
         .expect("the program under test must start");
-    wait_for(
-        sandbox.state.join("guest-ran.jsonl").as_path(),
-        "the guest's command record",
-    );
+    let guest_record: PathBuf = sandbox.state.join("guest-ran.jsonl");
+    let deadline: Instant = Instant::now() + Duration::from_secs(30);
+    while Instant::now() < deadline {
+        let ran: String = fs::read_to_string(guest_record.as_path()).unwrap_or_default();
+        if ran.contains("done") {
+            break;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
     let result = unsafe { libc::kill(child.id() as i32, libc::SIGINT) };
     assert_eq!(result, 0, "SIGINT must reach the started program");
     let output: Output = child.wait_with_output().expect("the program must end");
