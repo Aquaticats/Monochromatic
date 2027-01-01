@@ -530,9 +530,9 @@ internal fun GeneratedScreenHost(
     /** Unobscured edges of the window in physical pixels. */
     val safeDrawing = WindowInsets.safeDrawing
     /** Unobscured left edge in logical pixels. */
-    val insetLeft: Float = safeDrawing.getLeft(density) / density.density
+    val insetLeft: Float = safeDrawing.getLeft(density, direction) / density.density
     /** Unobscured right edge in logical pixels. */
-    val insetRight: Float = safeDrawing.getRight(density) / density.density
+    val insetRight: Float = safeDrawing.getRight(density, direction) / density.density
     /** Unobscured top edge in logical pixels. */
     val insetTop: Float = safeDrawing.getTop(density) / density.density
     /** Unobscured bottom edge or keyboard in logical pixels. */

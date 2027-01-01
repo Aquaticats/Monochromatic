@@ -25,6 +25,15 @@ import android.content.Context
 // ```
 import android.content.ContextWrapper
 
+// What:     `import android.content.res.Resources` is the resource table the accent override sits in.
+// Why:      `Context.getColor` is final and reads the resource table, so the test wraps the table.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Resources } from 'android/content/res';
+// ```
+import android.content.res.Resources
+
 // What:     `import androidx.compose.material3.Text` draws a host answer probe as ordinary text.
 // Why:      the test reads drawn text, not the function that produced it.
 //
@@ -226,7 +235,7 @@ internal const val INVERT_THEME_TAG: String = "toggle-invert-theme"
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class AccentContext extends ContextWrapper { getColor(id) { return this.accent; } }
+// class AccentContext extends ContextWrapper { getResources() { return this.resources; } }
 // ```
 /** A context whose system accent colour resource the test changes while the screen stands. */
 internal class AccentContext(
@@ -235,14 +244,58 @@ internal class AccentContext(
     // The starting opaque ARGB system accent colour.
     initialAccent: Int,
 ) : ContextWrapper(base) {
+    // What: `accentResources` is the resource table that serves the mutable accent colour.
+    // Why: `Context.getColor` is final and asks `getResources().getColor` for the system accent.
+    /** The resources wrapper that carries the mutable system accent colour. */
+    val accentResources: AccentResources = AccentResources(base.resources, initialAccent)
+
     // What: `var accent` is the opaque ARGB colour served for the system accent resource.
     // Why: updating it and the configuration recomputes the theme palette.
     /** The opaque ARGB colour returned for the system accent resource. */
+    var accent: Int
+        get() = accentResources.accent
+        set(value) {
+            accentResources.accent = value
+        }
+
+    // What: `override fun getResources()` returns the accent-aware resource table.
+    // Why: the final `Context.getColor` reads the system accent resource through this table.
+    /** Returns the resource table that serves the mutable system accent. */
+    override fun getResources(): Resources = accentResources
+}
+
+// What:     `internal class AccentResources` overrides the system accent colour resource.
+// Why:      the theme root reads `android.R.color.system_accent1_500` from the resource table.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class AccentResources extends Resources { getColor(id, theme) { return id === ACCENT ? this.accent : super.getColor(id, theme); } }
+// ```
+/** A resource table whose system accent colour resource is mutable. */
+internal class AccentResources(
+    // The base resources supplying every other value.
+    base: Resources,
+    // The starting opaque ARGB system accent colour.
+    initialAccent: Int,
+) : Resources(base.assets, base.displayMetrics, base.configuration) {
+    // What: `var accent` is the opaque ARGB colour served for the system accent resource.
+    // Why: changing it while the screen stands changes the derived theme palette.
+    /** The opaque ARGB colour returned for the system accent resource. */
     var accent: Int = initialAccent
 
-    // What: `override fun getColor(id)` replaces only the system accent resource.
+    // What: `override fun getColor(id, theme)` replaces only the system accent resource.
     // Why: the theme reads `android.R.color.system_accent1_500` as its root colour.
-    /** Returns the mutable accent for the system accent resource and every other colour from the base context. */
+    /** Returns the mutable accent for the system accent resource and every other colour from the base table. */
+    override fun getColor(id: Int, theme: Resources.Theme?): Int {
+        if (id == android.R.color.system_accent1_500) {
+            return accent
+        }
+        return super.getColor(id, theme)
+    }
+
+    // What: `override fun getColor(id)` replaces only the system accent resource for callers without a theme.
+    // Why: the resource table's older colour getter must agree with the themed one.
+    /** Returns the mutable accent for the system accent resource and every other colour from the base table. */
     override fun getColor(id: Int): Int {
         if (id == android.R.color.system_accent1_500) {
             return accent
