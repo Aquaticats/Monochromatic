@@ -25,7 +25,11 @@ fn paths_after_dash_dash(start: &str) -> Vec<String> {
     };
     let mut paths: Vec<String> = Vec::new();
     for word in &words[at + 1..] {
-        paths.push(word.strip_prefix(":(top,literal)").unwrap_or(word).to_owned());
+        paths.push(
+            word.strip_prefix(":(top,literal)")
+                .unwrap_or(word)
+                .to_owned(),
+        );
     }
     paths.sort();
     return paths;
@@ -61,13 +65,18 @@ fn assert_asked_only_for(
     log: &Path,
     expected: &[&str],
 ) {
-    let mut expected_paths: Vec<String> = expected.iter().map(|path| return (*path).to_owned()).collect();
+    let mut expected_paths: Vec<String> = expected
+        .iter()
+        .map(|path| return (*path).to_owned())
+        .collect();
     expected_paths.sort();
     let (status, ignored): (Vec<String>, Vec<String>) = status_and_ignored_starts(log);
     assert!(!status.is_empty(), "a status query was recorded");
     for start in &status {
         assert!(
-            start.split_whitespace().any(|word| return word == "--literal-pathspecs"),
+            start
+                .split_whitespace()
+                .any(|word| return word == "--literal-pathspecs"),
             "the status query names literal pathspecs: {start}"
         );
         assert_eq!(
@@ -98,25 +107,25 @@ fn repository_with(
     let mut arguments: Vec<&str> = vec!["add", "--"];
     arguments.extend_from_slice(files);
     git(repo.as_path(), arguments.as_slice());
-    git(
-        repo.as_path(),
-        &["commit", "--quiet", "--message=base"],
-    );
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
     return (parent, repo);
 }
 
 /// The session over a recording Git stand-in,
 /// and the log it writes.
-fn recording_session(parent: &Path, repo: &Path) -> (Session, PathBuf) {
+fn recording_session(
+    parent: &Path,
+    repo: &Path,
+) -> (Session, PathBuf) {
     let (mut context, log): (crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext, PathBuf) =
         recording_context(parent);
-    context.global_prefix = vec![
-        std::ffi::OsString::from("-C"),
-        repo.as_os_str().to_owned(),
-    ];
-    return (Session {
-        context,
-    }, log);
+    context.global_prefix = vec![std::ffi::OsString::from("-C"), repo.as_os_str().to_owned()];
+    return (
+        Session {
+            context,
+        },
+        log,
+    );
 }
 
 /// What:
@@ -152,8 +161,7 @@ fn a_staged_edit_at_a_merge_path_is_found_and_an_edit_elsewhere_is_not() {
     std::fs::write(repo.join("outside.txt"), b"outside edit\n").expect("outside edit");
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"staged.txt".to_vec()];
-    let dirty: Vec<Vec<u8>> =
-        dirty_read(&session, repo.as_path(), touched.as_slice());
+    let dirty: Vec<Vec<u8>> = dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"staged.txt".to_vec()),
         "the staged edit is found: {dirty:?}"
@@ -179,8 +187,7 @@ fn a_staged_rename_at_a_merge_path_is_found_by_either_name() {
     git(repo.as_path(), &["mv", "old.txt", "new.txt"]);
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let source: Vec<Vec<u8>> = vec![b"old.txt".to_vec()];
-    let dirty_source: Vec<Vec<u8>> =
-        dirty_read(&session, repo.as_path(), source.as_slice());
+    let dirty_source: Vec<Vec<u8>> = dirty_read(&session, repo.as_path(), source.as_slice());
     assert!(
         dirty_source.contains(&b"old.txt".to_vec()),
         "the rename's source is found: {dirty_source:?}"
@@ -193,8 +200,15 @@ fn a_staged_rename_at_a_merge_path_is_found_by_either_name() {
         "the rename's destination is found: {dirty_destination:?}"
     );
     let (status, _ignored): (Vec<String>, Vec<String>) = status_and_ignored_starts(log.as_path());
-    assert_eq!(status.len(), 2, "one status reading for each name: {status:?}");
-    let mut asked: Vec<Vec<String>> = status.iter().map(|start| return paths_after_dash_dash(start)).collect();
+    assert_eq!(
+        status.len(),
+        2,
+        "one status reading for each name: {status:?}"
+    );
+    let mut asked: Vec<Vec<String>> = status
+        .iter()
+        .map(|start| return paths_after_dash_dash(start))
+        .collect();
     asked.sort();
     assert_eq!(
         asked,
@@ -209,7 +223,9 @@ fn a_staged_rename_at_a_merge_path_is_found_by_either_name() {
 fn a_check_literal_spec(status: &[String]) {
     for start in status {
         assert!(
-            start.split_whitespace().any(|word| return word == "--literal-pathspecs"),
+            start
+                .split_whitespace()
+                .any(|word| return word == "--literal-pathspecs"),
             "the status query names literal pathspecs: {start}"
         );
     }
@@ -228,8 +244,7 @@ fn a_case_only_staged_rename_at_a_merge_path_is_found() {
     git(repo.as_path(), &["mv", "readme.txt", "README.txt"]);
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"readme.txt".to_vec()];
-    let dirty: Vec<Vec<u8>> =
-        dirty_read(&session, repo.as_path(), touched.as_slice());
+    let dirty: Vec<Vec<u8>> = dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"readme.txt".to_vec()),
         "the case-only rename's source is found: {dirty:?}"
@@ -263,8 +278,7 @@ fn a_file_under_a_new_parent_folder_is_found_untracked_and_ignored() {
         b"fresh/untracked.txt".to_vec(),
         b"ignored-dir/file.txt".to_vec(),
     ];
-    let dirty: Vec<Vec<u8>> =
-        dirty_read(&session, repo.as_path(), touched.as_slice());
+    let dirty: Vec<Vec<u8>> = dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"fresh/untracked.txt".to_vec()),
         "the untracked file under a new parent folder is found: {dirty:?}"
@@ -278,7 +292,11 @@ fn a_file_under_a_new_parent_folder_is_found_untracked_and_ignored() {
         &["fresh/untracked.txt", "ignored-dir/file.txt"],
     );
     let (_status, ignored): (Vec<String>, Vec<String>) = status_and_ignored_starts(log.as_path());
-    assert_eq!(ignored.len(), 1, "the ignored question was asked: {ignored:?}");
+    assert_eq!(
+        ignored.len(),
+        1,
+        "the ignored question was asked: {ignored:?}"
+    );
     remove(parent.as_path());
 }
 
@@ -290,13 +308,13 @@ fn a_file_under_a_new_parent_folder_is_found_untracked_and_ignored() {
 /// and a lookup that keeps only exact touched paths would miss them.
 #[test]
 fn a_directory_at_a_merge_path_has_its_entries_found() {
-    let (parent, repo): (PathBuf, PathBuf) = repository_with("merge-paths-directory", &["base.txt"]);
+    let (parent, repo): (PathBuf, PathBuf) =
+        repository_with("merge-paths-directory", &["base.txt"]);
     std::fs::create_dir_all(repo.join("added.txt/nested")).expect("folder");
     std::fs::write(repo.join("added.txt/nested/file.txt"), b"person file\n").expect("person file");
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"added.txt".to_vec()];
-    let dirty: Vec<Vec<u8>> =
-        dirty_read(&session, repo.as_path(), touched.as_slice());
+    let dirty: Vec<Vec<u8>> = dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"added.txt/nested/file.txt".to_vec()),
         "the person's file below the directory is found: {dirty:?}"
@@ -313,12 +331,12 @@ fn a_directory_at_a_merge_path_has_its_entries_found() {
 /// and the diff names only `newdir/child.txt`.
 #[test]
 fn a_file_where_the_merge_needs_a_parent_folder_is_found() {
-    let (parent, repo): (PathBuf, PathBuf) = repository_with("merge-paths-parent-file", &["base.txt"]);
+    let (parent, repo): (PathBuf, PathBuf) =
+        repository_with("merge-paths-parent-file", &["base.txt"]);
     std::fs::write(repo.join("newdir"), b"person file\n").expect("person file");
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"newdir/child.txt".to_vec()];
-    let dirty: Vec<Vec<u8>> =
-        dirty_read(&session, repo.as_path(), touched.as_slice());
+    let dirty: Vec<Vec<u8>> = dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"newdir".to_vec()),
         "the file standing at the parent path is found: {dirty:?}"
@@ -335,7 +353,8 @@ fn a_file_where_the_merge_needs_a_parent_folder_is_found() {
 /// and the merge would replace it when it creates the directory.
 #[test]
 fn an_ignored_file_where_the_merge_needs_a_parent_folder_is_found() {
-    let (parent, repo): (PathBuf, PathBuf) = repository_with("merge-paths-parent-ignored", &["base.txt"]);
+    let (parent, repo): (PathBuf, PathBuf) =
+        repository_with("merge-paths-parent-ignored", &["base.txt"]);
     std::fs::write(repo.join(".gitignore"), b"newdir\n").expect("ignore rule");
     git(repo.as_path(), &["add", "--", ".gitignore"]);
     git(
@@ -345,8 +364,7 @@ fn an_ignored_file_where_the_merge_needs_a_parent_folder_is_found() {
     std::fs::write(repo.join("newdir"), b"person ignored\n").expect("person ignored file");
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"newdir/child.txt".to_vec()];
-    let dirty: Vec<Vec<u8>> =
-        dirty_read(&session, repo.as_path(), touched.as_slice());
+    let dirty: Vec<Vec<u8>> = dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"newdir".to_vec()),
         "the ignored file standing at the parent path is found: {dirty:?}"
@@ -367,7 +385,10 @@ fn a_dirty_submodule_at_a_merge_path_is_found() {
     let library: PathBuf = repository(parent.as_path(), "library");
     std::fs::write(library.join("s.txt"), b"library\n").expect("library file");
     git(library.as_path(), &["add", "--", "s.txt"]);
-    git(library.as_path(), &["commit", "--quiet", "--message=library"]);
+    git(
+        library.as_path(),
+        &["commit", "--quiet", "--message=library"],
+    );
     let repo: PathBuf = repository(parent.as_path(), "repo");
     std::fs::write(repo.join("base.txt"), b"base\n").expect("base file");
     git(repo.as_path(), &["add", "--", "base.txt"]);
@@ -384,12 +405,14 @@ fn a_dirty_submodule_at_a_merge_path_is_found() {
             "sub",
         ],
     );
-    git(repo.as_path(), &["commit", "--quiet", "--message=submodule"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=submodule"],
+    );
     std::fs::write(repo.join("sub/s.txt"), b"person edit\n").expect("submodule edit");
     let (session, log): (Session, PathBuf) = recording_session(parent.as_path(), repo.as_path());
     let touched: Vec<Vec<u8>> = vec![b"sub".to_vec()];
-    let dirty: Vec<Vec<u8>> =
-        dirty_read(&session, repo.as_path(), touched.as_slice());
+    let dirty: Vec<Vec<u8>> = dirty_read(&session, repo.as_path(), touched.as_slice());
     assert!(
         dirty.contains(&b"sub".to_vec()),
         "the dirty submodule is found: {dirty:?}"

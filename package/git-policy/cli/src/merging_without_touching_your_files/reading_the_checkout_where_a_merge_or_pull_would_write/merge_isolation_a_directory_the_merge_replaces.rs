@@ -1,5 +1,6 @@
 //! What:
 //!  A directory standing where the merge puts a file,
+//! a file standing where the merge needs a directory,
 //! and the words that stop the merge before anything is written.
 //! Why:
 //!   Git's own update of the checkout replaces such a directory with the merge's file,
@@ -54,6 +55,68 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  A non-directory entry standing where the merge needs a directory.
+/// Why:
+///   Git removes a file standing at a parent of a path it writes,
+/// and the merge's diff names only the path written below it,
+/// so the file would be lost with no path of the merge to carry it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = aFileTheMergeWouldReplace(root, touched);
+/// ```
+pub fn a_file_the_merge_would_replace(
+    root: &Path,
+    touched: &[Vec<u8>],
+) -> Option<Vec<u8>> {
+    for path in touched {
+        for (index, byte) in path.iter().enumerate() {
+            if *byte != b'/' || index == 0 {
+                continue;
+            }
+            let ancestor: &[u8] = &path[..index];
+            if touched
+                .iter()
+                .any(|known| return known.as_slice() == ancestor)
+            {
+                continue;
+            }
+            let location: PathBuf = worktree_path(root, ancestor);
+            // A path the worktree holds as a file, link or other non-directory is replaced by the directory the merge needs.
+            if let Ok(found) = std::fs::symlink_metadata(location.as_path())
+                && !found.file_type().is_dir()
+            {
+                return Some(ancestor.to_vec());
+            }
+        }
+    }
+    return None;
+}
+
+/// What:
+///  The sentence a merge that met a file where it needs a directory ends with.
+/// Why:
+///   The person must know which path stands in the way,
+/// that the merge was not made,
+/// and that nothing of theirs was removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `git merge ${reference}: ${path} stands where this merge needs a directory, so the merge was not made ...`;
+/// ```
+pub fn the_file_line(
+    reference: &str,
+    path: &[u8],
+) -> String {
+    let named: String = String::from_utf8_lossy(path).into_owned();
+    return format!(
+        "monochromatic-git-policy-cli: git merge {reference}: {named} stands where this merge needs a directory, so the merge \
+         was not made and nothing in the worktree, the index or the branch changed, and no file of yours was removed. Move \
+         it somewhere else, or commit it, and run the merge again; it is not in the merge.\n"
+    );
+}
 
 /// A directory the merge would replace with a file,
 /// and the entries below it,

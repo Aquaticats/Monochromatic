@@ -2804,7 +2804,10 @@ fn a_merge_asks_git_only_about_the_paths_it_writes_before_and_after() {
     base_add.push(String::from("other.txt"));
     git(repo.as_path(), base_add.as_slice());
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
-    git(repo.as_path(), &["switch", "--quiet", "--create", "feature"]);
+    git(
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
     std::fs::write(repo.join("touched.txt"), b"feature\n").expect("feature edit");
     std::fs::write(repo.join("new-file.txt"), b"new by feature\n").expect("feature file");
     git(
@@ -2922,7 +2925,10 @@ fn a_merge_asks_git_only_about_the_paths_it_writes_before_and_after() {
 
 /// A repository where the merge adds `newdir/child.txt` while the person has a file at `newdir`,
 /// ignored or untracked.
-fn a_merge_over_a_file_where_it_needs_a_directory(name: &str, ignored: bool) -> (PathBuf, PathBuf) {
+fn a_merge_over_a_file_where_it_needs_a_directory(
+    name: &str,
+    ignored: bool,
+) -> (PathBuf, PathBuf) {
     let parent: PathBuf = fixture(name);
     let repo: PathBuf = repository(parent.as_path(), "repo");
     if ignored {
@@ -2932,7 +2938,10 @@ fn a_merge_over_a_file_where_it_needs_a_directory(name: &str, ignored: bool) -> 
     std::fs::write(repo.join("base.txt"), b"base\n").expect("base file");
     git(repo.as_path(), &["add", "--", "base.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
-    git(repo.as_path(), &["switch", "--quiet", "--create", "feature"]);
+    git(
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
     std::fs::create_dir(repo.join("newdir")).expect("newdir folder");
     std::fs::write(repo.join("newdir/child.txt"), b"feature child\n").expect("child file");
     git(
