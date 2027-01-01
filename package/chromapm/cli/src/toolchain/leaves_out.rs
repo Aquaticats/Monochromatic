@@ -35,6 +35,8 @@ mod the_cargo_leave_outs;
 /// Imports the reader of the tracked list and the Cargo files.
 mod the_files_the_answer_reads;
 
+/// Imports the one cache rule for reuse by `package-links`.
+pub(crate) use self::shared::matches_cache_rule;
 /// Imports the path helpers and the shared names used here.
 use self::shared::{
     ListedEntry,
@@ -42,7 +44,6 @@ use self::shared::{
     file_name_bytes,
     holds_git_marker,
     listed_entries,
-    matches_cache_rule,
     path_of,
 };
 /// Imports the Cargo target scanner.

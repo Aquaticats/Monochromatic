@@ -1,9 +1,11 @@
-//! Which elements have a binding that reads the place their layout gave them.
+//! Which elements have a binding that reads the place their layout gave them,
+//! or their place in the window.
 //!
 //! What:
 //! `collect_layout_place_readers` lists the elements of a component whose `x` or `y` is read,
 //! `element_reads_layout_place` answers for one element through the components it inherits,
-//! and `element_place_bindings_read_layout_place` says whether an element is placed by such a read.
+//! `element_place_bindings_read_layout_place` says whether an element is placed by such a read,
+//! and `absolute_position_reader_elements` lists the elements whose place in the window is read or watched.
 //! Why:
 //! only an element whose place is read records it,
 //! so every other element of a layout writes nothing.
@@ -34,6 +36,28 @@ use super::element_sizes_and_addresses::element_ptr;
 /// import type { ElementType } from 'i-slint-compiler/element_type';
 /// ```
 use i_slint_compiler::element_type::ElementType;
+
+/// What:
+/// `use super::element::ComponentCtx;` imports the component scope table.
+/// Why:
+/// the absolute-position reader scan visits every element field of every scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ComponentCtx } from './element';
+/// ```
+use super::element::ComponentCtx;
+
+/// What:
+/// `use i_slint_compiler::expression_tree::Expression;` imports Slint's expression record.
+/// Why:
+/// the scan walks each expression tree for a read of `absolute-position`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Expression } from 'i-slint-compiler/expression_tree';
+/// ```
+use i_slint_compiler::expression_tree::Expression;
 
 /// What:
 /// `use i_slint_compiler::langtype::Type;` imports Slint's resolved type enum.
@@ -134,9 +158,7 @@ pub(crate) fn element_place_bindings_read_layout_place(element: &ElementRc) -> b
             }
             let mut found = false;
             binding.expression.visit_recursive(&mut |node| {
-                if let i_slint_compiler::expression_tree::Expression::PropertyReference(reference) =
-                    node
-                {
+                if let Expression::PropertyReference(reference) = node {
                     let read_name = reference.declared_name();
                     if read_name.as_str() == "x" || read_name.as_str() == "y" {
                         let target = reference.element();
@@ -176,11 +198,11 @@ pub(crate) fn element_place_bindings_read_layout_place(element: &ElementRc) -> b
 /// }
 /// ```
 fn scan_expression_place_reads(
-    expression: &i_slint_compiler::expression_tree::Expression,
+    expression: &Expression,
     readers: &mut BTreeSet<usize>,
 ) {
     expression.visit_recursive(&mut |node| {
-        if let i_slint_compiler::expression_tree::Expression::PropertyReference(reference) = node {
+        if let Expression::PropertyReference(reference) = node {
             let name = reference.declared_name();
             if name.as_str() == "x" || name.as_str() == "y" {
                 readers.insert(element_ptr(&reference.element()));
@@ -330,4 +352,54 @@ pub(crate) fn element_reads_layout_place(
         return component_reads_root_place(&component);
     }
     return false;
+}
+
+/// What:
+/// `absolute_position_reader_elements(ctx)` collects every element whose written code reads `absolute-position` or watches it change.
+/// Why:
+/// only those elements need their window place recorded on every layout pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function absolutePositionReaderElements(ctx: ComponentCtx): Set<number> { ... }
+/// ```
+pub(crate) fn absolute_position_reader_elements(ctx: &ComponentCtx) -> BTreeSet<usize> {
+    // The elements whose place the written code can notice.
+    let mut readers: BTreeSet<usize> = BTreeSet::new();
+    for scope in &ctx.scopes {
+        for field in &scope.fields {
+            // The element this state field stands for.
+            let element = &field.element;
+            // A changed absolute-position handler needs a notification when the place changes.
+            let watches_position = element
+                .borrow()
+                .change_callbacks
+                .contains_key("absolute-position");
+            if watches_position {
+                readers.insert(element_ptr(element));
+            }
+            // Every binding body and changed handler may read an element's absolute position.
+            let mut expressions: Vec<Expression> = Vec::new();
+            let borrowed = element.borrow();
+            for (_name, cell) in borrowed.real_bindings() {
+                expressions.push(cell.borrow().expression.clone());
+            }
+            for callbacks in borrowed.change_callbacks.values() {
+                for expression in callbacks.borrow().iter() {
+                    expressions.push(expression.clone());
+                }
+            }
+            drop(borrowed);
+            for expression in expressions {
+                expression.visit_recursive(&mut |node| {
+                    if let Expression::PropertyReference(reference) = node
+                        && reference.declared_name() == "absolute-position"
+                    {
+                        readers.insert(element_ptr(&reference.element()));
+                    }
+                });
+            }
+        }
+    }
+    return readers;
 }

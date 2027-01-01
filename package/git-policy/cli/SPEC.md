@@ -2389,6 +2389,8 @@ The leave-out of a snapshot finds what to set aside before it moves any of it.
 It lists the snapshot's folders one depth after another,
 up to eight at once within the host's CPU and memory budget,
 and each folder once.
+In a ZFS clone it begins at the untracked and ignored folders the clone's own `git status` names,
+so a folder that holds only tracked files is not listed.
 It does not list the snapshot's own Git directory,
 the trash parent,
 a folder it sets aside by name,
@@ -7582,9 +7584,13 @@ a command that stands in a slot or names it (by `-C`,
 and an add at that slot and a removal of it go to their own routes.
 A `git worktree` command elsewhere reads every slot's record,
 reads `<slot>.attempt`,
-and where no try stands it writes `state=asked` there,
+and where no try stands and no live process holds the slot's claim it writes `state=asked` there,
 queues one upkeep record of reference `refs/worktree/cli-git-service/unfinished-add` in the common Git directory
-and wakes the commit service.
+and wakes the commit service;
+where a live process holds the slot's claim,
+it says nothing,
+writes no attempt and queues no record,
+and the next worktree command after the claim ends asks.
 An ordinary command elsewhere reads no slot's record at all,
 takes no claim and opens no folder below a slot,
 and the service's own look tries unfinished adds beside its upkeep.

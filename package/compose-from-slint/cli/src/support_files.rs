@@ -64,6 +64,8 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ("AppDrawn.kt", include_str!("../support/AppDrawn.kt")),
     // The Compose drawing of each item kind and the screen-reader mapping.
     ("Drawing.kt", include_str!("../support/Drawing.kt")),
+    // The draw-phase opacity layer shared by every drawn element and container.
+    ("Opacity.kt", include_str!("../support/Opacity.kt")),
     // The screen-reader semantics mapping of every Slint accessibility property and action.
     (
         "Accessibility.kt",

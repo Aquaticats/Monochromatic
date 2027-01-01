@@ -128,7 +128,9 @@ impl Writer {
                 // Slint's std-widget ScrollView is mapped to the support scroll view with its bars.
                 if component.id == "ScrollView" {
                     let children = self.render_children(&field.element, ctx, element_path);
-                    format!("SlintScrollViewElement({receiver}) {{\n{children}\n}}")
+                    format!(
+                        "SlintScrollViewElement({receiver}, Modifier.slintOpacity({receiver})) {{\n{children}\n}}"
+                    )
                 } else if component.id == "AboutSlint" {
                     // Slint's AboutSlint draws an embedded logo on the desktop; Compose uses an empty placeholder for now.
                     let children = self.render_children(&field.element, ctx, element_path);
@@ -228,7 +230,9 @@ impl Writer {
                 // A Flickable holds scrolling content drawn by the scroll support.
                 "Flickable" => {
                     let children = self.render_children(&field.element, ctx, element_path);
-                    format!("SlintFlickableElement({receiver}) {{\n{children}\n}}")
+                    format!(
+                        "SlintFlickableElement({receiver}, Modifier.slintOpacity({receiver})) {{\n{children}\n}}"
+                    )
                 }
                 // A popup draws through SlintPopupWindow with its content made only while open.
                 "PopupWindow" => self.render_popup_window(field, ctx, element_path),

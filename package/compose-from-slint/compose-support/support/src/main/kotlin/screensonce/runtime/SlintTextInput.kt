@@ -791,7 +791,8 @@ class SlintTextInputState(
     // The written font variation settings, empty to use the enclosing window default.
     var fontVariations: List<String> by mutableStateOf(emptyList())
     // The host-resolved family with its variation axes, installed by the composable.
-    var resolvedFontFamily: FontFamily? = null
+    // It is observed, so a size kept from before it arrived is worked out again.
+    var resolvedFontFamily: FontFamily? by mutableStateOf(null)
     // Text color, or null for Material 3's on-surface color.
     var color: Color? by mutableStateOf(null)
     // Selection background color, or null for Material 3's primary color.

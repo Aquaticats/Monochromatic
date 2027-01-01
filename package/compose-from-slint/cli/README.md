@@ -52,9 +52,22 @@ Every written property is one `Prop`
 (`support/Props.kt`) that holds a value or a binding:
 an expression reads it as `.value`,
 a written binding installs `.bind { ... }` once in the state's `init`,
+a constant written expression installs `.init(value)` as a stored value,
 and an assignment calls `.set(...)`,
 which clears the binding as Slint does.
 No property is written while Compose composes.
+
+Caching every Int,
+Bool,
+Color or String binding in Compose `derivedStateOf` was measured on a rented machine and cost more than it saved:
+swiping took 1.45 times as long,
+single-pixel scroll steps 1.57 times and opening 1.07 times,
+while requested memory fell by half;
+two equal versions differed by 1 to 2 percent there.
+Bindings are therefore left to recompute on read,
+while a written constant is stored with `.init` and
+an element's layout info is cached in a `derivedStateOf` only because walking the nested layout tree is expensive,
+returning at once when no input it read changed.
 A component's authored accessibility role,
 name and default action travel with the component that writes them,
 such as `FocusStop`,
@@ -125,7 +138,12 @@ The supported subset of this piece:
   (a hidden layout or element draws nothing and takes no presses,
   focus or screen-reader place,
   while a hidden cell inside a layout keeps its place and spacing as Slint does),
-  opacity,
+  opacity
+  (an element under 1 draws its drop shadow,
+  fill,
+  border and children as one picture,
+  read in the draw phase so a fade recomposes nothing,
+  while an element at 1 adds no layer),
   fills,
   borders
   (drawn before a rectangle's children,
@@ -714,7 +732,9 @@ when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
 A layout child whose width or height binding follows its parent layout's cross size is marked
 `widthFillsParent` or `heightFillsParent`,
-so the parent layout solves that axis without reading the binding back as the child's fixed size.
+so the parent layout solves that axis without reading the binding back as the child's fixed size;
+its cell is stretched there whatever the layout's own alignment says,
+because nothing else gives it a size.
 A non-layout element with unplaced children merges its layout info into its own,
 as Slint does:
 its minimum and preferred size take the largest child values,
@@ -959,6 +979,11 @@ window place and wheel events;
 the row rejects the wheel so the list scrolls.
 `example/touch_long_press.slint` is a row whose `Timer` opens a menu on a long press,
 while a right press opens it at once and a release plays no row.
+`example/touch_cancel.slint` puts such a row inside a generated `ListView` and inside vertical and sideways
+`Flickable`s,
+and `GeneratedTouchCancelTest` checks that a slow drag cancels the press once,
+clears `pressed` and opens no timer,
+while a move inside the touch slop keeps its press and a lift clicks.
 `compose-support/fixtures/slint_focus_touch_examples_measurements.json` holds the bounds and
 `@testable` property snapshots `slint-viewer 1.19.1` drew for those examples in the nested headless session.
 `tests/writing_a_window.rs` checks the written Kotlin for every example and the refusal fixtures;
