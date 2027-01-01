@@ -351,8 +351,8 @@ export function gcloudImageArgs({
 
 /**
  The network flags one create passes: the default network and subnet, the
- `mvm-ssh` target tag, and no external address on the IAP route; the
- `external-ip` route leaves Compute Engine's ephemeral external address in place.
+ `mvm-ssh` target tag, and no external address on the `iap-nat` route; the
+ other routes leave Compute Engine's ephemeral external address in place.
 
  @param route - the network route the backend uses
 
