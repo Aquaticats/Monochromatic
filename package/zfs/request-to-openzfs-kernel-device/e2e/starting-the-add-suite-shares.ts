@@ -78,13 +78,17 @@ export async function startTheAddSuiteShares({
         .kind,
     },);
   return await Promise.all(shares.map(function startShare(share,): Promise<GuestShareResult> {
+    /**
+     The precreated guest whose name matches this share, when one did.
+     */
+    const precreated = precreatedByName.get(share.name,);
     return runOneGuestShare({
       options,
       share,
       archivePromise,
       abortSignal,
       storedModuleDirectories,
-      ...((precreatedByName.get(share.name,) === undefined) ? {} : { precreated: precreatedByName.get(share.name,), }),
+      ...((precreated === undefined) ? {} : { precreated, }),
     },);
   },),);
 }

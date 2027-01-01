@@ -378,6 +378,14 @@ export async function runSuiteInStandIn({
         '--suite-repeat',
         String(runRepeats,),
       ]),
+      ...((vcpus === undefined) ? [] : [
+        '--vcpus',
+        vcpus,
+      ]),
+      ...((memoryGiB === undefined) ? [] : [
+        '--memory',
+        memoryGiB,
+      ]),
     ],
   },);
   return {
