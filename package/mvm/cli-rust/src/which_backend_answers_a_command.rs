@@ -192,6 +192,19 @@ use crate::aws_destroy_answer::answer as aws_destroy_answer;
 /// ```
 use crate::gcloud_destroy_answer::answer as gcloud_destroy_answer;
 
+/// Import the gcloud remove-template answer.
+/// What:
+///     `answer` answers `mvm --backend gcloud remove-template <name>` over Compute Engine's HTTPS reads and writes.
+///     Its sibling is the TypeScript removal that stays for hand-overs.
+/// Why:
+///     A kept template disk is removed without Node with today's lines and status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudRemoveCommitTemplate } from './backend/gcloud/remove-template.ts';
+/// ```
+use crate::gcloud_remove_template_answer::answer as gcloud_remove_template_answer;
+
 /// Import the aws list answer.
 use crate::aws_list_answer::answer as aws_list_answer;
 
@@ -410,6 +423,12 @@ pub(crate) fn answer_of_the_backend(
             utm_destroy_answer(matches, raw_words)
         } else if backend_word == "windows-sandbox" {
             windows_sandbox_destroy_answer(matches, raw_words)
+        } else {
+            return None;
+        }
+    } else if command == "remove-template" {
+        if backend_word == "gcloud" {
+            gcloud_remove_template_answer(matches, raw_words)
         } else {
             return None;
         }

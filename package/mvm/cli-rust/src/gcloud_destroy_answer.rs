@@ -215,7 +215,7 @@ const GCLOUD_PROVIDER: &str = "gcloud";
 /// ```ts
 /// function refusedWithWarnings(warnings: string[], message: string) { return { stdout: '', stderr: `${warnings.join('')}mvm: ${message}\n`, status: 1 }; }
 /// ```
-fn refused_with_warnings(
+pub(crate) fn refused_with_warnings(
     warnings: &[String],
     message: String,
 ) -> SizesAnswer {
@@ -239,7 +239,7 @@ fn refused_with_warnings(
 /// ```ts
 /// function requireWholeGcloudListing({ machines, problems }): readonly GcloudMachine[] { if (problems.length === 0) return machines; if (machines.length === 0) throw problems[0]; for (const p of problems) sayGcloudZoneFailure({ failure: p, rl: l }); throw new IncompleteListingError({ machines, unavailable: INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE }); }
 /// ```
-fn require_whole(
+pub(crate) fn require_whole(
     read: &MachinesRead,
     warnings: &mut Vec<String>,
 ) -> Result<Vec<GcloudMachine>, String> {
@@ -271,7 +271,7 @@ fn require_whole(
 /// ```ts
 /// function isKeptTemplate(disk): boolean { return disk.status.toUpperCase() !== 'DELETING' && disk.labels.mvm === 'true' && (disk.labels['mvm-template'] ?? '') !== ''; }
 /// ```
-fn is_kept_template(disk: &crate::gcloud_disk_reading::GcloudDisk) -> bool {
+pub(crate) fn is_kept_template(disk: &crate::gcloud_disk_reading::GcloudDisk) -> bool {
     if disk.status.to_uppercase() == "DELETING" {
         return false;
     }

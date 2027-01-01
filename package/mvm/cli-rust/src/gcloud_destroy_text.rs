@@ -83,6 +83,29 @@ pub(crate) fn destroy_not_confirmed(
     );
 }
 
+/// Mask one answer's words as today's failure sentences quote them.
+/// What:
+///     `fn masked_answer_words(answer, project) -> String` joins both streams,
+///     JavaScript-trims and masks them.
+///     Its sibling is today's `maskGcloudText({ project: project.id, text: `${answer.stderr}${answer.stdout}`.trim() })`.
+/// Why:
+///     Instance and disk delete failures quote the same masked words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function maskedAnswerWords({ answer, project }): string { return maskGcloudText({ project: project.id, text: `${answer.stderr}${answer.stdout}`.trim() }); }
+/// ```
+fn masked_answer_words(
+    answer: &GcloudAnswer,
+    project: &str,
+) -> String {
+    // What: both streams joined in today's order and JavaScript-trimmed.
+    // Why:  the sentence quotes the command's words masked.
+    let combined: String = format!("{}{}", answer.stderr, answer.stdout);
+    let trimmed: &str = trim_javascript(combined.as_str());
+    return mask_gcloud_text(Some(project), trimmed);
+}
+
 /// Word why one Google Cloud instance delete did not confirm the deletion.
 /// What:
 ///     `pub(crate) fn delete_failure_of(answer, project) -> String` builds the part after `gcloud compute instances delete `,
@@ -96,18 +119,14 @@ pub(crate) fn destroy_not_confirmed(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function deleteFailureOf({ answer, project }): string { const said = maskGcloudText({ project: project.id, text: `${answer.stderr}${answer.stdout}`.trim() }); const how = answer.timedOut ? 'did not finish before its deadline' : answer.apiUnanswered === true ? 'got no answer' : answer.status === undefined ? 'ended by a signal' : `exited ${answer.status}`; return `gcloud compute instances delete ${how}${said === '' ? '' : `: ${said}`}`; }
+/// function deleteFailureOf({ answer, project }): string { const said = maskedAnswerWords({ answer, project }); const how = answer.timedOut ? 'did not finish before its deadline' : answer.apiUnanswered === true ? 'got no answer' : answer.status === undefined ? 'ended by a signal' : `exited ${answer.status}`; return `gcloud compute instances delete ${how}${said === '' ? '' : `: ${said}`}`; }
 /// ```
 pub(crate) fn delete_failure_of(
     answer: &GcloudAnswer,
     project: &str,
 ) -> String {
-    // What: both streams joined in today's order and JavaScript-trimmed.
-    // Why:  the sentence quotes the command's words masked.
-    let combined: String = format!("{}{}", answer.stderr, answer.stdout);
-    let trimmed: &str = trim_javascript(combined.as_str());
-    let said: String = mask_gcloud_text(Some(project), trimmed);
-    // What: how the command ended, in today's words.
+    let said: String = masked_answer_words(answer, project);
+    // What: how the command ended, in today's instance-delete words.
     // Why:  each of the unanswered, timeout, signal and exit states has its own phrase.
     let how: String = if answer.timed_out {
         String::from("did not finish before its deadline")
@@ -123,4 +142,41 @@ pub(crate) fn delete_failure_of(
         return format!("gcloud compute instances delete {how}");
     }
     return format!("gcloud compute instances delete {how}: {said}");
+}
+
+/// Word why one Google Cloud disk delete failed.
+/// What:
+///     `pub(crate) fn delete_disk_failure_of(answer, project, disk_name, zone) -> String` builds today's sentence
+///     naming the disk and zone and quoting the masked answer words.
+///     Its sibling is today's `deleteGcloudRunCommitDisk` failure sentence.
+/// Why:
+///     A failed template disk delete prints this sentence before exiting status one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function deleteDiskFailureOf({ answer, project, diskName, zone }): string { const said = maskedAnswerWords({ answer, project }); const how = answer.timedOut ? 'the gcloud command did not finish before its deadline' : answer.apiUnanswered === true ? 'the request got no answer' : answer.status === undefined ? 'the command ended by a signal' : `exited ${answer.status}`; return `deleting the Google Cloud disk ${diskName} in ${zone} failed: ${how}${said === '' ? '' : `: ${said}`}`; }
+/// ```
+pub(crate) fn delete_disk_failure_of(
+    answer: &GcloudAnswer,
+    project: &str,
+    disk_name: &str,
+    zone: &str,
+) -> String {
+    let said: String = masked_answer_words(answer, project);
+    // What: how the command ended, in today's disk-delete words.
+    // Why:  today's disk failure sentence prefixes the timeout and unanswered phrases with `the gcloud command` or `the request`.
+    let how: String = if answer.timed_out {
+        String::from("the gcloud command did not finish before its deadline")
+    } else if answer.api_unanswered {
+        String::from("the request got no answer")
+    } else {
+        match answer.status {
+            Some(code) => format!("exited {code}"),
+            None => String::from("the command ended by a signal"),
+        }
+    };
+    if said.is_empty() {
+        return format!("deleting the Google Cloud disk {disk_name} in {zone} failed: {how}");
+    }
+    return format!("deleting the Google Cloud disk {disk_name} in {zone} failed: {how}: {said}");
 }

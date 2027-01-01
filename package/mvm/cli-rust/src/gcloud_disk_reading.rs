@@ -82,6 +82,19 @@ use crate::gcloud_list_requests::{
 /// ```
 use crate::gcloud_list_reading::basename_of;
 
+/// Import the RFC 3339 moment parser the disk record's creation time reads through.
+/// What:
+///     `parse_moment` turns RFC 3339 text into milliseconds since 1970.
+///     Its sibling `format_iso_millis` writes moments back as text.
+/// Why:
+///     Today's program ages a kept template disk from the record's `creationTimestamp`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Date.parse(text).
+/// ```
+use crate::spot_machine_log::parse_moment;
+
 /// Import the side-by-side per-zone reader.
 /// What:
 ///     `read_zoned` asks each zone's pages and answers their items in zone order.
@@ -96,29 +109,43 @@ use crate::gcloud_list_reading::basename_of;
 /// ```
 use crate::gcloud_zone_requests::read_zoned;
 
-/// One Google Cloud disk as the destroy reads it.
+/// One Google Cloud disk as the destroy and template removal read it.
 /// What:
 ///     `GcloudDisk` holds the disk's name,
-///     status and string labels.
+///     zone,
+///     status and string labels,
+///     the machines its record says use it,
+///     and its creation time when readable.
 ///     Its sibling is today's `GcloudDisk` type,
-/// which also carries its zone,
-/// creation times,
-/// size and users.
+/// which also carries its region,
+/// type,
+/// last detach time and size.
 /// Why:
-///     The wait and the template scan need only these three fields.
+///     A template removal deletes and names a disk in its own zone,
+///     refuses one a machine still uses,
+/// and hands over when an expired template disk needs today's background sweep.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type GcloudDisk = { name: string; status: string; labels: Record<string, string> };
+/// type GcloudDisk = { name: string; zone: string; status: string; labels: Record<string, string>; usedBy: string[]; createdAtMs?: number };
 /// ```
 pub(crate) struct GcloudDisk {
     /// Disk name Compute Engine printed.
     pub(crate) name: String,
+    /// Zone the disk stands in,
+    /// as its resource URL's basename.
+    pub(crate) zone: String,
     /// State Compute Engine printed,
     /// kept as printed.
     pub(crate) status: String,
     /// String labels the disk carries.
     pub(crate) labels: HashMap<String, String>,
+    /// Names of the machines the disk's record says use it,
+    /// empty when none does.
+    pub(crate) used_by: Vec<String>,
+    /// Time Compute Engine says the disk was created in milliseconds since 1970,
+    /// or nothing when absent or unreadable.
+    pub(crate) created_at_ms: Option<i64>,
 }
 
 /// Read one Compute Engine disk record.
@@ -174,10 +201,30 @@ fn disk_of_record(
             }
         }
     }
+    // What: every named user of the record,
+    // reduced to the basename after its last slash.
+    // Why:  today's reader compares these names with a machine's name and checks whether a disk is attached.
+    let mut used_by: Vec<String> = Vec::new();
+    if let Some(users) = object.get("users").and_then(Value::as_array) {
+        for user in users {
+            if let Some(text) = user.as_str() {
+                used_by.push(basename_of(text));
+            }
+        }
+    }
+    // What: the creation time when the record carries a readable timestamp.
+    // Why:  today's background expiry sweep ages a kept template disk from this field.
+    let created_at_ms: Option<i64> = object
+        .get("creationTimestamp")
+        .and_then(Value::as_str)
+        .and_then(parse_moment);
     return Ok(GcloudDisk {
         name: name.to_owned(),
+        zone,
         status,
         labels,
+        used_by,
+        created_at_ms,
     });
 }
 

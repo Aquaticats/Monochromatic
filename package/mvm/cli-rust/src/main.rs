@@ -1049,6 +1049,30 @@ mod gcloud_destroy_waiting_and_kept_connections;
 mod gcloud_destroy_answer;
 
 /// What:
+///     Answers `mvm --backend gcloud remove-template <name>` from Compute Engine's HTTPS writes.
+/// Why:
+///     The command removes a kept template disk without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudRemoveCommitTemplate } from './backend/gcloud/remove-template.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_remove_template_answer;
+
+/// What:
+///     Holds and reads the local run-commit lock that guards a leftover disk.
+/// Why:
+///     Today's remove-template refuses while a live run of the name holds its lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { acquireRunCommitLock } from './backend/run-commit/run-commit-lock.ts';
+/// ```
+#[cfg(unix)]
+mod run_commit_lock;
+
+/// What:
 ///     Runs the ssh and gcloud connection calls a Google Cloud exec makes.
 /// Why:
 ///     The exec answer shares today's key,

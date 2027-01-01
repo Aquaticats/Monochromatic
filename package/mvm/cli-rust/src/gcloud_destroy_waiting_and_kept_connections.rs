@@ -75,7 +75,7 @@ use crate::gcloud_destroy_text::destroy_not_confirmed;
 
 /// Longest a destroy keeps reading the listing for a machine its delete was accepted for,
 /// copied from `DESTROY_TIMEOUT_MS` in `package/mvm/cli/src/backend/gcloud/config.ts:586`.
-const DESTROY_TIMEOUT_MS: u64 = 300_000;
+pub(crate) const DESTROY_TIMEOUT_MS: u64 = 300_000;
 
 /// Delay between two reads of the listing while a destroy waits,
 /// copied from `DESTROY_POLL_MS` in `package/mvm/cli/src/backend/gcloud/config.ts:592`.
@@ -86,7 +86,7 @@ const DESTROY_POLL_ENV: &str = "MVM_GCLOUD_DESTROY_POLL_MS";
 
 /// How many reads in a row must find the machine and its boot disk gone,
 /// copied from `SETTLED_GONE_READS` in `package/mvm/cli/src/backend/gcloud/config.ts:607`.
-const SETTLED_GONE_READS: u32 = 2;
+pub(crate) const SETTLED_GONE_READS: u32 = 2;
 
 /// Safe words naming an incomplete machine listing without any machine name,
 /// copied from `INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE` in `package/mvm/cli/src/backend/gcloud/machine-presence.ts:63`.
@@ -106,7 +106,7 @@ pub(crate) const RUN_COMMIT_RUN_LABEL: &str = "mvm-run-commit";
 /// ```ts
 /// function destroyPollMs(): number { const configured = Math.trunc(Number(process.env.MVM_GCLOUD_DESTROY_POLL_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 1_000; }
 /// ```
-fn destroy_poll_ms() -> u64 {
+pub(crate) fn destroy_poll_ms() -> u64 {
     let raw: String = env::var(DESTROY_POLL_ENV).unwrap_or_default();
     let trimmed: &str = trim_javascript(raw.as_str());
     let parsed: f64 = if trimmed.is_empty() {
