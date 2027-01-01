@@ -52,9 +52,22 @@ Every written property is one `Prop`
 (`support/Props.kt`) that holds a value or a binding:
 an expression reads it as `.value`,
 a written binding installs `.bind { ... }` once in the state's `init`,
+a constant written expression installs `.init(value)` as a stored value,
 and an assignment calls `.set(...)`,
 which clears the binding as Slint does.
 No property is written while Compose composes.
+
+Caching every Int,
+Bool,
+Color or String binding in Compose `derivedStateOf` was measured on a rented machine and cost more than it saved:
+swiping took 1.45 times as long,
+single-pixel scroll steps 1.57 times and opening 1.07 times,
+while requested memory fell by half;
+two equal versions differed by 1 to 2 percent there.
+Bindings are therefore left to recompute on read,
+while a written constant is stored with `.init` and
+an element's layout info is cached in a `derivedStateOf` only because walking the nested layout tree is expensive,
+returning at once when no input it read changed.
 A component's authored accessibility role,
 name and default action travel with the component that writes them,
 such as `FocusStop`,

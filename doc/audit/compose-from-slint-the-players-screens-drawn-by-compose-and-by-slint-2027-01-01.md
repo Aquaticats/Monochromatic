@@ -118,6 +118,15 @@ per-corner radii in `support/Drawing.kt` with missing corners bound from `border
 conditional implicit-size centering in `writing_kotlin/tree/mod.rs`,
 and assigned size on hidden roots and Flickables in `Drawing.kt` and `FlickableView.kt`;
 the scroll bar's vertical offset remains because a layout child's `y` still reads 0.
+Scrolling:
+`GeneratedPlayerPropsPerformanceTest` measures ten one-pixel steps and one swipe;
+scrolling evaluates no page binding whose inputs did not change,
+and an element's layout info is now kept per input instead of walking the nested tree on every read.
+On a rented machine the six-turn median swipe fell from 499 ms to 135 ms (3.61 times faster),
+opening grew from 400 ms to 371 ms (1.17 times faster),
+and the whole window's first draw fell from 17.3 s to 1.54 s (11.19 times faster)
+with layout info runs falling from 8,609,710 horizontal and 3,000,667 vertical to 482 and 736.
+The drawing itself did not change and no new picture pair was drawn in this run.
 Screen reader:
 `list-focus` has no Compose list role (Compose has none) and offers no click;
 the volume slider has no Compose slider role and offers no click,
@@ -1069,6 +1078,19 @@ or before `init`.
     In the final full draw at `311f7227a15`,
     `TemplateEditor` falls from 85 differing lines to 28,
     and no screen gains a differing line.
+19. **Mend scrolling and first-drawing cost**.
+    `GeneratedPlayerPropsPerformanceTest` is red at `d58b22dc84e` with 180 row-fold shift evaluations in ten pixel steps.
+    `support/Items.kt` caches an element's layout info per input,
+    `support/Props.kt` gives stored properties a fast path,
+    `writing_kotlin/animation/mod.rs` stores written constants with `init`,
+    `writing_kotlin/bodies/callbacks.rs` stops observing `absolute-position` for a scroll,
+    and `support/Drawing.kt` and `support/LayoutStates.kt` record a window place only for elements whose written code reads it.
+    Six old and six new turns on one rented machine gave median ratios 3.61 times for the Settings swipe,
+    1.17 times for Settings opening and 11.19 times for the whole window's first drawing;
+    first-draw layout-info runs fell from 8,609,710 horizontal and 3,000,667 vertical to 482 and 736.
+    The drawing did not change,
+    but `draw-pairs all` was not rerun before the wall clock ended,
+    so no new picture pair is recorded.
 
 ## What was not done
 

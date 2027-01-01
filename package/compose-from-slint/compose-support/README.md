@@ -74,6 +74,9 @@ other support files into.
   self cross alignment,
   and optional min/max/preferred/fixed/percent
   sizes and stretches.
+- Each element state caches its horizontal and vertical layout info in Compose `derivedStateOf` per input,
+  so a parent and a scroll bar reading the same preferred size do not walk the nested layout tree again
+  until a property the computation read changes.
 - `SlintTextMetrics` (from `rememberSlintTextMetrics()`),
   `SlintText`,
   `SlintRectangle`,
