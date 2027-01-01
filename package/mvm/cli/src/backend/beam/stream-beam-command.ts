@@ -29,6 +29,7 @@ import { beamClientEndsWithGoneWords, } from './beam-client-end.ts';
 import { resolveBeamMachineAfterClientGone, } from './machine-after-client-gone.ts';
 import { fullBeamNameOf, } from '../run-commit/commit-source.ts';
 import { isBeamOutputTooLarge, } from './beam-exec-answer.ts';
+import type { RunCommitMachineGoneReason, } from '../run-commit/machine-gone.ts';
 
 export { COMMAND_START_WAIT_ENV, } from './beam-command-start-watch.ts';
 export { MACHINE_QUESTION_TIMEOUT_ENV, } from './beam-machine-question.ts';
@@ -89,11 +90,13 @@ const BEAM_COMMAND_STATUS_LOST_MESSAGE =
  */
 export async function streamBeamCommand({
   name,
+  onMachineGone,
   signal,
   startClaimPath,
   words,
 }: {
   readonly name: string;
+  readonly onMachineGone?: (reason: RunCommitMachineGoneReason,) => void;
   readonly signal?: AbortSignal;
   readonly startClaimPath?: string;
   readonly words: readonly string[];
@@ -160,6 +163,8 @@ export async function streamBeamCommand({
      What asking Beam once about the machine came to.
      */
     const resolution = await resolveBeamMachineAfterClientGone({ fullName, },);
+    if (resolution.reason !== undefined)
+      onMachineGone?.(resolution.reason,);
     process.stderr
       .write(`${resolution.sentence}\n`,);
     return resolution.code;

@@ -105,12 +105,13 @@ mod fast_pair_table;
 mod fast_quad_table;
 
 /// What:
-///     `granule_decoder` holds the entry points `decode`,
-///     `decode_dequant_long` and `decode_dequant_coded`,
-///     plus the shared `decode_into` loop that drives pair and quad decoding.
+///     `granule_decoder` holds the production `decode_dequant_coded` entry point,
+///     the test-only `decode` and `decode_dequant_long` references,
+///     and the shared `decode_into` loop that drives pair and quad decoding.
 /// Why:
-///     Callers need integer coefficients for short blocks and already-scaled lines for long blocks;
-///     one shared loop with a sink trait keeps both paths on the same bit rules.
+///     Production needs already-scaled lines for long blocks,
+///     while tests need plain coefficients and a zero-filled two-pass reference;
+///     one shared loop with a sink trait keeps the paths on the same bit rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,15 +186,16 @@ mod quad_table;
 
 /// What:
 ///     `reference_decoder` holds the original bit-at-a-time decoder,
-///     compiled only for tests and when the crate is built with the `fuzzing` cfg.
+///     and is compiled only for tests.
 /// Why:
-///     Every fast path in this module is proven equal to this simple version on every codeword and random streams.
+///     `fast_decode_matches_reference` in `huffman_tests.rs` proves every fast path equal to this simple
+///     version on every codeword and random streams.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import { decodeReference } from './huffman/reference_decoder.ts';
 /// ```
-#[cfg(any(test, fuzzing))]
+#[cfg(test)]
 mod reference_decoder;
 
 /// What:
@@ -234,12 +236,15 @@ pub use canonical_codebook::HuffBook;
 /// What:
 ///     These re-exports expose the integer pair decoder and the fused long-block dequantizing decoder.
 /// Why:
-///     The frame pipeline calls them by `decode::huffman::decode` and `decode::huffman::decode_dequant_long`.
+///     `fused_short_blocks_match_two_pass`,
+///     `fused_dequant_matches_two_pass` and
+///     `fast_decode_matches_reference` in `huffman_tests.rs` call these test-only references.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // export { decode, decodeDequantLong } from './huffman/granule_decoder.ts';
+/// // test-only: export { decode, decodeDequantLong } from './huffman/granule_decoder.ts';
 /// ```
+#[cfg(test)]
 pub use granule_decoder::{
     decode,
     decode_dequant_long,
@@ -290,15 +295,17 @@ pub use quad_table::QuadTable;
 pub(crate) use short_block_sink::decode_dequant_short;
 
 /// What:
-///     This re-export exposes the slow reference decoder to tests and to a build with the `fuzzing` cfg.
+///     This re-export exposes the slow reference decoder to tests.
 /// Why:
-///     Tests compare the fast decoder against it bit for bit.
+///     `fast_decode_matches_reference` in `huffman_tests.rs` compares the fast decoder against it
+///     bit for bit;
+///     it is compiled only for tests.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // export { decodeReference } from './huffman/reference_decoder.ts'; // tests only
 /// ```
-#[cfg(any(test, fuzzing))]
+#[cfg(test)]
 pub use reference_decoder::decode_reference;
 
 /// What:

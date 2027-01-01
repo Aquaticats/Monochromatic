@@ -41,6 +41,8 @@
 /// The one instant a recovery's newest-only rule has,
 /// which a control stands in with a start of the tool and may end a run at.
 mod a_control_holds_the_instant_between_the_two_steps;
+/// The prerequisite a row of another route blocks on.
+mod a_prerequisite_that_blocks_a_row;
 /// Bringing the lock up to date with the plan without installing anything.
 mod preparing_the_lock;
 /// The recovery of a killed install and the newest-only rule applied to an older repository tool.
@@ -59,6 +61,9 @@ mod the_manager_installs_it_retires;
 /// The parts step of one row,
 /// which a `rustup-components` row runs as its own install step.
 mod the_parts_step;
+/// The public sync entry points,
+/// which collect missing tools for a background install.
+mod the_sync_entry_points;
 /// The install of every selected tool,
 /// and the steps that follow it.
 mod the_sync_itself;
@@ -91,6 +96,7 @@ pub use self::the_frozen_policy::{
 pub use self::the_install_entry_points::{
     run_lockfile_only,
     run_sync,
+    run_sync_in_the_background,
     run_sync_with,
     run_sync_with_named,
 };
@@ -101,7 +107,7 @@ pub use self::the_install_order::{
     sync_order,
 };
 /// Re-exports the install itself.
-pub use self::the_sync_itself::sync_tools;
+pub use self::the_sync_entry_points::sync_tools;
 /// Re-exports what one sync did,
 /// and the warning for an install that replaces another version.
 pub use self::what_the_sync_did::{

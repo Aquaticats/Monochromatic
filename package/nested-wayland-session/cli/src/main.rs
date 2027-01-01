@@ -64,6 +64,32 @@ fn main() -> Result<ExitCode> {
     let mut raw_arguments = std::env::args_os();
     let _program_name = raw_arguments.next();
     let first_argument = raw_arguments.next();
+    // What: Compare the first argument with the hidden process-tree guard token.
+    // Why: The guard is a hidden mode of this same binary that kills the session's process group
+    //      when the session ends, before logging or the CLI parser runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (firstArg === SESSION_TREE_GUARD_ARGUMENT) return guardSessionProcessTree(Number(secondArg));
+    // ```
+    if first_argument.as_deref()
+        == Some(std::ffi::OsStr::new(
+            nested_wayland_session::helper_process_lifetime::SESSION_TREE_GUARD_ARGUMENT,
+        ))
+    {
+        let group_argument = raw_arguments
+            .next()
+            .context("the process-tree guard argument needs a process group number")?;
+        let group_text = group_argument
+            .to_str()
+            .context("the process-tree guard's process group number is not UTF-8")?;
+        let group: u32 = group_text
+            .parse()
+            .context("parsing the process-tree guard's process group number")?;
+        return Ok(
+            nested_wayland_session::helper_process_lifetime::guard_session_process_tree(group),
+        );
+    }
     // What: Compare the first argument with the shared hidden supervisor token.
     // Why: This mode runs before logging and the CLI parser so the helper supervisor is a
     //      mode of this same shipped binary rather than a second program.
@@ -165,6 +191,12 @@ fn main() -> Result<ExitCode> {
         .with_env_filter(filter)
         .with_writer(std::io::stderr)
         .init();
+
+    // What: `keep_process_tree_with_the_session()` puts this process in its own group and starts
+    //       the guard that ends that whole group when this process ends.
+    // Why: No child, grandchild or activated helper of the session may outlive it, even after SIGKILL.
+    nested_wayland_session::helper_process_lifetime::keep_process_tree_with_the_session()
+        .context("guarding the session's process tree")?;
 
     // Run the validated child workflow and propagate compositor startup failures.
     let code = run(config)?;
