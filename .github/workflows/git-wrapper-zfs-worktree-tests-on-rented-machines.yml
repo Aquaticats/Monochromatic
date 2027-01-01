@@ -103,7 +103,7 @@ jobs:
         env:
           ADD_TESTS_BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
           LIBRARY_TESTS_BUILD_DIRECTORY: ${{ runner.temp }}/library-tests-build
-        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-rented-plans --backend gcloud --name zfs-add-suite --add-tests-build-dir "$ADD_TESTS_BUILD_DIRECTORY" --library-tests-build-dir "$LIBRARY_TESTS_BUILD_DIRECTORY" --log-dir "${{ runner.temp }}/plan-logs" --wrapper-repository "$GITHUB_WORKSPACE"
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-rented-plans --backend gcloud --name zfs-add-suite --add-tests-build-dir "$ADD_TESTS_BUILD_DIRECTORY" --library-tests-build-dir "$LIBRARY_TESTS_BUILD_DIRECTORY" --log-dir "${{ runner.temp }}/plan-logs" --suite-repeat "$SUITE_REPEAT" --wrapper-repository "$GITHUB_WORKSPACE"
       - name: Upload the add tests plan
         if: ${{ always() && steps.signin.outcome == 'success' && steps.suite.outputs.no-machine != 'true' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
