@@ -133,6 +133,16 @@ class HandedSongsProvider : ContentProvider() {
     /** The held question waits until this gate opens, or five seconds pass. */
     var released: CountDownLatch? = null
 
+    // What:     `var queryFailure: Exception? = null` is a failure the provider throws at every question while set.
+    // Why:      A case that needs one folder read to fail while an earlier one stands sets it for that read alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let queryFailure: Error | null = null;
+    // ```
+    /** Exception every query throws while set, or null when questions are answered. */
+    var queryFailure: Exception? = null
+
     /** Nothing to set up. */
     override fun onCreate(): Boolean = true
 
@@ -145,6 +155,14 @@ class HandedSongsProvider : ContentProvider() {
         sortOrder: String?,
     ): Cursor {
         questions += 1
+        // What:     `queryFailure?.let { failure -> throw failure }` throws the set failure, or goes on when none is set.
+        // Why:      A folder read whose walk asks a failing provider comes back incomplete and installs nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (queryFailure !== null) throw queryFailure;
+        // ```
+        queryFailure?.let { failure -> throw failure }
         val columns: Array<String> = projection?.map { column -> column }?.toTypedArray()
             ?: arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
         val rows = MatrixCursor(columns)

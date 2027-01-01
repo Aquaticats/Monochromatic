@@ -1501,12 +1501,33 @@ fun playerHost(
             /** Trash record of the picked-folder trash, which the Undo message needs. */
             val record: TrashRecord = trashSaf(context = context, track = target.track, treeUri = treeUri, id = id)
                 .copy(chosenPositionSecs = chosenPositionSecs)
+            // What:     `controller.noteFolderChange()` counts the file that left the folder in this trash.
+            // Why:      a folder read begun before this change must be left out when it answers.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // controller.noteFolderChange();
+            // ```
+            controller.noteFolderChange()
             commitTrash(record)
             reconcile()
         } catch (expectedFailure: TrackActionException) {
             Log.w(LOG_TAG, "player host trash failed failure=${expectedFailure.failure}", expectedFailure)
             controller.forgetExpectedRemoval(target.track.uri)
             showFailure(expectedFailure.failure, trackFileNameOf(target.track.displayPath))
+            // What:     `if (expectedFailure.failure == TrackActionFailure.DELETE_FAILED)` reads the folder again
+            //           when a delete may have happened before the provider failed.
+            // Why:      the song can be gone although the trash reported failure, and a read begun before it must not
+            //           bring the song back.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (expectedFailure.failure === "DELETE_FAILED") { controller.noteFolderChange(); await reconcile(); }
+            // ```
+            if (expectedFailure.failure == TrackActionFailure.DELETE_FAILED) {
+                controller.noteFolderChange()
+                reconcile()
+            }
         }
     }
 
@@ -1528,12 +1549,33 @@ fun playerHost(
             controller.forgetExpectedRemoval(track.uri)
             return
         }
-        if (isMediaStoreTrashed(context = context, uri = uri) != true) {
+        /** Whether the item is in the system trash, or null when the flag cannot be read. */
+        val trashed: Boolean? = isMediaStoreTrashed(context = context, uri = uri)
+        if (trashed != true) {
             Log.w(LOG_TAG, "player host media store trash accepted but item not trashed")
             controller.forgetExpectedRemoval(track.uri)
             showFailure(TrackActionFailure.MEDIASTORE_FAILED, name)
+            // What:     `if (trashed == null)` reads the folder again when the trash flag could not be read.
+            // Why:      the item may have moved to the system trash even though its flag gave no answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (trashed === null) { controller.noteFolderChange(); scope.launch(() => reconcile()); }
+            // ```
+            if (trashed == null) {
+                controller.noteFolderChange()
+                scope.launch { reconcile() }
+            }
             return
         }
+        // What:     `controller.noteFolderChange()` counts the file the system moved to its trash.
+        // Why:      a folder read begun before this change must be left out when it answers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // controller.noteFolderChange();
+        // ```
+        controller.noteFolderChange()
         commitTrash(
             TrashRecord(
                 id = UUID.randomUUID().toString(),
@@ -1652,8 +1694,27 @@ fun playerHost(
             Log.w(LOG_TAG, "player host media store restore accepted but item still trashed id=${original.id}")
             restoring.finishRestore(restored = false)
             showFailure(TrackActionFailure.MEDIASTORE_RESTORE_FAILED, restoring.displayName)
+            // What:     `if (stillTrashed == null)` reads the folder again when the trash flag could not be read.
+            // Why:      the item may have left the system trash even though its flag gave no answer.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (stillTrashed === null) { controller.noteFolderChange(); scope.launch(() => reconcile()); }
+            // ```
+            if (stillTrashed == null) {
+                controller.noteFolderChange()
+                scope.launch { reconcile() }
+            }
             return
         }
+        // What:     `controller.noteFolderChange()` counts the file the system put back from its trash.
+        // Why:      a folder read begun before this change must be left out when it answers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // controller.noteFolderChange();
+        // ```
+        controller.noteFolderChange()
         /** Restoring record, whose outcome is recorded once the restore answer arrives. */
         val finished: TrashRecord = restoring.finishRestore(restored = true)
         Log.i(LOG_TAG, "player host undo finished state=${finished.state.name} id=${original.id}")
@@ -1710,6 +1771,14 @@ fun playerHost(
             /** Restoring record, whose outcome is recorded once the restore finishes. */
             val finished: TrashRecord = restoring.finishRestore(restored = true)
             Log.i(LOG_TAG, "player host undo finished state=${finished.state.name} id=${original.id}")
+            // What:     `controller.noteFolderChange()` counts the file this Undo put back in the folder.
+            // Why:      a folder read begun before this change must be left out when it answers.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // controller.noteFolderChange();
+            // ```
+            controller.noteFolderChange()
             reconcile()
             /** Second where the trashed song stood when it was chosen or playing, or null when it was neither. */
             val chosenPositionSecs: Double? = original.chosenPositionSecs
@@ -1720,6 +1789,17 @@ fun playerHost(
             restoring.finishRestore(restored = false)
             Log.w(LOG_TAG, "player host undo failed failure=${expectedFailure.failure}", expectedFailure)
             showFailure(expectedFailure.failure, original.displayName)
+            // What:     The failure counts as a folder change and reads the folder again.
+            // Why:      the restore may have created a document and then failed to remove it, so the folder may not
+            //           be as it was.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // controller.noteFolderChange();
+            // await reconcile();
+            // ```
+            controller.noteFolderChange()
+            reconcile()
         }
     }
 
