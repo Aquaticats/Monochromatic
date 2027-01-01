@@ -21,6 +21,15 @@ import {
 const NOT_FOUND_STATUS = 127;
 
 /**
+ Signals that end both the program and whoever started the landing, so the starter sees the same signal.
+ */
+const ENDED_BY_SIGNALS: readonly NodeJS.Signals[] = [
+  'SIGINT',
+  'SIGTERM',
+  'SIGHUP',
+];
+
+/**
  What one program wrote and ended with.
  */
 type ProgramAnswer = {
@@ -80,6 +89,61 @@ export async function runReadingLines({
       ],
     },
   );
+  /**
+   A signal listener installed while the program runs.
+   */
+  type SignalListener = {
+    readonly signal: NodeJS.Signals;
+    readonly listener: () => void
+  };
+  /**
+   Removes every listener in the list from this process.
+
+   @param listeners - the signal listeners to remove
+   */
+  function removeSignalListeners(listeners: readonly SignalListener[],): void {
+    for (const {
+      signal,
+      listener,
+    } of listeners) {
+      process.off(
+        signal,
+        listener,
+      );
+    }
+  }
+  /**
+   Ends the program and then this process by the same signal.
+
+   @param signal - the signal this process got
+   */
+  async function endBySignalAndSelf(signal: NodeJS.Signals,): Promise<void> {
+    if (child.pid !== undefined) await endEverythingOf(child.pid,);
+    process.kill(
+      process.pid,
+      signal,
+    );
+  }
+  /**
+   The signal listeners installed while the program runs.
+   */
+  const signalListeners: SignalListener[] = ENDED_BY_SIGNALS.map(
+    function listenerOf(signal: NodeJS.Signals,): SignalListener {
+      return {
+        signal,
+        listener: function endBySignal(): void {
+          removeSignalListeners(signalListeners,);
+          void endBySignalAndSelf(signal,);
+        },
+      };
+    },
+  );
+  for (const entry of signalListeners) {
+    process.on(
+      entry.signal,
+      entry.listener,
+    );
+  }
   {
     /**
      What the program wrote to standard output.
@@ -150,6 +214,7 @@ export async function runReadingLines({
       ),
       processing,
     ],);
+    removeSignalListeners(signalListeners,);
     /**
      The close's outcome, when it settled at all.
      */

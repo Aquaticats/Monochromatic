@@ -58,6 +58,29 @@ const PROCESS_GONE_WAIT_MILLISECONDS = 5_000;
 const PROCESS_GONE_LOOK_MILLISECONDS = 50;
 
 /**
+ How long the signal test waits for a killed stand-in or its child to be gone.
+ */
+const SIGNAL_GONE_WAIT_MILLISECONDS = 2_000;
+
+/**
+ How long a signal stand-in keeps its child and itself running before cleaning up.
+ */
+const SIGNAL_STAND_IN_LIFE_MILLISECONDS = 4_000;
+
+/**
+ How long the signal test waits for the stand-in program's process numbers file.
+ */
+const SIGNAL_PIDS_WAIT_MILLISECONDS = 5_000;
+
+/**
+ The process numbers the signal stand-in wrote down.
+ */
+type SignalPids = {
+  readonly standIn: number;
+  readonly child: number
+};
+
+/**
  A request to the quick-checks runner, with the streaming callback the landing passes.
  */
 type StreamingRequest = Parameters<QuickChecksRunner>[0];
@@ -357,15 +380,90 @@ function processIsGone(pid: number,): boolean {
  Waits, bounded, until a process number no longer names a live process.
 
  @param pid - process number to wait for
+
+ @param deadlineMilliseconds - how long to wait
  */
-async function waitUntilProcessGone(pid: number,): Promise<void> {
-  const deadline = Date.now() + PROCESS_GONE_WAIT_MILLISECONDS;
+async function waitUntilProcessGone(pid: number, deadlineMilliseconds = PROCESS_GONE_WAIT_MILLISECONDS,): Promise<void> {
+  const deadline = Date.now() + deadlineMilliseconds;
   while (Date.now() < deadline) {
     if (processIsGone(pid,)) return;
     // oxlint-disable-next-line eslint/no-await-in-loop -- each look follows the wait before it.
     await wait(PROCESS_GONE_LOOK_MILLISECONDS,);
   }
   throw new Error(`stand-in child ${String(pid,)} is still running`,);
+}
+
+/**
+ Source of a small program that waits on a stand-in through `runReadingLines`, until a signal ends it.
+
+ @param moduleUrl - URL of the built testing seam holding `runReadingLines`
+
+ @returns the program's source
+ */
+function signalCallingProgramScriptOf(moduleUrl: string,): string {
+  return `#!/usr/bin/env node
+import { runReadingLines } from ${JSON.stringify(moduleUrl,)};
+const [standIn, pidsPrefix] = process.argv.slice(2);
+process.env.FAKE_SIGNAL_PIDS_PREFIX = pidsPrefix;
+await runReadingLines({
+  program: process.execPath,
+  args: [standIn],
+  cwd: process.cwd(),
+  environment: process.env,
+  onLine: async function never() { return false; },
+});
+`;
+}
+
+/**
+ Source of a stand-in that starts a child of its own and keeps both alive until ended.
+
+ @returns the program's source
+ */
+function signalStandInScriptOf(): string {
+  return `#!/usr/bin/env node
+import { spawn } from 'node:child_process';
+import { writeFile } from 'node:fs/promises';
+const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+const prefix = process.env.FAKE_SIGNAL_PIDS_PREFIX;
+await writeFile(prefix + '.stand-in-pid', String(process.pid) + '\\n');
+await writeFile(prefix + '.child-pid', String(child.pid) + '\\n');
+setTimeout(() => {
+  child.kill('SIGKILL');
+  process.exit(0);
+}, ${String(SIGNAL_STAND_IN_LIFE_MILLISECONDS,)});
+setInterval(() => {}, 1000);
+`;
+}
+
+/**
+ Waits, bounded, for the signal stand-in to write its and its child's process numbers.
+
+ @param prefix - path prefix of the two files that hold the process numbers
+
+ @returns the stand-in's and its child's process numbers
+ */
+async function waitForSignalPids(prefix: string,): Promise<SignalPids> {
+  const deadline = Date.now() + SIGNAL_PIDS_WAIT_MILLISECONDS;
+  while (Date.now() < deadline) {
+    try {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one look reads both process numbers before waiting again.
+      const [standInText, childText,] = await Promise.all([
+        readFile(`${prefix}.stand-in-pid`, 'utf8',),
+        readFile(`${prefix}.child-pid`, 'utf8',),
+      ],);
+      return {
+        standIn: Number(standInText.trim(),),
+        child: Number(childText.trim(),),
+      };
+    }
+    catch (error) {
+      void String(error,);
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each look follows the wait before it.
+      await wait(PROCESS_GONE_LOOK_MILLISECONDS,);
+    }
+  }
+  throw new Error('the signal stand-in did not write its process numbers',);
 }
 
 /**
@@ -1038,6 +1136,60 @@ await describe({
         expect(result.lines.some((line,) => line.includes(shared,)),).toBe(true,);
         expect(result.lines.filter((line,) => line.includes('not from this branch',)),).toHaveLength(1,);
       },
+    },),
+    it({
+      name: 'ends the checks and itself by the same SIGINT, SIGTERM or SIGHUP when that signal arrives',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-signal-',),);
+        const home = join(folder.path, 'home',);
+        const runtime = join(folder.path, 'runtime',);
+        const temporary = join(folder.path, 'tmp',);
+        await Promise.all([
+          mkdir(home, { recursive: true, },),
+          mkdir(runtime, { recursive: true, },),
+          mkdir(temporary, { recursive: true, },),
+        ],);
+        const environment = environmentACheckChildIsGiven({
+          folder: folder.path,
+          home,
+          runtime,
+          temporary,
+        },);
+        const moduleUrl = new URL('../dist/final/node/land-a-branch-testing.mjs', import.meta.url,).href;
+        const parentPath = join(folder.path, 'signal-caller.mjs',);
+        const standInPath = join(folder.path, 'signal-stand-in.mjs',);
+        await writeFile(parentPath, signalCallingProgramScriptOf(moduleUrl,),);
+        await writeFile(standInPath, signalStandInScriptOf(),);
+        await Promise.all((['SIGINT', 'SIGTERM', 'SIGHUP',] as const).map(async function oneSignal(signal,) {
+          const directory = join(folder.path, signal,);
+          await mkdir(directory, { recursive: true, },);
+          const prefix = join(directory, 'pids',);
+          const parent = spawn(process.execPath, [parentPath, standInPath, prefix,], {
+            cwd: directory,
+            env: environment,
+            stdio: 'ignore',
+          },);
+          const closed = once(parent, 'close',);
+          const parentPid = parent.pid;
+          if (parentPid === undefined) throw new Error('the signal-calling stand-in program did not start',);
+          const pids = await waitForSignalPids(prefix,);
+          process.kill(parentPid, signal,);
+          const [code, seenSignal,] = await closed as readonly unknown[];
+          await using _cleanup = {
+            async [Symbol.asyncDispose]() {
+              if (!processIsGone(pids.child,)) process.kill(pids.child, 'SIGKILL',);
+              if (!processIsGone(pids.standIn,)) process.kill(pids.standIn, 'SIGKILL',);
+            },
+          };
+          expect(code,).toBe(null,);
+          expect(seenSignal,).toBe(signal,);
+          await waitUntilProcessGone(pids.child, SIGNAL_GONE_WAIT_MILLISECONDS,);
+          await waitUntilProcessGone(pids.standIn, SIGNAL_GONE_WAIT_MILLISECONDS,);
+          expect(processIsGone(pids.child,),).toBe(true,);
+          expect(processIsGone(pids.standIn,),).toBe(true,);
+        },),);
+      },
+      timeout: 30_000,
     },),
     it({
       name: 'reads red quick-check lines as they come and ends the whole process group, child included',
