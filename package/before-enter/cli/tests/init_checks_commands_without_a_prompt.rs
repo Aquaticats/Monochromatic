@@ -102,6 +102,11 @@ fn the_line_in_the_start_file_comes_once_and_goes_without_a_trace() {
     let text: String = fs::read_to_string(&start_file).expect("read the start file");
     assert!(text.starts_with(mine), "{text}");
     assert_eq!(text.matches("BASH_EXECUTION_STRING").count(), 1, "{text}");
+    // The line for Enter keeps what Enter did before, so nothing may come after it.
+    assert!(
+        text.trim_end().lines().last().is_some_and(|line| return line.contains("before-enter init bash")),
+        "{text}"
+    );
     init(home.path(), "--no-shell");
     assert_eq!(fs::read_to_string(&start_file).expect("read the start file"), mine);
     assert!(home.path().join(".bashrc").is_symlink());

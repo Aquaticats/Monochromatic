@@ -112,11 +112,7 @@ pub fn check_commands_without_a_prompt() -> Result<Vec<String>, String> {
     let start_file: String = text_or_nothing(&places.start_file)?;
     if !start_file.contains(&block) {
         // A line of an earlier version goes first, so there is never more than one.
-        let mut text: String = without_our_block(&start_file);
-        if !text.is_empty() && !text.ends_with('\n') {
-            text.push('\n');
-        }
-        text.push_str(&block);
+        let text: String = with_our_block(&without_our_block(&start_file), &block);
         replace_start_file(&places.start_file, &text)?;
     }
     if !setting_changed {
@@ -239,6 +235,37 @@ fn start_file_block(hook: &Path) -> Result<String, String> {
         "{START_FILE_COMMENT} also when bash reads this file and not BASH_ENV. To take it out, type: before-enter init --no-shell\n\
          if [[ $- != *i* && -n ${{BASH_EXECUTION_STRING+x}} && -r \"{path}\" ]]; then . \"{path}\"; fi\n"
     ));
+}
+
+/// What:
+/// The text with our block in front of the line that loads the hook for Enter,
+/// or at the end when there is none.
+/// Why:
+/// The hook for Enter keeps what Enter did before,
+/// so its line has to stay the last one.
+fn with_our_block(
+    text: &str,
+    block: &str,
+) -> String {
+    let mut place: usize = text.len();
+    let mut line_start: usize = 0;
+    let mut comment_start: Option<usize> = None;
+    for line in text.split_inclusive('\n') {
+        if !line.starts_with('#') && line.contains("before-enter init bash") {
+            // The comment above belongs to the line.
+            place = comment_start.unwrap_or(line_start);
+            break;
+        }
+        comment_start = line.starts_with('#').then_some(line_start);
+        line_start += line.len();
+    }
+    let (before, after) = text.split_at(place);
+    let gap: &str = if before.is_empty() || before.ends_with('\n') {
+        ""
+    } else {
+        "\n"
+    };
+    return format!("{before}{gap}{block}{after}");
 }
 
 /// What:
