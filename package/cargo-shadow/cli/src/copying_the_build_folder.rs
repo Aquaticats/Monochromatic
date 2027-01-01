@@ -503,3 +503,8 @@ pub(crate) fn fill_from_main_checkout(
         }
     }
 }
+
+/// The controls of the line a slow copy prints.
+#[cfg(test)]
+#[path = "copying_the_build_folder_tests.rs"]
+mod copying_the_build_folder_tests;
