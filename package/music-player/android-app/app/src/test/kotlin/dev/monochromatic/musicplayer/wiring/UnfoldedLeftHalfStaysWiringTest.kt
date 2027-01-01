@@ -555,7 +555,7 @@ class UnfoldedLeftHalfStaysWiringTest {
         val before: List<LeftHalfNode> = leftHalfNodesFrom(root = pageRoot(), controlsOnly = false)
         composeTestRule.onNodeWithText(titleOf(0)).performTouchInput { longClick() }
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText("File details", substring = true)).performClick()
+        composeTestRule.onNode(hasContentDescription("File details", substring = true) and hasClickAction()).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             // The shared dialog gives its button's words to TalkBack as its description.
             composeTestRule.onAllNodes(hasContentDescription("Close file details")).fetchSemanticsNodes().isNotEmpty()

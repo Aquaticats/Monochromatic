@@ -85,6 +85,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -168,6 +169,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 // What: `androidx.compose.ui.unit.sp` scales the font size by the system text size.
@@ -770,6 +772,8 @@ class SlintTextInputState(
     var wrap: TextWrap by mutableStateOf(TextWrap.NoWrap)
     // What kind of keyboard and filtering the field uses.
     var inputType: InputType by mutableStateOf(InputType.Text)
+    // Whether the keyboard leaves the text as typed, with no suggestions or auto-capitalisation.
+    var plainKeyboard: Boolean by mutableStateOf(false)
     // Horizontal alignment of the text inside the field.
     var horizontalAlignment: HorizontalAlignment by mutableStateOf(HorizontalAlignment.Start)
     // Vertical alignment of the text inside the field.
@@ -1415,7 +1419,16 @@ fun SlintTextInput(
         state.inputType == InputType.Search -> ImeAction.Search
         else -> ImeAction.Done
     }
-    val keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction)
+    val keyboardOptions = if (state.plainKeyboard) {
+        KeyboardOptions(
+            keyboardType = KeyboardType.Ascii,
+            imeAction = imeAction,
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+        )
+    } else {
+        KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction)
+    }
     val inputType = state.inputType
     val inputTransformation = remember(inputType) { inputTransformationFor(inputType) }
     val fieldState = state.fieldState
@@ -1436,6 +1449,21 @@ fun SlintTextInput(
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val clipboardManager = LocalClipboardManager.current
+    val focusHost = LocalSlintFocusHost.current
+    val focusOrder = LocalSlintFocusOrder.current
+    val focusScope = remember { SlintFocusScopeState() }
+    DisposableEffect(focusHost, focusScope, focusOrder) {
+        if (focusHost != null) {
+            focusScope.host = focusHost
+            focusScope.orderPath = focusOrder
+            focusScope.focusOnClick = false
+            focusScope.focusRequest = { state.focus() }
+            focusHost.register(focusScope)
+        }
+        onDispose {
+            if (focusHost != null) focusHost.unregister(focusScope)
+        }
+    }
     val roleNone = state.accessibleRole == AccessibleRole.None
     val label = state.accessibleLabel
     val description = state.accessibleDescription
@@ -1445,6 +1473,11 @@ fun SlintTextInput(
         state.attach(focusRequester, focusManager, clipboardManager)
         onDispose {
             state.detach()
+        }
+    }
+    SideEffect {
+        if (focusHost != null && focusScope.enabled != state.enabled) {
+            focusScope.enabled = state.enabled
         }
     }
     LaunchedEffect(state) {
@@ -1481,7 +1514,10 @@ fun SlintTextInput(
     }
     val fieldModifier = modifier
         .focusRequester(focusRequester)
-        .onFocusChanged { focusState -> state.updateFocus(focusState.isFocused) }
+        .onFocusChanged { focusState ->
+            state.updateFocus(focusState.isFocused)
+            if (focusHost != null) focusScope.composeFocusChanged(focusState.isFocused)
+        }
         .onPreviewKeyEvent { event ->
             if (!state.enabled) return@onPreviewKeyEvent false
             val native = event.nativeKeyEvent

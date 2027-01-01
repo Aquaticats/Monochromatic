@@ -24,6 +24,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -360,7 +361,7 @@ class SettingsExampleWiringTest {
         assertTrue("the unknown real example still shows its title", shown("One") >= 1)
         assertTrue("the known real example shows its title", shown("Two") >= 1)
         assertTrue("the known example's length and level show", shown("3:20 $PEAK_QUARTER") >= 1)
-        composeTestRule.onNode(hasText("Duration") and hasClickAction()).performScrollTo()
+        composeTestRule.onNode(hasContentDescription("Insert mi(len)")).performScrollTo()
         composeTestRule.waitForIdle()
         assertTrue("a field with no value says none for this track", shown("None for this track") >= 1)
         assertNoSampleTexts()

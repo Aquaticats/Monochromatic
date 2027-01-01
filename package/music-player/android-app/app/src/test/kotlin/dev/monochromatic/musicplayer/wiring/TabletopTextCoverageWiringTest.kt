@@ -1,5 +1,6 @@
 // Wiring cases of E3's row hop on every text surface the hinge band crosses, rendered for real under Robolectric: the
-// Search results, the Search status block, the Settings form and the template editor each move the text the band would cut below it, and no text box is left inside the band.
+// Settings form and the template editor each move the text the band would cut below it, and no text box is left inside
+// the band. The generated Search page's own fold hop is checked in SearchPageInTheAppWiringTest.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
 // Why:      The cases reach the real surfaces, the composition local they read and the states they draw.
@@ -26,26 +27,23 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.TemplateEditorActions
-import dev.monochromatic.musicplayer.templateEditorFieldDividerTag
-import dev.monochromatic.musicplayer.templateEditorFieldValueText
-import dev.monochromatic.musicplayer.templateEditorPreviewDividerTag
-import dev.monochromatic.musicplayer.core.SearchResult
-import dev.monochromatic.musicplayer.core.SearchResultKind
-import dev.monochromatic.musicplayer.core.SearchState
+import dev.monochromatic.musicplayer.core.CreaseSource
+import dev.monochromatic.musicplayer.core.CreaseState
+import dev.monochromatic.musicplayer.core.FoldReading
+import dev.monochromatic.musicplayer.core.TEMPLATE_FIELD_NO_VALUE_TEXT
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
-import dev.monochromatic.musicplayer.searchPage
 import dev.monochromatic.musicplayer.settingsPageContent
 import dev.monochromatic.musicplayer.templateEditor
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -77,25 +75,6 @@ private const val SURFACE_QUALIFIER = "w400dp-h800dp-mdpi"
 /** Total height in pixels of the band the text keeps out of, which is the crease floor of D110. */
 private const val HOP_FLOOR_PX: Int = 110
 
-
-// What:     `private fun inventedResult(name, index)` builds one invented Search result.
-// Why:      No name in these cases comes from a real library, and each result needs a key of its own in the list.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const inventedResult = (name, index) => ({ kind: "track", name, indexInLibrary: index, ... });
-// ```
-/** One invented track result with the given name, at the given library index. */
-private fun inventedResult(name: String, index: Int): SearchResult = SearchResult(
-    kind = SearchResultKind.TRACK,
-    name = name,
-    parentContext = null,
-    indexInLibrary = index,
-    folderName = null,
-    tier = 0,
-    nameHighlights = emptyList(),
-    parentHighlights = emptyList(),
-)
 
 // What:     `class TabletopTextCoverageWiringTest` holds one case for each text surface the band crosses.
 // Why:      E3's rule reached the track list, the folder grid, the rail and the deck; every other surface that draws text
@@ -133,9 +112,9 @@ class TabletopTextCoverageWiringTest {
         .fetchSemanticsNodes()
         .map { node -> node.boundsInRoot }
 
-    /** Bounds in the root of one text node of a clickable field row. */
+    /** Bounds in the root of one text node inside a field row. */
     private fun fieldRowTextBounds(text: String): Rect = composeTestRule
-        .onAllNodes(hasText(text).and(hasAnyAncestor(hasClickAction())), useUnmergedTree = true)[0]
+        .onAllNodes(hasText(text).and(hasAnyAncestor(hasTestTag("field-row"))), useUnmergedTree = true)[0]
         .fetchSemanticsNode().boundsInRoot
 
     /** Bounds in the root of the node carrying [tag]. */
@@ -143,8 +122,36 @@ class TabletopTextCoverageWiringTest {
         .onNodeWithTag(tag, useUnmergedTree = true)
         .fetchSemanticsNode().boundsInRoot
 
+    /** Bounds in the root of the [index]th node carrying [tag]. */
+    private fun taggedBoundsAt(tag: String, index: Int): Rect = composeTestRule
+        .onAllNodesWithTag(tag, useUnmergedTree = true)[index]
+        .fetchSemanticsNode().boundsInRoot
+
     /** Whether a text box would be cut by [band], in the root's pixels. */
     private fun Rect.touches(band: TabletopBand): Boolean = bottom > band.topPx && top < band.bottomPx
+
+    /** The fold report that draws the generated editor's row hop for [band], in dp at the one-pixel-per-dp surface. */
+    private fun templateFoldForBand(band: TabletopBand?): CreaseState {
+        if (band == null) {
+            return flatCrease()
+        }
+        return CreaseState(
+            present = false,
+            reportedWidthPx = 0f,
+            fold = null,
+            source = CreaseSource.FOLDING_FEATURE,
+            tabletopBand = band,
+            horizontalFold = FoldReading(
+                vertical = false,
+                separating = true,
+                occluding = false,
+                leftPx = 0,
+                rightPx = 1000,
+                topPx = band.topPx,
+                bottomPx = band.bottomPx,
+            ),
+        )
+    }
 
     /** The text boxes the band would cut right now, which a case reads as its own control. */
     private fun boxesIn(band: TabletopBand): List<Rect> = textBoxes().filter { box -> box.touches(band) }
@@ -176,26 +183,6 @@ class TabletopTextCoverageWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Draws the real Search page over invented results, and hands the band to the page's own composition local. */
-    private fun showSearchResults(band: MutableState<TabletopBand?>) {
-        /** Eight invented results, which fill more than the pane so the list scrolls. */
-        val items: List<SearchResult> = (1..8).map { index -> inventedResult(name = "Song $index", index = index) }
-        show(band = band) {
-            searchPage(
-                creaseWidthPx = null,
-                state = SearchState.Results(items = items, truncated = false),
-                query = "song",
-                onQueryChange = { },
-                onBack = { },
-                onClear = { },
-                onOpenResult = { },
-                currentTrackIndex = null,
-                deck = { },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-
     /** The highest text box of the surface that the band would cut, which is the box the case measures against. */
     private fun crossingBox(band: TabletopBand): Rect = boxesIn(band = band).minBy { box -> box.top }
 
@@ -204,71 +191,6 @@ class TabletopTextCoverageWiringTest {
         /** Every text box still cut by the band, which must be none. */
         val left: List<Rect> = boxesIn(band = band)
         assertEquals("text boxes left inside the band: $left", 0, left.size)
-    }
-
-    // What:     `theSearchResultListHopsTheResultTheBandCuts` is the surface the gallery's frame found on the band.
-    // Why:      The README gallery's tabletop frame showed the title of "02 Lantern Keeper" on the hinge; the case pins
-    //           that the result the band would cut now comes to rest below it and no result's text stays in the band.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("search results hop", () => { render(results); const box = crossing(); const band = dodged(box);
-    //   expect(crossing().length).toBeGreaterThan(0); handOver(band); expect(boxesIn(band)).toEqual([]); });
-    // ```
-    /** The result the band would cut rests below it, and no result's text is left on the band. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun theSearchResultListHopsTheResultTheBandCuts() {
-        /** Band the case hands the page after measuring, or null while no band is in the window. */
-        val band: MutableState<TabletopBand?> = mutableStateOf(null)
-        showSearchResults(band = band)
-        /** The band over the third result's text, widened to the floor as the player screen widens it. */
-        val cut: TabletopBand = dodgedBandOver(text = textBoxes()[2])
-        /** Text boxes the band would cut before it arrives, which must be more than none. */
-        val control: List<Rect> = boxesIn(band = cut)
-        assertTrue("control: the band cuts ${control.size} text boxes before it arrives", control.isNotEmpty())
-        handOver(band = band, next = cut)
-        assertEquals("no result's text is left inside the band", 0, boxesIn(band = cut).size)
-        /** Every text box drawn after the hop. */
-        val after: List<Rect> = textBoxes()
-        assertTrue("the results still draw text after the hop", after.isNotEmpty())
-        assertTrue(
-            "the crossing result's text rests on the band's bottom edge",
-            after.any { box -> abs(box.top - cut.bottomPx.toFloat()) <= 1f },
-        )
-    }
-
-    // What:     `theSearchStatusBlockHopsItsOwnLine` covers the empty and no-match panes of the Search page.
-    // Why:      Those panes draw a headline and a support line, and a headline on the fold is the same defect the
-    //           results had.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("search status hops", () => { render(<Search noMatch />); handOver(dodged(title)); expect(boxesIn(band)).toEqual([]); });
-    // ```
-    /** The no-match headline the band would cut comes to rest below it, and no line stays on the band. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun theSearchStatusBlockHopsItsOwnLine() {
-        /** Band the case hands the page after measuring. */
-        val band: MutableState<TabletopBand?> = mutableStateOf(null)
-        show(band = band) {
-            searchPage(
-                creaseWidthPx = null,
-                state = SearchState.NoMatch(query = "zzz"),
-                query = "zzz",
-                onQueryChange = { },
-                onBack = { },
-                onClear = { },
-                onOpenResult = { },
-                currentTrackIndex = null,
-                deck = { },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        /** The band over the status headline, which is the first text the block draws, widened to the floor. */
-        val cut: TabletopBand = dodgedBandOver(text = textBoxes().first())
-        assertTrue("control: the band cuts a status line", boxesIn(band = cut).isNotEmpty())
-        handOver(band = band, next = cut)
-        assertNoTextIn(band = cut)
     }
 
     // What:     `theSettingsFormHopsTheRowTheBandCuts` covers the Settings page and its wide form, which share a form.
@@ -331,6 +253,7 @@ class TabletopTextCoverageWiringTest {
                     onBack = { },
                 ),
                 embedded = true,
+                fold = templateFoldForBand(band.value),
             )
         }
         /** The band over a text box in the middle of the editor, widened to the floor. */
@@ -358,6 +281,7 @@ class TabletopTextCoverageWiringTest {
                     onBack = { },
                 ),
                 embedded = true,
+                fold = templateFoldForBand(band.value),
             )
         }
         /** The field row whose divider this case follows. */
@@ -365,7 +289,7 @@ class TabletopTextCoverageWiringTest {
         /** Position of that field row among the editor's field entries. */
         val fieldIndex: Int = state.fields.indexOf(field)
         /** The value text the row shows under its label. */
-        val valueText: String = templateEditorFieldValueText(field.value)
+        val valueText: String = field.value.ifEmpty { TEMPLATE_FIELD_NO_VALUE_TEXT }
         /** The band over the row's label, widened to the floor. */
         val cut: TabletopBand = dodgedBandOver(text = fieldRowTextBounds(text = field.label))
         assertTrue("control: the band cuts the field row's text", boxesIn(band = cut).isNotEmpty())
@@ -374,15 +298,17 @@ class TabletopTextCoverageWiringTest {
         val label: Rect = fieldRowTextBounds(text = field.label)
         /** Bounds of the row's value line after the hop. */
         val value: Rect = fieldRowTextBounds(text = valueText)
-        /** Bounds of the row's insert call after the hop. */
-        val insert: Rect = fieldRowTextBounds(text = field.insert)
+        /** Bounds of the row's insert call after the hop, which its test tag finds because the row speaks it. */
+        val insert: Rect = composeTestRule
+            .onAllNodesWithTag("insert-text", useUnmergedTree = true)[fieldIndex]
+            .fetchSemanticsNode().boundsInRoot
         /** Lowest edge of the row's texts after the hop. */
         val textsBottom: Float = maxOf(label.bottom, value.bottom, insert.bottom)
-        /** Bounds of the divider after the row. */
-        val divider: Rect = taggedBounds(tag = templateEditorFieldDividerTag(index = fieldIndex))
+        /** Bounds of the field row whose bottom edge carries its divider. */
+        val rowBox: Rect = taggedBoundsAt(tag = "field-row", index = fieldIndex)
         assertTrue(
-            "the divider after ${field.label} starts at ${divider.top}, above its row's texts ending at $textsBottom",
-            divider.top >= textsBottom - 1f,
+            "the row of ${field.label} ends at ${rowBox.bottom}, below its texts ending at $textsBottom",
+            rowBox.bottom >= textsBottom - 1f,
         )
     }
 
@@ -404,6 +330,7 @@ class TabletopTextCoverageWiringTest {
                     onBack = { },
                 ),
                 embedded = true,
+                fold = templateFoldForBand(band.value),
             )
         }
         /** The preview row whose divider this case follows. */
@@ -430,11 +357,11 @@ class TabletopTextCoverageWiringTest {
             .fetchSemanticsNode().boundsInRoot
         /** Lowest edge of the row's texts after the hop. */
         val textsBottom: Float = maxOf(title.bottom, supporting.bottom)
-        /** Bounds of the divider after the row. */
-        val divider: Rect = taggedBounds(tag = templateEditorPreviewDividerTag(index = rowIndex))
+        /** Bounds of the preview row whose bottom edge carries its divider. */
+        val rowBox: Rect = taggedBoundsAt(tag = "preview-fold", index = rowIndex)
         assertTrue(
-            "the divider after ${row.title} starts at ${divider.top}, above its row's texts ending at $textsBottom",
-            divider.top >= textsBottom - 1f,
+            "the row of ${row.title} ends at ${rowBox.bottom}, below its texts ending at $textsBottom",
+            rowBox.bottom >= textsBottom - 1f,
         )
     }
 

@@ -248,6 +248,8 @@ open class TextInputState : ItemState() {
     val readOnly = Prop(false)
     // What kind of keyboard and text filter the field uses.
     val inputType = Prop(InputType.Text)
+    // Whether the keyboard leaves the text as typed, with no suggestions or auto-capitalisation.
+    val plainKeyboard = Prop(false)
     // Whether the field accepts focus, keys and touches.
     val enabled = Prop(true)
     // Whether the field currently holds keyboard focus.
@@ -444,6 +446,7 @@ fun TextInput(
     val singleLine = state.singleLine.value
     val readOnly = state.readOnly.value
     val inputType = state.inputType.value
+    val plainKeyboard = state.plainKeyboard.value
     val enabled = state.enabled.value
     val accessibleRole = state.accessibleRole.value
     val accessibleLabel = state.accessibleLabel.value
@@ -466,6 +469,7 @@ fun TextInput(
         if (field.singleLine != singleLine) field.singleLine = singleLine
         if (field.wrap != wrap) field.wrap = wrap
         if (field.inputType != inputType) field.inputType = inputType
+        if (field.plainKeyboard != plainKeyboard) field.plainKeyboard = plainKeyboard
         if (field.horizontalAlignment != horizontalAlignment) field.horizontalAlignment = horizontalAlignment
         if (field.verticalAlignment != verticalAlignment) field.verticalAlignment = verticalAlignment
         if (field.fontSize != fontSize) field.fontSize = fontSize

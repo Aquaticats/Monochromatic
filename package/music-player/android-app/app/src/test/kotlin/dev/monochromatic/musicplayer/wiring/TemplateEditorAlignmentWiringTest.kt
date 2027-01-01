@@ -13,9 +13,8 @@ package dev.monochromatic.musicplayer.wiring
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
@@ -83,6 +82,7 @@ class TemplateEditorAlignmentWiringTest {
                     ),
                     embedded = true,
                     startInset = startInset,
+                    fold = flatCrease(),
                 )
             }
         }
@@ -91,15 +91,12 @@ class TemplateEditorAlignmentWiringTest {
 
     /** Bounds of the text node of the first field row's label, read from the unmerged tree. */
     private fun firstFieldLabelBounds(): DpRect = composeTestRule
-        .onAllNodes(
-            hasText(state.fields.first().label).and(hasAnyAncestor(hasClickAction())),
-            useUnmergedTree = true,
-        )[0]
+        .onAllNodes(hasText(state.fields.first().label), useUnmergedTree = true)[0]
         .getUnclippedBoundsInRoot()
 
-    /** Bounds of the first field row, which is the clickable row that holds the first field's label. */
+    /** Bounds of the first field row, which is the row that holds the first field's label. */
     private fun firstFieldRowBounds(): DpRect = composeTestRule
-        .onAllNodes(hasClickAction().and(hasText(state.fields.first().label)))[0]
+        .onAllNodes(androidx.compose.ui.test.hasTestTag("field-row"), useUnmergedTree = true)[0]
         .getUnclippedBoundsInRoot()
 
     /** Asserts the first field row's text starts where the "Fields" heading starts. */

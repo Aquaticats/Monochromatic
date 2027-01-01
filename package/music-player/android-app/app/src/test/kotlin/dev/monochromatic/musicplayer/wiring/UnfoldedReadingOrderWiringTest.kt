@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -423,7 +424,8 @@ class UnfoldedReadingOrderWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performTextInput(titleOf(0))
         /** Matches the result row that shows the typed title. */
-        val resultRow = hasClickAction() and hasText(titleOf(0), substring = true) and !hasSetTextAction()
+        val resultRow = hasClickAction() and !hasSetTextAction() and
+            (hasText(titleOf(0), substring = true) or hasContentDescription(titleOf(0), substring = true))
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(resultRow).fetchSemanticsNodes().isNotEmpty()
         }

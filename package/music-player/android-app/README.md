@@ -837,9 +837,8 @@ so the profile reaches a phone that installed the APK outside a store;
 ProfileInstaller writes it on the first launch and Android's background dexopt compiles with it.
 The release build's `verifyReleaseBaselineProfile` task fails when the built profile names none of the functions that
 draw a row:
-`trackRow` in `TrackListPane.kt`,
-`folderNameLine` in `FolderNameList.kt`,
-and `searchResultRow` in `SearchPage.kt`,
+`trackRow` in `TrackListPane.kt`
+and `folderNameLine` in `FolderNameList.kt`,
 through [`bin/verify-built-baseline-profile.ts`](bin/verify-built-baseline-profile.ts).
 On the Pixel 9 Pro Fold emulator image (`android-37.2`) on 2026-12-31,
 three alternating rounds of a fresh install with and without the packed profile logged
@@ -958,30 +957,16 @@ They cover the Compose call sites that no pure function can reach:
   that nothing at all appears with notifications off,
   and that the tap-time play failure still shows in the app (`AnalysisFailureWiringTest`,
   which reads the feedback queue and the notifications that the Robolectric shadow records).
-- the Search page restyle (D126),
-  in `SearchPageWiringTest`,
-  which renders `searchPage` itself with Robolectric native
-  graphics (`@GraphicsMode(NATIVE)`) and reads pixels back with `captureToImage`:
-  the status strip and the header read the canvas color (no band) in light and in true-black dark,
-  the divider pixel is `outlineVariant`,
-  a result glyph sits in a 40 dp `secondaryContainer` circle that is round at its corners,
-  the empty state has a 72 dp circle and stays above an invented 300 dp keyboard (also at 200 percent text),
-  the title and glyph keep the header's columns on the cover and on the inner panel (D58) with the rounded row shape
-  8 dp before them and outside the crease clear zone,
-  the keyboard ring sits just inside the rounded row (outer ring at the edge,
-  near ring inside it,
-  corner bare),
-  the row clips its indication to the rounded shape,
-  and the result of the playing song has the track list's current-row fill on its rounded shape,
-  a 4 dp `primary` bar along that shape's start edge cut by its corners,
-  and a bold title while the other rows stay flat and plain.
-  The window insets are dispatched to the composition root with `ViewCompat.dispatchApplyWindowInsets`,
-  and keyboard focus needs `InputModeManager.requestInputMode(InputMode.Keyboard)` first,
-  because a Compose test starts in touch mode,
-  in which buttons and rows cannot take focus.
-  The host cannot draw a press ripple into a capture,
-  so the shape of the indication is checked with Material's focus layer instead;
-  a press on a device is part of the emulator pass.
+- the generated Search page's restyle (D126),
+  in the desktop `ui_search_restyle_tests.rs` on the shared `search.slint`
+  and through the real host in `SearchPageInTheAppWiringTest` on Android:
+  the field,
+  Clear,
+  status words,
+  result rows,
+  fold hop,
+  keyboard ways,
+  right to left and large text.
 - the flush rows beside the crease (D130),
   in `RowAlignmentWiringTest` and `TemplateEditorAlignmentWiringTest`,
   which render the real right pane (title bar,
@@ -1835,14 +1820,6 @@ widens to the floor and provides.
 
 Every other surface that draws text in the tabletop window moves its text out of the same band,
 and `TabletopTextCoverageWiringTest` holds one case per surface it renders:
-`theSearchResultListHopsTheResultTheBandCuts` for the Search result list
-([`SearchPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchPage.kt),
-whose rows report their own text,
-because a title is centred in a row taller than its glyphs),
-`theSearchStatusBlockHopsItsOwnLine` for the Search status block on the cover and in the inner pane
-(the empty query,
-the unavailable source,
-the empty library and the no-match pane),
 `theSettingsFormHopsTheRowTheBandCuts` for the Settings form on the single page and in the wide form's list pane
 ([`SettingsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SettingsPage.kt),
 whose three headings and four rows are numbered as one run of children),
@@ -1855,22 +1832,24 @@ field,
 field rows and reset button are numbered the same way).
 `theTemplateEditorFieldDividerFollowsItsRow` and `theTemplateEditorPreviewDividerFollowsItsRow`
 pin the editor's row dividers to their rows,
-and the track menu's group dividers and the alphabet rail's section hairlines take the same row offset.
+and the alphabet rail's section hairlines take the same row offset.
+The generated Search page's result lines and status lines hop off a lying fold through the real host in
+`SearchPageInTheAppWiringTest` (`aLyingFoldMovesResultTextOffItsBand` and `aLyingFoldMovesTheStatusTextOffItsBand`).
 The message without tracks is covered by `theMessageHopsTheHinge` in `PlayerWithoutTracksWiringTest`.
 The feedback overlay
 generated from [`overlays.slint`](../desktop-app/ui/overlays.slint)
 moves its message stack out of the band through the shared `RowClearOfLyingFold`,
 which `FeedbackOverlayWiringTest.aLyingFoldMovesTheMessageTextOffItsBand` checks in a band.
-The track menu
-([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt))
-moves its rows too,
-but no case renders it in a band.
-The menu draws in a popup window of its own,
+The track menu is the generated `TrackMenu` from
+[`menu.slint`](../desktop-app/ui/menu.slint),
+whose heading and rows hop whole past the band through `RowClearOfLyingFold`;
+[`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)
+hosts it in a popup window of its own,
 so the band is first said in that window's pixels
 (`tabletopBandInPopup`),
 or its rows would be placed against another window's zero.
 A surface that draws one block and has no rows to move one by one
-(the search status block) takes `tabletopHoppedBlock`,
+can take `tabletopHoppedBlock`,
 which moves the block whole.
 A container whose children change forgets the ones it no longer draws
 (`TabletopChildHop.retain`),
@@ -2580,7 +2559,7 @@ is [`core/FocusRingGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplay
 The geometry also holds the placement (outside or inside) and the keyboard-only rule,
 so `FocusRingGeometryTest` states both.
 `FOCUS_RING_OUTSET` is the room that a clipping parent leaves for an outside ring,
-which only the track menu still does.
+which the track list rows keep in their box.
 `FocusRingContrastTest` checks the `primary` ring at 3 to 1 or better against every surface a focused element sits on,
 and the `on-primary` ring against the `primary` ring,
 in both appearances and over a sweep of accent roots.
@@ -2705,6 +2684,13 @@ and `T` for Move to trash.
 The letter is underlined in the label,
 and pressing it with a hardware keyboard while the menu is open runs the row and closes the menu.
 File details has no key of its own outside the menu.
+The menu is drawn by the generated `TrackMenu` from
+[`menu.slint`](../desktop-app/ui/menu.slint),
+hosted by [`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt):
+its state is built only while the menu is open,
+its rows come from `trackMenuActionsFor()`,
+and the shortcut hints show only while a hardware keyboard is attached.
+On Android the access table keeps `T` in Move to trash while the desktop's uses `M`.
 
 ## Shared playback session
 
@@ -3175,7 +3161,8 @@ and D66 empties it for a new visit.
 A header rebuilt for the other panel starts the field with the caret at the end of the kept query,
 the caret the person placed survives an activity recreation,
 and `Ctrl+F` on an open Search page puts the caret at the end and selects nothing.
-The field in `searchHeader`,
+The field in the shared `search.slint`,
+the route in `SearchAccess.kt`,
 the key handler in `HostKeyboard.kt` and `wiring/SearchFieldCaretWiringTest` carry and pin this;
 [D126](../design/decisions.md#d126-the-search-page-is-restyled-on-android-within-the-earlier-decisions-2026-10-14)
 records the field's type,
@@ -3186,10 +3173,8 @@ the restore guard and the measurement behind the chord.
 
 D75 keeps the field's accessible name **Search music**,
 separate from the current value.
-Compose gives the field a child with that name,
-while the drawn placeholder also carried the same words as text,
-so TalkBack heard the name twice on an empty field.
-The placeholder is hidden from accessibility while still drawn,
+The generated field carries that name itself while `field-speaks-for-itself` is true,
+and the drawn placeholder has `accessible-role: none`,
 so the nodes Android gives TalkBack carry the name once when the field is empty and once beside the typed word.
 `wiring/SearchFieldSpeechWiringTest` reads those nodes and pins both states.
 
@@ -3197,8 +3182,9 @@ so the nodes Android gives TalkBack carry the name once when the field is empty 
 
 D126 restyled the page within the earlier decisions;
 the geometry is in
-[`core/SearchLayout.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/SearchLayout.kt) and the drawing in
-[`SearchPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchPage.kt).
+[`core/SearchLayout.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/SearchLayout.kt) and the drawing in the
+shared [`ui/search.slint`](../desktop-app/ui/search.slint) placed by
+[`SearchAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchAccess.kt).
 The status strip,
 the header and the results are the canvas color (pure white or pure black),
 with a 1 dp `outlineVariant` divider under the 72 dp header.
@@ -3212,8 +3198,6 @@ D120).
 The result of the current track carries the track list's mark (D36):
 the playing-row fill (`surfaceContainerLow`) on its rounded shape,
 a 4 dp `primary` bar on the shape's start edge cut by its corners,
-drawn by
-[`PlayingRowBar.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayingRowBar.kt),
 and a bold title.
 Its activation pauses or resumes the music (D73,
 D127).
@@ -3222,7 +3206,7 @@ above a `titleMedium` title at weight 500.
 They start 72 dp under the divider on both panels,
 are padded by the keyboard and navigation insets on the cover,
 and scroll when the space above the keyboard is short.
-The exact specification that the desktop page copies is in `package/music-player/design/decisions.md` (D126).
+The exact specification is in `package/music-player/design/decisions.md` (D126).
 
 `./gradlew :app:testDebugUnitTest` includes the 1,000,000-track cases,
 so its test JVM runs with a 1 GiB heap and the serial collector (`app/build.gradle.kts`).
@@ -3264,10 +3248,14 @@ and `MemoryPage`,
 which the app's Settings page shows,
 `FileDetailsDialog`,
 which the track menu shows,
+`TrackMenu`,
+which draws the track menu itself,
 `FirstRunPane`,
 which the player without tracks shows,
-and `FeedbackOverlay`,
-the transient messages.
+`FeedbackOverlay`,
+the transient messages,
+and `SearchPage`,
+which the player's Search destination shows.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3296,6 +3284,10 @@ the line-height factors of Material's text roles,
 and follows each platform change while the screen stands,
 including the motion scales,
 the reading direction and the text size.
+The `Sp` table's `to` side holds what Android's own text curve makes of each base size at the system text scale,
+and the generated area draws under a density with the same pixel density and a font scale of one,
+so line heights,
+row heights and insets grow with the letters and no letter is enlarged twice.
 The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.
@@ -3303,6 +3295,23 @@ The generated Licenses page lists the notice blocks lazily,
 shows Loading licenses while the asset is read and its failure message when it cannot be read,
 and leaves the "Made with Slint" band out because Android sets `shows-about-slint` false;
 its section and subsection titles are TalkBack headings.
+[`SearchPageInTheAppWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/SearchPageInTheAppWiringTest.kt)
+opens the Search page through the real host and checks the field empty and filled,
+Clear,
+the no-match and scanning words,
+the prompt above the keyboard at 200 percent text,
+that a result row is one spoken stop,
+that a long result name and folder wrap and still reach TalkBack whole,
+the Search shortcut's caret,
+the playing row's state and action,
+Back and its returned focus,
+the wide two-pane layout,
+200 percent text,
+right to left,
+composing text,
+a lying and an upright fold,
+reduced motion,
+and arrow keys through the results.
 The generated Text size page reads its four values from the generated `TextSize` global,
 which [`TextSizeAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TextSizeAccess.kt) fills from the saved
 settings and updates after every stepper press,
@@ -3362,6 +3371,20 @@ TalkBack's words and roles,
 a lying and an upright fold,
 right to left,
 reduced motion and 100 and 200 percent text.
+The generated Search page is drawn by `searchRoute` in
+[`SearchAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/SearchAccess.kt):
+it builds each result row from the page's `SearchState`,
+wraps its title and parent folder into at most two lines from measured text at the system text scale,
+gives each row one spoken label of name,
+kind,
+parent folder and action word (and the current track's state when it is the playing result),
+and reports the rows on screen to the host;
+its query field takes focus and the system keyboard on opening,
+its Clear hides while the field is empty,
+Ctrl+F puts the caret at the end in its own event,
+arrow keys move the ring and Enter opens the ringed result,
+and Back returns focus to the top bar's Search button.
+Its shared Slint file carries `field-speaks-for-itself` as a property whose default keeps the desktop unchanged.
 [`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
 opens it through the real app and checks both presses,
 Back,

@@ -951,7 +951,7 @@ private fun sampleSearchLibrary(query: String, tracks: List<Track>): SearchState
 private fun sampleSearchPage(query: String, model: PlayerContentModel, actions: PlayerContentActions) {
     /** Search state the page draws for the query over the sample library. */
     val results: SearchState = sampleSearchLibrary(query = query, tracks = SAMPLE_TRACKS)
-    searchPage(
+    searchRoute(
         creaseWidthPx = rememberCrease().widthPxOrNull,
         state = results,
         query = query,

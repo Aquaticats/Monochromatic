@@ -12,10 +12,13 @@ package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
@@ -83,7 +86,10 @@ class TrackMenuKeepsItsSongWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.runOnIdle { controller.reconcileLibrary(arrived) }
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(hasText(label(action))).performClick()
+        composeTestRule.onNode(
+            hasContentDescription(label(action)) and hasClickAction() and
+                hasAnyAncestor(hasContentDescription(titleOf(CHOSEN) + ".mp3")),
+        ).performClick()
         composeTestRule.waitForIdle()
     }
 

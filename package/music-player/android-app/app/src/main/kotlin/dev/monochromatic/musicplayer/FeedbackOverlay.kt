@@ -3,7 +3,8 @@
 //
 // The drawing itself comes from the desktop's `overlays.slint`, which the Android build writes as
 // `generated.FeedbackOverlay`. This file supplies what only Android knows: the available width, the lying fold's
-// window band, the inset-aware screen reader hold, Android's per-kind dismiss words and the stability of old test names.
+// window band, the inset-aware screen reader hold, Android's per-kind dismiss words and the stability of old test
+// names.
 
 // What:     `package dev.monochromatic.musicplayer` places this file beside the host and theme it works with.
 // Why:      The wrapper reads the package's theme, fold and screen-reader helpers.

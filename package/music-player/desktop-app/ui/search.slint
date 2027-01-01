@@ -80,6 +80,9 @@ export component SearchPage inherits Rectangle {
     // Left inset of the header, the Back target and the result rows, measured from this page's left edge. The
     // inner caller sets it to half the crease plus the standard 16 px inset, and the cover leaves it at 16 px.
     in property <length> content-start-x: 16px;
+    // True when the text field itself carries the text-input role, its name and its value for the screen reader, as
+    // Android's Compose field does; the desktop keeps the enclosing area as the text-input element and leaves this false.
+    in property <bool> field-speaks-for-itself: false;
     // Fires with each edit of the query text.
     callback query-edited(string);
     // Fires when the Back arrow is tapped.
@@ -299,13 +302,16 @@ export component SearchPage inherits Rectangle {
                         field := TextInput {
                             font-variations: Theme.variations(self.font-size, 0);
                             horizontal-stretch: 1;
-                            // The enclosing element takes the text-input role and describes this input's text.
+                            // The enclosing element takes the text-input role and describes this input's text on the
+                            // desktop; Android's own text field carries it when field-speaks-for-itself is true.
                             accessible-role: none;
+                            accessible-label: root.field-speaks-for-itself ? "Search music" : "";
                             font-size: Theme.body-large;
                             color: Theme.on-surface;
                             selection-background-color: Theme.primary;
                             selection-foreground-color: Theme.on-primary;
                             single-line: true;
+                            input-type: search;
                             vertical-alignment: center;
                             // Where the keyboard goes back to when a message that holds it goes (see `Focus.before-message`).
                             property <int> number;
@@ -745,6 +751,8 @@ export component SearchPage inherits Rectangle {
                         width: parent.width;
                         // The stop fills the same target's height.
                         height: parent.height;
+                        // Clear appears only while the field has text, so it is no screen-reader stop when empty.
+                        visible: field.text != "";
                         enabled: field.text != "";
                         accessible-enabled: field.text != "";
                         activated => {

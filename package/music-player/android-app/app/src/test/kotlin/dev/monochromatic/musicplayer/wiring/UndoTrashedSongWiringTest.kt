@@ -73,6 +73,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 // ```
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -435,7 +436,9 @@ class UndoTrashedSongWiringTest {
 
     /** Chooses Move to trash in the open track menu and waits for its Undo message. */
     private fun trashFromOpenMenu() {
-        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        composeTestRule.onNode(
+            hasContentDescription(MOVE_TO_TRASH_LABEL, substring = true) and hasClickAction(),
+        ).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodesWithContentDescription(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
         }
@@ -702,7 +705,9 @@ class UndoTrashedSongWiringTest {
         /** Number of songs left after the trash's older read. */
         val oneSong: Int = bothSongs - 1
         openMenuFor(OTHER_TITLE)
-        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        composeTestRule.onNode(
+            hasContentDescription(MOVE_TO_TRASH_LABEL, substring = true) and hasClickAction(),
+        ).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodesWithContentDescription(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
         }
@@ -772,7 +777,9 @@ class UndoTrashedSongWiringTest {
         /** Number of songs left after the trash's older read. */
         val oneSong: Int = bothSongs - 1
         openMenuFor(OTHER_TITLE)
-        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        composeTestRule.onNode(
+            hasContentDescription(MOVE_TO_TRASH_LABEL, substring = true) and hasClickAction(),
+        ).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodesWithContentDescription(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
         }
@@ -809,7 +816,9 @@ class UndoTrashedSongWiringTest {
         controller.openLibrary(library())
         showHost()
         openMenuFor(OTHER_TITLE)
-        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        composeTestRule.onNode(
+            hasContentDescription(MOVE_TO_TRASH_LABEL, substring = true) and hasClickAction(),
+        ).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodesWithContentDescription(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
         }
@@ -848,7 +857,9 @@ class UndoTrashedSongWiringTest {
         // provider.deleteRemovesThenFails = new IOException("invented existence read failure");
         // ```
         provider.deleteRemovesThenFails = IOException("invented existence read failure")
-        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        composeTestRule.onNode(
+            hasContentDescription(MOVE_TO_TRASH_LABEL, substring = true) and hasClickAction(),
+        ).performClick()
         awaitErrorShown()
         releaseUndoWalk.countDown()
         /** Number of songs the library holds before anything is trashed. */
@@ -903,7 +914,9 @@ class UndoTrashedSongWiringTest {
         }
         heldFolderWalk = releaseRead
         openMenuFor(TRASHED_TITLE)
-        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        composeTestRule.onNode(
+            hasContentDescription(MOVE_TO_TRASH_LABEL, substring = true) and hasClickAction(),
+        ).performClick()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { readEntered.count == 0L }
     }
 }
