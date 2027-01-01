@@ -69,6 +69,7 @@ pub(super) fn settle_one(
     removal_destination: Option<&Path>,
     real_git: &Path,
     overlay: &[(OsString, OsString)],
+    service_stops: Option<&crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops>,
 ) -> Result<Option<String>, String> {
     let settled: Option<RecoveryEnd> = settle_one_end(
         meeting,
@@ -77,6 +78,7 @@ pub(super) fn settle_one(
         removal_destination,
         real_git,
         overlay,
+        service_stops,
     )?;
     return match settled {
         Some(end) => Ok(Some(end.line(meeting.slot))),
@@ -92,6 +94,7 @@ pub(super) fn settle_one_end(
     removal_destination: Option<&Path>,
     real_git: &Path,
     overlay: &[(OsString, OsString)],
+    service_stops: Option<&crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops>,
 ) -> Result<Option<RecoveryEnd>, String> {
     let slot_path: PathBuf = match meeting.record.slot_path() {
         Some(path) => path,
@@ -157,12 +160,15 @@ pub(super) fn settle_one_end(
         return Err(reason);
     }
     let stops: crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops =
-        match crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops::from_environment() {
-            Ok(stops) => stops,
-            Err(reason) => {
-                let _released: Result<(), _> = claim.release();
-                return Err(reason);
-            }
+        match service_stops {
+            Some(given) => given.clone(),
+            None => match crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops::from_environment() {
+                Ok(stops) => stops,
+                Err(reason) => {
+                    let _released: Result<(), _> = claim.release();
+                    return Err(reason);
+                }
+            },
         };
     if let Err(word) = stops.hold("cloned-recorded") {
         let _released: Result<(), _> = claim.release();

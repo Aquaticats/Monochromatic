@@ -296,6 +296,17 @@ pub(crate) fn write_attempt(
     nonce: &str,
     attempt: &Attempt,
 ) -> std::io::Result<()> {
+    // What: The kernel's birth identity of the process `attempt.pid` names now, or empty when none runs.
+    // Why:  A later reader tells the same process from a stranger that was given the same number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let birth = processBirthIdentity(attempt.pid) ?? '';
+    // ```
+    let birth: String = match monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity(i64::from(attempt.pid)) {
+        Ok(Some(found)) => found,
+        Ok(None) | Err(_) => String::new(),
+    };
     // What: `format!` builds text with values put into it, like a template string.
     // Why:  One `key=value` line for each field.
     //
@@ -304,7 +315,7 @@ pub(crate) fn write_attempt(
     // const text = `nonce=${nonce}\nstate=...\n`;
     // ```
     let text: String = format!(
-        "nonce={nonce}\nstate={}\npid={}\nseen={}\nsaid={}\ntries={}\n",
+        "nonce={nonce}\nstate={}\npid={}\nbirth={birth}\nseen={}\nsaid={}\ntries={}\n",
         attempt.state.word(),
         attempt.pid,
         attempt.seen,
@@ -495,16 +506,20 @@ pub(crate) fn withdraw_the_word_to_give_way(
 }
 
 /// What:
-///  Whether a process with this number runs.
+///  Whether the process the record of `slot` in `home` names still runs as the process it was written by.
 /// Why:
-///  A try or a removal that was killed leaves its record behind.
+///  A process number is given again after the ask or try it named ended,
+///  and a stranger with that number must not hold the next ask or try off;
+///  the same judge a give-way word uses reads the number and the birth identity the record holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const runs = existsSync(`/proc/${pid}`);
+/// function theNamedOwnerStillRuns(home: string, slot: string): boolean {
+///   return aWordAsksALiveProcess(join(home, `${slot}.attempt`));
+/// }
 /// ```
-pub(crate) fn a_process_runs(pid: u32) -> bool {
-    return Path::new("/proc").join(pid.to_string()).exists();
+pub(crate) fn the_named_owner_still_runs(home: &Path, slot: &str) -> bool {
+    return crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::a_word_asks_a_live_process(home.join(attempt_name(slot)).as_path());
 }
 
 /// What:
@@ -515,7 +530,7 @@ pub(crate) fn a_process_runs(pid: u32) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isTry = attempt?.state === 'running' && attempt.pid === owner && runs(attempt.pid);
+/// const isTry = attempt?.state === 'running' && attempt.pid === owner && theNamedOwnerStillRuns(home, slot);
 /// ```
 pub(crate) fn the_live_owner_is_a_try_to_settle(
     home: &Path,
@@ -528,7 +543,7 @@ pub(crate) fn the_live_owner_is_a_try_to_settle(
     };
     return attempt.state == AttemptState::Running
         && i64::from(attempt.pid) == owner
-        && a_process_runs(attempt.pid);
+        && the_named_owner_still_runs(home, slot);
 }
 
 /// Whether the word at `marker` is one of a command that still runs.

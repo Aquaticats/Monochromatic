@@ -6,6 +6,7 @@ use super::{
     AddNames,
     STOP_STEPS,
     Stops,
+    a_service_uses_its_hold_switches_once,
     name_the_add,
     request_of,
 };
@@ -194,5 +195,26 @@ fn the_stop_switch_takes_a_closed_list_of_steps() {
     assert!(
         STOP_STEPS.contains(&"exchange"),
         "the guest arm's exchange kill is a step the switch knows"
+    );
+}
+
+/// A service uses the hold switches of the command that started it on its first try only,
+/// so a stale service left by an earlier control cannot hold a later command's try.
+#[test]
+fn a_services_hold_switches_hold_one_try_only() {
+    let switches = Stops {
+        step: None,
+        hold_step: Some(String::from("cloned-recorded")),
+        hold_until: Some(PathBuf::from("/nonexistent/release")),
+        hold_consume: false,
+    };
+    let consumed = std::sync::atomic::AtomicBool::new(false);
+    let first = a_service_uses_its_hold_switches_once(&consumed, switches.clone());
+    assert_eq!(first, switches, "the first try uses the hold switches");
+    let second = a_service_uses_its_hold_switches_once(&consumed, switches);
+    assert_eq!(
+        second,
+        Stops::none(),
+        "a later try of the service holds nothing"
     );
 }

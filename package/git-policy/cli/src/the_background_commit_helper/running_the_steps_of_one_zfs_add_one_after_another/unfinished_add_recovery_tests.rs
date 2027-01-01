@@ -858,6 +858,7 @@ fn a_completed_add_between_scan_and_claim_is_left_alone() {
         None,
         Path::new("/nonexistent-real-git"),
         &[],
+        None,
     )
     .expect("the completed add is not settled again");
     assert!(

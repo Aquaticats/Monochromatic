@@ -97,9 +97,9 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     AttemptState,
     GAVE_WAY,
     SERVICE_STOPPED,
-    a_process_runs,
     a_command_asks,
     read_attempt,
+    the_named_owner_still_runs,
     the_try_let_go,
     watch_for_the_word,
     what_the_records_say,
@@ -367,7 +367,8 @@ fn try_one(
         return;
     }
     if let Some(attempt) = read_attempt(home.as_path(), slot, Some(nonce)) {
-        if attempt.state == AttemptState::Running && a_process_runs(attempt.pid) {
+        // A try whose owner ended and whose number another process now holds is no try that stands.
+        if attempt.state == AttemptState::Running && the_named_owner_still_runs(home.as_path(), slot) {
             return;
         }
         if attempt.state == AttemptState::Stays
@@ -492,9 +493,9 @@ fn hold_and_settle(
     real_git: &Path,
 ) -> Result<Option<String>, String> {
     // `?` returns a refusal of the switches or of the hold at once.
-    let stops: Stops = Stops::from_environment()?;
+    let stops: Stops = Stops::for_a_service_try()?;
     stops.hold(HOLD_A_TRY_STEP)?;
-    return settle_one(meeting, None, None, None, real_git, &[]);
+    return settle_one(meeting, None, None, None, real_git, &[], Some(&stops));
 }
 
 /// What:
