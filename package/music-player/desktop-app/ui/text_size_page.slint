@@ -84,7 +84,7 @@ component TextSizeRow inherits Rectangle {
         label-column := VerticalLayout {
             horizontal-stretch: 1;
             min-width: max(0px, root.stack-below - row-content.padding-left - row-content.padding-right
-                - row-content.spacing-horizontal - controls.width);
+                - row-content.spacing-horizontal - controls.preferred-width);
             padding-left: 8px;
             padding-right: 8px;
             padding-top: root.stacked ? 4px : 0px;
