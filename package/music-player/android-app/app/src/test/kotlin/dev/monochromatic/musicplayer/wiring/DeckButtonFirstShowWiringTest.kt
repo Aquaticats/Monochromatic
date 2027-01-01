@@ -9,7 +9,7 @@ package dev.monochromatic.musicplayer.wiring
 // import { render } from '@testing-library/react';
 // ```
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -154,7 +154,7 @@ class DeckButtonFirstShowWiringTest {
         )
         composeTestRule.setContent {
             MaterialTheme {
-                Box(modifier = Modifier.fillMaxSize().height(heightDp.dp)) {
+                Box(modifier = Modifier.fillMaxWidth().height(heightDp.dp)) {
                     playerContent(
                         model = model,
                         pickerOpen = false,
@@ -176,6 +176,8 @@ class DeckButtonFirstShowWiringTest {
             assertFalse("$className is not loaded in a tall window", isLoaded(className))
         }
         composeTestRule.runOnIdle { heightDp = 430 }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(1_000L)
         composeTestRule.waitForIdle()
         assertTrue(
             "the generated button state loads when the button is shown",
