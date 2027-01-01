@@ -69,7 +69,8 @@ The supported subset of this piece:
   font,
   colour,
   alignment,
-  wrap and overflow,
+  wrap,
+  overflow and `max-lines`,
   picture source and fit,
   touch `enabled` and `pressed`
 - bindings,

@@ -245,6 +245,8 @@ open class TextState : ItemState() {
     val overflow = Prop(TextOverflow.Clip)
     // Line height multiplier.
     val lineHeightFactor = Prop(1f)
+    // Most lines to show; zero or less shows every line.
+    val maxLines = Prop(0)
 
     // What: `override fun infoH(ownHeight)` estimates the text's horizontal preferred width from its characters.
     // Why: a parent layout solves the label's width without asking Compose to measure the Text.
