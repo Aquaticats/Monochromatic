@@ -1428,12 +1428,12 @@ fn finished_within(
     }
 }
 
-/// Starts the paused wrapper for `git merge --abort` in `linked`
+/// Starts the paused wrapper for `arguments` in `linked`
 ///  and hands back the child once its stand-in for real Git has paused.
 ///  `&Path` borrows the marker,
 /// the pause file and the release file.
 /// Why:
-///   Both controls of the window need the same steps,
+///   Every control of the window needs the same steps,
 ///  and a control that waited differently could reach the pause after it had released it.
 fn start_at_the_pause(
     fixture: &Fixture,
@@ -1441,12 +1441,13 @@ fn start_at_the_pause(
     marker: &Path,
     paused: &Path,
     release: &Path,
+    arguments: &[&str],
 ) -> std::process::Child {
     let shim: PathBuf = pausing_real_git(fixture, marker, paused, release);
     let mut command: Command = wrapper_paused_at_real_git(fixture, shim.as_path());
     command
         .current_dir(linked)
-        .args(["merge", "--abort"])
+        .args(arguments)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
@@ -1454,6 +1455,14 @@ fn start_at_the_pause(
     // A bounded wait for the second measurement's own Git start, so nothing here waits forever.
     let mut waited: std::time::Duration = std::time::Duration::ZERO;
     while !paused.exists() && waited < std::time::Duration::from_secs(45) {
+        if child.try_wait().expect("the wrapper's state").is_some() {
+            let told: Output = finished_within(child, a_bound_from(PAUSED_COMMAND_SECONDS));
+            panic!(
+                "the wrapper ended before the pause (exit {:?}); said: {}",
+                told.status.code(),
+                String::from_utf8_lossy(told.stderr.as_slice())
+            );
+        }
         std::thread::sleep(std::time::Duration::from_millis(10));
         waited += std::time::Duration::from_millis(10);
     }
@@ -1485,6 +1494,7 @@ fn an_edit_written_between_the_measurement_and_git_s_start_is_refused() {
         marker.as_path(),
         paused.as_path(),
         release.as_path(),
+        &["merge", "--abort"],
     );
     // The edit the first measurement could not see, written while the second one waits.
     std::fs::write(
@@ -1548,6 +1558,7 @@ fn the_same_pause_with_no_edit_lets_the_abort_run() {
         marker.as_path(),
         paused.as_path(),
         release.as_path(),
+        &["merge", "--abort"],
     );
     std::fs::write(release.as_path(), b"go").expect("the release");
     let output: Output = finished_within(child, a_bound_from(PAUSED_COMMAND_SECONDS));
@@ -1556,6 +1567,84 @@ fn the_same_pause_with_no_edit_lets_the_abort_run() {
     assert!(
         !git_path_is_there(&fixture, linked.as_path(), "MERGE_HEAD"),
         "the merge is gone: {said}"
+    );
+    remove(&fixture);
+}
+
+/// An edit written between the conflict-side reading and Git's start is seen by the second measurement,
+///  and the command is refused with that work named.
+#[test]
+fn an_edit_written_between_the_conflict_side_reading_and_git_s_start_is_refused() {
+    let fixture: Fixture = fixture("conflict-side-edit-after-measurement");
+    let linked: PathBuf = linked_worktree_at_a_conflicted_merge(&fixture);
+    let common: PathBuf = common_dir(&fixture, linked.as_path());
+    let marker: PathBuf = common.join("monochromatic-git-policy-cli-audit.jsonl");
+    let paused: PathBuf = fixture.root.join("shim-paused");
+    let release: PathBuf = fixture.root.join("shim-release");
+    let child: std::process::Child = start_at_the_pause(
+        &fixture,
+        linked.as_path(),
+        marker.as_path(),
+        paused.as_path(),
+        release.as_path(),
+        &["checkout", "--theirs", "--", "a.txt"],
+    );
+    std::fs::write(
+        linked.join("a.txt"),
+        b"resolution written after the measurement\n",
+    )
+    .expect("the later resolution");
+    std::fs::write(release.as_path(), b"go").expect("the release");
+    let output: Output = finished_within(child, a_bound_from(PAUSED_COMMAND_SECONDS));
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "the second measurement refuses the command: {said}"
+    );
+    assert!(said.contains("`a.txt`"), "{said}");
+    assert!(
+        said.contains("This work appeared between the wrapper's measurement and Git's start."),
+        "{said}"
+    );
+    assert!(
+        git_path_is_there(&fixture, linked.as_path(), "MERGE_HEAD"),
+        "nothing was changed: {said}"
+    );
+    assert_eq!(
+        std::fs::read(linked.join("a.txt")).expect("the file"),
+        b"resolution written after the measurement\n",
+        "the edit is still there: {said}"
+    );
+    remove(&fixture);
+}
+
+/// The same pause with nothing written during it lets the conflict side run.
+#[test]
+fn the_same_pause_with_no_edit_lets_the_conflict_side_run() {
+    let fixture: Fixture = fixture("conflict-side-edit-after-measurement-control");
+    let linked: PathBuf = linked_worktree_at_a_conflicted_merge(&fixture);
+    let common: PathBuf = common_dir(&fixture, linked.as_path());
+    let marker: PathBuf = common.join("monochromatic-git-policy-cli-audit.jsonl");
+    let paused: PathBuf = fixture.root.join("shim-paused");
+    let release: PathBuf = fixture.root.join("shim-release");
+    let before: Vec<u8> = std::fs::read(linked.join("a.txt")).expect("the file");
+    let child: std::process::Child = start_at_the_pause(
+        &fixture,
+        linked.as_path(),
+        marker.as_path(),
+        paused.as_path(),
+        release.as_path(),
+        &["checkout", "--theirs", "--", "a.txt"],
+    );
+    std::fs::write(release.as_path(), b"go").expect("the release");
+    let output: Output = finished_within(child, a_bound_from(PAUSED_COMMAND_SECONDS));
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert_eq!(output.status.code(), Some(0), "the side ran: {said}");
+    assert_ne!(
+        std::fs::read(linked.join("a.txt")).expect("the file"),
+        before,
+        "the untouched conflict was replaced: {said}"
     );
     remove(&fixture);
 }

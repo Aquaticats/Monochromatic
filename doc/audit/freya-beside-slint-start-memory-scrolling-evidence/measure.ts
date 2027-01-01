@@ -195,7 +195,7 @@ function lineEpochMs(
     );
     return result + millis;
   }
-  const old = /^\[(\d+\.\d+)\]/.exec(line);
+  const old = /^\[\s*(\d+\.\d+)\]/.exec(line);
   if (old) {
     const numeric = Number(old[1]);
     if (clockOffset) {

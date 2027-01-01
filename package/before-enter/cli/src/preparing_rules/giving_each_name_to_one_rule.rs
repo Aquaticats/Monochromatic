@@ -182,6 +182,7 @@ pub(crate) fn rule_that_is_off(rule: &RuleInFile) -> CompiledRule {
         rewrite: None,
         env: Vec::new(),
         hold: false,
+        afterwards: None,
         notify: false,
         enabled: false,
         report_patterns: Vec::new(),

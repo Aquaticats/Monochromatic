@@ -247,6 +247,13 @@ impl RepositoryFacts for ScriptedFacts {
         return self.abort_discard.clone();
     }
 
+    fn work_beside_the_recorded_result(
+        &mut self
+    ) -> Result<Option<(Vec<Vec<u8>>, Vec<Vec<u8>>)>, String> {
+        self.asked.push(String::from("recorded-result-work"));
+        return Ok(None);
+    }
+
     fn remote_guess_creates_branch(
         &mut self,
         target: &OsStr,

@@ -268,14 +268,6 @@ pub(crate) fn examine_and_remove(
     //      holding the candidate's turn here keeps a removal from making a folder anew, an ignored marker from keeping
     //      the worktree, and a filling from failing on a folder the removal took.
     let _turn = crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::worktree_turn::hold_the_worktrees_turn_blocking(one.worktree.as_path());
-    // What: the hold that pauses the service's copy of this worktree between its package folders.
-    // Why:  the candidate keeps it through its look and its removal,
-    //       so the copy starts no further folder and holds no file open there while the removal runs.
-    let _copy_pause: crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause =
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_identity::CopyPause::hold_prewarm_records(
-            place.common_dir,
-            one.worktree.as_path(),
-        );
     let Some(creation) = creation_for_removal(place.common_dir, &one.admin, &one.worktree) else {
         return Examined::Unproven;
     };

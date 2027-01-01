@@ -1,0 +1,8 @@
+{
+  "native/waits_logs_names_and_checksums_used_everywhere/asking_chromapm_for_cache_folders/cache_folder_question.rs": {
+    "crate": "cli",
+    "folder": "asking_chromapm_for_cache_folders",
+    "file": "cache_folder_question",
+    "why": "It holds the one chromapm cache-folders question and answer reader the worktree guard and the doctor share, so it stands in the waits shelf with the other shared reads."
+  }
+}

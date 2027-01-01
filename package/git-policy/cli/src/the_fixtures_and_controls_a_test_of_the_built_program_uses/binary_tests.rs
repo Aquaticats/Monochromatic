@@ -257,18 +257,6 @@ mod support_first_physical_extent;
 #[path = "binary_support_process_cpu_counters.rs"]
 mod support_process_cpu_counters;
 
-/// The filling of a new worktree's copied build state,
-/// what became of it,
-/// and the ending a control may give its clean.
-#[path = "binary_support_package_filling.rs"]
-mod support_package_filling;
-
-/// The moves a filling's record makes between the states of one work directory,
-/// the order a look at that queue reads them in,
-/// and the watch that says whether the queue moved while a look read.
-#[path = "binary_support_a_fillings_record_moves.rs"]
-mod support_a_fillings_record_moves;
-
 /// The numbers the hang guard judges by:
 /// how long a tree may show nothing,
 /// how much processor time it may use,
@@ -364,12 +352,6 @@ mod fixture_guard;
 /// and the sum over live threads falls where the process-wide number does not.
 #[path = "binary_support_process_cpu_counters_tests.rs"]
 mod process_cpu_counters_guard;
-
-/// The ending a run gives a filling's clean:
-/// it is the signal the runner words as one it did not send,
-/// and every other run reaches the real Cargo.
-#[path = "binary_support_package_filling_tests.rs"]
-mod package_filling_guard;
 
 /// Exact forwarding of arguments,
 ///  streams,
@@ -500,6 +482,11 @@ mod no_checkout_clone;
 /// so the guard of uncommitted work exempts it.
 #[path = "binary_build_script_clone_tests.rs"]
 mod build_script_clone;
+
+/// The worktree guard's cache-folder exemption from chromapm's answer,
+///  asked only when a guarded command needs it.
+#[path = "binary_worktree_guard_cache_folders_tests.rs"]
+mod worktree_guard_cache_folders;
 
 /// The hints of blocks outside the discard guard reach the caller beside an unchanged message.
 #[path = "binary_hint_tests.rs"]
@@ -868,12 +855,6 @@ mod worktree_removal_own_service_wait;
 /// and the command's unlink calls do not grow with the files.
 #[path = "binary_worktree_removal_plain_hand_over_tests.rs"]
 mod worktree_removal_plain_hand_over;
-
-/// A typed `git worktree remove` beside the commit service's copy of many package folders pauses
-/// the copy between folders,
-/// and a refused or killed removal leaves every folder to be filled.
-#[path = "binary_worktree_removal_copy_pause_tests.rs"]
-mod worktree_removal_copy_pause;
 
 /// A hidden folder a removal left for the service is left out by the add's ignored-state copy,
 /// `doctor`,
@@ -1614,12 +1595,6 @@ mod package_repair;
 /// and pruned by the pass that follows them.
 #[path = "binary_kept_references_tests.rs"]
 mod kept_references;
-
-/// A commit and its push made while the service is inside a batch of the repository's own housekeeping records:
-/// how long each waited,
-/// measured for the record and not asserted as a control.
-#[path = "binary_housekeeping_beside_a_commit_tests.rs"]
-mod housekeeping_beside_a_commit;
 
 /// The release's one executable on a machine without OpenZFS:
 /// it starts,

@@ -18,7 +18,7 @@
 //!   and the line about an operation a commit left open.
 //! - `conflict_side_guard.rs`:
 //!   the linked-worktree policy's reading of a `checkout` or `restore` that would replace a conflicted file,
-//!   and the refusal that names every file it would replace.
+//!   and the refusal that names only the files holding work a person wrote.
 //! - `discard_audit_facts.rs`:
 //!   the named facts one audit record carries.
 //! - `branch_delete_audit.rs`:

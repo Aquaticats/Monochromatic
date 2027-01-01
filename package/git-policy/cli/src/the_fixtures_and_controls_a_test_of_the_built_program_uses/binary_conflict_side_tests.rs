@@ -922,6 +922,338 @@ fn shell_words(command: &str) -> Vec<String> {
     return words;
 }
 
+/// Puts `a.rs` back to the exact bytes Git recorded for the conflict it stopped at.
+fn as_git_left_it(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    let recorded: Vec<u8> = git(fixture, repo, &["show", "AUTO_MERGE:a.rs"]).stdout;
+    assert!(
+        !recorded.is_empty(),
+        "Git recorded the conflict result in AUTO_MERGE"
+    );
+    std::fs::write(repo.join("a.rs"), recorded).expect("the recorded conflict result");
+}
+
+/// A repository stopped by `stop` with two conflicted files,
+/// `a.rs` hand-edited and `b.rs` still holding exactly what Git wrote there.
+fn two_conflicts_one_touched(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    for (name, text) in [("a.rs", "base a\n"), ("b.rs", "base b\n")] {
+        std::fs::write(repo.join(name), text).expect("file");
+    }
+    git(fixture, repo.as_path(), &["add", "--", "a.rs", "b.rs"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    for (name, text) in [("a.rs", "topic a\n"), ("b.rs", "topic b\n")] {
+        std::fs::write(repo.join(name), text).expect("topic side");
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=topic side"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    for (name, text) in [("a.rs", "main a\n"), ("b.rs", "main b\n")] {
+        std::fs::write(repo.join(name), text).expect("main side");
+    }
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main side"],
+    );
+    let started: Observed = run_direct(fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
+    assert_eq!(started.code, Some(1), "{}", stderr_of(&started));
+    std::fs::write(repo.join("a.rs"), HAND_EDITED).expect("hand edit of a.rs");
+    return repo;
+}
+
+/// A merge stopped under the `resolve` strategy,
+/// which records no `AUTO_MERGE`,
+/// with `a.rs` exactly as Git wrote its conflict.
+fn merge_without_recorded_result(fixture: &Fixture) -> PathBuf {
+    let repo: PathBuf = repository(fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.rs"), "base\n").expect("file");
+    git(fixture, repo.as_path(), &["add", "--", "a.rs"]);
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    git(
+        fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "topic"],
+    );
+    std::fs::write(repo.join("a.rs"), "topic\n").expect("topic side");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=topic side"],
+    );
+    git(fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("a.rs"), "main\n").expect("main side");
+    git(
+        fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=main side"],
+    );
+    let started: Observed = run_direct(
+        fixture,
+        repo.as_path(),
+        &["merge", "--no-edit", "--strategy=resolve", "topic"],
+    );
+    assert_eq!(started.code, Some(1), "{}", stderr_of(&started));
+    return repo;
+}
+
+/// Every named file still holding exactly what Git wrote at the conflict lets the form run,
+/// in each operation and each spelling the reading covers.
+#[test]
+fn a_conflict_side_runs_when_the_file_still_holds_the_recorded_result() {
+    let cases: [(Stop, &[&[&str]]); 5] = [
+        (
+            Stop::Merge,
+            &[
+                &["checkout", "--theirs", "--", "a.rs"],
+                &["checkout", "--ours", "--", "a.rs"],
+                &["checkout", "topic", "--", "a.rs"],
+                &["checkout", "--merge", "--", "a.rs"],
+                &["restore", "--theirs", "--", "a.rs"],
+                &["restore", "--ours", "--", "a.rs"],
+                &["restore", "--source=topic", "--", "a.rs"],
+            ],
+        ),
+        (
+            Stop::RebaseMerge,
+            &[
+                &["checkout", "--theirs", "--", "a.rs"],
+                &["restore", "--ours", "--", "a.rs"],
+            ],
+        ),
+        (
+            Stop::CherryPick,
+            &[
+                &["checkout", "--theirs", "--", "a.rs"],
+                &["restore", "--theirs", "--", "a.rs"],
+            ],
+        ),
+        (Stop::Revert, &[&["checkout", "--ours", "--", "a.rs"]]),
+        (
+            Stop::RebaseApply,
+            &[&["checkout", "--theirs", "--", "a.rs"]],
+        ),
+    ];
+    for (stop, forms) in cases {
+        for (round, arguments) in forms.iter().enumerate() {
+            let fixture: Fixture = fixture(
+                format!("side-runs-{stop:?}-{round}")
+                    .to_lowercase()
+                    .as_str(),
+            );
+            let repo: PathBuf = conflicted(&fixture, stop);
+            as_git_left_it(&fixture, repo.as_path());
+            let before: Vec<u8> = std::fs::read(repo.join("a.rs")).expect("a.rs");
+            let observed: Observed = run_wrapped(&fixture, repo.as_path(), arguments);
+            let said: String = stderr_of(&observed);
+            assert_eq!(
+                observed.code,
+                Some(0),
+                "{stop:?} {arguments:?}: the untouched file is replaced: {said}"
+            );
+            assert!(
+                !rejected_by_policy(&observed),
+                "{stop:?} {arguments:?}: not refused: {said}"
+            );
+            assert_ne!(
+                std::fs::read(repo.join("a.rs")).expect("a.rs"),
+                before,
+                "{stop:?} {arguments:?}: the command replaced the file"
+            );
+            nothing_was_saved(repo.as_path(), said.as_str());
+            remove(&fixture);
+        }
+    }
+}
+
+/// A conflicted path among others is judged with every other named file:
+/// one clean file with an uncommitted edit keeps the refusal,
+/// names only that file,
+/// and the untouched conflict is not named.
+#[test]
+fn a_clean_file_with_an_uncommitted_edit_keeps_its_refusal_beside_an_untouched_conflict() {
+    let fixture: Fixture = fixture("side-clean-edit-beside-conflict");
+    let repo: PathBuf = conflicted(&fixture, Stop::Merge);
+    as_git_left_it(&fixture, repo.as_path());
+    std::fs::write(repo.join("c.rs"), b"my uncommitted edit\n").expect("clean edit");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["checkout", "--theirs", "--", "a.rs", "c.rs"],
+    );
+    let said: String = stderr_of(&observed);
+    assert!(rejected_by_policy(&observed), "{said}");
+    assert!(
+        said.contains("`c.rs`"),
+        "the refusal names the edited clean file: {said}"
+    );
+    assert!(
+        !said.contains("`a.rs`"),
+        "the untouched conflict is not named: {said}"
+    );
+    assert!(
+        !said.contains("`c.rs` with an unmerged index entry"),
+        "the clean file is not called unmerged: {said}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("c.rs")).expect("c.rs"),
+        b"my uncommitted edit\n",
+        "the edit is kept: {said}"
+    );
+    nothing_was_saved(repo.as_path(), said.as_str());
+    remove(&fixture);
+}
+
+/// A folder named without a slash at its end stands for every file below it:
+/// an uncommitted edit in there keeps the refusal beside an untouched conflict,
+/// and the refusal names the file that holds the edit.
+#[test]
+fn a_folder_that_holds_an_uncommitted_edit_keeps_the_refusal_beside_an_untouched_conflict() {
+    let fixture: Fixture = fixture("side-folder-beside-conflict");
+    let repo: PathBuf = conflicted(&fixture, Stop::Merge);
+    as_git_left_it(&fixture, repo.as_path());
+    std::fs::create_dir(repo.join("sub")).expect("folder");
+    std::fs::write(repo.join("sub/d.rs"), b"staged\n").expect("staged text");
+    git(&fixture, repo.as_path(), &["add", "--", "sub/d.rs"]);
+    std::fs::write(repo.join("sub/d.rs"), b"my uncommitted edit\n").expect("edit in the folder");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["checkout", "--theirs", "--", "a.rs", "sub"],
+    );
+    let said: String = stderr_of(&observed);
+    assert!(rejected_by_policy(&observed), "{said}");
+    assert!(
+        said.contains("`sub/d.rs`"),
+        "the refusal names the edited file in the folder: {said}"
+    );
+    assert!(
+        !said.contains("`a.rs`"),
+        "the untouched conflict is not named: {said}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("sub/d.rs")).expect("sub/d.rs"),
+        b"my uncommitted edit\n",
+        "the edit is kept: {said}"
+    );
+    nothing_was_saved(repo.as_path(), said.as_str());
+    remove(&fixture);
+}
+
+/// The same line with the clean file unmodified runs when the conflicted file still holds Git's result.
+#[test]
+fn a_clean_file_without_an_edit_runs_beside_an_untouched_conflict() {
+    let fixture: Fixture = fixture("side-clean-beside-conflict");
+    let repo: PathBuf = conflicted(&fixture, Stop::Merge);
+    as_git_left_it(&fixture, repo.as_path());
+    let observed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["checkout", "--theirs", "--", "a.rs", "c.rs"],
+    );
+    let said: String = stderr_of(&observed);
+    assert_eq!(observed.code, Some(0), "{said}");
+    assert!(!rejected_by_policy(&observed), "{said}");
+    assert_eq!(
+        std::fs::read(repo.join("a.rs")).expect("a.rs"),
+        b"topic\n",
+        "the conflicted file took the side it named"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("c.rs")).expect("c.rs"),
+        b"keep\n",
+        "the clean file holds what Git wrote"
+    );
+    nothing_was_saved(repo.as_path(), said.as_str());
+    remove(&fixture);
+}
+
+/// When only one of two named conflicted files was touched,
+/// the refusal names that file and no other,
+/// and a line naming only the untouched file runs.
+#[test]
+fn only_the_touched_conflicted_file_is_named() {
+    let fixture: Fixture = fixture("side-two-conflicts-one-touched");
+    let repo: PathBuf = two_conflicts_one_touched(&fixture);
+    let refused: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["checkout", "--theirs", "--", "a.rs", "b.rs"],
+    );
+    let said: String = stderr_of(&refused);
+    assert!(rejected_by_policy(&refused), "{said}");
+    assert!(said.contains("`a.rs`"), "the touched file is named: {said}");
+    assert!(
+        !said.contains("`b.rs`"),
+        "the untouched file is not named: {said}"
+    );
+    assert_eq!(
+        std::fs::read(repo.join("a.rs")).expect("a.rs"),
+        HAND_EDITED,
+        "the touched file is kept: {said}"
+    );
+    let ran: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["checkout", "--theirs", "--", "b.rs"],
+    );
+    let ran_said: String = stderr_of(&ran);
+    assert_eq!(
+        ran.code,
+        Some(0),
+        "the untouched file is replaced: {ran_said}"
+    );
+    assert!(!rejected_by_policy(&ran), "{ran_said}");
+    assert_eq!(
+        std::fs::read(repo.join("b.rs")).expect("b.rs"),
+        b"topic b\n",
+        "the untouched conflict took the side it named"
+    );
+    nothing_was_saved(repo.as_path(), ran_said.as_str());
+    remove(&fixture);
+}
+
+/// Where Git recorded no result for the conflict it stopped at,
+/// the answer cannot be read and the conflict side stays refused.
+#[test]
+fn a_merge_without_a_recorded_result_keeps_the_conflict_side_refused() {
+    let fixture: Fixture = fixture("side-no-recorded-result");
+    let repo: PathBuf = merge_without_recorded_result(&fixture);
+    let before: Vec<u8> = std::fs::read(repo.join("a.rs")).expect("a.rs");
+    let observed: Observed = run_wrapped(
+        &fixture,
+        repo.as_path(),
+        &["checkout", "--theirs", "--", "a.rs"],
+    );
+    let said: String = stderr_of(&observed);
+    assert!(rejected_by_policy(&observed), "{said}");
+    assert_eq!(
+        std::fs::read(repo.join("a.rs")).expect("a.rs"),
+        before,
+        "the conflict file is kept: {said}"
+    );
+    nothing_was_saved(repo.as_path(), said.as_str());
+    remove(&fixture);
+}
+
 /// Command lines that look like one conflicted file to the guard and are more to Git,
 /// Command lines that look like one conflicted file to the guard and are more to Git,
 /// found by a cross-vendor review.
