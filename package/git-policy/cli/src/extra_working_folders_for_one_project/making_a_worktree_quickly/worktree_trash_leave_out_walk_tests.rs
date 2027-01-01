@@ -502,9 +502,7 @@ fn leave_out_table_repo(
     let package_state: PathBuf = repo.join("package-state/store");
     std::fs::create_dir_all(package_state.as_path()).expect("the chromapm leave-out");
     std::fs::write(package_state.join("marker"), b"chromapm leave-out\n").expect("its marker file");
-    let stage: PathBuf = repo
-        .join(".claude/worktrees")
-        .join(format!("{STAGE_PREFIX}table"));
+    let stage: PathBuf = repo.join(format!("{STAGE_PREFIX}table"));
     std::fs::create_dir_all(stage.as_path()).expect("the stage container");
     std::fs::write(stage.join("marker"), b"stage container\n").expect("its marker file");
     std::fs::create_dir_all(repo.join("empty")).expect("the empty folder");
