@@ -48,9 +48,9 @@ use crate::repairing_installed_packages::package_repair_command::{
     run_tool_awaiting,
 };
 /// Import the run of one package-manager program.
-use crate::repairing_installed_packages::package_repair_command_answers::ToolRun;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolRun;
 /// Import the command and the bounds of one package-manager program.
-use crate::repairing_installed_packages::package_repair_command_answers::{
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::{
     ToolCommand,
     ToolLimits,
 };

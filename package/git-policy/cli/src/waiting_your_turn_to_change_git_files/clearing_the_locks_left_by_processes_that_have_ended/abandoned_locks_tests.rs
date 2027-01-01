@@ -563,8 +563,10 @@ fn a_lock_no_worktree_explains_is_named() {
 /// ```
 #[test]
 fn a_saved_cargo_lock_is_not_a_git_lock_but_a_ref_lock_under_the_same_folder_name_is() {
-    use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::{
-        DISPLACED_DIRECTORY, LOCK_FILE, copies_directory,
+    use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_names::{
+        DISPLACED_DIRECTORY,
+        LOCK_FILE,
+        copies_directory,
     };
 
     let root: PathBuf = fixture("git-lock-and-saved-cargo-lock");

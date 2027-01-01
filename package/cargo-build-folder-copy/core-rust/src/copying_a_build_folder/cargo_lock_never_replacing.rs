@@ -22,12 +22,12 @@
 /// Import the staged copy the checked-out bytes are taken from,
 /// and the write the program handed this repair,
 /// which the staging is made with.
-use crate::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::{
+use crate::copying_a_build_folder::cargo_lock_keeping_the_bytes::{
     ExclusiveWrite,
     stage_the_checkout,
 };
 /// Import the name a file taken aside is moved to.
-use crate::repairing_installed_packages::package_repair_cargo_lock_names::a_free_staging_name;
+use crate::copying_a_build_folder::cargo_lock_names::a_free_staging_name;
 /// Import the borrowed and owned filesystem paths a step names.
 use std::path::{
     Path,
@@ -52,10 +52,18 @@ pub(super) enum Restored {
     /// A write landed after the reading,
     /// so that file is left where it is;
     /// the checked-out bytes are kept at this path when there was a place to keep them.
-    TheirWriteStays(Option<PathBuf>),
+    TheirWriteStays(
+        /// Where the checked-out bytes were kept,
+        /// or nothing when the branch holds no checked-out bytes to keep.
+        Option<PathBuf>,
+    ),
     /// The step could not run,
     /// so nothing was written and the lock is exactly as it was found.
-    LeftAsFound(String),
+    LeftAsFound(
+        /// What the step could not do,
+        /// in words for the person.
+        String,
+    ),
 }
 
 /// What:

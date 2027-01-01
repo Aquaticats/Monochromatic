@@ -21,10 +21,7 @@
 /// Import the one exclusive,
 /// synced write the program makes for a record this repair keeps,
 /// which the marker is published with.
-use crate::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
-/// Import the entry one workspace's filling is asked for,
-/// which the library the split gives the repair owns.
-use crate::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
+use crate::copying_a_build_folder::cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// Import the owned file-name buffer a suffixed name is built in.
 use std::ffi::OsString;
 /// Import native paths.
@@ -118,7 +115,9 @@ fn read_a_regular_file_without_waiting(
     // ```ts
     // import { open, constants } from 'node:fs/promises';
     // ```
+    /// Import the trait that gives the open file handle `read_to_end`.
     use std::io::Read as _;
+    /// Import the trait that gives the open options `custom_flags`.
     use std::os::unix::fs::OpenOptionsExt as _;
     let mut options: std::fs::OpenOptions = std::fs::OpenOptions::new();
     options.read(true);
@@ -520,10 +519,13 @@ pub(super) fn remove_if_any(path: &Path) -> Result<(), String> {
 /// ```ts
 /// const giveBackWhatAKilledFillingLeft = (destination) => { const staging = stagingOf(destination); const marker = markerOf(staging); if (!markerClaims(marker)) return; removeIfAny(staging); removeIfAny(targetOf(staging)); removeFileIfPresent(marker); };
 /// ```
-pub(super) fn give_back_what_a_killed_filling_left(entry: &PrewarmEntry) {
-    let staging: PathBuf = match entry.staged_in.as_ref() {
-        Some(staged) => staged.clone(),
-        None => staging_of(entry.to.as_path()),
+pub(super) fn give_back_what_a_killed_filling_left(
+    destination: &Path,
+    staged_in: Option<&Path>,
+) {
+    let staging: PathBuf = match staged_in {
+        Some(staged) => staged.to_path_buf(),
+        None => staging_of(destination),
     };
     let marker: PathBuf = marker_of(staging.as_path());
     if !marker_claims(marker.as_path()) {
@@ -564,8 +566,8 @@ pub(super) fn give_back_what_a_killed_filling_left(entry: &PrewarmEntry) {
 ///
 /// A directory that cannot be made,
 /// which fills nothing and says why.
-pub(super) fn make_the_destinations_own_directory(entry: &PrewarmEntry) -> Result<(), String> {
-    let Some(parent) = entry.to.parent() else {
+pub(super) fn make_the_destinations_own_directory(destination: &Path) -> Result<(), String> {
+    let Some(parent) = destination.parent() else {
         return Ok(());
     };
     return match std::fs::create_dir_all(parent) {

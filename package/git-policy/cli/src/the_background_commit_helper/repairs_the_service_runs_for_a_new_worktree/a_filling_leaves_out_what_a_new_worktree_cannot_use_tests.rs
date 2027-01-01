@@ -20,7 +20,7 @@
 //! ```
 
 use super::*;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileFailure;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_placing::CopyFileFailure;
 /// The sorted set the compiled package names are compared as.
 use std::collections::BTreeSet;
 /// The lock the recorded clones are kept behind,

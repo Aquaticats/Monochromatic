@@ -6,7 +6,7 @@
 //!  target kind or missing fingerprint stays,
 //!  and a removed package or version stays out.
 use super::*;
-use crate::repairing_installed_packages::package_repair_prewarm_job_lock_packages::{
+use crate::copying_a_build_folder::packages_in_the_lock::{
     LockPackages,
     packages_in_lock,
 };
