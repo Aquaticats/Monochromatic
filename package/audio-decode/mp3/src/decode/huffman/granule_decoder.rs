@@ -139,20 +139,31 @@ use super::fast_quad_table::{
 };
 
 /// What:
-///     `DeqSink` writes dequantized floats;
-///     `IntSink` writes integer coefficients;
-///     `LineSink` is their shared trait;
-///     `small_powers` is the precomputed power table for pair entries.
+///     `IntSink` writes integer coefficients for the test-only `decode` reference.
 /// Why:
-///     `decode_into` is generic over the sink and needs both concrete long-block sinks plus the helper that builds their scales.
+///     `fused_short_blocks_match_two_pass`,
+///     `fused_dequant_matches_two_pass` and `fast_decode_matches_reference`
+///     in `huffman_tests.rs` need plain coefficients before their own reorder and requantize steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import { DeqSink, IntSink, LineSink, smallPowers } from './line_sinks.ts';
+/// // import { IntSink } from './line_sinks.ts'; // test-only
+/// ```
+#[cfg(test)]
+use super::line_sinks::IntSink;
+/// What:
+///     `DeqSink` writes dequantized floats;
+///     `LineSink` is the shared trait;
+///     `small_powers` is the precomputed power table for pair entries.
+/// Why:
+///     `decode_into` is generic over the sink and needs the long-block sink plus the helper that builds its scales.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { DeqSink, LineSink, smallPowers } from './line_sinks.ts';
 /// ```
 use super::line_sinks::{
     DeqSink,
-    IntSink,
     LineSink,
     small_powers,
 };

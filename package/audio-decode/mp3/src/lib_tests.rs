@@ -369,9 +369,47 @@ fn collect_rust_files(
 }
 
 /// What:
-///     `documented_entries(document)` parses the bullet list in `UNSAFE.md`.
-///     Each inventory bullet has the form ``- `src/path.rs`: `fn_a`, `fn_b` ``
-///     and adds those function names under that path.
+///     `flush_inventory_entry(path, names, entries, problems)` stores one finished
+///     bullet's function names under its path and reports a bullet that named none.
+/// Why:
+///     The inventory parser closes an entry at a heading,
+///     a new bullet or the end of the file;
+///     one helper keeps that close action in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function flushEntry(path: string | undefined, names: Set<string>): void {
+///   if (path !== undefined) entries.set(path, names);
+/// }
+/// ```
+fn flush_inventory_entry(
+    path: &mut Option<String>,
+    names: &mut BTreeSet<String>,
+    entries: &mut BTreeMap<String, BTreeSet<String>>,
+    problems: &mut Vec<String>,
+) {
+    // What: `let Some(finished_path) = path.take()` takes the pending path if there is one.
+    // Why: a missing pending path means this boundary had no open bullet to close.
+    let Some(finished_path) = path.take() else {
+        return;
+    };
+    // What: `if names.is_empty()` reports a bullet that listed no function names.
+    // Why: an inventory entry without a function cannot match an unsafe site.
+    if names.is_empty() {
+        problems.push(format!(
+            "inventory entry for {finished_path} names no functions"
+        ));
+        return;
+    }
+    // What: move the collected names into the map under `finished_path`.
+    // Why: the comparison needs all entries keyed by their source path.
+    entries.insert(finished_path, std::mem::take(names));
+}
+
+/// What:
+///     `documented_entries(document)` parses the bullet lists in `UNSAFE.md`.
+///     Each inventory bullet starts with ``- `src/path.rs`:`` and its function names may follow on
+///     the same line or on indented continuation lines.
 ///     It also records problems in `problems` for malformed bullets or backticked
 ///     `src/`,
 ///     `examples/` and `tools/` paths that do not exist.
@@ -381,7 +419,7 @@ fn collect_rust_files(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function documentedEntries(document: string, root: string): Map<string, Set<string>> {
-///   // parse each `- \`path\`: \`name\`, ...` bullet and check named paths exist
+///   // parse inventory bullets and their continuation lines, then check named paths exist
 /// }
 /// ```
 fn documented_entries(
@@ -392,58 +430,133 @@ fn documented_entries(
     // What: `documented` holds the parsed inventory keyed by source path.
     // Why: the function returns it for comparison with the scanned source.
     let mut documented: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    // What: `in_inventory` says whether the current Markdown section holds inventory bullets.
+    // Why: the Class 2 prose also has bullets, and those are not file inventories.
+    let mut in_inventory = false;
+    // What: `current_path` is the path of the bullet whose continuation lines are being read.
+    // Why: continuation lines hold function names but do not repeat the path.
+    let mut current_path: Option<String> = None;
+    // What: `current_names` collects the function names of the open bullet.
+    // Why: a bullet may span several lines after the Markdown fixer wraps it.
+    let mut current_names: BTreeSet<String> = BTreeSet::new();
     // What: `for line in document.lines()` visits each line of `UNSAFE.md`.
-    // Why: inventory entries are bullet lines in a known format.
+    // Why: headings, bullets and continuation lines are all parsed line by line.
     for line in document.lines() {
-        // What: `let Some(rest) = line.strip_prefix("- `")` looks for an inventory bullet.
-        // Why: prose lines are skipped, and a bullet starts with a backticked path.
-        let Some(rest) = line.strip_prefix("- `") else {
+        // What: `if line.starts_with("## ")` detects a section heading.
+        // Why: a heading ends any open entry and decides whether the next bullets are inventory.
+        if line.starts_with("## ") {
+            flush_inventory_entry(
+                &mut current_path,
+                &mut current_names,
+                &mut documented,
+                problems,
+            );
+            in_inventory =
+                line.starts_with("## Inventory") || line.starts_with("## Tests and test helpers");
             continue;
-        };
-        // What: `let Some(path_end) = rest.find('`')` finds the end of the backticked path.
-        // Why: the path is the text between the two backticks.
-        let Some(path_end) = rest.find('`') else {
-            problems.push(format!("inventory bullet without a closed path: {line}"));
+        }
+        // What: `if !in_inventory` skips sections that are not machine-checked inventories.
+        // Why: the Class 2 explanation has bullets that name operations, not files with functions.
+        if !in_inventory {
             continue;
-        };
-        // What: `let path = &rest[..path_end];` names the path this bullet documents.
-        // Why: it keys the map and names the file the functions belong to.
-        let path = &rest[..path_end];
-        // What: `let after = &rest[path_end + 1..];` is the text after the closing path backtick.
-        // Why: the function names follow after the colon separator.
-        let after = &rest[path_end + 1..];
-        // What: `let Some(names_part) = after.strip_prefix(": ")` requires the colon separator.
-        // Why: an old-style bullet that only names a file has no function list to check.
-        let Some(names_part) = after.strip_prefix(": ") else {
-            problems.push(format!("inventory entry for {path} names no functions"));
-            continue;
-        };
-        // What: `for piece in names_part.split(',')` walks comma-separated function names.
-        // Why: one bullet lists every unsafe function in that file.
-        for piece in names_part.split(',') {
-            // What: `let trimmed = piece.trim();` removes spaces around a name.
-            // Why: names are written as `` `name` `` with optional spaces after commas.
-            let trimmed = piece.trim();
-            // What: `let Some(name) = trimmed.strip_prefix('`').and_then(|s| s.strip_suffix('`'))`
-            //     removes a pair of backticks.
-            // Why: only a correctly quoted name can match a function identifier.
-            let Some(name) = trimmed
-                .strip_prefix('`')
-                .and_then(|inner| return inner.strip_suffix('`'))
-            else {
-                problems.push(format!("inventory name is not backticked: {piece}"));
+        }
+        // What: `let trimmed = line.trim_start();` ignores a continuation line's leading spaces.
+        // Why: the code needs to tell a blank line from a continuation's content.
+        let trimmed = line.trim_start();
+        // What: `if let Some(rest) = line.strip_prefix("- `")` looks for an inventory bullet.
+        // Why: a bullet starts with a backticked source path.
+        if let Some(rest) = line.strip_prefix("- `") {
+            flush_inventory_entry(
+                &mut current_path,
+                &mut current_names,
+                &mut documented,
+                problems,
+            );
+            // What: `let Some(path_end) = rest.find('`')` finds the end of the backticked path.
+            // Why: the path is the text between the two backticks.
+            let Some(path_end) = rest.find('`') else {
+                problems.push(format!("inventory bullet without a closed path: {line}"));
                 continue;
             };
-            if !path.starts_with("src/") || name.is_empty() {
+            // What: `let bullet_path = &rest[..path_end];` names the file this bullet documents.
+            // Why: it keys the map and names the file the functions belong to.
+            let bullet_path = &rest[..path_end];
+            // What: `let after_path = &rest[path_end + 1..];` is the text after the path backtick.
+            // Why: a colon there introduces the function list.
+            let after_path = &rest[path_end + 1..];
+            // What: check that the text after the path starts with the colon separator.
+            // Why: a bullet that only names a file has no function list to check.
+            if !after_path.trim_start().starts_with(':') {
                 problems.push(format!(
-                    "inventory entry names an invalid path or name: {path} {name}"
+                    "inventory entry for {bullet_path} names no functions"
                 ));
                 continue;
             }
-            documented
-                .entry(path.to_string())
-                .or_default()
-                .insert(name.to_string());
+            current_path = Some(bullet_path.to_string());
+            // What: `let mut tail_parts = after_path.split('`')` walks backticked names on the bullet line.
+            // Why: short bullets keep their names on the same line after the colon.
+            let mut tail_parts = after_path.split('`');
+            tail_parts.next();
+            // What: `while let Some(token) = tail_parts.next()` reads one backticked name and skips its closing delimiter.
+            // Why: every second piece of a backtick split is inside backticks.
+            while let Some(token) = tail_parts.next() {
+                tail_parts.next();
+                let function_name = token.trim();
+                if !function_name.is_empty() {
+                    current_names.insert(function_name.to_string());
+                }
+            }
+        } else if line.starts_with("  ") && !trimmed.is_empty() {
+            // What: `if current_path.is_none()` skips a continuation that follows no open bullet.
+            // Why: stray indented prose must not become a function name.
+            if current_path.is_none() {
+                continue;
+            }
+            // What: `let mut parts = line.split('`')` walks backticked names on a continuation line.
+            // Why: the Markdown fixer wraps each long bullet's names onto indented lines.
+            let mut parts = line.split('`');
+            parts.next();
+            while let Some(token) = parts.next() {
+                parts.next();
+                let function_name = token.trim();
+                if !function_name.is_empty() {
+                    current_names.insert(function_name.to_string());
+                }
+            }
+        } else if trimmed.is_empty() || !line.starts_with("- ") {
+            // What: close the open entry at a blank line or ordinary prose.
+            // Why: the next bullet must not add names to the previous path.
+            flush_inventory_entry(
+                &mut current_path,
+                &mut current_names,
+                &mut documented,
+                problems,
+            );
+        }
+    }
+    flush_inventory_entry(
+        &mut current_path,
+        &mut current_names,
+        &mut documented,
+        problems,
+    );
+    // What: check every parsed entry for a `src/` path and identifier names.
+    // Why: an entry with stray prose cannot name a real unsafe function.
+    for (entry_path, entry_names) in &documented {
+        if !entry_path.starts_with("src/") {
+            problems.push(format!(
+                "inventory entry names an invalid path: {entry_path}"
+            ));
+        }
+        for entry_name in entry_names {
+            let valid_name = entry_name
+                .chars()
+                .all(|character| return character.is_ascii_alphanumeric() || character == '_');
+            if !valid_name {
+                problems.push(format!(
+                    "inventory entry names an invalid function: {entry_path} {entry_name}"
+                ));
+            }
         }
     }
     // What: `for token in document.split('`').skip(1).step_by(2)` visits every backticked span.
