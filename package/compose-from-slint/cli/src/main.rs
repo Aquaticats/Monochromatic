@@ -154,6 +154,19 @@ struct Cli {
     #[arg(long = "app-drawn", value_name = "COMPONENT")]
     app_drawn: Vec<String>,
     /// What:
+    /// `--heading` names the component whose elements are headings for assistive technology.
+    /// Why:
+    /// Slint has no heading role,
+    /// so the app's `.slint` files mark their titles with one component and this option tells the generator to write
+    /// them with Compose's `heading()` semantics.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// headingComponent?: string; // --heading Component
+    /// ```
+    #[arg(long, value_name = "COMPONENT")]
+    heading: Option<String>,
+    /// What:
     /// `--list-what-is-missing` is a switch that prints every refusal and writes no file.
     /// Why:
     /// a count of what each screen still needs asks the generator for all its gaps without an output folder.
@@ -206,6 +219,7 @@ fn main() {
         output_folder: cli.output_folder.clone(),
         style_folder: cli.style_folder.clone(),
         app_drawn_components: cli.app_drawn.clone(),
+        heading_component: cli.heading.clone(),
     };
     // What: `if cli.list_what_is_missing` runs the listing branch instead of writing output files.
     // Why: the listing mode prints every refusal to standard output and creates no output folder.
