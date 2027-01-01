@@ -11,7 +11,7 @@
 //! - `operating_system.rs`:
 //!   the two operating systems and which one this binary runs on.
 //! - `paths_on_the_operating_system.rs`:
-//!   checks whether a path is absolute on one system and joins a folder path the way it writes it.
+//!   checks whether a path is absolute on one system.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -32,10 +32,11 @@
 pub mod operating_system;
 
 /// What:
-/// Path checks and path joining that differ between Unix and Windows.
+/// The check whether a path is absolute,
+/// which differs between Unix and Windows.
 /// Why:
 /// Tests run on Linux,
-/// so the Windows spelling and absoluteness are worked out from the given values instead of the host.
+/// so it is worked out from the given value instead of the host.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -934,8 +934,10 @@ fn a_late_result_is_laid_out_for_the_window_as_it_is_now() {
     );
     // Ctrl+L has PowerShell itself draw the prompt again, which must use the new width too.
     session.send("\u{c}");
-    let redrawn: ScreenSnapshot =
-        session.wait_for_screen("the prompt alone after clear screen", WAIT_LIMIT, |screen| {
+    let redrawn: ScreenSnapshot = session.wait_for_screen(
+        "the prompt alone after clear screen",
+        WAIT_LIMIT,
+        |screen| {
             // The prompt before it is gone once only one row holds the prompt character.
             let prompts: usize = screen
                 .rows
@@ -945,7 +947,8 @@ fn a_late_result_is_laid_out_for_the_window_as_it_is_now() {
             return prompts == 1
                 && screen.text().contains("SEG-NARROW")
                 && screen.text().contains("echo kept");
-        });
+        },
+    );
     let redrawn_segment_row: &str = redrawn.rows[pwsh_prompt_row(&redrawn) - 1].trim_end();
     assert_eq!(
         redrawn_segment_row.chars().count(),
