@@ -263,9 +263,7 @@ fn program_command(
     // Why:  today's `beamCommand` reads exactly this variable.
     let encoded: String = serde_json::to_string(&[
         node.to_str().expect("the Node path must be UTF-8"),
-        stand_in
-            .to_str()
-            .expect("the stand-in path must be UTF-8"),
+        stand_in.to_str().expect("the stand-in path must be UTF-8"),
     ])
     .expect("the stand-in command must encode as JSON");
     // What: the command builder for the chosen program.
@@ -297,10 +295,9 @@ fn check_both(
     // What: locate Node and the checkout's TypeScript program.
     // Why:  the direct run and the stand-in need their absolute paths.
     let node: PathBuf = node_on_path();
-    let cli_path: PathBuf = fs::canonicalize(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"),
-    )
-    .expect("the checkout's TypeScript program must resolve");
+    let cli_path: PathBuf =
+        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+            .expect("the checkout's TypeScript program must resolve");
     // What: the sandbox holding this case's world and trap Node.
     // Why:  every case gets its own home and state folder.
     let sandbox: Sandbox = make_sandbox("mvm-beam-list-", world_value);
@@ -320,10 +317,15 @@ fn check_both(
         .to_str()
         .expect("the checkout path must be UTF-8")
         .to_owned();
-    let ts_output: Output =
-        program_command(node.as_path(), &[cli_text.as_str()], args, &sandbox, node.as_path())
-            .output()
-            .expect("the TypeScript program must start");
+    let ts_output: Output = program_command(
+        node.as_path(),
+        &[cli_text.as_str()],
+        args,
+        &sandbox,
+        node.as_path(),
+    )
+    .output()
+    .expect("the TypeScript program must start");
     assert_eq!(
         (
             rust_output.status.code(),
@@ -351,11 +353,7 @@ fn check_both(
 /// ```
 #[test]
 fn answers_no_machine() {
-    check_both(
-        "no machine",
-        &["list"],
-        world(Vec::new()),
-    );
+    check_both("no machine", &["list"], world(Vec::new()));
 }
 
 /// Several machines print today's rows in the stand-in's order.
@@ -370,14 +368,8 @@ fn answers_several_machines() {
         "several machines",
         &["list"],
         world(vec![
-            (
-                "mvm-yd-01",
-                stand_in_machine("mvm-yd-01", 4, 8, "running"),
-            ),
-            (
-                "mvm-yd-02",
-                stand_in_machine("mvm-yd-02", 2, 4, "stopped"),
-            ),
+            ("mvm-yd-01", stand_in_machine("mvm-yd-01", 4, 8, "running")),
+            ("mvm-yd-02", stand_in_machine("mvm-yd-02", 2, 4, "stopped")),
         ]),
     );
 }
@@ -393,12 +385,10 @@ fn answers_machine_of_somebody_else() {
     check_both(
         "a machine of somebody else",
         &["list"],
-        world(vec![
-            (
-                "other-01",
-                stand_in_machine("other-01", 2, 4, "running"),
-            ),
-        ]),
+        world(vec![(
+            "other-01",
+            stand_in_machine("other-01", 2, 4, "running"),
+        )]),
     );
 }
 
@@ -414,18 +404,9 @@ fn answers_owned_machines_beside_a_foreign_one() {
         "a foreign machine beside an owned one",
         &["list"],
         world(vec![
-            (
-                "mvm-yd-01",
-                stand_in_machine("mvm-yd-01", 4, 8, "running"),
-            ),
-            (
-                "other-01",
-                stand_in_machine("other-01", 2, 4, "running"),
-            ),
-            (
-                "mvm-yd-02",
-                stand_in_machine("mvm-yd-02", 1, 2, "stopped"),
-            ),
+            ("mvm-yd-01", stand_in_machine("mvm-yd-01", 4, 8, "running")),
+            ("other-01", stand_in_machine("other-01", 2, 4, "running")),
+            ("mvm-yd-02", stand_in_machine("mvm-yd-02", 1, 2, "stopped")),
         ]),
     );
 }
@@ -442,14 +423,8 @@ fn answers_only_the_prefix_machines_and_counts_the_rest() {
         "prefix filter",
         &["list", "--prefix", "yd-"],
         world(vec![
-            (
-                "mvm-yd-01",
-                stand_in_machine("mvm-yd-01", 4, 8, "running"),
-            ),
-            (
-                "mvm-ze-02",
-                stand_in_machine("mvm-ze-02", 2, 4, "running"),
-            ),
+            ("mvm-yd-01", stand_in_machine("mvm-yd-01", 4, 8, "running")),
+            ("mvm-ze-02", stand_in_machine("mvm-ze-02", 2, 4, "running")),
         ]),
     );
 }
@@ -465,12 +440,10 @@ fn answers_no_machine_begins_the_prefix() {
     check_both(
         "prefix with no match",
         &["list", "--prefix", "yd-"],
-        world(vec![
-            (
-                "mvm-ze-02",
-                stand_in_machine("mvm-ze-02", 2, 4, "running"),
-            ),
-        ]),
+        world(vec![(
+            "mvm-ze-02",
+            stand_in_machine("mvm-ze-02", 2, 4, "running"),
+        )]),
     );
 }
 
@@ -482,11 +455,7 @@ fn answers_no_machine_begins_the_prefix() {
 /// ```
 #[test]
 fn refuses_an_empty_prefix() {
-    check_both(
-        "empty prefix",
-        &["list", "--prefix", ""],
-        world(Vec::new()),
-    );
+    check_both("empty prefix", &["list", "--prefix", ""], world(Vec::new()));
 }
 
 /// The hidden `ls` alias prints the same listing as `list`.
@@ -500,12 +469,10 @@ fn answers_the_ls_alias_like_list() {
     check_both(
         "ls alias",
         &["ls"],
-        world(vec![
-            (
-                "mvm-yd-01",
-                stand_in_machine("mvm-yd-01", 4, 8, "running"),
-            ),
-        ]),
+        world(vec![(
+            "mvm-yd-01",
+            stand_in_machine("mvm-yd-01", 4, 8, "running"),
+        )]),
     );
 }
 
@@ -520,27 +487,18 @@ fn reports_an_incomplete_listing() {
     // What: a broken row without a name, beside one readable owned machine.
     // Why:  today's program prints the owned machine and then fails with the summary.
     let mut broken = serde_json::Map::new();
-    broken.insert(
-        "id".to_owned(),
-        Value::from("vm-secret-0123456789abcdef"),
-    );
+    broken.insert("id".to_owned(), Value::from("vm-secret-0123456789abcdef"));
     broken.insert("status".to_owned(), Value::from("running"));
     let extra = Value::Array(vec![Value::Object(broken)]);
     let world_value: Value = with_field(
-        world(vec![
-            (
-                "mvm-yd-71",
-                stand_in_machine("mvm-yd-71", 2, 4, "running"),
-            ),
-        ]),
+        world(vec![(
+            "mvm-yd-71",
+            stand_in_machine("mvm-yd-71", 2, 4, "running"),
+        )]),
         "extraListRows",
         extra,
     );
-    check_both(
-        "incomplete listing",
-        &["list"],
-        world_value,
-    );
+    check_both("incomplete listing", &["list"], world_value);
 }
 
 /// An answer that is not JSON keeps today's error words and status.
@@ -554,11 +512,7 @@ fn answers_an_answer_that_is_no_json() {
     check_both(
         "an answer that is no JSON",
         &["list"],
-        with_field(
-            world(Vec::new()),
-            "listAnswer",
-            Value::from("not json\n"),
-        ),
+        with_field(world(Vec::new()), "listAnswer", Value::from("not json\n")),
     );
 }
 
@@ -592,10 +546,9 @@ fn answers_a_listing_that_never_answers() {
     // What: locate Node and the checkout's TypeScript program.
     // Why:  both programs start the same hanging stand-in and are timed alike.
     let node: PathBuf = node_on_path();
-    let cli_path: PathBuf = fs::canonicalize(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"),
-    )
-    .expect("the checkout's TypeScript program must resolve");
+    let cli_path: PathBuf =
+        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+            .expect("the checkout's TypeScript program must resolve");
     let cli_text: String = cli_path
         .to_str()
         .expect("the checkout path must be UTF-8")
