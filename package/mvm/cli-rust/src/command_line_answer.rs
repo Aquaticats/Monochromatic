@@ -83,6 +83,20 @@ use crate::scan_a_branch_answer::{
     answer as scan_a_branch_answer,
 };
 
+/// Import the spot-providers answer.
+/// What:
+///     `answer` builds every line `mvm spot-providers` prints from the spot-machine log.
+///     Its sibling is the TypeScript command that stays the log's writer.
+/// Why:
+///     The command answers without Node,
+/// and clap still handles its help and wrong words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printSpotProviders } from './spot-providers-command.ts';
+/// ```
+use crate::spot_providers_answer::answer as spot_providers_answer;
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -136,22 +150,22 @@ pub(crate) enum Answer {
         ///     `main` prints it and exits one without starting Node.
         error: Error,
     },
-    /// A `scan-a-branch` call this program answered itself.
-    Scan {
+    /// A command this program answered itself.
+    Answered {
         /// What:
-        ///     `stdout` owns every finding line the scan prints.
-        ///     Its sibling is the count lines on the error stream.
+        ///     `stdout` owns every line the command prints on standard output.
+        ///     Its sibling is the lines on the error stream.
         /// Why:
         ///     `main` writes it on standard output.
         stdout: String,
         /// What:
-        ///     `stderr` owns every count and refusal line the scan prints.
-        ///     Its sibling is the finding lines on standard output.
+        ///     `stderr` owns every line the command prints on standard error.
+        ///     Its sibling is the lines on standard output.
         /// Why:
         ///     `main` writes it on standard error.
         stderr: String,
         /// What:
-        ///     `status` is the scan's exit status.
+        ///     `status` is the command's exit status.
         ///     Its sibling is each refusal status of the other commands.
         /// Why:
         ///     `main` ends the process with it.
@@ -252,7 +266,7 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
                 stdout,
                 stderr,
                 status,
-            } => Answer::Scan {
+            } => Answer::Answered {
                 stdout,
                 stderr,
                 status,
@@ -280,6 +294,20 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
             // ```
             if matches.subcommand_name() == Some("bake-windows-dev-tools") {
                 return Answer::HandOver;
+            }
+            // What: `spot-providers` needs no backend and reads only its log.
+            // Why:  today's program dispatches it before resolving a backend, so a bogus backend word is ignored too.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (args.cmd === 'spotProviders') { await printSpotProviders(); return; }
+            // ```
+            if matches.subcommand_name() == Some("spot-providers") {
+                return Answer::Answered {
+                    stdout: spot_providers_answer(),
+                    stderr: String::new(),
+                    status: 0,
+                };
             }
             return match backend_refusal(issued.backend_value.as_str()) {
                 Some(sentence) => Answer::Backend {
