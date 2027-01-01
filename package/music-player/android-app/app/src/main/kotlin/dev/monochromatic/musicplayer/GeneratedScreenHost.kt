@@ -640,37 +640,8 @@ internal fun generatedScreenHost(
     )
     // Sync the remaining generated globals after composition.
     androidx.compose.runtime.SideEffect {
-<<<<<<< HEAD
-        // The generated Sp table keeps the base sizes because Compose's sp already applies
-        // Android's own text scale curve.
-        /** The base sizes Compose's sp curve scales at draw time. */
-        val spTo = Sp.from.value
-        if (Sp.to.value != spTo) {
-            Sp.to.value = spTo
-=======
-        // The standard Palette global's system appearance answer for generated Theme bindings.
-        if (SlintPlatform.systemDark != systemDark) {
-            SlintPlatform.systemDark = systemDark
-        }
-        // The generated Sp table is written by SlintTextScaleArea after composition, so each base size carries
-        // what Android's own text curve makes of it at this scale.
-        // The generated Theme global's dark roles from the shared palette.
-        /** The shared palette's dark roles in the generated record. */
-        val darkRoles = palette.dark.toSlintRoleSet()
-        if (Theme.darkRoles.value != darkRoles) {
-            Theme.darkRoles.value = darkRoles
-        }
-        // The generated Theme global's light roles from the shared palette.
-        /** The shared palette's light roles in the generated record. */
-        val lightRoles = palette.light.toSlintRoleSet()
-        if (Theme.lightRoles.value != lightRoles) {
-            Theme.lightRoles.value = lightRoles
-        }
-        // The generated Theme global's inversion switch from the player's theme.
-        if (Theme.invertTheme.value != inversion.enabled) {
-            Theme.invertTheme.value = inversion.enabled
->>>>>>> e7d0d3efb50
-        }
+        // Colors and text sizes are set before the content is composed: applyGeneratedThemeBeforeContent and
+        // SlintTextScaleArea do it.
         // Each text kind's line-height factor from its Material role, so generated text keeps Android's line spacing.
         /** The body large role's line-height factor. */
         val bodyLargeLineFactor = lineHeightFactor(playerTypography.bodyLarge)
