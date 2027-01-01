@@ -1,16 +1,30 @@
 /**
  Deciding whether one commit is published at a remote: a branch or tag tip
- names it, or the commit is an ancestor of one of those tips.
+ names it, or this checkout's objects show one of those tips reaches it, or the
+ remote answers a fetch of the commit itself.
 
- A commit that is none of the tips makes Git fetch the remote's tips into this
- checkout's object store, with no branch, remote-tracking or tag name written,
- so reachability is read from the remote's own refs and never from a stale
- remote-tracking name.
+ The fetch of the commit itself runs in an empty bare repository of its own, at
+ the anonymous URL the machine will use, so an object this checkout already
+ holds cannot answer for the remote.
 
  @module
  */
 
-import { gitQueryOf, } from './commit-git-query.ts';
+import {
+  mkdtemp,
+  rm,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
+
+import {
+  gitFailureWordsOf,
+  gitQueryOf,
+} from './commit-git-query.ts';
+import {
+  remoteRefsOf,
+  REMOTE_UNANSWERED,
+} from './commit-remote.ts';
 
 //region Refs
 
@@ -47,77 +61,30 @@ function ancestryRangesArgs({
 }
 
 /**
- Checks whether one individual tip reaches the commit.
-
- @param root - checkout to run Git in
-
- @param commit - full commit hash to test
-
- @param tip - one commit-ish object
-
- @returns whether the commit is an ancestor of the tip
-
- @example
- ```ts
- await oneTipReachesCommitOf({ root: '/work', commit, tip });
- ```
- */
-async function oneTipReachesCommitOf({
-  root,
-  commit,
-  tip,
-}: {
-  readonly root: string;
-  readonly commit: string;
-  readonly tip: string;
-},): Promise<boolean> {
-  /**
-   Answer of `git merge-base --is-ancestor`.
-   */
-  const answer = await gitQueryOf({
-    args: [
-      'merge-base',
-      '--is-ancestor',
-      commit,
-      tip,
-    ],
-    root,
-  },);
-  return answer.status === 0;
-}
-
-/**
  Whether any remote tip reaches the commit, from objects this checkout holds.
 
  @param root - checkout holding the objects
 
  @param commit - full commit hash to test
 
- @param tips - commit-ish objects the remote lists now
-
- @param perTipFallback - whether to test each tip alone when the combined
- query fails, as a tag pointing at a non-commit object makes it do
+ @param tips - commit-ish objects the remote lists now, at least one
 
  @returns whether any tip reaches the commit
 
  @example
  ```ts
- await anyTipReachesCommitOf({ root: '/work', commit, tips, perTipFallback: false });
+ await anyTipReachesCommitOf({ root: '/work', commit, tips });
  ```
  */
 async function anyTipReachesCommitOf({
   root,
   commit,
   tips,
-  perTipFallback,
 }: {
   readonly root: string;
   readonly commit: string;
   readonly tips: readonly string[];
-  readonly perTipFallback: boolean;
 },): Promise<boolean> {
-  if (tips.length === 0)
-    return false;
   /**
    Answer of the one ancestry-path query over every tip.
    */
@@ -128,23 +95,12 @@ async function anyTipReachesCommitOf({
     },),
     root,
   },);
-  if (answer.status === 0)
-    return answer.stdout
-      .trim()
-      .length
-      > 0;
-  if (!perTipFallback)
+  if (answer.status !== 0)
     return false;
-  for (const tip of tips) {
-    // oxlint-disable-next-line no-await-in-loop -- one tip at a time only on the rare failed query
-    if (await oneTipReachesCommitOf({
-      commit,
-      root,
-      tip,
-    },))
-      return true;
-  }
-  return false;
+  return answer.stdout
+    .trim()
+    .length
+    > 0;
 }
 
 //endregion Refs
@@ -152,43 +108,126 @@ async function anyTipReachesCommitOf({
 //region Publication
 
 /**
- Whether the remote's answered refs prove the commit is published.
-
- A remote ref at the commit proves it, and so does a branch or tag tip that
- reaches the commit. A commit that is none of the answered tips makes one
- fetch of those tips into this checkout's object store with
- `--no-write-fetch-head` and no destination ref, so no branch, remote-tracking
- or tag name changes, and the reachability test then reads the tips the remote
- listed, never a local remote-tracking name that may be stale.
-
- @param root - checkout whose configured remote is asked
-
- @param remote - remote name
+ Whether the remote answers a fetch of exactly this commit, from an empty bare
+ repository of its own so an object this checkout holds cannot answer for it.
 
  @param commit - full commit hash
 
+ @param remoteUrl - anonymous URL the machine fetches from
+
+ @returns whether the remote served the commit, or {@link REMOTE_UNANSWERED} when it did not answer at all afterwards
+
+ @example
+ ```ts
+ await remoteFetchesCommitOf({ commit, remoteUrl: 'https://example.invalid/owner/repo.git' });
+ ```
+ */
+async function remoteFetchesCommitOf({
+  commit,
+  remoteUrl,
+}: {
+  readonly commit: string;
+  readonly remoteUrl: string;
+},): Promise<boolean | typeof REMOTE_UNANSWERED> {
+  /**
+   Empty bare repository receiving the fetched commit.
+   */
+  const folder = await mkdtemp(join(
+    await scratchParent({ name: 'mvm', },),
+    'commit-at-remote-',
+  ),);
+  /**
+   Removal of the temporary repository when this function ends.
+   */
+  await using _removed = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        folder,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
+  /**
+   Answer of the empty bare repository's creation.
+   */
+  const made = await gitQueryOf({
+    args: [
+      'init',
+      '--bare',
+      '--quiet',
+    ],
+    root: folder,
+  },);
+  if (made.status !== 0)
+    throw new Error(`an empty repository to ask the remote for commit ${commit} could not be made: ${gitFailureWordsOf(made,)}`,);
+  /**
+   Answer of the fetch of that one commit alone: depth one, no tags, no folder
+   listings and no file contents.
+   */
+  const fetched = await gitQueryOf({
+    args: [
+      'fetch',
+      '--quiet',
+      '--depth=1',
+      '--filter=tree:0',
+      '--no-tags',
+      remoteUrl,
+      commit,
+    ],
+    root: folder,
+  },);
+  if (fetched.status === 0)
+    return true;
+  if (fetched.endedAfterMs !== undefined)
+    return REMOTE_UNANSWERED;
+  return (await remoteRefsOf({
+    remote: remoteUrl,
+    root: folder,
+  },)) === REMOTE_UNANSWERED
+    ? REMOTE_UNANSWERED
+    : false;
+}
+
+/**
+ Whether the remote's answered refs or its answer to a fetch of the commit
+ prove the commit is published.
+
+ A remote ref at the commit proves it, and so does a branch or tag tip this
+ checkout's objects show reaching the commit. A commit that is none of the
+ answered tips makes Git ask the remote for exactly that commit at the anonymous
+ URL the machine will use.
+
+ @param root - checkout whose objects are read
+
+ @param commit - full commit hash
+
+ @param remoteUrl - anonymous URL the machine fetches from
+
  @param shas - every sha the remote listed
 
- @returns whether the commit is pushed
+ @returns whether the commit is pushed, or {@link REMOTE_UNANSWERED} when the remote did not answer the fetch
 
  @throws Error when the checkout cannot run Git
 
  @example
  ```ts
- await isPublishedAtRemoteOf({ root: '/work', remote: 'origin', commit, shas });
+ await isPublishedAtRemoteOf({ root: '/work', remoteUrl: 'https://example.invalid/owner/repo.git', commit, shas });
  ```
  */
 export async function isPublishedAtRemoteOf({
   root,
-  remote,
   commit,
+  remoteUrl,
   shas,
 }: {
   readonly root: string;
-  readonly remote: string;
   readonly commit: string;
+  readonly remoteUrl: string;
   readonly shas: ReadonlySet<string>;
-},): Promise<boolean> {
+},): Promise<boolean | typeof REMOTE_UNANSWERED> {
   if (shas.has(commit,))
     return true;
   /**
@@ -199,34 +238,13 @@ export async function isPublishedAtRemoteOf({
     return false;
   if (await anyTipReachesCommitOf({
     commit,
-    perTipFallback: false,
     root,
     tips,
   },))
     return true;
-  /**
-   Answer of the fetch that brings the remote's tips into this object store.
-   */
-  const fetched = await gitQueryOf({
-    args: [
-      'fetch',
-      '--quiet',
-      '--no-tags',
-      '--no-write-fetch-head',
-      '--refmap=',
-      '--stdin',
-      remote,
-    ],
-    input: `${tips.join('\n',)}\n`,
-    root,
-  },);
-  if (fetched.status !== 0)
-    return false;
-  return anyTipReachesCommitOf({
+  return remoteFetchesCommitOf({
     commit,
-    perTipFallback: true,
-    root,
-    tips,
+    remoteUrl,
   },);
 }
 

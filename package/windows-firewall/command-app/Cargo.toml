@@ -81,5 +81,5 @@ monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-tu
 [workspace.dependencies]
 clap = ">=4.6.10"
 serde = ">=1.0.230"
-serde_json = ">=1.0.157"
+serde_json = ">=1.0.158"
 windows = ">=0.101.0"

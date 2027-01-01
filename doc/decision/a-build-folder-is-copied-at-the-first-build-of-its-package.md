@@ -64,3 +64,8 @@ The order keeps every build filled:
 2.  `cargo-shadow` copies at the first build.
 3.  The Git program stops copying,
     once the new `cargo-shadow` is installed.
+    That includes the build folders inside the repository,
+    such as `package/ide/app/target`,
+    which a ZFS clone brings along today:
+    what a linker wrote there in the seconds before the clone arrives as zeros
+    ([why](../troubleshooting/openzfs-a-snapshot-lacks-what-was-written-through-a-memory-map.md)).

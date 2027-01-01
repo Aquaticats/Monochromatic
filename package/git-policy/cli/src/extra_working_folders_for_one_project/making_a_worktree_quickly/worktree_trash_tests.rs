@@ -281,6 +281,7 @@ fn btrfs_a_snapshot_of_main_sets_aside_exactly_what_the_rule_leaves_out() {
     for kept in [
         "node_modules/pkg/index.js",
         "target/debug/deps/libz.rlib",
+        "target/debug/incremental/state",
         ".cache/forbidden-strings.rules.txt",
         "ignored/pkg/index.js",
         "src/.cache/tracked.txt",
@@ -293,7 +294,6 @@ fn btrfs_a_snapshot_of_main_sets_aside_exactly_what_the_rule_leaves_out() {
     for gone in [
         "node_modules/.cache",
         "node_modules/.monochromatic",
-        "target/debug/incremental",
         "package/a/.cache",
         "clone",
         ".claude/worktrees/ordinary",
@@ -328,8 +328,8 @@ fn btrfs_a_snapshot_of_main_sets_aside_exactly_what_the_rule_leaves_out() {
         })
         .count();
     assert_eq!(
-        held, 8,
-        "{aside:?}: the ordinary worktree, the clone, four left-out directories, the worktree folder whose stand-in went with it, and the snapshot's own .git"
+        held, 7,
+        "{aside:?}: the ordinary worktree, the clone, three left-out directories, the worktree folder whose stand-in went with it, and the snapshot's own .git"
     );
     // The pointer of the copied ordinary worktree is gone before anything else could use it.
     for entry in std::fs::read_dir(&trash).expect("trash listing").flatten() {

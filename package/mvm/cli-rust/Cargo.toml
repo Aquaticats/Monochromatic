@@ -16,6 +16,8 @@ path = "src/main.rs"
 [dependencies]
 # The command line declaration and help printer; wrap_help breaks long sentences at the terminal's width.
 clap = { workspace = true, features = ["wrap_help"] }
+# Finds the traces a branch may not publish, so the scan answers without starting Node.
+monochromatic-machine-traces-in-text = { path = "../../machine-traces-in-text/core-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.

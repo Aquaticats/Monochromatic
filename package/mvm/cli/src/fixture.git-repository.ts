@@ -38,6 +38,12 @@ const execute = promisifyExecFile(execFile,);
 export const FIXTURE_COMMIT_MESSAGE = 'first';
 
 /**
+ HTTPS-shaped remote URL the fixture checkout configures, rewritten to its own
+ bare repository.
+ */
+export const FIXTURE_REMOTE_URL = 'https://example.invalid/owner/repo.git';
+
+/**
  The pushed commit of the process's shared fixture repository.
  */
 type BaseRepository = {
@@ -121,13 +127,20 @@ async function makeBaseRepository(): Promise<BaseRepository> {
   /**
    HTTPS-shaped remote URL rewritten to the copied bare repository.
    */
-  const remote = 'https://example.invalid/owner/repo.git';
+  const remote = FIXTURE_REMOTE_URL;
   for (const words of [
     [
       'init',
       '--bare',
       '--quiet',
       bare,
+    ],
+    [
+      '-C',
+      bare,
+      'config',
+      'uploadpack.allowFilter',
+      'true',
     ],
     [
       'init',

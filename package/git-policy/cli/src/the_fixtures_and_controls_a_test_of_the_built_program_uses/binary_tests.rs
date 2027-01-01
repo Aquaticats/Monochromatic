@@ -882,6 +882,10 @@ mod worktree_removal_copy_pause;
 #[path = "binary_worktree_removal_hidden_folder_tests.rs"]
 mod worktree_removal_hidden_folder;
 
+/// A removal of a worktree ends by asking `chromapm forget` for the folder it removed.
+#[path = "binary_worktree_removal_forgets_folder_tests.rs"]
+mod worktree_removal_forgets_folder;
+
 /// A typed removal of a folder whose `.git` file names a missing registration of this repository:
 /// the forced command the interrupted-add notice prints removes it,
 /// an unforced removal leaves it and names that command,

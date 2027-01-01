@@ -230,7 +230,9 @@ export type RunCommitPort = {
     readonly guestPath: string;
   },) => Promise<Buffer>;
   /**
-   Destroys the ephemeral machine and answers only when confirmed gone, or throws.
+   Destroys the ephemeral machine and answers once the provider ended it or, where
+   the provider accepts its end as its own operation, once the provider accepted
+   that request, or throws.
    */
   readonly destroyMachine: (input: {
     readonly name: string;

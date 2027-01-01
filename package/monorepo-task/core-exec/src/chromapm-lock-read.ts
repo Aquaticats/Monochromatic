@@ -113,6 +113,9 @@ export function lockFilePath(root: string,): string {
  The lock's path is part of the note because a repository of worktrees holds one lock each: the version pair alone does not
  say which worktree is behind, and the copy that runs can come from any worktree.
 
+ A copy built from a checkout runs before its version is released, and the lock can only follow a release, so the note
+ names the release as the condition.
+
  @param lockFile - Path of the lock the note compared
 
  @param lockedVersion - The version the lock names
@@ -137,7 +140,7 @@ export function olderLockNote(
     readonly usedVersion: string;
   },
 ): string {
-  return `locked at ${lockedVersion} in ${lockFile}, ${usedVersion} runs; upgrade that lock with: ${UPGRADE_COMMAND}`;
+  return `locked at ${lockedVersion} in ${lockFile}, ${usedVersion} runs; once that version is released, this moves the lock: ${UPGRADE_COMMAND}`;
 }
 
 /**
