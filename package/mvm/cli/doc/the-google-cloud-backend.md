@@ -62,14 +62,30 @@ whitespace-separated zones and regions,
 a region expanding to its zones in gcloud's order.
 `sizes` reads a day's kept copy of that zone list when neither names entries;
 other commands ask each time.
-`MVM_GCLOUD_NETWORK` chooses `iap-nat` (the default:
-no external address,
-SSH and file transfer through an IAP tunnel,
-egress through Cloud NAT) or `external-ip`.
+`MVM_GCLOUD_NETWORK` chooses how a machine reaches the network:
+
+- `iap-external-ip`,
+  the default:
+  SSH and file transfer through an IAP tunnel,
+  and an external address of its own for what the machine downloads.
+  The address costs 0.0025 USD an hour on a spot machine and 0.005 USD otherwise,
+  and what comes in costs nothing
+  ([why](../../../../doc/decision/google-machines-have-their-own-address-instead-of-cloud-nat.md)).
+  Google allows a few such addresses at once in a region;
+  a region without a free one is left out and the next one is asked.
+- `iap-nat`:
+  no external address,
+  the same tunnel,
+  and every download through Cloud NAT,
+  which bills each GiB.
+- `external-ip`:
+  SSH straight to the external address,
+  which needs port 22 open to this computer.
+
 `MVM_GCLOUD_MACHINE_TYPE` and `--server-type` name a machine type outright and refuse a floor beside them,
 naming both ways.
 
-With the default `iap-nat` route,
+With the `iap-nat` route,
 before mvm makes a machine in a region it reads the project's routers,
 the standing router and public NAT pair's settings,
 and the project's `ROUTERS-per-project` quota through `gcloud quotas info describe ROUTERS-per-project`.

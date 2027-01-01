@@ -12,7 +12,10 @@
  @module
  */
 
-import type { GcloudNetworkRoute, } from './config.ts';
+import {
+  gcloudRouteTunnels,
+  type GcloudNetworkRoute,
+} from './config.ts';
 
 //region Constants
 
@@ -161,8 +164,9 @@ export function gcloudScpFlagArgs({
 
 /**
  The network-routing words a `gcloud compute ssh` or `gcloud compute scp` call
- carries for the chosen route: an IAP tunnel for `iap-nat`, and none for
- `external-ip`, which reaches the machine's ephemeral external address.
+ carries for the chosen route: an IAP tunnel for `iap-external-ip` and
+ `iap-nat`, and none for `external-ip`, which reaches the machine's ephemeral
+ external address.
 
  @param route - the network route the backend uses
 
@@ -174,7 +178,7 @@ export function gcloudScpFlagArgs({
  ```
  */
 export function gcloudRouteArgs(route: GcloudNetworkRoute,): readonly string[] {
-  return (route === 'iap-nat') ? ['--tunnel-through-iap',] : [];
+  return gcloudRouteTunnels(route,) ? ['--tunnel-through-iap',] : [];
 }
 
 /**
