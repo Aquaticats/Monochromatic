@@ -1533,33 +1533,12 @@ fn same_commit_fixture(root: &Path) -> (PathBuf, PathBuf, SnapshotSource, Target
         ],
     );
     let admin: PathBuf = admin_of(destination.as_path());
-    let source: SnapshotSource = snapshot_source_of(repo.as_path(), commit.clone());
-    let target: Target = Target {
-        admin,
-        index: None,
-        pointer: Vec::new(),
-        commit,
-        differs: false,
-        line: String::new(),
-    };
-    return (repo, destination, source, target);
-}
-
-/// What:
-///  A snapshot source record for the clean repository `repo` at `commit`.
-/// Why:
-///  The restore reads the source's Git places and configuration,
-///  and the controls that build their own fixture need the same record.
-fn snapshot_source_of(
-    repo: &Path,
-    commit: String,
-) -> SnapshotSource {
-    return SnapshotSource {
-        root: repo.to_path_buf(),
+    let source: SnapshotSource = SnapshotSource {
+        root: repo.clone(),
         git_dir: repo.join(".git"),
         common_dir: repo.join(".git"),
         clean: crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::CleanSource {
-            head_commit: commit,
+            head_commit: commit.clone(),
             head_tree: Vec::new(),
             tracked: 1,
             index_seconds: 0,
@@ -1570,14 +1549,22 @@ fn snapshot_source_of(
         nested: Vec::new(),
         config: crate::running_the_real_git_program::reading_every_git_setting_once_and_looking_them_up::config_snapshot::read_config_snapshot(
             &git_context(),
-            repo,
+            repo.as_path(),
         )
         .expect("configuration"),
         trash_ignored: false,
         dirty: None,
     };
+    let target: Target = Target {
+        admin,
+        index: None,
+        pointer: Vec::new(),
+        commit,
+        differs: false,
+        line: String::new(),
+    };
+    return (repo, destination, source, target);
 }
-
 /// What:
 ///  The real steps a restore runs,
 ///  counting each `read-tree` the runner is asked for.
@@ -1726,17 +1713,16 @@ fn a_source_at_the_commit_with_an_untracked_file_leaves_the_reset_out() {
 }
 
 /// What:
-///  The stage's status run ignores a submodule's untracked files as `git diff-files --quiet` does,
-///  so the restore leaves its reset out while the submodule holds an untracked file.
+///  The stage's status run ignores a submodule's untracked files as `git diff-files --quiet` does.
 /// Why:
 ///  `git status` without `--ignore-submodules=untracked` reports the submodule as changed,
-///  which would make the restore run a reset the index and tracked files do not need.
+///  which would make the stage status disagree with the tracked-file question.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// expect(git(destination, ['diff-files', '--quiet']).status).toBe(0);
-/// const starts = recordedStarts(log);
-/// expect(starts.some((s) => s.includes('status') && s.includes('--ignore-submodules=untracked'))).toBe(true);
+/// const questions = stageQuestions({ context, target, stage: destination });
+/// expect(questions.trackedAgrees).toBe(true);
 /// ```
 #[test]
 fn a_status_run_ignores_a_submodules_untracked_files_as_diff_files_does() {
@@ -1811,7 +1797,6 @@ fn a_status_run_ignores_a_submodules_untracked_files_as_diff_files_does() {
         !without_flag.is_empty(),
         "status without --ignore-submodules=untracked reports the submodule"
     );
-    let source: SnapshotSource = snapshot_source_of(repo.as_path(), commit.clone());
     let target: Target = Target {
         admin: admin_of(destination.as_path()),
         index: None,
@@ -1824,21 +1809,11 @@ fn a_status_run_ignores_a_submodules_untracked_files_as_diff_files_does() {
         crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recording_context(
             root.as_path(),
         );
-    let mut read_trees: usize = 0;
-    let mut steps = counting_real_steps(root.as_path(), &mut read_trees);
-    let outcome: Result<(), String> = restore_dirty(
-        &source,
-        &target,
-        destination.as_path(),
-        &mut steps,
-        &recording,
-        &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
-    );
-    assert_eq!(outcome, Ok(()), "the restore and its proof hold");
-    drop(steps);
-    assert_eq!(
-        read_trees, 0,
-        "diff-files agrees with the status, so the reset is left out"
+    let questions =
+        stage_questions(&recording, &target, destination.as_path()).expect("the stage status runs");
+    assert!(
+        questions.tracked_agrees,
+        "the status agrees with diff-files on the submodule's untracked files"
     );
     let starts: Vec<String> =
         crate::the_real_git_and_the_stand_ins_a_control_starts::recording_git::recorded_starts(

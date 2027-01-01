@@ -1864,8 +1864,7 @@ stage holds now,
 under the source's own rules,
 each whole ignored directory as one name and each ignored file by itself,
 and whether the index equals `HEAD` and no tracked file differs from the index);
-then follow
-`git clean --force -d` (untracked files that no ignore rule covers,
+then follow `git clean --force -d` (untracked files that no ignore rule covers,
 and empty untracked directories,
 go;
 ignored files stay),
