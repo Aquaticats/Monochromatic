@@ -155,19 +155,14 @@ class FirstRunShotsTest {
         scale: Float = 1f,
         direction: LayoutDirection = LayoutDirection.Ltr,
         fold: Boolean = false,
-        loading: Boolean = false,
     ) {
         assumeTrue(System.getenv("MUSIC_PLAYER_FIRST_RUN_SHOTS") != null)
-        val shown: TrackListMessage? = if (loading) {
-            null
-        } else {
-            trackListMessage(
-                state = FirstRunState.DECLINED,
-                folderName = null,
-                onAllowAccess = {},
-                onOpenFolder = {},
-            )
-        }
+        val shown: TrackListMessage = trackListMessage(
+            state = FirstRunState.DECLINED,
+            folderName = null,
+            onAllowAccess = {},
+            onOpenFolder = {},
+        )
         if (fold) {
             reportFold(lyingFold())
         }
@@ -178,9 +173,6 @@ class FirstRunShotsTest {
                 generation += 1
                 mounted = true
             }
-            if (loading) {
-                composeTestRule.mainClock.advanceTimeBy(LOADING_NOTICE_DELAY_MS * 2L)
-            }
             if (fold) {
                 foldReports.value = WindowLayoutInfo(listOf(lyingFold()))
             }
@@ -188,6 +180,29 @@ class FirstRunShotsTest {
             capture("${if (old) "old" else "new"}-$name")
             composeTestRule.runOnIdle { mounted = false }
             composeTestRule.waitForIdle()
+        }
+    }
+
+    /** Draws the loading notice of the old and the new pane, after the library read outlasts the notice delay. */
+    private fun shootLoadingPair() {
+        assumeTrue(System.getenv("MUSIC_PLAYER_FIRST_RUN_SHOTS") != null)
+        composeTestRule.mainClock.autoAdvance = false
+        firstRunHandWrittenForPictures = true
+        mounted = true
+        generation = 1
+        mountHost(message = null, scale = 1f, direction = LayoutDirection.Ltr)
+        for (old in listOf(true, false)) {
+            if (!old) {
+                composeTestRule.runOnIdle {
+                    firstRunHandWrittenForPictures = false
+                    generation += 1
+                }
+            }
+            composeTestRule.mainClock.advanceTimeByFrame()
+            composeTestRule.mainClock.advanceTimeBy(LOADING_NOTICE_DELAY_MS * 2L)
+            composeTestRule.mainClock.advanceTimeByFrame()
+            composeTestRule.waitForIdle()
+            capture("${if (old) "old" else "new"}-loading-100")
         }
     }
 
@@ -220,7 +235,7 @@ class FirstRunShotsTest {
     fun lyingFold100() = shootPair("lying-fold-100", fold = true)
 
     @Test
-    fun loading100() = shootPair("loading-100", loading = true)
+    fun loading100() = shootLoadingPair()
 
     /** Compares the median opening time of the old hand-written pane and the generated pane in alternating turns. */
     @Test
