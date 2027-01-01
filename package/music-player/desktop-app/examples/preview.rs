@@ -3,8 +3,7 @@
 //! Why:
 //!     The desktop player's markup uses the fork's `font-variations` property (D218),
 //!     so its preview windows and screenshot task need a viewer built from the same Slint crates.
-//!     Run it from this package with
-//!     `cargo run --example preview -- --project-root . --component <name> <file>`.
+//!     Run it from this package with `cargo run --example preview -- --project-root . --component <name> <file>`.
 
 /// Import the preview viewer implementation from the test-side support folder.
 /// What:

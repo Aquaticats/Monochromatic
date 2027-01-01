@@ -60,6 +60,21 @@ use i_slint_compiler::ComponentSelection;
 /// // string path
 /// ```
 use i_slint_compiler::source_path::SourcePath;
+/// Import the in-memory minimal software window and its repaint-buffer mode.
+/// What:
+///     `MinimalSoftwareWindow` is a window adapter that draws through Slint's software renderer into a pixel buffer;
+///     `RepaintBufferType::NewBuffer` asks for a fresh buffer on each draw.
+/// Why:
+///     The screenshot option needs a headless window with a working `take_snapshot` on every CI machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MinimalSoftwareWindow, RepaintBufferType } from "slint/platform/software_renderer";
+/// ```
+use slint::platform::software_renderer::{
+    MinimalSoftwareWindow,
+    RepaintBufferType,
+};
 /// Import the Slint platform trait,
 /// error type,
 /// and window adapter trait.
@@ -78,21 +93,6 @@ use slint::platform::{
     Platform,
     PlatformError,
     WindowAdapter,
-};
-/// Import the in-memory minimal software window and its repaint-buffer mode.
-/// What:
-///     `MinimalSoftwareWindow` is a window adapter that draws through Slint's software renderer into a pixel buffer;
-///     `RepaintBufferType::NewBuffer` asks for a fresh buffer on each draw.
-/// Why:
-///     The screenshot option needs a headless window with a working `take_snapshot` on every CI machine.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MinimalSoftwareWindow, RepaintBufferType } from "slint/platform/software_renderer";
-/// ```
-use slint::platform::software_renderer::{
-    MinimalSoftwareWindow,
-    RepaintBufferType,
 };
 /// Import the interpreter compiler,
 /// component handle trait,
@@ -172,7 +172,10 @@ use std::rc::Rc;
 /// };
 /// ```
 #[derive(Debug, Parser)]
-#[command(name = "ui_preview", about = "Draw or show one window of a .slint file with the player's Slint copy")]
+#[command(
+    name = "ui_preview",
+    about = "Draw or show one window of a .slint file with the player's Slint copy"
+)]
 struct Arguments {
     /// What:
     /// the folder holding `slint-project.json`.
@@ -457,10 +460,10 @@ fn selected_component(
     // return definition ?? throw new Error(...);
     // ```
     return definition.with_context(|| {
-        format!(
+        return format!(
             "no exported component was compiled from {}",
             arguments.path.display()
-        )
+        );
     });
 }
 

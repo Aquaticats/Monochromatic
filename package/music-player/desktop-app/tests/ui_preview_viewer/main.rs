@@ -77,7 +77,8 @@ fn fixture_directory() -> PathBuf {
     // ```ts
     // const directory = join(process.env.CARGO_TARGET_TMPDIR!, "ui_preview_viewer_fixture");
     // ```
-    let directory: PathBuf = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ui_preview_viewer_fixture");
+    let directory: PathBuf =
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ui_preview_viewer_fixture");
     // What: `fs::create_dir_all` makes the folder and any missing parents.
     // Why: Cargo does not guarantee the leaf folder exists before the test writes its fixture.
     //
@@ -98,13 +99,11 @@ fn fixture_directory() -> PathBuf {
 
 /// Draw a fixture window and check its PNG dimensions and one solid-colour pixel.
 /// What:
-///     `the_viewer_draws_markup_with_the_fork_property` writes a small project whose text uses
-///     `font-variations`,
-/// runs the preview viewer with `--project-root`,
+///     `the_viewer_draws_markup_with_the_fork_property` writes a small project whose text uses `font-variations`,
+///     runs the preview viewer with `--project-root`,
 /// `--component`,
-/// `--screenshot`,
-///     and `--size`,
-/// and reads the produced picture.
+/// `--screenshot` and `--size`,
+///     and reads the produced picture.
 /// Why:
 ///     A compiled or accepted property alone does not show that a picture came out;
 ///     reading the PNG proves the viewer drew the markup and wrote the requested frame.
@@ -174,7 +173,10 @@ fn the_viewer_draws_markup_with_the_fork_property() {
     // ```
     let directory_text: String = directory.to_string_lossy().into_owned();
     let output_text: String = output.to_string_lossy().into_owned();
-    let fixture_text: String = directory.join("fixture.slint").to_string_lossy().into_owned();
+    let fixture_text: String = directory
+        .join("fixture.slint")
+        .to_string_lossy()
+        .into_owned();
 
     // What: Build the command line the example binary takes, starting with its program name.
     // Why: Calling the same entry function with the same words proves the viewer's public command path.
