@@ -827,12 +827,15 @@ recorded with `am start-activity --start-profiler` and `am profile start` and ma
 Run `pants --no-pantsd export-codegen //package/music-player/android-app:profile` on a connected,
 unfolded device that holds an
 indexed library to record them again.
+It clears the app's data first;
+`node bin/record-baseline-profile.ts --keep-app-data` keeps it,
+for a library behind a chosen folder.
 AGP packs them with the library profiles through `androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
 so the profile reaches a phone that installed the APK outside a store;
 ProfileInstaller writes it on the first launch and Android's background dexopt compiles with it.
 The release build's `verifyReleaseBaselineProfile` task fails when the built profile names none of the functions that
 draw a row:
-`trackRow` in `TrackListPane.kt`,
+the generated `SongRow`,
 `folderNameLine` in `FolderNameList.kt`,
 and `searchResultRow` in `SearchPage.kt`,
 through [`bin/verify-built-baseline-profile.ts`](bin/verify-built-baseline-profile.ts).

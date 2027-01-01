@@ -31,8 +31,8 @@ afterEach(function countTheTest() {
  the `verifyReleaseBaselineProfile` build task.
  */
 const BOUNDARY_MAPPING = [
-  'dev.monochromatic.musicplayer.TrackListPaneKt -> aaa:',
-  '    1:2:void trackRow():10:10 -> x',
+  'dev.monochromatic.musicplayer.generated.SongRowKt -> aaa:',
+  '    1:2:void SongRow():10:10 -> x',
   'dev.monochromatic.musicplayer.FolderNameListKt -> bbb:',
   '    1:2:void folderNameLine():20:20 -> y',
   'dev.monochromatic.musicplayer.SearchPageKt -> ccc:',
@@ -56,8 +56,8 @@ test('reads obfuscated class and method pairs from a built profile', () => {
 test('declares the original method of each mapping pair and ignores inline frames', () => {
   const declared = declaredMethodsOfMapping(BOUNDARY_MAPPING,);
   assert.deepEqual(declared.get('aaa|x',), {
-    className: 'dev.monochromatic.musicplayer.TrackListPaneKt',
-    methodName: 'trackRow',
+    className: 'dev.monochromatic.musicplayer.generated.SongRowKt',
+    methodName: 'SongRow',
   },);
 });
 
@@ -78,7 +78,7 @@ test('reports a row source whose declared class the profile lacks', () => {
  draws its row, not a capture of a real mapping file.
  */
 const HELPER_ONLY_MAPPING = [
-  'dev.monochromatic.musicplayer.TrackListPaneKt -> aaa:',
+  'dev.monochromatic.musicplayer.generated.SongRowKt -> aaa:',
   '    1:2:void rowWithLine():10:10 -> x',
   'dev.monochromatic.musicplayer.FolderNameListKt -> bbb:',
   '    1:2:void folderNameLine():20:20 -> y',
@@ -87,7 +87,7 @@ const HELPER_ONLY_MAPPING = [
 ].join('\n',);
 
 test('reports a row source whose profile names only a helper of the file', () => {
-  assert.deepEqual(missingRowSources(BOUNDARY_PROFILE, HELPER_ONLY_MAPPING,), ['TrackListPane.kt',],);
+  assert.deepEqual(missingRowSources(BOUNDARY_PROFILE, HELPER_ONLY_MAPPING,), ['generated/SongRow.kt',],);
 });
 
 /**
@@ -95,8 +95,8 @@ test('reports a row source whose profile names only a helper of the file', () =>
  parameter, not a capture of a real mapping file.
  */
 const MANGLED_ROW_MAPPING = [
-  'dev.monochromatic.musicplayer.TrackListPaneKt -> aaa:',
-  '    1:2:void trackRow():10:10 -> x',
+  'dev.monochromatic.musicplayer.generated.SongRowKt -> aaa:',
+  '    1:2:void SongRow():10:10 -> x',
   'dev.monochromatic.musicplayer.FolderNameListKt -> bbb:',
   '    1:2:void folderNameLine():20:20 -> y',
   'dev.monochromatic.musicplayer.SearchPageKt -> ccc:',

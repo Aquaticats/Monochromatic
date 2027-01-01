@@ -20,7 +20,11 @@ const PACKAGE_NAME = 'dev.monochromatic.musicplayer';
 export interface RowSource {
   /** What a listener sees the row as, printed when the built profile misses it. */
   readonly row: string;
-  /** Source file whose top-level functions the Kotlin compiler puts in the file's `Kt` class. */
+  /**
+   Source file whose top-level functions the Kotlin compiler puts in the file's `Kt` class;
+   a folder before it is the package below the app's own,
+   where the code the generator writes lives.
+   */
   readonly source: string;
   /** Kotlin function that draws the row, before any value-class name suffix R8 writes with a hyphen. */
   readonly functionName: string;
@@ -28,7 +32,7 @@ export interface RowSource {
 
 /** Rows the song list, the folder list and Search draw, whose drawing functions the built profile must name. */
 export const ROW_SOURCES: readonly RowSource[] = [
-  { row: 'song row', source: 'TrackListPane.kt', functionName: 'trackRow', },
+  { row: 'song row', source: 'generated/SongRow.kt', functionName: 'SongRow', },
   { row: 'folder row', source: 'FolderNameList.kt', functionName: 'folderNameLine', },
   { row: 'Search result row', source: 'SearchPage.kt', functionName: 'searchResultRow', },
 ];
@@ -131,6 +135,21 @@ function drawsRow(declaredName: string, functionName: string,): boolean {
 }
 
 /**
+ Class the Kotlin compiler puts a source file's top-level functions in.
+
+ @param source - source file of a row, as {@link RowSource} names it
+ @returns full class name
+
+ @example
+ ```ts
+ classOfSource('generated/SongRow.kt'); // 'dev.monochromatic.musicplayer.generated.SongRowKt'
+ ```
+ */
+function classOfSource(source: string,): string {
+  return `${PACKAGE_NAME}.${source.slice(0, -'.kt'.length,).replaceAll('/', '.',)}Kt`;
+}
+
+/**
  Row source files whose drawing function for the row the built profile names none of.
 
  @param profile - text of the built baseline profile after R8 rewrote it
@@ -149,7 +168,7 @@ export function missingRowSources(profile: string, mapping: string,): string[] {
   const declared = declaredMethodsOfMapping(mapping,);
   return ROW_SOURCES
     .filter(function isMissing(rowSource,) {
-      const rowClass = `${PACKAGE_NAME}.${rowSource.source.slice(0, -'.kt'.length,)}Kt`;
+      const rowClass = classOfSource(rowSource.source,);
       for (const pair of named) {
         const method = declared.get(pair,);
         if (method?.className === rowClass && drawsRow(method.methodName, rowSource.functionName,)) return false;
@@ -170,7 +189,7 @@ export function missingRowSources(profile: string, mapping: string,): string[] {
 
  @example
  ```ts
- rowProfileSamples(profile, mapping); // ['TrackListPane.kt: ... -> vi3|d']
+ rowProfileSamples(profile, mapping); // ['generated/SongRow.kt: ... -> vi3|d']
  ```
  */
 export function rowProfileSamples(profile: string, mapping: string,): string[] {
@@ -181,7 +200,7 @@ export function rowProfileSamples(profile: string, mapping: string,): string[] {
   /** Samples collected, one for each row source found. */
   const samples: string[] = [];
   for (const rowSource of ROW_SOURCES) {
-    const rowClass = `${PACKAGE_NAME}.${rowSource.source.slice(0, -'.kt'.length,)}Kt`;
+    const rowClass = classOfSource(rowSource.source,);
     for (const pair of named) {
       const method = declared.get(pair,);
       if (method?.className !== rowClass || !drawsRow(method.methodName, rowSource.functionName,)) continue;
