@@ -124,6 +124,8 @@ Setting it inactive was built (commit `bb9853afe87`) and taken out again:
 on a null sink of PipeWire 1.6 the first sound after Play came later,
 by the median 47 ms instead of 23 ms after a pause of a second (40 turns each),
 and 46 ms instead of 32 ms after a pause of a minute (5 turns each).
+On 2027-01-01 the stream was made to rest while paused again;
+the desktop README describes what holds now.
 
 - At 150 % on a 1280x800 screen (853x533 logical) a newly started window is taller than the free area,
   and the panel covers the play button.

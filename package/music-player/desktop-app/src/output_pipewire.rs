@@ -549,6 +549,8 @@ pub struct Output {
     draining: Arc<AtomicBool>,
     /// The shared gain target of the app's own volume.
     app_volume: crate::app_volume::AppVolumeTarget,
+    /// How the present stream rests and what says when it may.
+    rest: paused_rest::Rest,
 }
 
 /// What:
@@ -703,6 +705,7 @@ impl Output {
             meter: Arc::new(AudioMeter::new()),
             draining: Arc::new(AtomicBool::new(false)),
             app_volume,
+            rest: paused_rest::Rest::default(),
         });
     }
 
@@ -741,6 +744,8 @@ impl Output {
         // this.draining.value = false;
         // ```
         self.draining.store(false, Ordering::Relaxed);
+        // Whether the stream is opened active comes from the play flag.
+        let playing_now = self.playing.load(Ordering::Relaxed);
 
         // What:     `let guard = self.thread_loop.lock();`. Lock the audio loop: while held,
         //           the loop thread will not touch loop objects, so we can safely
@@ -787,6 +792,8 @@ impl Output {
                 "the last output has not given the sample ring back".to_string(),
             ));
         };
+        // A fresh stream starts its own silence count; an opened paused stream rests at once.
+        let silence = self.rest.begin(rate, playing_now);
 
         let process_data = ProcessData {
             ring: lent,
@@ -797,6 +804,7 @@ impl Output {
             meter: Arc::clone(&self.meter),
             draining: Arc::clone(&self.draining),
             watched: Arc::clone(&self.watched),
+            silence,
             app_stage: monochromatic_sound_engine::AppVolumeStage::new(
                 rate,
                 self.app_volume.gain(),
@@ -834,8 +842,14 @@ impl Output {
         // const listener = stream.onProcess(processData, (stream, pd) => { ...fill buffer... });
         // ```
         let lost = Arc::clone(&self.lost);
-        // The old stream's listener is gone; the new stream has taken nothing yet.
-        self.flow.store(lost_reports::STARTING, Ordering::Release);
+        // The old stream's listener is gone; the new stream has taken nothing yet,
+        // or rests at once when it opens paused.
+        let flow_start = if playing_now {
+            lost_reports::STARTING
+        } else {
+            lost_reports::RESTING
+        };
+        self.flow.store(flow_start, Ordering::Release);
         let flow = Arc::clone(&self.flow);
         let to_wake = self.worker.clone();
         let watched = Arc::clone(&self.watched);
@@ -861,7 +875,14 @@ impl Output {
                     watch.own_node_is(node);
                     watched.note(&watch);
                 }
+                let woke_with_nowhere = flow.load(Ordering::Acquire) == lost_reports::WAKE_FAILED;
                 lost_reports::note_state(&lost, &flow, &to_wake, &old, &new);
+                // A woken stream that found a sink plays again; the old sink's doubt is gone with it.
+                if woke_with_nowhere && matches!(new, pw::stream::StreamState::Streaming) {
+                    let mut watch = watched.lock();
+                    watch.forget_doubt();
+                    watched.held.store(false, Ordering::Release);
+                }
                 // A stream left without its sink while in doubt may still hold buffers it filled before the
                 // silence began; thrown away, they are not played on the sink it is linked to next.
                 if matches!(new, pw::stream::StreamState::Paused)
@@ -985,6 +1006,12 @@ impl Output {
         // const params = [pod];
         // ```
         let mut params = [pod];
+        // An opened paused stream starts inactive, so it rests before any Play.
+        let mut stream_flags =
+            StreamFlags::AUTOCONNECT | StreamFlags::MAP_BUFFERS | StreamFlags::RT_PROCESS;
+        if !playing_now {
+            stream_flags |= StreamFlags::INACTIVE;
+        }
 
         // What:     `stream.connect(Direction::Output, None, StreamFlags::AUTOCONNECT | StreamFlags::MAP_BUFFERS |
         //           StreamFlags::RT_PROCESS, &mut params).at_step("connect")?;`. Connect the stream as an output.
@@ -999,12 +1026,7 @@ impl Output {
         // stream.connect("output", null, AUTOCONNECT | MAP_BUFFERS | RT_PROCESS, params);
         // ```
         stream
-            .connect(
-                Direction::Output,
-                None,
-                StreamFlags::AUTOCONNECT | StreamFlags::MAP_BUFFERS | StreamFlags::RT_PROCESS,
-                &mut params,
-            )
+            .connect(Direction::Output, None, stream_flags, &mut params)
             .at_step("connect")?;
 
         // What:     `self.stream = Some(stream);`. Store the new stream (moves it into the
@@ -1074,6 +1096,16 @@ impl Output {
         // Atomics.store(playingFlag, 0, on ? 1 : 0);
         // ```
         self.playing.store(on, Ordering::Relaxed);
+        // The flag is raised before the stream wakes, so its first callback already plays.
+        if on {
+            self.wake_stream();
+        }
+    }
+
+    /// Lets a paused stream rest;
+    /// asked at every engine look.
+    pub fn rest_when_quiet(&self) {
+        self.rest_stream_when_quiet();
     }
 
     /// What:
@@ -1112,11 +1144,16 @@ impl Output {
     /// Whether the present stream takes samples,
     /// or waits for somewhere to play to.
     pub fn flow(&self) -> Flow {
-        // While it is in doubt, a stream left without a sink is not yet one with nowhere to play.
-        if self.watched.held.load(Ordering::Acquire) {
+        // While it is in doubt, a stream left without a sink is not yet one with nowhere to play;
+        // a woken stream found to have nowhere is the answer a Play asked for.
+        let stands = lost_reports::flow_of(&self.flow);
+        if self.watched.held.load(Ordering::Acquire)
+            && stands == Flow::Waiting
+            && self.flow.load(Ordering::Acquire) != lost_reports::WAKE_FAILED
+        {
             return Flow::Starting;
         }
-        return lost_reports::flow_of(&self.flow);
+        return stands;
     }
 
     /// Whether the server ended the stream or the connection,
@@ -1185,6 +1222,10 @@ impl Drop for Output {
 /// and why the output may change threads.
 #[path = "output_pipewire_lost.rs"]
 mod lost_reports;
+
+/// How a paused stream rests.
+#[path = "output_pipewire_rest.rs"]
+mod paused_rest;
 
 /// What:
 ///      `mod named_properties;` loads the next file as a part of this module.
