@@ -487,7 +487,7 @@ class UndoTrashedSongWiringTest {
         /** Names of the deck in both frames: the hand-written wrapper and the generated window's own decks. */
         val deckTags: List<String> = listOf(TRANSPORT_DECK_TAG, "deck", "side-deck", "card-deck")
         return composeTestRule.onAllNodes(
-            hasText(text) and deckTags.any { tag -> hasAnyAncestor(hasTestTag(tag)) },
+            hasText(text) and (deckTags.any { tag -> hasAnyAncestor(hasTestTag(tag)) }),
             useUnmergedTree = true,
         ).fetchSemanticsNodes().isNotEmpty()
     }
