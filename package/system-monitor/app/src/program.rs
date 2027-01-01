@@ -249,9 +249,9 @@ pub fn run() -> anyhow::Result<()> {
     //   (process.env.WAYLAND_DISPLAY ?? '') !== '' || (process.env.WAYLAND_SOCKET ?? '') !== '';
     // ```
     let has_wayland_display: bool =
-        std::env::var_os("WAYLAND_DISPLAY").is_some_and(|value| !value.is_empty());
+        std::env::var_os("WAYLAND_DISPLAY").is_some_and(|value| return !value.is_empty());
     let has_wayland_socket: bool =
-        std::env::var_os("WAYLAND_SOCKET").is_some_and(|value| !value.is_empty());
+        std::env::var_os("WAYLAND_SOCKET").is_some_and(|value| return !value.is_empty());
     if !has_wayland_display && !has_wayland_socket {
         // What: `bail!` ends this function at once with the error message.
         // Why: The window speaks Wayland alone, so a start without it must say what it needs and end.
