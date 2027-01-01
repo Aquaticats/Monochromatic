@@ -149,15 +149,18 @@ class TabletopTextCoverageWiringTest {
     /** The text boxes the band would cut right now, which a case reads as its own control. */
     private fun boxesIn(band: TabletopBand): List<Rect> = textBoxes().filter { box -> box.touches(band) }
 
-    /** The text boxes the band would cut right now, each with the words it carries. */
-    private fun textEntriesIn(band: TabletopBand): List<Pair<Rect, String>> = composeTestRule
+    /** Every text box in the tree, each with the words it carries. */
+    private fun allTextEntries(): List<Pair<Rect, String>> = composeTestRule
         .onAllNodes(textNodes, useUnmergedTree = true)
         .fetchSemanticsNodes()
         .map { node ->
             node.boundsInRoot to node.config.getOrNull(SemanticsProperties.Text)
                 ?.joinToString(separator = "|") { item -> item.text }.orEmpty()
         }
-        .filter { (box, _) -> box.touches(band) }
+
+    /** The text boxes the band would cut right now, each with the words it carries. */
+    private fun textEntriesIn(band: TabletopBand): List<Pair<Rect, String>> =
+        allTextEntries().filter { (box, _) -> box.touches(band) }
 
     /** The band a surface sees: [text]'s own box widened to the crease floor around its middle (E2, D110). */
     private fun dodgedBandOver(text: Rect): TabletopBand {
@@ -213,7 +216,11 @@ class TabletopTextCoverageWiringTest {
     private fun assertNoTextIn(band: TabletopBand) {
         /** Every text box still cut by the band, which must be none. */
         val left: List<Pair<Rect, String>> = textEntriesIn(band = band)
-        assertEquals("text boxes left inside the band: $left", 0, left.size)
+        assertEquals(
+            "text boxes left inside the band ${band.topPx}..${band.bottomPx}: $left; all: ${allTextEntries()}",
+            0,
+            left.size,
+        )
     }
 
     // What:     `theSearchResultListHopsTheResultTheBandCuts` is the surface the gallery's frame found on the band.
