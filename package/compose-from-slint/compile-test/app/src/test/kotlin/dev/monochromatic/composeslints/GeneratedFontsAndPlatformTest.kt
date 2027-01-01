@@ -320,6 +320,18 @@ class GeneratedFontsAndPlatformTest {
                 scale.value = textScale.toFloat()
             }
             composeTestRule.waitForIdle()
+            println("DEBUG scale=$textScale requests=$requests families=$familiesMade")
+            for (tag in listOf("latinPlain", "latinGraded")) {
+                val results = ArrayList<TextLayoutResult>()
+                composeTestRule.runOnIdle {
+                    composeTestRule.onNodeWithTag(tag, useUnmergedTree = true)
+                        .fetchSemanticsNode()
+                        .config[SemanticsActions.GetTextLayoutResult]
+                        .action
+                        ?.invoke(results)
+                }
+                println("DEBUG $tag scale=$textScale width=${results[0].size.width} style=${results[0].layoutInput.style}")
+            }
             for (script in scripts) {
                 // Slint's width for this name at this size.
                 val expected = measurements.getJSONObject(script).getDouble((textScale * 100).toString()).toFloat()
