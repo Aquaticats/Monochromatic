@@ -105,9 +105,6 @@ private val HYPHEN_RULE: String = "-".repeat(40)
 /** Test tag of the generated FocusStop that holds the notices and takes the keyboard when the page opens. */
 private const val TEXT_FOCUS_TAG: String = "text-focus"
 
-/** Test tag of the generated lazy list of notice lines. */
-private const val NOTICES_LIST_TAG: String = "notice-list"
-
 /** Test tag of each generated notice line text. */
 private const val NOTICE_LINE_TAG: String = "notice-line"
 
@@ -340,7 +337,11 @@ class LicensesWiringTest {
         openLicenses()
         waitForNotices()
         composeTestRule.onNodeWithTag(TEXT_FOCUS_TAG, useUnmergedTree = true).assertExists()
-        composeTestRule.onNodeWithTag(NOTICES_LIST_TAG, useUnmergedTree = true).assertExists()
+        assertTrue(
+            "the notice lines are drawn",
+            composeTestRule.onAllNodesWithTag(NOTICE_LINE_TAG, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty(),
+        )
     }
 
     /** The Notices heading sits one heading padding below the header because Android shows no Slint mark band. */
@@ -403,7 +404,7 @@ class LicensesWiringTest {
         gate.complete(FIXTURE_NOTICES)
         waitForNotices()
         assertTrue("the loading words are gone", !hasNodeWithText(LICENSES_LOADING_TEXT))
-        composeTestRule.onNodeWithTag(NOTICES_LIST_TAG, useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithTag(TEXT_FOCUS_TAG, useUnmergedTree = true).assertExists()
     }
 
     /** A notice file that cannot be read shows the failure message and keeps Back working. */
@@ -654,7 +655,7 @@ class LicensesWiringTest {
         waitForNotices()
         licensesRow().assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
         val row = licensesRow().getUnclippedBoundsInRoot()
-        val notices = composeTestRule.onNodeWithTag(NOTICES_LIST_TAG, useUnmergedTree = true)
+        val notices = composeTestRule.onNodeWithTag(TEXT_FOCUS_TAG, useUnmergedTree = true)
         assertTrue(notices.getUnclippedBoundsInRoot().left >= row.right)
         composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).assertDoesNotExist()
         composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performScrollTo().performClick()
@@ -674,7 +675,7 @@ class LicensesWiringTest {
         composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Templates").assertDoesNotExist()
-        composeTestRule.onNodeWithTag(NOTICES_LIST_TAG, useUnmergedTree = true).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TEXT_FOCUS_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 
     /** The same rule applies when Escape comes from the focused notices list. */
@@ -690,7 +691,7 @@ class LicensesWiringTest {
         composeTestRule.onNodeWithTag(TEXT_FOCUS_TAG).performKeyInput { pressKey(Key.Escape) }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Templates").assertDoesNotExist()
-        composeTestRule.onNodeWithTag(NOTICES_LIST_TAG, useUnmergedTree = true).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TEXT_FOCUS_TAG, useUnmergedTree = true).assertDoesNotExist()
     }
 
     //endregion
