@@ -128,22 +128,6 @@ enum class SlintScrollBehavior {
     Smooth,
 }
 
-// What: `enum class ScrollBarPolicy` is Slint's ScrollBarPolicy: when a list shows its scroll bar.
-// Why: the player's file details list turns both bars off and the other lists show the vertical bar when needed.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// enum ScrollBarPolicy { AsNeeded, AlwaysOff, AlwaysOn }
-// ```
-enum class ScrollBarPolicy {
-    // Show the bar only while the content is longer than the viewport.
-    AsNeeded,
-    // Never show the bar.
-    AlwaysOff,
-    // Always show the bar.
-    AlwaysOn,
-}
-
 // What: `data class SlintScrollbarGeometry` holds the Slint scrollbar's derived numbers for one viewport height.
 // Why: drawing, dragging and semantic value all read the same range, thumb height, travel, fraction and top.
 //
