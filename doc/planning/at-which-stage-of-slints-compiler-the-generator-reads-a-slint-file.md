@@ -213,12 +213,12 @@ Read from the pass list in `passes.rs` and a scan of the 34 files in `package/mu
 
 ### The two ways this leaves, ranked
 
-**Way E.
-Early document alone.**
-**Way H.
+Way E.
+Early document alone.
+Way H.
 Early document for structure,
 last form for worked-out facts,
-joined by source position.**
+joined by source position.
 
 - Way E
   reads one `TypeLoader` document and emits one composable per component:
@@ -493,7 +493,7 @@ The only compiler-shaped names left are the ones the support API owns:
 
 ### How sizes flow: one rule
 
-**No layout asks Compose for a child's size or preferred size.**
+No layout asks Compose for a child's size or preferred size.
 Every generated element exposes pure Kotlin functions that answer with a `LayoutInfo`:
 `infoH(ownHeight)` for its horizontal constraints and `infoV(assignedWidth)` for its vertical constraints at a width.
 `LayoutInfo` has the six fields Slint uses:

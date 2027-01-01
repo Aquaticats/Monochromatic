@@ -126,6 +126,47 @@ pub(super) fn the_parts_step(
     }
 }
 
+/// A background install collects a components row whose parts are missing for the worker,
+/// asks nothing that installs,
+/// and leaves a complete row unchanged.
+pub(super) fn handle_components_row(
+    ctx: &Context,
+    tool: &LockedTool,
+    report: &mut SyncReport,
+    background: Option<&mut Vec<(String, String)>>,
+) {
+    let Some(collector) = background else {
+        the_components_rows_step(ctx, tool, report);
+        return;
+    };
+    match observe_tool(ctx, tool) {
+        Ok(Some(_)) => report.unchanged.push(tool.declaration.id.clone()),
+        Ok(None) => collector.push((tool.declaration.id.clone(), tool.version.clone())),
+        Err(error) => report
+            .failed
+            .push((tool.declaration.id.clone(), error.text())),
+    }
+}
+
+/// Whether a current row still lacks declared Rust parts,
+/// which the worker must add.
+/// A failed question is reported as this row's failure and also returns true.
+pub(super) fn background_missing_parts(
+    ctx: &Context,
+    tool: &LockedTool,
+    report: &mut SyncReport,
+) -> bool {
+    return match super::super::install_rust_android::missing_rust_parts(ctx, tool) {
+        Ok(missing) => !missing.is_empty(),
+        Err(error) => {
+            report
+                .failed
+                .push((tool.declaration.id.clone(), error.text()));
+            true
+        }
+    };
+}
+
 /// What:
 /// The install step of one `rustup-components` row:
 /// read what the toolchain its channel names holds,

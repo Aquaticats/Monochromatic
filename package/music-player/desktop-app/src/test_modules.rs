@@ -376,6 +376,11 @@ pub(crate) mod test_scratch;
 #[path = "scale_tests.rs"]
 mod scale_tests;
 
+/// Cost tests of the song list's resize and update steps at 1k and 100k songs.
+#[cfg(test)]
+#[path = "ui_lists_scale_tests.rs"]
+mod ui_lists_scale_tests;
+
 /// Search page tests with the testing backend:
 /// refresh in place while a slow scan adds tracks (D111).
 #[cfg(test)]

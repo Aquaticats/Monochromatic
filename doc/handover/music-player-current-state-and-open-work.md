@@ -120,7 +120,9 @@ one run on Windows and macOS,
 a scan,
 the merge to `main`,
 and a comment on each issue it mends.
-No release (D200).
+One alpha release comes when everything of this stretch is finished,
+by the owner's word of 2026-12-31
+([D221](../../package/music-player/design/decisions.md) lists what that is).
 
 ## The Rust decoder
 
@@ -186,9 +188,8 @@ and no release has it:
 
 What is left is a plain release with everything the alphas brought,
 when the owner says so.
-The work after 0.2.1-alpha.6 gets no release of its own,
-not even an alpha
-([D200](../../package/music-player/design/decisions.md)).
+The work after 0.2.1-alpha.6 gets one alpha once all of it is finished
+([D221](../../package/music-player/design/decisions.md)).
 
 What else is known to be wrong with the player stands in the open issues with the label `app:music-player`.
 Those from 7339 to 7371 were each checked in the code or by a run before they were opened on 2026-12-28,

@@ -6509,7 +6509,8 @@ and `package/music-player/desktop-app/share/applications/`:
   GLib lists the entry only when the command is found on `PATH`;
   this host's systemd user session `PATH` includes `~/.local/bin`.
 - `StartupWMClass=monochromatic.ide`,
-  the Wayland app id that `src/launcher.rs` stamps on the window through Slint's winit backend hook,
+  the Wayland app id that `src/launcher.rs` gives the window with `slint::set_xdg_app_id`
+  for the winit backend the program installs (`backend-winit-wayland`),
   as the sibling `launcher.rs` files do.
   Runs with a non-winit `SLINT_BACKEND` keep Slint's own backend and get no app id;
   `inspect:native` runs the same backend and gets the app id

@@ -7,7 +7,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // how-fast-handing-over-is.test.ts: alternate the built wrapper and node cli.ts --version.
+//! // how-fast-handing-over-is.test.ts: alternate the built wrapper and node cli.ts scan-a-branch --bogus.
 //! ```
 
 // What:     `#![cfg(unix)]` builds this test binary only for Unix systems.
@@ -118,43 +118,41 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
 /// ```
 const BIN: &str = env!("CARGO_BIN_EXE_mvm");
 
-/// The first line of the help,
-/// which today's TypeScript program prints before it refuses `--version`,
-/// from today's TypeScript program.
+/// The line today's TypeScript program prints when its strict branch-scan parser refuses `--bogus`.
 /// What:
-///     This line proves the help text was printed rather than a stand-in's empty success.
-///     Its sibling is the whole help text,
-/// which is long and changes with the command list.
+///     This text proves the message was produced rather than a stand-in's empty answer.
+///     Its sibling is the whole one-line refusal,
+/// which names the option and the program.
 /// Why:
 ///     A turn that failed or printed nothing would look fast and must not pass.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const HELP_FIRST_LINE = 'mvm - ephemeral VM manager';
+/// const REFUSAL_TEXT = "mvm: Unknown option '--bogus'";
 /// ```
-const HELP_FIRST_LINE: &str = "mvm - ephemeral VM manager";
+const REFUSAL_TEXT: &str = "mvm: Unknown option '--bogus'";
 
-/// The argument each side runs.
+/// The arguments each side runs.
 /// What:
-///     `--version` is refused after the help text and exits one.
-///     Its sibling `--help` is answered by this program itself,
+///     `scan-a-branch --bogus` is refused by the branch scan's own parser and exits two.
+///     Its sibling `--version` is refused by this program itself now,
 /// so it would not time the handing over.
 /// Why:
-///     The call must be one that reaches Node through this program.
+///     The call must be one this program still hands to Node and that does no work there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ARGUMENT = '--version';
+/// const ARGUMENTS = ['scan-a-branch', '--bogus'];
 /// ```
-const ARGUMENT: &str = "--version";
+const ARGUMENTS: &[&str] = &["scan-a-branch", "--bogus"];
 
-/// The status today's TypeScript program ends a refused call with.
+/// The status today's TypeScript program ends a branch-scan refusal with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const STATUS_OF_A_REFUSED_CALL = 1;
+/// const STATUS_OF_A_REFUSED_CALL = 2;
 /// ```
-const STATUS_OF_A_REFUSED_CALL: i32 = 1;
+const STATUS_OF_A_REFUSED_CALL: i32 = 2;
 
 /// The warm-up rounds thrown away before counting.
 /// What:
@@ -247,7 +245,7 @@ struct Programs {
 /// ```ts
 /// time(side) {
 ///   const started = performance.now();
-///   const result = side === 'subject' ? spawnSync(BIN, [ARGUMENT]) : spawnSync('node', [scriptPath, ARGUMENT]);
+///   const result = side === 'subject' ? spawnSync(BIN, ARGUMENTS) : spawnSync('node', [scriptPath, ...ARGUMENTS]);
 ///   check(result);
 ///   return performance.now() - started;
 /// }
@@ -288,14 +286,14 @@ impl TimeASide for Programs {
             // ```
             command.arg(self.script_path.as_path());
         }
-        // What:     give the program the one argument of the timed call.
+        // What:     give the program the arguments of the timed call.
         // Why:      this is the work the task times.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // command.arg(ARGUMENT);
+        // command.args(ARGUMENTS);
         // ```
-        command.arg(ARGUMENT);
+        command.args(ARGUMENTS);
         // What:     run the program to completion and collect its output and status.
         // Why:      a counted turn must really have reached today's program.
         //
@@ -312,8 +310,8 @@ impl TimeASide for Programs {
         // const elapsed = performance.now() - started;
         // ```
         let elapsed: Duration = started.elapsed();
-        // What:     both stdout and stderr are decoded lossily for the help-line check.
-        // Why:      the first line may sit in either stream across versions; its presence proves real work.
+        // What:     both stdout and stderr are decoded lossily for the message check.
+        // Why:      the refusal line may sit in either stream across versions; its presence proves real work.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -324,12 +322,12 @@ impl TimeASide for Programs {
             String::from_utf8_lossy(output.stdout.as_slice()),
             String::from_utf8_lossy(output.stderr.as_slice()),
         );
-        // What:     the turn must end as a refused call does and hold the help's first line.
+        // What:     the turn must end as a branch-scan refusal does and hold its line.
         // Why:      a fast failure would otherwise look cheaper than the control.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (output.status !== STATUS_OF_A_REFUSED_CALL || !text.includes('mvm - ephemeral VM manager')) throw new Error('...');
+        // if (output.status !== STATUS_OF_A_REFUSED_CALL || !text.includes('mvm: Unknown option')) throw new Error('...');
         // ```
         assert_eq!(
             output.status.code(),
@@ -337,8 +335,8 @@ impl TimeASide for Programs {
             "the timed program must refuse the call: {text}"
         );
         assert!(
-            text.contains(HELP_FIRST_LINE),
-            "the timed program must print {HELP_FIRST_LINE:?}: {text}"
+            text.contains(REFUSAL_TEXT),
+            "the timed program must print {REFUSAL_TEXT:?}: {text}"
         );
         // What:     return this turn's span to the shared comparison.
         // Why:      the comparison judges the ratio of the pooled turns.
@@ -355,7 +353,7 @@ impl TimeASide for Programs {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('costs at most 1.25 times node cli.ts --version in turns', () => { ... });
+/// it('costs at most 1.25 times node cli.ts scan-a-branch --bogus in turns', () => { ... });
 /// ```
 #[test]
 fn handing_over_costs_at_most_a_quarter_over_running_todays_program_directly() {
@@ -402,7 +400,7 @@ fn handing_over_costs_at_most_a_quarter_over_running_todays_program_directly() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // judged.expectWithin('mvm handing over --version');
+    // judged.expectWithin('mvm handing over scan-a-branch --bogus');
     // ```
-    judged.expect_within("mvm handing over --version");
+    judged.expect_within("mvm handing over scan-a-branch --bogus");
 }

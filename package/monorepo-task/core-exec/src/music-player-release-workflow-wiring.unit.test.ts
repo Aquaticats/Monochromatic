@@ -346,6 +346,13 @@ await describe({
             expect(flattened('detect',),).toContain(`PLATFORMS: \${{ github.event.inputs.platforms }}`,);
           },
         },),
+        it({
+          name: 'hands the way back to GitHub\'s machines to the plan, so the Mac leg changes machine with it',
+          fn: async function readsTheWayBack() {
+            expect(flattened('detect',),)
+              .toContain(`PUSH_CHECKS_ON_GITHUB_MACHINES: \${{ vars.PUSH_CHECKS_ON_GITHUB_MACHINES }}`,);
+          },
+        },),
       ],
     },),
 
@@ -408,9 +415,27 @@ await describe({
           fn: async function legRunners() {
             const desktop = flattened('build-desktop',);
             expect(desktop,).toContain(`runs-on: \${{ matrix.runner }}`,);
+            expect(desktop,).toContain(`name: Desktop (\${{ matrix.runner }})`,);
+            expect(desktop,).toContain(`platform: \${{ matrix.primary }}`,);
             expect(PLAN.legs.map(function runnerOf(leg,) {
               return leg.runner;
             },),).toContain('nscloud-macos-sequoia-arm64-6x14',);
+          },
+        },),
+        it({
+          name: 'names no Namespace machine in a job of the workflow without asking PUSH_CHECKS_ON_GITHUB_MACHINES',
+          fn: async function everyNamespaceMachineAsksTheVariable() {
+            for (const job of jobsOf(LINES,)) {
+              const text = job.lines
+                .filter(function notComment(line: string,): boolean {
+                  return !line.trim()
+                    .startsWith('#',);
+                },)
+                .join('\n',);
+              if (!text.includes('nscloud-',)) continue;
+              expect({ job: job.id, asked: text.includes("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'"), },)
+                .toStrictEqual({ job: job.id, asked: true, },);
+            }
           },
         },),
       ],
@@ -694,12 +719,15 @@ await describe({
           },
         },),
         it({
-          name: 'leaves out the tests, the Android checks and the speed checks, and the jobs that need them tolerate the skipped results',
+          name: 'leaves out the Android checks and the desktop end-to-end run, and runs an alpha\'s speed tasks through the release Rust tests action without its ordinary tests',
           fn: async function testsLeftOut() {
-            for (const id of ['tests', 'android-checks', 'desktop-e2e', 'speed',]) {
+            for (const id of ['android-checks', 'desktop-e2e', 'speed',]) {
               expect(flattened(id,),).toContain("needs.detect.outputs.alpha != 'true'",);
               expect(flattened(id,),).toContain("needs.detect.outputs.should_build == 'true'",);
             }
+            expect(flattened('tests',),).toContain("needs.detect.outputs.should_build == 'true'",);
+            expect(flattened('tests',),).not.toContain("needs.detect.outputs.alpha != 'true'",);
+            expect(flattened('tests',),).toContain(`alpha: \${{ needs.detect.outputs.alpha }}`,);
             // Skipped is accepted for an alpha alone: a release whose tests did not run has to stop.
             for (const id of ['build-android', 'checksums', 'release',]) {
               for (const needed of ['tests', 'android-checks', 'desktop-e2e',]) {

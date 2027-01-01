@@ -311,6 +311,56 @@ fn the_single_form_rows_run_margin_to_margin_with_the_measured_icon_and_title_po
     }
 }
 
+/// What:
+/// `SECOND_LINES` pairs the second line of every kind of row with the touch area that spans the row.
+/// Why:
+/// each row is written out by itself in the markup,
+/// so each can lose its room by itself.
+const SECOND_LINES: [(&str, &str); 5] = [
+    ("SettingsPage::row-line", "SettingsPage::row-touch"),
+    ("SettingsPage::size-line", "SettingsPage::size-touch"),
+    ("SettingsPage::memory-line", "SettingsPage::memory-touch"),
+    (
+        "SettingsPage::permissions-line",
+        "SettingsPage::permissions-touch",
+    ),
+    (
+        "SettingsPage::licenses-line",
+        "SettingsPage::licenses-touch",
+    ),
+];
+
+#[test]
+fn the_second_line_of_every_row_has_the_room_up_to_the_end_of_its_row() {
+    // A limit on the title's width binds the whole column it stands in,
+    // and then the line below is cut with room beside it.
+    for width in [360.0, 443.0, 850.0] {
+        // The lookup finds only what is inside the window,
+        // and the last row of the narrow form lies below the height the other tests use.
+        let (app, _host) = fresh_window_at(width, 2.0 * WINDOW_HEIGHT);
+        crate::ui_settings::replace_saver(record_save);
+        open_settings(&app);
+        settle();
+        for (line_id, touch_id) in SECOND_LINES {
+            let lines = elements(&app, line_id);
+            let touches = elements(&app, touch_id);
+            assert!(!lines.is_empty(), "{line_id} is drawn at width {width}");
+            assert_eq!(lines.len(), touches.len(), "{line_id} at width {width}");
+            for (line, touch) in lines.iter().zip(&touches) {
+                let (line_x, _, line_width, _) = box_of(line);
+                let (row_x, _, whole_row_width, _) = box_of(touch);
+                // The text ends as far from the row's end as the icon stands from its start.
+                let text_end = row_x + whole_row_width - icon_x_in_row();
+                assert!(
+                    (line_x + line_width - text_end).abs() < 1.0,
+                    "{line_id} ends at {} and has room up to {text_end} at width {width}",
+                    line_x + line_width
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn the_single_form_selects_no_row_and_a_tap_opens_that_editor_page() {
     let app = open_settings_at(443.0);

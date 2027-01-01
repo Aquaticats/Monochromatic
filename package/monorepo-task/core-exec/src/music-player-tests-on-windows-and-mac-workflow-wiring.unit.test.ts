@@ -210,16 +210,17 @@ function withoutRunner(platform: Readonly<Record<string, string>>,): Readonly<Re
 }
 
 /**
- The runner label each job takes when machines is github: GitHub's own for Windows, and Namespace's for the Mac, which
- GitHub did not give.
+ The runner label each job takes on GitHub's machines: windows-2025 for Windows and macos-15, GitHub's arm64 Mac, for
+ macOS. The Mac label is GitHub's standard arm64 macOS runner (3 M1 cores, 7 GB, free for public repositories; the
+ GitHub-hosted runners reference read 2026-12-31).
  */
 const GITHUB_RUNNER_OF_JOB = new Map<string, string>([
   ['windows-x64', 'windows-2025',],
-  ['macos-arm64', 'nscloud-macos-sequoia-arm64-6x14',],
+  ['macos-arm64', 'macos-15',],
 ]);
 
 /**
- The Namespace runner label each job takes by hand.
+ The Namespace runner label each job takes while the repository variable does not send it to GitHub's machines.
  */
 const NAMESPACE_RUNNER_OF_JOB = new Map<string, string>([
   ['windows-x64', 'nscloud-windows-2022-amd64-8x16',],
@@ -227,21 +228,37 @@ const NAMESPACE_RUNNER_OF_JOB = new Map<string, string>([
 ]);
 
 /**
- What the workflow writes for the machine of one job: a choice where the two differ, and the label alone where they do not.
+ The condition that sends a job to GitHub's machine: Windows also asks the machines input, while the Mac asks the
+ repository variable alone.
+ */
+const GITHUB_CONDITION_OF_JOB = new Map<string, string>([
+  ['windows-x64', "(inputs.machines == 'github') || (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true')",],
+  ['macos-arm64', "vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",],
+]);
+
+/**
+ The step condition that leaves the Mac job out of an unattended night while PUSH_CHECKS_ON_GITHUB_MACHINES is true, so a
+ job that would wait hours for GitHub's Mac is never started there.
+ */
+const MAC_NIGHT_SKIP = "(inputs.machines == 'github' && github.event_name == 'schedule' && vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true')";
+
+/**
+ What the workflow writes for the machine of one job: the expression that chooses GitHub's machine or Namespace's.
 
  @param id - the job
 
- @returns the text as the workflow holds it
+ @returns the expression as the workflow holds it
 
  @example
  ```ts
- writtenRunnerOf('macos-arm64'); // 'nscloud-macos-sequoia-arm64-6x14'
+ writtenRunnerOf('macos-arm64'); // "${{ (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && 'macos-15' || 'nscloud-macos-sequoia-arm64-6x14' }}"
  ```
  */
 function writtenRunnerOf(id: string,): string {
   const github = GITHUB_RUNNER_OF_JOB.get(id,) ?? '';
   const namespace = NAMESPACE_RUNNER_OF_JOB.get(id,) ?? '';
-  return github === namespace ? namespace : `\${{ (inputs.machines == 'github') && '${github}' || '${namespace}' }}`;
+  const condition = GITHUB_CONDITION_OF_JOB.get(id,) ?? '';
+  return `\${{ (${condition}) && '${github}' || '${namespace}' }}`;
 }
 
 /**
@@ -356,17 +373,38 @@ await describe({
           },
         },),
         it({
-          name: 'run by hand on Namespace and at night on GitHub\'s newer Windows and the same Mac, each with a time limit',
+          name: 'ask PUSH_CHECKS_ON_GITHUB_MACHINES in every job\'s runner, job name and platform input, and skip the Mac on the nightly schedule',
           fn: async function runners() {
             expect(WORKFLOW.split('default: namespace',).length - 1,).toBe(2,);
             for (const job of JOBS) {
+              const text = job.lines.join('\n',);
               expect(GITHUB_RUNNER_OF_JOB.get(job.id,),).toBeDefined();
               expect(NAMESPACE_RUNNER_OF_JOB.get(job.id,),).toBeDefined();
               expect(job.lines,).toContain(`    runs-on: ${writtenRunnerOf(job.id,)}`,);
-              expect(job.lines.join('\n',),).toContain('timeout-minutes: 45',);
+              expect(text,).toContain(`    name: Desktop ${job.id === 'windows-x64' ? 'Windows' : 'macOS'} tests (${writtenRunnerOf(job.id,)})`,);
+              expect(text,).toContain(writtenRunnerOf(job.id,),);
+              expect(text,).toContain('timeout-minutes: 45',);
+              expect(platformTemplateOf(job,),).toContain(writtenRunnerOf(job.id,),);
+              expect(text,).toContain("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'",);
             }
+            const mac = JOBS.find(function isMac(job,) {
+              return job.id === 'macos-arm64';
+            },);
+            expect(mac?.lines,).toContain(`    if: \${{ !${MAC_NIGHT_SKIP} }}`,);
+            expect(mac?.lines.join('\n',),).not.toContain('-intel');
             expect(PUSH_CHECKS_WORKFLOW,).toContain('uses: ./.github/workflows/music-player-tests-on-windows-and-mac.yml');
             expect(PUSH_CHECKS_WORKFLOW,).toContain('machines: github');
+          },
+        },),
+        it({
+          name: 'names no Namespace machine in a job of the workflow without asking PUSH_CHECKS_ON_GITHUB_MACHINES',
+          fn: async function everyNamespaceMachineAsksTheVariable() {
+            for (const job of JOBS) {
+              const text = job.lines.join('\n',);
+              if (!text.includes('nscloud-',)) continue;
+              expect({ job: job.id, asked: text.includes("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'"), },)
+                .toStrictEqual({ job: job.id, asked: true, },);
+            }
           },
         },),
         it({

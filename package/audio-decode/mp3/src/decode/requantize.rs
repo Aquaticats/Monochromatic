@@ -40,22 +40,31 @@
 //! ```
 
 /// What:
-///     `BlockType` names the window sequence,
+///     `BlockType` names the window sequence.
+/// Why:
+///     The test-only `apply_coded` reference path checks whether a block is short;
+///     production checks the same field through the fused decoders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import type { BlockType } from '../frame.ts';
+/// ```
+#[cfg(test)]
+use crate::frame::BlockType;
+/// What:
 ///     `GRANULE_LINES` is the fixed 576-line spectrum length,
 ///     and `GranuleSideInfo` supplies the gains and flags.
 /// Why:
-///     This stage checks whether a block is short,
-///     writes exactly one granule's 576 lines,
+///     This stage writes exactly one granule's 576 lines,
 ///     and reads each granule's global gain,
 ///     subblock gains,
 ///     preflag and scalefactor scale.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import { type BlockType, GRANULE_LINES, type GranuleSideInfo } from '../frame.ts';
+/// // import { GRANULE_LINES, type GranuleSideInfo } from '../frame.ts';
 /// ```
 use crate::frame::{
-    BlockType,
     GRANULE_LINES,
     GranuleSideInfo,
 };
@@ -421,13 +430,15 @@ fn store_run(
 ///     `fn all_zero(values: &[i32]) -> bool` scans a borrowed coefficient slice and returns true only when every
 ///     value is zero.
 /// Why:
-///     The debug-only rzero invariant check needs this test without a closure;
+///     `fused_dequant_matches_two_pass` in `huffman_tests.rs` runs the debug-only rzero invariant
+///     check through this test-only helper;
 ///     a plain loop makes the condition explicit and is removed from release builds with the assertion.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function allZero(values: Int32Array): boolean { return values.every((v) => v === 0); }
 /// ```
+#[cfg(test)]
 fn all_zero(values: &[i32]) -> bool {
     // What: start assuming the slice is all zero.
     // Why: one nonzero value below clears the flag.
@@ -453,7 +464,7 @@ fn all_zero(values: &[i32]) -> bool {
 ///     window) of its short part,
 ///     in the order the Huffman values arrive.
 ///     They cover the 576 values;
-///     [`apply_coded`] is the same map written as loops.
+///     `apply_coded` in the test-only reference path is the same map written as loops.
 /// Why:
 ///     The fused short-block Huffman path needs to know where each coded value lands and its band scale before decoding;
 ///     building the run list once per granule avoids recomputing it per value.
@@ -610,9 +621,10 @@ pub(crate) fn short_runs(
 ///     `nz` is the rzero boundary:
 ///     the index past the last coefficient Huffman decoded.
 /// Why:
-///     The test `fused_dequant_matches_two_pass` in `huffman.rs` uses this full clear-and-write path as its reference;
-///     the live decode path through `super::entropy_stage::entropy` uses [`apply_coded`]
-///     onto a spectrum it already knows is zero above the touched range.
+///     `fused_dequant_matches_two_pass` in `huffman_tests.rs` and the tests in `requantize_tests.rs`
+///     use this full clear-and-write path as their reference;
+///     production decodes fused in `huffman::decode_dequant_coded` and `huffman::decode_dequant_short`.
+///     It exists only in test builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -622,6 +634,7 @@ pub(crate) fn short_runs(
 ///   applyCoded(header, gi, sf, coeffs, nz, out);
 /// }
 /// ```
+#[cfg(test)]
 pub fn apply(
     header: &FrameHeader,
     gi: &GranuleSideInfo,
@@ -660,15 +673,17 @@ pub fn apply(
 ///     For a long block that is `nz`;
 ///     for a short block it may be higher because the reorder interleaves a partly coded band to that band's end.
 /// Why:
-///     The decoder reuses one spectrum buffer across granules;
-///     clearing only the range the previous granule touched saves work,
-///     and this return value is the new watermark the caller records.
+///     `fused_short_blocks_match_two_pass` in `huffman_tests.rs` uses this path as the reference
+///     for the fused short-block decoder;
+///     production decodes fused in `huffman::decode_dequant_coded` and `huffman::decode_dequant_short`.
+///     It exists only in test builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function applyCoded(header: FrameHeader, gi: GranuleSideInfo, sf: ScaleFactors,
 ///   coeffs: Int32Array, nz: number, out: Float32Array): number
 /// ```
+#[cfg(test)]
 pub(crate) fn apply_coded(
     header: &FrameHeader,
     gi: &GranuleSideInfo,

@@ -126,6 +126,8 @@ tempfile = { workspace = true }
 monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+# Takes turns of a timed call and its control and judges the ratio (tests/how_fast_the_launcher_and_an_install_are.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
 # Every chromapm run starts through this binary, so startup latency matters. A smaller, abort-on-panic,
 # link-time-optimized binary starts fastest.

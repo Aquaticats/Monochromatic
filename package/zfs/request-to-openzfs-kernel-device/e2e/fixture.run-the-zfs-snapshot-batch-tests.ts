@@ -57,7 +57,7 @@ export function checkBatchLog(): readonly string[] {
 export function batchTestSteps(): readonly string[] {
   return [
     'log=/root/step16-suite.log',
-    'if cargo nextest run --release --locked --lib --features test-only-switches --no-fail-fast --status-level pass --color never --no-capture --run-ignored all --filterset "test(snapshot_batch_arm_)" > "$log" 2>&1; then status=0; else status=$?; fi',
+    'if cargo nextest run --locked --lib --features test-only-switches --no-fail-fast --status-level pass --color never --no-capture --run-ignored all --filterset "test(snapshot_batch_arm_)" > "$log" 2>&1; then status=0; else status=$?; fi',
     'cat "$log"',
     'test "$status" = 0',
     ...checkBatchLog(),

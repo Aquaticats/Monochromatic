@@ -83,6 +83,20 @@ use crate::lazy_error_text::with_message;
 /// ```
 pub const SUPERVISOR_ARGUMENT: &str = "__supervise_helper_process";
 
+/// Hidden first argument that enters the session process-tree guard role.
+///
+/// What:
+///      `pub const SESSION_TREE_GUARD_ARGUMENT: &str = "__guard_session_process_tree";`.
+/// Why:
+///       The guard is a hidden mode of the same shipped binary,
+///  so no second shipped program is needed to end the session's process group when the session dies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SESSION_TREE_GUARD_ARGUMENT = '__guard_session_process_tree';
+/// ```
+pub const SESSION_TREE_GUARD_ARGUMENT: &str = "__guard_session_process_tree";
+
 /// Environment variable naming a file that receives the supervised helper's standard error.
 ///
 /// What:
@@ -331,6 +345,156 @@ pub(crate) fn end_with_the_parent(command: &mut Command) {
             return Ok(());
         });
     }
+}
+
+/// Puts the session and everything it starts in one process group and starts a guard that ends it.
+///
+/// What:
+///      `pub fn keep_process_tree_with_the_session() -> Result<()>`.
+///  Moves this process into a new process group led by its own process number,
+///  creates a close-on-exec pipe,
+///  and starts the same binary in the hidden guard role in a process group of its own,
+///  with the pipe's read end as standard input.
+///  The write end is leaked so it closes only when the session process dies,
+///  even by `SIGKILL`.
+/// Why:
+///       A parent-death signal reaches only one unconfined child and is cleared by an `exec` into an
+///       AppArmor profile;
+///  a process group holds every child,
+///      grandchild,
+///      D-Bus activated helper and hosted program together,
+///  and the guard ends the whole group when the session process's write end closes.
+///
+/// # Errors
+///
+/// Fails when the process group cannot be created,
+/// the pipe cannot be made,
+/// or the guard cannot be started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepProcessTreeWithTheSession(): void {
+///   setpgid(0, process.pid);
+///   const [readEnd, writeEnd] = pipe2(O_CLOEXEC);
+///   spawn(process.execPath, [GUARD_ARGUMENT, String(process.pid)], { stdio: [readEnd, 'ignore', 'ignore'], detached: true });
+///   // never close writeEnd until this process exits
+/// }
+/// ```
+pub fn keep_process_tree_with_the_session() -> Result<()> {
+    // What:     `libc::getpid()` reads this process's number as `pid_t`.
+    // Why:      The new process group's number is this process's number, so it cannot collide with
+    //           another live group while this process exists.
+    let session_process = unsafe { libc::getpid() };
+    // What:     `libc::setpgid(0, session_process)` makes this process lead a process group of its own.
+    // Why:      Every child started afterwards inherits this group, so one signal to its negative
+    //           number reaches the whole tree.
+    let grouped = unsafe { libc::setpgid(0, session_process) };
+    if grouped != 0 {
+        let error = std::io::Error::last_os_error();
+        // What:     `libc::getpgrp()` reads the current group number.
+        // Why:      A process that already leads its own group is already in the wanted place.
+        let current_group = unsafe { libc::getpgrp() };
+        if current_group != session_process {
+            return Err(error).context("putting the session in a process group of its own");
+        }
+    }
+    // What:     `supervision_pipe()` makes a close-on-exec pipe.
+    // Why:      Only the session process keeps its write end, so end of file tells the guard that the
+    //           session process ended.
+    let (read_end, write_end) = supervision_pipe()?;
+    // What:     `std::env::current_exe()` names this binary's path.
+    // Why:      The guard is a hidden mode of the same binary.
+    let program = std::env::current_exe()
+        .context("locating the session executable for its process-tree guard")?;
+    // What:     `Command::new(program)` builds the guard start.
+    // Why:      The guard receives the pipe's read end on standard input and the session group number.
+    let mut command = Command::new(program);
+    command
+        .arg(SESSION_TREE_GUARD_ARGUMENT)
+        .arg(session_process.to_string())
+        .stdin(Stdio::from(read_end))
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        // What:     `.process_group(0)` puts the guard in a new process group of its own.
+        // Why:      The guard must not receive the session group's kill signal, or it could not end that group.
+        .process_group(0);
+    // What:     `with_message(command.spawn(), ...)` starts the guard and names it on failure.
+    // Why:      Without a working guard the session must refuse to start.
+    let _guard = with_message(
+        command.spawn(),
+        format_args!("starting the session process-tree guard"),
+    )?;
+    // What:     `std::mem::forget(write_end)` leaks the pipe's write end until the process exits.
+    // Why:      The kernel closes it during process exit, even after `SIGKILL`, which wakes the guard.
+    std::mem::forget(write_end);
+    return Ok(());
+}
+
+/// Runs the session process-tree guard until the session's pipe closes,
+/// then kills its process group.
+///
+/// What:
+///      `pub fn guard_session_process_tree(session_group: u32) -> ExitCode`.
+///  Reads standard input until end of file,
+///      which the kernel sends when the session process dies,
+///  then sends `SIGKILL` to the process group numbered `session_group`.
+/// Why:
+///       The pipe closes even when the session is killed with `SIGKILL`,
+///      so the tree ends without cleanup
+///  code in the session process itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function guardSessionProcessTree(sessionGroup: number): number {
+///   while (read(0, buffer) > 0) {}
+///   try { kill(-sessionGroup, 'SIGKILL'); } catch (e) { if (e.code !== 'ESRCH') return 1; }
+///   return 0;
+/// }
+/// ```
+pub fn guard_session_process_tree(session_group: u32) -> ExitCode {
+    // What:     `loop { ... }` drains standard input until end of file.
+    // Why:      The session never writes to the pipe; end of file means its write end closed during exit.
+    loop {
+        // What:     `let mut bytes = [0u8; 64]` is a small stack buffer for one read.
+        // Why:      The guard only needs to notice end of file and discard any byte.
+        let mut bytes = [0u8; 64];
+        // What:     `libc::read(0, ...)` reads from standard input; it is unsafe because the pointer
+        //           must name writable memory of the buffer's length.
+        // Why:      A return of zero is end of file, and an error other than interruption ends the wait.
+        let read = unsafe { libc::read(0, bytes.as_mut_ptr().cast(), bytes.len()) };
+        if read == 0 {
+            break;
+        }
+        if read < 0 {
+            let error = std::io::Error::last_os_error();
+            if error.raw_os_error() == Some(libc::EINTR) {
+                continue;
+            }
+            break;
+        }
+    }
+    // What:     `libc::pid_t::try_from(session_group)` converts the unsigned number to the signed
+    //           process-group type, or fails when it is too large.
+    // Why:      `kill` takes a signed process-group number, and a non-positive one would signal the
+    //           guard itself or every process.
+    let Ok(group) = libc::pid_t::try_from(session_group) else {
+        return ExitCode::FAILURE;
+    };
+    if group <= 0 {
+        return ExitCode::FAILURE;
+    }
+    // What:     `libc::kill(-group, libc::SIGKILL)` sends `SIGKILL` to every process of the session's
+    //           process group.
+    // Why:      `SIGKILL` cannot be caught or ignored, so the launcher, private bus, fcitx and hosted
+    //           program all end with the session however it ended.
+    let sent = unsafe { libc::kill(-group, libc::SIGKILL) };
+    if sent != 0 {
+        let error = std::io::Error::last_os_error();
+        if error.raw_os_error() != Some(libc::ESRCH) {
+            return ExitCode::FAILURE;
+        }
+    }
+    return ExitCode::SUCCESS;
 }
 
 /// Runs the supervisor role until the session process ends or the helper exits.

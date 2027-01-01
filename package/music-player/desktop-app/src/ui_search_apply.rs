@@ -51,10 +51,12 @@ use crate::ui_search_anchor::{
 };
 /// Imports the two-line wrapping of a Search name and folder.
 use crate::ui_search_layout::wrap_name;
-/// Imports the row and view types and the view builder.
+/// Imports the piece,
+/// row and view types and the view builder.
 use crate::ui_search_model::{
     SearchRowView,
     SearchView,
+    Segment,
     search_view_of,
 };
 /// Imports the window and the generated search row types.
@@ -160,21 +162,26 @@ fn search_layout_key(window: &AppWindow) -> (u32, u32, u32) {
 }
 
 /// What:
+/// `piece_text` lends the text of one line piece.
+/// Why:
+/// joining a line's pieces needs each one's text without copying it.
+fn piece_text(piece: &Segment) -> &str {
+    return piece.text.as_str();
+}
+
+/// What:
 /// `joined_text` joins the pieces of one raw line into the whole text.
 /// Why:
 /// the tooltip and the line wrapping need the name whole.
-fn joined_text(pieces: &[crate::ui_search_model::Segment]) -> String {
-    return pieces
-        .iter()
-        .map(|piece| return piece.text.as_str())
-        .collect();
+fn joined_text(pieces: &[Segment]) -> String {
+    return pieces.iter().map(piece_text).collect();
 }
 
 /// What:
 /// `segments_model` converts the pieces of one line to the window's model.
 /// Why:
 /// the window draws each piece so a match can have its fill.
-fn segments_model(pieces: &[crate::ui_search_model::Segment]) -> ModelRc<SearchSegment> {
+fn segments_model(pieces: &[Segment]) -> ModelRc<SearchSegment> {
     if pieces.is_empty() {
         return model_of(Vec::<SearchSegment>::new());
     }
@@ -182,14 +189,21 @@ fn segments_model(pieces: &[crate::ui_search_model::Segment]) -> ModelRc<SearchS
 }
 
 /// What:
-/// `search_row` converts one row view to the window struct and its height.
+/// `row_height` gives the height of one laid-out Search row.
+/// Why:
+/// the scroll anchor and the layout key keep one height per shown row.
+fn row_height(laid: &(SearchRow, f32)) -> f32 {
+    return laid.1;
+}
+
+/// What:
+/// `search_row` converts one row view,
+/// paired with the window,
+/// to the window struct and its height.
 /// Why:
 /// the pure model has no Slint types,
 /// and the row's own wrapped lines give the list and the anchor its height.
-fn search_row(
-    row: &SearchRowView,
-    window: &AppWindow,
-) -> (SearchRow, f32) {
+fn search_row((row, window): (&SearchRowView, &AppWindow)) -> (SearchRow, f32) {
     let width: f32 = search_text_width(window);
     let body_large: f32 = crate::ui_text_scale::scaled_px_at_factor(16.0);
     let body_medium: f32 = crate::ui_text_scale::scaled_px_at_factor(14.0);
@@ -275,9 +289,10 @@ pub(crate) fn relayout(window: &AppWindow) {
     }
     let laid: Vec<(SearchRow, f32)> = rows
         .iter()
-        .map(|row| return search_row(row, window))
+        .zip(std::iter::repeat(window))
+        .map(search_row)
         .collect();
-    let heights: Vec<f32> = laid.iter().map(|(_row, height)| return *height).collect();
+    let heights: Vec<f32> = laid.iter().map(row_height).collect();
     let Some(model) = ROWS.with(std::cell::RefCell::clone).into_inner() else {
         tracing::warn!("the Search rows model was not installed");
         return;
@@ -321,9 +336,10 @@ pub(crate) fn show_view(
     let laid: Vec<(SearchRow, f32)> = view
         .rows
         .iter()
-        .map(|row| return search_row(row, window))
+        .zip(std::iter::repeat(window))
+        .map(search_row)
         .collect();
-    let new_heights: Vec<f32> = laid.iter().map(|(_row, height)| return *height).collect();
+    let new_heights: Vec<f32> = laid.iter().map(row_height).collect();
     let offset_px: f32 = -window.get_search_scroll_y();
     sync_rows(&old_rows, &view.rows, &laid, old_layout != Some(layout_key));
     window.set_search_status_title(view.status_title.as_str().into());

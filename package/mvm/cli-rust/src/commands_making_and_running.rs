@@ -45,6 +45,8 @@ use clap::{
 /// import { fromOption, imageOption, ... } from './command_options.ts';
 /// ```
 use crate::command_options::{
+    MINIMUM_COUNT,
+    MINIMUM_QUOTA_WAIT_SECONDS,
     flag_option,
     from_option,
     image_option,
@@ -54,6 +56,7 @@ use crate::command_options::{
     network_option,
     no_run_report_option,
     quota_wait_seconds_option,
+    ranged_integer_option,
     repeated_argument,
     required_argument,
     screen_option,
@@ -235,9 +238,9 @@ pub(crate) fn run_commit_command() -> Command {
         .arg(value_option("location", "REGIONS", "Regions the aws backend's run-commit machine may be made in, separated by commas; omitted searches every enabled region"))
         .arg(value_option("prefix", "WORDS", "Words naming the ephemeral machine, and the derived template when --name is absent, such as fix-lint; it wins the machine's words over --name, a round's two letters such as qd still work, and omitted uses --name's words or the worktree's folder or branch words; words with no letter or digit are refused"))
         .arg(needs_vm_option())
-        .arg(value_option("quota-wait-seconds", "SECONDS", "Longest a Beam or Google Cloud create refused by the account's processor quota waits for room before failing, in seconds; omitted waits until the provider accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal"))
-        .arg(value_option("vcpus", "COUNT", "Fewest virtual CPUs a fresh machine may have"))
-        .arg(value_option("memory", "GIB", "Least memory a fresh machine may have, in gibibytes"))
+        .arg(ranged_integer_option("quota-wait-seconds", "SECONDS", "Longest a Beam or Google Cloud create refused by the account's processor quota waits for room before failing, in seconds; omitted waits until the provider accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal", MINIMUM_QUOTA_WAIT_SECONDS))
+        .arg(ranged_integer_option("vcpus", "COUNT", "Fewest virtual CPUs a fresh machine may have", MINIMUM_COUNT))
+        .arg(ranged_integer_option("memory", "GIB", "Least memory a fresh machine may have, in gibibytes", MINIMUM_COUNT))
         .arg(value_option("pull", "PATH", "Copy this guest file to the caller's working folder before the machine is destroyed; repeat for more files, and a relative path starts at the checkout root").action(Append))
         .arg(no_run_report_option())
         .arg(repeated_argument("command", "COMMAND"))

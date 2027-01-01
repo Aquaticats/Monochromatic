@@ -100,22 +100,66 @@ so a step difference smaller than that drift is not a finding.
 Each step was its own APK and kept the steps before it.
 All values are medians of two recorded rounds,
 all marked not clean for the reason above.
-The before and after columns are main-thread processor time per frame,
-and the last columns give the main-thread p95 by the clock.
-The share column divides the step's processor-time change
+The before and after values are main-thread processor time per frame,
+and the last values give the main-thread p95 by the clock.
+The share divides the step's processor-time change
 by the recorded total change from step 0 to step 5,
 so the noisy shares sum to about one hundred percent
 and a share above one hundred percent means the other steps went the
 other way in these rounds.
 
-| Step | Taken away | Main CPU ms/frame | Share | Main p95 ms |
-| --- | --- | --- | --- | --- |
-| 0 | stable keys only (baseline) | 5.14 | | 12.99 |
-| 1 | window rows 18 to 11 | 5.14 to 3.76 | 120% | 12.99 to 7.06 |
-| 2 | text layouts once | 3.76 to 4.02 | -23% | 7.06 to 7.49 |
-| 3 | Kotlin solver removed | 4.02 to 3.35 | 58% | 7.49 to 6.07 |
-| 4 | row elements 12 to 5 | 3.35 to 3.40 | -5% | 6.07 to 6.33 |
-| 5 | generated code in profile | 3.40 to 3.99 | -51% | 6.33 to 7.76 |
+- Step 0:
+  taken away:
+  stable keys only (baseline);
+  main CPU ms/frame:
+  5.14;
+  main p95 ms:
+  12.99.
+- Step 1:
+  taken away:
+  window rows 18 to 11;
+  main CPU ms/frame:
+  5.14 to 3.76;
+  share:
+  120%;
+  main p95 ms:
+  12.99 to 7.06.
+- Step 2:
+  taken away:
+  text layouts once;
+  main CPU ms/frame:
+  3.76 to 4.02;
+  share:
+  -23%;
+  main p95 ms:
+  7.06 to 7.49.
+- Step 3:
+  taken away:
+  Kotlin solver removed;
+  main CPU ms/frame:
+  4.02 to 3.35;
+  share:
+  58%;
+  main p95 ms:
+  7.49 to 6.07.
+- Step 4:
+  taken away:
+  row elements 12 to 5;
+  main CPU ms/frame:
+  3.35 to 3.40;
+  share:
+  -5%;
+  main p95 ms:
+  6.07 to 6.33.
+- Step 5:
+  taken away:
+  generated code in profile;
+  main CPU ms/frame:
+  3.40 to 3.99;
+  share:
+  -51%;
+  main p95 ms:
+  6.33 to 7.76.
 
 The full per-round rows,
 ratios and controls are in
@@ -126,17 +170,17 @@ and [the controls][control-evidence].
 
 ## What each step changed in code
 
-- **Stable keys**:
+- Stable keys:
   the generated row repeater keeps each row by its song index
   rather than by its slot in the visible window,
   and binds the row to that song.
   This baseline is the fixed list described in the earlier record.
-- **Window by row height**:
+- Window by row height:
   the generated `built_count` divided the pane height by the 48 dp minimum
   height and added two slots.
   The variant divides by the two-line row height and adds one slot,
   which is the measured step with the largest reduction.
-- **Text once**:
+- Text once:
   the support text engine now lays a text out once for its style,
   content and assigned width,
   caches the result for the draw,
@@ -145,12 +189,12 @@ and [the controls][control-evidence].
   one per text,
   instead of four.
   The measured delta did not separate from noise in these dirty rounds.
-- **No Kotlin solver**:
+- No Kotlin solver:
   the window positions now come from the model's row tops
   and the row's title and supporting lines are placed directly,
   without the two `solve_box_layout` calls that previously made a result
   array and a cell list on every row-changing step.
-- **Lighter row**:
+- Lighter row:
   the generated row tree keeps the item background,
   one touch area,
   one content wrapper and the two texts,
@@ -158,7 +202,7 @@ and [the controls][control-evidence].
   wrapper that made 12 or 13 elements.
   The reverse control below shows the size of that extra element work on
   the handwritten row.
-- **Baseline profile**:
+- Baseline profile:
   `v4-aot.apk` appends wildcard rules for `screens.**`,
   `screens/support.**` and `trial/screensonce.**` to the app's
   `baseline-prof.txt` before building.
@@ -167,12 +211,12 @@ and [the controls][control-evidence].
   Whether the wildcard rules were mapped onto the R8 output was not checked
   inside the compiled profile,
   so this difference remains unmeasured.
-- **Positions and sizes as state**:
+- Positions and sizes as state:
   the earlier record already found this claim does not hold in the trial.
   The row reads its size in the layout modifier's measure block and its
   place in the placement block,
   so no change was made.
-- **List of its own instead of `LazyColumn`**:
+- List of its own instead of `LazyColumn`:
   no APK replaced the generated custom scroll list with a keyed
   `LazyColumn`.
   That difference remains open and is named as the next one to measure.
@@ -232,8 +276,8 @@ and selected by an intent extra on the same APK.
 The readings are medians and ranges of two recorded rounds,
 again marked not clean by the memory protocol.
 
-- **Positive control:
-  a known added cost on the handwritten list.**
+- Positive control:
+  a known added cost on the handwritten list.
   With one MB of SHA-256 hashing per frame added to the handwritten list,
   its main-thread p95 was 8.29 ms (range 5.03 to 11.56)
   against 2.13 ms (range 1.92 to 2.34) with the flag off,
@@ -242,8 +286,8 @@ again marked not clean by the memory protocol.
   The measurement therefore sees an added cost of this size;
   the planted cost was one MB of SHA-256,
   not a calibrated five ms.
-- **Reverse control:
-  the most visible element cost put into the handwritten list.**
+- Reverse control:
+  the most visible element cost put into the handwritten list.
   Wrapping every handwritten row in seven extra `Box` elements,
   about the number of generated elements removed in step 4,
   raised the handwritten main-thread p90 from 1.85 to 2.88 ms,
@@ -253,47 +297,47 @@ again marked not clean by the memory protocol.
   though the wrappers measure their child seven times rather than hiding
   a clip,
   so the size is only a comparison.
-- **What the controls do not show**:
+- What the controls do not show:
   no clean wall-clock round was obtained,
   so the control deltas are recorded observations and not exact costs.
 
 ## Rules the generator has to follow, most valuable first
 
-- **WINDOWBYROWHEIGHT**:
+- WINDOWBYROWHEIGHT:
   size the built row window from measured or known row heights
   and a small lookahead,
   never from the 48 dp minimum touch height multiplied into the pane;
   this was the largest measured reduction.
-- **ROWBYKEY**:
+- ROWBYKEY:
   give every row its identity from the model item,
   never from its slot in the visible window,
   and keep its composition and state with that item while it stays in view.
-- **DONOTSOLVEKOTLIN**:
+- DONOTSOLVEKOTLIN:
   lay rows out with Compose layout and a keyed lazy container instead of
   solving every row and the whole window in Kotlin;
   this was the next measured reduction and removes two list allocations
   per row-changing step.
-- **MEASUREONCE**:
+- MEASUREONCE:
   measure each text once for its style,
   content and width,
   cache that layout for drawing and read preferred width,
   ellipsis width and height from it.
-- **KEEPPLACEMENTLIGHT**:
+- KEEPPLACEMENTLIGHT:
   keep the per-row element tree small;
   the reverse control shows that seven hidden wrappers per handwritten row
   cost about one millisecond at p95.
-- **PLACEINPLACEMENT**:
+- PLACEINPLACEMENT:
   read row positions and scroll offsets during placement,
   never during composition;
   the trial already does this and the generator must preserve it.
-- **PROFILEGENERATEDCODE**:
+- PROFILEGENERATEDCODE:
   a release build must either have a baseline profile that names the
   generated screen code or arrange for the generated code to be compiled
   ahead of time;
   the current app profile names Compose and none of the generated rows,
   and this run's one attempt to add the wildcard rules did not show a
   measured gain because the rounds were dirty.
-- **USEKEYEDLAZYCONTAINER**:
+- USEKEYEDLAZYCONTAINER:
   replace the generated list of its own with a keyed `LazyColumn` that keeps
   a leaving row for reuse and prepares the next row between frames;
   this difference was not taken away in this run.

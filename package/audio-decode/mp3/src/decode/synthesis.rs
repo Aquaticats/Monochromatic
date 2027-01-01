@@ -1,894 +1,454 @@
-//! Hybrid synthesis stage 2:
-//! the 32-band polyphase synthesis filterbank.
+//! What:
+//!     Hybrid synthesis stage 2:
+//!     the polyphase synthesis filterbank that turns
+//!     the 32 frequency bands of an MPEG audio frame back into one line of PCM samples.
+//!     Before this stage the decoder has already split the sound into 32 bands from low to high;
+//!     these files mix those bands back into the samples a speaker plays.
+//! Why:
+//!     The MPEG audio format codes 32 subbands per time slot because each band can be quantised on its own;
+//!     a listener needs one sample stream at the end,
+//!     and that conversion is the same fixed 32-band filterbank for Layers I,
+//!     II and III,
+//!     so it lives here once.
 //!
-//! Each of the 18 passes takes 32 subband samples and produces 32 PCM samples.
-//! A 32→64 cosine matrixing feeds the 1024-sample FIFO `V[]`;
-//! a windowing step
-//! gathers `U[]` from `V[]`,
-//! multiplies by the 512-tap `D[]` window,
-//! and sums to
-//! 32 outputs.
-//! The matrixing is computed here;
-//! `D[]` is tabulated in [`tables`](crate::tables).
+//! # What the sound looks like when it arrives
+//!
+//!     A granule gives 18 time slots, called passes in this file,
+//!     and each pass holds 32 numbers:
+//!     one amplitude for each band,
+//!     band 0 the lowest frequencies and band 31 the highest.
+//!     One pass becomes 32 PCM samples,
+//!     so an 18-pass granule becomes 576 samples,
+//!     which at 44,100 samples a second is about 13 milliseconds of sound.
+//!     For a 1 kHz tone at 44,100 samples a second the period is about 44 samples,
+//!     and most of its energy sits in band 1 (the bands are about
+//!     44,100 / 64 = 689 Hz wide):
+//!     a pass of that tone looks roughly like `[0.0, 1.0, 0.0, ..., 0.0]`.
+//!
+//! # Step 1: the cosine matrixing (32 bands to 64 history values)
+//!
+//!     The standard's matrixing defines 64 history values
+//!     `V[i] = sum over k of cos((16 + i) * (2k + 1) * pi / 64) * s[k]`,
+//!     for `i` from 0 to 63,
+//!     where `s[k]` is band `k`'s value in this pass.
+//!     In words: every history value is a weighted sum of the 32 band values,
+//!     with 32 of the 64 weights being cosine values at fixed angles
+//!     (that table is what `N[i][k]` means in the standard's description).
+//!     The matrix has two exact symmetries,
+//!     which `matrixing_fast` uses to do 512 multiplications instead of 2,048:
+//!     inside one sum the term for band `31 - k` is the term for band `k`
+//!     multiplied by `(-1)^m`,
+//!     where `m = 16 + i`,
+//!     and across `i` the 64 rows are signed copies of only 32 distinct sums.
+//!     A worked example in numbers:
+//!     if a pass has 1.0 in band 1 and 0.0 in every other band,
+//!     then `V[0] = cos(16 * 3 * pi / 64) = cos(0.75 pi) = -0.7071`,
+//!     `V[16] = cos(32 * 3 * pi / 64) = cos(1.5 pi) = 0`,
+//!     and `V[32] = cos(48 * 3 * pi / 64) = cos(2.25 pi) = 0.7071`.
+//!     The 64 new values are pushed into a 1,024-value history ring `V[]`
+//!     that keeps the last 16 passes (16 times 64 values).
+//!
+//! # Step 2: the 512-tap window sum (history to 32 samples)
+//!
+//!     Each of the 32 output samples `j` of this pass is a sum of 16 products:
+//!     `sum over i from 0 to 7 of V[128 i + j] * D[64 i + j]
+//!     plus V[128 i + 96 + j] * D[64 i + 32 + j]`,
+//!     with `V[0]` the newest history value.
+//!     In words: the newest history plus 15 older slices are each multiplied by
+//!     the standard's 512 window weights `D[]` and summed,
+//!     which makes every output sample a smooth blend of the recent band values
+//!     so the 32 bands join without clicks at their edges.
+//!     A worked example in numbers:
+//!     if the newest 64 history values are all zero except `V[1] = 1.0`,
+//!     then output sample 1 of this pass is
+//!     `1.0 * D[1] = 1.0 * -0.000015259 = -0.000015259`
+//!     (the first entries of `D[]` are in `synth_window.rs`),
+//!     and the other 31 output samples are zero.
+//!     The window table `D[]` is the same 512 numbers for every pass;
+//!     `synth_window.rs` holds the table and explains it once,
+//!     and this module reads it as `SYNTH_D`.
+//!
+//! # How the arithmetic is arranged for speed
+//!
+//!     The straightforward sums above are the truth every faster version is
+//!     checked against.
+//!     `scalar.rs` holds those plain loops;
+//!     `x86_64.rs`,
+//!     `aarch64.rs` and `wasm32.rs` hold vector-instruction twins that produce the
+//!     same bits by keeping each output in its own lane and adding its terms in
+//!     the same order;
+//!     `batched_passes.rs` runs four passes at once on NEON and WebAssembly SIMD;
+//!     `layer_one.rs` feeds Layer I's twelve-slot frames through the same maths;
+//!     and `dct32.rs` groups the cosine matrixing the way FFmpeg's `dct32` does
+//!     on AArch64,
+//!     which changes only rounding (within one signed 16-bit sample step).
+//!     This file keeps the entry points the decoders call,
+//!     the circular history ring and the dispatch to the fastest kernel present.
+//!     The ring is circular rather than shifted: advancing the history by 64 values
+//!     is a change of one index `head`,
+//!     not a move of 960 numbers.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function polyphase(time: Float32Array, fifo: Float32Array): Float32Array;
+//! export function polyphaseInto(time: Float32Array, fifo: Float32Array, head: number, out: Float32Array): void;
+//! export function polyphaseBlocks(blocks: Float32Array[], fifo: Float32Array, pcm: Float32Array, stride: number): void;
+//! export function polyphaseStereo(time: [Float32Array, Float32Array], fifo: [Float32Array, Float32Array], out: Float32Array): void;
+//! ```
 
-use std::f64::consts::PI;
+/// What:
+///     `MaybeUninit` is Rust's wrapper for memory that has room for a value but has not been given one yet,
+///     so writing a fresh sample through a pointer to it does not drop an old value.
+///     Its siblings `f32` (always holds a number) and `Option<f32>` (holds a
+///     number or `None`) differ in that reading uninitialised memory is unsafe;
+///     the kernels here write every slot before anyone reads it.
+/// Why:
+///     The decoder appends a granule into a buffer it just reserved,
+///     and zeroing those 576 or 1,152 slots first cost stores that nothing read;
+///     a `MaybeUninit` slice lets the kernels write each sample once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Nothing to import: TypeScript arrays are always initialised.
+/// // A Float32Array arrives allocated and zero-filled.
+/// ```
 use std::mem::MaybeUninit;
-use std::sync::OnceLock;
 
-// Monochromatic: factor the Layer III transform on AArch64. The upstream
-// dot product remains the bitwise control for its direct-kernel tests.
-#[cfg(any(target_arch = "aarch64", target_arch = "x86_64"))]
-mod dct32;
+/// What:
+///     `SYNTH_D` is the standard's 512 window weights `D[]` from ISO/IEC 11172-3 Table 3-B.3,
+///     stored as a fixed array of 32-bit floats (`f32`).
+///     Its sibling is `f64` (more precision,
+///     twice the memory) and a `&[f32]` slice (borrowed instead of owned);
+///     the decoder only reads these weights,
+///     so a borrowed static array is enough and stays in the read-only data of the program.
+/// Why:
+///     Every pass multiplies history values by these weights;
+///     the table lives in `decode/synth_window.rs` so this file reads one copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SYNTH_D } from "./synth_window.ts";
+/// ```
+use crate::decode::synth_window::SYNTH_D;
 
+/// What:
+///     Three fixed sizes of the MPEG frame layout:
+///     `GRANULE_LINES` is 576,
+///     the number of samples one Layer III granule produces (18 passes of 32);
+///     `SUBBAND_LINES` is 18,
+///     the number of passes in a granule (12 for Layer I,
+///     36 for Layer II);
+///     `SUBBANDS` is 32,
+///     the number of frequency bands.
+///     Their siblings are `usize` variables and other integer types
+///     (`u16`,
+///     `u32`);
+///     the frame sizes are compile-time constants used as array lengths,
+///     so `usize` constants are what Rust arrays require.
+/// Why:
+///     Array lengths like `[f32; GRANULE_LINES]` must be known while compiling;
+///     naming the three numbers once stops the loops and signatures from disagreeing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GRANULE_LINES, SUBBAND_LINES, SUBBANDS } from "../../frame.ts";
+/// ```
 use crate::frame::{
     GRANULE_LINES,
     SUBBAND_LINES,
     SUBBANDS,
 };
 
-use super::synth_window::SYNTH_D;
-use crate::dmath::Det;
+// Monochromatic: factor the Layer III transform on AArch64. The plain dot
+// product in scalar.rs remains the bitwise control for the direct-kernel tests.
+/// What:
+///     `mod dct32` declares a child file that holds four 32-point cosine transforms run side by side,
+///     adapted from FFmpeg.
+/// Why:
+///     The plain dot product in scalar.rs remains the bitwise control in the tests,
+///     while AArch64 uses the grouped transform for speed;
+///     only AArch64 and x86-64 compile it because those are the targets with a four-lane type to feed it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as dct32 from "./synthesis/dct32.ts"; // only on arm64 and x64
+/// ```
+#[cfg(any(target_arch = "aarch64", target_arch = "x86_64"))]
+mod dct32;
 
-/// Matrixing coefficients `N[i][k] = cos((16+i)·(2k+1)·π/64)`,
-/// 64×32.
-/// The dense
-/// reference — still the source of truth that [`matrixing_fast`] is gated against.
-#[cfg(test)]
-fn matrix() -> &'static [[f32; SUBBANDS]; 64] {
-    static T: OnceLock<[[f32; SUBBANDS]; 64]> = OnceLock::new();
-    return T.get_or_init(|| {
-        let mut n = [[0f32; SUBBANDS]; 64];
-        for (i, row) in n.iter_mut().enumerate() {
-            for (k, c) in row.iter_mut().enumerate() {
-                *c = (PI / 64.0 * (16 + i) as f64 * (2 * k + 1) as f64).dcos() as f32;
-            }
-        }
-        return n;
-    });
-}
-
-/// Half-width DCT kernel `C[m][k] = cos(m·(2k+1)·π/64)`,
-/// `m=0..31`,
-/// `k=0..15` —
-/// the 32 distinct matrixing values `G[m]` after both symmetries are folded out.
-fn half_dct() -> &'static [[f32; 16]; 32] {
-    static T: OnceLock<[[f32; 16]; 32]> = OnceLock::new();
-    return T.get_or_init(|| {
-        let mut c = [[0f32; 16]; 32];
-        for (m, row) in c.iter_mut().enumerate() {
-            for (k, e) in row.iter_mut().enumerate() {
-                *e = (PI / 64.0 * m as f64 * (2 * k + 1) as f64).dcos() as f32;
-            }
-        }
-        return c;
-    });
-}
-
-/// **B3** — the 64 matrixing outputs `V[i] = Σ_k cos((16+i)(2k+1)π/64)·s[k]`,
-/// computed via two exact cosine symmetries instead of a dense 64×32 product:
+/// What:
+///     `aarch64` is the child file holding this filterbank's AArch64 NEON kernels:
+///     the four-pass and one-pass cosine matrixing and the window sums
+///     for one and two channels.
+/// Why:
+///     Android phones and Apple silicon run AArch64 where NEON is always present;
+///     keeping its intrinsics in their own file leaves this root free of
+///     architecture-specific bodies and lets the unsafe inventory name one place.
 ///
-/// * within `k`:
-///   `cos(m·(63−2k)π/64) = (−1)^m cos(m·(2k+1)π/64)` folds the 32
-///   inputs into 16 sum/difference terms,
-///   so each `G[m]` is 16 mults not 32;
-/// * across `i`:
-///   every `V[i]` is a signed copy of one of just 32 values
-///   `G[m] = Σ_k cos(m(2k+1)π/64)·s[k]` (`m=0..31`) — `V[16]` is identically 0.
-///
-/// 512 mults vs 2048.
-/// Equal to [`matrix`] up to float reassociation (the symmetry
-/// is exact;
-/// only ULP rounding differs) — pinned by `fast_matrixing_matches_dense`.
-fn matrixing_fast(s: &[f32; SUBBANDS]) -> [f32; 64] {
-    // Fold k↔31−k: even-m terms use the sum, odd-m terms the difference.
-    let mut plus = [0f32; 16];
-    let mut minus = [0f32; 16];
-    for k in 0..16 {
-        plus[k] = s[k] + s[31 - k];
-        minus[k] = s[k] - s[31 - k];
-    }
-    // The 32 distinct DCT outputs G[0..31], `k` outer: each `G[m]` still sums
-    // its 16 terms in `k` order, so this is bit-identical to one dot product per
-    // `m` (pinned by `matrixing_fast_matches_serial`), but the 32 accumulators
-    // are independent. One `m` at a time was a chain of 16 dependent adds, and
-    // this scalar twin is the whole matrixing on wasm32 without simd128.
-    let ct = half_dct_t();
-    let mut g = [0f32; 32];
-    for k in 0..16 {
-        let (p, q) = (plus[k], minus[k]);
-        for m in (0..32).step_by(2) {
-            g[m] += ct[k][m] * p;
-            g[m + 1] += ct[k][m + 1] * q;
-        }
-    }
-    // Map G → the 64 V outputs by sign/index (V[16] = 0).
-    return expand_g(&g);
-}
-
-/// `half_dct` transposed to `[k][m]`,
-/// so the 32 outputs `G[m]` are CONTIGUOUS
-/// for a fixed `k`.
-/// Built once.
-///
-/// This is what makes the matrixing vectorisable without reassociating anything:
-/// the natural loop reduces over `k` (a horizontal sum,
-/// which would need
-/// reassociation and stop being bit-identical),
-/// but with `m` as the lane,
-/// each
-/// `G[m]` accumulates over `k` in the ORIGINAL order,
-/// independently.
-fn half_dct_t() -> &'static [[f32; 32]; 16] {
-    static T: OnceLock<[[f32; 32]; 16]> = OnceLock::new();
-    return T.get_or_init(|| {
-        let c = half_dct();
-        let mut t = [[0f32; 32]; 16];
-        for (m, row) in c.iter().enumerate() {
-            for (k, v) in row.iter().enumerate() {
-                t[k][m] = *v;
-            }
-        }
-        return t;
-    });
-}
-
-/// **D5** — AVX twin of [`matrixing_fast`],
-/// 8 of the 32 `G[m]` per lane.
-///
-/// Bit-identical for the same reason as [`window_avx`]:
-/// `m` is the lane,
-/// so each
-/// output accumulates its 16 terms in the original `k` order,
-/// with separate
-/// mul+add rather than FMA.
-/// The even/odd `m` split (even takes the sum-folded
-/// input,
-/// odd the difference-folded one) becomes a single blend,
-/// because a
-/// lane group always starts on an even `m`.
-///
-/// # Safety
-/// Caller must have verified AVX is available.
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx")]
-unsafe fn matrixing_avx(
-    s: &[f32; SUBBANDS],
-    dst: &mut [f32; 64],
-) {
-    use std::arch::x86_64::*;
-    let ct = half_dct_t();
-    let mut plus = [0f32; 16];
-    let mut minus = [0f32; 16];
-    for k in 0..16 {
-        plus[k] = s[k] + s[31 - k];
-        minus[k] = s[k] - s[31 - k];
-    }
-    // SAFETY: a register constant -- no memory access; the ISA is this fn's contract. Redundant from Rust 1.86 (safe target-feature calls), required at the crate's MSRV (1.85).
-    #[allow(unused_unsafe)]
-    let mut acc = [unsafe { _mm256_setzero_ps() }; 4];
-    for k in 0..16 {
-        // SAFETY: `ct[k]` is `[f32; 32]` (`half_dct_t`); `v * 8 + 8 <= 32` for `v < 4`.
-        unsafe {
-            // Lane m takes plus[k] when m is even, minus[k] when odd. Each group
-            // of 8 starts at a multiple of 8, hence always even, so one mask does.
-            let src = _mm256_blend_ps(_mm256_set1_ps(plus[k]), _mm256_set1_ps(minus[k]), 0xAA);
-            for (v, accv) in acc.iter_mut().enumerate() {
-                let c = _mm256_loadu_ps(ct[k].as_ptr().add(v * 8));
-                *accv = _mm256_add_ps(*accv, _mm256_mul_ps(c, src));
-            }
-        }
-    }
-    // SAFETY: AVX per this fn's contract.
-    unsafe { expand_g_avx(&acc, dst) };
-}
-
-/// **D14** — [`expand_g`] in registers:
-/// the 32 `G[m]` (four accumulators,
-/// `G[8v..8v + 8]` in `acc[v]`) become the 64 `V` values by reversal,
-/// a
-/// one-lane shift and sign flips,
-/// stored as eight full vectors.
-///
-/// Pure data movement:
-/// every output is one `G[m]`,
-/// `-G[m]` (an XOR of the sign
-/// bit -- exactly what f32 negation is) or the `+0.0` of `V[16]`,
-/// the same as
-/// the scalar map.
-/// What it replaces cost far more than its 64 moves:
-/// the scalar
-/// map stored `V` one float at a time,
-/// and the next readers (the by-value
-/// return,
-/// the FIFO copy,
-/// the window's loads of the newest slot) read it back
-/// eight floats at a time,
-/// which the core cannot forward from eight separate
-/// stores -- each such load waited for the stores to retire.
-/// Measured as a
-/// ceiling probe (map stubbed out) it was ~25% of the whole decode.
-/// Pinned by `expand_g_avx_matches_scalar`.
-///
-/// # Safety
-/// Caller must have verified AVX is available.
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx")]
-unsafe fn expand_g_avx(
-    acc: &[std::arch::x86_64::__m256; 4],
-    dst: &mut [f32; 64],
-) {
-    use std::arch::x86_64::*;
-    // SAFETY: register-only operations; AVX per this fn's contract. The stores
-    // write `dst[8t..8t + 8]` for `t < 8`, inside the `[f32; 64]`.
-    unsafe {
-        let sign = _mm256_set1_ps(-0.0);
-        let zero = _mm256_setzero_ps();
-        // Reverse eight lanes: within each 128-bit half, then swap the halves.
-        let rev = |x: __m256| {
-            let r = _mm256_permute_ps(x, 0x1B);
-            return _mm256_permute2f128_ps(r, r, 0x01);
-        };
-        // `[p7, x0, x1, .. x6]`: x moved up one lane, p's top lane shifted in.
-        let shift1 = |x: __m256, p: __m256| {
-            let t = _mm256_permute2f128_ps(x, p, 0x03); // [p.hi, x.lo]
-            let rx = _mm256_permute_ps(x, 0x93); // per half [x3, x0, x1, x2]
-            let rt = _mm256_permute_ps(t, 0x93); // per half lane 0 = t[3]
-            return _mm256_blend_ps(rx, rt, 0x11);
-        };
-        // N[v] = -reverse(G[8v..8v + 8]).
-        let n: [__m256; 4] = [
-            _mm256_xor_ps(rev(acc[0]), sign),
-            _mm256_xor_ps(rev(acc[1]), sign),
-            _mm256_xor_ps(rev(acc[2]), sign),
-            _mm256_xor_ps(rev(acc[3]), sign),
-        ];
-        let d = dst.as_mut_ptr();
-        _mm256_storeu_ps(d, acc[2]); // V[0..8]   = G[16..24]
-        _mm256_storeu_ps(d.add(8), acc[3]); // V[8..16]  = G[24..32]
-        _mm256_storeu_ps(d.add(16), shift1(n[3], zero)); // [+0, -G31 .. -G25]
-        _mm256_storeu_ps(d.add(24), shift1(n[2], n[3])); // [-G24 .. -G17]
-        _mm256_storeu_ps(d.add(32), shift1(n[1], n[2])); // [-G16 .. -G9]
-        _mm256_storeu_ps(d.add(40), shift1(n[0], n[1])); // [-G8 .. -G1]
-        _mm256_storeu_ps(d.add(48), _mm256_xor_ps(acc[0], sign)); // -G[0..8]
-        _mm256_storeu_ps(d.add(56), _mm256_xor_ps(acc[1], sign)); // -G[8..16]
-    }
-}
-
-/// NEON matrixing for four consecutive passes `v..v + 4` at once,
-/// into
-/// `g[pass][m]`:
-/// the 32 distinct values `G[m]` before [`expand_g`].
-///
-/// The lane is the PASS here.
-/// Each `G[m]` of each pass still accumulates its 16
-/// terms in the original `k` order,
-/// from the same sum and difference of the same
-/// two subband samples,
-/// with separate mul+add -- bit-identical to
-/// [`matrixing_fast`] (pinned by `matrixing4_matches_scalar`).
-/// `time` is
-/// subband-major,
-/// so a pass group's samples of one subband are contiguous:
-/// one
-/// load replaces four strided gathers,
-/// and each cosine is loaded once for four
-/// passes instead of once per pass.
-///
-/// # Safety
-/// NEON is baseline on AArch64.
-/// `v + 4 <= SUBBAND_LINES`,
-/// checked.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as aarch64 from "./synthesis/aarch64.ts";
+/// ```
 #[cfg(target_arch = "aarch64")]
-unsafe fn matrixing4_neon(
-    time: &[f32; GRANULE_LINES],
-    v: usize,
-    g: &mut [[f32; 32]; 4],
-) {
-    use std::arch::aarch64::*;
-    assert!(v + 4 <= SUBBAND_LINES);
-    let ct = half_dct_t();
-    for half in 0..2 {
-        // SAFETY: a register constant.
-        #[allow(unused_unsafe)]
-        let mut acc = [unsafe { vdupq_n_f32(0.0) }; 16];
-        for k in 0..16 {
-            // SAFETY: `k * 18 + v + 4 <= 31 * 18 + 18 = 576` by the assert above,
-            // and `half * 16 + 16 <= 32`.
-            unsafe {
-                let a = vld1q_f32(time.as_ptr().add(k * SUBBAND_LINES + v));
-                let b = vld1q_f32(time.as_ptr().add((31 - k) * SUBBAND_LINES + v));
-                let (plus, minus) = (vaddq_f32(a, b), vsubq_f32(a, b));
-                for q in 0..4 {
-                    let c = vld1q_f32(ct[k].as_ptr().add(half * 16 + q * 4));
-                    let r = &mut acc[q * 4..q * 4 + 4];
-                    r[0] = vaddq_f32(r[0], vmulq_laneq_f32::<0>(plus, c));
-                    r[1] = vaddq_f32(r[1], vmulq_laneq_f32::<1>(minus, c));
-                    r[2] = vaddq_f32(r[2], vmulq_laneq_f32::<2>(plus, c));
-                    r[3] = vaddq_f32(r[3], vmulq_laneq_f32::<3>(minus, c));
-                }
-            }
-        }
-        for q in 0..4 {
-            let mut block = [0f32; 16];
-            // SAFETY: `block` holds the four interleaved four-lane vectors.
-            unsafe {
-                vst4q_f32(
-                    block.as_mut_ptr(),
-                    float32x4x4_t(acc[q * 4], acc[q * 4 + 1], acc[q * 4 + 2], acc[q * 4 + 3]),
-                );
-            }
-            for (pass, row) in g.iter_mut().enumerate() {
-                let m = half * 16 + q * 4;
-                row[m..m + 4].copy_from_slice(&block[pass * 4..pass * 4 + 4]);
-            }
-        }
-    }
-}
+mod aarch64;
 
-/// [`expand_g`] straight into the FIFO slot,
-/// in vector stores:
-/// the windowing
-/// reads the slot back as vectors at once,
-/// and a vector load over four scalar
-/// stores cannot be forwarded from the store buffer.
-/// Signs flip exactly and
-/// `V[16]` is written as `+0.0`,
-/// so the slot is bit-identical to [`expand_g`]'s.
+/// What:
+///     `batched_passes` is the child file holding the loop that runs several
+///     channels' 18 passes side by side on NEON and WebAssembly `simd128`,
+///     mixing four passes at a time.
+/// Why:
+///     Both architectures have four-lane float vectors and no AVX-style runtime check,
+///     so they share one driver;
+///     the file names the kernels it calls so the ordering of passes matches the scalar version exactly.
 ///
-/// # Safety
-/// NEON is baseline on AArch64;
-/// all accesses are into fixed-size arrays.
-#[cfg(target_arch = "aarch64")]
-unsafe fn expand_g_neon(
-    g: &[f32; 32],
-    slot: &mut [f32; 64],
-) {
-    use std::arch::aarch64::*;
-    // SAFETY: every offset below is a four-float run inside `g` (32) or `slot` (64).
-    unsafe {
-        let (gp, sp) = (g.as_ptr(), slot.as_mut_ptr());
-        for t in 0..4 {
-            let x = vld1q_f32(gp.add(t * 4));
-            vst1q_f32(sp.add(t * 4), vld1q_f32(gp.add(16 + t * 4)));
-            vst1q_f32(sp.add(48 + t * 4), vnegq_f32(x));
-        }
-        let rev = |at: usize| {
-            let x = vrev64q_f32(vld1q_f32(gp.add(at)));
-            vextq_f32::<2>(x, x)
-        };
-        let mut before = vdupq_n_f32(0.0);
-        for t in 0..8 {
-            let now = rev(28 - 4 * t);
-            let mut v = vnegq_f32(vextq_f32::<3>(before, now));
-            if t == 0 {
-                v = vsetq_lane_f32::<0>(0.0, v);
-            }
-            vst1q_f32(sp.add(16 + 4 * t), v);
-            before = now;
-        }
-    }
-}
-
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as batchedPasses from "./synthesis/batched_passes.ts";
+/// ```
 #[cfg(any(
     target_arch = "aarch64",
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
-/// [`polyphase_impl`]'s NEON and wasm `simd128` form for one channel:
-/// the passes
-/// of [`batched_passes`],
-/// each windowed by [`window_neon`].
-///
-/// # Safety
-/// The arch's SIMD must be available;
-/// `head` must be a multiple of 64.
-unsafe fn polyphase_batched<const FACTORED: bool>(
-    time: &[f32; GRANULE_LINES],
-    fifo: &mut [f32; 1024],
-    head: usize,
-    pcm: &mut [MaybeUninit<f32>; GRANULE_LINES],
-) {
-    #[cfg(target_arch = "aarch64")]
-    use self::window_neon as window;
-    #[cfg(target_arch = "wasm32")]
-    use self::window_wasm as window;
-    let d = &SYNTH_D;
-    let each = |[f]: [&[f32; 1024]; 1], head: usize, v: usize| {
-        let out: &mut [MaybeUninit<f32>; 32] = pcm[v * 32..]
-            .first_chunk_mut()
-            .expect("granule is 18 blocks of 32");
-        // SAFETY: this fn's contract; `head` is a multiple of 64.
-        unsafe { window(f, d, head, out) };
-    };
-    // SAFETY: this fn's contract.
-    unsafe { batched_passes::<1, FACTORED>([time], [fifo], head, each) };
-}
+mod batched_passes;
 
+/// What:
+///     `layer_one` is the child file holding Layer I's twelve-block synthesis:
+///     four time slots at a time through the cosine transform,
+///     then the same window sum,
+///     keeping the history head between packets.
+/// Why:
+///     Layer I frames carry twelve slots rather than Layer III's eighteen,
+///     so they need their own block loop and a head that survives from frame to
+///     frame instead of rotating 1,024 samples every packet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as layerOne from "./synthesis/layer_one.ts";
+/// ```
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+mod layer_one;
+
+/// What:
+///     `scalar` is the child file holding the plain,
+///     one-operation-at-a-time arithmetic of the filterbank and its 512-tap window.
+/// Why:
+///     These functions are both the fallback on CPUs without vector instructions
+///     and the oracle the fast twins are compared against bit for bit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as scalar from "./synthesis/scalar.ts";
+/// ```
+mod scalar;
+
+/// What:
+///     `wasm32` is the child file holding the WebAssembly `simd128` kernels:
+///     one-pass and four-pass cosine matrixing,
+///     the expansion to 64 history values and the window sums for one and two channels.
+/// Why:
+///     A browser build enables `simd128` as a compile-time feature;
+///     the intrinsics live together in one file so the shared driver in `batched_passes` can call them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as wasm32 from "./synthesis/wasm32.ts";
+/// ```
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+mod wasm32;
+
+/// What:
+///     `x86_64` is the child file holding this filterbank's x86-64 AVX kernels:
+///     the eight-lane cosine matrixing and window sums for one and two channels,
+///     plus the AVX entry point for a whole granule.
+/// Why:
+///     Most desktop machines run x86-64 with AVX;
+///     keeping the intrinsics here lets `polyphase_into` call one AVX function per granule so the kernels inline,
+///     and its arithmetic stays bit-identical to the scalar formula.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as x86_64 from "./synthesis/x86_64.ts";
+/// ```
+#[cfg(target_arch = "x86_64")]
+mod x86_64;
+
+/// What:
+///     Re-export of `window_neon` so this root can dispatch the one-channel window sum to the NEON twin on AArch64.
+/// Why:
+///     The dispatch function below picks a kernel by target and CPU;
+///     importing the name here keeps the `#[cfg]` selection out of the calling code and out of the other targets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { windowNeon } from "./synthesis/aarch64.ts";
+/// ```
+#[cfg(target_arch = "aarch64")]
+use self::aarch64::window_neon;
+
+/// What:
+///     Re-exports of the two batched pass drivers so this root can call them on
+///     NEON and WebAssembly `simd128` targets.
+/// Why:
+///     `polyphase_into` and `polyphase_stereo_into` choose between the SIMD path
+///     and the plain path;
+///     importing these names only where they exist lets the same function body
+///     name them inside the matching `#[cfg]` branch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { polyphaseBatched, polyphaseStereoBatched } from "./synthesis/batched_passes.ts";
+/// ```
 #[cfg(any(
     target_arch = "aarch64",
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
-/// The 18 passes of [`polyphase_impl`] for `C` channels side by side,
-/// on NEON or
-/// wasm `simd128`:
-/// the matrixing runs four passes at a time
-/// ([`matrixing4_neon`]) for passes 0..16 and one at a time
-/// ([`matrixing1_neon`]) for the last two,
-/// then each pass advances `head`,
-/// expands every channel's new slot and calls `window(fifo, head, pass)`.
-/// A fifth four-pass group would compute four passes to keep two.
-///
-/// # Safety
-/// The arch's SIMD must be available;
-/// `head` must be a multiple of 64.
-#[allow(clippy::inline_always)]
-#[inline(always)]
-unsafe fn batched_passes<const C: usize, const FACTORED: bool>(
-    time: [&[f32; GRANULE_LINES]; C],
-    mut fifo: [&mut [f32; 1024]; C],
-    mut head: usize,
-    mut window: impl FnMut([&[f32; 1024]; C], usize, usize),
-) {
-    #[cfg(target_arch = "aarch64")]
-    use self::{
-        expand_g_neon as expand,
-        matrixing1_neon as matrixing1,
-        matrixing4_neon as matrixing4,
-    };
-    #[cfg(target_arch = "wasm32")]
-    use self::{
-        expand_g_wasm as expand,
-        matrixing1_wasm as matrixing1,
-        matrixing4_wasm as matrixing4,
-    };
-    let mut step = |v: usize, g: [&[f32; 32]; C]| {
-        head = (head + 1024 - 64) & 0x3C0;
-        for (f, gc) in fifo.iter_mut().zip(g) {
-            let slot: &mut [f32; 64] = (&mut f[head..head + 64])
-                .try_into()
-                .expect("head is a multiple of 64 below 1024");
-            // SAFETY: this fn's contract.
-            unsafe { expand(gc, slot) };
-        }
-        window(fifo.each_ref().map(|f| &**f), head, v);
-    };
-    let mut g = [[[0f32; 32]; 4]; C];
-    #[cfg(target_arch = "aarch64")]
-    if FACTORED {
-        // A final overlapping group supplies the last two time steps without
-        // reading past the granule. Only its two new rows advance the FIFO.
-        for from in (0..SUBBAND_LINES).step_by(4) {
-            let offset = from.min(SUBBAND_LINES - 4);
-            for (t, gc) in time.iter().zip(&mut g) {
-                dct32::four::<std::arch::aarch64::float32x4_t>(t, offset, gc);
-            }
-            for row in from - offset..4 {
-                step(offset + row, g.each_ref().map(|gc| &gc[row]));
-            }
-        }
-        return;
-    }
-    for from in (0..16).step_by(4) {
-        for (t, gc) in time.iter().zip(&mut g) {
-            // SAFETY: this fn's contract; `from + 4 <= 16`.
-            unsafe { matrixing4(t, from, gc) };
-        }
-        for j in 0..4 {
-            step(from + j, g.each_ref().map(|gc| &gc[j]));
-        }
-    }
-    for v in 16..SUBBAND_LINES {
-        for (t, gc) in time.iter().zip(&mut g) {
-            // SAFETY: this fn's contract; `v < 18`.
-            unsafe { matrixing1(t, v, &mut gc[0]) };
-        }
-        step(v, g.each_ref().map(|gc| &gc[0]));
-    }
-}
+use self::batched_passes::{
+    polyphase_batched,
+    polyphase_stereo_batched,
+};
 
-/// One pass of the matrixing with `m` as the lane,
-/// into `g[m]`:
-/// lanes `4q..4q+4`
-/// of each step take `[plus, minus, plus, minus]` of subband pair `k`,
-/// so every
-/// `G[m]` sums its 16 terms in `k` order with separate mul and add,
-/// as in
-/// [`matrixing_fast`].
-/// For the passes left over after the four-pass groups.
+/// What:
+///     Re-export of Layer I's `layer1_blocks` under the path the Layer I/II
+///     decoder already imports (`synthesis::layer1_blocks`).
+/// Why:
+///     Moving the function into its own file must not change any importing path;
+///     a `pub(crate)` re-export keeps the old path working while the body lives beside the Layer I test.
 ///
-/// # Safety
-/// NEON is baseline on AArch64.
-/// `v < SUBBAND_LINES`,
-/// checked.
-#[cfg(target_arch = "aarch64")]
-unsafe fn matrixing1_neon(
-    time: &[f32; GRANULE_LINES],
-    v: usize,
-    g: &mut [f32; 32],
-) {
-    use std::arch::aarch64::*;
-    assert!(v < SUBBAND_LINES);
-    let ct = half_dct_t();
-    // SAFETY: a register constant.
-    #[allow(unused_unsafe)]
-    let mut acc = [unsafe { vdupq_n_f32(0.0) }; 8];
-    for k in 0..16 {
-        let (a, b) = (
-            time[k * SUBBAND_LINES + v],
-            time[(31 - k) * SUBBAND_LINES + v],
-        );
-        let pm = [a + b, a - b, a + b, a - b];
-        // SAFETY: `pm` is four floats; `ct[k]` is 32 and `q * 4 + 4 <= 32`.
-        unsafe {
-            let src = vld1q_f32(pm.as_ptr());
-            for (q, accq) in acc.iter_mut().enumerate() {
-                *accq = vaddq_f32(*accq, vmulq_f32(vld1q_f32(ct[k].as_ptr().add(q * 4)), src));
-            }
-        }
-    }
-    for (q, accq) in acc.iter().enumerate() {
-        // SAFETY: `q * 4 + 4 <= 32`.
-        unsafe { vst1q_f32(g.as_mut_ptr().add(q * 4), *accq) };
-    }
-}
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { layer1Blocks } from "./synthesis/layer_one.ts";
+/// ```
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+pub(crate) use self::layer_one::layer1_blocks;
 
-/// wasm `simd128` twin of [`matrixing1_neon`].
+/// What:
+///     Import of the three scalar helpers this root calls:
+///     `matrixing_fast` turns 32 band values into 64 history values,
+///     `window_scalar` sums one 32-sample block from the history,
+///     and `window_scalar_into` writes that block into uninitialised storage.
+/// Why:
+///     These are the fallback kernels on every target and the reference the SIMD twins match;
+///     naming them once at the top keeps the dispatch bodies short and shows the one place they are borrowed from.
 ///
-/// # Safety
-/// `simd128` is a compile-time feature here.
-/// `v < SUBBAND_LINES`,
-/// checked.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { matrixingFast, windowScalar, windowScalarInto } from "./synthesis/scalar.ts";
+/// ```
+use self::scalar::{
+    matrixing_fast,
+    window_scalar,
+    window_scalar_into,
+};
+
+/// What:
+///     Import of the WebAssembly `simd128` one-channel window sum for the target-specific branch of `window_simd`.
+/// Why:
+///     `window_simd` calls this twin only when `simd128` is enabled;
+///     the `#[cfg]` on this import keeps the name out of other builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { windowWasm } from "./synthesis/wasm32.ts";
+/// ```
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-unsafe fn matrixing1_wasm(
-    time: &[f32; GRANULE_LINES],
-    v: usize,
-    g: &mut [f32; 32],
-) {
-    use std::arch::wasm32::*;
-    assert!(v < SUBBAND_LINES);
-    let ct = half_dct_t();
-    let mut acc = [f32x4_splat(0.0); 8];
-    for k in 0..16 {
-        let (a, b) = (
-            time[k * SUBBAND_LINES + v],
-            time[(31 - k) * SUBBAND_LINES + v],
-        );
-        let src = f32x4(a + b, a - b, a + b, a - b);
-        for (q, accq) in acc.iter_mut().enumerate() {
-            // SAFETY: `ct[k]` is 32 floats and `q * 4 + 4 <= 32`.
-            let c = unsafe { v128_load(ct[k].as_ptr().add(q * 4).cast()) };
-            *accq = f32x4_add(*accq, f32x4_mul(c, src));
-        }
-    }
-    for (q, accq) in acc.iter().enumerate() {
-        // SAFETY: `q * 4 + 4 <= 32`.
-        unsafe { v128_store(g.as_mut_ptr().add(q * 4).cast(), *accq) };
-    }
-}
+use self::wasm32::window_wasm;
 
-/// wasm `simd128` twin of [`matrixing4_neon`]:
-/// the pass is the lane,
-/// each `G[m]`
-/// sums its 16 terms in `k` order with separate `f32x4_mul` and `f32x4_add`.
-/// The sixteen accumulators are named locals,
-/// even `m` on `plus` and odd on
-/// `minus`:
-/// as an array indexed in a loop,
-/// LLVM kept them in linear memory (a
-/// load and a store per multiply-add) and chose the source with a select.
+/// What:
+///     Imports of the x86-64 AVX kernel names this root calls:
+///     `matrixing_avx` and `window_avx` for one pass,
+///     `polyphase_avx` and `polyphase_stereo_avx` for a whole granule of one or two channels.
+/// Why:
+///     `polyphase_into` enters the AVX granule once so the AVX kernels inline;
+///     the `#[cfg]` keeps these names on x86-64 only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { matrixingAvx, polyphaseAvx, polyphaseStereoAvx, windowAvx } from "./synthesis/x86_64.ts";
+/// ```
+#[cfg(target_arch = "x86_64")]
+use self::x86_64::{
+    matrixing_avx,
+    polyphase_avx,
+    polyphase_stereo_avx,
+    window_avx,
+};
+
+/// What:
+///     `matrixing_simd` calls this architecture's SIMD cosine matrixing for one pass:
+///     AVX on x86-64,
+///     and the plain `matrixing_fast` everywhere else
+///     because NEON and wasm `simd128` process four passes at once in
+///     `polyphase_batched` and never reach this one-pass helper.
+/// Why:
+///     The AVX path handles 8 lanes per instruction and produces the same bits as the scalar sum;
+///     on other targets the one-pass path is only the forced-scalar arm,
+///     so it calls the scalar function directly.
 ///
 /// # Safety
-/// `simd128` is a compile-time feature here.
-/// `v + 4 <= SUBBAND_LINES`,
-/// checked.
-#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-unsafe fn matrixing4_wasm(
-    time: &[f32; GRANULE_LINES],
-    v: usize,
-    g: &mut [[f32; 32]; 4],
-) {
-    use std::arch::wasm32::*;
-    assert!(v + 4 <= SUBBAND_LINES);
-    let ct = half_dct_t();
-    for half in 0..2 {
-        let z = f32x4_splat(0.0);
-        let (mut e0, mut e1, mut e2, mut e3, mut e4, mut e5, mut e6, mut e7) =
-            (z, z, z, z, z, z, z, z);
-        let (mut o0, mut o1, mut o2, mut o3, mut o4, mut o5, mut o6, mut o7) =
-            (z, z, z, z, z, z, z, z);
-        for k in 0..16 {
-            // SAFETY: `k * 18 + v + 4 <= 31 * 18 + 18 = 576` by the assert above.
-            let (a, b) = unsafe {
-                (
-                    v128_load(time.as_ptr().add(k * SUBBAND_LINES + v).cast()),
-                    v128_load(time.as_ptr().add((31 - k) * SUBBAND_LINES + v).cast()),
-                )
-            };
-            let (plus, minus) = (f32x4_add(a, b), f32x4_sub(a, b));
-            let r = ct[k][half * 16..].first_chunk::<16>().expect("half of 32");
-            e0 = f32x4_add(e0, f32x4_mul(plus, f32x4_splat(r[0])));
-            o0 = f32x4_add(o0, f32x4_mul(minus, f32x4_splat(r[1])));
-            e1 = f32x4_add(e1, f32x4_mul(plus, f32x4_splat(r[2])));
-            o1 = f32x4_add(o1, f32x4_mul(minus, f32x4_splat(r[3])));
-            e2 = f32x4_add(e2, f32x4_mul(plus, f32x4_splat(r[4])));
-            o2 = f32x4_add(o2, f32x4_mul(minus, f32x4_splat(r[5])));
-            e3 = f32x4_add(e3, f32x4_mul(plus, f32x4_splat(r[6])));
-            o3 = f32x4_add(o3, f32x4_mul(minus, f32x4_splat(r[7])));
-            e4 = f32x4_add(e4, f32x4_mul(plus, f32x4_splat(r[8])));
-            o4 = f32x4_add(o4, f32x4_mul(minus, f32x4_splat(r[9])));
-            e5 = f32x4_add(e5, f32x4_mul(plus, f32x4_splat(r[10])));
-            o5 = f32x4_add(o5, f32x4_mul(minus, f32x4_splat(r[11])));
-            e6 = f32x4_add(e6, f32x4_mul(plus, f32x4_splat(r[12])));
-            o6 = f32x4_add(o6, f32x4_mul(minus, f32x4_splat(r[13])));
-            e7 = f32x4_add(e7, f32x4_mul(plus, f32x4_splat(r[14])));
-            o7 = f32x4_add(o7, f32x4_mul(minus, f32x4_splat(r[15])));
-        }
-        let acc = [
-            e0, o0, e1, o1, e2, o2, e3, o3, e4, o4, e5, o5, e6, o6, e7, o7,
-        ];
-        for q in 0..4 {
-            let [a, b, c, d] = [acc[q * 4], acc[q * 4 + 1], acc[q * 4 + 2], acc[q * 4 + 3]];
-            let (t0, t1) = (
-                i32x4_shuffle::<0, 4, 1, 5>(a, b),
-                i32x4_shuffle::<2, 6, 3, 7>(a, b),
-            );
-            let (t2, t3) = (
-                i32x4_shuffle::<0, 4, 1, 5>(c, d),
-                i32x4_shuffle::<2, 6, 3, 7>(c, d),
-            );
-            let rows = [
-                i32x4_shuffle::<0, 1, 4, 5>(t0, t2),
-                i32x4_shuffle::<2, 3, 6, 7>(t0, t2),
-                i32x4_shuffle::<0, 1, 4, 5>(t1, t3),
-                i32x4_shuffle::<2, 3, 6, 7>(t1, t3),
-            ];
-            for (row, r) in g.iter_mut().zip(rows) {
-                // SAFETY: `half * 16 + q * 4 + 4 <= 32`.
-                unsafe { v128_store(row.as_mut_ptr().add(half * 16 + q * 4).cast(), r) };
-            }
-        }
-    }
-}
-
-/// wasm `simd128` twin of [`expand_g_neon`].
+///     Caller must have checked [`super::isa::simd_available`] so AVX exists on
+///     x86-64.
 ///
-/// # Safety
-/// `simd128` is a compile-time feature here;
-/// all accesses are into fixed-size arrays.
-#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-unsafe fn expand_g_wasm(
-    g: &[f32; 32],
-    slot: &mut [f32; 64],
-) {
-    use std::arch::wasm32::*;
-    // SAFETY: every offset below is a four-float run inside `g` (32) or `slot` (64).
-    unsafe {
-        let (gp, sp) = (g.as_ptr(), slot.as_mut_ptr());
-        for t in 0..4 {
-            v128_store(sp.add(t * 4).cast(), v128_load(gp.add(16 + t * 4).cast()));
-            v128_store(
-                sp.add(48 + t * 4).cast(),
-                f32x4_neg(v128_load(gp.add(t * 4).cast())),
-            );
-        }
-        let mut before = f32x4_splat(0.0);
-        for t in 0..8 {
-            let x = v128_load(gp.add(28 - 4 * t).cast());
-            let now = i32x4_shuffle::<3, 2, 1, 0>(x, x);
-            let mut v = f32x4_neg(i32x4_shuffle::<3, 4, 5, 6>(before, now));
-            if t == 0 {
-                v = f32x4_replace_lane::<0>(v, 0.0);
-            }
-            v128_store(sp.add(16 + 4 * t).cast(), v);
-            before = now;
-        }
-    }
-}
-
-/// wasm `simd128` twin of [`window_neon`]:
-/// the same lanes,
-/// the same order.
-///
-/// # Safety
-/// `simd128` is a compile-time feature here;
-/// `head` is masked inside.
-#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-unsafe fn window_wasm(
-    fifo: &[f32; 1024],
-    d: &[f32; 512],
-    head: usize,
-    out: &mut [MaybeUninit<f32>; 32],
-) {
-    use std::arch::wasm32::*;
-    let head = head & !63;
-    let mut acc = [f32x4_splat(0.0); 8];
-    for i in 0..8 {
-        let a = (head + i * 128) & 0x3C0;
-        let b = (head + i * 128 + 96) & 1023;
-        for (v, accv) in acc.iter_mut().enumerate() {
-            // SAFETY: as in `window_neon`: `a <= 960`, `b <= 992`, `d` offsets end by 512.
-            unsafe {
-                let fa = v128_load(fifo.as_ptr().add(a + v * 4).cast());
-                let da = v128_load(d.as_ptr().add(i * 64 + v * 4).cast());
-                *accv = f32x4_add(*accv, f32x4_mul(fa, da));
-                let fb = v128_load(fifo.as_ptr().add(b + v * 4).cast());
-                let db = v128_load(d.as_ptr().add(i * 64 + 32 + v * 4).cast());
-                *accv = f32x4_add(*accv, f32x4_mul(fb, db));
-            }
-        }
-    }
-    for (v, accv) in acc.iter().enumerate() {
-        // SAFETY: `out` holds 32 f32 slots; `v * 4 + 4 <= 32` for `v < 8`.
-        unsafe { v128_store(out.as_mut_ptr().cast::<f32>().add(v * 4).cast(), *accv) };
-    }
-}
-
-/// This arch's SIMD matrixing,
-/// one pass at a time:
-/// AVX on x86_64.
-/// NEON and wasm
-/// `simd128` matrix four passes at once in [`polyphase_batched`] and never come
-/// here,
-/// so elsewhere this is [`matrixing_fast`].
-///
-/// # Safety
-/// Caller must have checked [`super::isa::simd_available`].
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function matrixingSimd(s: Float32Array, dst: Float32Array): void {
+///   if (isX86_64) matrixingAvx(s, dst); else dst.set(matrixingFast(s));
+/// }
+/// ```
 #[inline]
 unsafe fn matrixing_simd(
     s: &[f32; SUBBANDS],
     dst: &mut [f32; 64],
 ) {
+    // What:
+    //     On x86-64 the call goes to `matrixing_avx`, which needs AVX present.
+    // Why:
+    //     This is the only architecture whose one-pass kernel is faster than the
+    //     scalar sum; the target gate compiles the branch only into x86-64 builds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (targetX86_64) matrixingAvx(s, dst);
+    // ```
     #[cfg(target_arch = "x86_64")]
     // SAFETY: forwards this fn's contract (the caller checked `simd_available()`).
     unsafe {
         matrixing_avx(s, dst);
     }
+    // What:
+    //     On every other target the plain matrixing result is copied into `dst`.
+    // Why:
+    //     This branch is only reached on the scalar arm there, and `matrixing_fast`
+    //     is the exact arithmetic the tests treat as truth.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // else dst.set(matrixingFast(s));
+    // ```
     #[cfg(not(target_arch = "x86_64"))]
     {
         *dst = matrixing_fast(s);
     }
 }
 
-/// Map the 32 distinct DCT outputs onto the 64 `V` values by sign and index
-/// (`V[16]` is identically zero).
-/// Shared by the scalar and AVX matrixing.
-#[inline]
-fn expand_g(g: &[f32; 32]) -> [f32; 64] {
-    let mut vv = [0f32; 64];
-    for (i, vi) in vv.iter_mut().enumerate() {
-        *vi = if i < 16 {
-            g[16 + i]
-        } else if i == 16 {
-            0.0
-        } else if i < 48 {
-            -g[48 - i]
-        } else {
-            -g[i - 48]
-        };
-    }
-    return vv;
-}
-
-/// **D4** — AVX twin of the 16-tap windowing sum,
-/// 8 outputs per lane.
-///
-/// BIT-IDENTICAL to the scalar loop,
-/// not merely close:
-/// each output `j` stays in
-/// its own lane and accumulates its 16 taps in the original order (i ascending,
-/// the `a` term before the `b` term),
-/// and separate `mul`+`add` are used rather
-/// than FMA — an FMA would round once where the scalar rounds twice.
-/// Pinned by
-/// `window_simd_matches_scalar`.
-///
-/// Worth doing because auto-vectorization demonstrably did NOT happen here:
-/// `--emit asm` on the scalar version counts 0 packed ops against 1698 scalar
-/// ones,
-/// even after the operands were made contiguous.
+/// What:
+///     `window_simd` calls this architecture's vector window sum for one pass of 32 samples:
+///     AVX on x86-64,
+///     NEON on AArch64,
+///     `simd128` on WebAssembly
+///     when enabled,
+///     and the scalar sum elsewhere.
+/// Why:
+///     The window sum is the busiest loop of decoding and has a bit-identical vector twin on each supported CPU;
+///     one dispatch name keeps `polyphase_impl` from naming three architectures.
 ///
 /// # Safety
-/// Caller must have verified AVX is available.
-/// All memory bounds are established
-/// inside (fixed-size arrays;
-/// `head` is masked to a multiple of 64).
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx")]
-unsafe fn window_avx(
-    fifo: &[f32; 1024],
-    d: &[f32; 512],
-    start: usize,
-    out: &mut [MaybeUninit<f32>; 32],
-) {
-    use std::arch::x86_64::*;
-    // `polyphase` only ever passes a multiple of 64; masking makes the bounds
-    // below hold for ANY `head`, so the kernel's soundness is local (one `and`).
-    let head = start & !63;
-    // SAFETY: a register constant -- no memory access; the ISA is this fn's contract. Redundant from Rust 1.86 (safe target-feature calls), required at the crate's MSRV (1.85).
-    #[allow(unused_unsafe)]
-    let mut acc = [unsafe { _mm256_setzero_ps() }; 4];
-    for i in 0..8 {
-        // `a` is masked with 960, `b` with 1023, and the asymmetry is the point.
-        // `head` starts at 0 and advances by `(head + 1024 - 64) & 1023`, so it is
-        // always 64-aligned and `head + i * 128` has its low six bits clear -- the
-        // narrower mask is the identity for `a` AND proves `a <= 960`, hence
-        // `a + 32 <= 1024`, removing the span's bounds check. It is NOT valid for
-        // `b`: `+ 96` is not 64-aligned (96 mod 64 = 32), so masking bit 5 away
-        // there destroys signal. Tried; it moved the decode hash and failed two
-        // reconstruction tests.
-        let a = (head + i * 128) & 0x3C0; // 960
-        let b = (head + i * 128 + 96) & 1023;
-        for (v, accv) in acc.iter_mut().enumerate() {
-            // SAFETY: `head` is masked to a multiple of 64 above, so `a <= 960` and `b` is 32 mod 64 with `b <= 992`: both 32-float spans (`+ v * 8 + 8 <= + 32`) end inside `fifo` (1024). `d` offsets reach `7 * 64 + 32 + 24 + 8 = 512`, its length.
-            unsafe {
-                let fa = _mm256_loadu_ps(fifo.as_ptr().add(a + v * 8));
-                let da = _mm256_loadu_ps(d.as_ptr().add(i * 64 + v * 8));
-                *accv = _mm256_add_ps(*accv, _mm256_mul_ps(fa, da));
-                let fb = _mm256_loadu_ps(fifo.as_ptr().add(b + v * 8));
-                let db = _mm256_loadu_ps(d.as_ptr().add(i * 64 + 32 + v * 8));
-                *accv = _mm256_add_ps(*accv, _mm256_mul_ps(fb, db));
-            }
-        }
-    }
-    for (v, accv) in acc.iter().enumerate() {
-        // SAFETY: `out` holds 32 f32 slots; `v * 8 + 8 <= 32` for `v < 4`.
-        unsafe { _mm256_storeu_ps(out.as_mut_ptr().cast::<f32>().add(v * 8), *accv) };
-    }
-}
-
-/// NEON twin of [`window_avx`]:
-/// 4 outputs per lane,
-/// 8 accumulators,
-/// the same tap
-/// order (i ascending,
-/// `a` before `b`) with separate `vmulq` + `vaddq`.
-/// Pinned by
-/// `window_simd_matches_scalar` under qemu-aarch64.
+///     Caller must have checked [`super::isa::simd_available`] and `head` must be
+///     a multiple of 64.
 ///
-/// # Safety
-/// NEON is baseline on AArch64;
-/// all memory bounds are established inside
-/// (fixed-size arrays;
-/// `head` is masked to a multiple of 64).
-#[cfg(target_arch = "aarch64")]
-unsafe fn window_neon(
-    fifo: &[f32; 1024],
-    d: &[f32; 512],
-    head: usize,
-    out: &mut [MaybeUninit<f32>; 32],
-) {
-    use std::arch::aarch64::*;
-    // See `window_avx`: masking makes the spans' bounds independent of the caller.
-    let head = head & !63;
-    // SAFETY: a register constant -- no memory access; the ISA is this fn's contract. Redundant from Rust 1.86 (safe target-feature calls), required at the crate's MSRV (1.85).
-    #[allow(unused_unsafe)]
-    let mut acc = [unsafe { vdupq_n_f32(0.0) }; 8];
-    for i in 0..8 {
-        let a = (head + i * 128) & 0x3C0; // 960
-        let b = (head + i * 128 + 96) & 1023;
-        for (v, accv) in acc.iter_mut().enumerate() {
-            // SAFETY: `head` is masked to a multiple of 64 above, so `a <= 960` and `b <= 992`: both 32-float spans (`+ v * 4 + 4 <= + 32`) end inside `fifo` (1024). `d` offsets reach `7 * 64 + 32 + 28 + 4 = 512`, its length.
-            unsafe {
-                let fa = vld1q_f32(fifo.as_ptr().add(a + v * 4));
-                let da = vld1q_f32(d.as_ptr().add(i * 64 + v * 4));
-                *accv = vaddq_f32(*accv, vmulq_f32(fa, da));
-                let fb = vld1q_f32(fifo.as_ptr().add(b + v * 4));
-                let db = vld1q_f32(d.as_ptr().add(i * 64 + 32 + v * 4));
-                *accv = vaddq_f32(*accv, vmulq_f32(fb, db));
-            }
-        }
-    }
-    for (v, accv) in acc.iter().enumerate() {
-        // SAFETY: `out` holds 32 f32 slots; `v * 4 + 4 <= 32` for `v < 8`.
-        unsafe { vst1q_f32(out.as_mut_ptr().cast::<f32>().add(v * 4), *accv) };
-    }
-}
-
-/// This arch's SIMD windowing (AVX / NEON / wasm `simd128` / scalar).
-///
-/// # Safety
-/// Caller must have checked [`super::isa::simd_available`],
-/// and `head` must be a
-/// multiple of 64.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function windowSimd(fifo: Float32Array, d: Float32Array, head: number, out: Float32Array): void;
+/// ```
 #[inline]
 unsafe fn window_simd(
     fifo: &[f32; 1024],
@@ -896,21 +456,63 @@ unsafe fn window_simd(
     head: usize,
     out: &mut [MaybeUninit<f32>; 32],
 ) {
+    // What:
+    //     On x86-64 with AVX, call the eight-lane window sum.
+    // Why:
+    //     AVX is detected at run time; this target branch is the one desktop x86
+    //     builds take.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (targetX86_64) windowAvx(fifo, d, head, out);
+    // ```
     #[cfg(target_arch = "x86_64")]
     // SAFETY: forwards this fn's contract (the caller checked `simd_available()`).
     unsafe {
         window_avx(fifo, d, head, out);
     }
+    // What:
+    //     On AArch64 call the four-lane NEON window sum.
+    // Why:
+    //     NEON is part of every AArch64 CPU, so phones and Apple silicon always
+    //     take this arm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (targetAarch64) windowNeon(fifo, d, head, out);
+    // ```
     #[cfg(target_arch = "aarch64")]
     // SAFETY: forwards this fn's contract (the caller checked `simd_available()`).
     unsafe {
         window_neon(fifo, d, head, out)
     }
+    // What:
+    //     On a WebAssembly build compiled with `simd128`, call the four-lane
+    //     wasm window sum.
+    // Why:
+    //     The feature is fixed at compile time on wasm, so no run-time check is
+    //     needed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (targetWasmSimd128) windowWasm(fifo, d, head, out);
+    // ```
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
     // SAFETY: forwards this fn's contract (`simd128` is enabled).
     unsafe {
         window_wasm(fifo, d, head, out);
     }
+    // What:
+    //     On targets without a vector twin, write the scalar window sum into the
+    //     uninitialised output.
+    // Why:
+    //     Every other CPU still has to decode;
+    //     this fallback is the same arithmetic the twins are tested against.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // else windowScalarInto(fifo, d, head, out);
+    // ```
     #[cfg(not(any(
         target_arch = "x86_64",
         target_arch = "aarch64",
@@ -919,135 +521,208 @@ unsafe fn window_simd(
     window_scalar_into(fifo, d, head, out)
 }
 
-/// [`window_scalar`] into storage that need not be initialised.
-#[inline]
-fn window_scalar_into(
-    fifo: &[f32; 1024],
-    d: &[f32; 512],
-    head: usize,
-    out: &mut [MaybeUninit<f32>; 32],
-) {
-    let mut block = [0f32; 32];
-    window_scalar(fifo, d, head, &mut block);
-    for (o, x) in out.iter_mut().zip(block) {
-        o.write(x);
-    }
-}
-
-/// The scalar windowing sum — the oracle the SIMD twin is gated against,
-/// and the
-/// fallback on machines without AVX.
-#[inline]
-/// One 32-sample output block of the polyphase window.
+/// What:
+///     `have_simd` reports whether a SIMD twin exists and this CPU can run it,
+///     ignoring the `MP3_ISA` override,
+///     for the tests that must run the kernel whichever arm production would pick.
+/// Why:
+///     The shipping path asks `use_simd()`,
+///     which may be forced to scalar for a speed comparison;
+///     a test that checks a SIMD kernel against its scalar twin must not be skipped by that override.
 ///
-/// `out` is a fixed-size block,
-/// not a slice:
-/// as `&mut [f32]` the compiler cannot
-/// know it holds 32 elements,
-/// so each of the two accumulations per tap carried a
-/// bounds check -- 512 of them per call,
-/// in the stage that is ~30% of decode.
-///
-/// REFUTED,
-/// kept as a warning:
-/// masking the FIFO offsets with 960 instead of 1023
-/// looked equivalent -- `head` is 64-aligned,
-/// so `head + i * 128` has its low six
-/// bits clear -- and would have proven `a + 32 <= 1024`,
-/// removing the span checks.
-/// It is wrong for the SECOND offset:
-/// `+ 96` is not 64-aligned (96 mod 64 = 32),
-/// so
-/// the narrower mask clears a bit that carries signal.
-/// Caught immediately by the
-/// decode hash and two reconstruction tests.
-fn window_scalar(
-    fifo: &[f32; 1024],
-    d: &[f32; 512],
-    head: usize,
-    out: &mut [f32; 32],
-) {
-    out.fill(0.0);
-    for i in 0..8 {
-        // `a` is masked with 960, `b` with 1023, and the asymmetry is the point.
-        // `head` starts at 0 and advances by `(head + 1024 - 64) & 1023`, so it is
-        // always 64-aligned and `head + i * 128` has its low six bits clear -- the
-        // narrower mask is the identity for `a` AND proves `a <= 960`, hence
-        // `a + 32 <= 1024`, removing the span's bounds check. It is NOT valid for
-        // `b`: `+ 96` is not 64-aligned (96 mod 64 = 32), so masking bit 5 away
-        // there destroys signal. Tried; it moved the decode hash and failed two
-        // reconstruction tests.
-        let a = (head + i * 128) & 0x3C0; // 960
-        let b = (head + i * 128 + 96) & 1023;
-        let (fa, fb) = (&fifo[a..a + 32], &fifo[b..b + 32]);
-        let (da, db) = (&d[i * 64..i * 64 + 32], &d[i * 64 + 32..i * 64 + 64]);
-        for j in 0..32 {
-            out[j] += fa[j] * da[j];
-            out[j] += fb[j] * db[j];
-        }
-    }
-}
-
-/// Raw SIMD availability,
-/// for the oracle tests (they must run the kernel whatever
-/// `MP3_ISA` says).
-/// The shipping path asks [`super::isa::use_simd`],
-/// resolved
-/// once per call rather than per pass.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function haveSimd(): boolean { return simdAvailable(); }
+/// ```
 #[cfg(test)]
 fn have_simd() -> bool {
+    // What:
+    //     `super::isa::simd_available()` is the decoder's raw CPU check:
+    //     AVX detected on x86-64, true on AArch64, `simd128` on wasm builds,
+    //     false elsewhere.
+    // Why:
+    //     The oracle tests must know whether the vector code can run before
+    //     calling it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return simdAvailable();
+    // ```
     return super::isa::simd_available();
 }
 
-/// Run the synthesis filterbank for one channel's granule (subband-major `time`),
-/// returning 576 PCM samples.
-/// `fifo` is the persistent `V[]` state.
+/// What:
+///     `polyphase` runs the synthesis filterbank for one channel's granule and returns its 576 PCM samples.
+///     `time` holds the granule subband-major:
+///     the 32 band values of pass 0,
+///     then the 32 values of pass 1,
+///     and so on for 18 passes;
+///     `fifo` is the persistent 1,024-value history ring `V[]`.
+/// Why:
+///     `decode_tests.rs` and `synthesis_tests.rs` call this returning form;
+///     the decoder itself appends through `polyphase_into` in `decode/mod.rs` and `layer12.rs`.
+///     It returns a new array and leaves the ring in the form the next call expects
+///     (newest slot at index 0);
+///     keeping the old shape lets the tests compare the carried-head form against it bit for bit.
+///     This wrapper exists only in test builds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function polyphase(time: Float32Array, fifo: Float32Array): Float32Array {
+///   const pcm = new Float32Array(576);
+///   polyphaseInto(time, fifo, 0, pcm);
+///   fifo.copyWithin(0, fifo.length - 128); // rotate left by 896
+///   return pcm;
+/// }
+/// ```
+#[cfg(test)]
 pub fn polyphase(
     time: &[f32; GRANULE_LINES],
     fifo: &mut [f32; 1024],
 ) -> [f32; GRANULE_LINES] {
+    // What:
+    //     `pcm` is the 576-sample array this call fills.
+    // Why:
+    //     The caller receives the samples by value, and the kernels write every
+    //     slot, so a zero-filled array is just initial storage.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pcm = new Float32Array(576);
+    // ```
     let mut pcm = [0f32; GRANULE_LINES];
+    // What:
+    //     Run the filterbank on `time` and `fifo` starting with ring head 0,
+    //     treating the 576 slots of `pcm` as storage to write.
+    // Why:
+    //     This is the actual mixing;
+    //     `as_uninit` lets the kernels write each sample once instead of zeroing
+    //     first.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // polyphaseInto(time, fifo, 0, asUninit(pcm));
+    // ```
     polyphase_into::<false>(time, fifo, 0, as_uninit(&mut pcm));
-    // Callers of this form hold `V[]` with its newest slot first.
+    // What:
+    //     Rotate the ring left by `head_after(0)` (896 positions) so the newest
+    //     64-value slot is again at index 0.
+    // Why:
+    //     Callers of this returning form think of `fifo[0]` as the newest value;
+    //     the head-based path inside keeps its own index and never moves data.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fifo.set([...fifo.slice(896), ...fifo.slice(0, 896)]);
+    // ```
     fifo.rotate_left(head_after(0));
+    // What:
+    //     Return the 576 samples just written.
+    // Why:
+    //     This form hands the decoded granule to its caller without borrowing
+    //     their output buffer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return pcm;
+    // ```
     return pcm;
 }
 
-/// Where a granule's 18 passes,
-/// of 64 slots each,
-/// leave a ring that began at
-/// `head`.
-/// The decoder keeps this between granules;
-/// rotating the ring back to 0
-/// after each one moved 1,024 floats per channel.
+/// What:
+///     `head_after` gives the ring head after one granule's 18 passes of 64 values each,
+///     without moving the 1,024 history values.
+/// Why:
+///     The decoder carries `head` from granule to granule so the ring never rotates;
+///     rotating after every granule moved 1,024 floats per channel.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function headAfter(head: number): number {
+///   return (head + 1024 * 2 - 64 * 18) & 1023;
+/// }
+/// ```
 #[inline]
 pub(crate) fn head_after(head: usize) -> usize {
+    // What:
+    //     Add 2,048 (two full rings) before subtracting 18 times 64 = 1,152 and
+    //     mask with 1,023; this is `(head - 64 * 18) mod 1024` written without
+    //     unsigned underflow.
+    // Why:
+    //     Each pass moves the head back by 64 modulo 1,024;
+    //     after 18 passes the head is 896 positions before where it began.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return (head + 1024 * 2 - 64 * 18) & 1023;
+    // ```
     return (head + 1024 * 2 - 64 * SUBBAND_LINES) & 1023;
 }
 
-/// [`polyphase`] on a ring whose newest slot is at `head` (a multiple of 64),
-/// into
-/// storage that need not be initialised;
-/// every one of the 576 samples is written.
-/// The ring's newest slot is at `head_after(head)` afterwards.
+/// What:
+///     `polyphase_into` is the head-based synthesis for one channel's granule,
+///     writing 576 samples into storage that need not be initialised.
+///     `FACTORED` chooses the AArch64 grouped cosine transform instead of the scalar-form matrixing;
+///     `head` is the physical index in `fifo` of this granule's first (newest) 64-value slot,
+///     a multiple of 64.
+/// Why:
+///     The decoder appends granules into a vector it just grew and carries the ring head between granules;
+///     writing straight into uninitialised storage avoids zeroing 576 floats nobody reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function polyphaseInto<Factored extends boolean>(
+///   time: Float32Array, fifo: Float32Array, head: number, out: Float32Array,
+/// ): void;
+/// ```
 pub(crate) fn polyphase_into<const FACTORED: bool>(
     time: &[f32; GRANULE_LINES],
     fifo: &mut [f32; 1024],
     head: usize,
     out: &mut [MaybeUninit<f32>; GRANULE_LINES],
 ) {
-    // Resolved once per call, not per pass (codec-measurement: the A/B switch
-    // itself is measurement overhead if it sits in the hot loop).
+    // What:
+    //     `simd` records whether this process may use the vector kernels,
+    //     resolved once per granule rather than once per pass.
+    // Why:
+    //     Looking up the choice inside the 18-pass loop would add a branch to
+    //     every pass;
+    //     one read at the top is enough.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const simd = useSimd();
+    // ```
     let simd = super::isa::use_simd();
-    // One `#[target_feature]` boundary per granule rather than two per pass: the
-    // AVX entry compiles the whole body with AVX, so `matrixing_avx` and
-    // `window_avx` inline instead of being called 36 times (see `imdct::hybrid`).
+    // What:
+    //     On x86-64 with AVX available, call the AVX granule function and return.
+    // Why:
+    //     One `#[target_feature]` boundary per granule lets the AVX matrixing and
+    //     window kernels inline inside it instead of being called 36 times.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (targetX86_64 && simd) { polyphaseAvx(time, fifo, head, out); return; }
+    // ```
     #[cfg(target_arch = "x86_64")]
     if simd {
         // SAFETY: on x86_64 `use_simd()` is true only when AVX was detected.
         unsafe { polyphase_avx(time, fifo, head, out) };
         return;
     }
+    // What:
+    //     On AArch64 or WebAssembly with `simd128`, call the batched driver with
+    //     this granule and return.
+    // Why:
+    //     NEON and wasm process four passes at a time, one length-32 output block
+    //     per pass; `FACTORED` selects the grouped transform on AArch64.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if ((targetAarch64 || targetWasmSimd128) && simd) {
+    //   polyphaseBatched<Factored>(time, fifo, head, out); return;
+    // }
+    // ```
     #[cfg(any(
         target_arch = "aarch64",
         all(target_arch = "wasm32", target_feature = "simd128")
@@ -1057,27 +732,34 @@ pub(crate) fn polyphase_into<const FACTORED: bool>(
         unsafe { polyphase_batched::<FACTORED>(time, fifo, head, out) };
         return;
     }
+    // What:
+    //     Otherwise run the plain body, which chooses scalar or one-pass SIMD
+    //     kernels from `simd`.
+    // Why:
+    //     This is the path on x86-64 without AVX, on wasm without `simd128`, and
+    //     on the forced-scalar arm used for speed comparisons.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // polyphaseImpl(time, fifo, head, out, simd);
+    // ```
     polyphase_impl(time, fifo, head, out, simd);
 }
 
-/// [`polyphase_impl`] compiled with AVX enabled,
-/// so the kernel calls inside inline.
+/// What:
+///     `polyphase_impl` is the body of the one-channel filterbank:
+///     eighteen passes,
+///     each mixing one 32-band column into the history and windowing it into 32 output samples.
+///     `simd` chooses the vector twins or the scalar kernels.
+/// Why:
+///     It can be compiled twice:
+///     once as ordinary code and once inside the AVX entry so the vector kernels inline;
+///     keeping the body in one function stops the two arms from drifting apart.
 ///
-/// # Safety
-/// AVX must be available.
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx")]
-unsafe fn polyphase_avx(
-    time: &[f32; GRANULE_LINES],
-    fifo: &mut [f32; 1024],
-    head: usize,
-    out: &mut [MaybeUninit<f32>; GRANULE_LINES],
-) {
-    polyphase_impl(time, fifo, head, out, true);
-}
-
-/// The synthesis body;
-/// `simd` selects the kernel twins.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function polyphaseImpl(time: Float32Array, fifo: Float32Array, head: number, pcm: Float32Array, simd: boolean): void;
+/// ```
 // Load-bearing: the body must inline INTO the `#[target_feature]` entry so the
 // kernels inline with it (docs/plans/mp3-kernel-ledger.md, brick 4).
 #[allow(clippy::inline_always)]
@@ -1089,47 +771,123 @@ fn polyphase_impl(
     pcm: &mut [MaybeUninit<f32>; GRANULE_LINES],
     simd: bool,
 ) {
+    // What:
+    //     `d` is a borrowed view of the 512 window weights `D[]`.
+    // Why:
+    //     Every pass multiplies by the same table;
+    //     naming it once here avoids repeating the static path in the loop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const d = SYNTH_D;
+    // ```
     let d = &SYNTH_D;
 
-    // **D2** — the V FIFO is addressed circularly rather than shifted. Logical
-    // index `L` (0 = newest) lives at physical `(head + L) & 1023`, so advancing
-    // the FIFO by 64 is a subtraction on `head` instead of a 960-float memmove.
+    // What:
+    //     The history ring is addressed circularly: logical index 0 (the newest
+    //     value) sits at physical `head`, logical index `L` at `(head + L) & 1023`,
+    //     so advancing the ring by 64 values is a subtraction on `head` rather
+    //     than a move of 960 values.
+    // Why:
+    //     The earlier form moved 960 floats on each of 18 passes (17,280 moves per
+    //     granule per channel); carrying `head` between calls moves nothing.
+    //     Every 32-value run stays contiguous because `head` is a multiple of 64
+    //     and 1,024 is a multiple of 32, so no run wraps mid-block.
     //
-    // The old form moved 960 floats on every one of the 18 passes — 17,280 float
-    // moves per granule per channel, ~17.5 GB across a 7-minute track. Here
-    // nothing moves: the caller carries `head` from granule to granule.
-    //
-    // Every span stays contiguous, so nothing is given up in exchange: `head` is
-    // always a multiple of 64, `i*128` a multiple of 128, and 1024 a multiple of
-    // 32 — so each 32-long run sits inside one 32-aligned block and never wraps
-    // mid-run.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // logical V[L] is fifo[(head + L) & 1023]
+    // ```
     for v in 0..SUBBAND_LINES {
-        // Gather this pass's 32 subband samples.
+        // What:
+        //     `s` gathers the 32 band values of pass `v` from the subband-major
+        //     `time` array: `time[k * 18 + v]` is band `k` at this pass.
+        // Why:
+        //     The matrixing takes one 32-element column, not a strided view;
+        //     collecting it makes the arithmetic below read as the formula.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const s: number[] = Array.from({ length: 32 }, (_, k) => time[k * 18 + v]);
+        // ```
         let mut s = [0f32; SUBBANDS];
+        // What:
+        //     For each band `k`, copy its sample at pass `v` into `s[k]`.
+        // Why:
+        //     This is the transpose from subband-major decoder output to the
+        //     32-band column the cosine matrix wants for this pass.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let k = 0; k < 32; k++) s[k] = time[k * 18 + v];
+        // ```
         for (k, sv) in s.iter_mut().enumerate() {
             *sv = time[k * SUBBAND_LINES + v];
         }
-        // Advance V by 64 and matrix the new 64 values into the front.
+        // What:
+        //     Advance `head` by 64 positions backwards around the ring and take
+        //     the 64-float slice at `head` as the slot for this pass's new values.
+        // Why:
+        //     Moving `head` claims the oldest 64 history values' room for the new
+        //     history; `&mut fifo[head..head + 64]` is a fixed-length reference so
+        //     the writes below need no bounds checks.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // head = (head + 1024 - 64) & 0x3c0;
+        // const slot = fifo.subarray(head, head + 64);
+        // ```
         head = (head + 1024 - 64) & 0x3C0;
+        // What:
+        //     `slot` borrows the 64 floats at `head` as an exact length-64 array.
+        // Why:
+        //     The matrixing functions take `&mut [f32; 64]`;
+        //     `try_into` turns the slice into that fixed-size reference, and the
+        //     `expect` message names the invariant that makes it always fit.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = fifo.subarray(head, head + 64) as Float32Array & { length: 64 };
+        // ```
         let slot: &mut [f32; 64] = (&mut fifo[head..head + 64])
             .try_into()
             .expect("head is a multiple of 64 below 1024");
+        // What:
+        //     If vector kernels are allowed, call this architecture's SIMD
+        //     matrixing into `slot`; otherwise compute the scalar result and copy
+        //     it into `slot`.
+        // Why:
+        //     Both paths produce the same 64 values in the same order;
+        //     the branch is hoisted outside the arithmetic so each pass takes one
+        //     check.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (simd) matrixingSimd(s, slot); else slot.set(matrixingFast(s));
+        // ```
         if simd {
             // SAFETY: `simd` came from `use_simd()` above.
             unsafe { matrixing_simd(&s, slot) };
         } else {
             *slot = matrixing_fast(&s);
         }
-        // Build U from V, window with D, sum 16 taps → one PCM sample per j.
+        // What:
+        //     Take this pass's 32-sample output slot from the uninitialised `pcm`
+        //     array and write the 32 samples formed from `fifo`, `d` and `head`.
+        // Why:
+        //     `window_simd` or `window_scalar_into` fills all 32 slots;
+        //     working on a fixed-size reference again removes bounds checks and
+        //     lets the SIMD kernel store full vectors.
+        //     The window sum visits the history in "i outer, j inner" order so each
+        //     of the four operands is a contiguous 32-float run, and keeps the
+        //     original accumulation order (i ascending, `a` term before `b` term),
+        //     so it is bit-identical to the scalar formula.
         //
-        // `i` outer, `j` inner: each of the four operands is then a CONTIGUOUS
-        // 32-float run, which auto-vectorizes. The old `j`-outer form walked the
-        // FIFO with a stride of 128 floats in its inner loop, which cannot
-        // vectorize, and it recomputed the two circular indices 32 times over.
-        //
-        // Each `out[j]` still accumulates its 16 taps in the original order
-        // (i ascending, the `a` term before the `b` term), so this is
-        // bit-identical, not merely close.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const out = pcm.subarray(v * 32, v * 32 + 32);
+        // if (simd) windowSimd(fifo, d, head, out); else windowScalarInto(fifo, d, head, out);
+        // ```
         let out: &mut [MaybeUninit<f32>; 32] = pcm[v * 32..]
             .first_chunk_mut()
             .expect("granule is 18 blocks of 32");
@@ -1143,128 +901,356 @@ fn polyphase_impl(
     }
 }
 
-/// The synthesis filterbank over any number of passes,
-/// for one channel:
-/// each
-/// block of 32 subband samples becomes 32 PCM samples,
-/// written to
-/// `pcm[(block * 32 + j) * stride]` (`stride` 2 interleaves a stereo frame when
-/// `pcm` starts at the channel's first slot).
-/// `fifo` is the persistent `V[]`.
-///
-/// Layers I and II deliver 12 and 36 blocks a frame rather than Layer III's 18,
-/// so they cannot use [`polyphase`]'s granule shape.
-/// This runs the same
-/// matrixing and windowing sums ([`matrixing_fast`],
-/// [`window_scalar`]) in the
-/// same order,
-/// and the SIMD twins are bit-identical to those,
-/// so the output is
-/// exactly what [`polyphase`] produces for the same passes on either ISA arm
-/// (pinned by `polyphase_blocks_matches_polyphase`).
-/// It stays on the scalar
-/// twins so it adds no `unsafe`;
-/// the Layer II decoder feeds whole 18-pass
-/// granules to [`polyphase`] / [`polyphase_stereo`] and only Layer I's 12-pass
-/// frames come here.
-/// Samples that would land past the end of `pcm` are dropped.
+/// What:
+///     `polyphase_blocks` runs the filterbank over any number of passes for one channel:
+///     each block of 32 band values becomes 32 PCM samples written to `pcm[(block * 32 + j) * stride]`.
+///     `stride` 1 writes contiguous samples;
+///     `stride` 2 interleaves a stereo frame when `pcm` starts at the channel's first slot.
+///     `fifo` is the persistent 1,024-value history.
+/// Why:
+///     Layer I delivers twelve blocks per frame and Layer II thirty-six rather
+///     than Layer III's eighteen,
+///     so they cannot use `polyphase`'s granule shape.
+///     `layer12.rs`'s `synthesize_blocks` calls this on targets other than x86-64
+///     and AArch64 (where Layer I uses `layer1_blocks` instead),
+///     and the synthesis tests use it as the direct reference.
+///     This entry runs the same scalar matrixing and window sums and produces
+///     exactly what `polyphase` produces for the same passes,
+///     pinned by `polyphase_blocks_matches_polyphase`.
+///     It stays on the scalar twins so it adds no `unsafe`,
+///     and samples that would land past the end of `pcm` are dropped.
 ///
 /// # Panics
-/// Never:
-/// the one `expect` takes a 64-float run of the 1024-float FIFO at a
-/// `head` that is always a multiple of 64.
+///     Never: the one `expect` takes a 64-float run of the 1,024-float history at
+///     a `head` that is always a multiple of 64.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function polyphaseBlocks(blocks: number[][], fifo: Float32Array, pcm: Float32Array, stride: number): void;
+/// ```
 pub fn polyphase_blocks(
     blocks: &[[f32; SUBBANDS]],
     fifo: &mut [f32; 1024],
     pcm: &mut [f32],
     stride_in: usize,
 ) {
+    // What:
+    //     `d` borrows the 512 window weights and `stride` is the caller's spacing,
+    //     at least 1.
+    // Why:
+    //     Every block uses the same window table;
+    //     clamping the stride keeps a mistaken zero from writing every sample to
+    //     one slot while leaving 1 and 2 unchanged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const d = SYNTH_D;
+    // const stride = Math.max(strideIn, 1);
+    // ```
     let d = &SYNTH_D;
     let stride = stride_in.max(1);
-    // See `polyphase_impl` (D2): circular FIFO, rotated back once at the end.
+    // What:
+    //     `head` is the circular ring index, `out` a scratch block of 32 samples.
+    // Why:
+    //     As in `polyphase_impl`, the head starts at 0 (newest slot at index 0)
+    //     and advances back 64 per block; the scratch block is reused for each
+    //     pass.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let head = 0;
+    // const out = new Float32Array(32);
+    // ```
     let mut head = 0usize;
     let mut out = [0f32; 32];
+    // What:
+    //     For each block `v` and its 32 band values `s`, advance the head, mix
+    //     `s` into the new 64-value slot, window 32 samples into `out`, and copy
+    //     the samples that fit into `pcm` at the requested stride.
+    // Why:
+    //     This is the Layer I/II entry's whole loop; per-sample `get_mut` keeps
+    //     short callers from panicking and the final rotation returns the ring to
+    //     the newest-first form the next call expects.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let v = 0; v < blocks.length; v++) {
+    //   head = (head + 1024 - 64) & 1023;
+    //   fifo.set(matrixingFast(blocks[v]), head);
+    //   windowScalar(fifo, d, head, out);
+    //   for (let j = 0; j < 32; j++) {
+    //     const at = (v * 32 + j) * stride;
+    //     if (at < pcm.length) pcm[at] = out[j];
+    //   }
+    // }
+    // fifo.set([...fifo.slice(head), ...fifo.slice(0, head)]);
+    // ```
     for (v, s) in blocks.iter().enumerate() {
         head = (head + 1024 - 64) & 1023;
+        // What:
+        //     Borrow the new 64-value slot at `head` as an exact array.
+        // Why:
+        //     `matrixing_fast` writes into that fixed length, and the head being
+        //     a multiple of 64 keeps the slice inside the 1,024-value ring.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = fifo.subarray(head, head + 64);
+        // ```
         let slot: &mut [f32; 64] = (&mut fifo[head..head + 64])
             .try_into()
             .expect("head is a multiple of 64 below 1024");
+        // What:
+        //     Mix the block's 32 band values into the 64 history values in `slot`.
+        // Why:
+        //     This is the same cosine matrixing `polyphase_impl` uses.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // slot.set(matrixingFast(s));
+        // ```
         *slot = matrixing_fast(s);
+        // What:
+        //     Sum this block's 32 output samples from the history and window into
+        //     `out`.
+        // Why:
+        //     The scalar window sum is the exact arithmetic the SIMD twins copy.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // windowScalar(fifo, d, head, out);
+        // ```
         window_scalar(fifo, d, head, &mut out);
+        // What:
+        //     Write the 32 samples at the requested stride, skipping any that
+        //     fall past the end of `pcm`.
+        // Why:
+        //     `get_mut` handles a short buffer by dropping those samples instead
+        //     of panicking, as the documentation promises.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (let j = 0; j < 32; j++) {
+        //   const at = (v * 32 + j) * stride;
+        //   if (at < pcm.length) pcm[at] = out[j];
+        // }
+        // ```
         for (j, &x) in out.iter().enumerate() {
+            // What:
+            //     `get_mut` returns the sample slot at `(v * 32 + j) * stride`, or
+            //     `None` when that position lies beyond the buffer.
+            // Why:
+            //     Optional storage lets the loop drop out-of-range samples quietly.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const p = ((v * 32 + j) * stride < pcm.length) ? pcm[(v * 32 + j) * stride] : undefined;
+            // ```
             if let Some(p) = pcm.get_mut((v * 32 + j) * stride) {
+                // What:
+                //     Store this sample at that position.
+                // Why:
+                //     The block's output now lives in the caller's interleaved PCM.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // pcm[(v * 32 + j) * stride] = x;
+                // ```
                 *p = x;
             }
         }
     }
+    // What:
+    //     Rotate the ring left by `head` so the newest slot returns to index 0.
+    // Why:
+    //     This form's callers keep a newest-first ring between calls, as
+    //     `polyphase` does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fifo.set([...fifo.slice(head), ...fifo.slice(0, head)]);
+    // ```
     fifo.rotate_left(head);
 }
 
-/// **D12** — the synthesis filterbank for BOTH channels of a stereo granule at
-/// once,
-/// writing interleaved PCM (`out[2 * n + ch]`).
+/// What:
+///     `polyphase_stereo` runs the synthesis filterbank for both channels of a
+///     stereo granule and writes interleaved PCM into `out` at `out[2 * n + ch]`.
+///     `time` holds each channel's subband-major granule and `fifo` each channel's persistent history ring.
+/// Why:
+///     `synthesis_tests.rs` calls the returning form in `polyphase_stereo_matches_two_mono_passes`;
+///     the stereo decoder in `decode/mod.rs` and `layer12.rs` appends through `polyphase_stereo_into`.
+///     Running the two channels side by side lets the AVX kernel load each cosine
+///     and window row once and interleave with two shuffles per eight samples.
+///     Per channel the result is exactly what `polyphase` gives.
+///     This wrapper exists only in test builds.
 ///
-/// Per channel this is exactly [`polyphase`]:
-/// the same passes,
-/// the same
-/// matrixing and windowing sums in the same order.
-/// What changes is that the
-/// two channels' passes run side by side in one AVX kernel,
-/// so each step keeps
-/// eight independent accumulators live instead of four (the 16-deep add chains
-/// were the bound),
-/// the shared cosine and window rows are loaded once for both
-/// channels,
-/// and the interleave is two register shuffles per eight samples
-/// instead of a separate pass over the granule.
-/// Pinned by
-/// `polyphase_stereo_matches_two_mono_passes`.
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function polyphaseStereo(time: [Float32Array, Float32Array], fifo: [Float32Array, Float32Array], out: Float32Array): void;
+/// ```
+#[cfg(test)]
 pub fn polyphase_stereo(
     time: [&[f32; GRANULE_LINES]; 2],
     fifo: [&mut [f32; 1024]; 2],
     out: &mut [f32; 2 * GRANULE_LINES],
 ) {
+    // What:
+    //     Split the pair of mutable history references into `f0` (left) and `f1`
+    //     (right) so each can be reborrowed for the call and rotated afterwards.
+    // Why:
+    //     The array form owns the two borrows;
+    //     binding them separately lets the call lend both and then rotate each
+    //     ring.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [f0, f1] = fifo;
+    // ```
     let [f0, f1] = fifo;
+    // What:
+    //     Run the stereo filterbank with ring head 0, writing through `out` as
+    //     uninitialised storage.
+    // Why:
+    //     This returning form of the API treats index 0 as the newest history
+    //     slot for both channels and writes every one of the 1,152 samples.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // polyphaseStereoInto<false>(time, [f0, f1], 0, asUninit(out));
+    // ```
     polyphase_stereo_into::<false>(time, [&mut *f0, &mut *f1], 0, as_uninit(out));
-    // As in `polyphase`: this form's rings start at 0.
+    // Rotate both rings back so index 0 is the newest slot again, as in
+    // `polyphase`.
+    // What:
+    //     Rotate the left history ring left by `head_after(0)`.
+    // Why:
+    //     The head-based call left the newest slot at index 896; the caller of
+    //     this returning form expects index 0.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // f0.set([...f0.slice(896), ...f0.slice(0, 896)]);
+    // ```
     f0.rotate_left(head_after(0));
+    // What:
+    //     Rotate the right history ring left by the same amount.
+    // Why:
+    //     Both channels share the same ring alignment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // f1.set([...f1.slice(896), ...f1.slice(0, 896)]);
+    // ```
     f1.rotate_left(head_after(0));
 }
 
-/// `x` as output storage.
-/// Callers only ever write samples through the result,
-/// so
-/// `x` stays initialised.
+/// What:
+///     `as_uninit` reinterprets a borrowed mutable array of `f32` as the same array of `MaybeUninit<f32>`,
+///     which the kernels fill through free of cost.
+/// Why:
+///     Rust's `MaybeUninit<f32>` has exactly the layout of `f32`;
+///     the decoder only ever writes every slot through the result before reading it,
+///     so the reinterpretation avoids zeroing or copying the buffer.
+///
+/// # Safety
+///     The caller must write every element through the returned reference before
+///     reading it as an initialised `f32`; this function itself is safe because
+///     it only changes the type of the borrow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function asUninit(x: Float32Array): Float32Array { return x; }
+/// ```
 pub(crate) fn as_uninit<const N: usize>(x: &mut [f32; N]) -> &mut [MaybeUninit<f32>; N] {
+    // What:
+    //     `std::ptr::from_mut(x)` turns the mutable reference into a raw pointer
+    //     to the first element, `.cast()` changes the pointee type to
+    //     `MaybeUninit<f32>` with the same layout, and `&mut *` makes it a
+    //     mutable reference again.
+    // Why:
+    //     `MaybeUninit<f32>` is guaranteed the same size and alignment as `f32`;
+    //     the kernels write `f32`s through the pointer and never leave a slot
+    //     uninitialised.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // In TypeScript this is the identity; Rust needs the pointer cast to
+    // // promise it will initialise every slot.
+    // return x;
+    // ```
     // SAFETY: `MaybeUninit<f32>` has the layout of `f32`, and the borrow is the
     // caller's. The kernels below write `f32`s through it and nothing else, so no
     // element of `x` is ever left uninitialised.
     unsafe { return &mut *std::ptr::from_mut(x).cast() }
 }
 
-/// [`polyphase_stereo`] on rings whose newest slots are both at `head` (a multiple
-/// of 64;
-/// [`head_after`] it afterwards),
-/// into storage that need not be
-/// initialised;
-/// every one of the 1,152 samples is written.
-/// The decoder appends to
-/// its PCM with this,
-/// where zeroing the granule first cost 4,600 bytes of stores
-/// that nothing read.
+/// What:
+///     `polyphase_stereo_into` is the head-based stereo synthesis:
+///     one granule of two channels written interleaved into uninitialised storage.
+///     `FACTORED` selects the AArch64 grouped cosine transform;
+///     `head` is the physical ring index both channels share,
+///     a multiple of 64.
+/// Why:
+///     The stereo decoder appends each granule straight into its output vector
+///     and carries one ring head for both channels;
+///     the head form avoids rotating the rings and zeroing the output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function polyphaseStereoInto<Factored extends boolean>(
+///   time: [Float32Array, Float32Array],
+///   fifo: [Float32Array, Float32Array],
+///   head: number,
+///   out: Float32Array,
+/// ): void;
+/// ```
 pub(crate) fn polyphase_stereo_into<const FACTORED: bool>(
     time: [&[f32; GRANULE_LINES]; 2],
     fifo: [&mut [f32; 1024]; 2],
     head: usize,
     out: &mut [MaybeUninit<f32>; 2 * GRANULE_LINES],
 ) {
+    // What:
+    //     `simd` records whether this process may use the vector kernels.
+    // Why:
+    //     Resolved once per granule, as in `polyphase_into`, so the 18 passes
+    //     take one branch instead of eighteen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const simd = useSimd();
+    // ```
     let simd = super::isa::use_simd();
+    // What:
+    //     On x86-64 with AVX, call the two-channel AVX granule and return.
+    // Why:
+    //     The AVX dual kernel keeps eight accumulators live and loads the shared
+    //     cosine and window rows once for both channels.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (targetX86_64 && simd) { polyphaseStereoAvx(time, fifo, head, out); return; }
+    // ```
     #[cfg(target_arch = "x86_64")]
     if simd {
         // SAFETY: on x86_64 `use_simd()` is true only when AVX was detected.
         unsafe { polyphase_stereo_avx(time, fifo, head, out) };
         return;
     }
+    // What:
+    //     On AArch64 or WebAssembly `simd128`, call the batched two-channel
+    //     driver and return.
+    // Why:
+    //     That driver runs both channels' passes through the shared batched loop
+    //     and its interleaving window sum.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if ((targetAarch64 || targetWasmSimd128) && simd) {
+    //   polyphaseStereoBatched<Factored>(time, fifo, head, out); return;
+    // }
+    // ```
     #[cfg(any(
         target_arch = "aarch64",
         all(target_arch = "wasm32", target_feature = "simd128")
@@ -1274,1176 +1260,97 @@ pub(crate) fn polyphase_stereo_into<const FACTORED: bool>(
         unsafe { polyphase_stereo_batched::<FACTORED>(time, fifo, head, out) };
         return;
     }
+    // What:
+    //     Elsewhere, run each channel through the mono filterbank into temporary
+    //     arrays and interleave the two results.
+    // Why:
+    //     A CPU without a two-channel vector kernel still produces exactly the
+    //     same samples; the extra two arrays are small (576 floats each) and only
+    //     used on the fallback arm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [f0, f1] = fifo;
+    // const a = new Float32Array(576), b = new Float32Array(576);
+    // polyphaseInto(time[0], f0, head, asUninit(a));
+    // polyphaseInto(time[1], f1, head, asUninit(b));
+    // for (let n = 0; n < 576; n++) { out[2 * n] = a[n]; out[2 * n + 1] = b[n]; }
+    // ```
     // Elsewhere: two mono passes and an interleave.
     let [f0, f1] = fifo;
     let (mut a, mut b) = ([0f32; GRANULE_LINES], [0f32; GRANULE_LINES]);
+    // What:
+    //     Run the left channel through the mono filterbank into `a`.
+    // Why:
+    //     This fallback has no dual kernel, so each channel uses the existing
+    //     mono path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // polyphaseInto(time[0], f0, head, asUninit(a));
+    // ```
     polyphase_into::<false>(time[0], f0, head, as_uninit(&mut a));
+    // What:
+    //     Run the right channel through the mono filterbank into `b`.
+    // Why:
+    //     Same reason as the left channel.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // polyphaseInto(time[1], f1, head, asUninit(b));
+    // ```
     polyphase_into::<false>(time[1], f1, head, as_uninit(&mut b));
+    // What:
+    //     `out.as_chunks_mut::<2>().0` views `out` as 576 pairs;
+    //     zipping with left samples `l` and right samples `r` writes each pair's
+    //     two slots.
+    // Why:
+    //     This is the interleave the stereo decoder asks for:
+    //     `out[2 * n] = l`, `out[2 * n + 1] = r`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let n = 0; n < 576; n++) { out[2 * n] = a[n]; out[2 * n + 1] = b[n]; }
+    // ```
     for ((o, &l), &r) in out.as_chunks_mut::<2>().0.iter_mut().zip(&a).zip(&b) {
+        // What:
+        //     `o[0].write(l)` stores the left sample into the pair's first
+        //     uninitialised slot.
+        // Why:
+        //     `MaybeUninit::write` initialises the slot without reading or
+        //     dropping its old contents.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // o[0] = l;
+        // ```
         o[0].write(l);
+        // What:
+        //     `o[1].write(r)` stores the right sample into the pair's second slot.
+        // Why:
+        //     Same as the left slot.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // o[1] = r;
+        // ```
         o[1].write(r);
     }
 }
 
-#[cfg(any(
-    target_arch = "aarch64",
-    all(target_arch = "wasm32", target_feature = "simd128")
-))]
-/// The NEON and wasm `simd128` body of [`polyphase_stereo`]:
-/// the passes of
-/// [`batched_passes`] for both channels,
-/// windowed together in [`window2_neon`],
-/// which loads each window row once for the two channels and writes the
-/// interleaved PCM itself.
+/// What:
+///     `tests` is the sidecar test module `synthesis_tests.rs` beside this file.
+///     It checks the carrying ring head against the rotating form,
+///     the stereo kernel against two mono passes,
+///     and each SIMD dispatch against its scalar twin.
+/// Why:
+///     The tests stay out of this module so the filterbank code reads without fixtures,
+///     and the repository's sidecar rule requires them in their own file.
 ///
-/// # Safety
-/// The arch's SIMD must be available;
-/// `head` must be a multiple of 64.
-unsafe fn polyphase_stereo_batched<const FACTORED: bool>(
-    time: [&[f32; GRANULE_LINES]; 2],
-    fifo: [&mut [f32; 1024]; 2],
-    head: usize,
-    out: &mut [MaybeUninit<f32>; 2 * GRANULE_LINES],
-) {
-    #[cfg(target_arch = "aarch64")]
-    use self::window2_neon as window2;
-    #[cfg(target_arch = "wasm32")]
-    use self::window2_wasm as window2;
-    let d = &SYNTH_D;
-    let each = |[f0, f1]: [&[f32; 1024]; 2], head: usize, v: usize| {
-        let o: &mut [MaybeUninit<f32>; 64] = out[v * 64..]
-            .first_chunk_mut()
-            .expect("granule is 18 blocks of 64");
-        // SAFETY: this fn's contract; `head` is a multiple of 64.
-        unsafe { window2(f0, f1, d, head, o) };
-    };
-    // SAFETY: this fn's contract.
-    unsafe { batched_passes::<2, FACTORED>(time, fifo, head, each) };
-}
-
-/// [`window_neon`] for two channels at once,
-/// into interleaved PCM
-/// (`out[2 * j + ch]`).
-/// Each output sums the same products in the same order as
-/// [`window_neon`];
-/// the window rows are loaded once for both channels,
-/// the 32
-/// outputs run as two halves of four vectors per channel,
-/// and `vst2q_f32`
-/// stores each pair of vectors interleaved.
-///
-/// # Safety
-/// NEON is baseline on AArch64;
-/// `head` is masked inside.
-#[cfg(target_arch = "aarch64")]
-unsafe fn window2_neon(
-    f0: &[f32; 1024],
-    f1: &[f32; 1024],
-    d: &[f32; 512],
-    head: usize,
-    out: &mut [MaybeUninit<f32>; 64],
-) {
-    use std::arch::aarch64::*;
-    let head = head & !63;
-    for half in 0..2 {
-        // SAFETY: a register constant.
-        #[allow(unused_unsafe)]
-        let z = unsafe { vdupq_n_f32(0.0) };
-        let (mut l, mut r) = ([z; 4], [z; 4]);
-        for i in 0..8 {
-            let a = (head + i * 128) & 0x3C0;
-            let b = (head + i * 128 + 96) & 1023;
-            for q in 0..4 {
-                let v = half * 16 + q * 4;
-                // SAFETY: as in `window_neon`: `a <= 960` and `b <= 992` with
-                // `v + 4 <= 32`, and the `d` offsets end by 512.
-                unsafe {
-                    let da = vld1q_f32(d.as_ptr().add(i * 64 + v));
-                    let db = vld1q_f32(d.as_ptr().add(i * 64 + 32 + v));
-                    l[q] = vaddq_f32(l[q], vmulq_f32(vld1q_f32(f0.as_ptr().add(a + v)), da));
-                    r[q] = vaddq_f32(r[q], vmulq_f32(vld1q_f32(f1.as_ptr().add(a + v)), da));
-                    l[q] = vaddq_f32(l[q], vmulq_f32(vld1q_f32(f0.as_ptr().add(b + v)), db));
-                    r[q] = vaddq_f32(r[q], vmulq_f32(vld1q_f32(f1.as_ptr().add(b + v)), db));
-                }
-            }
-        }
-        for q in 0..4 {
-            let at = 2 * (half * 16 + q * 4);
-            // SAFETY: `at + 8 <= 64`.
-            unsafe {
-                vst2q_f32(
-                    out.as_mut_ptr().cast::<f32>().add(at),
-                    float32x4x2_t(l[q], r[q]),
-                );
-            }
-        }
-    }
-}
-
-/// [`window_wasm`] for two channels at once,
-/// into interleaved PCM
-/// (`out[2 * j + ch]`).
-/// Each output sums the same products in the same order as
-/// [`window_wasm`];
-/// the window rows are loaded once for both channels,
-/// and the
-/// 32 outputs run as two halves of four vectors per channel,
-/// eight accumulators
-/// live.
-///
-/// # Safety
-/// `simd128` is a compile-time feature here;
-/// `head` is masked inside.
-#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-unsafe fn window2_wasm(
-    f0: &[f32; 1024],
-    f1: &[f32; 1024],
-    d: &[f32; 512],
-    head: usize,
-    out: &mut [MaybeUninit<f32>; 64],
-) {
-    use std::arch::wasm32::*;
-    let head = head & !63;
-    for half in 0..2 {
-        let z = f32x4_splat(0.0);
-        let (mut l, mut r) = ([z; 4], [z; 4]);
-        for i in 0..8 {
-            let a = (head + i * 128) & 0x3C0;
-            let b = (head + i * 128 + 96) & 1023;
-            for q in 0..4 {
-                let v = half * 16 + q * 4;
-                // SAFETY: as in `window_wasm`: `a <= 960` and `b <= 992` with
-                // `v + 4 <= 32`, and the `d` offsets end by 512.
-                unsafe {
-                    let da = v128_load(d.as_ptr().add(i * 64 + v).cast());
-                    let db = v128_load(d.as_ptr().add(i * 64 + 32 + v).cast());
-                    let la = v128_load(f0.as_ptr().add(a + v).cast());
-                    let ra = v128_load(f1.as_ptr().add(a + v).cast());
-                    l[q] = f32x4_add(l[q], f32x4_mul(la, da));
-                    r[q] = f32x4_add(r[q], f32x4_mul(ra, da));
-                    let lb = v128_load(f0.as_ptr().add(b + v).cast());
-                    let rb = v128_load(f1.as_ptr().add(b + v).cast());
-                    l[q] = f32x4_add(l[q], f32x4_mul(lb, db));
-                    r[q] = f32x4_add(r[q], f32x4_mul(rb, db));
-                }
-            }
-        }
-        for q in 0..4 {
-            let at = 2 * (half * 16 + q * 4);
-            // SAFETY: `at + 8 <= 64`.
-            unsafe {
-                let o = out.as_mut_ptr().cast::<f32>().add(at);
-                v128_store(o.cast(), i32x4_shuffle::<0, 4, 1, 5>(l[q], r[q]));
-                v128_store(o.add(4).cast(), i32x4_shuffle::<2, 6, 3, 7>(l[q], r[q]));
-            }
-        }
-    }
-}
-
-/// The AVX body of [`polyphase_stereo`].
-///
-/// # Safety
-/// AVX must be available.
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx")]
-unsafe fn polyphase_stereo_avx(
-    time: [&[f32; GRANULE_LINES]; 2],
-    fifo: [&mut [f32; 1024]; 2],
-    mut head: usize,
-    out: &mut [MaybeUninit<f32>; 2 * GRANULE_LINES],
-) {
-    let [f0, f1] = fifo;
-    let d = &SYNTH_D;
-    // See `polyphase_impl` (D2): circular FIFO, both channels advance together.
-    for v in 0..SUBBAND_LINES {
-        let mut s0 = [0f32; SUBBANDS];
-        let mut s1 = [0f32; SUBBANDS];
-        for k in 0..SUBBANDS {
-            s0[k] = time[0][k * SUBBAND_LINES + v];
-            s1[k] = time[1][k * SUBBAND_LINES + v];
-        }
-        head = (head + 1024 - 64) & 0x3C0;
-        let d0: &mut [f32; 64] = (&mut f0[head..head + 64])
-            .try_into()
-            .expect("64-aligned slot");
-        let d1: &mut [f32; 64] = (&mut f1[head..head + 64])
-            .try_into()
-            .expect("64-aligned slot");
-        // SAFETY: AVX per this fn's contract.
-        unsafe { matrixing2_avx(&s0, &s1, d0, d1) };
-        let o: &mut [MaybeUninit<f32>; 64] = out[v * 64..]
-            .first_chunk_mut()
-            .expect("granule is 18 blocks of 2 x 32");
-        // SAFETY: AVX per this fn's contract; `head` is a multiple of 64.
-        unsafe { window2_avx(f0, f1, d, head, o) };
-    }
-}
-
-/// [`matrixing_avx`] for two channels in one pass:
-/// per channel the identical
-/// lane-wise sums (same `k` order,
-/// separate mul and add),
-/// with the cosine rows
-/// loaded once for both.
-///
-/// # Safety
-/// Caller must have verified AVX is available.
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx")]
-unsafe fn matrixing2_avx(
-    s0: &[f32; SUBBANDS],
-    s1: &[f32; SUBBANDS],
-    d0: &mut [f32; 64],
-    d1: &mut [f32; 64],
-) {
-    use std::arch::x86_64::*;
-    let ct = half_dct_t();
-    let (mut p0, mut m0, mut p1, mut m1) = ([0f32; 16], [0f32; 16], [0f32; 16], [0f32; 16]);
-    for k in 0..16 {
-        p0[k] = s0[k] + s0[31 - k];
-        m0[k] = s0[k] - s0[31 - k];
-        p1[k] = s1[k] + s1[31 - k];
-        m1[k] = s1[k] - s1[31 - k];
-    }
-    // SAFETY: a register constant -- no memory access; the ISA is this fn's contract. Redundant from Rust 1.86 (safe target-feature calls), required at the crate's MSRV (1.85).
-    #[allow(unused_unsafe)]
-    let (mut a0, mut a1) = unsafe { ([_mm256_setzero_ps(); 4], [_mm256_setzero_ps(); 4]) };
-    for k in 0..16 {
-        // SAFETY: `ct[k]` is `[f32; 32]` (`half_dct_t`); `v * 8 + 8 <= 32` for `v < 4`.
-        unsafe {
-            // Even lanes take the sum-folded input, odd lanes the difference.
-            let x0 = _mm256_blend_ps(_mm256_set1_ps(p0[k]), _mm256_set1_ps(m0[k]), 0xAA);
-            let x1 = _mm256_blend_ps(_mm256_set1_ps(p1[k]), _mm256_set1_ps(m1[k]), 0xAA);
-            for v in 0..4 {
-                let c = _mm256_loadu_ps(ct[k].as_ptr().add(v * 8));
-                a0[v] = _mm256_add_ps(a0[v], _mm256_mul_ps(c, x0));
-                a1[v] = _mm256_add_ps(a1[v], _mm256_mul_ps(c, x1));
-            }
-        }
-    }
-    // SAFETY: AVX per this fn's contract.
-    unsafe {
-        expand_g_avx(&a0, d0);
-        expand_g_avx(&a1, d1);
-    }
-}
-
-/// [`window_avx`] for two channels,
-/// writing the 2 x 32 outputs interleaved:
-/// per channel the identical 16-tap sums (`i` ascending,
-/// `a` before `b`,
-/// separate mul and add),
-/// with the window rows loaded once for both.
-///
-/// # Safety
-/// Caller must have verified AVX is available.
-/// Bounds are local,
-/// as in
-/// [`window_avx`] (`head` is masked to a multiple of 64).
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx")]
-unsafe fn window2_avx(
-    f0: &[f32; 1024],
-    f1: &[f32; 1024],
-    d: &[f32; 512],
-    start: usize,
-    out: &mut [MaybeUninit<f32>; 64],
-) {
-    use std::arch::x86_64::*;
-    let head = start & !63;
-    // SAFETY: a register constant -- no memory access; the ISA is this fn's contract. Redundant from Rust 1.86 (safe target-feature calls), required at the crate's MSRV (1.85).
-    #[allow(unused_unsafe)]
-    let (mut a0, mut a1) = unsafe { ([_mm256_setzero_ps(); 4], [_mm256_setzero_ps(); 4]) };
-    for i in 0..8 {
-        // The offsets and masks of `window_avx` (`a <= 960`, `b <= 992`).
-        let a = (head + i * 128) & 0x3C0;
-        let b = (head + i * 128 + 96) & 1023;
-        for v in 0..4 {
-            // SAFETY: as in `window_avx`: both 32-float spans end inside each FIFO (1024), and the `d` offsets reach at most 512, its length.
-            unsafe {
-                let da = _mm256_loadu_ps(d.as_ptr().add(i * 64 + v * 8));
-                let db = _mm256_loadu_ps(d.as_ptr().add(i * 64 + 32 + v * 8));
-                let fa0 = _mm256_loadu_ps(f0.as_ptr().add(a + v * 8));
-                let fa1 = _mm256_loadu_ps(f1.as_ptr().add(a + v * 8));
-                a0[v] = _mm256_add_ps(a0[v], _mm256_mul_ps(fa0, da));
-                a1[v] = _mm256_add_ps(a1[v], _mm256_mul_ps(fa1, da));
-                let fb0 = _mm256_loadu_ps(f0.as_ptr().add(b + v * 8));
-                let fb1 = _mm256_loadu_ps(f1.as_ptr().add(b + v * 8));
-                a0[v] = _mm256_add_ps(a0[v], _mm256_mul_ps(fb0, db));
-                a1[v] = _mm256_add_ps(a1[v], _mm256_mul_ps(fb1, db));
-            }
-        }
-    }
-    for v in 0..4 {
-        // Interleave L/R: [l0 r0 l1 r1 .. l7 r7] for this lane group of eight.
-        // SAFETY: `out` holds 64 f32 slots; `v * 16 + 16 <= 64` for `v < 4`.
-        unsafe {
-            let lo = _mm256_unpacklo_ps(a0[v], a1[v]);
-            let hi = _mm256_unpackhi_ps(a0[v], a1[v]);
-            let o = out.as_mut_ptr().cast::<f32>().add(v * 16);
-            _mm256_storeu_ps(o, _mm256_permute2f128_ps(lo, hi, 0x20));
-            _mm256_storeu_ps(o.add(8), _mm256_permute2f128_ps(lo, hi, 0x31));
-        }
-    }
-}
-
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import "./synthesis_tests.ts"; // only in the test runner
+/// ```
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A ring carried from granule to granule by its head gives the bits of one
-    /// rotated back to 0 after each,
-    /// mono and stereo,
-    /// over more than one turn.
-    #[test]
-    fn carried_head_matches_rotated_ring() {
-        let mut st = 0x2545_F491u32;
-        let mut granule = || -> [f32; GRANULE_LINES] {
-            return std::array::from_fn(|_| {
-                st ^= st << 13;
-                st ^= st >> 17;
-                st ^= st << 5;
-                return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
-            });
-        };
-        let mut rotated = [[0f32; 1024]; 3];
-        let mut carried = [[0f32; 1024]; 3];
-        let mut head = 0;
-        // One granule is already more than a turn of the ring (1,152 slots).
-        for g in 0..if cfg!(miri) { 2 } else { 20 } {
-            let (l, r) = (granule(), granule());
-            let want_mono = polyphase(&l, &mut rotated[2]);
-            let mut mono = [0f32; GRANULE_LINES];
-            polyphase_into::<false>(&l, &mut carried[2], head, as_uninit(&mut mono));
-            assert_eq!(mono.map(f32::to_bits), want_mono.map(f32::to_bits), "{g}");
-
-            let [f0, f1, _] = &mut rotated;
-            let mut want = [0f32; 2 * GRANULE_LINES];
-            polyphase_stereo([&l, &r], [f0, f1], &mut want);
-            let [c0, c1, _] = &mut carried;
-            let mut got = [0f32; 2 * GRANULE_LINES];
-            polyphase_stereo_into::<false>([&l, &r], [c0, c1], head, as_uninit(&mut got));
-            assert_eq!(got.map(f32::to_bits), want.map(f32::to_bits), "{g}");
-            head = head_after(head);
-        }
-    }
-
-    /// **D14 gate.**
-    /// The register expand is BIT-identical to the scalar
-    /// `expand_g` -- every lane,
-    /// signed zeros,
-    /// infinities and NaN payloads
-    /// included (negation must be a pure sign flip).
-    #[test]
-    #[cfg(target_arch = "x86_64")]
-    fn expand_g_avx_matches_scalar() {
-        if !have_simd() {
-            eprintln!("no SIMD twin on this host - scalar path only, gate skipped");
-            return;
-        }
-        let mut st = 0x510E_527Fu32;
-        for trial in 0..512 {
-            let mut g = [0f32; 32];
-            for (m, x) in g.iter_mut().enumerate() {
-                st ^= st << 13;
-                st ^= st >> 17;
-                st ^= st << 5;
-                *x = match (st >> 28) & 7 {
-                    0 => 0.0,
-                    1 => -0.0,
-                    2 => f32::from_bits(0x7FC0_0000 | (st & 0x3F_FFFF)),
-                    3 => f32::NEG_INFINITY,
-                    _ => (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5 + m as f32,
-                };
-            }
-            let want = expand_g(&g);
-            let mut got = [0f32; 64];
-            // SAFETY: gated on `have_simd()` above; loads are from `g` (32 floats).
-            unsafe {
-                use std::arch::x86_64::*;
-                let acc = [
-                    _mm256_loadu_ps(g.as_ptr()),
-                    _mm256_loadu_ps(g.as_ptr().add(8)),
-                    _mm256_loadu_ps(g.as_ptr().add(16)),
-                    _mm256_loadu_ps(g.as_ptr().add(24)),
-                ];
-                expand_g_avx(&acc, &mut got);
-            }
-            for i in 0..64 {
-                assert_eq!(got[i].to_bits(), want[i].to_bits(), "V[{i}] trial {trial}");
-            }
-        }
-    }
-
-    /// **D12 gate.**
-    /// The two-channel synthesis is BIT-identical to two mono
-    /// passes on the scalar oracle,
-    /// interleaved -- over consecutive granules (the
-    /// FIFOs carry),
-    /// with signed zeros and silent subbands in the input.
-    #[test]
-    fn polyphase_stereo_matches_two_mono_passes() {
-        let mut st = 0x6A09_E667u32;
-        let mut next = move || {
-            st ^= st << 13;
-            st ^= st >> 17;
-            st ^= st << 5;
-            return st;
-        };
-        let (mut fa0, mut fa1) = ([0f32; 1024], [0f32; 1024]);
-        let (mut fb0, mut fb1) = ([0f32; 1024], [0f32; 1024]);
-        for g in 0..40 {
-            let mut t = [[0f32; GRANULE_LINES]; 2];
-            for (c, tc) in t.iter_mut().enumerate() {
-                for (i, x) in tc.iter_mut().enumerate() {
-                    let r = next();
-                    *x = if (i / 18 + c + g) % 7 == 0 || r % 11 == 0 {
-                        if r & 1 == 0 { 0.0 } else { -0.0 }
-                    } else {
-                        (r >> 8) as f32 / (1u32 << 24) as f32 - 0.5
-                    };
-                }
-            }
-            let mut got = [0f32; 2 * GRANULE_LINES];
-            polyphase_stereo([&t[0], &t[1]], [&mut fa0, &mut fa1], &mut got);
-            // The scalar kernels, on rings rotated back to 0.
-            let scalar = |time, fifo: &mut [f32; 1024]| {
-                let mut pcm = [0f32; GRANULE_LINES];
-                polyphase_impl(time, fifo, 0, as_uninit(&mut pcm), false);
-                fifo.rotate_left(head_after(0));
-                return pcm;
-            };
-            let l = scalar(&t[0], &mut fb0);
-            let r = scalar(&t[1], &mut fb1);
-            for n in 0..GRANULE_LINES {
-                assert_eq!(got[2 * n].to_bits(), l[n].to_bits(), "L[{n}] granule {g}");
-                assert_eq!(
-                    got[2 * n + 1].to_bits(),
-                    r[n].to_bits(),
-                    "R[{n}] granule {g}"
-                );
-            }
-            assert!(
-                fa0.iter()
-                    .zip(&fb0)
-                    .all(|(x, y)| return x.to_bits() == y.to_bits())
-            );
-            assert!(
-                fa1.iter()
-                    .zip(&fb1)
-                    .all(|(x, y)| return x.to_bits() == y.to_bits())
-            );
-        }
-    }
-
-    /// The scalar matrixing runs `k` outer for independent accumulators;
-    /// this is
-    /// the one-dot-product-per-`m` form it replaced,
-    /// and the two must agree bit
-    /// for bit,
-    /// signed zeros included.
-    #[test]
-    fn matrixing_fast_matches_serial() {
-        let serial = |s: &[f32; SUBBANDS]| {
-            let c = half_dct();
-            let plus: [f32; 16] = std::array::from_fn(|k| return s[k] + s[31 - k]);
-            let minus: [f32; 16] = std::array::from_fn(|k| return s[k] - s[31 - k]);
-            let g: [f32; 32] = std::array::from_fn(|m| {
-                let src = if m & 1 == 0 { &plus } else { &minus };
-                let mut acc = 0f32;
-                for k in 0..16 {
-                    acc += c[m][k] * src[k];
-                }
-                return acc;
-            });
-            return expand_g(&g);
-        };
-        let mut st = 0x6A09_E667u32;
-        for trial in 0..512 {
-            let s: [f32; SUBBANDS] = std::array::from_fn(|k| {
-                st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-                match (st >> 28, k * 3 + trial) {
-                    (0, _) => return 0.0,
-                    (1, _) => return -0.0,
-                    (_, x) if x % 7 == 0 => return 0.0,
-                    _ => return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5,
-                }
-            });
-            let (a, b) = (matrixing_fast(&s), serial(&s));
-            for i in 0..64 {
-                assert_eq!(a[i].to_bits(), b[i].to_bits(), "V[{i}] trial {trial}");
-            }
-        }
-    }
-
-    /// **D5 gate.**
-    /// The AVX matrixing must be BIT-identical to the scalar
-    /// `matrixing_fast`.
-    /// It can be,
-    /// because `m` is the lane:
-    /// each of the 32
-    /// outputs accumulates its 16 terms in the original `k` order,
-    /// so nothing is
-    /// reassociated.
-    /// (Reducing over `k` instead — the natural SIMD shape — would
-    /// be a horizontal sum and would NOT be bit-identical.)
-    #[test]
-    #[cfg(target_arch = "x86_64")]
-    fn matrixing_simd_matches_scalar() {
-        if !have_simd() {
-            eprintln!("no SIMD twin on this host - scalar path only, gate skipped");
-            return;
-        }
-        let mut st = 0x3C6E_F372u32;
-        let mut rng = || {
-            st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
-        };
-        for trial in 0..64 {
-            let mut s = [0f32; SUBBANDS];
-            for v in &mut s {
-                *v = rng();
-            }
-            let a = matrixing_fast(&s);
-            // SAFETY: gated on `have_simd()` above.
-            let mut b = [0f32; 64];
-            unsafe { matrixing_simd(&s, &mut b) };
-            assert_eq!(a, b, "matrixing SIMD/scalar mismatch on trial {trial}");
-        }
-    }
-
-    /// **D4 gate.**
-    /// The AVX windowing twin must be BIT-identical to the scalar
-    /// oracle — not within a tolerance.
-    /// It can be,
-    /// because each output stays in
-    /// its own lane and accumulates in the original order,
-    /// and the kernel uses
-    /// separate mul+add rather than FMA (an FMA rounds once where the scalar
-    /// rounds twice,
-    /// which would change the result).
-    ///
-    /// Swept over every legal `head` (multiples of 64) so the circular wrap is
-    /// covered,
-    /// with random FIFO contents.
-    #[test]
-    fn window_simd_matches_scalar() {
-        if !have_simd() {
-            eprintln!("no SIMD twin on this host - scalar path only, gate skipped");
-            return;
-        }
-        let mut st = 0x7F4A_7C15u32;
-        let mut rng = || {
-            st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
-        };
-        let mut fifo = [0f32; 1024];
-        for f in &mut fifo {
-            *f = rng();
-        }
-        let d = &SYNTH_D;
-        for head in (0..1024).step_by(64) {
-            let mut a = [0f32; 32];
-            let mut b = [0f32; 32];
-            window_scalar(&fifo, d, head, &mut a);
-            // SAFETY: gated on `have_simd()`; `head` steps by 64.
-            unsafe { window_simd(&fifo, d, head, as_uninit(&mut b)) };
-            assert_eq!(a, b, "SIMD/scalar mismatch at head={head}");
-        }
-    }
-
-    #[cfg(target_arch = "aarch64")]
-    use super::{
-        expand_g_neon as expand_g_batched,
-        matrixing1_neon as matrixing1,
-        matrixing4_neon as matrixing4,
-    };
-    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-    use super::{
-        expand_g_wasm as expand_g_batched,
-        matrixing1_wasm as matrixing1,
-        matrixing4_wasm as matrixing4,
-    };
-
-    #[cfg(any(
-        target_arch = "aarch64",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    ))]
-    use super::super::test_inputs::{
-        hostile,
-        negative_zero_times,
-        same,
-    };
-
-    /// The four-pass matrixing and the vector expand against `matrixing_fast`,
-    /// bit for bit,
-    /// at every pass group the batched synthesis uses and more.
-    #[test]
-    #[cfg(any(
-        target_arch = "aarch64",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    ))]
-    fn matrixing4_matches_scalar() {
-        let mut st = 0x2468_ace1u32;
-        let smooth: [f32; GRANULE_LINES] = std::array::from_fn(|i| {
-            st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            let x = (st >> 8) as f32 / (1u32 << 23) as f32 - 1.0;
-            if i % 13 == 0 {
-                -0.0
-            } else {
-                x * 10f32.powi((i % 9) as i32 - 4)
-            }
-        });
-        for seed in 0..64 {
-            let time = if seed == 0 {
-                smooth
-            } else {
-                std::array::from_fn(|i| hostile(seed, i))
-            };
-            for v in 0..=SUBBAND_LINES - 4 {
-                let mut g = [[0f32; 32]; 4];
-                // SAFETY: this arch's SIMD is a compile-time baseline; `v + 4 <= 18`.
-                unsafe { matrixing4(&time, v, &mut g) };
-                for (j, gj) in g.iter().enumerate() {
-                    let s: [f32; SUBBANDS] =
-                        std::array::from_fn(|k| time[k * SUBBAND_LINES + v + j]);
-                    let want = matrixing_fast(&s);
-                    let mut got = [f32::NAN; 64];
-                    // SAFETY: this arch's SIMD is a compile-time baseline.
-                    unsafe { expand_g_batched(gj, &mut got) };
-                    assert_eq!(expand_g(gj).map(f32::to_bits), got.map(f32::to_bits));
-                    for i in 0..64 {
-                        assert!(
-                            same(want[i], got[i]),
-                            "seed {seed} pass {} V[{i}]: {:e} vs {:e}",
-                            v + j,
-                            want[i],
-                            got[i]
-                        );
-                    }
-                }
-            }
-        }
-    }
-
-    /// The one-pass matrixing against `matrixing_fast`,
-    /// bit for bit,
-    /// at every
-    /// pass,
-    /// on hostile inputs.
-    #[test]
-    #[cfg(any(
-        target_arch = "aarch64",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    ))]
-    fn matrixing1_matches_scalar() {
-        for seed in 0..64 {
-            let time: [f32; GRANULE_LINES] = std::array::from_fn(|i| hostile(seed, i));
-            for v in 0..SUBBAND_LINES {
-                let mut g = [f32::NAN; 32];
-                // SAFETY: this arch's SIMD is a compile-time baseline; `v < 18`.
-                unsafe { matrixing1(&time, v, &mut g) };
-                let s: [f32; SUBBANDS] = std::array::from_fn(|k| time[k * SUBBAND_LINES + v]);
-                let want = matrixing_fast(&s);
-                let got = expand_g(&g);
-                for i in 0..64 {
-                    assert!(same(want[i], got[i]), "seed {seed} pass {v} V[{i}]");
-                }
-            }
-        }
-    }
-
-    /// Both matrixing twins on signed-zero inputs where every product of `G[m]`
-    /// is `-0.0`,
-    /// for each `m`:
-    /// the sum is `+0.0` only because the accumulator
-    /// starts at `+0.0`,
-    /// as in `matrixing_fast`.
-    #[test]
-    #[cfg(any(
-        target_arch = "aarch64",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    ))]
-    fn matrixing_starts_from_positive_zero() {
-        let ct = half_dct_t();
-        for m in 0..32 {
-            let mut time = [0f32; GRANULE_LINES];
-            for k in 0..16 {
-                let z = negative_zero_times(ct[k][m]);
-                let (a, b) = match (m % 2, z.is_sign_negative()) {
-                    (_, false) => (0.0, 0.0),
-                    (0, true) => (-0.0, -0.0),
-                    (_, true) => (-0.0, 0.0),
-                };
-                for v in 0..SUBBAND_LINES {
-                    time[k * SUBBAND_LINES + v] = a;
-                    time[(31 - k) * SUBBAND_LINES + v] = b;
-                }
-            }
-            for v in 0..SUBBAND_LINES {
-                let s: [f32; SUBBANDS] = std::array::from_fn(|k| time[k * SUBBAND_LINES + v]);
-                let want = matrixing_fast(&s);
-                let mut g = [f32::NAN; 32];
-                // SAFETY: this arch's SIMD is a compile-time baseline; `v < 18`.
-                unsafe { matrixing1(&time, v, &mut g) };
-                let got = expand_g(&g);
-                for i in 0..64 {
-                    assert!(same(want[i], got[i]), "matrixing1 G[{m}] pass {v} V[{i}]");
-                }
-                if v + 4 <= SUBBAND_LINES {
-                    let mut g4 = [[f32::NAN; 32]; 4];
-                    // SAFETY: as above; `v + 4 <= 18`.
-                    unsafe { matrixing4(&time, v, &mut g4) };
-                    let got = expand_g(&g4[0]);
-                    for i in 0..64 {
-                        assert!(same(want[i], got[i]), "matrixing4 G[{m}] pass {v} V[{i}]");
-                    }
-                }
-            }
-        }
-    }
-
-    /// The two-channel windowing on FIFOs where every product of every output
-    /// is `-0.0`,
-    /// at every legal `head`:
-    /// each sum is `+0.0` only because the
-    /// accumulators start at `+0.0`,
-    /// as in `window_scalar`.
-    #[test]
-    #[cfg(any(
-        target_arch = "aarch64",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    ))]
-    fn window2_starts_from_positive_zero() {
-        #[cfg(target_arch = "aarch64")]
-        use super::window2_neon as window2;
-        #[cfg(target_arch = "wasm32")]
-        use super::window2_wasm as window2;
-        let d = &SYNTH_D;
-        for head in (0..1024).step_by(64) {
-            let mut fifo = [f32::NAN; 1024];
-            for i in 0..8 {
-                let a = (head + i * 128) & 0x3C0;
-                let b = (head + i * 128 + 96) & 1023;
-                for j in 0..32 {
-                    fifo[a + j] = negative_zero_times(d[i * 64 + j]);
-                    fifo[b + j] = negative_zero_times(d[i * 64 + 32 + j]);
-                }
-            }
-            let mut want = [f32::NAN; 32];
-            window_scalar(&fifo, d, head, &mut want);
-            let mut got = [f32::NAN; 64];
-            // SAFETY: this arch's SIMD is a compile-time baseline; `head` steps by 64.
-            unsafe { window2(&fifo, &fifo, d, head, as_uninit(&mut got)) };
-            for j in 0..32 {
-                for c in 0..2 {
-                    assert!(same(want[j], got[2 * j + c]), "head {head} ch {c} out[{j}]");
-                }
-            }
-        }
-    }
-
-    /// The mono twin of [`window2_starts_from_positive_zero`]:
-    /// every product
-    /// is `-0.0`,
-    /// so each sum is `+0.0` only because the accumulators start at
-    /// `+0.0`,
-    /// as in `window_scalar`.
-    #[test]
-    #[cfg(any(
-        target_arch = "aarch64",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    ))]
-    fn window_starts_from_positive_zero() {
-        #[cfg(target_arch = "aarch64")]
-        use super::window_neon as window;
-        #[cfg(target_arch = "wasm32")]
-        use super::window_wasm as window;
-        let d = &SYNTH_D;
-        for head in (0..1024).step_by(64) {
-            let mut fifo = [f32::NAN; 1024];
-            for i in 0..8 {
-                let a = (head + i * 128) & 0x3C0;
-                let b = (head + i * 128 + 96) & 1023;
-                for j in 0..32 {
-                    fifo[a + j] = negative_zero_times(d[i * 64 + j]);
-                    fifo[b + j] = negative_zero_times(d[i * 64 + 32 + j]);
-                }
-            }
-            let mut want = [f32::NAN; 32];
-            window_scalar(&fifo, d, head, &mut want);
-            let mut got = [f32::NAN; 32];
-            // SAFETY: this arch's SIMD is a compile-time baseline; `head` steps by 64.
-            unsafe { window(&fifo, d, head, as_uninit(&mut got)) };
-            for j in 0..32 {
-                assert!(same(want[j], got[j]), "head {head} out[{j}]");
-            }
-        }
-    }
-
-    /// The vector expand is a pure sign flip:
-    /// every lane BIT-identical to
-    /// `expand_g`,
-    /// signed zeros,
-    /// infinities and NaN payloads included.
-    #[test]
-    #[cfg(any(
-        target_arch = "aarch64",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    ))]
-    fn expand_g_batched_matches_scalar() {
-        for seed in 0..256 {
-            let mut g: [f32; 32] = std::array::from_fn(|i| hostile(seed, i));
-            g[(seed as usize) % 32] = f32::from_bits(0x7fc0_1234 | ((seed & 1) << 31));
-            let mut got = [f32::NAN; 64];
-            // SAFETY: this arch's SIMD is a compile-time baseline.
-            unsafe { expand_g_batched(&g, &mut got) };
-            assert_eq!(
-                expand_g(&g).map(f32::to_bits),
-                got.map(f32::to_bits),
-                "{seed}"
-            );
-        }
-    }
-
-    /// The windowing twin on hostile FIFO contents,
-    /// at every legal `head`.
-    #[test]
-    #[cfg(any(
-        target_arch = "aarch64",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    ))]
-    fn window_simd_matches_scalar_hostile() {
-        let d = &SYNTH_D;
-        for seed in 0..32 {
-            let fifo: [f32; 1024] = std::array::from_fn(|i| hostile(seed, i));
-            for head in (0..1024).step_by(64) {
-                let mut a = [0f32; 32];
-                let mut b = [0f32; 32];
-                window_scalar(&fifo, d, head, &mut a);
-                // SAFETY: this arch's SIMD is a compile-time baseline; `head` steps by 64.
-                unsafe { window_simd(&fifo, d, head, as_uninit(&mut b)) };
-                for j in 0..32 {
-                    assert!(same(a[j], b[j]), "seed {seed} head {head} out[{j}]");
-                }
-            }
-        }
-    }
-
-    /// The shipping NEON / `simd128` synthesis against the scalar body,
-    /// carried
-    /// over consecutive granules from every starting `head`:
-    /// the PCM and the
-    /// whole FIFO,
-    /// bit for bit.
-    #[test]
-    #[cfg(any(
-        target_arch = "aarch64",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    ))]
-    fn polyphase_batched_matches_scalar() {
-        for seed in 0..64u32 {
-            let (mut fa, mut fb) = ([0f32; 1024], [0f32; 1024]);
-            let mut head = (seed as usize * 64) & 1023;
-            for gr in 0..4 {
-                let time: [f32; GRANULE_LINES] = std::array::from_fn(|i| hostile(seed * 7 + gr, i));
-                let (mut a, mut b) = ([0f32; GRANULE_LINES], [0f32; GRANULE_LINES]);
-                polyphase_impl(&time, &mut fa, head, as_uninit(&mut a), false);
-                // SAFETY: this arch's SIMD is a compile-time baseline; `head` is a multiple of 64.
-                unsafe { polyphase_batched::<false>(&time, &mut fb, head, as_uninit(&mut b)) };
-                for i in 0..GRANULE_LINES {
-                    assert!(same(a[i], b[i]), "seed {seed} granule {gr} pcm[{i}]");
-                }
-                for i in 0..1024 {
-                    assert!(same(fa[i], fb[i]), "seed {seed} granule {gr} fifo[{i}]");
-                }
-                head = head_after(head);
-            }
-        }
-    }
-
-    /// The NEON / `simd128` stereo synthesis against two scalar mono passes on hostile
-    /// inputs,
-    /// carried over consecutive granules from every starting `head`:
-    /// the
-    /// interleaved PCM and both FIFOs,
-    /// bit for bit.
-    #[test]
-    #[cfg(any(
-        target_arch = "aarch64",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    ))]
-    fn polyphase_stereo_batched_matches_scalar() {
-        for seed in 0..64u32 {
-            let mut fa = [[0f32; 1024]; 2];
-            let mut fb = [[0f32; 1024]; 2];
-            let mut head = (seed as usize * 64) & 1023;
-            for gr in 0..4 {
-                let t: [[f32; GRANULE_LINES]; 2] = std::array::from_fn(|c| {
-                    std::array::from_fn(|i| hostile(seed * 11 + gr * 2 + c as u32, i))
-                });
-                let mut got = [0f32; 2 * GRANULE_LINES];
-                let [g0, g1] = &mut fa;
-                // SAFETY: this arch's SIMD is a compile-time baseline; `head` is a multiple of 64.
-                unsafe {
-                    super::polyphase_stereo_batched::<false>(
-                        [&t[0], &t[1]],
-                        [g0, g1],
-                        head,
-                        as_uninit(&mut got),
-                    );
-                }
-                for c in 0..2 {
-                    let mut want = [0f32; GRANULE_LINES];
-                    polyphase_impl(&t[c], &mut fb[c], head, as_uninit(&mut want), false);
-                    for n in 0..GRANULE_LINES {
-                        assert!(
-                            same(got[2 * n + c], want[n]),
-                            "seed {seed} granule {gr} ch {c} pcm[{n}]"
-                        );
-                    }
-                    for i in 0..1024 {
-                        assert!(
-                            same(fa[c][i], fb[c][i]),
-                            "seed {seed} granule {gr} ch {c} fifo[{i}]"
-                        );
-                    }
-                }
-                head = head_after(head);
-            }
-        }
-    }
-
-    #[test]
-    fn matrix_matches_cosine_formula() {
-        let n = matrix();
-        // Spot-check a couple of entries against N[i][k] = cos((16+i)(2k+1)π/64).
-        let e = |i: usize, k: usize| {
-            return (PI / 64.0 * (16 + i) as f64 * (2 * k + 1) as f64).cos() as f32;
-        };
-        assert!((n[0][0] - e(0, 0)).abs() < 1e-6);
-        assert!((n[33][7] - e(33, 7)).abs() < 1e-6);
-        assert!((n[63][31] - e(63, 31)).abs() < 1e-6);
-    }
-
-    /// The dense 64×32 matrixing — the reference `matrixing_fast` must reproduce.
-    fn matrixing_dense(s: &[f32; SUBBANDS]) -> [f32; 64] {
-        let n = matrix();
-        let mut v = [0f32; 64];
-        for (i, vi) in v.iter_mut().enumerate() {
-            let mut acc = 0f32;
-            for k in 0..SUBBANDS {
-                acc += n[i][k] * s[k];
-            }
-            *vi = acc;
-        }
-        return v;
-    }
-
-    /// **B3 gate.**
-    /// The fast matrixing must equal the dense reference to float
-    /// precision (the symmetries are exact;
-    /// only ULP reassociation differs) — for
-    /// many random subband inputs.
-    /// A bug in the index/sign map shows up as a large
-    /// error here,
-    /// long before it could reach the FFmpeg-conformance check.
-    #[test]
-    #[cfg_attr(
-        miri,
-        ignore = "end-to-end / exhaustive: too slow to interpret under Miri (> 5 min)"
-    )]
-    fn fast_matrixing_matches_dense() {
-        let mut st = 0x1234_9ABCu32;
-        let mut rng = || {
-            st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            return (st >> 8) as f32 / (1u32 << 24) as f32 * 2.0 - 1.0;
-        };
-        let mut worst = 0f32;
-        for _ in 0..2000 {
-            let mut s = [0f32; SUBBANDS];
-            for sv in &mut s {
-                *sv = rng() * 100.0;
-            }
-            let dense = matrixing_dense(&s);
-            let fast = matrixing_fast(&s);
-            for i in 0..64 {
-                // relative error vs the row's scale (sum of |s|).
-                let scale = s.iter().map(|x| return x.abs()).sum::<f32>().max(1.0);
-                worst = worst.max((dense[i] - fast[i]).abs() / scale);
-            }
-        }
-        eprintln!("[B3] worst relative matrixing error fast vs dense: {worst:.2e}");
-        assert!(
-            worst < 1e-5,
-            "fast matrixing diverges from dense: {worst:.2e}"
-        );
-    }
-
-    /// `polyphase_blocks` (the Layer I/II entry) is BIT-identical to
-    /// `polyphase` on the same passes,
-    /// across consecutive calls (the FIFO
-    /// carries),
-    /// whatever ISA arm `polyphase` takes.
-    #[test]
-    fn polyphase_blocks_matches_polyphase() {
-        let mut st = 0x9B05_688Cu32;
-        let mut next = move || {
-            st ^= st << 13;
-            st ^= st >> 17;
-            st ^= st << 5;
-            return (st >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
-        };
-        let mut fa = [0f32; 1024];
-        let mut fb = [0f32; 1024];
-        for granule in 0..4 {
-            let mut time = [0f32; GRANULE_LINES];
-            for t in &mut time {
-                *t = next();
-            }
-            let want = polyphase(&time, &mut fa);
-            let mut blocks = [[0f32; SUBBANDS]; SUBBAND_LINES];
-            for (v, b) in blocks.iter_mut().enumerate() {
-                for (k, x) in b.iter_mut().enumerate() {
-                    *x = time[k * SUBBAND_LINES + v];
-                }
-            }
-            // Two calls of 12 + 6 passes: the pass count need not be 18.
-            let mut got = [0f32; GRANULE_LINES];
-            polyphase_blocks(&blocks[..12], &mut fb, &mut got[..12 * 32], 1);
-            polyphase_blocks(&blocks[12..], &mut fb, &mut got[12 * 32..], 1);
-            for i in 0..GRANULE_LINES {
-                assert_eq!(
-                    got[i].to_bits(),
-                    want[i].to_bits(),
-                    "granule {granule} [{i}]"
-                );
-            }
-            assert_eq!(fa, fb, "FIFO state after granule {granule}");
-        }
-    }
-
-    #[test]
-    fn fifo_advances_and_output_is_finite() {
-        // Feed every pass (all-ones) so the FIFO stays populated across the 18
-        // shifts. With the placeholder D (zeros) the PCM is zero but finite; the
-        // matrixing/FIFO must run cleanly and leave the FIFO non-empty.
-        let time = [1f32; GRANULE_LINES];
-        let mut fifo = [0f32; 1024];
-        let pcm = polyphase(&time, &mut fifo);
-        assert!(pcm.iter().all(|v| return v.is_finite()));
-        assert!(
-            fifo.iter().any(|&v| return v != 0.0),
-            "matrixing must fill the FIFO"
-        );
-    }
-}
-
-/// Keep the sixteen synthesis taps in the original order.
-/// Each vector
-/// holds four consecutive output samples,
-/// so no lane depends on its neighbor.
-/// The subband history and window tables are both aligned to 32-sample rows.
-#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
-#[inline]
-fn layer1_window<F: crate::lanes::Four>(
-    fifo: &[f32; 1024],
-    head: usize,
-    output: &mut [f32; 32],
-) {
-    let rows = fifo.as_chunks::<32>().0;
-    let windows = SYNTH_D.as_chunks::<32>().0;
-    let mut sums = [F::all(0.0); 8];
-    for tap in 0..8 {
-        let at = (head / 32 + tap * 4) & 31;
-        let a = rows[at].as_chunks::<4>().0;
-        let b = rows[(at + 3) & 31].as_chunks::<4>().0;
-        let first = windows[2 * tap].as_chunks::<4>().0;
-        let second = windows[2 * tap + 1].as_chunks::<4>().0;
-        for lane in 0..8 {
-            let x = F::load(&a[lane]).mul(F::load(&first[lane]));
-            let y = F::load(&b[lane]).mul(F::load(&second[lane]));
-            sums[lane] = sums[lane].add(x).add(y);
-        }
-    }
-    for (samples, value) in output.as_chunks_mut::<4>().0.iter_mut().zip(sums) {
-        value.store(samples);
-    }
-}
-
-/// Layer I has twelve time slots.
-/// Retain the FIFO head between frames so
-/// the decoder does not rotate 1024 samples for each channel of every packet.
-#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
-pub(crate) fn layer1_blocks(
-    blocks: &[[f32; SUBBANDS]; 12],
-    fifo: &mut [f32; 1024],
-    head: &mut usize,
-    pcm: &mut [f32],
-    stride: usize,
-) {
-    #[cfg(target_arch = "x86_64")]
-    type Simd = std::arch::x86_64::__m128;
-    #[cfg(target_arch = "aarch64")]
-    type Simd = std::arch::aarch64::float32x4_t;
-    let mut rows = [[0.0; 32]; 4];
-    let mut output = [0.0; 32];
-    for (group, values) in blocks.as_chunks::<4>().0.iter().enumerate() {
-        dct32::layer1::<Simd>(values, &mut rows);
-        for (phase, row) in rows.iter().enumerate() {
-            *head = (*head + 1024 - 64) & 1023;
-            let slot: &mut [f32; 64] = fifo[*head..].first_chunk_mut().expect("aligned FIFO slot");
-            // Expand straight into the FIFO in three contiguous runs. The
-            // center is identically positive zero. The reversed run includes
-            // minus row[0], the first entry of the following forward run.
-            slot[..16].copy_from_slice(&row[16..]);
-            slot[16] = 0.0;
-            for (to, &value) in slot[17..49].iter_mut().zip(row.iter().rev()) {
-                *to = -value;
-            }
-            for (to, &value) in slot[48..].iter_mut().zip(&row[..16]) {
-                *to = -value;
-            }
-            layer1_window::<Simd>(fifo, *head, &mut output);
-            let at = (group * 4 + phase) * SUBBANDS;
-            if stride == 1 {
-                pcm[at..at + SUBBANDS].copy_from_slice(&output);
-            } else {
-                for (i, sample) in output.iter().enumerate() {
-                    pcm[(at + i) * stride] = *sample;
-                }
-            }
-        }
-    }
-}
-
-/// Exercise consecutive mono and interleaved stereo frames across multiple
-/// turns of the history ring.
-/// The upstream direct product is the reference.
-#[cfg(all(test, any(target_arch = "x86_64", target_arch = "aarch64")))]
-#[test]
-fn layer1_factored_output_matches_direct_within_one_signed_sample_step() {
-    let mut seed = 48_000_u32;
-    for stride in [1, 2] {
-        let mut direct = [0.0; 1024];
-        let mut factored = [0.0; 1024];
-        let mut head = 0;
-        for _ in 0..64 {
-            let blocks = std::array::from_fn(|_| {
-                return std::array::from_fn(|_| {
-                    seed ^= seed << 13;
-                    seed ^= seed >> 17;
-                    seed ^= seed << 5;
-                    return seed as f32 / u32::MAX as f32 - 0.5;
-                });
-            });
-            let mut baseline = vec![0.0; 12 * SUBBANDS * stride];
-            let mut actual = baseline.clone();
-            polyphase_blocks(&blocks, &mut direct, &mut baseline, stride);
-            layer1_blocks(&blocks, &mut factored, &mut head, &mut actual, stride);
-            for (a, b) in baseline.iter().zip(actual) {
-                assert!((a - b).abs() <= 1.0 / 32768.0, "direct {a} factored {b}");
-            }
-        }
-    }
-}
+#[path = "synthesis_tests.rs"]
+mod tests;

@@ -1030,6 +1030,14 @@ fn delivers_one_sigint_to_the_handed_over_program_once() {
     // const child = spawn(checkout.mvm, [], { env: { PATH: binaryFolder, MVM_FIXTURE_MODE: 'signal', MVM_FIXTURE_LOG: logPath }, stdio: ['ignore', 'pipe', 'ignore'] });
     // ```
     let mut child = Command::new(checkout.mvm.as_path())
+        // What: pass a call the wrapper hands over, so today's program is reached.
+        // Why:  a call with no command is now refused by the wrapper itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .args(['--backend', 'libvirt', 'list'])
+        // ```
+        .args(["--backend", "libvirt", "list"])
         .env_clear()
         .env("PATH", binary_folder.as_os_str())
         .env("MVM_FIXTURE_MODE", "signal")
@@ -1246,6 +1254,14 @@ fn refuses_when_the_checkout_holds_no_typescript_program() {
     // const output = spawnSync(mvm, [], { env: { PATH: binaryFolder } });
     // ```
     let output: Output = Command::new(mvm.as_path())
+        // What: pass a call the wrapper hands over, so today's program is reached.
+        // Why:  a call with no command is now refused by the wrapper itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .args(['--backend', 'libvirt', 'list'])
+        // ```
+        .args(["--backend", "libvirt", "list"])
         .env_clear()
         .env("PATH", binary_folder.as_os_str())
         .output()
@@ -1302,6 +1318,14 @@ fn refuses_when_path_holds_no_node_and_the_parent_is_not_node() {
     // const output = spawnSync(checkout.mvm, [], { env: { PATH: emptyBin, MVM_FIXTURE_MODE: 'report' } });
     // ```
     let output: Output = Command::new(checkout.mvm.as_path())
+        // What: pass a call the wrapper hands over, so the Node refusal is reached.
+        // Why:  a call with no command is now refused by the wrapper itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .args(['--backend', 'libvirt', 'list'])
+        // ```
+        .args(["--backend", "libvirt", "list"])
         .env_clear()
         .env("PATH", empty_bin.as_os_str())
         .env("MVM_FIXTURE_MODE", "report")
@@ -1361,7 +1385,7 @@ fn uses_the_parent_node_when_path_holds_no_node() {
     let script: &str = r#"
 const { spawnSync } = require('node:child_process');
 const program = process.argv[1];
-const result = spawnSync(program, [], {
+const result = spawnSync(program, ["--backend", "libvirt", "list"], {
   env: { PATH: '', MVM_FIXTURE_MODE: 'report', MVM_FIXTURE_MARKER: 'from-parent-node' },
   stdio: ['ignore', 'pipe', 'pipe'],
   encoding: 'utf8',
