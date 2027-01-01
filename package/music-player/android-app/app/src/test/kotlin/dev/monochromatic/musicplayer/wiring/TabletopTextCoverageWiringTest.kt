@@ -36,6 +36,9 @@ import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.templateEditorFieldDividerTag
 import dev.monochromatic.musicplayer.templateEditorFieldValueText
 import dev.monochromatic.musicplayer.templateEditorPreviewDividerTag
+import dev.monochromatic.musicplayer.core.CreaseSource
+import dev.monochromatic.musicplayer.core.CreaseState
+import dev.monochromatic.musicplayer.core.FoldReading
 import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.SearchState
@@ -310,6 +313,8 @@ class TabletopTextCoverageWiringTest {
     fun theSettingsFormHopsTheRowTheBandCuts() {
         /** Band the case hands the page after measuring. */
         val band: MutableState<TabletopBand?> = mutableStateOf(null)
+        /** Fold report the generated page reads, which carries the same hinge band. */
+        val fold: MutableState<CreaseState> = mutableStateOf(flatCrease())
         /** Template lines the rows show, one invented line per template. */
         val lines: Map<TemplateKind, String> = TemplateKind.entries.associateWith { kind -> "line of ${kind.name}" }
         show(band = band) {
@@ -324,12 +329,32 @@ class TabletopTextCoverageWiringTest {
                 trackLevelMemoryLimit = TrackLevelMemoryLimit.Automatic,
                 deviceMemoryMb = 2048,
                 modifier = Modifier.fillMaxSize(),
+                fold = fold.value,
             )
         }
         /** The band over the text box in the middle of the form, widened to the floor. */
         val cut: TabletopBand = dodgedBandOver(text = textBoxes()[2])
         assertTrue("control: the band cuts a Settings text", boxesIn(band = cut).isNotEmpty())
-        handOver(band = band, next = cut)
+        composeTestRule.runOnIdle {
+            band.value = cut
+            fold.value = CreaseState(
+                present = false,
+                reportedWidthPx = 0f,
+                fold = null,
+                source = CreaseSource.FOLDING_FEATURE,
+                tabletopBand = cut,
+                horizontalFold = FoldReading(
+                    vertical = false,
+                    separating = true,
+                    occluding = false,
+                    leftPx = 0,
+                    rightPx = 400,
+                    topPx = cut.topPx,
+                    bottomPx = cut.bottomPx,
+                ),
+            )
+        }
+        composeTestRule.waitForIdle()
         assertNoTextIn(band = cut)
     }
 
