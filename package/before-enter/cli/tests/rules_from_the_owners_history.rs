@@ -176,6 +176,25 @@ fn shelly_and_pnpm_lines_say_what_was_meant() {
     );
 }
 
+/// tsrs takes the options of tsc,
+/// apart from those that print help or write a first `tsconfig.json`.
+#[test]
+fn tsc_runs_tsrs() {
+    check_lines(
+        &[
+            ("tsc", "tsrs"),
+            ("tsc --build", "tsrs --build"),
+            ("NO_COLOR=1 tsc -p . --watch", "NO_COLOR=1 tsrs -p . --watch"),
+            ("cd x && tsc --noEmit", "cd x && tsrs --noEmit"),
+            ("tsc --help", "tsc --help"),
+            ("tsc --help --all", "tsc --help --all"),
+            ("tsc --init", "tsc --init"),
+            ("tsc-alias", "tsc-alias"),
+        ],
+        false,
+    );
+}
+
 /// Neither Spectacle nor Konsole is on the owner's machine any more.
 #[test]
 fn removed_programs_offer_their_replacement() {

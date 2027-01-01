@@ -485,6 +485,14 @@ because the files would go to the trash of another account.
 
 The rules are in [the copies the tests use](../../package/before-enter/cli/tests/fixtures/owner-rules).
 
+Added 2027-01-01 because the owner asked "Make before-enter map tsc to tsrs":
+`tsc` runs as `tsrs`.
+`tsc --help`,
+`-h`,
+`--all` and `--init` stay,
+because tsrs points at `tsc --help` for its options and refuses `--init`.
+`tsrs` was installed with `pnpm add --global tsrs`,
+because it was on `PATH` only inside this repository.
 
 ### A string
 
