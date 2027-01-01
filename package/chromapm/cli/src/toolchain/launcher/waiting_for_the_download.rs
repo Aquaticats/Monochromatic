@@ -7,8 +7,7 @@
 //! the launcher itself runs the worker in the foreground,
 //! which installs the record's tools and links them as `chromapm install` would.
 //! Why:
-//! The owner decided on 2026-12-31 ("Wait and say so") that a tool started while its download runs
-//! prints one line,
+//! The owner decided on 2026-12-31 ("Wait and say so") that a tool started while its download runs prints one line,
 //! waits for the download,
 //! and then runs,
 //! and ends with the reason when the download fails.
@@ -101,7 +100,11 @@ pub(super) enum WaitForDownload {
     Ready,
     /// The download failed,
     /// and the sentence says why.
-    Failed(String),
+    Failed(
+        /// The sentence naming the tool,
+        /// its version and the recorded cause.
+        String,
+    ),
 }
 
 /// What:
