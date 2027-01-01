@@ -22,7 +22,7 @@ export component MenuCardChildren inherits Window {
                     spacing: 12px;
 
                     row-label := StyledText {
-                        text: "Show in the song folder";
+                        text: @markdown("Show in the song folder");
                         default-font-size: 14px;
                     }
                     Rectangle {
@@ -45,7 +45,7 @@ export component MenuCardChildren inherits Window {
                     visible: false;
                     label-measure := StyledText {
                         width: 100000px;
-                        text: "Show in the song folder";
+                        text: @markdown("Show in the song folder");
                         default-font-size: 14px;
                         accessible-role: none;
                     }
