@@ -70,17 +70,6 @@ use super::super::element::{
 use super::super::element_sizes_and_addresses::source_binding_is_percent;
 
 /// What:
-/// `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum.
-/// Why:
-/// the wrapper finds the builtin class at the bottom of the component's base chain.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ElementType } from 'i-slint-compiler/element_type';
-/// ```
-use i_slint_compiler::element_type::ElementType;
-
-/// What:
 /// `use super::super::names;` imports Kotlin name helpers.
 /// Why:
 /// state,
@@ -104,6 +93,8 @@ use super::super::names;
 use super::support::{
     binding_field_name,
     component_reaches_focus_scope,
+    content_parameter_text,
+    root_builtin_name,
 };
 
 /// What:
@@ -526,57 +517,5 @@ impl Writer {
             return crate::children_slots::accepted_default_slot(component);
         }
         return None;
-    }
-}
-
-/// What:
-/// `content_parameter_text(accepted_slot, with_default)` spells the Kotlin content parameter of a component.
-/// Why:
-/// written wrappers,
-/// app-drawn wrappers and app interfaces all keep the same slot shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function contentParameterText(acceptedSlot: SlotSpec | undefined, withDefault: boolean): string { ... }
-/// ```
-fn content_parameter_text(
-    accepted_slot: &Option<crate::children_slots::SlotSpec>,
-    with_default: bool,
-) -> String {
-    let default = if with_default { " = {}" } else { "" };
-    return match accepted_slot {
-        Some(slot) if slot.in_layout => {
-            format!(", content: @Composable SlintBoxScope.() -> Unit{default}")
-        }
-        Some(_) => format!(", content: @Composable () -> Unit{default}"),
-        None => String::new(),
-    };
-}
-
-/// What:
-/// `root_builtin_name(component)` reads the builtin class at the bottom of a component's base chain.
-/// Why:
-/// an app-drawn component's wrapper uses the same root support as a written component with that base.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function rootBuiltinName(component: Component): string { let root = component.rootElement; while (root.baseType is Component p) root = p.rootElement; return root.baseType.name ?? ''; }
-/// ```
-fn root_builtin_name(component: &Rc<Component>) -> String {
-    let mut current = component.root_element.clone();
-    let mut visited: std::collections::BTreeSet<usize> = std::collections::BTreeSet::new();
-    loop {
-        let address = Rc::as_ptr(&current) as usize;
-        if !visited.insert(address) {
-            return String::new();
-        }
-        let base_type = current.borrow().base_type.clone();
-        match base_type {
-            ElementType::Builtin(builtin) => return builtin.name.to_string(),
-            ElementType::Component(parent) => {
-                current = parent.root_element.clone();
-            }
-            _ => return String::new(),
-        }
     }
 }
