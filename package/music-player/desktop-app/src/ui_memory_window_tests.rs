@@ -1602,4 +1602,36 @@ fn an_upright_fold_keeps_the_wide_memory_page_clear_of_its_band() {
     }
 }
 
+/// In the wide form the Memory page's row label and reset title start at its heading's edge at both text sizes.
+#[test]
+fn the_wide_memory_page_starts_on_the_heading_edge() {
+    for scale in [1.0_f32, 2.0_f32] {
+        let app = memory_page_at(WIDE_WIDTH, WINDOW_HEIGHT, scale);
+        let page = ElementHandle::find_by_element_type_name(&app, "MemoryPage")
+            .next()
+            .expect("the Memory page");
+        let heading = page
+            .query_descendants()
+            .match_inherits("HeadingText")
+            .find_all()
+            .into_iter()
+            .next()
+            .expect("the page title");
+        let label = ElementHandle::find_by_element_id(&app, "MemoryRow::label-line")
+            .next()
+            .expect("the row label");
+        let reset = ElementHandle::find_by_element_id(&app, "MemoryPage::reset-title")
+            .next()
+            .expect("the reset title");
+        let heading_x = box_of(&heading).0;
+        for (name, element) in [("row label", &label), ("reset title", &reset)] {
+            let x = box_of(element).0;
+            assert!(
+                (x - heading_x).abs() <= 0.5,
+                "at {scale} scale the {name} starts at {x}, not at the heading edge {heading_x}"
+            );
+        }
+    }
+}
+
 //endregion

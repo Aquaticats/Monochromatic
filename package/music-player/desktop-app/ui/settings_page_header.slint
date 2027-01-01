@@ -15,7 +15,8 @@ export component SettingsPageHeader inherits HorizontalLayout {
     in property <bool> embedded: false;
     // Distance the header's content keeps from the page's start edge: the fold clearance when an upright fold crosses here.
     in property <length> start-inset: 0px;
-    // Inset of the title when embedded in the right pane: Settings' 24 px, or the editor's ordinary 16 px text inset.
+    // Inset of the title when embedded in the right pane: the shared text start of the page's heading and its rows,
+    // Settings' 24 px, or the editor's ordinary 16 px text inset.
     in property <length> embedded-start-inset: 24px;
     // Distance the header's content keeps from the page's end edge: 16 px, or the room an end control reserves.
     in property <length> end-padding: 16px;

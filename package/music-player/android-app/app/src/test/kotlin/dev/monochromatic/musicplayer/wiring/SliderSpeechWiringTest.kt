@@ -204,7 +204,7 @@ class SliderSpeechWiringTest {
         /** The position slider's Android node. */
         val slider: AccessibilityNodeInfo = tree.seekBars().single().info
         assertEquals(TRACK_POSITION, slider.contentDescription?.toString())
-        assertEquals("0:00 of 0:00", slider.stateDescription?.toString())
+        assertEquals("0:00", slider.stateDescription?.toString())
         assertEquals("the switched-off slider has no child stop", 0, slider.childCount)
         assertFalse("the switched-off slider says disabled", slider.isEnabled)
         assertEquals(

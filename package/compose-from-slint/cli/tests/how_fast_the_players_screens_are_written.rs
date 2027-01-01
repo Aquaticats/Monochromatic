@@ -291,11 +291,16 @@ const MOST_CONTROL_SPREAD: f64 = 1.25;
 /// ratios 4.903 to 5.099 over ten runs with the test profile,
 /// and 4.511 to 4.673 over three runs with the release profile.
 ///
+/// The full compiler passes added by the Slint-check change made the
+/// test-profile ratio 8.003 at its highest on 2027-01-02 on a rented
+/// 8-vCPU machine;
+/// one and a half times that rounds to 12.01.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FULL_AGAINST_WRITE_BOUND = 7.65;
+/// const FULL_AGAINST_WRITE_BOUND = 12.01;
 /// ```
-const FULL_AGAINST_WRITE_BOUND: f64 = 7.65;
+const FULL_AGAINST_WRITE_BOUND: f64 = 12.01;
 
 /// What:
 /// Most times writing alone may take what reading and selecting the window takes.

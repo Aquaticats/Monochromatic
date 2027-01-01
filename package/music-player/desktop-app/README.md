@@ -66,6 +66,10 @@ a single watched Source Root and broad codec coverage.
    The slider stays put while that track plays.
    A screen reader hears the seek bar as `Track position` with the time,
    such as `0:03 of 3:20`.
+   While a song's length is not known yet,
+   the total clock is an empty place and the screen reader hears only the elapsed time,
+   such as `0:36`,
+   the same as the eye sees.
    While a song plays it does not speak every second;
    Left and Right move five seconds,
    Page Up and Page Down a tenth of the song,
@@ -111,6 +115,11 @@ a single watched Source Root and broad codec coverage.
   editable in Settings).
    The seek bar's position and duration come from the decoder (frame count over sample rate),
    not from tags.
+   When the decoder reports no length yet (as a held Ogg or Opus file on restore),
+   the deck shows the length the folder's facts already recorded for the track,
+   without opening the music file for it;
+   when neither knows it,
+   the total clock is an empty place and the slider stays at its start until the length arrives.
 - Sample rate:
    each track is opened at its own native rate,
    and the OS audio server resamples to the device
@@ -2295,8 +2304,9 @@ and Back on the editor page returns to the list.
 From 600 px Settings is two panes.
 The list pane takes the default split ratio 0.3636 of the window width,
 rounded to a pixel,
-and the editor pane takes the rest,
-with only the ordinary 16 px insets when no upright fold crosses the window.
+and the editor pane takes the rest;
+the page title and the page's own rows share one text start (24 px,
+or the template editor's 16 px inset) when no upright fold crosses the window.
 When an upright fold crosses the window,
 the split goes to the fold's centre,
 and each pane's text and buttons keep the clearance Android keeps from the fold (E2,

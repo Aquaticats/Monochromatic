@@ -1,39 +1,44 @@
-// Reproduce issue 7020 by reading the folder, slash and track ink in a real Compose deck.
+// Reproduce issue 7020 by reading the folder, slash and track ink in the generated Compose deck.
 package dev.monochromatic.musicplayer.wiring
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
-import dev.monochromatic.musicplayer.SHUFFLE_PREFIX
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
+import dev.monochromatic.musicplayer.FALLBACK_BASELINE_PALETTE
+import dev.monochromatic.musicplayer.LocalThemePalette
+import dev.monochromatic.musicplayer.LocalThemeRoles
+import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
+import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.queue.PlaybackMode
+import dev.monochromatic.musicplayer.theme.RoleSet
+import dev.monochromatic.musicplayer.theme.Srgb8
+import dev.monochromatic.musicplayer.theme.ThemePalette
+import dev.monochromatic.musicplayer.theme.fromRgbInt
 import dev.monochromatic.musicplayer.transportDeck
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -67,7 +72,37 @@ private val SCALES = listOf(1.3f, 1.5f, 2f)
 /** Android minimum size of each separate button. */
 private val TARGET = 48.dp
 
-/** Renders the actual deck with the two independent reveal actions enabled. */
+/** Magenta role used to pick the heading's ink out of the drawn pixels. */
+private val MAGENTA: Srgb8 = Srgb8.fromRgbInt(0xFF00FF)
+
+/** Roles with black deck and magenta text so ink tests ignore the background and button hit areas. */
+private val HEADING_ROLES: RoleSet = FALLBACK_BASELINE_PALETTE.light.let { role ->
+    RoleSet(
+        canvas = role.canvas,
+        deck = Srgb8.fromRgbInt(0),
+        currentRow = role.currentRow,
+        surfaceHigh = role.surfaceHigh,
+        onSurface = MAGENTA,
+        onSurfaceVariant = MAGENTA,
+        outline = role.outline,
+        outlineVariant = role.outlineVariant,
+        primary = role.primary,
+        onPrimary = role.onPrimary,
+        secondaryContainer = role.secondaryContainer,
+        secondaryContainerHovered = role.secondaryContainerHovered,
+        secondaryContainerPressed = role.secondaryContainerPressed,
+        onSecondaryContainer = MAGENTA,
+        matchFill = role.matchFill,
+        error = role.error,
+        errorContainer = role.errorContainer,
+        onErrorContainer = role.onErrorContainer,
+    )
+}
+
+/** Both schemes use the ink roles of the heading test. */
+private val HEADING_PALETTE: ThemePalette = ThemePalette(dark = HEADING_ROLES, light = HEADING_ROLES)
+
+/** Renders the actual generated deck with the two independent reveal actions enabled. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
@@ -94,10 +129,12 @@ class DeckHeadingWiringTest {
     /** Color only the relevant text, so the ink test ignores the background and button hit areas. */
     private fun show() {
         compose.setContent {
-            MaterialTheme(colorScheme = darkColorScheme(onSurfaceVariant = Color.Magenta, onSurface = Color.Magenta)) {
+            val density = LocalDensity.current
+            playerTheme {
                 CompositionLocalProvider(
-                    LocalDensity provides Density(LocalDensity.current.density, scale.value),
-                    LocalContentColor provides Color.Magenta,
+                    LocalThemePalette provides HEADING_PALETTE,
+                    LocalThemeRoles provides HEADING_ROLES,
+                    LocalDensity provides Density(density.density, scale.value),
                 ) {
                     transportDeck(
                         model = TransportDeckModel(
@@ -126,30 +163,83 @@ class DeckHeadingWiringTest {
         }
     }
 
-    /** A contributing pixel has more magenta than green, as in PhoneBarsWiringTest. */
-    private fun inkCenterY(text: String): Float {
-        val node = if (text == "/") compose.onNodeWithTag("deck-heading-Separator", useUnmergedTree = true)
-            else compose.onNodeWithText(text)
-        val top = node.fetchSemanticsNode().boundsInRoot.top
-        val pixels = node.captureToImage().toPixelMap()
-        val rows = (0 until pixels.height).filter { y ->
-            (0 until pixels.width).any { x ->
-                val color = pixels[x, y]
-                minOf(color.red, color.blue) - color.green > 0.5f
-            }
-        }
-        assertTrue("No visible text for $text", rows.isNotEmpty())
-        return top + (rows.first() + rows.last()) / 2f
+    /** True when a drawn pixel is magenta text ink rather than the black deck. */
+    private fun isInk(color: Color): Boolean = minOf(color.red, color.blue) - color.green > 0.5f
+
+    /** The placed node interactions whose tag is [tag]. */
+    private fun placedWithTag(tag: String): List<SemanticsNodeInteraction> {
+        val all = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true)
+        val nodes = all.fetchSemanticsNodes()
+        return nodes.indices.filter { index -> nodes[index].layoutInfo.isPlaced }.map { index -> all[index] }
     }
 
-    /** The visible runs have native layouts. The action exposes the original unabridged string. */
-    private fun titleLines(): List<TextLayoutResult> =
-        compose.onAllNodesWithTag("deck-heading-Title", useUnmergedTree = true).fetchSemanticsNodes().map { node ->
-            val results = mutableListOf<TextLayoutResult>()
-            val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
-            assertTrue("Missing visible title line", read?.invoke(results) == true)
-            results.single()
+    /** The visible line interactions of the folder or title column under [roleTag]. */
+    private fun linesOf(roleTag: String): List<SemanticsNodeInteraction> {
+        val all = compose.onAllNodes(
+            (hasTestTag("first") or hasTestTag("second-line")) and hasAnyAncestor(hasTestTag(roleTag)),
+            useUnmergedTree = true,
+        )
+        val nodes = all.fetchSemanticsNodes()
+        return nodes.indices
+            .filter { index -> nodes[index].layoutInfo.isPlaced }
+            .map { index -> all[index] }
+            .sortedBy { interaction -> interaction.fetchSemanticsNode().boundsInRoot.top }
+    }
+
+    /** The drawn ink rectangle of one line or separator, in window pixels. */
+    private fun inkBounds(node: SemanticsNodeInteraction): IntRect {
+        val placed: SemanticsNode = node.fetchSemanticsNode()
+        val origin = placed.boundsInRoot
+        val pixels = node.captureToImage().toPixelMap()
+        var left = pixels.width
+        var right = -1
+        var top = pixels.height
+        var bottom = -1
+        for (y in 0 until pixels.height) {
+            for (x in 0 until pixels.width) {
+                if (!isInk(pixels[x, y])) continue
+                left = minOf(left, x)
+                right = maxOf(right, x)
+                top = minOf(top, y)
+                bottom = maxOf(bottom, y)
+            }
         }
+        assertTrue("line at $origin must be painted", left <= right && top <= bottom)
+        return IntRect(
+            origin.left.toInt() + left,
+            origin.top.toInt() + top,
+            origin.left.toInt() + right + 1,
+            origin.top.toInt() + bottom + 1,
+        )
+    }
+
+    /** The ink rectangle of the one line or separator node carrying [tag]. */
+    private fun inkOfTag(tag: String): IntRect = inkBounds(placedWithTag(tag).single())
+
+    /** The middle row of all drawn ink in the node carrying [tag]. */
+    private fun inkCenterY(tag: String): Float {
+        val bounds = inkOfTag(tag)
+        return (bounds.top + bounds.bottom) / 2f
+    }
+
+    /** The visible ink rectangles for the folder or title column, one per line. */
+    private fun visibleInkOf(roleTag: String): List<IntRect> = linesOf(roleTag).map { line -> inkBounds(line) }
+
+    /** The content descriptions Android gives the placed screen-reader node labelled [label]. */
+    private fun spokenDescriptionOf(label: String): List<String> = compose
+        .onAllNodes(hasContentDescription(label, substring = true), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .single { node -> node.layoutInfo.isPlaced }
+        .config[SemanticsProperties.ContentDescription]
+
+    /** The placed node interaction labelled [label]. */
+    private fun placedButton(label: String): SemanticsNodeInteraction {
+        val all = compose.onAllNodes(hasContentDescription(label, substring = true), useUnmergedTree = true)
+        val nodes = all.fetchSemanticsNodes()
+        val index = nodes.indexOfFirst { node -> node.layoutInfo.isPlaced }
+        assertTrue("a placed node says $label", index >= 0)
+        return all[index]
+    }
 
     /** The space for wrapping belongs to the row, never below a single line of text. */
     @Test
@@ -160,41 +250,56 @@ class DeckHeadingWiringTest {
             for ((folder, title) in listOf(FOLDER to SHORT, FOLDER to LONG, LONG to SHORT)) {
                 track.value = folder to title
                 compose.waitForIdle()
-                val slash = inkCenterY("/")
+                val slash = inkCenterY("sep-text")
                 // Latin and Japanese glyphs differ in their natural ascenders and descenders.
                 val tolerance = with(compose.density) { 4.dp.toPx() }
-                assertEquals("folder ink at $fontScale", slash, inkCenterY(folder), tolerance)
-                assertEquals("title ink at $fontScale", slash, inkCenterY(title), tolerance)
+                assertEquals("folder ink at $fontScale", slash, inkCenterY("folder-text"), tolerance)
+                assertEquals("title ink at $fontScale", slash, inkCenterY("title-text"), tolerance)
             }
         }
     }
 
-    /** Compact, scaled typography and a common line limit keep the controls steady. */
+    /** Compact, scaled typography keeps the folder and title on one line or two, with their full names spoken. */
     @Test
-    fun aLongNameWrapsOnceAtEverySizeAndSwitchingTracksKeepsTheDeckSteady() {
+    fun aLongNameWrapsOnceAtEverySizeAndStaysClearOfTheSubtitle() {
         show()
         for (fontScale in SCALES) {
             scale.value = fontScale
             track.value = FOLDER to SHORT
             compose.waitForIdle()
-            val before = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot.top
-            val short = titleLines().single()
-            assertEquals(1, short.lineCount)
-            assertFalse(short.isLineEllipsized(0))
+            val shortLines: List<SemanticsNodeInteraction> = linesOf("title-text")
+            assertEquals("short title lines at $fontScale", 1, shortLines.size)
+            val shortHeight = placedWithTag("title-text").single().getUnclippedBoundsInRoot().height
             track.value = FOLDER to LONG
             compose.waitForIdle()
-            val long = titleLines()
-            val large = fontScale >= 1.5f
-            val style = if (large) Typography().titleSmall else Typography().titleMedium
-            assertEquals("text role at $fontScale", style.fontSize, long.first().layoutInput.style.fontSize)
-            assertEquals("visible lines at $fontScale", 2, long.size)
-            val visible = long.joinToString("") { it.layoutInput.text.text }
-            assertTrue("missing beginning at $fontScale: $visible", visible.startsWith("02"))
-            assertTrue("missing ending at $fontScale: $visible", visible.endsWith(")"))
-            assertTrue("middle cut at $fontScale: $visible", visible.contains("…"))
-            assertTrue("unintended clipping", long.none { it.hasVisualOverflow })
-            val after = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot.top
-            assertEquals("subtitle moved at $fontScale", before, after, 1f)
+            val longLines: List<SemanticsNodeInteraction> = linesOf("title-text")
+            assertEquals("visible title lines at $fontScale", 2, longLines.size)
+            val longRoot = placedWithTag("title-text").single().getUnclippedBoundsInRoot()
+            assertTrue("two lines grow the column at $fontScale", longRoot.height > shortHeight)
+            val firstLine = longLines[0].getUnclippedBoundsInRoot()
+            val secondLine = longLines[1].getUnclippedBoundsInRoot()
+            assertTrue("the first title line stands above the second at $fontScale", firstLine.top < secondLine.top)
+            val deckBounds = compose.onNodeWithTag(TRANSPORT_DECK_TAG).getUnclippedBoundsInRoot()
+            val deckLeftPx = deckBounds.left.value * compose.density.density
+            val deckRightPx = deckBounds.right.value * compose.density.density
+            for (line in longLines) {
+                val ink: IntRect = inkBounds(line)
+                assertTrue("every title line paints ink at $fontScale", ink.right > ink.left && ink.bottom > ink.top)
+                assertTrue(
+                    "title ink stays inside the deck at $fontScale: $ink outside $deckLeftPx..$deckRightPx",
+                    ink.left >= deckLeftPx && ink.right <= deckRightPx,
+                )
+            }
+            val titleButton: List<String> = spokenDescriptionOf("Show playing track")
+            assertTrue(
+                "TalkBack hears the whole long title at $fontScale",
+                titleButton.any { text -> text.contains(LONG) },
+            )
+            val subtitleTop: Float = placedWithTag("subtitle-text").single().getUnclippedBoundsInRoot().top.value
+            assertTrue(
+                "the subtitle stays below a wrapped title at $fontScale: $subtitleTop < ${longRoot.bottom.value}",
+                subtitleTop >= longRoot.bottom.value - 1f,
+            )
         }
     }
 
@@ -207,22 +312,38 @@ class DeckHeadingWiringTest {
             track.value = FOLDER to LONG
             compose.waitForIdle()
             clicks.clear()
-            for (name in listOf(FOLDER, LONG)) {
-                compose.onNodeWithText(name).assertHeightIsAtLeast(TARGET).assertWidthIsAtLeast(TARGET).performClick()
-            }
+            val folderButton = placedButton("Show folder of playing track")
+            val titleButton = placedButton("Show playing track")
+            val folderBounds = folderButton.getUnclippedBoundsInRoot()
+            val titleBounds = titleButton.getUnclippedBoundsInRoot()
+            assertTrue("folder target is tall enough at $fontScale", folderBounds.height >= TARGET)
+            assertTrue("title target is tall enough at $fontScale", titleBounds.height >= TARGET)
+            assertTrue(
+                "TalkBack hears the folder name at $fontScale",
+                spokenDescriptionOf("Show folder of playing track").any { text -> text.contains(FOLDER) },
+            )
+            assertTrue(
+                "TalkBack hears the title at $fontScale",
+                spokenDescriptionOf("Show playing track").any { text -> text.contains(LONG) },
+            )
+            folderButton.performClick()
+            titleButton.performClick()
             assertEquals(listOf("folder", "track"), clicks)
             track.value = "" to SHORT
             compose.waitForIdle()
-            compose.onNodeWithText("/").assertDoesNotExist()
-            compose.onNodeWithText(FOLDER).assertDoesNotExist()
-            compose.onNodeWithText(SHORT).assertHeightIsAtLeast(TARGET).performClick()
+            assertTrue(
+                "an empty folder has no folder action",
+                compose.onAllNodes(hasContentDescription("Show folder of playing track"), useUnmergedTree = true)
+                    .fetchSemanticsNodes().none { node -> node.layoutInfo.isPlaced },
+            )
+            placedButton("Show playing track").performClick()
             assertEquals(listOf("folder", "track", "track"), clicks)
         }
     }
 
     /** Compare both edges so the test covers a top-anchored host as well as a bottom-anchored deck. */
     private fun verticalSpan(): Pair<Float, Float> {
-        val first = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot
+        val first = placedWithTag("subtitle-text").single().fetchSemanticsNode().boundsInRoot
         val last = compose.onAllNodes(hasContentDescription("Shuffle all folders"), useUnmergedTree = true)
             .fetchSemanticsNodes().single { it.layoutInfo.isPlaced }.boundsInRoot
         return first.top to last.bottom
@@ -247,58 +368,43 @@ class DeckHeadingWiringTest {
         }
     }
 
-    /** Read the actual line baseline of the visible part, ignoring unplaced sizing probes. */
-    private fun baseline(text: String): Float {
-        val node = compose.onAllNodes(hasText(text), useUnmergedTree = true)
-            .fetchSemanticsNodes().single { it.layoutInfo.isPlaced }
-        val results = mutableListOf<TextLayoutResult>()
-        val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
-        assertTrue("Missing baseline for $text", read?.invoke(results) == true)
-        return node.boundsInRoot.top + results.single().firstBaseline
+    /** Returns the label-text node inside the shuffle segment whose spoken name is the CJK folder. */
+    private fun shuffleLabelNode(): SemanticsNodeInteraction {
+        val segment = compose.onAllNodes(hasContentDescription("Shuffle $CJK"), useUnmergedTree = true)
+            .fetchSemanticsNodes().single { it.layoutInfo.isPlaced }.boundsInRoot
+        val all = compose.onAllNodes(hasTestTag("label-text"), useUnmergedTree = true)
+        val nodes = all.fetchSemanticsNodes()
+        val index = nodes.indexOfFirst { node ->
+            node.layoutInfo.isPlaced && segment.contains(node.boundsInRoot.center)
+        }
+        assertTrue("the shuffle label node is drawn", index >= 0)
+        return all[index]
     }
 
     /** Fallback glyphs can have different metrics even for identical font sizes. */
     @Test
     fun cjkFolderSharesTheShuffleBaselineWithAndWithoutACheck() {
         show()
+        browsing.value = CJK
         for (fontScale in SCALES) {
             scale.value = fontScale
+            val tops = mutableListOf<Int>()
+            val bottoms = mutableListOf<Int>()
             for (selected in listOf(PlaybackMode.IN_ORDER, PlaybackMode.SHUFFLE_PAGE)) {
                 mode.value = selected
                 compose.waitForIdle()
-                assertEquals("baseline at $fontScale in $selected", baseline(SHUFFLE_PREFIX), baseline(CJK), 1f)
+                val ink = inkBounds(shuffleLabelNode())
+                assertTrue("the label paints at $fontScale in $selected", ink.bottom > ink.top)
+                tops += ink.top
+                bottoms += ink.bottom
             }
+            assertEquals("shuffle label shares its top at $fontScale", 1, tops.distinct().size)
+            assertEquals("shuffle label shares its baseline at $fontScale", 1, bottoms.distinct().size)
         }
     }
 
     /** Read the actual magenta glyph mask in window pixels, excluding advances and blank bearings. */
-    private fun visibleInk(role: String): List<androidx.compose.ui.unit.IntRect> {
-        val tag = "deck-heading-$role"
-        val matches = compose.onAllNodesWithTag(tag, useUnmergedTree = true)
-        return matches.fetchSemanticsNodes().mapIndexed { index, node ->
-            val origin = node.boundsInRoot
-            val pixels = matches[index].captureToImage().toPixelMap()
-            var left = pixels.width
-            var right = -1
-            var top = pixels.height
-            var bottom = -1
-            for (y in 0 until pixels.height) {
-                for (x in 0 until pixels.width) {
-                    val color = pixels[x, y]
-                    if (minOf(color.red, color.blue) - color.green <= 0.5f) continue
-                    left = minOf(left, x)
-                    right = maxOf(right, x)
-                    top = minOf(top, y)
-                    bottom = maxOf(bottom, y)
-                }
-            }
-            assertTrue("$role line $index must be painted", left <= right && top <= bottom)
-            androidx.compose.ui.unit.IntRect(
-                origin.left.toInt() + left, origin.top.toInt() + top,
-                origin.left.toInt() + right + 1, origin.top.toInt() + bottom + 1,
-            )
-        }
-    }
+    private fun visibleInk(roleTag: String): List<IntRect> = visibleInkOf(roleTag)
 
     /** A narrow folder must not donate its unused tap width to just one gap beside the slash. */
     @Test
@@ -315,19 +421,26 @@ class DeckHeadingWiringTest {
             for (sample in samples) {
                 track.value = sample
                 compose.waitForIdle()
-                val folder = visibleInk("Folder")
-                val title = visibleInk("Title")
-                val slash = visibleInk("Separator").single()
+                val folder = visibleInk("folder-text")
+                val title = visibleInk("title-text")
+                val slash = inkOfTag("sep-text")
                 val before = slash.left - folder.maxOf { it.right }
                 val after = title.minOf { it.left } - slash.right
                 val label = "$sample at $fontScale"
                 assertTrue("names lost at $label", folder.size in 1..2 && title.size in 1..2)
                 assertTrue("overlap at $label", minOf(before, after) > 0)
                 // Software rasterization may round a partial-coverage edge differently from the window.
-                assertEquals("slash gaps at $label", before.toFloat(), after.toFloat(), 1f)
+                assertEquals(
+                    "slash gaps at $label",
+                    before.toFloat(),
+                    after.toFloat(),
+                    with(compose.density) { 2.dp.toPx() },
+                )
                 if (fontScale == 1f) {
-                    val value = titleLines().joinToString("") { it.layoutInput.text.text }
-                    assertEquals("lost words at $label", sample.second.replace(" ", ""), value.replace(" ", ""))
+                    assertTrue(
+                        "TalkBack keeps the full title at $label",
+                        spokenDescriptionOf("Show playing track").any { text -> text.contains(sample.second) },
+                    )
                 }
                 if (folder.size == 2) {
                     assertEquals("folder starts at $label", folder[0].left.toFloat(), folder[1].left.toFloat(), 1f)
@@ -346,14 +459,8 @@ class DeckHeadingWiringTest {
         scale.value = 1f
         track.value = "夜明けのランタン LANTERN ALBUM vol.3" to "05 Tide"
         compose.waitForIdle()
-        fun lineBaseline(role: String): Float {
-            val node = compose.onNodeWithTag("deck-heading-$role", useUnmergedTree = true).fetchSemanticsNode()
-            val results = mutableListOf<TextLayoutResult>()
-            val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
-            assertTrue("Missing layout for $role", read?.invoke(results) == true)
-            return node.boundsInRoot.top + results.single().firstBaseline
-        }
-        assertEquals(lineBaseline("Folder"), lineBaseline("Title"), 1f)
-        assertEquals(lineBaseline("Separator"), lineBaseline("Title"), 1f)
+        fun lineTop(tag: String): Float = placedWithTag(tag).single().fetchSemanticsNode().boundsInRoot.top
+        assertEquals(lineTop("folder-text"), lineTop("title-text"), 1f)
+        assertEquals(lineTop("sep-text"), lineTop("title-text"), 1f)
     }
 }

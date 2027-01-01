@@ -42,6 +42,14 @@ export component TransportDeck inherits Rectangle {
     // In the card the round button opens (D162): Tab goes round inside the deck, and a change of `focus-tick` moves the
     // keyboard to play.
     in property <bool> keeps-tab: false;
+    // Gap between the transport buttons and the mode control when they stack; the desktop leaves the group gap,
+    // Android sets the wider gap its stacked outlines keep.
+    in property <length> stacked-gap: 8px;
+    // True on Android, whose TalkBack steps a slider by number and reads its time as the slider's state; the desktop
+    // leaves this false.
+    in property <bool> talkback-steps: false;
+    // True while Android's screen reader rests on the seek bar; the desktop leaves this false.
+    in property <bool> reader-on-slider: false;
     in property <int> focus-tick: 0;
     changed focus-tick => {
         play-button.take-focus();
@@ -95,7 +103,9 @@ export component TransportDeck inherits Rectangle {
     // Edge length of the drawn transport glyphs, on the 24 by 24 grid of the Android icons.
     property <length> icon-size: 24px;
     // Shared outside edge for the heading, clock digits and own-row mode control (D136).
-    property <length> pad-x: 31px;
+    // The desktop leaves this at its 31 px measure; Android sets it to the 16 px its list rows keep.
+    in property <length> side-inset: 31px;
+    property <length> pad-x: root.side-inset;
     // The same edge raised to the fold clearance on each side when one crosses the window (E2).
     property <length> pad-start: max(root.pad-x, root.start-clearance);
     property <length> pad-end: max(root.pad-x, root.end-clearance);
@@ -264,6 +274,8 @@ export component TransportDeck inherits Rectangle {
             duration-seconds: root.duration-seconds;
             enabled: Focus.player-active && !DeckState.disabled;
             keeps-tab: root.keeps-tab;
+            talkback-steps: root.talkback-steps;
+            reader-on-slider: root.reader-on-slider;
             control-gap: root.control-gap;
             seek(seconds) => { root.seek(seconds); }
             backtab => { mode-control.focus(); }
@@ -288,7 +300,7 @@ export component TransportDeck inherits Rectangle {
                 flex-wrap: wrap;
                 alignment: center;
                 spacing-horizontal: root.one-gap;
-                spacing-vertical: root.group-gap;
+                spacing-vertical: root.stacked-gap;
                 cross-axis-alignment: center;
                 // The transport group keeps its buttons in one row: its natural width on the shared line and the whole
                 // span on its own row, where its centered row keeps the buttons on the same whole pixel columns as
@@ -381,6 +393,7 @@ export component TransportDeck inherits Rectangle {
                 // still reaches all four orders.
                 accessible-role: radio-group;
                 accessible-delegate-focus: root.mode;
+                accessible-item-count: 4;
                 zone: 4;
                 activates: false;
                 extra-key(event) => {
@@ -417,6 +430,7 @@ export component TransportDeck inherits Rectangle {
                         // A least height: the 48 px target or the label plus its vertical padding.
                         height: root.seg-h;
                         selected: root.mode == 0;
+                        enabled: Focus.player-active && !DeckState.disabled;
                         badge: Keys.badges.mode-repeat;
                         tip: "Repeat track (" + Keys.texts.mode-repeat + ")";
                         label: "Repeat";
@@ -440,6 +454,7 @@ export component TransportDeck inherits Rectangle {
                         // A least height: the 48 px target or the label plus its vertical padding.
                         height: root.seg-h;
                         selected: root.mode == 1;
+                        enabled: Focus.player-active && !DeckState.disabled;
                         badge: Keys.badges.mode-in-order;
                         tip: "Play in order (" + Keys.texts.mode-in-order + ")";
                         label: "In order";
@@ -461,6 +476,7 @@ export component TransportDeck inherits Rectangle {
                         // A least height: the 48 px target or the label plus its vertical padding.
                         height: root.seg-h;
                         selected: root.mode == 2;
+                        enabled: Focus.player-active && !DeckState.disabled;
                         badge: Keys.badges.mode-shuffle-folder;
                         tip: "Shuffle the folder (" + Keys.texts.mode-shuffle-folder + ")";
                         label: root.shuffle-prefix + root.shuffle-shown-head;
@@ -484,6 +500,7 @@ export component TransportDeck inherits Rectangle {
                         // A least height: the 48 px target or the label plus its vertical padding.
                         height: root.seg-h;
                         selected: root.mode == 3;
+                        enabled: Focus.player-active && !DeckState.disabled;
                         badge: Keys.badges.mode-shuffle-all;
                         tip: "Shuffle all folders (" + Keys.texts.mode-shuffle-all + ")";
                         label: "Shuffle all";

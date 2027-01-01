@@ -29,10 +29,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -105,6 +104,9 @@ private const val PLAYING_FOLDER = "Album"
 /** Name of the invented folder, too long to fit beside the three actions at large text. */
 private const val LONG_FOLDER = "Aster Vale with a very long invented folder name that cannot fit beside the actions"
 
+/** Known length of the invented deck's song, so the total clock has digits to measure. */
+private const val KNOWN_LENGTH_SEC: Double = 90.0
+
 // What:     `class PhoneBarsWiringTest` groups the cases of the phone's deck and top bar at large text.
 // Why:      The layout rules are pure and tested on the JVM; these cases pin that the composables really apply them,
 //           through the bounds the screen shows.
@@ -144,7 +146,7 @@ class PhoneBarsWiringTest {
                                 title = "",
                                 subtitle = "",
                                 positionSec = 0.0,
-                                durationSec = 0.0,
+                                durationSec = KNOWN_LENGTH_SEC,
                                 playing = false,
                                 mode = PlaybackMode.IN_ORDER,
                                 shuffleFolderLabel = SHORT_FOLDER,
@@ -179,8 +181,8 @@ class PhoneBarsWiringTest {
     @Test
     fun theModeControlOuterEdgesMatchTheClocks() {
         renderPhoneScreen()
-        val elapsed = composeTestRule.onAllNodes(hasText("0:00")).onFirst().getUnclippedBoundsInRoot()
-        val total = composeTestRule.onAllNodes(hasText("0:00")).onLast().getUnclippedBoundsInRoot()
+        val elapsed = composeTestRule.onNodeWithTag("elapsed-text", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val total = composeTestRule.onNodeWithTag("total-text", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val firstSegment = placedBounds("Repeat track")
         val lastSegment = placedBounds("Shuffle all folders")
         assertTrue(
@@ -284,7 +286,7 @@ class DeckOwnRowWiringTest {
                             folderLabel = PLAYING_FOLDER,
                             subtitle = "",
                             positionSec = 0.0,
-                            durationSec = 0.0,
+                            durationSec = KNOWN_LENGTH_SEC,
                             playing = false,
                             mode = mode(),
                             shuffleFolderLabel = SHORT_FOLDER,
@@ -326,8 +328,8 @@ class DeckOwnRowWiringTest {
     @Test
     fun theModeRowSpansTheClocksAndTheShuffleSegmentTakesTheWidthLeft() {
         renderDeck { PlaybackMode.IN_ORDER }
-        val elapsed = composeTestRule.onAllNodes(hasText("0:00")).onFirst().getUnclippedBoundsInRoot()
-        val total = composeTestRule.onAllNodes(hasText("0:00")).onLast().getUnclippedBoundsInRoot()
+        val elapsed = composeTestRule.onNodeWithTag("elapsed-text", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val total = composeTestRule.onNodeWithTag("total-text", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val repeat = placedBounds("Repeat track")
         val inOrder = placedBounds("Play in order")
         val shuffle = placedBounds("Shuffle $SHORT_FOLDER")

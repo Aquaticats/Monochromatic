@@ -308,8 +308,6 @@ internal fun textSizeRoute(
     val page: TextSizePageState = remember {
         TextSizePageState().apply {
             embedded.value = isEmbedded
-            // The Android detail pages keep their embedded header title 16 dp in, as Permissions does.
-            header.embeddedStartInset.value = DESTINATION_SIDE_INSET.value
             header.backSpokenName.value = TEXT_SIZE_BACK_DESCRIPTION
             textSizesDefault.value = sizesAreDefault
             back.f = { onBack?.invoke() }
@@ -350,9 +348,6 @@ internal fun textSizeRoute(
     SideEffect {
         // Copy what changed after composition, never while it runs.
         if (page.embedded.value != isEmbedded) page.embedded.value = isEmbedded
-        if (page.header.embeddedStartInset.value != DESTINATION_SIDE_INSET.value) {
-            page.header.embeddedStartInset.value = DESTINATION_SIDE_INSET.value
-        }
         if (page.header.backSpokenName.value != TEXT_SIZE_BACK_DESCRIPTION) {
             page.header.backSpokenName.value = TEXT_SIZE_BACK_DESCRIPTION
         }

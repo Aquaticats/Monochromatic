@@ -2549,6 +2549,13 @@ at the slider node itself:
 the position slider says **Track position** and its elapsed and total time,
 such as **0:03 of 0:12**,
 and the volume slider says **Volume** and its percentage.
+While a restored song's length is not known yet,
+its total clock is an empty place,
+the slider rests at its start,
+and TalkBack hears only the elapsed time,
+such as **0:36**;
+when the list measure or the engine knows the length,
+the total clock and the handle at the saved place appear.
 While TalkBack rests on the position slider,
 the spoken time stays at the moment focus arrived while the song plays on;
 a seek,
@@ -2930,9 +2937,11 @@ The full name stays available to a screen reader.
 
 The [paired text library](../paired-text/README.md) chooses line breaks and positions.
 `HeadingMetrics.kt` measures the actual Compose typefaces,
-including punctuation and fallback characters.
-`PairedHeading.kt` aligns the baselines,
-keeps the spaces beside the slash equal and reserves the same height across track changes.
+including punctuation and fallback characters,
+and `DeckLabelsHost.kt` answers the generated heading's callback with that plan at the drawn text scale.
+The generated `DeckHeading` from `deck_heading.slint` aligns the baselines,
+keeps the spaces beside the slash equal,
+and lets a second line grow the deck upward by one line of text.
 The two tap targets can use the outer margins without moving the text.
 
 ## The deck's mode control, and the examples in Settings (D135 to D139)
@@ -2941,9 +2950,8 @@ The mode control's Shuffle segment names the folder that shuffling is scoped to,
 and its width follows the window and the arrangement,
 never the folder name (D1,
 D18).
-[`TransportDeck.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TransportDeck.kt) asks
-[`core/DeckLayoutRules.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/DeckLayoutRules.kt) for three widths:
-the reference label's width,
+The generated [`deck.slint`](../desktop-app/ui/deck.slint) and [`mode_segment.slint`](../desktop-app/ui/mode_segment.slint)
+ask `DeckLabelsHost.kt` for the Shuffle cut and work out the reference label's width,
 the room a label leaves for the folder name,
 and whether an own-row one row still holds the reference name.
 Each segment centers the check mark and label together when selected and the label alone otherwise.
@@ -2962,11 +2970,8 @@ TalkBack reads each of the four play orders with its place,
 from **1 of 4** to **4 of 4**,
 in the reading order,
 in every arrangement of the mode control.
-`TransportDeck.kt` marks the group as a vertical list of four rows and gives each segment its row,
-because Compose's automatic `selectableGroup` positions count placement order among layout siblings,
-which in the two-by-two arrangement came out 0,
-2,
-0, 2.
+The generated `PlayerStop` of `deck.slint` marks the group as a vertical list of four rows and each
+`ModeSegment` carries its place from 0 to 3 in the group.
 `PlayOrderPlacesWiringTest` checks the nodes Android receives in the one-row,
 two-row and four-row arrangements.
 
@@ -2994,23 +2999,40 @@ The icon-only button keeps its 48 dp target and the words `Open folder` as its s
 ## The round button in a short window
 
 Where the full deck would leave fewer than two usual track rows in view,
-a round button of 56 dp stands in the lower end corner of the area the deck takes,
+a round button stands in the lower end corner of the area the deck takes,
 16 dp from its edges (D162,
-`core/DeckButtonModel.kt` and `DeckButtonStage.kt`).
-Its four quarters show the first character of the folder,
-the first character of the title,
+`core/DeckButtonModel.kt` decides the short window and `DeckButtonStage.kt` places the pieces).
+The button and its travelling card are the generated `DeckAsAButton` from the desktop's
+`deck_as_a_button.slint`,
+hosted by [`GeneratedDeckCard.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedDeckCard.kt),
+which fills its insets,
+fold,
+face and motion and draws the hand-written deck in its children slot.
+The disc is 56 dp at ordinary text and grows with its letters at larger text sizes.
+Its four quarters show the first shown character of the folder,
+the first shown character of the title,
 a status mark,
 and the mode,
-and the whole button is one target for a screen reader.
+and the whole button is one target for a screen reader,
+saying the shared sentence (`Playback controls. Playing: ...`).
 Pressing it opens the full deck over the list,
 at its usual place and width at the bottom,
 or the bottom of the start pane when two panes show,
 without covering the top row or header and without darkening the list.
+The opened card keeps the shared file's 1 px `outlineVariant` edge over its top
+and,
+where it borders the other pane,
+its end;
+inside that edge it is the tall window's deck to the pixel.
 A tap or scroll anywhere outside closes the deck and does there what it always does;
 Back and Escape close it too,
 and shortcuts work without opening it.
 A message over the list stands at the bottom of the right pane when two panes show,
 and over the button or open deck in one column.
+The wrapper creates the generated button state only inside the card's subcomposition,
+so no generated class of the button is loaded before a short window shows it;
+[`DeckButtonFirstShowWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/DeckButtonFirstShowWiringTest.kt)
+checks that on a fresh class loader.
 
 With the system's less motion settings the button and the deck change places at once (D172,
 `BigMotion.kt`),
@@ -3257,6 +3279,8 @@ which draws the track menu itself,
 which the player without tracks shows,
 `FeedbackOverlay`,
 the transient messages,
+`TransportDeck`,
+which the player panel draws,
 `SearchPage`,
 which the player's Search destination shows,
 `SongRow` and `HeadingRow`,
@@ -3268,6 +3292,8 @@ which stand as the items of the track list's `LazyColumn` in `TrackListPane.kt`,
 which draw the player's top bars in both layouts,
 `FolderPickerPane` with its `FolderNameLine` and `FolderNameHeading` rows,
 which the folder picker shows,
+`DeckAsAButton`,
+the round button that stands for the deck in a short window,
 and `AppWindow`,
 the whole window with the panes,
 the fold and the routes.
@@ -3337,6 +3363,11 @@ The `Sp` table's `to` side holds what Android's own text curve makes of each bas
 and the generated area draws under a density with the same pixel density and a font scale of one,
 so line heights,
 row heights and insets grow with the letters and no letter is enlarged twice.
+The generated `TransportDeck` is drawn by `transportDeck` in `GeneratedTransportDeck.kt`,
+which passes the playback snapshot and actions,
+seeds the root width before the first frame,
+moves the deck by a lying fold's strip,
+and answers the deck's heading and Shuffle-cut callbacks through `DeckLabelsHost.kt`.
 The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.

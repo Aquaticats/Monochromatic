@@ -128,6 +128,73 @@ fn assert_inner_corner_is_rounded(
 }
 
 #[test]
+fn a_song_of_unknown_length_shows_only_its_place_and_an_empty_total_until_the_length_arrives() {
+    let rendered = Rendered::new(443, 900);
+    let app = &rendered.app;
+    crate::ui_screen::apply_update(
+        app,
+        &Update::NowPlaying {
+            index: Some(0),
+            name: "Dune/008.flac".into(),
+            duration: 0.0,
+        },
+    );
+    crate::ui_screen::apply_update(app, &Update::Position(36.0));
+    settle();
+    rendered.wait(200);
+    let background = rgb(app.global::<crate::Theme>().get_deck());
+    let elapsed = element_box(app, "SeekRow::elapsed-text");
+    let total = element_box(app, "SeekRow::total-text");
+    let touch = element_box(app, "SeekRow::seek-touch");
+    let ink = |frame: &Frame, (x, y, width, height): (f32, f32, f32, f32)| -> usize {
+        let left = x.ceil() as usize;
+        let right = (x + width).floor() as usize;
+        let top = y.ceil() as usize;
+        let bottom = (y + height).floor() as usize;
+        let mut painted = 0usize;
+        for row in top..bottom {
+            for column in left..right {
+                if frame.at(column, row) != background {
+                    painted += 1;
+                }
+            }
+        }
+        return painted;
+    };
+    let unknown = rendered.frame();
+    assert!(
+        ink(&unknown, elapsed) > 0,
+        "the elapsed clock 0:36 is drawn while the length is unknown"
+    );
+    assert_eq!(
+        ink(&unknown, total),
+        0,
+        "the total clock place is empty while the length is unknown"
+    );
+    let unknown_thumb = element_box(app, "SeekRow::seek-thumb");
+    assert!(
+        (unknown_thumb.0 - touch.0).abs() <= 1.0,
+        "the handle stands at the start while the length is unknown: {unknown_thumb:?} in {touch:?}"
+    );
+    crate::ui_screen::apply_update(app, &Update::Duration(90.0));
+    settle();
+    rendered.wait(200);
+    let known = rendered.frame();
+    assert!(
+        ink(&known, total) > 0,
+        "the total clock 1:30 is drawn once the length is known"
+    );
+    let known_thumb = element_box(app, "SeekRow::seek-thumb");
+    let fraction = 36.0_f32 / 90.0_f32;
+    let expected_center = touch.0 + known_thumb.2 / 2.0 + (touch.2 - known_thumb.2) * fraction;
+    let center = known_thumb.0 + known_thumb.2 / 2.0;
+    assert!(
+        (center - expected_center).abs() <= 1.0,
+        "the handle stands at the saved place once both numbers are known: {center} vs {expected_center}"
+    );
+}
+
+#[test]
 fn the_drawn_seek_bar_near_its_end_has_no_loose_dot_or_square_rest_and_rounds_the_ends_by_the_handle()
  {
     let rendered = Rendered::new(443, 900);

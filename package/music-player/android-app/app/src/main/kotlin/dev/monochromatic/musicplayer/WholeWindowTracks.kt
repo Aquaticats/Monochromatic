@@ -46,11 +46,13 @@ internal class WholeWindowTrackList : TrackListPaneApp {
             Box(modifier)
             return
         }
-        trackListPane(
-            entries = entries,
-            onPlay = { index -> state.play.f?.invoke(index) },
-            modifier = modifier,
-        )
+        appDrawnInsideGenerated {
+            trackListPane(
+                entries = entries,
+                onPlay = { index -> state.play.f?.invoke(index) },
+                modifier = modifier,
+            )
+        }
     }
 }
 

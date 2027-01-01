@@ -25,6 +25,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.LayoutDirection
 import dev.monochromatic.musicplayer.CURRENT_TRACK_STATE_DESCRIPTION
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.PageEntry
@@ -65,6 +67,13 @@ internal const val ROW_HEIGHT_DP: Float = 72f
 
 /** Tolerance in dp of a measured row-height comparison. */
 internal const val ROW_HEIGHT_SLACK_DP: Float = 0.5f
+
+/** Tolerance in dp of a measured page edge comparison. */
+internal const val PAGE_EDGE_SLACK_DP: Float = 1f
+
+/** Start edge of [bounds] in [direction], in dp, so a mirrored page is compared at its reading start. */
+internal fun startEdge(bounds: DpRect, direction: LayoutDirection): Float =
+    if (direction == LayoutDirection.Rtl) bounds.right.value else bounds.left.value
 
 // What:     `internal const val CASE_LIMIT_MS: Long = 90_000` is the longest run of one whole test case.
 // Why:      Robolectric runs a timed test on its own main thread and interrupts it when the limit passes, so a stuck
