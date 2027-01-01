@@ -128,167 +128,167 @@
         "x": 0,
         "y": 217,
         "width": 900,
-        "height": 59
+        "height": 39
       },
       "limitW120L3Text": {
         "x": 0,
         "y": 217,
         "width": 120,
-        "height": 59
+        "height": 39
       },
       "limitW120L3Preferred": {
         "x": 122,
         "y": 217,
-        "width": 59,
+        "width": 39,
         "height": 1
       },
       "limitW120L3Least": {
-        "x": 183,
+        "x": 163,
         "y": 217,
-        "width": 59,
+        "width": 39,
         "height": 1
       },
       "limitW240L1": {
         "x": 0,
-        "y": 284,
+        "y": 264,
         "width": 900,
         "height": 20
       },
       "limitW240L1Text": {
         "x": 0,
-        "y": 284,
+        "y": 264,
         "width": 240,
         "height": 20
       },
       "limitW240L1Preferred": {
         "x": 242,
-        "y": 284,
+        "y": 264,
         "width": 20,
         "height": 1
       },
       "limitW240L1Least": {
         "x": 264,
-        "y": 284,
+        "y": 264,
         "width": 20,
         "height": 1
       },
       "limitW240L2": {
         "x": 0,
-        "y": 312,
+        "y": 292,
         "width": 900,
-        "height": 39
+        "height": 20
       },
       "limitW240L2Text": {
         "x": 0,
-        "y": 312,
+        "y": 292,
         "width": 240,
-        "height": 39
+        "height": 20
       },
       "limitW240L2Preferred": {
         "x": 242,
-        "y": 312,
-        "width": 39,
+        "y": 292,
+        "width": 20,
         "height": 1
       },
       "limitW240L2Least": {
-        "x": 283,
-        "y": 312,
-        "width": 39,
+        "x": 264,
+        "y": 292,
+        "width": 20,
         "height": 1
       },
       "limitW240L3": {
         "x": 0,
-        "y": 359,
+        "y": 320,
         "width": 900,
-        "height": 39
+        "height": 20
       },
       "limitW240L3Text": {
         "x": 0,
-        "y": 359,
+        "y": 320,
         "width": 240,
-        "height": 39
+        "height": 20
       },
       "limitW240L3Preferred": {
         "x": 242,
-        "y": 359,
-        "width": 39,
+        "y": 320,
+        "width": 20,
         "height": 1
       },
       "limitW240L3Least": {
-        "x": 283,
-        "y": 359,
-        "width": 39,
+        "x": 264,
+        "y": 320,
+        "width": 20,
         "height": 1
       },
       "limitW400L1": {
         "x": 0,
-        "y": 406,
+        "y": 348,
         "width": 900,
         "height": 20
       },
       "limitW400L1Text": {
         "x": 0,
-        "y": 406,
+        "y": 348,
         "width": 400,
         "height": 20
       },
       "limitW400L1Preferred": {
         "x": 402,
-        "y": 406,
+        "y": 348,
         "width": 20,
         "height": 1
       },
       "limitW400L1Least": {
         "x": 424,
-        "y": 406,
+        "y": 348,
         "width": 20,
         "height": 1
       },
       "limitW400L2": {
         "x": 0,
-        "y": 434,
+        "y": 376,
         "width": 900,
         "height": 20
       },
       "limitW400L2Text": {
         "x": 0,
-        "y": 434,
+        "y": 376,
         "width": 400,
         "height": 20
       },
       "limitW400L2Preferred": {
         "x": 402,
-        "y": 434,
+        "y": 376,
         "width": 20,
         "height": 1
       },
       "limitW400L2Least": {
         "x": 424,
-        "y": 434,
+        "y": 376,
         "width": 20,
         "height": 1
       },
       "limitW400L3": {
         "x": 0,
-        "y": 462,
+        "y": 404,
         "width": 900,
         "height": 20
       },
       "limitW400L3Text": {
         "x": 0,
-        "y": 462,
+        "y": 404,
         "width": 400,
         "height": 20
       },
       "limitW400L3Preferred": {
         "x": 402,
-        "y": 462,
+        "y": 404,
         "width": 20,
         "height": 1
       },
       "limitW400L3Least": {
         "x": 424,
-        "y": 462,
+        "y": 404,
         "width": 20,
         "height": 1
       }

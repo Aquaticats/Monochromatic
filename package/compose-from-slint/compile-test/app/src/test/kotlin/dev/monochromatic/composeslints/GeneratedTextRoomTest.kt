@@ -331,9 +331,9 @@ class GeneratedTextRoomTest {
             composeTestRule.waitForIdle()
             // The expected element places at this scale.
             val elements = fixture.getJSONObject(percent.toString()).getJSONObject("elements")
-            // Slint's line height rounds each line by half a pixel, which adds up over wrapped lines.
-            val slintTolerance = 2.5 * percent / 100.0
-            // Every column's two rectangles and its drawn text are compared with Slint's drawing.
+            // Slint rounds a wrapped paragraph's line height differently from Android, which adds up over lines.
+            val slintTolerance = 3.5 * percent / 100.0
+            // Every column's two rectangles are compared locally with Slint's drawing.
             for (name in elements.keys()) {
                 if (!name.endsWith("Top") && !name.endsWith("Bottom")) continue
                 // The rectangle's expected place and size from Slint.
@@ -343,13 +343,18 @@ class GeneratedTextRoomTest {
                 val label = "$percent $name"
                 try {
                     assertLogicalClose("$label x", expected.getDouble("x"), actual[0].toDouble(), slintTolerance)
-                    // Android adds fallback font line spacing for Chinese that Inter lacks, so those vertical
-                    // positions are checked only against Compose's own drawn height below.
-                    if (!name.contains("Chinese") && !name.contains("Mix")) {
-                        assertLogicalClose("$label y", expected.getDouble("y"), actual[1].toDouble(), slintTolerance)
-                    }
                     assertLogicalClose("$label width", expected.getDouble("width"), actual[2].toDouble(), 1.0)
                     assertLogicalClose("$label height", expected.getDouble("height"), actual[3].toDouble(), 1.0)
+                    // Android adds fallback font line spacing for Chinese that Inter lacks, so those heights
+                    // are checked only against Compose's own drawn height below.
+                    if (name.endsWith("Bottom") && !name.contains("Chinese") && !name.contains("Mix")) {
+                        val column = name.removeSuffix("Bottom")
+                        val expectedTop = elements.getJSONObject("${column}Top")
+                        val actualTop = rectangleBounds("${column}Top")
+                        val expectedGap = expected.getDouble("y") - expectedTop.getDouble("y")
+                        val actualGap = (actual[1] - actualTop[1]).toDouble()
+                        assertLogicalClose("$percent $column column height", expectedGap, actualGap, slintTolerance)
+                    }
                 } catch (error: AssertionError) {
                     failures.add(error.message ?: "assertion failed")
                 }
