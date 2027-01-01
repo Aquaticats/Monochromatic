@@ -140,6 +140,9 @@ impl Writer {
             "ImageFit" => Some("ImageFit"),
             "CrossAxisAlignment" => Some("CrossAxisAlignment"),
             "BuiltInMouseCursor" => Some("MouseCursor"),
+            "FillRule" => Some("FillRule"),
+            "LineCap" => Some("LineCap"),
+            "LineJoin" => Some("LineJoin"),
             _ => None,
         };
         if let Some(name) = support_name {

@@ -60,7 +60,7 @@ use std::rc::Rc;
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout Path MoveTo LineTo ArcTo CubicTo Close";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -90,7 +90,45 @@ const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-rol
 // ```ts
 // const RECTANGLE_PROPERTIES = COMMON + ' background border-color border-width border-radius ...';
 // ```
-const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip";
+const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip drop-shadow-blur drop-shadow-offset-x drop-shadow-offset-y drop-shadow-color";
+
+// What: `PATH_PROPERTIES` adds the path geometry, paint and viewbox properties to the common ones.
+// Why: Path draws commands, fill rule, stroke ends and joins and scales a viewbox into its box.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const PATH_PROPERTIES = COMMON + ' commands fill fill-rule stroke stroke-width stroke-line-cap stroke-line-join viewbox-x viewbox-y viewbox-width viewbox-height';
+// ```
+const PATH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step commands fill fill-rule stroke stroke-width stroke-line-cap stroke-line-join viewbox-x viewbox-y viewbox-width viewbox-height";
+
+// What: `MOVE_TO_PROPERTIES` and `LINE_TO_PROPERTIES` list the target point of a path line command.
+// Why: MoveTo and LineTo carry x and y in path coordinates.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const MOVE_TO_PROPERTIES = 'x y';
+// const LINE_TO_PROPERTIES = 'x y';
+// ```
+const MOVE_TO_PROPERTIES: &str = "x y";
+const LINE_TO_PROPERTIES: &str = "x y";
+
+// What: `ARC_TO_PROPERTIES` lists the endpoint, radii, flags and rotation of an ArcTo command.
+// Why: ArcTo follows SVG's arc arguments in Slint property names.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const ARC_TO_PROPERTIES = 'x y radius-x radius-y sweep large-arc x-rotation';
+// ```
+const ARC_TO_PROPERTIES: &str = "x y radius-x radius-y sweep large-arc x-rotation";
+
+// What: `CUBIC_TO_PROPERTIES` lists the endpoint and two control points of a CubicTo command.
+// Why: CubicTo draws one cubic Bézier with its two authored control points.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const CUBIC_TO_PROPERTIES = 'x y control-1-x control-1-y control-2-x control-2-y';
+// ```
+const CUBIC_TO_PROPERTIES: &str = "x y control-1-x control-1-y control-2-x control-2-y";
 
 // What: `TEXT_PROPERTIES` adds the characters, font, colour, alignment and wrap to the common ones.
 // Why: those are what Compose's text draws and what a screen reader reads.
@@ -279,6 +317,17 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         "TouchArea" => return Some(TOUCH_PROPERTIES),
         // Box layouts carry padding, spacing and alignment.
         "HorizontalLayout" | "VerticalLayout" => return Some(LAYOUT_PROPERTIES),
+        // A Path carries commands, paint, line ends and viewbox settings.
+        "Path" => return Some(PATH_PROPERTIES),
+        // Path line commands carry their target point.
+        "MoveTo" => return Some(MOVE_TO_PROPERTIES),
+        "LineTo" => return Some(LINE_TO_PROPERTIES),
+        // A Path arc carries its endpoint, radii, flags and rotation.
+        "ArcTo" => return Some(ARC_TO_PROPERTIES),
+        // A Path cubic carries its endpoint and two control points.
+        "CubicTo" => return Some(CUBIC_TO_PROPERTIES),
+        // Close carries no properties.
+        "Close" => return Some(""),
         // Empty placeholders carry only the common item properties.
         "Empty" => return Some(COMMON_PROPERTIES),
         // Anything else has no table.

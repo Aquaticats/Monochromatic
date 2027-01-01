@@ -341,6 +341,8 @@ impl Writer {
                         let cells = self.render_layout_children(&field.element, ctx);
                         return format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}");
                     }
+                    // A Path draws its commands or child geometry inside its own state.
+                    "Path" => return format!("Path({receiver})"),
                     // Any other builtin was refused by the checker; a listing run needs no second noise line here.
                     _ => return String::new(),
                 }

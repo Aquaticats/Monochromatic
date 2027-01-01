@@ -213,6 +213,14 @@ open class RectangleState : ItemState() {
     val borderBottomRightRadius = Prop(0f)
     // Whether children are clipped to the rounded outline.
     val clip = Prop(false)
+    // Blur radius of the drop shadow in logical pixels; zero draws no blur.
+    val dropShadowBlur = Prop(0f)
+    // Horizontal offset of the drop shadow in logical pixels.
+    val dropShadowOffsetX = Prop(0f)
+    // Vertical offset of the drop shadow in logical pixels.
+    val dropShadowOffsetY = Prop(0f)
+    // Colour and alpha of the drop shadow.
+    val dropShadowColor = Prop(Color.Transparent)
 }
 
 // What: `class TextState : ItemState()` is a text element with its characters and font.

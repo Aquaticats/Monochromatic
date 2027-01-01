@@ -49,6 +49,34 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ("Functions.kt", include_str!("../support/Functions.kt")),
     // The enum classes the support item properties use.
     ("Enums.kt", include_str!("../support/Enums.kt")),
+    // The Path state and view wrappers over the Compose path support.
+    ("Paths.kt", include_str!("../support/Paths.kt")),
+    // The RectangleState wrapper over the Compose drop-shadow modifier.
+    (
+        "DropShadowModifier.kt",
+        include_str!("../support/DropShadowModifier.kt"),
+    ),
+    // The SVG path commands parser and child command geometry builder.
+    (
+        "SlintPathCommandsParser.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintPathCommandsParser.kt"
+        ),
+    ),
+    // The Compose Path view that fits the viewbox and draws fills and strokes like Slint.
+    (
+        "SlintPath.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintPath.kt"
+        ),
+    ),
+    // The Compose drop-shadow modifier behind a rounded rectangle.
+    (
+        "DropShadow.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/DropShadow.kt"
+        ),
+    ),
 ];
 
 // What: `pub fn files(kotlin_package: &str) -> Vec<(String, String)>` returns each support file as

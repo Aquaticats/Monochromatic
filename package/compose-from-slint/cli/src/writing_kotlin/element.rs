@@ -220,6 +220,8 @@ impl ComponentCtx {
         let base_class = match &component.root_element.borrow().base_type {
             // A component inheriting another component extends that component's state class.
             ElementType::Component(parent) => names::state_class(&parent.id),
+            // A component whose root is a Path extends the Path state class.
+            ElementType::Builtin(builtin) if builtin.name == "Path" => "PathState".to_string(),
             // Any other component inherits the root state properties.
             _ => "SlintRootState".to_string(),
         };
@@ -393,6 +395,10 @@ fn collect_child_or_scope(
     used_scopes: &mut BTreeSet<String>,
     used: &mut BTreeSet<String>,
 ) {
+    // Path command children are geometry data of their parent Path, not item fields or scopes.
+    if is_path_command_element(element) {
+        return;
+    }
     // A repeated or conditional child starts a scope state class of its own.
     if element.borrow().repeated.is_some() {
         add_nested_scope(element, scope_index, component_type, ctx, used_scopes);
@@ -715,11 +721,33 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         // Box layouts are written by the layout support package.
         "HorizontalLayout" => return Some("HorizontalLayoutState"),
         "VerticalLayout" => return Some("VerticalLayoutState"),
+        // Paths and their component roots share one support state class.
+        "Path" => return Some("PathState"),
         // Windows are only component roots.
         "Window" | "WindowItem" => return Some("SlintRootState"),
         // Any other builtin was refused by the checker.
         _ => return None,
     }
+}
+
+// What: `is_path_command_element(element)` says whether an element is a Path's geometry child command.
+// Why: MoveTo, LineTo, ArcTo, CubicTo, QuadraticTo and Close carry path geometry, not drawn item fields.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isPathCommandElement(element: ElementRc): boolean { return element is MoveTo | LineTo | ArcTo | CubicTo | QuadraticTo | Close; }
+// ```
+pub(super) fn is_path_command_element(element: &ElementRc) -> bool {
+    // Read the element's builtin class name, if it is a builtin.
+    let borrowed = element.borrow();
+    let ElementType::Builtin(builtin) = &borrowed.base_type else {
+        return false;
+    };
+    // Match the six shape commands of Slint's Path element.
+    return matches!(
+        builtin.name.as_str(),
+        "MoveTo" | "LineTo" | "ArcTo" | "CubicTo" | "QuadraticTo" | "Close"
+    );
 }
 
 // What: `callback_signature(ctx, element, name)` returns the declared callback signature when a binding targets one.

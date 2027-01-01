@@ -305,10 +305,12 @@ fun SlintComponent(
             Modifier.fillMaxSize()
         },
     )
-    // A rectangle root draws its fill, border and rounded outline.
+    // A rectangle root draws its drop shadow, fill, border and rounded outline.
     if (state is RectangleState) {
         // Shape from the common radius.
         val shape = RoundedCornerShape(state.borderRadius.value.dp)
+        // The drop shadow draws behind the fill and border.
+        base = base.slintDropShadow(state)
         // Background fill.
         base = base.background(state.background.value, shape)
         // Border when its width is positive.
@@ -353,8 +355,8 @@ fun Rectangle(
     }
     // Shape from the common radius.
     val shape = RoundedCornerShape(state.borderRadius.value.dp)
-    // Compose the rectangle's modifiers.
-    var base = Modifier.fillMaxSize().background(state.background.value, shape)
+    // Compose the rectangle's modifiers, with the drop shadow behind the fill.
+    var base = Modifier.fillMaxSize().slintDropShadow(state).background(state.background.value, shape)
     // Border when its width is positive.
     if (state.borderWidth.value > 0f) {
         base = base.border(state.borderWidth.value.dp, state.borderColor.value, shape)
