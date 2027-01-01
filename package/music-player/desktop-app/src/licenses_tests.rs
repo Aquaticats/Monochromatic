@@ -250,8 +250,8 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
             fixture_desktop.join("Cargo.toml"),
         ),
         (
-            package.join("LICENSES/OFL-1.1.txt"),
-            fixture_desktop.join("LICENSES/OFL-1.1.txt"),
+            package.join("../../font/roboto-flex/roboto-flex-license.txt"),
+            fixture_repository.join("package/font/roboto-flex/roboto-flex-license.txt"),
         ),
         (
             package.join("notices/slint-royalty-free-2.0.md"),

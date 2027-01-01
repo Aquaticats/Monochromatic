@@ -2,9 +2,9 @@
 // folder picker, transport deck, search, first run, feedback, track menu) and exposes the
 // engine-facing properties and callbacks that the Rust side binds. Width below 600 px uses the folded cover
 // layout; 600 px and wider uses the unfolded two-pane layout (D44, D47 to D77, D83 to D105).
-// Inter Variable (SIL OFL 1.1, see LICENSES/OFL-1.1.txt) is bundled so the text looks the same on every machine;
-// importing the file registers its family for `default-font-family` below.
-import "fonts/InterVariable.ttf";
+// Roboto Flex from package/font/roboto-flex (SIL OFL 1.1, see its roboto-flex-license.txt) is bundled so the text
+// looks the same on every machine; importing the file registers its family for `default-font-family` below.
+import "../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { TextSize } from "text_size.slint";
@@ -85,7 +85,7 @@ export component AppWindow inherits Window {
     property <length> settings-list-width: root.unfolded ? Math.round(root.width / 1px * 0.3636) * 1px : root.width;
 
     // The bundled family every text without one of its own draws in.
-    default-font-family: "Inter Variable";
+    default-font-family: "Roboto Flex";
 
     // Engine-facing playback state (pushed from Update messages).
     in property <string> track-name: "";
@@ -685,7 +685,6 @@ export component AppWindow inherits Window {
             playing: root.playing;
             mode: root.playback-mode;
             shuffle-folder-label: root.shuffle-folder-label;
-            font-family: "Inter Variable";
             seek(s) => { root.seek(s); }
             previous => { root.prev(); }
             toggle-play => { root.toggle-play(); }
@@ -791,7 +790,6 @@ export component AppWindow inherits Window {
             playing: root.playing;
             mode: root.playback-mode;
             shuffle-folder-label: root.shuffle-folder-label;
-            font-family: "Inter Variable";
             seek(s) => { root.seek(s); }
             previous => { root.prev(); }
             toggle-play => { root.toggle-play(); }
@@ -890,7 +888,6 @@ export component AppWindow inherits Window {
             playing: root.playing;
             mode: root.playback-mode;
             shuffle-folder-label: root.shuffle-folder-label;
-            font-family: "Inter Variable";
             keeps-tab: root.deck-short;
             seek(s) => { root.seek(s); }
             previous => { root.prev(); }

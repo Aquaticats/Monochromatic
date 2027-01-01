@@ -26,7 +26,6 @@ fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
     deck.window()
         .set_size(slint::PhysicalSize::new(width, height));
     deck.global::<crate::Theme>().set_scheme_override(2);
-    deck.set_font_family("Inter Variable".into());
     deck.set_shuffle_folder_label("Night studio".into());
     deck.show().expect("deck displayed");
     let mut single_height = None;
@@ -124,7 +123,6 @@ fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
             room,
             deck.global::<crate::Theme>().get_title_medium(),
             6.0,
-            "Inter Variable".into(),
             crate::HeadingColors {
                 paper: deck.global::<crate::Theme>().get_deck(),
                 primary: deck.global::<crate::Theme>().get_on_surface(),

@@ -111,6 +111,7 @@ export component PermissionsPage inherits Rectangle {
             }
         }
         header-title := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             min-height: Theme.title-large-line;
             text: "Permissions";
@@ -169,6 +170,7 @@ export component PermissionsPage inherits Rectangle {
                 spacing: 4px;
                 // The notification row's button already speaks its title, explanation and status.
                 Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     text: "Notifications";
                     accessible-role: none;
                     font-size: Theme.body-large;
@@ -176,6 +178,7 @@ export component PermissionsPage inherits Rectangle {
                     wrap: word-wrap;
                 }
                 Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     text: root.notifications-explanation;
                     accessible-role: none;
                     font-size: Theme.body-medium;
@@ -183,6 +186,7 @@ export component PermissionsPage inherits Rectangle {
                     wrap: word-wrap;
                 }
                 Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     text: root.notifications-status;
                     accessible-role: none;
                     font-size: Theme.body-medium;

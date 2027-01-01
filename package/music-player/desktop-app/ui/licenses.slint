@@ -117,6 +117,7 @@ export component LicensesPage inherits Rectangle {
             }
         }
         header-title := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             min-height: Theme.title-large-line;
             text: "Licenses";
@@ -173,6 +174,7 @@ export component LicensesPage inherits Rectangle {
                 width: notice-list.width;
                 height: max(notice-line.preferred-height, 14px);
                 notice-line := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     x: root.text-inset;
                     width: parent.width - root.text-inset - root.scrollbar-room;
                     // The group around the text says only its name, so each line keeps its own words for a screen reader.
@@ -196,6 +198,7 @@ export component LicensesPage inherits Rectangle {
 
     // Heading of the notice text, in the Settings section heading style.
     Text {
+        font-variations: Theme.variations(self.font-size, 0);
         x: root.text-inset;
         y: header.height + root.about-height + 16px;
         width: root.width - 2 * root.text-inset;

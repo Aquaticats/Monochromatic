@@ -231,6 +231,7 @@ export component SearchPage inherits Rectangle {
             accessible-item-count: root.rows.length;
 
             field := TextInput {
+                font-variations: Theme.variations(self.font-size, 0);
                 x: 0px;
                 y: 0px;
                 width: parent.width;
@@ -406,13 +407,14 @@ export component SearchPage inherits Rectangle {
                                     background: segment.emphasized ? root.match-fill : transparent;
                                 }
                                 title-text := Text {
+                                    font-variations: Theme.variations(self.font-size, (row.current || segment.emphasized) ? 150 : 0);
                                     x: 0px;
                                     width: parent.width;
                                     text: segment.text;
                                     accessible-role: none;
                                     font-size: Theme.body-large;
-                                    // The playing track's name is bold like the song list's, and a match stays bold on its fill.
-                                    font-weight: (row.current || segment.emphasized) ? 700 : 400;
+                                    // The playing track's name is graded like the song list's, and a match is graded on its fill.
+                                    font-weight: 400;
                                     color: Theme.on-surface;
                                     vertical-alignment: center;
                                     wrap: no-wrap;
@@ -434,12 +436,13 @@ export component SearchPage inherits Rectangle {
                                     background: segment.emphasized ? root.match-fill : transparent;
                                 }
                                 title-second-text := Text {
+                                    font-variations: Theme.variations(self.font-size, (row.current || segment.emphasized) ? 150 : 0);
                                     x: 0px;
                                     width: parent.width;
                                     text: segment.text;
                                     accessible-role: none;
                                     font-size: Theme.body-large;
-                                    font-weight: (row.current || segment.emphasized) ? 700 : 400;
+                                    font-weight: 400;
                                     color: Theme.on-surface;
                                     vertical-alignment: center;
                                     wrap: no-wrap;
@@ -461,12 +464,13 @@ export component SearchPage inherits Rectangle {
                                     background: segment.emphasized ? root.match-fill : transparent;
                                 }
                                 parent-text := Text {
+                                    font-variations: Theme.variations(self.font-size, segment.emphasized ? 150 : 0);
                                     x: 0px;
                                     width: parent.width;
                                     text: segment.text;
                                     accessible-role: none;
                                     font-size: Theme.body-medium;
-                                    font-weight: segment.emphasized ? 700 : 400;
+                                    font-weight: 400;
                                     color: Theme.on-surface-variant;
                                     vertical-alignment: center;
                                     wrap: no-wrap;
@@ -488,12 +492,13 @@ export component SearchPage inherits Rectangle {
                                     background: segment.emphasized ? root.match-fill : transparent;
                                 }
                                 parent-second-text := Text {
+                                    font-variations: Theme.variations(self.font-size, segment.emphasized ? 150 : 0);
                                     x: 0px;
                                     width: parent.width;
                                     text: segment.text;
                                     accessible-role: none;
                                     font-size: Theme.body-medium;
-                                    font-weight: segment.emphasized ? 700 : 400;
+                                    font-weight: 400;
                                     color: Theme.on-surface-variant;
                                     vertical-alignment: center;
                                     wrap: no-wrap;
@@ -507,6 +512,7 @@ export component SearchPage inherits Rectangle {
         }
         // Placeholder shown only while the field is empty.
         Text {
+            font-variations: Theme.variations(self.font-size, 0);
             x: root.content-start-x + Theme.touch-target;
             y: (parent.height - Theme.touch-target) / 2;
             width: root.width - root.content-start-x - Theme.touch-target - Theme.touch-target - root.end-inset;
@@ -661,6 +667,7 @@ export component SearchPage inherits Rectangle {
             }
             Rectangle { height: root.status-title-gap; }
             status-title-text := Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 text: root.status-title;
                 min-height: root.status-title-height;
                 font-size: Theme.title-medium;
@@ -676,6 +683,7 @@ export component SearchPage inherits Rectangle {
             }
             if root.status-detail != "" : Rectangle { height: root.status-detail-gap; }
             if root.status-detail != "" : status-detail-text := Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 text: root.status-detail;
                 min-height: root.status-detail-height;
                 font-size: Theme.body-medium;

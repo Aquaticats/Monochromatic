@@ -34,29 +34,18 @@ export struct HeadingPlan {
 }
 
 export global DeckLabels {
-    // Map a formatted time to the bundled Inter font's tabular glyphs for drawing only.
-    pure callback inter-clock(string) -> string;
     // The first character of a name as a reader counts characters, for the round button that stands for the deck (D162).
     pure callback first-character(string) -> string;
-    // Keep ordinary text in previews without the Rust callback and for any other font.
-    public pure function clock-face(value: string, family: string) -> string {
-        if family != "Inter Variable" {
-            return value;
-        }
-        let face = inter-clock(value);
-        return face == "" ? value : face;
-    }
-
     // Fit the names together in the same type as the visible controls.
-    pure callback heading(string, string, physical-length, physical-length, physical-length, string, HeadingColors) -> HeadingPlan;
+    pure callback heading(string, string, physical-length, physical-length, physical-length, HeadingColors) -> HeadingPlan;
     // Splits a folder name around D1's middle ellipsis when `prefix + name` is wider than the label width.
     // The Rust side measures with the same font context Slint lays the label out in, balances the drawn
     // head and tail widths, and keeps the prefix whole; an unwired preview returns no cut.
-    pure callback split-shuffle-label(string, string, length, length, string) -> ShuffleSplit;
+    pure callback split-shuffle-label(string, string, length, length) -> ShuffleSplit;
     // Breaks a headline that needs several lines so that they are about equally long, with no line ending in a word of
-    // one or two letters: Slint wraps greedily. Takes the text, the room, the font size, the weight and the family, and
-    // returns the text with newlines; an unwired preview returns an empty string.
-    pure callback even-headline(string, physical-length, physical-length, int, string) -> string;
+    // one or two letters: Slint wraps greedily. Takes the text, the room, the font size and the weight, and returns the
+    // text with newlines; an unwired preview returns an empty string.
+    pure callback even-headline(string, physical-length, physical-length, int) -> string;
     // Formats seconds as `m:ss` from whole seconds. Minutes are not capped at one hour, matching
     // the Android helper. Zero, negative and NaN inputs render as `0:00`.
     public pure function clock(seconds: float) -> string {

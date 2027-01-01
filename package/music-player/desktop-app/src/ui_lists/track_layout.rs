@@ -110,11 +110,7 @@ pub(crate) fn publish_track_layout(
         let text_width: f32 = text_width_for_pane(pane_width);
         for (index, row) in rows.iter().enumerate() {
             let widths: RowTextWidths = stored.widths[index];
-            let bold_title: Option<f32> = match stored.bold_title {
-                Some(bold) if bold.row == index && row.current => Some(bold.width),
-                _ => None,
-            };
-            lines.push(row_lines_from_widths(row, widths, bold_title, text_width));
+            lines.push(row_lines_from_widths(row, widths, text_width));
         }
     }
     write_layout_to_window(window);

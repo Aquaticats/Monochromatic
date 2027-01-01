@@ -386,6 +386,7 @@ export component FolderPickerPane inherits Rectangle {
                 }
                 // The cell's touch area is the named radio button, so the drawn letter adds no accessible text.
                 Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     width: parent.width;
                     height: parent.height;
                     text: cell.label;
@@ -549,6 +550,7 @@ export component FolderPickerPane inherits Rectangle {
                 // Heading label: 20 px by default (2 px under Android's 22 px) in primary, 8 px below the section gap,
                 // aligned with the names. The size is the group heading letter of the Text size setting.
                 if entry.section-start: heading-label := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
                     x: 4px;
                     y: parent.section-gap + 8px;
                     text: entry.heading;
@@ -564,6 +566,7 @@ export component FolderPickerPane inherits Rectangle {
                     height: parent.height;
                     alignment: center;
                     name-label := Text {
+                        font-variations: Theme.variations(self.font-size, name-row.selected ? 150 : 0);
                         // Two lines at most, then an ellipsis on the second (D207).
                         width: parent.width;
                         max-lines: 2;
@@ -571,10 +574,10 @@ export component FolderPickerPane inherits Rectangle {
                         overflow: elide;
                         text: name-row.entry.section-start ? "" : name-row.entry.name;
                         accessible-role: none;
-                        // 14 px by default (2 px under Android's 16 px). The Rust side measures the name at the heavier selected
-                        // weight and the same size, so selecting a name never changes its width and the flow never re-wraps.
+                        // 14 px by default (2 px under Android's 16 px). The selected name changes only its grade, which
+                        // keeps every glyph's width, so measuring one plain width per name matches both states.
                         font-size: Sp.of(TextSize.folder-name / 1px);
-                        font-weight: name-row.selected ? 500 : 400;
+                        font-weight: 400;
                         vertical-alignment: center;
                         color: name-row.selected ? Theme.primary : Theme.on-surface;
                     }
@@ -582,6 +585,7 @@ export component FolderPickerPane inherits Rectangle {
                 // Invisible copy of the name at the same width with no line limit, whose natural height tells whether
                 // the two lines of the drawn name leave any of the name out for the tooltip.
                 name-measure := Text {
+                    font-variations: Theme.variations(self.font-size, name-row.selected ? 150 : 0);
                     visible: false;
                     x: 4px;
                     y: 0px;
@@ -589,7 +593,7 @@ export component FolderPickerPane inherits Rectangle {
                     height: parent.height;
                     text: name-row.entry.section-start ? "" : name-row.entry.name;
                     font-size: Sp.of(TextSize.folder-name / 1px);
-                    font-weight: name-row.selected ? 500 : 400;
+                    font-weight: 400;
                     wrap: word-wrap;
                     color: transparent;
                     accessible-role: none;

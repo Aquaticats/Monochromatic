@@ -146,9 +146,8 @@ pub(crate) fn lines_for_width(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rowLinesFromWidths(row: ListRow, widths: RowTextWidths, boldTitle: number | undefined, textWidth: number): RowLines {
-///   const titleWidth = row.current ? (boldTitle ?? widths.title) : widths.title;
-///   const title = row.title === "" ? 0 : titleWidth <= textWidth ? 1 : 2;
+/// function rowLinesFromWidths(row: ListRow, widths: RowTextWidths, textWidth: number): RowLines {
+///   const title = row.title === "" ? 0 : widths.title <= textWidth ? 1 : 2;
 ///   const supporting = row.supporting === "" ? 0 : widths.supporting <= textWidth ? 1 : 2;
 ///   return { title, supporting, titleCut: false, supportingCut: false };
 /// }
@@ -156,18 +155,12 @@ pub(crate) fn lines_for_width(
 pub(crate) fn row_lines_from_widths(
     row: &ListRow,
     widths: RowTextWidths,
-    bold_title: Option<f32>,
     text_width: f32,
 ) -> RowLines {
-    let title_width: f32 = if row.current {
-        bold_title.unwrap_or(widths.title)
-    } else {
-        widths.title
-    };
     let title: u8 = if row.title.is_empty() {
         0
     } else {
-        lines_for_width(title_width, text_width)
+        lines_for_width(widths.title, text_width)
     };
     let supporting: u8 = if row.supporting.is_empty() {
         0
@@ -180,19 +173,6 @@ pub(crate) fn row_lines_from_widths(
         title_cut: false,
         supporting_cut: false,
     };
-}
-
-/// What:
-/// `current_row_position` finds the shown row that is the playing row.
-/// Why:
-/// the bold title width belongs to that one row.
-pub(crate) fn current_row_position(rows: &[ListRow]) -> Option<usize> {
-    for (index, row) in rows.iter().enumerate() {
-        if row.current {
-            return Some(index);
-        }
-    }
-    return None;
 }
 
 /// What:

@@ -1,6 +1,7 @@
 // Preview windows for the template editor, drawn from the Android Track rows captures. Each window fixes the scheme
 // through Theme.scheme-override so that light and dark render separately. The status bar is not part of the app,
 // so the windows are the page height only.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 import { Theme } from "../theme.slint";
 import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "../template_editor.slint";
 
@@ -76,6 +77,8 @@ component HelpTrackRowsEditor inherits TemplateEditor {
 
 // Cover width editor in light, 443 px wide.
 export component EditorCoverLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 932px;
     init => { Theme.scheme-override = 1; }
@@ -88,6 +91,8 @@ export component EditorCoverLight inherits Window {
 
 // Cover width editor in dark.
 export component EditorCoverDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 932px;
     init => { Theme.scheme-override = 2; }
@@ -100,6 +105,8 @@ export component EditorCoverDark inherits Window {
 
 // Inner editor in dark, 850 px wide as the inner capture is.
 export component EditorInnerDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 850px;
     height: 826px;
     init => { Theme.scheme-override = 2; }
@@ -112,6 +119,8 @@ export component EditorInnerDark inherits Window {
 
 // Cover width editor in light with a mistake line under the field.
 export component EditorMistakeCoverLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 932px;
     init => { Theme.scheme-override = 1; }
@@ -124,6 +133,8 @@ export component EditorMistakeCoverLight inherits Window {
 
 // Cover width editor in light with the typing help for tf under the field.
 export component EditorHelpCoverLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 932px;
     init => { Theme.scheme-override = 1; }

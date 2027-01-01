@@ -83,6 +83,7 @@ component MemoryRow inherits Rectangle {
             padding-top: root.stacked ? 4px : 0px;
             // The number stepper speaks the setting's name and value, so the drawn label adds no accessible text.
             label-line := Text {
+                font-variations: Theme.variations(self.font-size, 0);
                 text: root.label;
                 accessible-role: none;
                 font-size: Theme.body-large;
@@ -268,6 +269,7 @@ export component MemoryPage inherits Rectangle {
             }
         }
         header-title := Text {
+            font-variations: Theme.variations(self.font-size, 0);
             horizontal-stretch: 1;
             min-height: Theme.title-large-line;
             text: root.label;
@@ -360,6 +362,7 @@ export component MemoryPage inherits Rectangle {
                         alignment: start;
                         // The reset row's button already speaks its title and line.
                         reset-title := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
                             min-height: Theme.body-large-line;
                             text: "Reset to Automatic";
                             accessible-role: none;
@@ -368,6 +371,7 @@ export component MemoryPage inherits Rectangle {
                             overflow: elide;
                         }
                         reset-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
                             min-height: Theme.body-medium-line;
                             text: root.reset-line;
                             accessible-role: none;

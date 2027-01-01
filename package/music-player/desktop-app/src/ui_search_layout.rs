@@ -21,18 +21,15 @@ use i_slint_core::textlayout::sharedparley::parley;
 /// The non-spacing mark helper and cluster boundaries.
 use search_core::non_spacing_mark::cluster_starts;
 
-/// The family the window draws with (`default-font-family` in `app_window.slint`).
+/// Shapes one unwrapped line as the window draws it.
 use crate::ui_deck_labels::layout_text;
 /// One piece of a result line,
 /// plain or emphasized.
 use crate::ui_search_model::Segment;
 
-/// The family the window draws with.
-const FONT_FAMILY: &str = "Inter Variable";
-/// The weight of plain text.
-const NORMAL_WEIGHT: f32 = 400.0;
-/// The weight of a matched or playing piece.
-const BOLD_WEIGHT: f32 = 700.0;
+/// The weight of every piece;
+/// a matching or playing piece adds the font's grade without changing its weight or width.
+const WEIGHT: f32 = 400.0;
 /// The ellipsis a cut second line ends in.
 const ELLIPSIS: &str = "…";
 
@@ -47,13 +44,11 @@ struct ClusterMetric {
     advance: f32,
 }
 
-/// The shaped clusters of one name at both weights.
+/// The shaped clusters of one name at the weight it is drawn with.
 #[derive(Clone, Debug)]
 struct CachedName {
-    /// Clusters at weight 400.
-    regular: Vec<ClusterMetric>,
-    /// Clusters at weight 700.
-    bold: Vec<ClusterMetric>,
+    /// Advances of the name's clusters.
+    clusters: Vec<ClusterMetric>,
 }
 
 /// The window thread's measuring context and the names it has measured.
@@ -134,18 +129,23 @@ fn clusters_of(layout: &parley::Layout<()>) -> Vec<ClusterMetric> {
     return clusters;
 }
 
-/// Clusters for one name at one weight,
+/// Clusters for one name at its drawn size,
 /// or approximate ones without a platform.
 fn shape_clusters(
     fonts: &mut Option<parley::FontContext>,
     layouts: &mut parley::LayoutContext<()>,
     name: &str,
     size_px: f32,
-    weight: parley::style::FontWeight,
 ) -> Vec<ClusterMetric> {
     if let Some(context) = fonts.as_mut() {
-        let layout: parley::Layout<()> =
-            layout_text(context, layouts, name, size_px, FONT_FAMILY, weight, 0.0);
+        let layout: parley::Layout<()> = layout_text(
+            context,
+            layouts,
+            name,
+            size_px,
+            parley::style::FontWeight::new(WEIGHT),
+            0.0,
+        );
         let clusters: Vec<ClusterMetric> = clusters_of(&layout);
         if !clusters.is_empty() {
             return clusters;
@@ -279,8 +279,7 @@ fn ellipsis_width(
             layouts,
             ELLIPSIS,
             size_px,
-            FONT_FAMILY,
-            parley::style::FontWeight::new(NORMAL_WEIGHT),
+            parley::style::FontWeight::new(WEIGHT),
             0.0,
         )
         .full_width()
@@ -300,27 +299,9 @@ fn wrap_in_cache(
 ) -> WrappedName {
     let key: (String, u32) = (name.to_owned(), size_px.to_bits());
     if !cache.names.contains_key(&key) {
-        let regular: Vec<ClusterMetric> = shape_clusters(
-            &mut cache.fonts,
-            &mut cache.layouts,
-            name,
-            size_px,
-            parley::style::FontWeight::new(NORMAL_WEIGHT),
-        );
-        let bold: Vec<ClusterMetric> = shape_clusters(
-            &mut cache.fonts,
-            &mut cache.layouts,
-            name,
-            size_px,
-            parley::style::FontWeight::new(BOLD_WEIGHT),
-        );
-        cache.names.insert(
-            key.clone(),
-            CachedName {
-                regular,
-                bold,
-            },
-        );
+        let clusters: Vec<ClusterMetric> =
+            shape_clusters(&mut cache.fonts, &mut cache.layouts, name, size_px);
+        cache.names.insert(key.clone(), CachedName { clusters });
     }
     let ellipsis: f32 = match cache.ellipsis_widths.get(&size_px.to_bits()).copied() {
         Some(width) => width,
@@ -349,7 +330,7 @@ fn wrap_in_cache(
             };
         }
     };
-    let clusters: &[ClusterMetric] = &cached.regular;
+    let clusters: &[ClusterMetric] = &cached.clusters;
     if clusters.is_empty() {
         return WrappedName {
             first: pieces.to_vec(),
@@ -357,28 +338,11 @@ fn wrap_in_cache(
             cut: false,
         };
     }
-    let bold_advances: Vec<f32> = clusters
-        .iter()
-        .enumerate()
-        .map(|(at, cluster)| {
-            let emphasized: bool = byte_ranges
-                .iter()
-                .any(|(start, end)| return *start <= cluster.start && cluster.start < *end);
-            if emphasized {
-                return cached
-                    .bold
-                    .get(at)
-                    .map(|bold| return bold.advance)
-                    .unwrap_or(cluster.advance);
-            }
-            return cluster.advance;
-        })
-        .collect();
     let mut prefix: Vec<f32> = Vec::with_capacity(clusters.len() + 1);
     prefix.push(0.0);
-    for advance in &bold_advances {
+    for cluster in clusters {
         let last: f32 = prefix[prefix.len() - 1];
-        prefix.push(last + advance);
+        prefix.push(last + cluster.advance);
     }
     let total: f32 = prefix[clusters.len()];
     if total <= available_width {

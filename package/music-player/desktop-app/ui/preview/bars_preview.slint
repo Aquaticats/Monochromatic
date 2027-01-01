@@ -1,10 +1,13 @@
 // Preview windows for the top bars against the Fold captures: cover top row with the picker closed, and the inner right header.
 // Each window is rendered by name with `slint-viewer --component`; the window sets the scheme before it draws.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 import { Theme } from "../theme.slint";
 import { CoverTopRow, UnfoldedTrackHeader } from "../bars.slint";
 
 // Cover top row, closed, dark: the caret points down and the search button shows (capture fold-search-cover-player-dark-s100).
 export component CoverClosedDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 56px;
     background: Theme.canvas;
@@ -23,6 +26,8 @@ export component CoverClosedDark inherits Window {
 
 // Inner right header, dark: the folder title, then search and settings (capture fold-search-inner-player-dark-s100).
 export component InnerRightHeaderDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 437px;
     height: 56px;
     background: Theme.canvas;

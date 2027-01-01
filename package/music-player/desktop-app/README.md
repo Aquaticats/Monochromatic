@@ -61,7 +61,7 @@ a single watched Source Root and broad codec coverage.
    and Shuffle all.
    The mode control takes the fewest rows whose labels fit,
    and on a row of its own its edges line up with the elapsed and total time labels (D136).
-   Both clocks use Inter's tabular digits and reserve just the minute places in the track duration.
+   Both clocks use Roboto Flex's equal-width digits and reserve just the minute places in the track duration.
    The slider stays put while that track plays.
    A screen reader hears the seek bar as `Track position` with the time,
    such as `0:03 of 3:20`.
@@ -3299,12 +3299,21 @@ otherwise it prints the same text on stderr (the `panic` step prints the standar
 
 ## Typeface
 
-The window draws its text in Inter Variable,
-bundled from `ui/fonts/InterVariable.ttf`
+The window draws its text in Roboto Flex,
+bundled from `package/font/roboto-flex/android-res/font/roboto_flex.ttf`
 and registered by the `import` at the top of `ui/app_window.slint`,
 so Latin text looks the same on every machine.
-Inter has no CJK glyphs,
-so Japanese and other scripts still fall back to a system font.
+Every text sets its optical size (`opsz`) to the size it is drawn at and keeps letter spacing 0 and kerning on,
+so both players draw the same text equally wide.
+A text that turns bold while it stands on screen (the playing song,
+a match in Search,
+the chosen folder or the chosen Settings row) keeps weight 400 and sets `GRAD` 150,
+which changes no glyph's width,
+so a name's line break and row height stay put (D218).
+Roboto Flex has no CJK glyphs,
+so Japanese and other scripts still fall back to a system font;
+that fallback has no grade axis and keeps its plain weight,
+as Android's fallback does.
 On Windows,
 the player adds the installed Chinese families Microsoft YaHei UI,
 Microsoft YaHei,
@@ -3317,7 +3326,7 @@ the Japanese,
 Korean and traditional rows stayed pixel-identical to version 0.2.1-alpha.6,
 and the startup log named the added families;
 see [the audit record](../../../doc/audit/music-player-chinese-song-names-seen-on-windows-with-the-mend-2026-12-28.md)).
-Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
+Roboto Flex is licensed under the SIL Open Font License 1.1 (`package/font/roboto-flex/roboto-flex-license.txt`).
 Text sizes are the logical pixel sizes at 100 percent in `ui/theme.slint`,
 and main text is 16px.
 The four sizes a person can change are in `ui/text_size.slint`.
@@ -3335,7 +3344,7 @@ so no line is cut and none overlaps another at 100,
 130 or 200 percent.
 The template editor's template field,
 help signature and field insert column take the window's own font,
-Inter Variable,
+Roboto Flex,
 with no family of their own (D143);
 the package bundles no monospace face.
 

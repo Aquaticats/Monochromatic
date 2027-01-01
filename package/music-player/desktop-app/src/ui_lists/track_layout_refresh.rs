@@ -81,11 +81,7 @@ pub(crate) fn refresh_visible_rows(
         let text_width: f32 = text_width_for_pane(stored.pane_width);
         for (index, row) in rows.iter().enumerate().take(end).skip(start) {
             let widths: RowTextWidths = stored.widths[index];
-            let bold_title: Option<f32> = match stored.bold_title {
-                Some(bold) if bold.row == index && row.current => Some(bold.width),
-                _ => None,
-            };
-            let mut lines: RowLines = row_lines_from_widths(row, widths, bold_title, text_width);
+            let mut lines: RowLines = row_lines_from_widths(row, widths, text_width);
             if lines.title >= 2 || lines.supporting >= 2 {
                 let measurer: &mut TrackLineMeasurer =
                     measurer_slot.get_or_insert_with(TrackLineMeasurer::new);

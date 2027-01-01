@@ -1,5 +1,6 @@
 // Preview windows for the track list pane, drawn from the Camellia captures. Each window fixes the scheme
 // through Theme.scheme-override so that dark and light cases render separately.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 import { Theme } from "../theme.slint";
 import { TrackListPane, TrackListRow } from "../tracks.slint";
 
@@ -23,6 +24,8 @@ component CamelliaPane inherits TrackListPane {
 
 // Cover width track list in dark, at the 443 px logical cover width.
 export component TracksCoverDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 994px;
     init => { Theme.scheme-override = 2; }
@@ -35,6 +38,8 @@ export component TracksCoverDark inherits Window {
 
 // Cover width track list in light.
 export component TracksCoverLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 994px;
     init => { Theme.scheme-override = 1; }
@@ -47,6 +52,8 @@ export component TracksCoverLight inherits Window {
 
 // Inner right pane track list in dark, 560 px wide as specified for the preview.
 export component TracksInnerDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 560px;
     height: 882px;
     init => { Theme.scheme-override = 2; }

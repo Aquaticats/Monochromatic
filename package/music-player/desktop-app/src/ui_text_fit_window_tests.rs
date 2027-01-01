@@ -109,7 +109,8 @@ const OVERLAP_TOLERANCE_PX: f32 = 2.0;
 slint::slint! {
     // The edition has to be the first item.
     #[edition = "1.19"]
-    import "../ui/fonts/InterVariable.ttf";
+    import "../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+    import { Theme } from "../ui/theme.slint";
 
     export component TextMeasureProbe inherits Window {
         in property <string> content;
@@ -117,7 +118,7 @@ slint::slint! {
         in property <int> font-weight: 400;
         in property <length> text-width;
         in property <bool> wrap-lines;
-        default-font-family: "Inter Variable";
+        default-font-family: "Roboto Flex";
         out property <length> needed-height: text-item.preferred-height;
         out property <length> needed-width: text-item.preferred-width;
         text-item := Text {
@@ -125,7 +126,7 @@ slint::slint! {
             text: root.content;
             font-size: root.font-size;
             font-weight: root.font-weight;
-            font-family: "Inter Variable";
+            font-variations: Theme.variations(self.font-size, 0);
             wrap: root.wrap-lines ? word-wrap : no-wrap;
         }
     }

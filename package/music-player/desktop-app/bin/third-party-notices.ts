@@ -203,13 +203,14 @@ extraNotices.push({
 },);
 if (options.product === 'desktop') {
   /**
-   Inter typeface license text.
+   Roboto Flex license text, shared with the Android app and the system monitor.
    */
-  const interLicense = await readTextFile({ path: join(
-    musicPlayer,
-    'desktop-app',
-    'LICENSES',
-    'OFL-1.1.txt',
+  const robotoFlexLicense = await readTextFile({ path: join(
+    repository,
+    'package',
+    'font',
+    'roboto-flex',
+    'roboto-flex-license.txt',
   ), },);
   /**
    Slint license text vendored beside the desktop player.
@@ -250,8 +251,8 @@ if (options.product === 'desktop') {
       heading: 'Assets drawn by the program',
       entries: [
         {
-          heading: 'Inter typeface (ui/fonts/InterVariable.ttf), SIL Open Font License 1.1',
-          text: interLicense,
+          heading: 'Roboto Flex (package/font/roboto-flex/android-res/font/roboto_flex.ttf), SIL Open Font License 1.1',
+          text: robotoFlexLicense,
         },
         {
           heading: 'Material Symbols icons, Apache License 2.0',

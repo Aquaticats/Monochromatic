@@ -217,7 +217,7 @@ function sourceFolders({ root, commit, }: Readonly<{ root: string; commit: strin
         folders.add(posix.normalize(posix.join(folder, path,),),);
     }
   }
-  return [...folders, NOTICES_FOLDER,];
+  return [...folders, NOTICES_FOLDER, 'package/font/roboto-flex',];
 }
 
 /**
