@@ -226,8 +226,7 @@ fn path_literals(text: &str) -> Vec<String> {
             // while (!(characters[at] === '*' && characters[at + 1] === '/')) at += 1;
             // ```
             at += 2;
-            while at + 1 < characters.len()
-                && !(characters[at] == '*' && characters[at + 1] == '/')
+            while at + 1 < characters.len() && !(characters[at] == '*' && characters[at + 1] == '/')
             {
                 at += 1;
             }
@@ -334,7 +333,9 @@ fn test_source_files(source_root: &Path) -> Vec<PathBuf> {
             // ```ts
             // const fileType = entry.fileType;
             // ```
-            let file_type = entry.file_type().expect("a wrapper source entry has a type");
+            let file_type = entry
+                .file_type()
+                .expect("a wrapper source entry has a type");
             // What: `path` is the entry's full path.
             // Why:  Both branches keep or visit it.
             //
