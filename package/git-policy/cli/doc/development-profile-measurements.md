@@ -1965,7 +1965,7 @@ and `cargo build -v` passes only the winning source to `rustc`.
 Checked on 2027-01-01 in a temporary workspace with a `[build] rustflags` file above the packages,
 using each package's own configuration file:
 
-- `package/async-prompt/cli/.cargo/config.toml` holds
+- `package/async-prompt/cli/.cargo/config.toml` sets one flag on each msvc triple:
   `target.x86_64-pc-windows-msvc.rustflags` and
   `target.aarch64-pc-windows-msvc.rustflags`,
   each `["-C", "target-feature=+crt-static"]`.
@@ -1973,20 +1973,20 @@ using each package's own configuration file:
   so the runner workspace's `build.rustflags` applies;
   on an msvc Windows target the target entry wins,
   and the `+crt-static` flag stays while the front-end threads flag is not passed.
-- `package/audio-decode/core-rust.bench/.cargo/config.toml` holds
+- `package/audio-decode/core-rust.bench/.cargo/config.toml` sets one flag:
   `target.'cfg(target_arch = "x86_64")'.rustflags`,
   `["-C", "target-feature=+avx2"]`.
   On an x86_64 target that entry wins,
   and `+avx2` stays while the front-end threads flag is not passed;
   on any other target the cfg does not match,
   so the runner workspace's `build.rustflags` applies.
-- `package/linter/monochromatic-lint-closure/.cargo/config.toml` holds
+- `package/linter/monochromatic-lint-closure/.cargo/config.toml` sets one entry:
   `target."cfg(all())".rustflags`,
   `["-C", "linker=dylint-link"]`.
   `cfg(all())` matches every target,
   so that entry wins,
   and the `dylint-link` linker stays while the front-end threads flag is not passed.
-- `package/music-player/desktop-app/.cargo/config.toml` holds
+- `package/music-player/desktop-app/.cargo/config.toml` sets these entries:
   `target.'cfg(target_arch = "x86_64")'.rustflags`,
   `["-C", "target-feature=+avx2"]`,
   and one Windows triple entry for each of `+crt-static` and `-fuse-ld=bfd`.
