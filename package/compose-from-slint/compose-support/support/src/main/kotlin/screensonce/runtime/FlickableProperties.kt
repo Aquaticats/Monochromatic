@@ -197,8 +197,6 @@ class FlickableLiveProperty<T>(
     private var animation: SlintAnimationState<T>? = null
     // The target a running animation moves to.
     private var animationTarget: T? = null
-    // Whether this property is registered with the frame clock.
-    private var animationAcquired: Boolean = false
     // The frame listener object kept private so the public property exposes no internal type.
     private val animationListener = object : SlintFrameListener {
         override fun onFrame(nowNanos: Long) {
@@ -206,9 +204,12 @@ class FlickableLiveProperty<T>(
         }
     }
 
-    // Reads the binding or the live runtime value.
+    // Reads the binding or the live runtime value, re-registering a running animation whose host left earlier.
     var value: T
-        get() = binding?.invoke() ?: read()
+        get() {
+            if (animation != null && SlintMotionRuntime.hasHosts()) acquireAnimation()
+            return binding?.invoke() ?: read()
+        }
         set(newValue) {
             binding = null
             assign(newValue)
@@ -258,11 +259,20 @@ class FlickableLiveProperty<T>(
         }
         animationTarget = newValue
         animation = SlintAnimationState(from, newValue, spec, SlintMotionRuntime.nowNanos)
-        if (!animationAcquired) {
-            animationAcquired = true
-            SlintMotionRuntime.acquire(animationListener)
-        }
+        acquireAnimation()
         scheduleChangeIfNeeded()
+    }
+
+    // What: `fun acquireAnimation()` registers the frame listener when it is not already registered.
+    // Why: a reset clears the runtime's registry, so a retained Flickable animation must register again when shown.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // acquireAnimation(): void { if (SlintMotionRuntime.listensTo(animationListener)) return; SlintMotionRuntime.acquire(animationListener); }
+    // ```
+    private fun acquireAnimation() {
+        if (SlintMotionRuntime.listensTo(animationListener)) return
+        SlintMotionRuntime.acquire(animationListener)
     }
 
     // Moves the live value one animation frame and stops the clock when the target is reached.
@@ -281,10 +291,8 @@ class FlickableLiveProperty<T>(
     // Releases the frame clock when no animation is running.
     private fun stopAnimation() {
         animation = null
-        if (animationAcquired) {
-            animationAcquired = false
-            SlintMotionRuntime.release(animationListener)
-        }
+        if (!SlintMotionRuntime.listensTo(animationListener)) return
+        SlintMotionRuntime.release(animationListener)
     }
 
     // Registers the written changed callback and takes the current value as its baseline.
