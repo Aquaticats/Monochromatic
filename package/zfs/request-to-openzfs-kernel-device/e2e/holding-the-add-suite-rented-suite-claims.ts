@@ -48,6 +48,13 @@ import {
  */
 const WHOLE_JOINED_PLAN_SHARE_COUNT = 4;
 
+/**
+ Milliseconds the stand-in archive build sleeps, longer than the three-second listing poll in
+ `waiting-for-the-archive-machine.ts`, so the suite sees the archive machine while its build still runs and takes
+ the prewarmed path on an idle machine as it does on a busy one.
+ */
+const HELD_ARCHIVE_BUILD_MS = 10_000;
+
 //endregion Constants
 
 //region Reading one share's log
@@ -211,13 +218,16 @@ export async function holdTheAddSuiteRentedSuiteClaims({
         .includes(JOINED_TEST,),
   },);
   /**
-   The whole-suite run with joined modules turned on by the flag.
+   The whole-suite run with joined modules turned on by the flag, its archive build held past the prewarm grace.
    */
   const joinedFlagRun = await runSuiteInStandIn({
     folder,
     name: 'suite-joined-flag-world',
     listJson: SAMPLE_LIST_JSON,
     includeJoinedFlag: true,
+    controls: {
+      'run-commit-sleep-ms': String(HELD_ARCHIVE_BUILD_MS,),
+    },
   },);
   /**
    The joined module's share and the library share in the flag run.
@@ -231,25 +241,40 @@ export async function holdTheAddSuiteRentedSuiteClaims({
    */
   const flagLibraryShare = joinedFlagRun.shares
     .at(-1,);
+  /**
+   The result rows the joined and library logs hold, empty when the run did not end with status 0.
+   */
+  const flagJoinedNames = (joinedFlagRun.status === '0') && (flagJoinedShare !== undefined)
+    ? await resultNamesOfShareLog({
+      answer: joinedFlagRun,
+      share: flagJoinedShare,
+    },)
+    : [];
+  const flagLibraryNames = (joinedFlagRun.status === '0') && (flagLibraryShare !== undefined)
+    ? await resultNamesOfShareLog({
+      answer: joinedFlagRun,
+      share: flagLibraryShare,
+    },)
+    : [];
+  /**
+   Whether every part of the include-joined flag claim held.
+   */
+  const joinedFlagHolds = (joinedFlagRun.status === '0')
+    && (joinedFlagRun.shares
+      .length
+      === WHOLE_JOINED_PLAN_SHARE_COUNT)
+    && (new Set(guestCreateNamesOf(joinedFlagRun.calls,),).size === WHOLE_JOINED_PLAN_SHARE_COUNT)
+    && (flagJoinedShare !== undefined)
+    && flagJoinedNames
+      .includes(JOINED_TEST,)
+    && (flagLibraryShare !== undefined)
+    && flagLibraryNames
+      .includes(LIBRARY_TEST,);
   hold({
-    claim: 'the include-joined flag runs the joined module beside the add family, account and library shares, each on a guest of its own',
-    holds: (joinedFlagRun.status === '0')
-      && (joinedFlagRun.shares
-        .length
-        === WHOLE_JOINED_PLAN_SHARE_COUNT)
-      && (new Set(guestCreateNamesOf(joinedFlagRun.calls,),).size === WHOLE_JOINED_PLAN_SHARE_COUNT)
-      && (flagJoinedShare !== undefined)
-      && (await resultNamesOfShareLog({
-        answer: joinedFlagRun,
-        share: flagJoinedShare,
-      },))
-        .includes(JOINED_TEST,)
-      && (flagLibraryShare !== undefined)
-      && (await resultNamesOfShareLog({
-        answer: joinedFlagRun,
-        share: flagLibraryShare,
-      },))
-        .includes(LIBRARY_TEST,),
+    claim: joinedFlagHolds
+      ? 'the include-joined flag runs the joined module beside the add family, account and library shares, each on a guest of its own'
+      : `the include-joined flag runs the joined module beside the add family, account and library shares, each on a guest of its own: status=${joinedFlagRun.status}, shares=${String(joinedFlagRun.shares.length,)}, creates=${JSON.stringify(guestCreateNamesOf(joinedFlagRun.calls,),)}, joinedRows=${JSON.stringify(flagJoinedNames,)} (has=${String(flagJoinedNames.includes(JOINED_TEST,),)}), libraryRows=${JSON.stringify(flagLibraryNames,)} (has=${String(flagLibraryNames.includes(LIBRARY_TEST,),)}), said=${JSON.stringify(joinedFlagRun.said,)}`,
+    holds: joinedFlagHolds,
   },);
   /**
    The repeat suite run against the stand-in with two PASS rows per test.
