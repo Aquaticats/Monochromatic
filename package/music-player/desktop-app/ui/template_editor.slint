@@ -215,9 +215,8 @@ export component TemplateEditor inherits Rectangle {
             back-label: "editor-back";
             back-spoken-name: root.back-spoken-name;
             back-takes-focus-on-open: true;
-            // Only the wide pane appears beside a template field that already has the keyboard; a page of its own
-            // starts on Back even while an earlier page left its field focused.
-            back-keeps-text-field-focus: root.embedded;
+            // A template field that already has the keyboard keeps it when the wide pane becomes this page.
+            back-keeps-text-field-focus: true;
             back => { root.back(); }
 
             // Reset to default, at the right end of the header, offered only while the template differs from its
