@@ -417,6 +417,8 @@ type AliasWorld = {
     readonly state?: string
   }[];
   readonly startFails?: string;
+  readonly makerEndFails?: boolean;
+  readonly sandboxStaysAfterStop?: boolean;
   readonly stopTaskFails?: boolean;
   readonly tasksLeftOnCutOff?: boolean;
   readonly taskChildren?: readonly StandInTaskChild[];
@@ -689,6 +691,8 @@ async function readWorld({
       ...(vms === undefined ? {} : { vms, }),
       ...(neighbors === undefined ? {} : { neighbors, }),
       ...((typeof parsed.startFails) === 'string' ? { startFails: parsed.startFails, } : {}),
+      ...(parsed.makerEndFails === true ? { makerEndFails: true, } : {}),
+      ...(parsed.sandboxStaysAfterStop === true ? { sandboxStaysAfterStop: true, } : {}),
       ...(parsed.stopTaskFails === true ? { stopTaskFails: true, } : {}),
       ...(parsed.tasksLeftOnCutOff === true ? { tasksLeftOnCutOff: true, } : {}),
       ...(taskChildren === undefined ? {} : { taskChildren, }),
@@ -1786,17 +1790,19 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
     },);
   }
   if (kind === 'stop') {
-    await changeSandboxes({
-      change: function removeStoppedSandbox(current,) {
-        return [
-          current.filter(function keep(id,) {
-            return id !== sandboxId;
-          },),
-          undefined,
-        ] as const;
-      },
-      stateFile: sandboxesFile,
-    },);
+    if (world.sandboxStaysAfterStop !== true) {
+      await changeSandboxes({
+        change: function removeStoppedSandbox(current,) {
+          return [
+            current.filter(function keep(id,) {
+              return id !== sandboxId;
+            },),
+            undefined,
+          ] as const;
+        },
+        stateFile: sandboxesFile,
+      },);
+    }
     await removeTask({
       taskName,
       tasksFile,
@@ -5689,6 +5695,26 @@ async function runPowerShellScript({
   }
   if (script.includes('# mvm-sandbox-end-maker ',)) {
     /**
+     Alias of the host whose maker is to end.
+     */
+    const makerEndAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     World of this alias.
+     */
+    const makerWorld = await readWorld({
+      alias: makerEndAlias,
+      root: state,
+    },);
+    if (makerWorld.makerEndFails === true) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'MAKER_LEFT\n',
+      };
+    }
+    /**
      Request payload line.
      */
     const payload = linePayload({
@@ -5742,9 +5768,7 @@ async function runPowerShellScript({
     /**
      Alias of the host whose maker stopped.
      */
-    const makerAlias = process.env
-      .MVM_FAKE_HOST_ALIAS
-      ?? '';
+    const makerAlias = makerEndAlias;
     await recordSandboxEvent({
       alias: makerAlias,
       event: {

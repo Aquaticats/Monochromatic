@@ -46,21 +46,6 @@ use clap::ArgMatches;
 /// ```
 use crate::gcloud_sizes_settings::SizesAnswer;
 
-/// Import the verbose hand-over check.
-/// What:
-///     `names_verbose` tells whether today's program would print a verbose failure.
-///     Its sibling is the host alias check this command does not use,
-/// because today's destroy ignores `--host`.
-/// Why:
-///     A verbose call prints debug lines this program does not build,
-///     so it is handed over before a host is asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // package/mvm/cli/src/list-command.ts: namesVerbose
-/// ```
-use crate::beam_list_command::names_verbose;
-
 /// Import the shared destroy info line builder.
 /// What:
 ///     `say_info_line` prints one timed info line when it becomes true.
@@ -87,36 +72,21 @@ use crate::destroy_text::say_info_line;
 /// ```
 use crate::host_list_answering::refusal;
 
-/// Import the plain-logger check.
+/// Import the shared host destroy preflight.
 /// What:
-///     `logging_differs_from_plain` spots another logger level or destination.
-///     Its sibling is the plain stdout info line this module prints.
+///     `DestroyBeginning` carries either the settled start or the answer to return,
+///     and `begin_destroy` runs every shared guard before one host is asked.
+///     Its sibling is today's option checks and `hostsForBackend` in each destroy.
 /// Why:
-///     Debug lines and other destinations belong to today's logger,
-///     so the call is handed over before a host is asked.
+///     Hyper-V and Windows Sandbox destroy refuse and hand over the same cases in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function loggingDiffersFromPlain() { return process.env.MONOCHROMATIC_VERBOSE === 'true' || ['off', 'stderr'].includes(process.env.MONOCHROMATIC_LOG_CONSOLE ?? ''); }
+/// // the opening of destroyHyperVMachine before it reads the hosts' notes
 /// ```
-use crate::destroy_checks::logging_differs_from_plain;
-
-/// Import the hosts-file selection and its outcomes.
-/// What:
-///     `HostsSelection` says which hosts to ask or why none can be,
-///     and `select_hosts` reads the file and picks them.
-///     Their sibling is today's `hostsForBackend` with `askAll: true`.
-/// Why:
-///     Today's destroy asks every host offering the backend,
-///     and a missing or damaged hosts file is refused before any host is asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { hostsForBackend } from './backend/hosts/config.ts';
-/// ```
-use crate::hosts_file_reading::{
-    HostsSelection,
-    select_hosts,
+use crate::host_destroy_preflight::{
+    DestroyBeginning,
+    begin_destroy,
 };
 
 /// Import the shared host notes and helpers.
@@ -142,26 +112,10 @@ use crate::notes_on_a_host::{
     remove_host_file,
 };
 
-/// Import the mark of this computer.
-/// What:
-///     `computer_mark` answers this computer's stable mark from `/etc/machine-id` or its host name,
-///     and nothing when neither can be read.
-///     Its sibling is today's `computerMark`.
-/// Why:
-///     A note ends a machine only when it says the machine was made on this computer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { computerMark } from './backend/computer-mark.ts';
-/// ```
-use crate::reading_provider_records::computer_mark;
-
 /// Import the SSH host caller,
 /// its settings and PowerShell call.
 /// What:
 ///     `HostSsh` holds settings and warnings,
-///     `SshSettings` loads them,
-///     `socket_folder` checks the runtime folder,
 ///     `run_on_host_power_shell` sends one script over standard input,
 ///     and `HostCommandAnswer` holds its streams and status.
 ///     Their sibling is today's host SSH layer.
@@ -176,10 +130,7 @@ use crate::reading_provider_records::computer_mark;
 use crate::ssh_to_a_host::{
     HostCommandAnswer,
     HostSsh,
-    SocketFolder,
-    SshSettings,
     run_on_host_power_shell,
-    socket_folder,
 };
 
 /// Import JavaScript's own whitespace trim.
@@ -311,60 +262,29 @@ pub(crate) fn answer(
     matches: &ArgMatches,
     raw_words: &[String],
 ) -> SizesAnswer {
-    // What: the one name word, or nothing for the `--all` form.
-    // Why:  a sweep over every machine is handed over before any host is asked.
-    let Some(word) = matches.get_one::<String>("name") else {
-        return SizesAnswer::HandOver;
-    };
-    // What: whether the call names `--verbose` before its `--`.
-    // Why:  today's verbose logger prints debug lines this program does not build.
-    if names_verbose(raw_words) {
-        return SizesAnswer::HandOver;
-    }
-    // What: whether today's logger would print debug lines or route lines elsewhere.
-    // Why:  this module prints only the plain stdout info line.
-    if logging_differs_from_plain() {
-        return SizesAnswer::HandOver;
-    }
-    // What: the `--by` reading, when one was written.
-    // Why:  an identifier reading is handed over and a name reading runs the plain flow.
-    if let Some(reading) = matches.get_one::<String>("by")
-        && reading != "name"
-    {
-        return SizesAnswer::HandOver;
-    }
-    // What: every host offering this backend, or why none can be asked.
+    // What: the settled name word, hosts, settings and computer mark,
+    // or the answer a shared guard already decided.
     // Why:  today's destroy asks every offering host and ignores `--host`.
-    let hosts = match select_hosts(HYPER_V_PROVIDER, Option::None) {
-        HostsSelection::Ready {
-            hosts,
-        } => hosts,
-        HostsSelection::Refusal {
-            message,
-        } => return refusal("", message.as_str()),
-        HostsSelection::HandOver => return SizesAnswer::HandOver,
+    let start = match begin_destroy(matches, raw_words, HYPER_V_PROVIDER, false) {
+        DestroyBeginning::Ready {
+            start,
+        } => start,
+        DestroyBeginning::Answered {
+            answer,
+        } => return answer,
     };
-    // What: the loaded SSH settings, or nothing when a variable is malformed.
-    // Why:  today's program refuses a malformed variable before its host call.
-    let Some(settings) = SshSettings::load() else {
-        return SizesAnswer::HandOver;
-    };
-    // What: the socket folder check before any ssh starts.
-    // Why:  an unusable runtime folder fails or warns before a host is asked.
-    match socket_folder() {
-        SocketFolder::Ready {
-            folder: _folder,
-        } => {}
-        SocketFolder::Refusal {
-            message,
-        } => return refusal("", message.as_str()),
-        SocketFolder::HandOver => return SizesAnswer::HandOver,
-    }
-    // What: the mark of this computer, or nothing when it cannot be read.
-    // Why:  a note of another computer must not send a changing command from here.
-    let Some(mark) = computer_mark() else {
-        return SizesAnswer::HandOver;
-    };
+    // What: the one name word the call named.
+    // Why:  every note is matched against it.
+    let word: String = start.word;
+    // What: every host offering this backend.
+    // Why:  today's destroy asks every offering host.
+    let hosts = start.hosts;
+    // What: the loaded SSH settings for this call.
+    // Why:  notes and the destroy script share them.
+    let settings = start.settings;
+    // What: this computer's mark.
+    // Why:  a note ends a machine only when it names this computer.
+    let mark: String = start.mark;
     // What: the host caller with this call's caches and warnings.
     // Why:  notes and the destroy script share one alias plan and reach.
     let mut host_ssh: HostSsh = HostSsh::new(settings);
