@@ -143,20 +143,6 @@ use std::sync::Arc;
 /// ```
 #[cfg(unix)]
 use std::sync::atomic::AtomicBool;
-/// Import the atomic ordering enum.
-/// What:
-/// `Ordering` says how strictly an atomic change is ordered against other memory;
-/// its siblings are the other memory-order constants such as `Relaxed` and `SeqCst`.
-/// Why:
-/// The main loop reads the ended flag with an ordering that sees the reader thread's write.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: JavaScript's single-threaded model has no memory ordering.
-/// ```
-#[cfg(unix)]
-use std::sync::atomic::Ordering;
-
 /// Import the span of time type.
 /// What:
 /// `Duration` is a span of time (sibling:
@@ -186,21 +172,18 @@ use std::thread;
 /// Import the process and signal calls.
 /// What:
 /// `kill_current_process_group` sends a signal to every process in this process's group;
-/// `kill_process` sends one signal to one named process;
 /// `Pid` is a validated process number;
 /// `pidfd_open` and `PidfdFlags` open a descriptor that becomes readable when a process ends;
-/// `Signal::KILL` cannot be caught or ignored and `Signal::USR1` is fish's repaint signal.
+/// `Signal::KILL` cannot be caught or ignored.
 /// Why:
 /// Closing the liveness pipe must end the worker and every child it started,
 /// Git's own children included,
 /// with no process left behind,
-/// fish must be told of each result by signal,
 /// and its shell ending must end the worker.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// process.kill(0, 'SIGKILL');
-/// process.kill(fishPid, 'SIGUSR1');
 /// ```
 #[cfg(unix)]
 use rustix::process::{
@@ -208,7 +191,6 @@ use rustix::process::{
     PidfdFlags,
     Signal,
     kill_current_process_group,
-    kill_process,
     pidfd_open,
 };
 
@@ -298,7 +280,10 @@ use crate::running_a_prompt_worker::worker_events_and_the_liveness_path::{
 /// import { ResultsFishHasToDraw } from './asking_fish_to_draw_until_every_result_is_shown.ts';
 /// ```
 #[cfg(unix)]
-use crate::running_a_prompt_worker::asking_fish_to_draw_until_every_result_is_shown::ResultsFishHasToDraw;
+use crate::running_a_prompt_worker::asking_fish_to_draw_until_every_result_is_shown::{
+    ResultsFishHasToDraw,
+    ask_fish_to_draw,
+};
 
 /// Import the reading of the shell's pipe.
 /// What:
@@ -481,35 +466,6 @@ const RESULT_NOTIFICATION_LINE: &[u8] = b"\n";
 /// ```
 #[cfg(windows)]
 const WINDOWS_RESULT_NOTIFICATION_LINE: &[u8] = b"result\n";
-
-/// What:
-/// Sends fish the signal its hook draws the prompt for,
-/// unless the prompt has ended.
-/// `fish` is fish's process number,
-/// copied;
-/// `prompt_has_ended` is the flag the liveness reader sets,
-/// borrowed.
-/// Why:
-/// A result is announced once when it is written and again while fish has not drawn it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function askFishToDraw(fish: number, promptHasEnded: { value: boolean }): void {
-///   if (!promptHasEnded.value) { try { process.kill(fish, 'SIGUSR1'); } catch {} }
-/// }
-/// ```
-#[cfg(unix)]
-fn ask_fish_to_draw(
-    fish: Pid,
-    prompt_has_ended: &AtomicBool,
-) {
-    // `load(Ordering::Relaxed)` reads whether the liveness reader has seen the end.
-    if !prompt_has_ended.load(Ordering::Relaxed) {
-        // `kill_process(fish, Signal::USR1)` delivers the signal;
-        // `_signal_result` keeps the outcome unread because a shell that just ended needs no drawing.
-        let _signal_result: Result<(), rustix::io::Errno> = kill_process(fish, Signal::USR1);
-    }
-}
 
 /// What:
 /// Runs one prompt's slow segments and keeps their results until the liveness pipe closes,

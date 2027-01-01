@@ -132,18 +132,6 @@ use alacritty_terminal::index::{
 /// ```
 use alacritty_terminal::term::Term;
 
-/// Import the terminal's size record.
-/// What:
-/// `TermSize` holds a column and a row count in the shape `Term` takes.
-/// Why:
-/// A resized window gives the emulated screen its new size with it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TermSize = { columns: number; screenLines: number };
-/// ```
-use alacritty_terminal::term::test::TermSize;
-
 /// Import the cell flag set.
 /// What:
 /// `Flags` is the bit set on each terminal cell for attributes such as bold,
@@ -230,17 +218,17 @@ pub struct ScreenSession {
     child: Child,
     /// The shared pseudo-terminal master writer,
     /// or `None` after finishing.
-    writer: Arc<Mutex<Option<File>>>,
+    pub(crate) writer: Arc<Mutex<Option<File>>>,
     /// The receiving end of the reader thread's output chunks.
     receiver: Receiver<Vec<u8>>,
     /// The emulated terminal holding the screen grid.
-    terminal: Term<AnsweringShellQueries>,
+    pub(crate) terminal: Term<AnsweringShellQueries>,
     /// The parser that feeds output bytes into `terminal`.
     parser: Processor,
     /// The terminal width in columns.
-    columns: usize,
+    pub(crate) columns: usize,
     /// The terminal height in screen rows.
-    screen_lines: usize,
+    pub(crate) screen_lines: usize,
     /// Every byte collected from the pseudo-terminal,
     /// for failure messages.
     collected: Vec<u8>,
@@ -333,7 +321,7 @@ impl ScreenSession {
     ///   while (true) { const chunk = self.receiver.tryRecv(); if (chunk === undefined) break; this.feed(chunk); }
     /// }
     /// ```
-    fn feed_pending(&mut self) {
+    pub(crate) fn feed_pending(&mut self) {
         // `loop { ... }` drains chunks until `try_recv` reports the queue empty.
         loop {
             match self.receiver.try_recv() {
@@ -524,49 +512,6 @@ impl ScreenSession {
         // `Pid::from_child(&self.child)` names the shell by its live child handle.
         rustix::process::kill_process(rustix::process::Pid::from_child(&self.child), signal)
             .expect("send a signal to the shell");
-    }
-
-    /// What:
-    /// Gives the window a new size,
-    /// as dragging its edge does:
-    /// the emulated screen moves its rows to fit,
-    /// and the kernel sends the program in front `SIGWINCH`.
-    /// `columns` and `rows` are the new size.
-    /// Why:
-    /// A prompt drawn for one width must still be right after the window changed.
-    /// The answer to a shell that asks its terminal for the size in text stays the first size.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function resize(self: ScreenSession, columns: number, rows: number): void {
-    ///   self.terminal.resize(columns, rows); self.pty.resize(columns, rows);
-    /// }
-    /// ```
-    pub fn resize(
-        &mut self,
-        columns: u16,
-        rows: u16,
-    ) {
-        // Bytes drawn for the old size belong on the old screen.
-        self.feed_pending();
-        self.columns = usize::from(columns);
-        self.screen_lines = usize::from(rows);
-        self.terminal
-            .resize(TermSize::new(self.columns, self.screen_lines));
-        // `lock` takes the shared master, and `as_ref` lends the file while the session still holds it.
-        let writer = self.writer.lock().expect("lock pty master");
-        let master: &File = writer.as_ref().expect("the session still holds its master");
-        // The pixel sizes stay zero, as at the start.
-        rustix::termios::tcsetwinsize(
-            master,
-            rustix::termios::Winsize {
-                ws_row: rows,
-                ws_col: columns,
-                ws_xpixel: 0,
-                ws_ypixel: 0,
-            },
-        )
-        .expect("set pseudo-terminal size");
     }
 
     /// What:
