@@ -4213,6 +4213,23 @@ with the same force:
   with hundreds the sentence stays as short and only the comma-separated numbers grow),
   and says that nothing was removed and that `--force` takes the folder anyway
   (`process_working_inside` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs`).
+  Before the process table is read,
+  an unforced removal asks `chromapm fetch status --folder <folder>`
+  whether the background worker chromapm started for the folder still holds its record
+  (`worktree_removal_own_service_work.rs` in `src/extra_working_folders_for_one_project/removing_a_linked_worktree/`);
+  while the status holds `chromapm fetch: worker is running`,
+  the removal waits the same `OWN_SERVICE_RELINK_WAIT` (15 s),
+  looks again at short intervals,
+  and goes on when the line is gone,
+  and at the bound it refuses in a report naming chromapm's worker,
+  saying nothing was removed and the same command can be typed again,
+  and naming `--force`.
+  A missing chromapm,
+  one too old to print that line (0.3.0-alpha.27 and before),
+  one that exits non-zero,
+  or one that cannot be started leaves the removal as today and writes no line.
+  A forced removal asks the chromapm question not at all,
+  as it asks nothing of processes.
   A program the reading finds in the worktree is asked whether it belongs to the wrapper's own commit service,
   never by its program name:
   by the service unit in its unified control-group line

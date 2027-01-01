@@ -23,6 +23,9 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
+
 /// Import the filesystem calls that build the trap,
 /// the empty hosts file and read its marker.
 /// What:
@@ -781,7 +784,7 @@ fn both_programs_name_the_same_backends() {
     let trap = make_trap();
     let unknown: &[&str] = &["--backend", "bogus", "list"];
     let ours: Output = run_rust(unknown, &trap);
-    let todays: Output = Command::new("node")
+    let todays: Output = file_sink_off::with_file_sink_off(Command::new("node"))
         .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
         .args(unknown)
         .output()
@@ -815,7 +818,7 @@ fn both_programs_refuse_a_wrong_branch_scan_with_the_same_words() {
     for &args in wrong_scans {
         clear_marker(&trap);
         let ours: Output = run_rust(args, &trap);
-        let todays: Output = Command::new("node")
+        let todays: Output = file_sink_off::with_file_sink_off(Command::new("node"))
             .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
             .args(args)
             .output()

@@ -64,10 +64,14 @@ use super::launcher_current_link::{
 /// Imports `ScopeKind` from `super::scope`.
 use super::scope::ScopeKind;
 
+/// The metadata fields that identify one exact file without reading its bytes.
+mod a_file_identity;
 /// The launcher file:
 /// the hard link or copy of the newest installed `chromapm`,
 /// and its record.
 mod making_the_launcher;
+/// Re-exports the identity a launch record stores beside the program it was made from and the file it became.
+pub use self::a_file_identity::FileIdentity;
 /// Running a launcher:
 /// the program check,
 /// the warning,
@@ -101,6 +105,12 @@ pub struct LaunchRecord {
     /// Which scope made the launcher,
     /// so the warning names the upgrade command of that scope's lock.
     pub scope: ScopeKind,
+    /// The program the launcher file was made from,
+    /// or `None` in a record written before the identity was stored.
+    pub source: Option<FileIdentity>,
+    /// The launcher file that was placed,
+    /// or `None` in a record written before the identity was stored.
+    pub placed: Option<FileIdentity>,
 }
 
 /// The record file beside a launcher.
@@ -128,7 +138,25 @@ pub fn render_record(record: &LaunchRecord) -> String {
         ScopeKind::Global => "global",
     };
     fields.insert("scope".to_string(), Value::String(scope.to_string()));
+    for (key, identity) in [("source", record.source), ("placed", record.placed)] {
+        if let Some(found) = identity {
+            fields.insert(
+                key.to_string(),
+                serde_json::to_value(found).unwrap_or_default(),
+            );
+        }
+    }
     return Value::Object(fields).to_string();
+}
+
+/// What:
+/// The file identity a JSON value holds,
+/// or `None` when it holds none.
+/// Why:
+/// A record from an older version carries no identity,
+/// and a malformed identity makes its launcher be made anew rather than trusted.
+fn identity_of_value(value: Option<&Value>) -> Option<FileIdentity> {
+    return serde_json::from_value(value?.clone()).ok();
 }
 
 /// The record in `text`,
@@ -145,6 +173,8 @@ pub fn parse_record(text: &str) -> Option<LaunchRecord> {
         lock_file: PathBuf::from(value.get("lockFile")?.as_str()?),
         real: PathBuf::from(value.get("real")?.as_str()?),
         scope,
+        source: identity_of_value(value.get("source")),
+        placed: identity_of_value(value.get("placed")),
     });
 }
 
