@@ -258,16 +258,16 @@ fn toolchain_scripts_run_by_node_match() {
         None,
         "{sibling_package}"
     );
-    for script in [
+    for other_script in [
         "/repo/package/monorepo-task/core-exec/src/chromapm.unit.test.ts",
         "/repo/package/monorepo-task/core-exec/src/chromapm-lock-read.ts",
         "/repo/package/other/chromapm.ts",
         "/repo/package/file-enforcer/core/src/toolchain/sync.ts",
     ] {
         assert_eq!(
-            classify_line("/usr/bin/node", &["node", script]),
+            classify_line("/usr/bin/node", &["node", other_script]),
             None,
-            "{script}"
+            "{other_script}"
         );
     }
 }
