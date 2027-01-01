@@ -71,30 +71,35 @@ if (found !== undefined) {
 }
 
 /**
- Writes a crate's `BUILD` file with one speed task.
+ Writes a package's `BUILD` file with one optimized test task.
 
  @param fixture - the disposable runner
 
- @param name - the speed task's name
+ @param name - the task's name
+
+ @param folder - the package's folder
  */
 async function writeBuild({
   fixture,
   name,
+  folder = 'package/a/cli',
 }: {
   readonly fixture: StepFixture;
   readonly name: string;
+  readonly folder?: string;
 }): Promise<void> {
   await mkdir(
     join(
       fixture.checkout,
-      'package/a/cli',
+      folder,
     ),
     { recursive: true, },
   );
   await writeFile(
     join(
       fixture.checkout,
-      'package/a/cli/BUILD',
+      folder,
+      'BUILD',
     ),
     `adhoc_tool(\n    name="${name}",\n    runnable="//:cargo",\n    args=["nextest", "run", "--release"],\n)\n`,
   );
@@ -170,6 +175,47 @@ await describe({
         },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('the speed task //package/a/cli:test.speed of package/a/cli is red',);
+        expect(run.stderr,).toContain('ended with exit status 1',);
+        /**
+         The record path, absent when no record was written.
+         */
+        const record = await readIfPresent(join(
+          fixture.runnerTemp,
+          'speed/a',
+        ),);
+        expect(record,).toBe('',);
+      },
+    },),
+    it({
+      name: 'runs the optimized test task of the .bench package beside the crate, and names it when it is red',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeProgram({
+          name: 'pants',
+          source: pantsAnswering({ '//package/a/cli.bench:test': {
+            output: FAILING_OUTPUT,
+            status: 1,
+          }, },),
+        },);
+        await writeBuild({
+          fixture,
+          name: 'test',
+          folder: 'package/a/cli.bench',
+        },);
+        const run = await fixture.run({
+          command: [process.execPath, PROGRAM,],
+          env: {
+            LEG: JSON.stringify({
+              crate: 'a',
+              version: '1.0.0',
+              directory: 'package/a/cli',
+            },),
+            GITHUB_SHA: COMMIT,
+            RUNNER_TEMP: fixture.runnerTemp,
+          },
+        },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('the speed task //package/a/cli.bench:test of package/a/cli is red',);
         expect(run.stderr,).toContain('ended with exit status 1',);
         /**
          The record path, absent when no record was written.
