@@ -46,6 +46,15 @@ import androidx.compose.runtime.Composable
 // import { CompositionLocalProvider } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
+// What:     `import androidx.compose.runtime.ProvidableCompositionLocal` and `compositionLocalOf` make a context value.
+// Why:      a generated screen host tells a host inside it that the answers are already given.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createContext } from 'react';
+// ```
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 
 // What:     `import androidx.compose.runtime.remember` keeps one font host across recompositions.
 // Why:      the host object must not be rebuilt on every frame.
@@ -557,6 +566,38 @@ private fun writeGeneratedFold(
     if (Fold.creaseFloor.value != floor) Fold.creaseFloor.value = floor
 }
 
+// What: `private val LocalStandingHostDensity` holds the density outside the generated screen that stands around a place.
+// Why: the whole window holds lists the app draws itself, and those draw generated rows again. A host inside a host would
+//      write the generated globals a second time, from a density whose text scale is already taken out.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const StandingHostDensity = createContext<Density | null>(null);
+// ```
+/** Density with the system's text scale outside the generated screen around a place, or null outside every one. */
+private val LocalStandingHostDensity: ProvidableCompositionLocal<Density?> = compositionLocalOf { null }
+
+// What: `@Composable internal fun appDrawnInsideGenerated(content)` draws a part of the app's own inside a generated screen.
+// Why: a generated screen draws at text scale one because its lengths are scaled already; the app's own code measures
+//      with the system's text scale.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function AppDrawnInsideGenerated({ children }) {
+//   return <LocalDensity.Provider value={useContext(StandingHostDensity) ?? useContext(LocalDensity)}>{children}</LocalDensity.Provider>;
+// }
+// ```
+/** Draws [content], a part the app draws itself inside a generated screen, at the system's own text scale. */
+@Composable
+internal fun appDrawnInsideGenerated(
+    // The part the app draws itself.
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalDensity provides (LocalStandingHostDensity.current ?: LocalDensity.current)) {
+        content()
+    }
+}
+
 // What: `@Composable internal fun generatedScreenHost(...)` gives a generated screen every answer its host asks for.
 // Why: every generated screen call wraps itself in this one place, so it draws in the app's font, theme, text
 //      curve, fold, window size, insets and motion answers and follows changes while it is open.
@@ -589,6 +630,15 @@ internal fun generatedScreenHost(
     // The generated screen drawn under these answers.
     content: @Composable () -> Unit,
 ) {
+    /** Density outside the generated screen this one stands in, or null when this is the outer one. */
+    val standing: Density? = LocalStandingHostDensity.current
+    if (standing != null) {
+        // The outer host gave every answer; only its text scale of one is set again for the generated part.
+        CompositionLocalProvider(LocalDensity provides remember(standing) { Density(standing.density, 1f) }) {
+            content()
+        }
+        return
+    }
     /** Device density and system text scale of this window. */
     val density: Density = LocalDensity.current
     /** Material text roles drawn in Roboto Flex at the size each is drawn in. */
@@ -725,6 +775,7 @@ internal fun generatedScreenHost(
     CompositionLocalProvider(
         LocalSlintContext provides SlintContext(answers),
         LocalSlintFontHost provides fontHost,
+        LocalStandingHostDensity provides density,
     ) {
         // The generated Sp table holds outer-scale lengths and the screen draws with font scale one.
         /** The lengths Android's own text curve makes of the base sizes at this scale. */
