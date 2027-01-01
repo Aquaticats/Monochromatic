@@ -245,7 +245,8 @@ fn program_command(
     command.env("MVM_PROVIDER_RECORDS_DIR", sandbox.records.as_os_str());
     command.env("MVM_BEAM_DESTROY_POLL_MS", "1");
     command.env("MVM_BEAM_QUOTA_RETRY_MS", "1");
-    command.env("MVM_DEV_TOOLS_LOCK_ROOT", sandbox.home.as_os_str());
+    // The test folder may stand below a checkout, whose `chromapm.lock.json` would hand the call over.
+    command.env("MVM_DEV_TOOLS_LOCK_ROOT", "/");
     command.env("MVM_PRICE_LISTS_DIR", price_dir.as_os_str());
     return file_sink_off::with_file_sink_off(command);
 }
