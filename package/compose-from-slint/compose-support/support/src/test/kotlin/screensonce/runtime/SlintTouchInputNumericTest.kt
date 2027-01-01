@@ -27,7 +27,7 @@ import androidx.compose.ui.geometry.Offset
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { click, down, fetchSemanticsNode, onNodeWithTag, onRoot, performMouseInput, performTouchInput, scroll, press, release, swipeUp, up, moveTo, MouseButton } from '@compose/ui-test';
+// import { click, down, fetchSemanticsNode, onNodeWithTag, onRoot, performMouseInput, performTouchInput, swipeUp, up, moveTo, MouseButton } from '@compose/ui-test';
 // ```
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.click
@@ -37,9 +37,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.press
-import androidx.compose.ui.test.release
-import androidx.compose.ui.test.scroll
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.up
 // What: `androidx.compose.ui.unit.Density` sets the 200 percent text scale of the target case.

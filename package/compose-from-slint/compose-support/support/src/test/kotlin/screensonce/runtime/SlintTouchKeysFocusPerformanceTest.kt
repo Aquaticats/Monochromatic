@@ -20,6 +20,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
+// What: `androidx.compose.runtime.Composable` marks the small test composables that isolate a state read.
+// Why: a state read in its own composable recomposes only that composable.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Composable } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.Composable
 // What: `androidx.compose.ui.Modifier` attaches sizes, tags and the counting measure modifier.
 // Why: each composition and measure is counted at the node it belongs to.
 //
