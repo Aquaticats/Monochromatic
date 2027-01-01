@@ -126,6 +126,9 @@ function refuseCalls(kind: string,): Backend {
  every other provider refusing calls.
  */
 const backend = createAsksEachPlaceInTurnBackend({
+  spotProviderVerdicts: function noNaughtySpotProviders() {
+    return Promise.resolve(new Map(),);
+  },
   containerToolchain: function containerToolchain() {
     return Promise.resolve({
       platform: 'linux',

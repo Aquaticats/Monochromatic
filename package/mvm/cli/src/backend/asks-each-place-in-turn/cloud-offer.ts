@@ -28,6 +28,10 @@ export type CloudOffer = OfferWithAPrice & {
    */
   readonly provider: 'aws' | 'beam' | 'beam-container' | 'gcloud' | 'gcloud-run';
   /**
+   Whether the offer rents spot capacity, which a provider may take away.
+   */
+  readonly spot: boolean;
+  /**
    Region the machine would stand in.
    */
   readonly region: string;

@@ -1,6 +1,6 @@
 /**
- Option parsers shared by `run` and `run-commit`: the report switch and
- standard input switch.
+ Option parsers shared by `create`, `run`, `run-commit` and `sizes`: the
+ report switch, standard input switch and rental kind.
 
  @module
  */
@@ -8,11 +8,22 @@
 // TODO: deprecate Optique
 import { message, } from '@optique/core/message';
 // TODO: deprecate Optique
-import { withDefault, } from '@optique/core/modifiers';
+import {
+  optional,
+  withDefault,
+} from '@optique/core/modifiers';
 // TODO: deprecate Optique
 import type { Parser, } from '@optique/core/parser';
 // TODO: deprecate Optique
-import { flag, } from '@optique/core/primitives';
+import {
+  flag,
+  option,
+} from '@optique/core/primitives';
+// TODO: deprecate Optique
+import { choice, } from '@optique/core/valueparser';
+import { RENTAL_KINDS, } from './backend/rental-kind.ts';
+// TODO: deprecate Optique
+import { SCREEN_MODES, } from './screen-mode.ts';
 
 /* oxlint-disable typescript/no-explicit-any -- Parser is invariant in TState; the option parser's state type is optique's own and no caller reads it */
 /**
@@ -46,4 +57,41 @@ export const standardInputOption: Parser<'sync', any, any> = withDefault(
   ),
   false,
 );
+/**
+ TODO: deprecate Optique
+ Option parser for `--rental KIND`: rent only a spot or an on-demand machine.
+ The words come from {@link RENTAL_KINDS}, so the option's help, its value
+ parser and the refusal a word it does not take earns cannot disagree.
+ */
+export const rentalOption: Parser<'sync', any, any> = optional(
+  option(
+    '--rental',
+    choice(
+      RENTAL_KINDS,
+      { metavar: 'KIND', },
+    ),
+    {
+      description:
+        message`Rent only a machine billed this way: spot is spare capacity the provider may take back, on-demand is a machine it keeps; omitted keeps today's order at every place; a place with no such machine free refuses as it does for lack of room and --backend auto moves on, while a backend that rents nothing refuses when named alone`,
+    },
+  ),
+);
+/**
+ Optional `--screen` for `create` and `run`: whether a local guest gets a video
+ card `mvm screenshot` reads.
+ */
+export const screenOption: Parser<'sync', any, any> = optional(
+  option(
+    '--screen',
+    choice(
+      SCREEN_MODES,
+      { metavar: 'MODE', },
+    ),
+    {
+      description:
+        message`Whether the guest gets a video card whose picture mvm screenshot saves: on by default for windows and reactos guests, off for Linux guests; libvirt only, and refused beside --from, because a clone keeps its source's setting`,
+    },
+  ),
+);
+
 /* oxlint-enable typescript/no-explicit-any */
