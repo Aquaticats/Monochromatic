@@ -124,6 +124,53 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/machine-traces-in-text/core-rust:buildAndLint:types
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+adhoc_tool(
+    name="_buildAndLint.types_step_0",
+    runnable="//:cargo",
+    args=["build", "--locked", "--release"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=rust_reads,
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+adhoc_tool(
+    name="_buildAndLint.types_step_1",
+    runnable="//:cargo",
+    args=["clippy", "--locked", "--all-targets", "--", "--deny", "warnings"],
+    execution_dependencies=[":sources", "//:gitignore", ":_buildAndLint.types_step_0"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=rust_reads,
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+adhoc_tool(
+    name="buildAndLint.types",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":sources", "//:gitignore", ":_buildAndLint.types_step_1"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=rust_reads,
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //package/machine-traces-in-text/core-rust:format:rust
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
