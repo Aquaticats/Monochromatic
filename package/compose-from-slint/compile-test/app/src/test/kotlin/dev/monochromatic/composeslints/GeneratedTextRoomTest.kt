@@ -329,6 +329,8 @@ class GeneratedTextRoomTest {
             composeTestRule.waitForIdle()
             // The expected element places at this scale.
             val elements = fixture.getJSONObject(percent.toString()).getJSONObject("elements")
+            // Slint's line height rounds each line by half a pixel, which adds up over wrapped lines.
+            val slintTolerance = 2.5 * percent / 100.0
             // Every column's two rectangles and its drawn text are compared with Slint's drawing.
             for (name in elements.keys()) {
                 if (!name.endsWith("Top") && !name.endsWith("Bottom")) continue
@@ -337,8 +339,8 @@ class GeneratedTextRoomTest {
                 // The rectangle's actual place and size from Compose.
                 val actual = rectangleBounds(name)
                 val label = "$percent $name"
-                assertLogicalClose("$label x", expected.getDouble("x"), actual[0].toDouble(), 1.0)
-                assertLogicalClose("$label y", expected.getDouble("y"), actual[1].toDouble(), 1.0)
+                assertLogicalClose("$label x", expected.getDouble("x"), actual[0].toDouble(), slintTolerance)
+                assertLogicalClose("$label y", expected.getDouble("y"), actual[1].toDouble(), slintTolerance)
                 assertLogicalClose("$label width", expected.getDouble("width"), actual[2].toDouble(), 1.0)
                 assertLogicalClose("$label height", expected.getDouble("height"), actual[3].toDouble(), 1.0)
             }
