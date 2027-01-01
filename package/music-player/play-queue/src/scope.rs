@@ -1,8 +1,16 @@
 //! Stretches of list positions and the builder that collects them into a scope.
+//!
+//! What:
+//! `Scope` stores a set of load-order track positions as stretches,
+//! and `Scope::within` collects positions into them.
+//! Why:
+//! a page of a million songs in walk order is one stretch,
+//! so copying a scope costs two pointers and a number instead of a million numbers.
 
 /// What:
 ///     `Range<usize>` is the standard library's "from this number up to but not including that one",
 ///     written `a..b`.
+///     The siblings a reader might expect are `RangeInclusive` and `std::ops::RangeTo`.
 /// Why:
 ///     a page of a list in walk order is one such stretch,
 ///     however many tracks it holds.
@@ -25,6 +33,33 @@ use std::ops::Range;
 /// // Built in: every object is shared by reference.
 /// ```
 use std::sync::Arc;
+
+/// What:
+/// `run_start` gives the first position of one stretch.
+/// Why:
+/// a page index records where each stretch starts,
+/// through `map(run_start)` without a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runStart = ([range]) => range.start;
+/// ```
+fn run_start(run: &(Range<usize>, usize)) -> usize {
+    return run.0.start;
+}
+
+/// What:
+/// `place_at` gives the position held at one place of a scope.
+/// Why:
+/// reading every position pairs the places with the scope and calls this named function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeAt = ([at, scope]) => scope.at(at);
+/// ```
+fn place_at(pair: (usize, &Scope)) -> usize {
+    return pair.1.at(pair.0);
+}
 
 /// How many of `runs` (each a stretch and the number of places before it) have at most `at` places before them.
 /// `&[..]` borrows the array;
@@ -58,8 +93,8 @@ fn runs_starting_by(
 /// as stretches in the order they are walked.
 /// Copying one copies two pointers and a number (`#[derive(Clone)]` writes that copy method),
 /// so it costs the same for a page of ten tracks and a list of a million.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct Scope {
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Scope {
     /// Each stretch with the number of positions before it.
     /// `Arc<Vec<..>>` shares the growable array between copies of the scope.
     pub(super) runs: Arc<Vec<(Range<usize>, usize)>>,
@@ -71,7 +106,7 @@ pub(crate) struct Scope {
 impl Scope {
     /// The positions `0` to `len`,
     /// the whole of a list of that length.
-    pub(crate) fn whole(len: usize) -> Scope {
+    pub fn whole(len: usize) -> Scope {
         if len == 0 {
             // What: `Scope::default()` is the empty value `derive(Default)` wrote. Why: an empty list has no stretch.
             //
@@ -97,7 +132,7 @@ impl Scope {
     /// The positions given one by one,
     /// in the order given;
     /// neighbours that follow each other join into one stretch.
-    pub(crate) fn within(
+    pub fn within(
         positions: impl IntoIterator<Item = usize>,
         count: usize,
     ) -> Scope {
@@ -108,7 +143,7 @@ impl Scope {
         // ```ts
         // function scopeWithin(positions: Iterable<number>): Scope
         // ```
-        let mut builder: Builder = Builder::default();
+        let mut builder: ScopeBuilder = ScopeBuilder::default();
         for position in positions {
             // A position outside the list of `count` tracks is left out.
             if position < count {
@@ -119,23 +154,22 @@ impl Scope {
     }
 
     /// How many positions the scope holds.
-    pub(crate) fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         return self.len;
     }
 
     /// Whether the scope holds nothing.
-    pub(crate) fn is_empty(&self) -> bool {
+    pub fn is_empty(&self) -> bool {
         return self.len == 0;
     }
 
     /// The position at place `at` of the scope;
     /// `at` must be below `len`.
-    pub(crate) fn at(
+    pub fn at(
         &self,
         at: usize,
     ) -> usize {
-        // What: `partition_point` is a binary search for the first element for which the test turns false;
-        //       `|run| run.1 <= at` is an arrow function, and `.1` is the second part of the pair.
+        // What: `runs_starting_by` is a binary search for the first stretch with more than `at` places before it.
         // Why:  find the stretch that holds place `at`.
         //
         // In TS you'd write (pseudocode):
@@ -155,7 +189,7 @@ impl Scope {
 
     /// The first position,
     /// or `None` for an empty scope.
-    pub(crate) fn first(&self) -> Option<usize> {
+    pub fn first(&self) -> Option<usize> {
         // What: `Option<usize>` is "a number or nothing"; `.first()?` leaves with `None` when there is no stretch,
         //       and `Some(x)` wraps the number that is there.
         // Why:  an empty scope has no first track.
@@ -170,7 +204,7 @@ impl Scope {
 
     /// The place of `position` in the scope,
     /// or `None` when the scope does not hold it.
-    pub(crate) fn place_of(
+    pub fn place_of(
         &self,
         position: usize,
     ) -> Option<usize> {
@@ -190,14 +224,36 @@ impl Scope {
         return None;
     }
 
+    /// The starts of the stretches in walk order,
+    /// for a page index that records where each stretch starts.
+    pub fn stretch_starts(&self) -> Vec<usize> {
+        // What: `Vec::with_capacity(self.runs.len())` allocates room for one start per stretch.
+        // Why:  a caller that indexes stretches by their starting position reads them once while preparing a list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const starts: number[] = [];
+        // ```
+        return self.runs.iter().map(run_start).collect();
+    }
+
     /// Every position in order.
-    #[cfg(test)]
-    pub(crate) fn to_vec(&self) -> Vec<usize> {
-        return (0..self.len).map(|at| return self.at(at)).collect();
+    pub fn to_vec(&self) -> Vec<usize> {
+        // What: `Vec::with_capacity(self.len)` allocates room for one number per position.
+        // Why:  tests and callers that need a list compare scopes as plain numbers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return Array.from({ length: this.len }, (_, at) => this.at(at));
+        // ```
+        return (0..self.len)
+            .zip(std::iter::repeat(self))
+            .map(place_at)
+            .collect();
     }
 
     /// Whether two scopes hold the same positions in the same order.
-    pub(crate) fn same_as(
+    pub fn same_as(
         &self,
         other: &Scope,
     ) -> bool {
@@ -214,7 +270,7 @@ impl Scope {
 
 /// Collects positions into stretches.
 #[derive(Default)]
-pub(super) struct Builder {
+pub struct ScopeBuilder {
     /// The stretches so far,
     /// each with the number of positions before it.
     runs: Vec<(Range<usize>, usize)>,
@@ -223,9 +279,9 @@ pub(super) struct Builder {
 }
 
 /// Filling a builder.
-impl Builder {
+impl ScopeBuilder {
     /// Add one position after the ones already there.
-    pub(super) fn push(
+    pub fn push(
         &mut self,
         position: usize,
     ) {
@@ -248,10 +304,23 @@ impl Builder {
     }
 
     /// The finished scope.
-    pub(super) fn finish(self) -> Scope {
+    pub fn finish(self) -> Scope {
         return Scope {
             runs: Arc::new(self.runs),
             len: self.len,
         };
     }
 }
+
+/// What:
+///     `#[cfg(test)] #[path = "scope_tests.rs"] mod tests;` declares the test-only sibling module.
+/// Why:
+///     the scope's stretch arithmetic is checked beside the module without enlarging the production file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // scope.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "scope_tests.rs"]
+mod tests;

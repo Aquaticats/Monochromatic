@@ -63,7 +63,8 @@ import dev.monochromatic.musicplayer.core.MediaStoreMark
 // ```ts
 // import { PlaybackMode } from "./core/PlaybackMode";
 // ```
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+import dev.monochromatic.musicplayer.queue.playbackModeStoredName
 
 // What:     `ReadOnlyFolderSituation` names the remembered read-only folder notice value.
 // Why:      The test saves one notice so the session preference file holds every kind of state it stores.
@@ -387,7 +388,7 @@ class BackupRulesKeepOnlySettingsTest {
             .putBoolean("invert_theme", true)
             .putInt("track_level_memory_limit", 64)
             .putLong("position_bits", 12.5.toRawBits())
-            .putString("playback_mode", PlaybackMode.SHUFFLE_ALL.storedName)
+            .putString("playback_mode", playbackModeStoredName(PlaybackMode.SHUFFLE_ALL))
             .putString("place_library", INVENTED_LIBRARY_MARK)
             .putLong("place_written_at", 42L)
             .putBoolean("audio_access_requested", true)

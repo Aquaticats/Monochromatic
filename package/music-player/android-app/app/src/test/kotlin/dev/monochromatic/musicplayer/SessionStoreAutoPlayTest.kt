@@ -2,7 +2,7 @@ package dev.monochromatic.musicplayer
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.Session
 import dev.monochromatic.musicplayer.core.TemplateKind
 import org.junit.Assert.assertEquals

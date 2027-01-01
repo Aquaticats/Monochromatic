@@ -160,13 +160,15 @@ Ties keep the rail's first-seen order and the folder index's code point order.
 
 `:app:generateUniffiKotlin` generates Kotlin from Rust.
 The [search loader setting](../search-core/uniffi.toml),
-[theme loader setting](../theme-roles/uniffi.toml) and
-[folder rail loader setting](../folder-rail/uniffi.toml)
+[theme loader setting](../theme-roles/uniffi.toml),
+[folder rail loader setting](../folder-rail/uniffi.toml) and
+[play queue loader setting](../play-queue/uniffi.toml)
 select the application loader for every build.
 [The R8 rules](app/proguard-rules.pro) keep the generated runtime,
 search,
 file-facts,
-theme and folder rail bindings in release APKs.
+theme,
+folder rail and play queue bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
 Gradle keys them by the checkout-relative files of every local crate `cargo metadata` names,
 `.cargo/config.toml`,
@@ -2448,7 +2450,7 @@ The Tab key order stays the keyboard focus order and is not changed by this read
 with the first track of that folder loaded and paused (D2);
 `Next` still wraps around,
 and `Repeat` replays the one track.
-`core/Queue.kt` returns no next track for a natural end in `In order`,
+the shared [`play-queue`](../play-queue/README.md) crate returns no next track for a natural end in `In order`,
 and `PlayerController.handleNaturalEnd` turns that into the stop.
 Every entry of the system playlist has its own id (`core/PlaybackEntryIds.kt`),
 so a short folder in a shuffle mode can queue the same file again without the duplicate-id crash of the first review.

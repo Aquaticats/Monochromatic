@@ -8128,3 +8128,50 @@ use gh's mac in the meantime."
 So the Mac of Namespace builds it as long as the plan lasts,
 and a Mac of GitHub's stands in after that,
 until the owner's own M1 can be reached through `mvm`.
+
+### D222. Both apps play from one shared queue (2026-12-31T21:19:59-05:00)
+
+**Written by Claude**;
+the owner has not judged it.
+It follows the owner's goal for the two apps (D211):
+"The end goal is complete unification."
+
+What plays next is worked out in one place,
+the crate [`play-queue`](../play-queue/README.md):
+the play modes,
+which folder a mode covers,
+what was played before,
+and the song drawn ahead for the next start.
+The desktop uses it directly,
+Android through generated bindings.
+Kotlin's own queue is gone.
+
+What a listener can notice:
+
+- In "Shuffle" of a folder,
+  opening another folder drops the song that was drawn ahead.
+  Next then plays from the folder that is shown,
+  on Android as well,
+  where it played one more song of the folder before.
+- Both apps draw with the same generator,
+  so the same start gives the same order.
+  Nobody is promised a certain order,
+  and the session file does not keep one.
+
+How the two sides talk,
+so that a library of a million songs stays fast:
+
+- Kotlin names a page by its folder and not by its number,
+  so a rescan that moves the folder keeps the page.
+  Android can hand over names with half a character in them,
+  which Rust text cannot hold;
+  such a half becomes the replacement character before it crosses.
+- The order of all songs crosses packed,
+  four bytes a song,
+  and only when it changed.
+
+The session file keeps names:
+the mode,
+the page and the song.
+It is still written by each app itself;
+one shared session is the next step.

@@ -221,7 +221,7 @@ import dev.monochromatic.musicplayer.core.measuresOfPage
 import dev.monochromatic.musicplayer.core.playingRowOrderOf
 import androidx.compose.ui.platform.LocalConfiguration
 import dev.monochromatic.musicplayer.core.HostKeyRoute
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.PlayerHostModel
 import dev.monochromatic.musicplayer.core.SearchActivation
 import dev.monochromatic.musicplayer.core.SearchAnswer

@@ -3,7 +3,7 @@
 //! peeking ahead and rewinding the scope.
 //!
 //! What:
-//!  `impl Queue` methods that move the cursor:
+//!  `impl PlayQueue` methods that move the cursor:
 //!  `advance` after a track ended or a manual Next,
 //!  `peek_next` to see what a natural end or a manual Next would play,
 //!  `peek_worth_reading_ahead` to name the one track to have in memory,
@@ -13,7 +13,7 @@
 //!  They are the part of the queue that the playback modes act on,
 //!  and they are split off the track list and the scope builder so that no file of the queue grows past the line limit.
 //!  The module is a child of `queue`,
-//! so it reaches the private fields of `Queue` without widening them.
+//! so it reaches the private fields of `PlayQueue` without widening them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,21 +21,21 @@
 //! ```
 
 /// Imports everything the queue module declares,
-/// whose `Queue` this module extends.
+/// whose `PlayQueue` this module extends.
 use super::*;
 
 /// What:
-///      `impl Queue { ... }`.
-///  The transport half of the queue (a THIRD inherent `impl` block for `Queue`,
-///  whose first half is in `queue.rs` and whose second half is in `queue_scope_order.rs`).
+///      `impl PlayQueue { ... }`.
+///  The transport half of the queue (a THIRD inherent `impl` block for `PlayQueue`,
+///  whose first half is in `play_queue.rs` and whose second half is in `queue_order.rs`).
 /// Why:
 ///       Keep the cursor movement apart from the track list without one huge file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Queue { /* advance, peek_next, peek_worth_reading_ahead, first_in_scope, rewind_scope, prev */ }
+/// class PlayQueue { /* advance, peek_next, peek_worth_reading_ahead, first_in_scope, rewind_scope, prev */ }
 /// ```
-impl Queue {
+impl PlayQueue {
     /// What:
     ///      `pub fn advance(&mut self, natural: bool) -> Option<usize>`.
     ///  `natural` is true when a track ended on its own,
@@ -108,19 +108,27 @@ impl Queue {
             // if (pos + 1 < this.order.length) { this.pos = pos + 1; return this.order[pos + 1]; }
             // ```
             if pos + 1 < self.order.len() {
+                // What: drop a pending peek before retracing the history.
+                // Why:  the history entry is the next track, not the prefetched one.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.dropPendingShuffle();
+                // ```
+                self.drop_pending_shuffle();
                 self.pos = Some(pos + 1);
                 return Some(self.order.at(pos + 1));
             }
-            // What:     `let current = self.order[pos];` then `let pick = self.pick_next_shuffle(current);`.
+            // What:     `let current = self.order.at(pos);` then `let pick = self.take_shuffle_pick(current);`.
             //           At the history end: choose the next track just in time.
             // Why:      Without replacement within the cycle, reshuffling at cycle end.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const pick = this.pickNextShuffle(this.order[pos]);
+            // const pick = this.takeShufflePick(this.order[pos]);
             // ```
             let current = self.order.at(pos);
-            let pick = self.pick_next_shuffle(current);
+            let pick = self.take_shuffle_pick(current);
             // What:     `self.order.push(pick); self.pos = Some(self.order.len() - 1);`. Append
             //           the pick to the history and point the cursor at it.
             // Why:      The history grows by one; the new track is current.
@@ -130,6 +138,7 @@ impl Queue {
             // this.order.push(pick); this.pos = this.order.length - 1;
             // ```
             self.order.push(pick);
+            self.note_order_changed();
             self.pos = Some(self.order.len() - 1);
             // What:     `return Some(pick);`. The chosen track.
             // Why:      Hand back what to play next.
@@ -156,6 +165,7 @@ impl Queue {
         // ```
         if self.sequential_start > 0 && pos < self.sequential_start {
             self.order.drop_prelude();
+            self.note_order_changed();
             self.sequential_start = 0;
             self.pos = Some(0);
             return Some(self.order.at(0));
@@ -205,10 +215,6 @@ impl Queue {
         // if (natural && this.mode === "in_order") return null;
         // ```
         if natural && self.mode == PlaybackMode::InOrder {
-            tracing::info!(
-                slot = pos,
-                "In order reached the end of the scope; nothing follows"
-            );
             return None;
         }
         // What:     `self.pos = Some(self.sequential_start);`. Past the end of the scope: wrap to its start. The start
@@ -239,8 +245,9 @@ impl Queue {
     /// without moving the cursor.
     ///  In the shuffle modes,
     /// when the history has no forward entry,
-    /// the random pick is appended to the history now (the cursor stays),
-    /// so the later `advance` steps onto exactly this pick.
+    /// the random pick is drawn and kept pending outside the history (the cursor stays),
+    /// so the later `advance` steps onto exactly this pick
+    /// and reading ahead does not grow the published order.
     /// Why:
     ///       The player opens the next track a moment before the current one ends so the two play without a gap,
     ///  but the queue must keep pointing at the track that is still audible until then.
@@ -250,7 +257,7 @@ impl Queue {
     /// peekNext(natural: boolean): number | null {
     ///   if (this.pos === null) return null;
     ///   if (natural && this.repeatTrack) return this.order[this.pos];
-    ///   if (this.shuffle) { if (this.pos + 1 >= this.order.length) this.order.push(this.pickNextShuffle(this.order[this.pos])); return this.order[this.pos + 1]; }
+    ///   if (this.shuffle) { if (this.pos + 1 >= this.order.length) return this.prefetchNextShuffle(this.order[this.pos]); return this.order[this.pos + 1]; }
     ///   if (this.sequentialStart > 0 && this.pos < this.sequentialStart) return this.order[this.sequentialStart];
     ///   return this.order[this.pos + 1 < this.order.length ? this.pos + 1 : this.sequentialStart];
     /// }
@@ -266,8 +273,8 @@ impl Queue {
         if self.mode == PlaybackMode::ShufflePage || self.mode == PlaybackMode::ShuffleAll {
             if pos + 1 >= self.order.len() {
                 let current = self.order.at(pos);
-                let pick = self.pick_next_shuffle(current);
-                self.order.push(pick);
+                let pick = self.prefetch_next_shuffle(current);
+                return Some(pick);
             }
             return Some(self.order.at(pos + 1));
         }
@@ -329,7 +336,7 @@ impl Queue {
         if let Some(first) = self.page_scope.first() {
             return Some(first);
         }
-        if self.tracks.is_empty() {
+        if self.pages.count() == 0 {
             return None;
         }
         return Some(0);
@@ -350,16 +357,19 @@ impl Queue {
     /// rewindScope(): number | null { if (!this.order.length) return null; this.pos = this.sequentialStart; return this.order[this.pos]; }
     /// ```
     pub fn rewind_scope(&mut self) -> Option<usize> {
+        // What: drop a pending peek before the cursor moves to the scope start.
+        // Why:  the prefetched track was for the old cursor position.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.dropPendingShuffle();
+        // ```
+        self.drop_pending_shuffle();
         if self.order.is_empty() {
             return None;
         }
         let slot: usize = self.sequential_start.min(self.order.len() - 1);
         self.pos = Some(slot);
-        tracing::info!(
-            slot,
-            track = self.order.at(slot),
-            "the cursor is back on the first track of the scope"
-        );
         return Some(self.order.at(slot));
     }
 
@@ -386,6 +396,14 @@ impl Queue {
     /// }
     /// ```
     pub fn prev(&mut self) -> Option<usize> {
+        // What: drop a pending peek before stepping back.
+        // Why:  the prefetched track belongs to the cursor position being left.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // this.dropPendingShuffle();
+        // ```
+        self.drop_pending_shuffle();
         // What:     `let pos = self.pos?;`. The `?` operator on the `Option<usize>` cursor:
         //           unwraps `Some(p)` to `p`, or returns `None` from `prev` immediately when
         //           the cursor is `None`.
@@ -444,6 +462,7 @@ impl Queue {
         // ```
         if self.sequential_start > 0 && pos < self.sequential_start {
             self.order.drop_prelude();
+            self.note_order_changed();
             self.sequential_start = 0;
             let last = self.order.len() - 1;
             self.pos = Some(last);

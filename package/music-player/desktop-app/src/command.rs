@@ -38,70 +38,21 @@ use crate::track_measure::TrackMeasure;
 use truepeak_core::KeystoreNoticeEvent;
 
 /// What:
-///      `use serde::{Deserialize, Serialize};` imports two DERIVE MACROS.
-///  A derive macro auto-generates code for a type when you write `#[derive(...)]` above it.
-///  `Serialize` generates "turn this into JSON",
-///           `Deserialize` generates "build this from JSON".
-/// Why:
-///       `PlaybackMode` is saved to the session file on disk,
-///  so it needs both directions of conversion.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Serializable } from "some-json-lib";
-/// ```
-use serde::{
-    Deserialize,
-    Serialize,
-};
-
-// What:     `#[derive(...)]` is an ATTRIBUTE that runs the listed macros to
-//           auto-implement behaviour for the enum below:
-//           - `Clone` / `Copy`: makes the value duplicable. `Copy` means it is cheap
-//             enough to duplicate implicitly on assignment (like a number), not
-//             moved. Sibling: a type WITHOUT `Copy` is "moved" (the old binding
-//             becomes unusable).
-//           - `Debug`: enables `{:?}` formatting for logging.
-//           - `PartialEq` / `Eq`: enables `==` comparison.
-//           - `Serialize` / `Deserialize`: JSON conversion (see import above).
-//           - `Default`: a zero-arg constructor reading the `#[default]` marker below.
-// Why:      We compare playback modes with `==`, copy them around freely, log them,
-//           and persist them; each derive unlocks one of those. `Default` is added
-//           here (instead of a hand-written `impl Default`) and reads the `#[default]`
-//           marker on the `Off` variant; clippy flags a manual `impl` that just
-//           returns one variant.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // nothing — the union below just works with ===, JSON, console.log
-// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case")]
-/// What:
-///      `pub enum PlaybackMode` declares four fieldless variants and derives stable snake-case JSON conversion.
+///      `PlaybackMode` is the shared four-state mode from the `play-queue` crate.
 /// Why:
 ///       One value controls completion,
 ///  ordering,
 ///  scope,
 ///  UI selection,
 ///  and saved state,
-///  replacing independent shuffle and repeat fields.
+///  replacing independent shuffle and repeat fields;
+///  desktop and Android now read the one enum from the shared crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PlaybackMode = "repeat" | "in_order" | "shuffle_page" | "shuffle_all";
+/// export type { PlaybackMode } from 'play-queue';
 /// ```
-pub enum PlaybackMode {
-    /// Replays the current track after natural completion.
-    Repeat,
-    /// Plays the displayed page in order and wraps within it.
-    #[default]
-    InOrder,
-    /// Shuffles the displayed page without replacement in repeated cycles.
-    ShufflePage,
-    /// Shuffles the complete library without replacement in repeated cycles.
-    ShuffleAll,
-}
+pub use play_queue::PlaybackMode;
 
 /// What:
 ///      `pub enum Command { ... }` declares the public set of actions the UI can ask the engine to perform.
