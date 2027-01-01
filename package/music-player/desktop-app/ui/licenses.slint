@@ -24,11 +24,20 @@ export component LicensesPage inherits Rectangle {
     in property <[string]> lines: [];
     // Distance the page texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
+    // True when the app ships Slint, whose Royalty-free licence asks for the "Made with Slint" mark; without it the
+    // attribution band and the room it took are left out and the rows after it close up (D213).
+    in property <bool> shows-about-slint: true;
+    // Words shown while the host reads the notice text; empty when the host has the notices before the page opens.
+    in property <string> loading-text: "";
+    // Words shown when the notices could not be read; empty when the host can always read them.
+    in property <string> failure-text: "";
+    // Spoken name of the Back target: Back on the desktop, Back to Settings on Android.
+    in property <string> back-spoken-name: "Back";
     // Fires when the Back target in the header is tapped or pressed from the keyboard, or Escape is pressed.
     callback back();
 
     // Text inset from each window edge, as the Settings headings, and room for the scrollbar's grab zone.
-    property <length> text-inset: 24px;
+    in property <length> text-inset: 24px;
     property <length> scrollbar-room: 16px;
     // The attribution band keeps today's 112 px height, holding the widget's logo and version line.
     property <length> about-height: 112px;
@@ -38,8 +47,8 @@ export component LicensesPage inherits Rectangle {
     property <length> line-step: 3 * Theme.body-small-line;
     // Height of the heading text before any fold strip, so a fold keeps the whole heading line off its band.
     property <length> heading-height: max(Theme.label-large-line, heading-text.preferred-height);
-    // Window top of the notice list before any fold strip: the header, attribution band and heading area as placed.
-    property <length> list-top: fold-header.height + fold-about.height + heading-area.height;
+    // Window top of the notice list before any fold strip: the header and the band and heading rows as placed.
+    property <length> list-top: fold-header.height + above-list.height;
 
     // Takes keyboard focus when the page opens, so Escape, the arrows and Tab act on this page at once.
     init => {
@@ -73,6 +82,7 @@ export component LicensesPage inherits Rectangle {
                 embedded: root.embedded;
                 start-inset: root.start-inset;
                 back-label: "licenses-back";
+                back-spoken-name: root.back-spoken-name;
                 // The notices keep the keyboard when the page opens, as before.
                 back-takes-focus-on-open: false;
                 back => {
@@ -81,52 +91,56 @@ export component LicensesPage inherits Rectangle {
             }
         }
 
-        // The attribution band moves below a lying fold's band as one row, so its logo and version line stay clear.
-        fold-about := RowClearOfLyingFold {
-            band-top: Fold.band-top(root.width, root.height);
-            band-bottom: Fold.band-bottom(root.width, root.height);
-            // The attribution band follows the header's unshifted bottom edge.
-            row-top: fold-header.next-row-top;
-            row-height: root.about-height;
-            text-height: root.about-height;
-            strip-taken: fold-header.strip-taken-after;
-            about-pad := HorizontalLayout {
-                // AboutSlint pads its own content 12 px; the row adds only the upright fold clearance beyond that.
-                padding-left: max(0px, root.start-inset - 12px);
-                // The attribution Slint's Royalty-free license asks for: its "Made with Slint" widget, in the page that is the
-                // program's About screen for licenses. The widget draws its own logo for the light and the dark scheme.
-                about-slint := AboutSlint {
-                    // The widget takes the row's width left by the fold clearance and keeps today's 112 px height.
-                    horizontal-stretch: 1;
-                    height: root.about-height;
-                }
-            }
-        }
-
-        // Heading of the notice text, in the Settings section heading style, with the page's side padding and fold clearance.
-        heading-area := PageBodyPadding {
-            start-inset: root.start-inset;
-            side-margin: root.text-inset;
-            inner-start-padding: 0px;
-            padding-top: 16px;
-            padding-bottom: 8px;
-            // The heading row moves below a lying fold's band when the band crosses its line.
-            fold-heading := RowClearOfLyingFold {
+        // The attribution band and the Notices heading stack as one row of the page, so a fold strip above the list
+        // follows the height they take and the heading closes up under the header when the band is left out.
+        above-list := VerticalLayout {
+            // The outer page layout keeps no spacing between its rows.
+            spacing: 0px;
+            horizontal-stretch: 1;
+            // The attribution band moves below a lying fold's band as one row, so its logo and version line stay clear.
+            // It is left out where the app ships no Slint, so the rows after it take its place (D213).
+            if root.shows-about-slint : fold-about := RowClearOfLyingFold {
+                at-layout-place: true;
                 band-top: Fold.band-top(root.width, root.height);
                 band-bottom: Fold.band-bottom(root.width, root.height);
-                // The heading starts below the attribution band's unshifted bottom plus the space above it.
-                row-top: fold-about.next-row-top + heading-area.padding-top;
-                row-height: root.heading-height;
-                text-height: root.heading-height;
-                strip-taken: fold-about.strip-taken-after;
-                heading-text := Text {
-                    font-variations: Theme.variations(self.font-size, 0);
-                    // The heading keeps its label-large line and grows with the system text size.
-                    min-height: Theme.label-large-line;
-                    text: "Notices";
-                    font-size: Theme.label-large;
-                    font-weight: 500;
-                    color: Theme.primary;
+                row-height: root.about-height;
+                text-height: root.about-height;
+                about-pad := HorizontalLayout {
+                    // AboutSlint pads its own content 12 px; the row adds only the upright fold clearance beyond that.
+                    padding-left: max(0px, root.start-inset - 12px);
+                    // The attribution Slint's Royalty-free license asks for: its "Made with Slint" widget, in the page that is the
+                    // program's About screen for licenses. The widget draws its own logo for the light and the dark scheme.
+                    about-slint := AboutSlint {
+                        // The widget takes the row's width left by the fold clearance and keeps today's 112 px height.
+                        horizontal-stretch: 1;
+                        height: root.about-height;
+                    }
+                }
+            }
+
+            // Heading of the notice text, in the Settings section heading style, with the page's side padding and fold clearance.
+            heading-area := PageBodyPadding {
+                start-inset: root.start-inset;
+                side-margin: root.text-inset;
+                inner-start-padding: 0px;
+                padding-top: 16px;
+                padding-bottom: 8px;
+                // The heading row moves below a lying fold's band when the band crosses its line.
+                fold-heading := RowClearOfLyingFold {
+                    at-layout-place: true;
+                    band-top: Fold.band-top(root.width, root.height);
+                    band-bottom: Fold.band-bottom(root.width, root.height);
+                    row-height: root.heading-height;
+                    text-height: root.heading-height;
+                    heading-text := Text {
+                        font-variations: Theme.variations(self.font-size, 0);
+                        // The heading keeps its label-large line and grows with the system text size.
+                        min-height: Theme.label-large-line;
+                        text: "Notices";
+                        font-size: Theme.label-large;
+                        font-weight: 500;
+                        color: Theme.primary;
+                    }
                 }
             }
         }
@@ -193,6 +207,7 @@ export component LicensesPage inherits Rectangle {
                         // The group around the text says only its name, so each line keeps its own words for a screen reader.
                         notice-line := Text {
                             font-variations: Theme.variations(self.font-size, 0);
+                            line-height-factor: Theme.body-small-line-factor;
                             horizontal-stretch: 1;
                             min-width: 0px;
                             text: line;
@@ -218,6 +233,50 @@ export component LicensesPage inherits Rectangle {
         content-height: notice-list.content-height;
         scroll-to(y) => {
             notice-list.content-y = y;
+        }
+    }
+
+    // While the notices are still read, or could not be read, their words cover the area below the header.
+    if root.loading-text != "" || root.failure-text != "" : Rectangle {
+        // The cover starts below the header row, whose own strip moves it down with the header.
+        x: 0px;
+        y: fold-header.height;
+        width: root.width;
+        height: max(0px, root.height - fold-header.height);
+        background: Theme.canvas;
+        // The failure message stands at the page's text inset, as the old page's message did.
+        if root.failure-text != "" : VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            padding-left: max(root.text-inset, root.start-inset);
+            padding-right: root.text-inset;
+            padding-top: 16px;
+            failure-message := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                line-height-factor: Theme.body-medium-line-factor;
+                text: root.failure-text;
+                font-size: Theme.body-medium;
+                color: Theme.on-surface;
+                wrap: word-wrap;
+            }
+        }
+        // The loading words stand in the middle of the area below the header, as the old page's loading words did.
+        if root.failure-text == "" : VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            alignment: center;
+            cross-axis-alignment: center;
+            loading-message := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                line-height-factor: Theme.body-medium-line-factor;
+                text: root.loading-text;
+                font-size: Theme.body-medium;
+                color: Theme.on-surface-variant;
+                horizontal-alignment: center;
+            }
         }
     }
 }

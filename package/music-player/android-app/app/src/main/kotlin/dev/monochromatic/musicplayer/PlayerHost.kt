@@ -2626,10 +2626,11 @@ fun playerHost(
                                         fold = crease,
                                     )
                                 } else if (kind == null) {
-                                    licensesPage(
+                                    licensesRoute(
                                         readNotices = { readLicenseNotices(context) },
                                         onBack = null,
                                         modifier = Modifier.padding(start = startInset),
+                                        fold = crease,
                                     )
                                 } else {
                                     /** Editor view of the template this pane child shows. */
@@ -2646,9 +2647,10 @@ fun playerHost(
                     } else if (route == PlayerRoute.Permissions) {
                         permissionsRoute(onBack = { go(PlayerRoute.Settings) }, fold = crease)
                     } else if (route == PlayerRoute.Licenses) {
-                        licensesPage(
+                        licensesRoute(
                             readNotices = { readLicenseNotices(context) },
                             onBack = { go(PlayerRoute.Settings) },
+                            fold = crease,
                         )
                     } else if (routeKind != null) {
                         /** Editor view of the route's template. */
