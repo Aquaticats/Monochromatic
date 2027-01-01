@@ -33,8 +33,11 @@ use super::super::context::{
     Context,
     Host,
 };
-/// Imports `NoNetwork` and `connect_or_explain` from `super::super::http`.
+/// Imports `NetworkClientBuiltAtFirstUse`,
+/// `NoNetwork`
+/// and `connect_or_explain` from `super::super::http`.
 use super::super::http::{
+    NetworkClientBuiltAtFirstUse,
     NoNetwork,
     connect_or_explain,
 };
@@ -199,18 +202,19 @@ pub(super) fn install_verb(
         Some(given) => given.cloned().collect(),
         None => Vec::new(),
     };
-    // What: a background install gets a client that refuses every request, named tools included.
-    // Why: its synchronous face probes and links only, so building the real client would load certificates for work
-    //  this command never does; a missing tool goes to the worker instead.
+    // What: a background install gets a client that refuses every request, named tools included,
+    //  and any other install gets one built at its first request.
+    // Why: a background install's synchronous face probes and links only, and an install whose tools all stand
+    //  makes no request, so neither loads certificates for work it never does; a missing tool goes to the worker.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const http = background ? NoNetwork : connectOrExplain();
+    // const http = background ? new NoNetwork() : new NetworkClientBuiltAtFirstUse(connectOrExplain);
     // ```
     let http: Box<dyn super::super::http::HttpGet> = if background {
         Box::new(NoNetwork)
     } else {
-        connect_or_explain()
+        Box::new(NetworkClientBuiltAtFirstUse::new(connect_or_explain))
     };
     let host: Host = Host::current();
     let mut named: Vec<String> = Vec::new();

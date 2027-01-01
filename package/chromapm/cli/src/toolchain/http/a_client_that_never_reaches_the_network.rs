@@ -106,7 +106,8 @@ pub(crate) fn reset_client_builds_in_this_test() {
 
 /// The real client,
 /// or an `UnavailableNetwork` carrying the reason it could not be built.
-pub fn connect_or_explain() -> Box<dyn HttpGet> {
+/// The client is `Sync` because `for_parallel_lookups` lends it to registry workers.
+pub fn connect_or_explain() -> Box<dyn HttpGet + Sync> {
     #[cfg(test)]
     THE_CLIENT_BUILDS.with(|cell| {
         cell.set(cell.get() + 1);
