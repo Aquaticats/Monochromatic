@@ -9,12 +9,16 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect as AndroidRect
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,24 +29,35 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowInfoTrackerDecorator
+import androidx.window.layout.WindowLayoutInfo
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
 import dev.monochromatic.musicplayer.core.PERMISSIONS_BACK_DESCRIPTION
 import dev.monochromatic.musicplayer.core.PERMISSIONS_ROW_SUPPORTING_TEXT
 import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
@@ -52,6 +67,10 @@ import dev.monochromatic.musicplayer.core.PermissionKind
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.readPermissionsAllowed
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -97,6 +116,8 @@ class PermissionsWiringTest {
     @After
     fun endTheQuestion() {
         NotificationQuestion.answered()
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        WindowInfoTracker.reset()
     }
 
     /** A fresh install: nothing granted, nothing asked, notifications switched on. */
@@ -137,12 +158,21 @@ class PermissionsWiringTest {
         shadowOf(context.packageManager).setShouldShowRequestPermissionRationale(name, show)
     }
 
-    /** Shows the host and opens Settings. */
-    private fun openSettings() {
+    /** Shows the host and opens Settings, at [direction] and [fontScale]. */
+    private fun openSettings(
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        fontScale: Float = 1f,
+    ) {
         composeTestRule.setContent {
             inputModes = LocalInputModeManager.current
-            playerTheme {
-                playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
+            val inherited = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(inherited.density, fontScale),
+                LocalLayoutDirection provides direction,
+            ) {
+                playerTheme {
+                    playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
+                }
             }
         }
         composeTestRule.waitForIdle()
@@ -154,20 +184,42 @@ class PermissionsWiringTest {
         hasText(PERMISSIONS_TITLE) and hasText(PERMISSIONS_ROW_SUPPORTING_TEXT) and hasClickAction(),
     )
 
-    /** Opens Settings and then the page. */
-    private fun openPage() {
-        openSettings()
+    /** Opens Settings and then the page, at [direction] and [fontScale]. */
+    private fun openPage(
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        fontScale: Float = 1f,
+    ) {
+        openSettings(direction = direction, fontScale = fontScale)
         permissionsRow().performScrollTo().performClick()
         composeTestRule.waitForIdle()
     }
 
-    /** The one node of an entry: clickable, with its title and explanation. */
-    private fun entry(kind: PermissionKind): SemanticsNodeInteraction =
-        composeTestRule.onNode(hasText(kind.title) and hasText(kind.explanation) and hasClickAction())
+    /** The one node of an entry: a button whose spoken name, explanation and state TalkBack reads. */
+    private fun entry(kind: PermissionKind): SemanticsNodeInteraction = composeTestRule.onNode(
+        hasContentDescription(kind.title) and
+            hasContentDescription(kind.explanation, substring = true) and
+            hasClickAction(),
+    )
 
     /** Checks that an entry says the given state and not the other. */
     private fun assertState(kind: PermissionKind, allowed: Boolean) {
-        entry(kind).assert(hasText(if (allowed) PERMISSION_ALLOWED_TEXT else PERMISSION_NOT_ALLOWED_TEXT))
+        val status = if (allowed) PERMISSION_ALLOWED_TEXT else PERMISSION_NOT_ALLOWED_TEXT
+        entry(kind).assert(hasContentDescription("${kind.explanation} $status"))
+    }
+
+    /** Bounds in root pixels of one generated text box with the given test tag. */
+    private fun textBounds(tag: String) = composeTestRule
+        .onNodeWithTag(tag, useUnmergedTree = true)
+        .getUnclippedBoundsInRoot()
+
+    /** Makes the window report [reports] from the platform layout tracker. */
+    private fun reportFolds(reports: MutableStateFlow<WindowLayoutInfo>) {
+        WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
+            override fun decorate(tracker: WindowInfoTracker): WindowInfoTracker = object : WindowInfoTracker {
+                override fun windowLayoutInfo(context: Context): Flow<WindowLayoutInfo> = reports
+                override fun windowLayoutInfo(activity: android.app.Activity): Flow<WindowLayoutInfo> = reports
+            }
+        })
     }
 
     private fun press(kind: PermissionKind) {
@@ -370,6 +422,165 @@ class PermissionsWiringTest {
         press(PermissionKind.NOTIFICATIONS)
         assertNull(prompted())
         assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, opened()?.action)
+    }
+
+    /** Opening Settings leaves the generated page unbuilt until its row is pressed. */
+    @Test
+    fun theGeneratedPageIsBuiltOnlyWhenOpened() {
+        openSettings()
+        composeTestRule.onNodeWithTag("music-touch", useUnmergedTree = true).assertDoesNotExist()
+        permissionsRow().performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("music-touch", useUnmergedTree = true).assertExists()
+    }
+
+    /** A lying fold moves every entry's words below its band while the page stays open. */
+    @Test
+    fun aLyingFoldMovesEveryEntryOffItsBand() {
+        /** Window layout reports this test sends to the host. */
+        val reports = MutableStateFlow(WindowLayoutInfo(emptyList()))
+        reportFolds(reports)
+        openPage()
+        /** The drawn box of the music row's explanation before any fold. */
+        val placed = textBounds("music-explanation-text")
+        /** Pixels per logical pixel of this window. */
+        val density = composeTestRule.density.density
+        /** Middle of the drawn explanation in root pixels, where the reported fold crosses it. */
+        val middlePx = ((placed.top + placed.bottom) / 2f).value * density
+        /** Top edge in root pixels of the horizontal fold across the middle of the music row. */
+        val foldTopPx = (middlePx - 12f).toInt()
+        /** Bottom edge in root pixels of that fold. */
+        val foldBottomPx = (middlePx + 12f).toInt()
+        /** The horizontal fold the platform reports across the middle of the music row. */
+        val fold = object : FoldingFeature {
+            override val bounds: AndroidRect = AndroidRect(0, foldTopPx, 2000, foldBottomPx)
+            override val isSeparating: Boolean = true
+            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.FULL
+            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.HORIZONTAL
+            override val state: FoldingFeature.State = FoldingFeature.State.HALF_OPENED
+        }
+        reports.value = WindowLayoutInfo(listOf(fold))
+        composeTestRule.waitForIdle()
+        /** Middle of the reported fold in logical pixels. */
+        val centreDp = (foldTopPx + foldBottomPx) / 2f / density
+        /** The physical crease floor in logical pixels. */
+        val floorDp = CREASE_FLOOR_WIDTH_PX / density
+        /** Half of the taller of the physical floor and the reported fold band in logical pixels. */
+        val halfDp = maxOf(floorDp, (foldBottomPx - foldTopPx) / density) / 2f
+        /** Top of the widened band in logical pixels, rounded as the Fold global rounds it. */
+        val topDp = floor(centreDp - halfDp)
+        /** Bottom of the widened band in logical pixels, rounded as the Fold global rounds it. */
+        val bottomDp = ceil(centreDp + halfDp)
+        for (tag in listOf(
+            "music-title-text",
+            "music-explanation-text",
+            "music-status-text",
+            "title-text",
+            "explanation-text",
+            "status-text",
+        )) {
+            /** Bounds in logical pixels of one text box after the fold arrived. */
+            val bounds = textBounds(tag)
+            assertTrue(
+                "$tag at $bounds lies on the fold band $topDp..$bottomDp",
+                bounds.bottom.value <= topDp + 0.5f || bounds.top.value >= bottomDp - 0.5f,
+            )
+        }
+    }
+
+    /** An upright fold keeps the embedded page's words clear of the crease on both sides. */
+    @Test
+    @Config(qualifiers = INNER_PANEL)
+    fun anUprightFoldKeepsThePageTextClearOfTheCrease() {
+        /** Width of the unfolded inner display in pixels. */
+        val widthPx = (851 * PIXELS_PER_DP).toInt()
+        /** Middle of the unfolded inner display in pixels. */
+        val centrePx = widthPx / 2
+        /** Width of one reported vertical crease in pixels. */
+        val creasePx = 12
+        /** The vertical fold the platform reports at the middle of the window. */
+        val fold = object : FoldingFeature {
+            override val bounds: AndroidRect =
+                AndroidRect(centrePx - creasePx / 2, 0, centrePx + creasePx / 2, 2100)
+            override val isSeparating: Boolean = false
+            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.NONE
+            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.VERTICAL
+            override val state: FoldingFeature.State = FoldingFeature.State.FLAT
+        }
+        /** Window layout reports this test sends to the host. */
+        val reports = MutableStateFlow(WindowLayoutInfo(listOf(fold)))
+        reportFolds(reports)
+        openPage()
+        /** Pixels per logical pixel of this window. */
+        val density = composeTestRule.density.density
+        /** Half the total clearance the crease keeps between the panes' text, in pixels. */
+        val clearancePx = maxOf(CREASE_FLOOR_WIDTH_PX, creasePx.toFloat()) / 2f
+        /** Left edge of the music entry, in root pixels. */
+        val musicLeft = entry(PermissionKind.MUSIC).fetchSemanticsNode().boundsInRoot.left
+        assertTrue(
+            "music entry starts at $musicLeft, inside the crease clearance ${centrePx + clearancePx}",
+            musicLeft >= centrePx + clearancePx - 1f,
+        )
+        /** The page title standing in the right pane beside the Settings list. */
+        val title = composeTestRule.onAllNodes(hasText(PERMISSIONS_TITLE)).fetchSemanticsNodes()
+            .firstOrNull { node -> node.boundsInRoot.left > centrePx }
+        assertTrue("the embedded page title exists right of the crease", title != null)
+        assertTrue(
+            "page title starts at ${title!!.boundsInRoot.left}, inside the crease clearance ${centrePx + clearancePx}",
+            title.boundsInRoot.left >= centrePx + clearancePx - 1f,
+        )
+    }
+
+    /** In right-to-left reading the rows mirror and a press still leads to the prompt. */
+    @Test
+    fun rightToLeftMirrorsTheRowsAndPresses() {
+        openPage(direction = LayoutDirection.Rtl)
+        /** Pixels per logical pixel of this window. */
+        val density = composeTestRule.density.density
+        /** Full width of the window in root pixels. */
+        val width = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot.width
+        /** The music row's disc, which sits at the start edge in left-to-right reading. */
+        val disc = composeTestRule.onNodeWithTag("music-disc", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        /** Distance from the disc's end edge to the window's end edge in logical pixels. */
+        val distanceFromEnd = (width - disc.right) / density
+        assertEquals(32.0, distanceFromEnd.toDouble(), 1.0)
+        assertTrue("the disc mirrors to the end side", disc.left > width / 2f)
+        assertState(PermissionKind.MUSIC, allowed = false)
+        press(PermissionKind.NOTIFICATIONS)
+        assertEquals(Manifest.permission.POST_NOTIFICATIONS, prompted())
+    }
+
+    /** With animator animations switched off the pressed row keeps its colour and the press still works. */
+    @Test
+    fun reducedMotionPressesWithoutAnAnimatedRow() {
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        openPage()
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.onNodeWithTag("notifications-touch", useUnmergedTree = true)
+            .performTouchInput { down(center) }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        /** The pressed row's colour right after the touch. */
+        val immediate = composeTestRule.pixelAt("notifications", 6, 6)
+        composeTestRule.mainClock.advanceTimeBy(200)
+        /** The pressed row's colour once an animation would have finished. */
+        val settled = composeTestRule.pixelAt("notifications", 6, 6)
+        assertEquals("no jump when reduced motion is on", settled, immediate)
+        composeTestRule.mainClock.autoAdvance = true
+    }
+
+    /** At 200 percent text the rows grow and both entries stay readable and pressable. */
+    @Test
+    fun thePageShowsAndPressesAtTwoHundredPercentText() {
+        openPage(fontScale = 2f)
+        assertState(PermissionKind.MUSIC, allowed = false)
+        assertState(PermissionKind.NOTIFICATIONS, allowed = false)
+        /** Height of the music entry in logical pixels. */
+        val musicHeight = entry(PermissionKind.MUSIC).fetchSemanticsNode().boundsInRoot.height /
+            composeTestRule.density.density
+        assertTrue("the music row grows with the text: $musicHeight", musicHeight > 72f)
+        press(PermissionKind.NOTIFICATIONS)
+        assertEquals(Manifest.permission.POST_NOTIFICATIONS, prompted())
     }
 
     /** Presses Tab until [target] holds focus, failing when the walk never reaches it. */
