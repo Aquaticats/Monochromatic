@@ -105,12 +105,7 @@ fn unnamed_child_settlement(record: &Path) -> Settlement {
 /// The time the watch of `record` last changed,
 /// or nothing when it cannot be read.
 fn modified_at(record: &Path) -> Option<std::time::SystemTime> {
-    return std::fs::metadata(record).ok().and_then(modified_of);
-}
-
-/// The modification time of a metadata reading.
-fn modified_of(held: std::fs::Metadata) -> Option<std::time::SystemTime> {
-    return held.modified().ok();
+    return std::fs::metadata(record).ok().and_then(|held| return held.modified().ok());
 }
 
 /// How long ago `changed` was,
