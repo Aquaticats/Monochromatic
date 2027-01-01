@@ -5667,3 +5667,77 @@ impl WorkHandlers for SweepRecorder {
         });
     }
 }
+
+/// What:
+///  A landed sweep whose record names a folder that no longer exists finishes.
+/// Why:
+///  The folder is the worktree the merge was typed in,
+///  and a removed worktree would otherwise make every Git command fail for ever.
+#[test]
+fn a_landed_sweep_whose_record_names_a_missing_folder_finishes() {
+    use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::registered_before;
+    use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepControl;
+    use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::{
+        LandedCandidate,
+        LandedSweepRecord,
+        record_sweep,
+    };
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record;
+    use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
+    use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep_with_control;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+        git_context,
+        git_text,
+    };
+    let root: PathBuf = fixture("sweep-missing-source-folder");
+    let main: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = main.join(".git");
+    let worktree: PathBuf = root.join("feature");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            worktree.display().to_string().as_str(),
+        ],
+    );
+    let before = registered_before(common.as_path()).expect("registrations");
+    record(common.as_path(), worktree.as_path()).expect("wrapper record");
+    let old_head: String = git_text(main.as_path(), &["rev-parse", "HEAD"]);
+    git(
+        main.as_path(),
+        &["merge", "--quiet", "--no-ff", "--message=land", "feature"],
+    );
+    let new_head: String = git_text(main.as_path(), &["rev-parse", "HEAD"]);
+    let tip: String = git_text(worktree.as_path(), &["rev-parse", "HEAD"]);
+    let sweep: WorkItem = record_sweep(
+        common.as_path(),
+        &LandedSweepRecord {
+            landed_branch: String::from("main"),
+            before: old_head,
+            after: new_head,
+            source_root: Some(root.join("missing-source")),
+            candidates: vec![LandedCandidate {
+                reference: String::from("refs/heads/feature"),
+                tip,
+                kept_reason: None,
+            }],
+            registered_before: before.admins(),
+        },
+    )
+    .expect("sweep queued");
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
+    let verdict = handle_landed_sweep_with_control(
+        Some(&handlers.context),
+        &sweep,
+        Path::new("/proc"),
+        &LandedSweepControl::none(),
+    );
+    assert_eq!(verdict, Verdict::Done);
+    remove(root.as_path());
+}
