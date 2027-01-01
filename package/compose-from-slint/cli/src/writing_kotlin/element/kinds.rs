@@ -270,10 +270,14 @@ pub(crate) fn callback_signature(
 fn effective_accessible_role(element: &ElementRc) -> Option<String> {
     // A role written on the element is the most derived one.
     let borrowed = element.borrow();
-    if let Some(binding) = borrowed.binding("accessible-role") {
-        if let Expression::EnumerationValue(value) = binding.value_expression() {
-            return value.enumeration.values.get(value.value).map(|name| return name.to_string());
-        }
+    if let Some(binding) = borrowed.binding("accessible-role")
+        && let Expression::EnumerationValue(value) = binding.value_expression()
+    {
+        return value
+            .enumeration
+            .values
+            .get(value.value)
+            .map(|name| return name.to_string());
     }
     // The builtin roles Slint gives an element with no written role.
     match &borrowed.base_type {

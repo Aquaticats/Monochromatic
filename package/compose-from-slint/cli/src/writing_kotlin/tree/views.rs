@@ -202,11 +202,15 @@ impl Writer {
                 "TextInput" => {
                     // A hidden input hands the wrapper's semantics to its own editable node, as Slint's AccessKit tree does.
                     let wrapper = text_input_wrapper_for(&field.element)
-                        .and_then(|wrapper| self.element_state_path(&wrapper, ctx));
+                        .and_then(|wrapper| return self.element_state_path(&wrapper, ctx));
                     if let Some(wrapper_path) = wrapper {
-                        format!("SlintFocusOrderScope({element_path}) {{\n    TextInput({receiver}, accessibleWrapper = {wrapper_path})\n}}")
+                        format!(
+                            "SlintFocusOrderScope({element_path}) {{\n    TextInput({receiver}, accessibleWrapper = {wrapper_path})\n}}"
+                        )
                     } else {
-                        format!("SlintFocusOrderScope({element_path}) {{\n    TextInput({receiver})\n}}")
+                        format!(
+                            "SlintFocusOrderScope({element_path}) {{\n    TextInput({receiver})\n}}"
+                        )
                     }
                 }
                 // An empty placeholder holds its children.
