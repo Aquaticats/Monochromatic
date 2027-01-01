@@ -1460,7 +1460,7 @@ fun playerHost(
         /** The list the app has now, which a folder's walk is compared with. */
         val listed: List<Track>? = controller.listedRows()
         /** The library as the reload begins: what leaves it while the listing is read stays gone. */
-        val since: LibraryAsItWas = controller.libraryNow()
+        val since: LibraryAsItWas = controller.libraryWhenScanBegan()
         /** Result of the walk or listing read from the current library after the change. */
         val loaded = withContext(Dispatchers.IO) { LibrarySource.load(context, listed = listed) }
         /** Tracks read from the current library, keeping unlisted folders when the walk is incomplete. */

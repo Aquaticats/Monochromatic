@@ -318,6 +318,12 @@ class PlayerController(
     /** How often the library was closed; a list made before a close is not put into the library after it. */
     private var closes: Int = 0
 
+    /** How often a folder read began; a newer read's answer supersedes an older read's. */
+    private var scansStarted: Long = 0L
+
+    /** Number of the newest folder read whose answer reached the controller; zero before any did. */
+    private var scansAnswered: Long = 0L
+
     // What:     `private var requestSequence: Int = 0` counts every newer transport or selection request a person or
     //           the media session makes.
     // Why:      a Play request that waits for the cache to unlock drops itself when a newer Play, tap or pause arrives.
@@ -1825,6 +1831,21 @@ class PlayerController(
         since: LibraryAsItWas = libraryNow(),
         keepFolders: Boolean = false,
     ) {
+        // What:     `since.scan != 0L && since.scan < scansAnswered` tests whether a later folder read already
+        //           answered before this older read's list arrived.
+        // Why:      a read made before a file was put back must not replace the list a later read made after it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (since.scan !== 0n && since.scan < this.scansAnswered) return;
+        // if (since.scan !== 0n) this.scansAnswered = since.scan;
+        // ```
+        if (since.scan != 0L) {
+            if (since.scan < scansAnswered) {
+                return
+            }
+            scansAnswered = since.scan
+        }
         /** The list to install, brought up to the library of [from]. */
         var wanted: List<Track> = tracks
         /** The library that [wanted] agrees with. */
@@ -1832,6 +1853,10 @@ class PlayerController(
         // Each turn waits for a worker thread, after which the library is looked at again. Nothing is walked when it
         // is still the same one.
         while (from.closes == closes) {
+            // A newer folder read answered while this list was being built, so this older list is stale.
+            if (since.scan != 0L && scansAnswered > since.scan) {
+                return
+            }
             /** The library now, read before a worker thread reads it. */
             val now: LibraryAsItWas = libraryNow()
             if (now.uris !== from.uris) {
@@ -1868,6 +1893,9 @@ class PlayerController(
             if (built == null) {
                 return
             }
+            if (since.scan != 0L && scansAnswered > since.scan) {
+                return
+            }
             if (!changedSince(now)) {
                 reconcileBuilt(built, feedSearch = true, followCurrent = followCurrent)
                 return
@@ -1877,6 +1905,16 @@ class PlayerController(
 
     /** The library as it is, to be compared with later; see [reconcileFromScan]. */
     internal fun libraryNow(): LibraryAsItWas = LibraryAsItWas(uris = uris, paths = rawPaths, closes = closes)
+
+    /**
+     * What:     `fun libraryWhenScanBegan()` returns the library as it is now with the number of a new folder read.
+     * Why:      A folder read's answer can arrive after a later read's answer; the number lets the older answer step
+     *           aside so a restored song stays listed.
+     */
+    internal fun libraryWhenScanBegan(): LibraryAsItWas {
+        scansStarted += 1
+        return LibraryAsItWas(uris = uris, paths = rawPaths, closes = closes, scan = scansStarted)
+    }
 
     /** Whether another library was installed, or this one closed, since [then]. */
     internal fun changedSince(then: LibraryAsItWas): Boolean = then.uris !== uris || then.closes != closes

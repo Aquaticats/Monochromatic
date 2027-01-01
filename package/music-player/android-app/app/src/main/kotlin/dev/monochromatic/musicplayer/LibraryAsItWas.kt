@@ -15,6 +15,8 @@ internal class LibraryAsItWas(
     val paths: List<String>,
     /** How often the library had been closed. A list made before a close is of another library. */
     val closes: Int,
+    /** Number of the folder read this snapshot was taken for, or zero when it was taken for something else. */
+    val scan: Long = 0L,
 )
 
 /**
