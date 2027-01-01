@@ -620,12 +620,34 @@ The plan ends on 2027-01-26,
 so by then no job may need a Namespace machine,
 the small ones and those of the music player included.
 
+### How a branch run rents its machine
+
+The check chooser decides it
+(`ci-push-checks-rents-the-rust-tests.ts`):
+for a run started by hand for a branch,
+while the repository variable `BRANCH_RUNS_ON_RENTED_MACHINES` is `true`.
+The check `rust-tests` keeps its one job.
+That job then has one leg,
+waits for the workflow `rust-tests-on-rented-machines.yml` and takes over its result.
+
+The workflow rents up to three machines one after another,
+spot for the first two and one that nobody takes back for the last,
+and moves on only when a machine brought no test result.
+It is a file of its own so that Google can take the sign-in from it alone,
+and it runs no test on its own machine.
+An earlier draft gave the sign-in to the job that also tests on the usual machines,
+where every test could have fetched it.
+
+On 2026-12-31 such a run with three packages was green:
+$0.0047 for the machine,
+and about 410 s from the start to the overall status.
+
 ### How a job signs in to Google
 
 No key is stored at GitHub.
 GitHub gives a running job a signed note,
 and Google takes it only from this repository,
-only from `push-checks.yml` and only for a push or a run started by hand
+only from `rust-tests-on-rented-machines.yml` and only for a push or a run started by hand
 (`ci-google-sign-in.ts`).
 A pull request from a stranger gets nothing.
 The access runs out within an hour,

@@ -257,17 +257,21 @@ const MOST_TIMES_THROUGH_A_LAUNCHER: f64 = 6.0;
 
 /// Most times an install with nothing missing may take what printing the version takes.
 /// Why:
-/// Measured on rented 4-processor machines on 2026-12-31 over 73 in-sync rows:
-/// 52.782 (21.87 ms against 0.41 ms) and 46.409 (22.39 ms against 0.48 ms),
-/// with the control against itself at most 1.038.
-/// A machine of GitHub's gave 15.089 that day (13.09 ms against 0.87 ms).
-/// 100.0 lies about twice above the largest.
+/// Measured on rented 8-processor Beam machines on 2027-01-01 over 73 in-sync rows:
+/// before the HTTP client was built at its first use,
+/// 52.316 (21.11 ms against 0.40 ms);
+/// after,
+/// 10.730 (6.13 ms against 0.57 ms) and 15.187 (6.72 ms against 0.44 ms),
+/// with the control against itself at most 1.021.
+/// The earlier rented 4-processor machines measured 52.782 and 46.409 on 2026-12-31,
+/// and a machine of GitHub's gave 15.089 that day (13.09 ms against 0.87 ms).
+/// 30.0 lies about twice above the largest measured after the change and below every measurement before it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_INSTALLING_NOTHING = 100.0;
+/// const MOST_TIMES_INSTALLING_NOTHING = 30.0;
 /// ```
-const MOST_TIMES_INSTALLING_NOTHING: f64 = 100.0;
+const MOST_TIMES_INSTALLING_NOTHING: f64 = 30.0;
 
 /// What:
 /// The text of a plan or a lock that holds the given tool rows.

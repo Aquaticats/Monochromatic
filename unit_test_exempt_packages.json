@@ -42,8 +42,7 @@
   },
   "package/ide/app": {
     "rust-tests-for-release": {
-      "test": "the window tests of the same job start the release build, and these tests use the libraries compiled for it",
-      "test.wayland": "starts the release build in a window and measures it there"
+      "test": "the window tests of the same job start the release build, and these tests use the libraries compiled for it"
     }
   },
   "package/linter/monochromatic-lint": {

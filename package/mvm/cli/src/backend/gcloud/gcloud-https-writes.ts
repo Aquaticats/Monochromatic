@@ -74,6 +74,9 @@ const l = tagged({ tag: 'mvm', },);
  Answers a compute write over the Compute Engine HTTPS API, or says why
  `gcloud` must run it.
 
+ @param answerWhenAccepted - whether a delete is answered when Google returned
+ its operation, without waiting for the operation to finish
+
  @param args - gcloud words after the executable
 
  @param deadlineMs - milliseconds the write may take, or omitted
@@ -90,6 +93,7 @@ const l = tagged({ tag: 'mvm', },);
  ```
  */
 export async function writeGcloudOverHttps({
+  answerWhenAccepted,
   args,
   deadlineMs,
   projectIdOf,
@@ -97,6 +101,7 @@ export async function writeGcloudOverHttps({
   requestId,
   signal,
 }: {
+  readonly answerWhenAccepted?: boolean;
   readonly args: readonly string[];
   readonly deadlineMs?: number;
   readonly projectIdOf: () => Promise<string>;
@@ -180,6 +185,7 @@ export async function writeGcloudOverHttps({
      What the write came to.
      */
     const answer = await sendStep({
+      ...((answerWhenAccepted === true) ? { answerWhenAccepted: true, } : {}),
       context,
       label: translated.label,
       project,
