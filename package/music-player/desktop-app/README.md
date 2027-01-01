@@ -66,6 +66,10 @@ a single watched Source Root and broad codec coverage.
    The slider stays put while that track plays.
    A screen reader hears the seek bar as `Track position` with the time,
    such as `0:03 of 3:20`.
+   While a song's length is not known yet,
+   the total clock is an empty place and the screen reader hears only the elapsed time,
+   such as `0:36`,
+   the same as the eye sees.
    While a song plays it does not speak every second;
    Left and Right move five seconds,
    Page Up and Page Down a tenth of the song,
@@ -111,6 +115,11 @@ a single watched Source Root and broad codec coverage.
   editable in Settings).
    The seek bar's position and duration come from the decoder (frame count over sample rate),
    not from tags.
+   When the decoder reports no length yet (as a held Ogg or Opus file on restore),
+   the deck shows the length the folder's facts already recorded for the track,
+   without opening the music file for it;
+   when neither knows it,
+   the total clock is an empty place and the slider stays at its start until the length arrives.
 - Sample rate:
    each track is opened at its own native rate,
    and the OS audio server resamples to the device

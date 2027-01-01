@@ -1705,3 +1705,64 @@ fn a_look_past_a_refused_folder_drops_what_was_deleted_and_keeps_what_gave_no_an
         &[root.join("a.flac"), root.join("c.flac")]
     );
 }
+
+/// A track whose decoder reports no length is announced and reconciled with the length the list already knows.
+/// Why:
+/// on a restore the list's facts are in hand before the decoder answers,
+/// and the deck must show the real length with the first picture,
+/// not "0:00".
+#[test]
+fn a_track_whose_decoder_reports_no_length_is_announced_with_the_lists_known_length() {
+    let path: PathBuf = PathBuf::from("/invented/library/a.ogg");
+    let (mut controller, updates) =
+        test_controller(Path::new("/invented/app"), Path::new("/invented/home"));
+    {
+        let mut facts = controller
+            .music_folder_start
+            .known_facts
+            .lock()
+            .expect("known facts lock");
+        facts.insert(
+            &path,
+            crate::sweep_report::KnownFact {
+                duration_secs: Some(90.0),
+                level: None,
+            },
+        );
+    }
+    controller.queue.set_tracks(vec![path.clone()]);
+    controller.queue.play_index(0);
+    controller.emit_now_playing(&path, 0.0);
+    controller.emit_reconciled();
+    let seen = updates.lock().expect("updates lock");
+    let now_playing: Vec<f64> = seen
+        .iter()
+        .filter_map(|update| match update {
+            Update::NowPlaying {
+                duration,
+                ..
+            } => return Some(*duration),
+            _ => return None,
+        })
+        .collect();
+    assert_eq!(
+        now_playing,
+        vec![90.0],
+        "the list's known length is announced when the decoder has none"
+    );
+    let reconciled: Vec<f64> = seen
+        .iter()
+        .filter_map(|update| match update {
+            Update::Reconciled {
+                duration,
+                ..
+            } => return Some(*duration),
+            _ => return None,
+        })
+        .collect();
+    assert_eq!(
+        reconciled,
+        vec![90.0],
+        "the reconciled deck keeps the list's known length when the decoder has none"
+    );
+}

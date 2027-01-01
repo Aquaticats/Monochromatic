@@ -203,6 +203,39 @@ impl Controller {
         return self.peaks.gain_of_path(path);
     }
 
+    /// The length the folder's facts know for one track,
+    /// or nothing when they hold none.
+    /// What:
+    ///     `&Path` borrows a path,
+    /// and `Option<f64>` is a positive length in seconds or nothing.
+    /// Why:
+    ///     a restored song's decoder can report no length yet while the list already carries one;
+    ///     the deck shows that length at once without opening the file for it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// knownDurationSecs(path: string): number | undefined
+    /// ```
+    pub(crate) fn known_duration_secs(
+        &self,
+        path: &Path,
+    ) -> Option<f64> {
+        // What:     `lock_recovering_from_poison` takes the lock; `?` leaves when the row or its length is absent.
+        // Why:      the lock is held only for the map read.
+        let facts = crate::mutex_poison_recovery::lock_recovering_from_poison(
+            &self.music_folder_start.known_facts,
+        );
+        // `?` returns None when no fact row names this path.
+        let fact = facts.get(path)?;
+        // `?` returns None when the row holds no length.
+        let duration_secs = fact.duration_secs?;
+        if duration_secs.is_finite() && duration_secs > 0.0 {
+            return Some(duration_secs);
+        }
+        // A zero or non-finite stored length counts as unknown.
+        return None;
+    }
+
     /// Send the refresh plan's audio changes to the library facts.
     /// Why:
     /// one look serves both the queue edit and the facts,

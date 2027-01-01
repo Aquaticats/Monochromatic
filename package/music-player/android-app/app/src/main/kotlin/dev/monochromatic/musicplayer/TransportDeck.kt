@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -889,16 +890,21 @@ internal fun progressFractionFor(positionSec: Double, durationSec: Double): Floa
 
 // What:     `internal fun seekStateDescription(...)` words the slider's current and total time as one phrase.
 // Why:      TalkBack reads the slider's state after its name, and its own fraction of a unitless range says nothing
-//           about the song; the deck's two clocks say the same times in a form a listener knows.
+//           about the song; the deck's two clocks say the same times in a form a listener knows. While the length is
+//           unknown the eye sees no total clock, so the slider speaks the elapsed time alone.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // const seekStateDescription = (positionSec: number, durationSec: number): string =>
-//   `${deckClockLabel(positionSec)} of ${deckClockLabel(durationSec)}`;
+//   durationSec > 0 ? `${deckClockLabel(positionSec)} of ${deckClockLabel(durationSec)}` : deckClockLabel(positionSec);
 // ```
 /** Returns the seek slider's spoken state, such as `0:03 of 0:12`, from the same clocks the deck shows. */
 internal fun seekStateDescription(positionSec: Double, durationSec: Double): String =
-    "${deckClockLabel(positionSec)} of ${deckClockLabel(durationSec)}"
+    if (durationSec > 0.0) {
+        "${deckClockLabel(positionSec)} of ${deckClockLabel(durationSec)}"
+    } else {
+        deckClockLabel(positionSec)
+    }
 
 // What:     `private fun clampedProgressFraction(fraction)` keeps a slider fraction just inside both ends.
 // Why:      Compose offers scroll forward only while current is below the end and scroll backward only above the
@@ -1022,6 +1028,16 @@ private fun seekRow(
     ) {
         /** Roboto Flex gives every digit one width, so the clock does not shift while playing. */
         val timeStyle = MaterialTheme.typography.labelMedium
+        /** Text measurer retained across redraws so the shortest clock's width does not allocate per frame. */
+        val textMeasurer = rememberTextMeasurer()
+        /** Density the shortest clock is measured at, read once per change. */
+        val density = LocalDensity.current
+        /** Width of the shortest clock, which the empty total place keeps while the length is unknown. */
+        val shortestClockWidth: Dp = remember(textMeasurer, timeStyle, density) {
+            with(density) { textMeasurer.measure(text = deckClockLabel(0.0), style = timeStyle).size.width.toDp() }
+        }
+        /** Total time text, empty while the length is not known. */
+        val totalLabel: String = if (durationSec > 0.0) deckClockLabel(durationSec) else ""
         Text(
             text = deckClockLabel(positionSec),
             // The elapsed clock belongs to the seek row, which the deck moves whole when the band would cut it (E3).
@@ -1223,7 +1239,9 @@ private fun seekRow(
             },
         )
         Text(
-            text = deckClockLabel(durationSec),
+            text = totalLabel,
+            // An empty place keeps the shortest clock's width while the length is unknown (CXD).
+            modifier = Modifier.widthIn(min = shortestClockWidth),
             // The total clock belongs to the seek row, which the deck moves whole when the band would cut it (E3).
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = timeStyle,
