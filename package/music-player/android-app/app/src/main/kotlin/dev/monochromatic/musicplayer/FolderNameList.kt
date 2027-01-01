@@ -90,16 +90,6 @@ internal val NAME_SPACING: Dp = 8.dp
 /** Horizontal padding on each side of one folder name's text. */
 internal val NAME_TEXT_PADDING: Dp = 4.dp
 
-// What:     `private val SELECTED_INDICATOR_HEIGHT: Dp = 2.dp` is the bar under the current folder's target.
-// Why:      A bar on the target's bottom edge marks the selection without underlining the label text.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const SELECTED_INDICATOR_HEIGHT = 2;
-// ```
-/** Thickness of the bar drawn along the bottom edge of the current folder's target. */
-private val SELECTED_INDICATOR_HEIGHT: Dp = 2.dp
-
 // What:     `private val HEADING_START: Dp = 16.dp` is the start padding of a section heading.
 // Why:      The heading aligns with the first name of its section and sits above the wrapped names.
 //

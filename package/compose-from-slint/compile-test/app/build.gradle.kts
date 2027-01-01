@@ -87,8 +87,6 @@ val playerScreens: List<String> = listOf(
     "TransportDeck",
     "UnfoldedFoldersHeader",
     "UnfoldedTrackHeader",
-    "FolderNameLine",
-    "FolderNameHeading",
 )
 
 // What:     `repositoryRoot` is the checkout root above this Gradle module.
