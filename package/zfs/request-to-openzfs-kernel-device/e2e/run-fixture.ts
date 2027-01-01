@@ -29,7 +29,7 @@
 //          [--add-tests-build-dir <dir>]
 //          --backend <beam|gcloud|libvirt|auto|ovh> [--guest-image <name>] [--image <template>]
 //          [--vcpus <count>] [--memory <gib>] [--needs-vm <need>]... [--delete-after <duration>]
-//          [--kernel-release <release>]
+//          [--kernel-release <release>] [--rental <spot|on-demand>] [--quota-wait-seconds <seconds>]
 // `--add-tests-build-dir` names the directory `zfs-add-build` writes the wrapper and its `native_binary` test program
 // into, built once in an Ubuntu 24.04 container; every `zfs-add-*` and `zfs-sweep-*` arm step reads that directory and
 // runs the nextest archive without a compiler in the guest. A run that names no build keeps building inside the guest
@@ -43,6 +43,8 @@
 // there, before any step reaches a guest. A step whose
 // subject is a reboot or a power cut refuses by name on a backend that cannot
 // power-cycle its guest, before anything is created.
+// `--rental` asks every machine this run rents for spot capacity or an on-demand machine, and `--quota-wait-seconds`
+// bounds how long a create waits for its provider's quota before refusing.
 // `--guest-image` names an image in a cloud backend's own catalogue, which `prepare`
 // still installs and builds against; `--image` names an `mvm` template, which
 // `prepare` only asserts. `--vcpus` and `--memory` are the two floors `mvm create`
@@ -240,6 +242,19 @@ const {
   runThisMachineAddSuiteCheck,
 } = await import('./the-add-suite-on-this-machine-check.ts');
 /**
+ The step that writes the split suite plans the last check reads from the rented archive list.
+ */
+const {
+  saveRentedSuiteSplitPlans,
+} = await import('./saving-the-rented-add-suite-plans.ts');
+/**
+ The refusal and status of a suite that could not rent a machine.
+ */
+const {
+  NoMachineToRentError,
+  NO_MACHINE_TO_RENT_EXIT_STATUS,
+} = await import('./the-suite-could-not-rent-a-machine.ts');
+/**
  The restart check a GitHub runner drives the reboot guest test with.
  */
 const {
@@ -281,6 +296,7 @@ const commands: ReadonlyMap<string, (checked: Options) => Promise<void>> = new M
   'zfs-add-suite-plan': runThisMachineAddSuitePlan,
   'zfs-add-module': runThisMachineAddSuiteModule,
   'zfs-add-suite-check': runThisMachineAddSuiteCheck,
+  'zfs-add-suite-rented-plans': saveRentedSuiteSplitPlans,
   'zfs-add-suite': addSuiteStep,
   'zfs-restart-guest-test': runRestartGuestTestOnThisRunner,
   'zfs-stop-line-guest-test': runStopLineGuestTestOnThisRunner,
@@ -322,7 +338,18 @@ if (step === undefined) {
   const names = [...commands.keys(),];
   throw new Error(`unknown step '${chosen.step}'; use ${names.join(', ',)}`,);
 }
-await step(chosen,);
-console.log(`zfs step 2 fixture: step '${chosen.step}' finished; logs in ${chosen.logDir}`);
+try {
+  await step(chosen,);
+  console.log(`zfs step 2 fixture: step '${chosen.step}' finished; logs in ${chosen.logDir}`);
+}
+catch (error: unknown) {
+  if (error instanceof NoMachineToRentError) {
+    console.error(`zfs step 2 fixture: ${error.message}`,);
+    process.exitCode = NO_MACHINE_TO_RENT_EXIT_STATUS;
+  }
+  else {
+    throw error;
+  }
+}
 
 //endregion Entry point

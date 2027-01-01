@@ -1360,6 +1360,12 @@ and its summary line says in words that only so many of so many tests ran.
 and a word naming a removal arm runs only the library share.
 `--suite-repeat <count>` runs each guest's share that many times,
 refusing a count that is no positive whole number.
+`--rental spot|on-demand` asks every machine the suite rents for that billing kind,
+and `--quota-wait-seconds <seconds>` bounds how long a create waits for quota room before refusing;
+the release call passes `--rental on-demand` so a release waits for none of its machines on spot capacity.
+When the archive's `mvm run-commit` ends with status 120 because no machine could be rented,
+the suite ends with status 120 and starts no guest,
+so the GitHub workflow runs its parts on GitHub's own machines instead.
 Every share is named for its plan entry:
 the add-family shares are `<name>-part-<number>`,
 the account share is `<name>-account`,
@@ -1428,7 +1434,7 @@ so a failed shortcut never turns the suite red.
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: the whole add suite in one command
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
-  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16
+  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 --rental on-demand --quota-wait-seconds 300
 ```
 
 ### The root sweep's guest tests

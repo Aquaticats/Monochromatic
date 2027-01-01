@@ -34,21 +34,32 @@ export class AddTestsBuildError extends Error {
   readonly mayStillStandMachine?: StandingMachine;
 
   /**
+   Whether mvm refused because no machine could be rented, so the caller may run the suite elsewhere.
+   */
+  readonly noMachine?: boolean;
+
+  /**
    @param message - what failed
 
    @param mayStillStandMachine - the machine that may still stand, when one may
+
+   @param noMachine - whether mvm refused because no machine could be rented
    */
   constructor({
     message,
     mayStillStandMachine,
+    noMachine,
   }: {
     readonly message: string;
     readonly mayStillStandMachine?: StandingMachine;
+    readonly noMachine?: boolean;
   },) {
     super(message,);
     this.name = 'AddTestsBuildError';
     if (mayStillStandMachine !== undefined)
       this.mayStillStandMachine = mayStillStandMachine;
+    if (noMachine === true)
+      this.noMachine = true;
   }
 }
 
@@ -74,6 +85,37 @@ export class AddTestsBuildError extends Error {
  */
 export function runCommitLogSaysMachineMayStillStand(logText: string,): boolean {
   return logText.includes('did not confirm it gone',) && logText.includes('may still stand',);
+}
+
+/**
+ Whether an archive `mvm run-commit` log carries the refusal sentence of a run that rented no machine.
+
+ `mvm` returns a command's own status 120 as it is, so status 120 alone does not say no machine was rented
+ (`package/mvm/cli/doc/running-a-command-on-a-pushed-commit.md`: "A command whose own exit status is 120 is returned
+ as it is, and the refusal sentence on standard error tells that apart from a run that rented no machine").
+
+ @param logText - the whole `zfs-suite-archive.log`
+
+ @returns whether a line begins with mvm's no-machine refusal for the Google Cloud backend
+
+ @example
+ ```ts
+ runCommitLogSaysNoMachine('mvm: mvm run-commit could not create mvm-x on any provider: quota refused\n');
+ ```
+ */
+export function runCommitLogSaysNoMachine(logText: string,): boolean {
+  return logText.split('\n',)
+    .some(function isNoMachineLine(line: string,): boolean {
+      /**
+       The line without surrounding whitespace, so only its words decide.
+       */
+      const trimmed = line.trim();
+      return trimmed.startsWith('mvm: mvm run-commit could not create ',)
+        || trimmed.startsWith('mvm: mvm run-commit: no provider offer can run this job',)
+        || trimmed.startsWith('mvm: creating ',)
+        || trimmed.startsWith('mvm: no Google Cloud zone ',)
+        || trimmed.startsWith('mvm: Google Cloud answered ',);
+    },);
 }
 
 /**

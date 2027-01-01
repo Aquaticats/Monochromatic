@@ -1,0 +1,128 @@
+# Runs the ZFS worktree-add suite on machines that mvm rents at Google for the purpose, from one GitHub job.
+#
+# The job signs in to Google with the note GitHub gives this job, builds the archive on a rented machine, runs every
+# share of the plan on its own temporary guest, and leaves the plans and share logs for the last check job of
+# git-wrapper-zfs-worktree-tests.yml. When no machine can be rented, or the sign-in is refused until Google accepts this
+# workflow file, the job says so with its `no-machine` output and the caller runs the parts on GitHub's machines instead.
+# It is a workflow of its own because its job holds the note that signs it in at Google: Google takes the note from this
+# file alone, no test runs on this job's own machine, and it takes no stored copy of the repository.
+name: git-wrapper-zfs-worktree-tests-on-rented-machines
+
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: 'Commit to test; empty tests the ref this workflow was called on'
+        required: false
+        type: string
+        default: ''
+      suite-only:
+        description: 'Only tests whose full name holds this word; joined-modules runs the joined modules; empty runs the add family only by hand'
+        required: false
+        type: string
+        default: ''
+      suite-repeat:
+        description: 'How many times each share runs its selected tests on its one machine; empty runs once'
+        required: false
+        type: string
+        default: ''
+      include-joined:
+        description: '1 runs the joined modules outside the add family; empty leaves them to the suite-only word'
+        required: false
+        type: string
+        default: ''
+      rental:
+        description: 'The `--rental` kind mvm is asked for (spot or on-demand); empty keeps mvm own order'
+        required: false
+        type: string
+        default: ''
+    outputs:
+      no-machine:
+        description: Is true when no machine could be rented or the Google sign-in was refused, so the caller runs the parts on GitHub machines.
+        value: ${{ jobs.suite.outputs.no-machine }}
+    secrets:
+      GOOGLE_PROJECT:
+        required: true
+      GOOGLE_SIGN_IN_PROVIDER:
+        required: true
+      GOOGLE_SIGN_IN_ACCOUNT:
+        required: true
+
+permissions: {}
+
+env:
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+  # The narrowing word, repeat count, joined-modules word and rental kind the suite and its split plans read.
+  SUITE_ONLY: ${{ inputs.suite-only || '' }}
+  SUITE_REPEAT: ${{ inputs.suite-repeat || '' }}
+  INCLUDE_JOINED: ${{ inputs.include-joined || '' }}
+  RENTAL: ${{ inputs.rental || '' }}
+
+jobs:
+  suite:
+    name: run the ZFS add suite on a machine rented at Google
+    runs-on: ubuntu-latest
+    # The rented archive build is bounded at 30 minutes (ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS) and the measured whole
+    # suite took 3,852 seconds in run 53128294082; 120 minutes leaves room for a cold machine and the slowest share.
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      no-machine: ${{ (steps.signin.outcome != 'success' || steps.suite.outputs.no-machine == 'true') && 'true' || 'false' }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Sign in to Google for this job
+        id: signin
+        # A refused sign-in leaves no machine to rent, so the caller's fallback on GitHub's machines runs the parts.
+        continue-on-error: true
+        env:
+          GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+          GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+          GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
+        run: node package/monorepo-task/core-exec/src/ci-google-sign-in.ts
+      - name: Run the ZFS add suite on machines rented at Google
+        id: suite
+        if: ${{ steps.signin.outcome == 'success' }}
+        env:
+          SUITE_LOGS_DIRECTORY: ${{ runner.temp }}/suite-logs
+          ADD_TESTS_BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
+          LIBRARY_TESTS_BUILD_DIRECTORY: ${{ runner.temp }}/library-tests-build
+        run: node package/monorepo-task/core-exec/src/ci-zfs-suite-on-rented-machines.ts
+      - name: Write the split suite plans the last check reads
+        if: ${{ always() && steps.signin.outcome == 'success' && steps.suite.outputs.no-machine != 'true' }}
+        env:
+          ADD_TESTS_BUILD_DIRECTORY: ${{ runner.temp }}/add-tests-build
+          LIBRARY_TESTS_BUILD_DIRECTORY: ${{ runner.temp }}/library-tests-build
+        run: node package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-add-suite-rented-plans --backend gcloud --name zfs-add-suite --add-tests-build-dir "$ADD_TESTS_BUILD_DIRECTORY" --library-tests-build-dir "$LIBRARY_TESTS_BUILD_DIRECTORY" --log-dir "${{ runner.temp }}/plan-logs" --wrapper-repository "$GITHUB_WORKSPACE"
+      - name: Upload the add tests plan
+        if: ${{ always() && steps.signin.outcome == 'success' && steps.suite.outputs.no-machine != 'true' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: zfs-add-tests-build
+          path: ${{ runner.temp }}/add-tests-build/suite-plan.json
+          if-no-files-found: ignore
+      - name: Upload the library tests plan
+        if: ${{ always() && steps.signin.outcome == 'success' && steps.suite.outputs.no-machine != 'true' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: zfs-add-tests-library-build
+          path: ${{ runner.temp }}/library-tests-build/suite-plan.json
+          if-no-files-found: ignore
+      - name: Upload every share's log
+        if: ${{ always() && steps.signin.outcome == 'success' && steps.suite.outputs.no-machine != 'true' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: suite-share-rented
+          path: ${{ runner.temp }}/suite-logs
+          if-no-files-found: ignore
+          include-hidden-files: true

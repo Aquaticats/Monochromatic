@@ -39,6 +39,7 @@ export type ArchiveOutcome = {
   readonly ok: boolean;
   readonly errorText: string;
   readonly mayStillStandMachine?: StandingMachine;
+  readonly noMachine?: boolean;
 };
 
 /**

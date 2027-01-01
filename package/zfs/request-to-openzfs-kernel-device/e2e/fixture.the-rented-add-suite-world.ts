@@ -262,6 +262,8 @@ export type SuiteWorldAnswer = {
 
  @param emptyLogs - whether non-account logs carry no result rows
 
+ @param extraArguments - option words added after the recipe's own, such as `--rental on-demand`
+
  @returns what the suite said, its status, calls, logs folder and plan shares
 
  @example
@@ -279,6 +281,7 @@ export async function runSuiteInStandIn({
   runRepeats = repeats,
   emptyLogs = false,
   extraEnvironment,
+  extraArguments = [],
   controls = {},
 }: {
   readonly folder: string;
@@ -290,6 +293,7 @@ export async function runSuiteInStandIn({
   readonly runRepeats?: number;
   readonly emptyLogs?: boolean;
   readonly extraEnvironment?: Readonly<Record<string, string>>;
+  readonly extraArguments?: readonly string[];
   readonly controls?: Readonly<Record<string, string>>;
 },): Promise<SuiteWorldAnswer> {
   /**
@@ -374,6 +378,7 @@ export async function runSuiteInStandIn({
         '--suite-repeat',
         String(runRepeats,),
       ]),
+      ...extraArguments,
     ],
   },);
   return {

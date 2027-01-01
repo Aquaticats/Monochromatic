@@ -8,6 +8,9 @@ import {
 import type {
   ArchiveOutcome,
 } from './one-add-suite-guest-share.ts';
+import {
+  NoMachineToRentError,
+} from './the-suite-could-not-rent-a-machine.ts';
 
 /**
  The run facts the final refusal is built from: the archive outcome and the names the summary found.
@@ -70,6 +73,8 @@ export function throwIfTheAddSuiteRunFailed({
   combinedLogPath,
 }: AddSuiteRunFailure,): void {
   if (!outcome.ok) {
+    if (outcome.noMachine === true)
+      throw new NoMachineToRentError(`the add suite could not rent a machine for its archive: ${outcome.errorText}`,);
     /**
      The archive failure's words before standing machines are appended.
      */

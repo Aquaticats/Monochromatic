@@ -25,6 +25,9 @@ import {
   holdTheJoinedPlanClaims,
 } from './holding-the-add-suite-joined-plan-claims.ts';
 import {
+  holdTheRentedWorkflowClaims,
+} from './holding-the-rented-workflow-claims.ts';
+import {
   holdTheAddSuiteSelectedModulesClaims,
 } from './holding-the-add-suite-selected-modules-claims.ts';
 import {
@@ -366,6 +369,7 @@ hold({
 
 holdTheAddSuiteSelectedModulesClaims();
 await holdTheRemovalLineageArmClaims({ folder: theCheckHome, },);
+await holdTheRentedWorkflowClaims({ folder: theCheckHome, },);
 
 //endregion The claims
 

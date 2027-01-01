@@ -46,7 +46,11 @@ import {
   RUN_COMMIT_MACHINE_MAY_STILL_STAND_EXIT_STATUS,
   archiveRunCommitReason,
   runCommitLogSaysMachineMayStillStand,
+  runCommitLogSaysNoMachine,
 } from './reading-the-add-tests-archive-command-result.ts';
+import {
+  NO_MACHINE_TO_RENT_EXIT_STATUS,
+} from './the-suite-could-not-rent-a-machine.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 import {
   runArchiveCommand,
@@ -200,6 +204,14 @@ export async function buildAddTestsOnRentedMachine({
         options.vcpus ?? '8',
         '--memory',
         options.memoryGiB ?? '16',
+        ...((options.rental === undefined) ? [] : [
+          '--rental',
+          options.rental,
+        ]),
+        ...((options.quotaWaitSeconds === undefined) ? [] : [
+          '--quota-wait-seconds',
+          options.quotaWaitSeconds,
+        ]),
         ...pulled.flatMap(function pullOne(path: string,): readonly string[] {
           return [
             '--pull',
@@ -260,9 +272,16 @@ export async function buildAddTestsOnRentedMachine({
      The reason line the log gives for the command's failure.
      */
     const reason = archiveRunCommitReason(logText,);
+    /**
+     Whether mvm refused for lack of any machine, which another machine can run instead.
+     */
+    const noMachine = (end.kind === 'exited')
+      && (end.status === NO_MACHINE_TO_RENT_EXIT_STATUS)
+      && runCommitLogSaysNoMachine(logText,);
     throw new AddTestsBuildError({
       message: `mvm run-commit exited ${statusWords}${(reason === '') ? '' : `: ${reason}`}; see zfs-suite-archive.log`,
       ...((mayStillStandMachine === undefined) ? {} : { mayStillStandMachine, }),
+      ...(noMachine ? { noMachine: true, } : {}),
     },);
   }
   try {

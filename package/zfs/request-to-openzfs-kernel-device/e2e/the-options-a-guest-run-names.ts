@@ -90,6 +90,14 @@ export type Options = {
    */
   readonly kernelRelease?: string;
   /**
+   The rental kind every machine this run rents is asked for with, or `undefined` to keep `mvm`'s own order.
+   */
+  readonly rental?: 'spot' | 'on-demand';
+  /**
+   How long a provider's create waits for its quota before refusing, in seconds, or `undefined` for no deadline.
+   */
+  readonly quotaWaitSeconds?: string;
+  /**
    The backend every guest command and every `mvm` of this run is made for.
    */
   readonly backend: GuestBackend;
@@ -146,6 +154,50 @@ export function parseSuiteShareIndex(value: string,): number {
 }
 
 /**
+ Read the rental kind `--rental` names, refusing a word that is neither `spot` nor `on-demand`.
+
+ @param value - the option's text
+
+ @returns the rental kind
+
+ @throws Error when the text names neither kind
+
+ @example
+ ```ts
+ parseRentalKind('on-demand'); // 'on-demand'
+ ```
+ */
+export function parseRentalKind(value: string,): 'spot' | 'on-demand' {
+  if ((value === 'spot') || (value === 'on-demand'))
+    return value;
+  throw new Error(`--rental must be 'spot' or 'on-demand', and '${value}' was named`,);
+}
+
+/**
+ Read the quota wait `--quota-wait-seconds` names, refusing a word that is no whole number at least zero.
+
+ @param value - the option's text
+
+ @returns the wait in whole seconds, as mvm takes it
+
+ @throws Error when the text is not a non-negative whole number
+
+ @example
+ ```ts
+ parseQuotaWaitSeconds('300'); // '300'
+ ```
+ */
+export function parseQuotaWaitSeconds(value: string,): string {
+  /**
+   The number the option's text parses to, which is NaN for a word that is no number.
+   */
+  const seconds = Number(value,);
+  if ((!Number.isInteger(seconds,)) || (seconds < 0))
+    throw new Error(`--quota-wait-seconds must be a whole number at least zero, and '${value}' was named`,);
+  return String(seconds,);
+}
+
+/**
  The step, the guest name, the log directory, the crate source directory and whether `all` keeps the guest.
 
  An option this recipe does not know ends the run before any step. It was dropped without a word until 2026-12-23, and the
@@ -188,6 +240,8 @@ export async function parseFixtureOptions(): Promise<Options> {
         type: 'string',
         multiple: true,
       },
+      'quota-wait-seconds': { type: 'string', },
+      rental: { type: 'string', },
       'include-joined': { type: 'boolean', },
       'suite-logs-dir': { type: 'string', },
       'suite-only': { type: 'string', },
@@ -247,6 +301,8 @@ export async function parseFixtureOptions(): Promise<Options> {
     vmNeeds: values['needs-vm'] ?? [],
     ...((values['delete-after'] === undefined) ? {} : { deleteAfter: values['delete-after'], }),
     ...((values['kernel-release'] === undefined) ? {} : { kernelRelease: values['kernel-release'], }),
+    ...((values.rental === undefined) ? {} : { rental: parseRentalKind(values.rental,), }),
+    ...((values['quota-wait-seconds'] === undefined) ? {} : { quotaWaitSeconds: parseQuotaWaitSeconds(values['quota-wait-seconds'],), }),
     // The one place this run takes its machine from: the run's own word, then `MVM_BACKEND`; a run that names
     // neither refuses here, before any step reaches a guest.
     backend: await resolveGuestBackend({

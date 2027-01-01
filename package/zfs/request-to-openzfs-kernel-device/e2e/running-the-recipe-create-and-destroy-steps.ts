@@ -114,6 +114,14 @@ function recipeProgramOptionWords(options: Options,): readonly string[] {
       '--kernel-release',
       options.kernelRelease,
     ]),
+    ...((options.rental === undefined) ? [] : [
+      '--rental',
+      options.rental,
+    ]),
+    ...((options.quotaWaitSeconds === undefined) ? [] : [
+      '--quota-wait-seconds',
+      options.quotaWaitSeconds,
+    ]),
   ];
 }
 
