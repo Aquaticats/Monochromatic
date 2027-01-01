@@ -327,8 +327,10 @@ The properties a field can write or read are
 and the common place,
 size,
 visibility,
-opacity,
-layout order and accessibility properties.
+opacity and layout order properties,
+besides the accessible role,
+label,
+description and value the field support maps.
 The callbacks are `edited`,
 `accepted`,
 `key-pressed` and `key-released`,

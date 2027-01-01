@@ -284,6 +284,7 @@ fn text_input_refuses_the_properties_callbacks_and_functions_it_leaves_out() {
         "font-metrics: self.font-metrics;",
         "font-family: \"Inter\";",
         "line-height-factor: 1.5;",
+        "accessible-placeholder-text: \"Type here\";",
     ] {
         // The property stands on line 6 inside the TextInput.
         refused_text_input_fixture(
