@@ -402,8 +402,7 @@ fn watch_names_the_conflicted_source_and_not_the_output_it_just_wrote() {
     );
     // Captured from `git merge` of two one-line branches with conflicting edits on 2026-12-16 (git 2.56.1).
     let conflicted = "<<<<<<< HEAD\nold\n=======\nnew\n>>>>>>> main\n";
-    std::fs::write(harness.dir.path().join("AGENTS.md"), conflicted)
-        .expect("write the conflict");
+    std::fs::write(harness.dir.path().join("AGENTS.md"), conflicted).expect("write the conflict");
     let mut changed: BTreeSet<String> = BTreeSet::new();
     changed.insert("AGENTS.md".to_string());
     let mut pending = BTreeMap::new();
