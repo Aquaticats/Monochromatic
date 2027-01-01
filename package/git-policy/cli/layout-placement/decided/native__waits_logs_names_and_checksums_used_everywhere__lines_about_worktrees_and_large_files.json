@@ -1,0 +1,8 @@
+{
+  "native/waits_logs_names_and_checksums_used_everywhere/lines_about_worktrees_and_large_files/large_file_pointer.rs": {
+    "crate": "cli",
+    "folder": "lines_about_worktrees_and_large_files",
+    "file": "large_file_pointer",
+    "why": "It holds the Git LFS pointer size cutoff and plain-pointer reader that both the push scanner and the removal proof read without a loop between their groups."
+  }
+}
