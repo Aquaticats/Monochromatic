@@ -43,6 +43,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 // ```
 import androidx.compose.foundation.layout.requiredSize
 
+// What:     `import androidx.compose.foundation.layout.Row` lays two boxes side by side.
+// Why:      the right-to-left case draws beside the ordinary one in one composition.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Row } from "@compose/foundation/layout";
+// ```
+import androidx.compose.foundation.layout.Row
+
 // What:     `import androidx.compose.material3.MaterialTheme` gives Compose Material 3's default colours.
 // Why:      a generated screen draws under the same theme as the app's other screens.
 //
@@ -322,6 +331,15 @@ import org.robolectric.annotation.GraphicsMode
 // ```
 private const val QUARTER_MARK_TAG: String = "generated-quarter-mark"
 
+// What:     `private const val MIRRORED_QUARTER_MARK_TAG` names the box drawn right to left at 200 percent text.
+// Why:      the test captures that box separately from the ordinary one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const MIRRORED_QUARTER_MARK_TAG = "generated-quarter-mark-mirrored";
+// ```
+private const val MIRRORED_QUARTER_MARK_TAG: String = "generated-quarter-mark-mirrored"
+
 // What:     `private fun Modifier.countingLayout(measures)` wraps a node and counts its measure passes.
 // Why:      the performance case proves one state change does not measure the icon twice.
 //
@@ -379,31 +397,24 @@ class GeneratedScreenFromSlintWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    // What:     `private fun drawFolderGlyph(name, ink, rtlAtDoubleTextSize)` draws the generated icon in a 48 dp square.
-    // Why:      both cases need the same setup and differ only in reading direction and font scale.
+    // What:     `private fun drawQuarterMark(state)` draws the generated icon in a white 48 dp square.
+    // Why:      the drawn picture is what a listener sees of the generated component.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function drawFolderGlyph(name, ink) { rule.setContent(() => <Box ...><QuarterMark state={state} /></Box>); }
+    // function drawQuarterMark(state) { rule.setContent(() => <MaterialTheme><Box ...><QuarterMark state={state} /></Box></MaterialTheme>); }
     // ```
-    /** Draws the generated QuarterMark in a white 48 dp square, optionally right to left at 200 percent text. */
-    private fun drawQuarterMark(
-        state: QuarterMarkState,
-        rightToLeftAtDoubleText: Boolean,
-    ) {
+    /** Draws the generated QuarterMark in a white 48 dp square. */
+    private fun drawQuarterMark(state: QuarterMarkState) {
         composeTestRule.setContent {
             // Wrap the screen in Material 3, as the app's theme does.
             MaterialTheme {
                 // Keep the screen density while optionally doubling the font scale.
-                val density = if (rightToLeftAtDoubleText) {
-                    Density(LocalDensity.current.density, 2f)
-                } else {
-                    LocalDensity.current
-                }
+                val density = LocalDensity.current
                 // Supply the density and reading direction the generated screen draws under.
                 CompositionLocalProvider(
                     LocalDensity provides density,
-                    LocalLayoutDirection provides if (rightToLeftAtDoubleText) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                    LocalLayoutDirection provides LayoutDirection.Ltr,
                 ) {
                     // The white box gives the glyph a size and a backdrop its pixels stand against.
                     Box(
@@ -471,7 +482,7 @@ class GeneratedScreenFromSlintWiringTest {
         // Give the generated icon that ink colour.
         state.ink.value = SolidColor(ink)
         // Draw the generated icon in a known square.
-        drawQuarterMark(state, rightToLeftAtDoubleText = false)
+        drawQuarterMark(state)
         // Capture what the box put on screen.
         val image = composeTestRule.onNodeWithTag(QUARTER_MARK_TAG, useUnmergedTree = true)
             .captureToImage()
@@ -506,22 +517,54 @@ class GeneratedScreenFromSlintWiringTest {
         val ink = Color(0xFF123456)
         // Give the ordinary icon that ink colour.
         ordinary.ink.value = SolidColor(ink)
-        // Draw the ordinary left-to-right icon.
-        drawQuarterMark(ordinary, rightToLeftAtDoubleText = false)
-        // Capture the ordinary pixels.
-        val ordinaryImage = composeTestRule.onNodeWithTag(QUARTER_MARK_TAG, useUnmergedTree = true)
-            .captureToImage()
-            .toPixelMap()
         // The generated state of the right-to-left drawing.
         val mirrored = QuarterMarkState()
         // The folder mark is the same written name.
         mirrored.name.value = "folder"
         // Give the mirrored icon the same ink colour.
         mirrored.ink.value = SolidColor(ink)
-        // Draw it from right to left at 200 percent text.
-        drawQuarterMark(mirrored, rightToLeftAtDoubleText = true)
+        // Draw both icons in one composition and capture each.
+        composeTestRule.setContent {
+            // Draw under the app's Material 3 theme.
+            MaterialTheme {
+                // Put the two boxes side by side.
+                Row {
+                    // The ordinary box gives the glyph a size and a backdrop.
+                    Box(
+                        modifier = Modifier
+                            .requiredSize(48.dp)
+                            .background(Color.White)
+                            .testTag(QUARTER_MARK_TAG),
+                    ) {
+                        // Draw the ordinary left-to-right icon.
+                        QuarterMark(ordinary, Modifier.fillMaxSize())
+                    }
+                    // The mirrored box supplies right-to-left reading at 200 percent text.
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(LocalDensity.current.density, 2f),
+                        LocalLayoutDirection provides LayoutDirection.Rtl,
+                    ) {
+                        // The white box gives the mirrored glyph the same square and backdrop.
+                        Box(
+                            modifier = Modifier
+                                .requiredSize(48.dp)
+                                .background(Color.White)
+                                .testTag(MIRRORED_QUARTER_MARK_TAG),
+                        ) {
+                            // Draw the right-to-left icon at the box's size.
+                            QuarterMark(mirrored, Modifier.fillMaxSize())
+                        }
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        // Capture the ordinary pixels.
+        val ordinaryImage = composeTestRule.onNodeWithTag(QUARTER_MARK_TAG, useUnmergedTree = true)
+            .captureToImage()
+            .toPixelMap()
         // Capture the right-to-left pixels.
-        val mirroredImage = composeTestRule.onNodeWithTag(QUARTER_MARK_TAG, useUnmergedTree = true)
+        val mirroredImage = composeTestRule.onNodeWithTag(MIRRORED_QUARTER_MARK_TAG, useUnmergedTree = true)
             .captureToImage()
             .toPixelMap()
         // Both draw the same ink and the same backdrop pixels.
