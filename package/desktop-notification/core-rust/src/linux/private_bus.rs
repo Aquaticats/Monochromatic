@@ -23,6 +23,8 @@ use std::sync::atomic::{
     AtomicU32,
     Ordering,
 };
+/// Imports the channel that carries the daemon's address from its reader thread.
+use std::sync::mpsc;
 /// Imports the duration type of a client's reply wait.
 use std::time::Duration;
 
@@ -45,6 +47,9 @@ pub struct PrivateBus {
 /// How many buses this process has started.
 static STARTED: AtomicU32 = AtomicU32::new(0);
 
+/// How long a started daemon may take to print its address.
+const PRIVATE_BUS_ADDRESS_WAIT: Duration = Duration::from_secs(60);
+
 /// The folder of one bus under `runtime`.
 /// Its name is short on purpose:
 /// the daemon creates its socket inside it,
@@ -62,7 +67,8 @@ impl PrivateBus {
     /// Starts the daemon and reads its address.
     ///
     /// # Panics
-    /// When `dbus-daemon` is not installed or does not print an address,
+    /// When `dbus-daemon` is not installed or does not print an address within
+    /// `PRIVATE_BUS_ADDRESS_WAIT`,
     /// with what the daemon said;
     /// the tests need it and say so.
     pub fn start() -> PrivateBus {
@@ -88,20 +94,51 @@ impl PrivateBus {
             folder.display()
         );
         std::fs::write(&config, text).expect("the bus config is written");
-        let complaints = folder.join("stderr");
-        let mut child = Command::new("dbus-daemon")
+        let mut daemon = Command::new("dbus-daemon");
+        daemon
             .arg("--nofork")
             .arg("--print-address=1")
-            .arg(format!("--config-file={}", config.display()))
+            .arg(format!("--config-file={}", config.display()));
+        return PrivateBus::start_spawned_in(folder, daemon, PRIVATE_BUS_ADDRESS_WAIT);
+    }
+
+    /// Spawns the daemon command in `folder` and reads the address it prints.
+    fn start_spawned_in(
+        folder: PathBuf,
+        mut daemon: Command,
+        address_wait: Duration,
+    ) -> PrivateBus {
+        let complaints = folder.join("stderr");
+        let mut child = daemon
             .stdout(Stdio::piped())
             .stderr(std::fs::File::create(&complaints).expect("the daemon's stderr file is made"))
             .spawn()
             .expect("dbus-daemon must be installed to run the notification bus tests");
         let stdout = child.stdout.take().expect("the daemon's stdout is piped");
-        let mut printed = String::new();
-        BufReader::new(stdout)
-            .read_line(&mut printed)
-            .expect("the daemon prints its address");
+        let (sender, receiver) = mpsc::channel();
+        let reader = std::thread::spawn(move || {
+            let mut printed = String::new();
+            let read = BufReader::new(stdout).read_line(&mut printed);
+            let _ = sender.send(read.map(|_| return printed));
+        });
+        let printed = match receiver.recv_timeout(address_wait) {
+            Ok(Ok(printed)) => printed,
+            Ok(Err(error)) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = reader.join();
+                let _ = std::fs::remove_dir_all(&folder);
+                panic!("dbus-daemon's address could not be read: {error}");
+            }
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = reader.join();
+                let _ = std::fs::remove_dir_all(&folder);
+                panic!("dbus-daemon printed no address within {address_wait:?}: {error}");
+            }
+        };
+        let _ = reader.join();
         let address = printed.trim().to_string();
         if !address.starts_with("unix:") {
             let said = std::fs::read_to_string(&complaints).unwrap_or_default();
