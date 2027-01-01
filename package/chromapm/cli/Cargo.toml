@@ -96,8 +96,6 @@ monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-with
 # The catalog-specifier rule and its workspace catalog reader, shared with the Git wrapper's policy.
 monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
 
-# Runs the reads of other folders side by side on the process's bounded blocking pool.
-monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1" }
 
 # Puts this tool's hook into the start file of every shell, and takes it out.
 monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }
