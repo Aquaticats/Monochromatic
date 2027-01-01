@@ -61,6 +61,25 @@ fn common_directory_of(git_dir: &std::path::Path) -> std::path::PathBuf {
 }
 
 /// What:
+///  Keep the try count an unfinished-add record carries,
+///  for the look it starts or shares.
+/// Why:
+///  One upkeep run settles every maintenance record of a repository,
+///  so each of their records still hands its slot's try count to the look.
+pub(super) fn note_unfinished_add_try(item: &WorkItem) {
+    if item.branch_ref
+        == crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE
+        && !item.parent.is_empty()
+    {
+        crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_ask_the_commit_service::note_the_try_count(
+            common_directory_of(item.git_dir.as_path()).as_path(),
+            item.parent.as_str(),
+            item.tries,
+        );
+    }
+}
+
+/// What:
 ///  What one upkeep does about Git's maintenance in a repository that may be shallow:
 ///  whether to skip it,
 ///  and the line to log,
@@ -386,16 +405,7 @@ pub(crate) fn maintenance_awaiting<'a>(
                 format!("the removal plan pass: {line}").as_str(),
             );
         }
-        if item.branch_ref
-            == crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE
-            && !item.parent.is_empty()
-        {
-            crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_ask_the_commit_service::note_the_try_count(
-                common.as_path(),
-                item.parent.as_str(),
-                item.tries,
-            );
-        }
+        note_unfinished_add_try(item);
         // The two looks read the disk for many minutes at lowered priority, so they start on their own threads
         //  and this upkeep returns at once for the repository's relink, prewarm, sweep and trash to go on.
         let _started: bool = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_looks_beside_the_drain::start_the_looks_beside_the_service(
