@@ -158,7 +158,7 @@ async function installMainBuildStandIns({
       '  echo "fatal: fetch failed" >&2',
       '  exit 128',
       'fi',
-      'if test "$1" = -C && test "$3" = rev-parse; then printf "%s\\n" "$FAKE_COMMIT"; exit 0; fi',
+      String.raw`if test "$1" = -C && test "$3" = rev-parse; then printf "%s\n" "$FAKE_COMMIT"; exit 0; fi`,
       'exit 0',
       '',
     ].join('\n',),
@@ -186,7 +186,7 @@ async function installMainBuildStandIns({
       '  exit 101',
       'fi',
       'mkdir --parents "$CARGO_TARGET_DIR/release"',
-      'printf "%s\\n" "#!/bin/sh" "echo from main" > "$CARGO_TARGET_DIR/release/cargo-shadow"',
+      String.raw`printf "%s\n" "#!/bin/sh" "echo from main" > "$CARGO_TARGET_DIR/release/cargo-shadow"`,
       'chmod 0755 "$CARGO_TARGET_DIR/release/cargo-shadow"',
       '',
     ].join('\n',),
@@ -488,7 +488,7 @@ await describe({
     it({
       name: 'keeps the released cargo-shadow and prints one line when the main build fails',
       fn: async () => {
-        for (const failing of ['FAKE_GIT_FAIL', 'FAKE_CARGO_FAIL',]) {
+        await Promise.all(['FAKE_GIT_FAIL', 'FAKE_CARGO_FAIL',].map(async function failingArm(failing,) {
           const { home, } = await homeWithStandInCurl();
           const standIns = await installMainBuildStandIns({ home, },);
           const released = join(home, 'opt', 'cargo-shadow', 'cargo-shadow',);
@@ -524,7 +524,7 @@ await describe({
           expect(
             await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),
           ).toBe(released,);
-        }
+        }),);
       },
     },),
     it({

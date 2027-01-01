@@ -11,8 +11,10 @@
  @module
  */
 
-import { existsSync, } from 'node:fs';
-import { readFile, } from 'node:fs/promises';
+import {
+  access,
+  readFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { SECONDS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
@@ -85,17 +87,33 @@ const CARGO_SHADOW_SOURCE_FOLDERS: readonly string[] = [
 ];
 
 /**
- Folders the temporary build owns and removes.
+ Folder the temporary fetch of main builds in.
  */
 const BUILD_SOURCE_DIR = '/root/mvm-cargo-shadow-source';
+
+/**
+ Folder the temporary main build owns and removes.
+ */
 const BUILD_DIR = '/root/mvm-cargo-shadow-build';
 
 /**
- Folder, program and records of the cargo-shadow built from main.
+ Folder the main build's program and records stand in.
  */
 const MAIN_DIR = `${DEV_TOOLS_ROOT}/cargo-shadow-main`;
+
+/**
+ Path of the program built from main.
+ */
 const MAIN_BINARY = `${MAIN_DIR}/cargo-shadow`;
+
+/**
+ Path recording the commit main was built from.
+ */
 const MAIN_COMMIT = `${MAIN_DIR}/main-commit`;
+
+/**
+ Path recording when main was built, in seconds.
+ */
 const MAIN_COMMIT_TIME = `${MAIN_DIR}/main-commit-time`;
 
 /**
@@ -201,20 +219,41 @@ export async function cargoShadowMainCommitOf({
 }: {
   readonly root: string;
 },): Promise<string> {
-  if (!existsSync(join(root, '.git',),))
-    return 'main';
   try {
+    await access(
+      join(root, '.git',),
+    );
+  }
+  catch (error: unknown) {
+    if ((error === null) || (error === undefined))
+      return 'main';
+    return 'main';
+  }
+  try {
+    /**
+     Git answer naming `origin/main`.
+     */
     const answer = await gitQueryOf({
-      args: ['rev-parse', '--verify', '--quiet', 'origin/main',],
+      args: [
+        'rev-parse',
+        '--verify',
+        '--quiet',
+        'origin/main',
+      ],
       root,
     },);
-    const commit = answer.stdout.trim();
+    /**
+     Commit text Git printed.
+     */
+    const commit = answer.stdout
+      .trim();
     if ((answer.status === 0) && (commit.length === FULL_COMMIT_LENGTH))
       return commit;
   }
   catch (error: unknown) {
-    // A missing Git or an unreadable checkout leaves the branch word, which the recipe fetches from the remote.
-    void error;
+    // A missing Git leaves the branch word, which the recipe fetches from the remote.
+    if ((error === null) || (error === undefined))
+      return 'main';
   }
   return 'main';
 }

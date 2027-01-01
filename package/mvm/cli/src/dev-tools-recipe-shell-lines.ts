@@ -130,6 +130,10 @@ export function devToolsRecipeTemplateOf({
    */
   const componentValues: Record<string, string> = {};
   /**
+   cargo-shadow pin read without a member chain on one line.
+   */
+  const { cargoShadow, } = pins;
+  /**
    Every line of the script, in order.
    */
   const lines: string[] = [
@@ -247,15 +251,23 @@ export function devToolsRecipeTemplateOf({
         ...cargoShadowBuildFromMainLinesOf({
           commit: cargoShadowCommit,
           release: pins.cargoShadow,
-          rustRelease: pins.rust.release,
-          rustTarget: pins.rust.target,
+          rustRelease: rust.release,
+          rustTarget: rust.target,
         },),
         ...cargoShadowUseMainLinesOf({
           release: pins.cargoShadow,
           warn: true,
         },),
       ],
-      entries: { 'cargo-shadow': `${pins.cargoShadow.release}:${String(Math.floor(Date.now() / MS_PER_DAY,),)}`, },
+      entries: {
+        'cargo-shadow': `${cargoShadow.release}:${
+          String(
+            Math.floor(
+              Date.now() / MS_PER_DAY,
+            ),
+          )
+        }`,
+      },
       remove: [
         '/opt/mvm-dev-tools/cargo-shadow',
         '/opt/mvm-dev-tools/cargo-shadow-bin',
