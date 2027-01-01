@@ -3,7 +3,7 @@
   "width": 320,
   "height": 160,
   "rtl": false,
-  "entry": "examples.right.ExampleContent",
+  "entry": "examples.after.ExampleContent",
   "slint": "../../examples/right/right.slint",
   "kotlin": "../../examples/right/right.kt",
   "variants": [
