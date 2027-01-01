@@ -13,6 +13,24 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// What:     `import dev.monochromatic.musicplayer.generated.DeckAsAButtonState` is the generated screen's state.
+// Why:      The shared `.slint` file now makes the spoken sentence, so the test reads it there instead of an old helper.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { DeckAsAButtonState } from '../generated/DeckAsAButton';
+// ```
+import dev.monochromatic.musicplayer.generated.DeckAsAButtonState
+
+// What:     `import dev.monochromatic.musicplayer.generated.E_DeckStatus` is the generated enum of the face's status.
+// Why:      The generated state takes that enum, which the host fills from the app's own status.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { E_DeckStatus } from '../generated/DeckAsAButton';
+// ```
+import dev.monochromatic.musicplayer.generated.E_DeckStatus
+
 /** Room for comparing 32-bit results. */
 private const val TOLERANCE: Float = 0.01f
 
@@ -53,19 +71,6 @@ class DeckButtonModelTest {
     }
 
     @Test
-    fun aLetterGrowsWithTheTextOnlyAsFarAsItsQuarterHoldsIt() {
-        val narrow = 0.6f
-        val wide = 1.1f
-        val normal: (Int) -> Float = { sp -> sp.toFloat() }
-        val doubled: (Int) -> Float = { sp -> sp * 2f }
-        assertEquals(DeckButtonValues.LETTER_SP.toFloat(), deckLetterSizeDp(narrow, normal), TOLERANCE)
-        assertEquals(DeckButtonValues.WIDE_LETTER_SP.toFloat(), deckLetterSizeDp(wide, normal), TOLERANCE)
-        assertEquals(DeckButtonValues.LETTER_MAX_DP.toFloat(), deckLetterSizeDp(narrow, doubled), TOLERANCE)
-        // Wider than the quarter even at the smaller size: shrunk until it fits.
-        assertEquals(DeckButtonValues.QUARTER_DP / 1.6f, deckLetterSizeDp(1.6f, doubled), TOLERANCE)
-    }
-
-    @Test
     fun theStatusTellsTheCaseThatSaysMost() {
         fun status(
             hasTracks: Boolean = true,
@@ -84,15 +89,18 @@ class DeckButtonModelTest {
     }
 
     @Test
-    fun theButtonSaysWhatPlaysWhetherItDoesTheModeAndWhatAPressDoes() {
+    fun theSharedScreenSaysWhatPlaysWhetherItDoesTheModeAndWhatAPressDoes() {
+        /** The generated screen's state, filled as the host fills it. */
+        val screen = DeckAsAButtonState()
+        screen.album.value = "Harbour"
+        screen.track.value = "Night Tide"
+        screen.status.value = E_DeckStatus.Playing
+        screen.mode.value = 1
         assertEquals(
-            "Night Tide. Playing. Mode: In order. Opens the playback controls.",
-            deckButtonDescription("Night Tide", DeckStatus.PLAYING, "In order"),
+            "Playback controls. Playing: Harbour, Night Tide. Play in order.",
+            screen.buttonStop.spokenName.value,
         )
-        assertEquals(
-            "No track. No tracks. Mode: Repeat. Opens the playback controls.",
-            deckButtonDescription("", DeckStatus.NO_TRACKS, "Repeat"),
-        )
+        assertEquals("Opens the playback controls", screen.buttonStop.accessibleDescription.value)
     }
 
 }

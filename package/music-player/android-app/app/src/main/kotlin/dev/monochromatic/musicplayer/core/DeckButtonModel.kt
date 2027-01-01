@@ -30,22 +30,8 @@ object DeckButtonValues {
     const val DIAMETER_DP: Int = 56
     /** Room between the button and the edges of the area it stands in. */
     const val MARGIN_DP: Int = 16
-    /** Width of the thin edge. */
-    const val EDGE_DP: Int = 1
-    /** Height that casts the shadow. */
-    const val ELEVATION_DP: Int = 6
-    /** Side of the square a letter or mark takes in its quarter (the owner's math: 16 in a circle of 56). */
-    const val QUARTER_DP: Int = 16
     /** Room between a quarter's square and the disc's middle lines, which are not drawn. */
     const val QUARTER_GAP_DP: Int = 2
-    /** The typography's letter size at normal text, and the next smaller one for a very wide character. */
-    const val LETTER_SP: Int = 16
-    /** Letter size for a character too wide for the usual one. */
-    const val WIDE_LETTER_SP: Int = 14
-    /** Largest letter whose capitals still stand inside the quarter's square, in dp. */
-    const val LETTER_MAX_DP: Int = 22
-    /** Strength of the en dash that stands for an empty name. */
-    const val EMPTY_ALPHA: Float = 0.6f
     /** Track rows the list must keep in view beside the full deck. */
     const val ROWS_KEPT: Int = 2
     /** Extra room a short window needs before the deck comes back, so the limit cannot flicker. */
@@ -153,19 +139,19 @@ fun revealRadius(buttonRadius: Float, deckWidth: Float, deckHeight: Float, grown
  * type DeckStatus = 'playing' | 'paused' | 'nothingChosen' | 'noTracks' | 'noOutput' | 'cannotPlay';
  * ```
  */
-enum class DeckStatus(val spoken: String) {
+enum class DeckStatus {
     /** Sound is playing. */
-    PLAYING("Playing"),
+    PLAYING,
     /** A chosen track waits. */
-    PAUSED("Paused"),
+    PAUSED,
     /** No track is chosen. */
-    NOTHING_CHOSEN("Nothing chosen"),
+    NOTHING_CHOSEN,
     /** The library has no tracks. */
-    NO_TRACKS("No tracks"),
+    NO_TRACKS,
     /** No device can sound. */
-    NO_SOUND_OUTPUT("No sound output"),
+    NO_SOUND_OUTPUT,
     /** The last track failed to open. */
-    CANNOT_BE_PLAYED("Cannot be played"),
+    CANNOT_BE_PLAYED,
 }
 
 /**
@@ -191,46 +177,4 @@ fun deckStatus(
     !chosen -> DeckStatus.NOTHING_CHOSEN
     playing -> DeckStatus.PLAYING
     else -> DeckStatus.PAUSED
-}
-
-/**
- * What the button says to a screen reader: what plays, whether it plays, the mode, and what a press does.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * function deckButtonDescription(title: string, status: DeckStatus, mode: string): string
- * ```
- */
-fun deckButtonDescription(title: String, status: DeckStatus, mode: String): String {
-    // What:     `ifEmpty { .. }` replaces an empty string with the block's value.
-    /** What plays, as words. */
-    val what: String = title.ifEmpty { "No track" }
-    // What:     `"$name"` inside a string is Kotlin's `${name}`.
-    return "$what. ${status.spoken}. Mode: $mode. Opens the playback controls."
-}
-
-/**
- * Picks the size of one letter of the button. It grows with the system's text size as far as it fits its quarter;
- * the button does not grow. A character wider than the quarter at the usual size starts from the next smaller one.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * function deckLetterSizeDp(widthPerSize: number, scaledDp: (sp: number) => number): number
- * ```
- *
- * @param widthPerSize width of the character divided by the font size it was measured at.
- * @param scaledDp turns a typography size into the dp the system's text size makes of it.
- * @returns font size in dp.
- */
-fun deckLetterSizeDp(widthPerSize: Float, scaledDp: (Int) -> Float): Float {
-    /** True when the usual size overflows the quarter. */
-    val wide: Boolean = widthPerSize * DeckButtonValues.LETTER_SP > DeckButtonValues.QUARTER_DP
-    /** Letter size in sp before fitting. */
-    val nominal: Int = if (wide) DeckButtonValues.WIDE_LETTER_SP else DeckButtonValues.LETTER_SP
-    // What:     `minOf` is TS's `Math.min`.
-    return minOf(
-        scaledDp(nominal),
-        DeckButtonValues.QUARTER_DP / widthPerSize,
-        DeckButtonValues.LETTER_MAX_DP.toFloat(),
-    )
 }
