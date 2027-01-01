@@ -76,42 +76,6 @@ use std::time::Duration;
 /// so its controls may be skipped.
 const ABSENT_ACKNOWLEDGED: &str = "CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED";
 
-/// What:
-///  The bound one command this file runs through the wrapper is given,
-///  read as a span from the text its own line states.
-/// Why:
-///  `bounded` and `wrapped` give every command they build the crate's own `timeout`,
-///  `TIME_BOUND_SECONDS`,
-///  which is the supervisor's shared ten-minute backstop,
-///  so a wait on such a command names that same bound instead of a number of its own;
-///  the supervisor also ends a command whose process tree shows no progress for five seconds,
-///  so a hung wrapper answers in seconds and this backstop is never reached.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function aWrappedCommandBound(): number { return Number(TIME_BOUND_SECONDS) * 1000; }   // throws when it is no number
-/// ```
-fn a_wrapped_command_bound() -> Duration {
-    // What: the bound as a count of seconds, parsed from the text the command line takes.
-    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const seconds = Number(TIME_BOUND_SECONDS);
-    // ```
-    let seconds: u64 = super::support_program_names_and_time_bound::TIME_BOUND_SECONDS
-        .parse()
-        .expect("the wrapped command's bound is a count of seconds");
-    // What: the span those seconds name.
-    // Why:  the waits below take a span.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return seconds * 1000;
-    // ```
-    return Duration::from_secs(seconds);
-}
-
 /// How long one tool this file runs is given:
 /// the crate's ceiling for one quick command.
 /// Why this value:
@@ -157,9 +121,6 @@ fn available_or_acknowledged(
 
 /// Both a receipt and a completed repair name the destination.
 const REPORT_WORDS: &str = "package-manager state of";
-
-/// Only a completed repair can make this claim.
-const REPAIRED_WORDS: &str = "work at its new location";
 
 /// Words of the line that reports a repair that could not finish.
 const PENDING_WORDS: &str = "still needs one step";
@@ -1208,11 +1169,7 @@ fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_the_manual_instal
     let fixture: Fixture = fixture("merge-relink-service-busy");
     let (repo, one, record) = a_repository_whose_linked_worktree_merges_a_lock_change(&fixture);
     let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&fixture);
-    let stand_in: StandIn = stand_in_at(
-        runtime.as_path(),
-        repo.as_path(),
-        StandInBehavior::LeavesTheRecordQueued,
-    );
+    let stand_in: StandIn = stand_in_at(runtime.as_path(), repo.as_path());
     let mut command: Command = wrapped(&fixture);
     command
         .env("XDG_RUNTIME_DIR", runtime.as_path())
@@ -2877,20 +2834,6 @@ fn real_cargo_rebuilds_own_crates_with_the_default_layout() {
     cargo_control("repair-real-cargo-default", false);
 }
 
-/// What a stand-in commit service does after it greets a connection.
-#[derive(Clone, Copy)]
-enum StandInBehavior {
-    /// It greets and reads nothing of the wake.
-    GreetsOnly,
-    /// It reads the wake line,
-    /// claims the record,
-    /// closes the connection and stops answering.
-    ClaimsThenEnds,
-    /// It reads the wake line and closes without claiming the record,
-    /// as a service busy with earlier work does past the greeting wait.
-    LeavesTheRecordQueued,
-}
-
 /// A stand-in service that greets every connection at `address`,
 /// in a thread of its own so the control can run the add while it holds the connection.
 struct StandIn {
@@ -2920,13 +2863,11 @@ impl StandIn {
 /// What:
 ///  A stand-in service at the wrapper's own address for `repo` under `runtime`.
 /// Why:
-///   A control must make the wrapper meet a service that greets and then reads nothing,
-///  or reads the line and ends without relinking,
-///  without needing a loaded host to make a real service do either.
+///  A control must make the wrapper meet a service that reads the wake and leaves the record queued,
+///  without needing a loaded host to make a real service do so.
 fn stand_in_at(
     runtime: &Path,
     repo: &Path,
-    behavior: StandInBehavior,
 ) -> StandIn {
     use std::io::{
         BufRead,
@@ -2971,16 +2912,10 @@ fn stand_in_at(
             release: Some(String::from(RELEASE)),
         });
         welcome.push('\n');
-        let ended: std::sync::Arc<std::sync::atomic::AtomicBool> =
-            std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let dropped: std::sync::Arc<std::sync::atomic::AtomicBool> =
-            std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let handlers: std::sync::Arc<std::sync::Mutex<Vec<std::thread::JoinHandle<()>>>> =
             std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let mut bound_listener: Option<UnixListener> = Some(listener);
-        while !flag.load(std::sync::atomic::Ordering::SeqCst)
-            && !ended.load(std::sync::atomic::Ordering::SeqCst)
-        {
+        while !flag.load(std::sync::atomic::Ordering::SeqCst) {
             let Ok((accepted, _)) = bound_listener
                 .as_ref()
                 .expect("the stand-in's listener")
@@ -2990,61 +2925,13 @@ fn stand_in_at(
                 continue;
             };
             let greeting_of_connection: String = welcome.clone();
-            let stop_for_handler: std::sync::Arc<std::sync::atomic::AtomicBool> =
-                std::sync::Arc::clone(&flag);
-            let ended_at_handler: std::sync::Arc<std::sync::atomic::AtomicBool> =
-                std::sync::Arc::clone(&ended);
-            let dropped_from_handler: std::sync::Arc<std::sync::atomic::AtomicBool> =
-                std::sync::Arc::clone(&dropped);
             let handler: std::thread::JoinHandle<()> = std::thread::spawn(move || {
                 let mut stream = accepted;
                 stream.set_nonblocking(false).expect("blocking");
                 stream.set_read_timeout(Some(Duration::from_secs(20))).ok();
                 let _sent = Write::write_all(&mut stream, greeting_of_connection.as_bytes());
-                match behavior {
-                    StandInBehavior::GreetsOnly => {
-                        // Held open and never read, which is what a service inside a stopped read leaves the client to find.
-                        let until: std::time::Instant =
-                            std::time::Instant::now() + Duration::from_secs(30);
-                        while !stop_for_handler.load(std::sync::atomic::Ordering::SeqCst)
-                            && std::time::Instant::now() < until
-                        {
-                            std::thread::sleep(Duration::from_millis(5));
-                        }
-                        let _ = stream.shutdown(std::net::Shutdown::Both);
-                    }
-                    StandInBehavior::ClaimsThenEnds => {
-                        let mut raw: String = String::new();
-                        let _read = std::io::BufReader::new(&mut stream).read_line(&mut raw);
-                        let line: String = raw.trim_end().to_string();
-                        if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(line.as_str())
-                            && let Some(git_dir) =
-                                parsed.get("gitDir").and_then(serde_json::Value::as_str)
-                        {
-                            let work: PathBuf = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(Path::new(git_dir));
-                            let _claimed = git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_claim_taking::claim_next_of(
-                                work.as_path(),
-                                &git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime::read(),
-                                &[git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind::Relink],
-                            );
-                        }
-                        // The service ends: its listener is gone before the connection closes, so a client that asks
-                        // whether the service still holds the address sees it gone.
-                        ended_at_handler.store(true, std::sync::atomic::Ordering::SeqCst);
-                        let until: std::time::Instant =
-                            std::time::Instant::now() + Duration::from_secs(5);
-                        while !dropped_from_handler.load(std::sync::atomic::Ordering::SeqCst)
-                            && std::time::Instant::now() < until
-                        {
-                            std::thread::sleep(Duration::from_millis(1));
-                        }
-                        let _ = stream.shutdown(std::net::Shutdown::Both);
-                    }
-                    StandInBehavior::LeavesTheRecordQueued => {
-                        let mut raw: String = String::new();
-                        let _read = std::io::BufReader::new(&mut stream).read_line(&mut raw);
-                    }
-                }
+                let mut raw: String = String::new();
+                let _read = std::io::BufReader::new(&mut stream).read_line(&mut raw);
             });
             handlers
                 .lock()
@@ -3052,7 +2939,6 @@ fn stand_in_at(
                 .push(handler);
         }
         drop(bound_listener.take());
-        dropped.store(true, std::sync::atomic::Ordering::SeqCst);
         let taken: Vec<std::thread::JoinHandle<()>> = handlers
             .lock()
             .expect("the stand-in's handlers")
