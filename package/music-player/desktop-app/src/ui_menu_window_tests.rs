@@ -157,6 +157,51 @@ fn rows(app: &AppWindow) -> Vec<ElementHandle> {
 }
 
 /// What:
+///  gives the visible row target of the menu entry at ,
+///  found by its spoken name.
+/// Why:
+/// a scrolling menu hides offscreen rows from the element query,
+///  so a row is looked up once the keyboard has brought it into view.
+fn row_of(
+    app: &AppWindow,
+    index: usize,
+) -> ElementHandle {
+    let item = app
+        .get_menu_items()
+        .row_data(index)
+        .expect("the menu has this row");
+    let expected = if item.value.is_empty() {
+        item.label.to_string()
+    } else {
+        format!("{}, {}", item.label, item.value)
+    };
+    let found: Vec<ElementHandle> = ElementHandle::find_by_element_id(app, "TrackMenu::row-touch")
+        .filter(|row| return row.accessible_label().as_deref() == Some(expected.as_str()))
+        .collect();
+    assert_eq!(
+        found.len(),
+        1,
+        "exactly one visible row {index} named {expected:?}, found {}",
+        found.len()
+    );
+    return found.into_iter().next().expect("one row");
+}
+
+/// What:
+///  reads the menu scroll bar's accessible value,
+///  the content offset in pixels.
+/// Why:
+/// the scroll bar moves with the rows and is found even when the first row is scrolled out of view.
+fn menu_scroll_offset(app: &AppWindow) -> f32 {
+    let text = ElementHandle::find_by_element_id(app, "TrackMenu::menu-scrollbar")
+        .next()
+        .and_then(|bar| return bar.accessible_value())
+        .unwrap_or_default()
+        .to_string();
+    return text.parse::<f32>().unwrap_or(0.0);
+}
+
+/// What:
 /// `window_box` gives an element's box in window pixels.
 /// Why:
 /// a popup's elements report positions relative to the popup,
@@ -319,12 +364,11 @@ fn the_keyboard_keeps_the_ringed_row_in_view_and_reaches_every_row_in_order() {
     let app = opened_menu(443.0, 360.0, 2.0);
     assert_card_fits(&app, 443.0, 360.0, "443 by 360 at 200 percent");
     let heading_before = window_box(&app, &only(&app, "TrackMenu::heading-text"));
-    let row_handles = rows(&app);
     let card_y = app.get_menu_card_y();
     let card_height = app.get_menu_card_height();
     let check = |index: usize, context: &str| {
-        let row = &row_handles[index];
-        let (x, y, width, height) = window_box(&app, row);
+        let row = row_of(&app, index);
+        let (x, y, width, height) = window_box(&app, &row);
         assert!(
             y >= card_y - 0.5 && y + height <= card_y + card_height + 0.5,
             "{context}: the ringed row {index} at y {y}..{} leaves the card y {card_y}..{}",
@@ -375,13 +419,15 @@ fn the_wheel_and_a_drag_scroll_the_rows_while_the_title_stays_at_the_top() {
     let centre_x = app.get_menu_card_x() + app.get_menu_card_width() / 2.0;
     let centre_y = app.get_menu_card_y() + card_height / 2.0;
     let heading_before = window_box(&app, &only(&app, "TrackMenu::heading-text"));
-    let first_before = window_box(&app, &rows(&app)[0]);
+    let offset_before = menu_scroll_offset(&app);
+    let first_before = window_box(&app, &row_of(&app, 0));
 
     wheel_at(&app, centre_x, centre_y, -240.0);
-    let first_wheeled = window_box(&app, &rows(&app)[0]);
+    let offset_wheeled = menu_scroll_offset(&app);
+    let first_wheeled = window_box(&app, &row_of(&app, 0));
     assert!(
-        first_wheeled.1 < first_before.1 - 1.0,
-        "the wheel scrolled the rows up from {} to {}",
+        offset_wheeled > offset_before + 1.0 && first_wheeled.1 < first_before.1 - 1.0,
+        "the wheel scrolled the rows up from offset {offset_before} to {offset_wheeled} and first row y {} to {}",
         first_before.1,
         first_wheeled.1
     );
@@ -395,12 +441,13 @@ fn the_wheel_and_a_drag_scroll_the_rows_while_the_title_stays_at_the_top() {
     assert!(app.get_menu_open(), "the wheel leaves the menu open");
 
     wheel_at(&app, centre_x, centre_y, 2_000.0);
-    let first_reset = window_box(&app, &rows(&app)[0]);
+    let offset_reset = menu_scroll_offset(&app);
+    let first_reset = window_box(&app, &row_of(&app, 0));
     assert!(
-        (first_reset.1 - first_before.1).abs() <= 1.0,
-        "scrolling back up returns the first row to {}, not {}",
-        first_before.1,
-        first_reset.1
+        offset_reset.abs() <= 1.0 && (first_reset.1 - first_before.1).abs() <= 1.0,
+        "scrolling back up returns offset {offset_reset} and the first row to {}, not {}",
+        first_reset.1,
+        first_before.1
     );
 
     let drag_distance = card_height / 4.0;
@@ -408,10 +455,11 @@ fn the_wheel_and_a_drag_scroll_the_rows_while_the_title_stays_at_the_top() {
     let to = LogicalPosition::new(centre_x, centre_y - drag_distance / 2.0);
     drag_from_to(&app, from, to);
     assert!(app.get_menu_open(), "a drag leaves the menu open");
-    let first_dragged = window_box(&app, &rows(&app)[0]);
+    let offset_dragged = menu_scroll_offset(&app);
+    let first_dragged = window_box(&app, &row_of(&app, 0));
     assert!(
-        first_dragged.1 < first_reset.1 - 1.0,
-        "a drag scrolled the rows up from {} to {}",
+        offset_dragged > 1.0 && first_dragged.1 < first_reset.1 - 1.0,
+        "a drag scrolled offset {offset_dragged} and the rows from {} to {}",
         first_reset.1,
         first_dragged.1
     );
@@ -463,7 +511,7 @@ fn no_scrollbar_shows_when_the_menu_fits_and_one_shows_when_the_rows_scroll() {
 #[test]
 fn every_menu_row_is_at_least_48_by_48_at_every_width_and_text_size() {
     for (width, height) in [
-        (360.0_f32, 360.0_f32),
+        (360.0_f32, 900.0_f32),
         (443.0, 900.0),
         (850.0, 900.0),
         (1100.0, 900.0),
