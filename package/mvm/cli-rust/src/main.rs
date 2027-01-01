@@ -31,6 +31,18 @@ use monochromatic_empty_home as _;
 mod command_line_answer;
 
 /// What:
+///     Finds the module that answers one command for one backend.
+/// Why:
+///     The file that reads the command line stays the same when another command moves here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { answerOfTheBackend } from './which-backend-answers-a-command.ts';
+/// ```
+#[cfg(unix)]
+mod which_backend_answers_a_command;
+
+/// What:
 ///     Hands a command line to today's TypeScript program.
 /// Why:
 ///     A command this program does not answer runs there unchanged.
