@@ -495,14 +495,23 @@ while a right press opens the menu at once.
   an accepted key stops delivery.
   Tab and Shift+Tab walk declaration order over scopes that are enabled,
   accept Tab focus and have no `forwardFocus`,
-  skipping the rest and wrapping.
+  skipping the rest.
+  Tab at the host's last stop and Shift+Tab at its first stop hand on to Compose's own window focus order,
+  so Tab enters a host from outside at its first stop and Shift+Tab enters at its last stop.
+  An area with no eligible stop is passed over.
+  A focusable inside a generated screen that is not a scope,
+  such as a text field,
+  keeps Tab continuing from the last Slint scope's place in declaration order.
+  Whether a generated area is the whole window is decided by the app that places it through `LocalSlintFocusWholeWindow`:
+  the default `true` keeps Slint's wrapping inside the host,
+  and `false` hands Tab and Shift+Tab on to Compose's own window order at the host's edges.
   Arrow keys never move focus through Compose's own search.
 - `focus()` follows a `forwardFocus` chain;
   a scope with `focusOnTabNavigation: false` stays reachable programmatically;
   `clearFocus()` clears focus only when that scope holds it,
   moving Compose focus to the host's hidden zero-size sink so the Android view keeps focus
   and Compose does not restore the first stop;
-  the sink is hidden from accessibility services.
+  the sink is hidden from accessibility services and skipped by Compose's own Tab and Shift+Tab walk.
 - A focus request a scope refuses (a disabled scope,
   or Tab on a scope that refuses Tab) takes focus from the
   focused scope with the requested reason and then walks to the next tab-eligible scope with `TabNavigation`,
