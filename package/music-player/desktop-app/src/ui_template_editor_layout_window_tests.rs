@@ -24,20 +24,11 @@ use music_player::fold::{
     FoldOcclusion,
     FoldOrientation,
 };
-use slint::platform::{
-    PointerEventButton,
-    WindowEvent,
-};
-use slint::{
-    ComponentHandle,
-    LogicalPosition,
-};
 
 use crate::AppWindow;
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
     advance,
-    chord,
     focus_label,
     fresh_window_at,
     load_library,
@@ -45,7 +36,7 @@ use crate::ui_test_support::{
     tap,
 };
 
-/// Widths of the three layouts the brief names:
+/// Widths of the three layouts of the page:
 /// the narrow editor page and the two wide Settings panes.
 const WIDTHS: [f32; 3] = [443.0, 850.0, 1100.0];
 /// Tall enough for the whole template editor page at the largest scale checked here.
@@ -114,32 +105,6 @@ fn editor_at(
     settle();
     advance(200);
     return app;
-}
-
-/// Clicks the middle of `element` with the left pointer button.
-fn click(
-    app: &AppWindow,
-    element: &ElementHandle,
-) {
-    let position = element.absolute_position();
-    let size = element.size();
-    let center = LogicalPosition::new(
-        position.x + size.width / 2.0,
-        position.y + size.height / 2.0,
-    );
-    app.window().dispatch_event(WindowEvent::PointerMoved {
-        position: center,
-    });
-    app.window().dispatch_event(WindowEvent::PointerPressed {
-        position: center,
-        button: PointerEventButton::Left,
-    });
-    app.window().dispatch_event(WindowEvent::PointerReleased {
-        position: center,
-        button: PointerEventButton::Left,
-    });
-    settle();
-    advance(160);
 }
 
 /// Gives every visible text of the template editor as `(x, y, width, height)` in window pixels.
