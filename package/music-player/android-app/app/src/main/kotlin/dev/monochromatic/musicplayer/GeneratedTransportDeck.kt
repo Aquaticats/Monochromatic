@@ -7,6 +7,7 @@ package dev.monochromatic.musicplayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
@@ -27,7 +28,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -80,22 +81,6 @@ fun transportDeck(
     val startClearance = LocalPaneStartClearance.current.value
     /** Room the pane keeps free of an upright fold at its end edge. */
     val endClearance = LocalPaneEndClearance.current.value
-    /** Text measurer the generated deck's pure callbacks use. */
-    val measurer = rememberTextMeasurer()
-    /** Android answers to the shared deck's heading and Shuffle-cut callbacks. */
-    // What:     `generatedDensity` keeps the window's pixel density and takes the system text scale to one.
-    // Why:      generated screens draw under font scale one after the shared text scale area writes their already
-    //           scaled sizes; measuring with the outer font scale would enlarge heading and Shuffle text twice.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const generatedDensity = { ...density, fontScale: 1 };
-    // ```
-    val generatedDensity = Density(density.density, 1f)
-    val labels = remember(measurer, density) { DeckLabelsHost(measurer, generatedDensity) }
-    // The generated binding reads the callbacks during composition, so they stand before the state is drawn.
-    DeckLabels.heading.f = labels::heading
-    DeckLabels.splitShuffleLabel.f = labels::splitShuffleLabel
     /** Scroll position of the deck when its content is taller than the room it is given. */
     val scroll = rememberScrollState()
     /** Track identity the position slider's spoken time belongs to. */
@@ -186,6 +171,8 @@ fun transportDeck(
         state.revealFolder.f = { actions.onRevealFolder?.invoke() }
         state.revealPlaying.f = { actions.onRevealPlaying?.invoke() }
     }
+    /** Distance the lying fold's strip moves the deck's groups, in logical pixels. */
+    val foldShift: Float = state.deckHeading.foldShift.value + state.foldControls.shift.value
     // What:     `BoxWithConstraints` reports the pane's width during composition, before the deck's first measure.
     // Why:      the generated deck reads its root width to pick the mode control's rows; without a known width the
     //           first frame lays the four play orders out at zero width and jumps to their rows one frame later.
@@ -198,6 +185,9 @@ fun transportDeck(
     // ```
     BoxWithConstraints(
         modifier = modifier
+            // The strip grows the deck upward in its bottom-anchored slot; moving the box down by the same
+            // distance keeps its top and lets the crossed group hop clear of the band in the window.
+            .offset(y = foldShift.dp)
             .testTag(TRANSPORT_DECK_TAG)
             .background(color = containerColor)
             .windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))
@@ -224,7 +214,17 @@ fun transportDeck(
         }
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
             generatedScreenHost(fold = rememberCrease()) {
-                TransportDeck(state, Modifier.fillMaxWidth())
+                /** Inner density of the generated screen, whose font scale is one. */
+                val innerDensity = LocalDensity.current
+                /** Text measurer the generated deck's pure callbacks use at the drawn text size. */
+                val measurer = rememberTextMeasurer()
+                /** Android answers to the shared deck's heading and Shuffle-cut callbacks. */
+                val labels = remember(measurer, innerDensity) { DeckLabelsHost(measurer, innerDensity) }
+                // The generated binding reads the callbacks during composition, so they stand before the state is
+                // drawn.
+                DeckLabels.heading.f = labels::heading
+                DeckLabels.splitShuffleLabel.f = labels::splitShuffleLabel
+                TransportDeck(state = state, modifier = Modifier.fillMaxWidth())
             }
         }
     }

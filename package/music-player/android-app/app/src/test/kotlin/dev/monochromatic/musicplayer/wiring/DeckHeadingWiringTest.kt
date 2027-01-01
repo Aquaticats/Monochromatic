@@ -278,15 +278,14 @@ class DeckHeadingWiringTest {
             val firstLine = longLines[0].getUnclippedBoundsInRoot()
             val secondLine = longLines[1].getUnclippedBoundsInRoot()
             assertTrue("the first title line stands above the second at $fontScale", firstLine.top < secondLine.top)
+            val rootLeftPx = longRoot.left.value * compose.density.density
+            val rootRightPx = longRoot.right.value * compose.density.density
             for (line in longLines) {
                 val ink: IntRect = inkBounds(line)
                 assertTrue("every title line paints ink at $fontScale", ink.right > ink.left && ink.bottom > ink.top)
-            }
-            for (line in listOf(firstLine, secondLine)) {
                 assertTrue(
-                    "title line stays inside its column at $fontScale: $line in $longRoot",
-                    line.left.value >= longRoot.left.value - 1f &&
-                        line.right.value <= longRoot.right.value + 1f,
+                    "title ink stays inside its column at $fontScale: $ink outside $rootLeftPx..$rootRightPx",
+                    ink.left >= rootLeftPx - 2f && ink.right <= rootRightPx + 2f,
                 )
             }
             val titleButton: List<String> = spokenDescriptionOf("Show playing track")
