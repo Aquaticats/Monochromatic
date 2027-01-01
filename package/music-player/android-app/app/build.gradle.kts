@@ -601,7 +601,7 @@ val buildKotlinBindgen: TaskProvider<BuildKotlinBindgenTask> = tasks.register<Bu
     program.set(layout.buildDirectory.file("kotlin-bindgen/musicplayer-kotlin-bindgen$ending"))
 }
 
-// Generates the shared Search, file-facts, theme-roles and folder-rail Kotlin bindings from their UniFFI surfaces. The
+// Generates the shared Search, file-facts, theme-roles, folder-rail and license-notice-blocks Kotlin bindings from their UniFFI surfaces. The
 // generated files are never rewritten; each package's settings come from its uniffi.toml.
 val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.register<GenerateUniffiKotlinTask>("generateUniffiKotlin") {
     dependsOn(buildKotlinBindgen)

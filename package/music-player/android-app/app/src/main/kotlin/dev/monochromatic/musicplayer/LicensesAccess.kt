@@ -1,6 +1,7 @@
 // The Android side of the Licenses page (D132): reads the notices packed into the APK as
-// assets/THIRD-PARTY-LICENSES.txt off the main thread, cuts them into the lines the shared page lists, and wraps the
-// generated page in the frame that keeps the status bar, the navigation bar, the start inset and the pane title.
+// assets/THIRD-PARTY-LICENSES.txt off the main thread, cuts them into the blocks the shared page lists through the
+// shared license-notice-blocks crate, and wraps the generated page in the frame that keeps the status bar, the
+// navigation bar, the start inset and the pane title.
 
 package dev.monochromatic.musicplayer
 
@@ -34,9 +35,13 @@ import dev.monochromatic.musicplayer.core.LICENSES_BACK_DESCRIPTION
 import dev.monochromatic.musicplayer.core.LICENSES_FAILED_TEXT
 import dev.monochromatic.musicplayer.core.LICENSES_LOADING_TEXT
 import dev.monochromatic.musicplayer.core.LICENSES_TITLE
-import dev.monochromatic.musicplayer.core.licenseNoticeLines
+import dev.monochromatic.musicplayer.generated.E_LicenseBlockKind
 import dev.monochromatic.musicplayer.generated.LicensesPage
 import dev.monochromatic.musicplayer.generated.LicensesPageState
+import dev.monochromatic.musicplayer.generated.S_LicenseBlock
+import dev.monochromatic.musicplayer.notices.LicenseBlock as SharedLicenseBlock
+import dev.monochromatic.musicplayer.notices.LicenseBlockKind as SharedLicenseBlockKind
+import dev.monochromatic.musicplayer.notices.splitLicenseNotices
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -67,22 +72,57 @@ private const val LICENSES_LOG_TAG: String = "LicensesPage"
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// type LicensesLoad = { kind: "loading" } | { kind: "loaded"; lines: string[] } | { kind: "failed" };
+// type LicensesLoad = { kind: "loading" } | { kind: "loaded"; blocks: S_LicenseBlock[] } | { kind: "failed" };
 // ```
-/** What the Licenses page shows: nothing yet, the notice lines, or the failure. */
+/** What the Licenses page shows: nothing yet, the notice blocks, or the failure. */
 internal sealed interface LicensesLoad {
     /** The notices are being read. */
     data object Loading : LicensesLoad
 
-    /** The notices were read and cut into [lines]. */
+    /** The notices were read and cut into [blocks]. */
     data class Loaded(
-        /** The notice source lines, in file order. */
-        val lines: List<String>,
+        /** The notice blocks, in file order. */
+        val blocks: List<S_LicenseBlock>,
     ) : LicensesLoad
 
     /** The notices could not be read. */
     data object Failed : LicensesLoad
 }
+
+// What:     `private fun pageBlock(block: SharedLicenseBlock): S_LicenseBlock` maps one shared crate block to the
+//           generated page's record.
+// Why:      The shared crate knows no Slint type, and the generated page takes its own generated block records.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function pageBlock(block: { kind: string; text: string }): S_LicenseBlock {
+//   return S_LicenseBlock({ kind: mapKind(block.kind), text: block.text });
+// }
+// ```
+private fun pageBlock(block: SharedLicenseBlock): S_LicenseBlock {
+    /** The generated page kind that draws this shared block kind. */
+    val kind: E_LicenseBlockKind = when (block.kind) {
+        SharedLicenseBlockKind.SECTION -> E_LicenseBlockKind.Section
+        SharedLicenseBlockKind.SUBSECTION -> E_LicenseBlockKind.Subsection
+        SharedLicenseBlockKind.PROSE -> E_LicenseBlockKind.Prose
+        SharedLicenseBlockKind.LINES -> E_LicenseBlockKind.Lines
+    }
+    return S_LicenseBlock(kind = kind, text = block.text)
+}
+
+// What:     `internal fun licenseNoticeBlocks(notices: String): List<S_LicenseBlock>` cuts the notice text through
+//           the shared crate and maps the blocks for the generated page.
+// Why:      The splitter lives once in Rust, and this is the one place Android turns its answer into page records.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function licenseNoticeBlocks(notices: string): S_LicenseBlock[] {
+//   return splitLicenseNotices(notices).map(pageBlock);
+// }
+// ```
+/** Cuts [notices] into bounded blocks with the shared crate and returns the generated page's records. */
+internal fun licenseNoticeBlocks(notices: String): List<S_LicenseBlock> =
+    splitLicenseNotices(notices).map { block -> pageBlock(block = block) }
 
 // What:     `suspend fun readLicenseNoticesAsset(context: Context): String` reads the packed notice file.
 // Why:      The file is about 1.7 MB in a release build, so it is read on the IO dispatcher and never on the main
@@ -99,7 +139,7 @@ suspend fun readLicenseNoticesAsset(context: Context): String = withContext(Disp
     context.assets.open(LICENSE_NOTICES_ASSET).use { stream -> stream.readBytes().decodeToString() }
 }
 
-// What:     `internal suspend fun loadLicenses(readNotices)` reads the notices and cuts them into lines.
+// What:     `internal suspend fun loadLicenses(readNotices)` reads the notices and cuts them into blocks.
 // Why:      The page needs one call that never throws: a failure becomes the `Failed` state and is logged with its
 //           cause.
 //
@@ -118,14 +158,14 @@ internal suspend fun loadLicenses(readNotices: suspend () -> String): LicensesLo
         val text: String = readNotices()
         /** Clock reading when the text was in memory. */
         val read: Long = SystemClock.elapsedRealtime()
-        /** The notice source lines. */
-        val lines: List<String> = withContext(Dispatchers.Default) { licenseNoticeLines(text) }
+        /** The notice blocks, mapped for the generated page. */
+        val blocks: List<S_LicenseBlock> = withContext(Dispatchers.Default) { licenseNoticeBlocks(text) }
         Log.i(
             LICENSES_LOG_TAG,
-            "licenses loaded chars=${text.length} lines=${lines.size} " +
+            "licenses loaded chars=${text.length} blocks=${blocks.size} " +
                 "readMs=${read - started} splitMs=${SystemClock.elapsedRealtime() - read}",
         )
-        return LicensesLoad.Loaded(lines)
+        return LicensesLoad.Loaded(blocks)
     } catch (error: CancellationException) {
         throw error
     } catch (expectedFailure: Exception) {
@@ -176,7 +216,7 @@ internal fun licensesRoute(
             withFrameNanos { }
             Log.i(
                 LICENSES_LOG_TAG,
-                "licenses first frame lines=${seen.lines.size} afterOpenMs=${SystemClock.elapsedRealtime() - opened}",
+                "licenses first frame blocks=${seen.blocks.size} afterOpenMs=${SystemClock.elapsedRealtime() - opened}",
             )
         }
     }
@@ -184,8 +224,8 @@ internal fun licensesRoute(
     val shown: LicensesLoad = load
     /** True when the page sits in the Settings right pane, so it has no Back target. */
     val isEmbedded: Boolean = onBack == null
-    /** The notice lines this reading shows, empty until the text has arrived. */
-    val linesShown: List<String> = if (shown is LicensesLoad.Loaded) shown.lines else emptyList()
+    /** The notice blocks this reading shows, empty until the text has arrived. */
+    val blocksShown: List<S_LicenseBlock> = if (shown is LicensesLoad.Loaded) shown.blocks else emptyList()
     /** The loading words this reading shows, empty once the text has arrived or failed. */
     val loadingWords: String = if (shown is LicensesLoad.Loading) LICENSES_LOADING_TEXT else ""
     /** The failure words this reading shows, empty unless the notice file could not be read. */
@@ -200,7 +240,7 @@ internal fun licensesRoute(
             textInset.value = DESTINATION_SIDE_INSET.value
             // Android holds no Slint, so the "Made with Slint" mark and its band are left out (D213).
             showsAboutSlint.value = false
-            this.lines.value = linesShown
+            this.blocks.value = blocksShown
             this.loadingText.value = loadingWords
             this.failureText.value = failureWords
             back.f = { onBack?.invoke() }
@@ -209,7 +249,7 @@ internal fun licensesRoute(
     SideEffect {
         // Copy what changed after composition, never while it runs.
         if (page.embedded.value != isEmbedded) page.embedded.value = isEmbedded
-        if (page.lines.value !== linesShown) page.lines.value = linesShown
+        if (page.blocks.value !== blocksShown) page.blocks.value = blocksShown
         if (page.loadingText.value != loadingWords) page.loadingText.value = loadingWords
         if (page.failureText.value != failureWords) page.failureText.value = failureWords
         page.back.f = { onBack?.invoke() }

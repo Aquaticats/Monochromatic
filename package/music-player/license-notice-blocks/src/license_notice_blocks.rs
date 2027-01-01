@@ -218,6 +218,36 @@ fn block_of(lines: &[&str]) -> LicenseBlock {
 }
 
 /// What:
+/// `fn close_paragraph` turns the paragraph lines read so far into one block and empties the working list.
+/// Why:
+/// a paragraph ends at a blank line,
+/// a heading or the line limit,
+/// and one function closes it at each of those places.
+/// `&mut Vec<LicenseBlock>` lends the output list read-write (siblings `&Vec<T>` and `Vec<T>`);
+/// `&mut Vec<&str>` lends the working lines read-write,
+/// so their slices stay borrowed from the notice text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function closeParagraph(blocks: LicenseBlock[], paragraph: string[]): void {
+///   if (paragraph.length > 0) { blocks.push(blockOf(paragraph)); paragraph.length = 0; }
+/// }
+/// ```
+fn close_paragraph(
+    blocks: &mut Vec<LicenseBlock>,
+    paragraph: &mut Vec<&str>,
+) {
+    // An empty paragraph adds no block.
+    if paragraph.is_empty() {
+        return;
+    }
+    // Turn the borrowed lines into one prose or preformatted block.
+    blocks.push(block_of(paragraph.as_slice()));
+    // Clear the working lines for the next paragraph.
+    paragraph.clear();
+}
+
+/// What:
 /// `pub fn split_license_notices(notices: &str) -> Vec<LicenseBlock>` cuts the whole notice text into blocks.
 /// Why:
 /// the Licenses page shows the 2 MB file as a lazy list;
@@ -228,31 +258,73 @@ fn block_of(lines: &[&str]) -> LicenseBlock {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function splitLicenseNotices(notices: string): LicenseBlock[] { return []; }
+/// function splitLicenseNotices(notices: string): LicenseBlock[] {
+///   const lines = notices.split('\n').map((line) => line.replace(/\r+$/, ''));
+///   const blocks = [];
+///   const paragraph = [];
+///   for (let index = 0; index < lines.length;) { /* one pass over the lines */ }
+///   return blocks;
+/// }
 /// ```
 pub fn split_license_notices(notices: &str) -> Vec<LicenseBlock> {
-    // The implementation is added in the next commit; the stub keeps the red tests compiling.
-    return notices.empty_blocks();
-}
-
-/// What:
-/// `trait EmptyBlocks` is a temporary helper for the red test commit.
-/// Why:
-/// it lets the stub read `notices` without returning a block yet.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Removed by the implementation commit.
-/// ```
-trait EmptyBlocks {
-    /// Returns no blocks.
-    fn empty_blocks(&self) -> Vec<LicenseBlock>;
-}
-
-/// Implementation of the temporary trait for text.
-impl EmptyBlocks for str {
-    /// Returns an empty block list.
-    fn empty_blocks(&self) -> Vec<LicenseBlock> {
-        return Vec::new();
+    // Source lines without a carriage return, so a file with Windows line ends splits the same way.
+    let lines: Vec<&str> = notices
+        .split('\n')
+        .map(|line| return line.trim_end_matches('\r'))
+        .collect();
+    // Blocks found so far, in file order.
+    let mut blocks: Vec<LicenseBlock> = Vec::new();
+    // Lines of the paragraph being read, borrowed from the source text.
+    let mut paragraph: Vec<&str> = Vec::new();
+    // Position of the line being read.
+    let mut index: usize = 0;
+    while index < lines.len() {
+        // The line being read.
+        let line: &str = lines[index];
+        // The line after it, or an empty text at the end of the file.
+        let next: &str = lines.get(index + 1).copied().unwrap_or("");
+        // The line two after it, or an empty text at the end of the file.
+        let after_next: &str = lines.get(index + 2).copied().unwrap_or("");
+        if is_rule(line, b'=')
+            && !next.trim().is_empty()
+            && !is_rule(next, b'=')
+            && is_rule(after_next, b'=')
+        {
+            // A title between two equal-sign rules opens a section and skips its three lines.
+            close_paragraph(&mut blocks, &mut paragraph);
+            blocks.push(LicenseBlock {
+                kind: LicenseBlockKind::Section,
+                text: next.trim().to_string(),
+            });
+            index += SECTION_HEADING_LINES;
+        } else if !line.trim().is_empty()
+            && !is_rule(line, b'-')
+            && !is_rule(line, b'=')
+            && is_rule(next, b'-')
+        {
+            // A title above a hyphen rule opens a subsection and skips its two lines.
+            close_paragraph(&mut blocks, &mut paragraph);
+            blocks.push(LicenseBlock {
+                kind: LicenseBlockKind::Subsection,
+                text: line.trim().to_string(),
+            });
+            index += 2;
+        } else if line.trim().is_empty() || is_rule(line, b'=') || is_rule(line, b'-') {
+            // A blank line or a stray rule ends the paragraph without becoming a block.
+            close_paragraph(&mut blocks, &mut paragraph);
+            index += 1;
+        } else {
+            // An ordinary line joins the paragraph being read.
+            paragraph.push(line);
+            if paragraph.len() >= LICENSE_BLOCK_MAX_LINES {
+                // The line limit closes a paragraph without a blank line between its parts.
+                close_paragraph(&mut blocks, &mut paragraph);
+            }
+            index += 1;
+        }
     }
+    // The last paragraph ends at the end of the file.
+    close_paragraph(&mut blocks, &mut paragraph);
+    // Return every block in file order.
+    return blocks;
 }

@@ -2,9 +2,10 @@
 // "Made with Slint" widget that Slint's Royalty-free license asks for in an About screen, and the license notices of
 // everything built into the program, the same text `music-player --licenses` prints. The page occupies the right pane of wide
 // Settings and fills a narrow window. It is drawn on the one canvas color like Settings: no band, card or divider, only spacing.
-// The notice text is about 40,000 lines, so the page never holds it as one string: the host fills `lines` with a model
-// that hands out one line at a time, and the ListView builds only the lines in view. Its header, attribution band, heading
-// and notice list are placed by layouts (D214), and every row keeps clear of a lying fold (E3).
+// The notice text is about 40,000 lines, so the page never holds it as one string: the host cuts it into bounded blocks
+// of section titles, subsection titles, wrapped prose and preformatted lines, fills `blocks` with a model that hands out
+// one block at a time, and the ListView builds only the blocks in view. Its header, attribution band, heading and notice
+// list are placed by layouts (D214), and every row keeps clear of a lying fold (E3).
 import { Theme } from "theme.slint";
 import { HeadingText } from "heading_text.slint";
 import { AboutSlint, ListView } from "std-widgets.slint";
@@ -15,14 +16,30 @@ import { SettingsPageHeader } from "settings_page_header.slint";
 import { PageBodyPadding } from "page_body_padding.slint";
 import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
+// What one block of the notice text is. A section title is framed by two rules of equal signs, a subsection title sits
+// above a rule of hyphens, wrapped prose is joined into a paragraph that wraps to the page, and preformatted lines keep
+// their breaks.
+export enum LicenseBlockKind {
+    section,
+    subsection,
+    prose,
+    lines,
+}
+
+// One list item of the Licenses page: its kind picks the look and its text is shown.
+export struct LicenseBlock {
+    kind: LicenseBlockKind,
+    text: string,
+}
+
 // Header with the Back target, the "Made with Slint" widget, the Notices heading and the scrolling notice text.
 export component LicensesPage inherits Rectangle {
     background: Theme.canvas;
     clip: true;
 
-    // The notice text, one source line per entry. A blank entry is a paragraph gap.
+    // The notice text as bounded blocks, in file order. The page draws only the blocks in view.
     in property <bool> embedded: false;
-    in property <[string]> lines: [];
+    in property <[LicenseBlock]> blocks: [];
     // Distance the page texts keep from the page's start edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> start-inset: 0px;
     // True when the app ships Slint, whose Royalty-free licence asks for the "Made with Slint" mark; without it the
@@ -42,8 +59,6 @@ export component LicensesPage inherits Rectangle {
     property <length> scrollbar-room: 16px;
     // The attribution band keeps today's 112 px height, holding the widget's logo and version line.
     property <length> about-height: 112px;
-    // Paragraph gap of a blank notice line: today's 14 px gap between blank rows.
-    property <length> blank-line-gap: 14px;
     // Distance one arrow key scrolls: three lines of the notice text, growing with the system text size.
     property <length> line-step: 3 * Theme.body-small-line;
     // Height of the heading text before any fold strip, so a fold keeps the whole heading line off its band.
@@ -180,7 +195,7 @@ export component LicensesPage inherits Rectangle {
                 return true;
             }
 
-            // The notice text. Lines wrap to the window width, so a row's height is its wrapped height.
+            // The notice text. Each block wraps to the window width, so a row's height is its wrapped height.
             notice-list := ListView {
                 // The list fills its focus region so its viewport tracks the page height and scroll offset.
                 x: 0px;
@@ -188,29 +203,70 @@ export component LicensesPage inherits Rectangle {
                 width: parent.width;
                 height: parent.height;
 
-                // Each line is a row of its own, so a lying fold moves only the line whose text would touch its band below
-                // the band; the taller row pushes the lines after it down as the ListView stacks them.
-                for line in root.lines : fold-line := RowClearOfLyingFold {
+                // Each block is a row of its own, so a lying fold moves only the block whose text would touch its band
+                // below the band; the taller row pushes the blocks after it down as the ListView stacks them.
+                for block in root.blocks : fold-block := RowClearOfLyingFold {
                     // A row spans the list so a long notice wraps at the viewport width.
                     width: notice-list.width;
                     band-top: Fold.band-top(root.width, root.height);
                     band-bottom: Fold.band-bottom(root.width, root.height);
                     // The row's window top before its own strip: list top, scroll offset, and its place in the list.
-                    row-top: root.list-top + notice-list.content-y + fold-line.y;
-                    row-height: max(root.blank-line-gap, notice-line.preferred-height);
-                    text-height: notice-line.preferred-height;
-                    // Blank notice lines keep their paragraph gap and never open a strip.
-                    min-height: root.blank-line-gap;
-                    line-box := HorizontalLayout {
-                        // The line starts at the page text inset (or the fold clearance) and stops before the scrollbar zone.
+                    row-top: root.list-top + notice-list.content-y + fold-block.y;
+                    // The row's whole padded text block stays off a lying fold band.
+                    row-height: block-pad.preferred-height;
+                    text-inset: block-pad.padding-top;
+                    text-height: block-pad.preferred-height - block-pad.padding-top - block-pad.padding-bottom;
+                    block-pad := HorizontalLayout {
+                        // The block starts at the page text inset (or the fold clearance) and stops before the scrollbar zone.
                         padding-left: max(root.text-inset, root.start-inset);
                         padding-right: root.scrollbar-room;
-                        // The group around the text says only its name, so each line keeps its own words for a screen reader.
-                        notice-line := Text {
+                        // Section titles and subsection titles take Android's spacing around their Material title roles;
+                        // prose and preformatted lines take the 6 px above and below a paragraph.
+                        padding-top: block.kind == LicenseBlockKind.section ? 24px
+                            : block.kind == LicenseBlockKind.subsection ? 16px : 6px;
+                        padding-bottom: block.kind == LicenseBlockKind.section || block.kind == LicenseBlockKind.subsection
+                            ? 8px : 6px;
+                        // A section title is the Android page's title-medium in on-surface, and a heading for TalkBack.
+                        if block.kind == LicenseBlockKind.section : section-heading := HeadingText {
                             font-variations: Theme.variations(self.font-size, 0);
                             horizontal-stretch: 1;
                             min-width: 0px;
-                            text: line;
+                            text: block.text;
+                            font-size: Theme.title-medium;
+                            font-weight: 500;
+                            color: Theme.on-surface;
+                            wrap: word-wrap;
+                            line-height-factor: Theme.title-medium-line-factor;
+                        }
+                        // A subsection title is the Android page's label-large in primary, and a heading for TalkBack.
+                        if block.kind == LicenseBlockKind.subsection : subsection-heading := HeadingText {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            text: block.text;
+                            font-size: Theme.label-large;
+                            font-weight: 500;
+                            color: Theme.primary;
+                            wrap: word-wrap;
+                            line-height-factor: Theme.label-large-line-factor;
+                        }
+                        // Wrapped prose is one paragraph that wraps to the page.
+                        if block.kind == LicenseBlockKind.prose : prose-paragraph := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            text: block.text;
+                            font-size: Theme.body-medium;
+                            color: Theme.on-surface;
+                            wrap: word-wrap;
+                            line-height-factor: Theme.body-medium-line-factor;
+                        }
+                        // Preformatted lines keep the desktop page's face and their line breaks.
+                        if block.kind == LicenseBlockKind.lines : lines-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            text: block.text;
                             font-size: Theme.body-small;
                             color: Theme.on-surface-variant;
                             wrap: word-wrap;

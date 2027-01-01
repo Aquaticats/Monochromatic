@@ -31,6 +31,30 @@ use crate::license_notice_blocks::LicenseBlock;
 /// ```ts
 /// export function splitLicenseNotices(notices: string): LicenseBlock[] { return splitLicenseNoticesImpl(notices); }
 /// ```
+/// What:
+/// `pub fn license_block_max_lines() -> u32` exposes the block line limit to Kotlin.
+/// Why:
+/// Android's instrumented notice check asserts that no block exceeds the limit without copying its number;
+/// `u32` is the 32-bit unsigned whole number UniFFI exports directly (siblings `u8`,
+/// `u64` and `i32`),
+/// wide enough for any line limit and matching Kotlin's `Int`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function licenseBlockMaxLines(): number { return LICENSE_BLOCK_MAX_LINES; }
+/// ```
+#[uniffi::export]
+pub fn license_block_max_lines() -> u32 {
+    // What: widen the crate's `usize` limit to the 32-bit number Kotlin receives.
+    // Why:  UniFFI exports `u32` as Kotlin's `Int`, while `usize` has no direct UniFFI mapping.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return LICENSE_BLOCK_MAX_LINES;
+    // ```
+    return crate::LICENSE_BLOCK_MAX_LINES as u32;
+}
+
 #[uniffi::export]
 pub fn split_license_notices(notices: String) -> Vec<LicenseBlock> {
     // What: delegate to the crate's own splitter with the borrowed text.

@@ -57,6 +57,10 @@ theme-roles = { path = "../../theme-roles", features = ["uniffi"], version = "=0
 # so the generated JNI scaffolding exports railIndicesFor, foldedLatinInitial and railOffsetShowingLetters to Kotlin.
 # Compiled for host and Android because the host build feeds the Robolectric tests.
 folder-rail = { path = "../../folder-rail", features = ["uniffi"], version = "=0.1.0" }
+# Shared license-notice splitter: the one-pass splitter behind its `uniffi` feature, so the generated JNI
+# scaffolding exports splitLicenseNotices to Kotlin. Compiled for host and Android because the host build
+# feeds the Robolectric tests.
+license-notice-blocks = { path = "../../license-notice-blocks", features = ["uniffi"], version = "=0.1.0" }
 
 # Shared Search core: the in-memory index, matcher and results behind its `uniffi` feature,
 # so the generated JNI scaffolding exports SharedSearchIndex to Kotlin. Compiled for host and

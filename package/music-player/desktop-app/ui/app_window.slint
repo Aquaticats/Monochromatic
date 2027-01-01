@@ -25,7 +25,7 @@ import { SettingsPage, SettingsTemplateRow } from "settings.slint";
 import { TextSizePage } from "text_size_page.slint";
 import { MemoryPage } from "memory_page.slint";
 import { PermissionsPage } from "permissions_page.slint";
-import { LicensesPage } from "licenses.slint";
+import { LicenseBlock, LicensesPage } from "licenses.slint";
 import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "template_editor.slint";
 
 // Root window. Properties named after engine messages (track-name, position, duration, playing,
@@ -361,9 +361,9 @@ export component AppWindow inherits Window {
             root.memory-back();
         }
     }
-    // The notice text of the Licenses page, one source line per entry; empty while the page is closed, so the text is
-    // built when the page opens and released when it closes.
-    in property <[string]> licenses-lines: [];
+    // The notice blocks of the Licenses page; empty while the page is closed, so the text is split when the page opens
+    // and released when it closes.
+    in property <[LicenseBlock]> licenses-blocks: [];
     // The Settings-only broken-keystore line, or empty when no keystore notice shows there.
     in property <string> keystore-notice: "";
     // Opacity of the right pane, 1 at rest. A new selection drops it to 0 at once and animates it back to 1 over 150 ms,
@@ -1117,7 +1117,7 @@ export component AppWindow inherits Window {
             embedded: root.unfolded;
             opacity: root.page-enter;
             start-inset: root.unfolded ? root.pane-clearance : 0px;
-            lines: root.licenses-lines;
+            blocks: root.licenses-blocks;
             back => { root.licenses-back(); }
         }
 

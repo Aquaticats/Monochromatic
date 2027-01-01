@@ -105,8 +105,13 @@ private val HYPHEN_RULE: String = "-".repeat(40)
 /** Test tag of the generated FocusStop that holds the notices and takes the keyboard when the page opens. */
 private const val TEXT_FOCUS_TAG: String = "text-focus"
 
-/** Test tag of each generated notice line text. */
-private const val NOTICE_LINE_TAG: String = "notice-line"
+/** Test tags of the four generated notice block text kinds. */
+private val NOTICE_TEXT_TAGS: List<String> = listOf(
+    "section-heading",
+    "subsection-heading",
+    "prose-paragraph",
+    "lines-text",
+)
 
 /** Test tag of the generated "Notices" heading text. */
 private const val HEADING_TAG: String = "heading-text"
@@ -241,6 +246,17 @@ class LicensesWiringTest {
             .map { node -> node.boundsInRoot }
             .filter { rect -> rect.width > 0f && rect.height > 0f }
 
+    /** Bounds in root pixels of every drawn notice block text of the four kinds. */
+    private fun noticeTextBounds(): List<androidx.compose.ui.geometry.Rect> =
+        NOTICE_TEXT_TAGS.flatMap { tag -> taggedBounds(tag) }
+
+    /** Number of composed notice block texts of the four kinds. */
+    private fun noticeTextCount(): Int =
+        NOTICE_TEXT_TAGS.sumOf { tag ->
+            composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true)
+                .fetchSemanticsNodes().size
+        }
+
     /** Makes the window report [reports] from the platform layout tracker. */
     private fun reportFolds(reports: MutableStateFlow<WindowLayoutInfo>) {
         WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
@@ -348,9 +364,8 @@ class LicensesWiringTest {
         waitForNotices()
         composeTestRule.onNodeWithTag(TEXT_FOCUS_TAG, useUnmergedTree = true).assertExists()
         assertTrue(
-            "the notice lines are drawn",
-            composeTestRule.onAllNodesWithTag(NOTICE_LINE_TAG, useUnmergedTree = true)
-                .fetchSemanticsNodes().isNotEmpty(),
+            "the notice blocks are drawn",
+            noticeTextCount() > 0,
         )
     }
 
@@ -436,9 +451,8 @@ class LicensesWiringTest {
         composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
-        val built = composeTestRule.onAllNodesWithTag(NOTICE_LINE_TAG, useUnmergedTree = true)
-            .fetchSemanticsNodes().size
-        assertTrue("a few notice lines are drawn: $built", built in 1 until 150)
+        val built = noticeTextCount()
+        assertTrue("a few notice blocks are drawn: $built", built in 1 until 150)
         assertTrue("the last entry is not composed", !hasNodeWithText(LAST_ENTRY))
     }
 
@@ -497,9 +511,9 @@ class LicensesWiringTest {
         composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
-        /** Bounds of the visible notice lines before any fold. */
-        val placed = taggedBounds(NOTICE_LINE_TAG).sortedBy { rect -> rect.top }
-        assertTrue("some notice lines are drawn", placed.isNotEmpty())
+        /** Bounds of the visible notice blocks before any fold. */
+        val placed = noticeTextBounds().sortedBy { rect -> rect.top }
+        assertTrue("some notice blocks are drawn", placed.isNotEmpty())
         /** Bottom edge in root pixels of the page header. */
         val headerBottom = composeTestRule.onNodeWithTag(HEADER_TAG, useUnmergedTree = true)
             .getUnclippedBoundsInRoot().bottom.value
@@ -531,7 +545,7 @@ class LicensesWiringTest {
         val topDp = floor(centreDp - halfDp)
         /** Bottom of the widened band in logical pixels. */
         val bottomDp = ceil(centreDp + halfDp)
-        for (bounds in taggedBounds(NOTICE_LINE_TAG) + taggedBounds(HEADING_TAG)) {
+        for (bounds in noticeTextBounds() + taggedBounds(HEADING_TAG)) {
             val top = bounds.top / PIXELS_PER_DP
             val bottom = bounds.bottom / PIXELS_PER_DP
             assertTrue(
@@ -569,11 +583,11 @@ class LicensesWiringTest {
         waitForNotices()
         /** Half the total clearance the crease keeps between the panes' text, in pixels. */
         val clearancePx = maxOf(CREASE_FLOOR_WIDTH_PX, creasePx.toFloat()) / 2f
-        val lines = taggedBounds(NOTICE_LINE_TAG)
-        assertTrue("the embedded page draws notice lines", lines.isNotEmpty())
-        for (lineBounds in lines) {
+        val blocks = noticeTextBounds()
+        assertTrue("the embedded page draws notice blocks", blocks.isNotEmpty())
+        for (lineBounds in blocks) {
             assertTrue(
-                "a notice line starts at ${lineBounds.left}, inside the crease clearance ${centrePx + clearancePx}",
+                "a notice block starts at ${lineBounds.left}, inside the crease clearance ${centrePx + clearancePx}",
                 lineBounds.left >= centrePx + clearancePx - 1f,
             )
         }
@@ -596,7 +610,7 @@ class LicensesWiringTest {
             .fetchSemanticsNode().boundsInRoot
         assertTrue("the Back target mirrors to the end side: ${back.left} of $width", back.left > width / 2f)
         assertTrue("the title stands left of the Back target: $title and $back", title.left < back.left)
-        assertTrue("notice lines are drawn", taggedBounds(NOTICE_LINE_TAG).isNotEmpty())
+        assertTrue("notice blocks are drawn", noticeTextBounds().isNotEmpty())
         composeTestRule.onNodeWithContentDescription(LICENSES_BACK_DESCRIPTION).performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Templates").assertExists()
