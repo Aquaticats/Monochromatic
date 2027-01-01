@@ -28,12 +28,6 @@ const val TEMPLATE_PREVIEW_ROW_COUNT: Int = 2
 /** Note drawn under the preview while the open library holds no track. */
 const val TEMPLATE_SAMPLE_NOTE: String = "Your library has no tracks yet. These are sample values."
 
-// What:     `const val TEMPLATE_UNREAD_NOTE: String` says the preview shows stand-in values until the tracks are read.
-// Why:      A library with tracks but no read duration or peak must not claim it is empty, so it says what is missing.
-//
-/** Note drawn under the preview while the open library's tracks have no duration or peak read yet. */
-const val TEMPLATE_UNREAD_NOTE: String = "Track durations and peaks are not read yet. These are sample values."
-
 // What:     `const val TEMPLATE_LIBRARY_NOTE: String` says the preview rows come from the open library.
 // Why:      The user should know whose tracks the preview is showing.
 //

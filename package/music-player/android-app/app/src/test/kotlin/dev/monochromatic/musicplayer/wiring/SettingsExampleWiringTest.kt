@@ -108,15 +108,6 @@ private const val SAMPLE_TITLE: String = "Track title"
 // ```
 private const val SAMPLE_UNANALYSED: String = "Track not analyzed yet"
 
-// What:     `private const val UNREAD_NOTE` is the removed note that claimed the values were not read yet.
-// Why:      The real tracks now show with whatever is known, so this text must not return.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const UNREAD_NOTE = "Track durations and peaks are not read yet. These are sample values.";
-// ```
-private const val UNREAD_NOTE: String = "Track durations and peaks are not read yet. These are sample values."
-
 /** A folder that answers its opening with one answer and then nothing until it is closed. */
 private class AnsweringFolder(private val answer: MusicFolderAnswer.Opened, private val root: String) :
     MusicFolderFacade {
@@ -292,11 +283,10 @@ class SettingsExampleWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Fails unless no stand-in title or removed unread note is drawn. */
+    /** Fails unless no stand-in title is drawn while the library holds tracks. */
     private fun assertNoSampleTexts() {
         assertEquals("the stand-in title must not show with tracks", 0, shown(SAMPLE_TITLE))
         assertEquals("the unanalysed stand-in title must not show with tracks", 0, shown(SAMPLE_UNANALYSED))
-        assertEquals("the removed unread note must not show", 0, shown(UNREAD_NOTE))
     }
 
     /** Both example songs are known in the folder's file while another folder is open. */

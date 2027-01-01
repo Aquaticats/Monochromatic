@@ -2769,6 +2769,10 @@ falling back to the first two library tracks when fewer than two do,
 so a library with loose files at its root still fills every field (D138);
 the choice is `PlayerHostModel.templatePreviewTracksFor`,
 and it reaches the screen through `PlayerUiState.exampleTracks`.
+Their lengths and peaks are read from the folder's levels file or the private cache
+when Settings open or the examples change,
+also while another folder is open,
+and stand-in values show only while the library holds no track (D138).
 The template field,
 the help signature and the insert column of each field draw in the app's normal text font (D143),
 not a monospace face.
