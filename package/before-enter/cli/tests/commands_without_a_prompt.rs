@@ -128,7 +128,7 @@ fn a_command_that_no_rule_matches_runs_as_without_the_hook() {
         vec!["-c", "echo \"$0 $* $-\"; exit 7", "name", "one", "two"],
         vec!["-euo", "pipefail", "-c", "echo \"$-\"; shopt -o pipefail; false; echo not reached"],
         vec!["-c", "trap 'echo trap' EXIT; echo body; exit 3"],
-        vec!["-c", "compgen -v __before_enter; echo \"[$BASH_EXECUTION_STRING]\""],
+        vec!["-c", "compgen -e before_enter; echo \"[$BASH_EXECUTION_STRING]\""],
         vec!["-c", "stand-in --free"],
         vec!["-c", ""],
         vec!["-c", "\n\n"],

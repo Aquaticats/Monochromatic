@@ -239,7 +239,8 @@ Tried on 2027-01-01 with a stand-in for the program and a scratch home:
   where a rule for commands does not see it yet.
 - zsh has the command in `ZSH_EXECUTION_STRING` when it reads `.zshenv`,
   and fish reads `config.fish` for `fish -c` too.
-  Holding a line there was not tried.
+  Holding a line there was not tried then;
+  "The same in every shell" says what came of it.
 
 The owner on putting the variable into the login settings:
 "Be careful with environment.d",
@@ -267,6 +268,43 @@ What care means here:
 - When before-enter is missing,
   fails or takes too long,
   the command runs as it was given.
+
+#### The same in every shell
+
+The owner asked on 2027-01-01 for before-enter to be finished:
+"Can we say before-enter is finished now?
+If not,
+finish it and release new alpha and remove the "unfinished" warning."
+And on the check of the login:
+"No need to verify my login.
+You can use a container/vm."
+
+**Written by Claude**;
+the owner has not read these choices:
+
+- zsh gets a line in `.zshenv`,
+  fish in `config.fish` and PowerShell in its profile,
+  each in front of the line for Enter.
+- fish and PowerShell keep the command in no variable,
+  so their hooks read the words that the shell was started with.
+- `exit` in a start file ends bash and zsh.
+  fish 4.10 and PowerShell 7.7 pass over it and run the command,
+  so the fish hook replaces itself with a program that ends with 126,
+  and the PowerShell hook ends the process.
+- A changed command makes the same shell start again with the new text in place of the old one.
+  Before,
+  bash ran it from inside the start file,
+  where `-e` is off and the rest of the start files is not read yet.
+- A shell that was checked keeps its own process number in a variable,
+  and passes it on only to the shell that takes its place.
+  Without that,
+  a command that reads `~/.bashrc` itself was checked again and again without end
+  when a rule changed it
+  (found and reproduced on 2027-01-01,
+  before any program of the owner met it),
+  and `bash -lc` told each warning twice.
+- `sh -c` stays unchecked:
+  a shell started under that name reads no file before the command.
 
 Suggested by Claude and not decided by the owner:
 each refusal names the program that ran the command and the rule,
@@ -743,6 +781,9 @@ Exporting `BEFORE_ENTER=off` turns the tool off for that shell.
   "the best result is both the original line and the rewritten line are displayed."
   When it runs without a question,
   the names of the rules that changed it and have no `warn` stand behind the typed line in parentheses.
+  bash takes the line off the screen before it calls a hook,
+  so there the program draws the prompt and the line above its question and takes both away with it
+  ([issue 7212](https://github.com/Aquaticats/Monochromatic/issues/7212)).
 - A rule with `notify` also posts a desktop notification through `package/desktop-notification/core-rust`,
   from a second process of the program,
   and the check does not wait for it.

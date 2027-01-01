@@ -80,7 +80,10 @@ use crate::answering_the_shell_and_the_person::answer_for_the_hook::print_answer
 /// ```ts
 /// import { CursorInText } from './fitting_text_into_rows.ts';
 /// ```
-use crate::answering_the_shell_and_the_person::fitting_text_into_rows::CursorInText;
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::{
+    ClearedLine,
+    CursorInText,
+};
 
 /// What:
 /// Everything the question shows:
@@ -167,6 +170,7 @@ pub fn ask_about(
     messages: &[String],
     floor: usize,
     cursor: Option<usize>,
+    prompt: Option<&str>,
     shell: Shell,
 ) -> Result<String, String> {
     // What:
@@ -197,6 +201,12 @@ pub fn ask_about(
             cursor: place,
         };
     });
+    let cleared: Option<ClearedLine> = prompt.map(|text| {
+        return ClearedLine {
+            prompt: text.to_string(),
+            text: typed.to_string(),
+        };
+    });
     let mut terminal: Terminal = open_terminal()?;
     // The hook reads this only when no answer follows:
     // then the program was ended while it asked,
@@ -206,7 +216,7 @@ pub fn ask_about(
     // an edited one is checked again,
     // and a dropped one did nothing.
     let (word, text, told): (AnswerWord, &str, Vec<String>) =
-        match ask(&mut terminal, &question, text_at_prompt.as_ref(), shell) {
+        match ask(&mut terminal, &question, text_at_prompt.as_ref(), cleared.as_ref(), shell) {
             Ok(Decision::Run(place)) => (
                 AnswerWord::Run,
                 &question.choices[place].line,
