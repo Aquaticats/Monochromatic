@@ -113,17 +113,35 @@ fn what_is_gone_leaves_a_gap() {
 }
 
 /// What:
-///     How long one look at everything may take.
+///     How long one look at everything may take for each thread of the processor.
 /// Why:
-///     It happens once a second for as long as the window is open.
-///     Measured with optimization:
-///     0.7 to 1.1 ms on a server with 4 threads,
-///     8 disks and no sensors (2026-12-25),
-///     and 4.7 to 5.0 ms on a desktop with 32 threads at a load of 20 (2027-01-01).
+///     It happens once a second for as long as the window is open,
+///     and most of its figures come once for each thread.
+///     Measured with optimization on 2027-01-01,
+///     the quickest of several looks:
+///     0.09 ms a thread on GitHub's x64 machine and 0.22 ms on its arm64 machine with 4 threads each,
+///     0.15 to 0.19 ms a thread on a desktop with 32 threads at a load of 20.
 ///     Only the speed task runs this test,
 ///     always with optimization,
-///     so the limit is twice the desktop's time.
-const MOST_TIME: Duration = Duration::from_millis(10);
+///     so the limit is a little over twice the slowest of them.
+const MOST_TIME_A_THREAD: Duration = Duration::from_micros(500);
+
+/// What:
+///     How many threads the processor has.
+/// Why:
+///     `available_parallelism` of the standard library counts what this process may use,
+///     and a look reads every thread the kernel lists.
+fn threads_the_kernel_lists() -> u32 {
+    let text: String =
+        std::fs::read_to_string("/proc/cpuinfo").expect("the kernel lists its processors");
+    let mut count: u32 = 0;
+    for line in text.lines() {
+        if line.starts_with("processor") {
+            count += 1;
+        }
+    }
+    return count;
+}
 
 /// What:
 ///     How many looks the quickest is taken of.
@@ -143,6 +161,7 @@ fn a_look_at_everything_is_quick() {
         everything.read();
         quickest = quickest.min(start.elapsed());
     }
-    println!("the quickest of {LOOKS} looks took {quickest:?}");
-    assert!(quickest < MOST_TIME, "{quickest:?}");
+    let most: Duration = MOST_TIME_A_THREAD * threads_the_kernel_lists();
+    println!("the quickest of {LOOKS} looks took {quickest:?}, at most {most:?} allowed");
+    assert!(quickest < most, "{quickest:?} against {most:?}");
 }
