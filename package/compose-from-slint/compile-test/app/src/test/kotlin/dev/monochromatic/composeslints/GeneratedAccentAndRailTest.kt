@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -325,7 +324,6 @@ class GeneratedAccentAndRailTest {
         rule.onNodeWithContentDescription("Jump the rail").performClick()
         rule.waitForIdle()
         assertEquals("jumps after the click", 1, state.jumps.value)
-        println("DEBUG rail contentHeight=${state.rail.contentHeight.value} viewport=${state.rail.height.value} offset=${state.offset.value}")
         var current = 0
         for (index in times.indices) {
             if (times[index] > current) {
@@ -340,6 +338,9 @@ class GeneratedAccentAndRailTest {
                 0.75,
             )
         }
+        // Let Compose apply the moved scroll state in one more frame before reading the drawn place.
+        rule.mainClock.advanceTimeBy(16, ignoreFrameDuration = true)
+        rule.waitForIdle()
         // The first row moved up by the final offset, so a listener sees the rail at its new place.
         val first = rule.onNodeWithContentDescription("Harbour", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val density = rule.density.density
