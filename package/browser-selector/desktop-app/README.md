@@ -447,6 +447,7 @@ and both may be empty on a system that has none.
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.wayland
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.memory-taken
+pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.speed
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.link-timing
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:measure.link-timing
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:measure.link-speed
@@ -481,7 +482,10 @@ headless,
 each test with a home,
 a runtime folder and a cache folder of its own,
 and no service manager.
-Its last step runs the relative link speed test in a hidden KWin.
+`test.speed` runs the relative link speed test in a hidden KWin,
+on the release programs;
+the release's speed step runs it,
+and the ordinary test run does not.
 It needs what that compositor needs,
 `dbus-daemon`,
 `/usr/bin/ln` as a fixture browser,
@@ -590,8 +594,9 @@ are not waits for a processor.
 
 ### A link against an empty Slint window
 
-`test.wayland` runs a second judged test in the same hidden KWin,
-and `measure.link-speed` runs that test alone and prints its numbers.
+`test.speed` runs the judged test in a hidden KWin on the release programs,
+the release's speed step runs it,
+and `measure.link-speed` runs it alone and prints its numbers.
 It compares the processor time of the client and the server of a link
 with the processor time of the smallest Slint window,
 shown by `slint-viewer` in the same session,

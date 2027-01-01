@@ -8,8 +8,7 @@
   },
   "package/browser-selector/desktop-app": {
     "rust-tests-for-release": {
-      "_test.wayland_step_2": "its next step measures times on the same build, and a second profile would compile everything twice",
-      "_test.wayland_step_3": "measures how long the program a user gets takes to answer a link",
+      "_test.wayland_step_2": "it starts the release programs the job builds for its window tests, and a second profile would compile everything twice",
       "test.memory-taken": "measures the memory of the program a user gets"
     }
   },

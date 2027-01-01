@@ -455,7 +455,7 @@ fn judge_case(
 /// test('a link is answered within times of an empty window', () => { });
 /// ```
 #[test]
-#[ignore = "needs kwin_wayland, slint-viewer and release programs; run via the test.wayland or measure.link-speed Pants target"]
+#[ignore = "needs kwin_wayland, slint-viewer and release programs; run via the test.speed or measure.link-speed Pants target"]
 fn a_link_is_answered_within_times_of_an_empty_window() {
     require_a_release_build();
     // What:     `TestFolder::new(...)` makes the folder the control's Slint source is written into;

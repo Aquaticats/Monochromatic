@@ -746,8 +746,10 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/browser-selector/desktop-app:test:speed
+# Runs the relative link speed test in a hidden KWin, on the release programs; the release's speed step runs it
 adhoc_tool(
-    name="_test.wayland_step_3",
+    name="test.speed",
     runnable="//:cargo",
     args=[
         "nextest",
@@ -761,7 +763,7 @@ adhoc_tool(
         "immediate",
         "a_link_is_answered_within_times_of_an_empty_window",
     ],
-    execution_dependencies=[":sources", "//:gitignore", ":_test.wayland_step_2"],
+    execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -832,7 +834,7 @@ adhoc_tool(
     name="test.wayland",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=[":sources", "//:gitignore", ":_test.wayland_step_3"],
+    execution_dependencies=[":sources", "//:gitignore", ":_test.wayland_step_2"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
