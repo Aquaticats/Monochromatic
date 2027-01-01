@@ -19,17 +19,16 @@ import androidx.compose.material3.MaterialTheme
 // import { createComposeRule } from '@compose/ui-test-junit4';
 // ```
 import androidx.compose.ui.test.junit4.createComposeRule
-// What: `androidx.compose.ui.test.onNodeWithContentDescription`, `onNodeWithTag` and `onNodeWithText` find drawn
-// nodes by screen-reader name, written id or drawn words.
+// What: `androidx.compose.ui.test.onNodeWithContentDescription` and `onNodeWithTag` find drawn nodes by
+// screen-reader name or written id.
 // Why: the test checks what a listener presses and reads in the menu card.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { onNodeWithContentDescription, onNodeWithTag, onNodeWithText } from '@compose/ui-test';
+// import { onNodeWithContentDescription, onNodeWithTag } from '@compose/ui-test';
 // ```
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 // What: `dev.monochromatic.composeslints.screens.*` imports the generated window and its state.
 // Why: the test draws the exact Kotlin the generator wrote from the example.
 //
@@ -54,11 +53,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 // What: `class GeneratedMenuCardChildrenTest` holds the drawn check for a card sized by its children.
-// Why: the card must be as wide as its row's one-line content, its row one line high and its label spoken once.
+// Why: the card must be as wide as its row's one-line content and its row one line high.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// describe('generated menu card children', () => { it('sizes the card from its row and speaks the label once', () => { ... }); });
+// describe('generated menu card children', () => { it('sizes the card from its row on one line', () => { ... }); });
 // ```
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -73,15 +72,15 @@ class GeneratedMenuCardChildrenTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    // What: `cardGrowsToItsRowOnOneLineAndSpeaksTheLabelOnce` draws the card and checks its bounds and spoken words.
-    // Why: a listener meets a card as wide as the row asks for, a one-line row, and the label only on its button.
+    // What: `cardGrowsToItsRowOnOneLine` draws the card and checks its bounds and its button's spoken name.
+    // Why: a listener meets a card as wide as the row asks for and a row one line high.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test('sizes the card from its row and speaks the label once', () => { ... });
+    // test('sizes the card from its row on one line', () => { ... });
     // ```
     @Test
-    fun cardGrowsToItsRowOnOneLineAndSpeaksTheLabelOnce() {
+    fun cardGrowsToItsRowOnOneLine() {
         // Draw the generated window.
         composeTestRule.setContent {
             MaterialTheme {
@@ -111,7 +110,5 @@ class GeneratedMenuCardChildrenTest {
         assertTrue("value measure width was ${valueProbe.width / density}", valueProbe.width / density > 70f)
         // The button is found by the words TalkBack reads for it.
         composeTestRule.onNodeWithContentDescription("Show in the song folder", substring = true).assertExists()
-        // The drawn label adds no second readable node beside its button.
-        composeTestRule.onNodeWithText("Show in the song folder").assertDoesNotExist()
     }
 }

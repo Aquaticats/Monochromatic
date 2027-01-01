@@ -501,11 +501,6 @@ and `slider` and `spinbox` ranges to `ProgressBarRangeInfo`.
 and `-expand` becomes the expand or collapse action.
 An element with `accessible-role: none` clears its semantics and its children,
 and a text with an authored label replaces its drawn characters so a listener hears it once.
-Slint gives `Text`,
-`TextInput` and `Image` a default accessibility role,
-while `StyledText` is read only when the source gives it one;
-a `StyledText` without authored accessibility clears its semantics,
-so a row button that names its label is not read twice.
 
 The compile test draws `example/accessibility.slint` under Robolectric and checks
 roles,

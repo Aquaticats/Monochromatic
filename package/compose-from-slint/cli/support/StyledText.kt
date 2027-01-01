@@ -341,8 +341,8 @@ fun StyledText(state: StyledTextState) {
         HorizontalAlignment.Center -> TextAlign.Center
         HorizontalAlignment.Right -> TextAlign.Right
     }
-    // Slint's StyledText is spoken only with an authored role; otherwise the drawn words add no readable node.
-    val semantics = Modifier.slintTextSemantics(state, accessibleByDefault = false)
+    // An explicit none clears the text's own semantics; authored labels replace its drawn characters once.
+    val semantics = Modifier.slintTextSemantics(state)
     // Use the authored default colour, or Material 3's on-surface colour when none is set.
     val color = (state.defaultColor.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Resolve the host family and its variation axes for this styled text.
