@@ -242,7 +242,9 @@ class SlintTextMetrics(
         }
         // The natural line height is the ratio of the measured font times this text's size.
         val naturalHeight = fontSize * naturalLineHeightRatio(fontWeight, fontItalic, fontFamily)
-        return (naturalHeight * lineHeightFactor).sp
+        // Snap the product to a quarter unit so a factor that multiplies back to a whole line height does not round each drawn line up a pixel.
+        val snapped = kotlin.math.round((naturalHeight * lineHeightFactor) * 4f) / 4f
+        return snapped.sp
     }
 
     // What: `internal fun naturalLineHeight(fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor)` returns one line's fractional height in logical pixels before Slint's ceiling.

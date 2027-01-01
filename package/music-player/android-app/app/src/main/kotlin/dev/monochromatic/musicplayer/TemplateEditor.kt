@@ -68,6 +68,15 @@ import androidx.compose.runtime.SideEffect
 // ```
 import androidx.compose.runtime.remember
 
+// What:     `import androidx.compose.ui.platform.LocalLayoutDirection` reads the device reading order.
+// Why:      the field label patch stands at the reading start edge, which is the right edge in right-to-left.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useLayoutDirection } from "compose/ui/platform";
+// ```
+import androidx.compose.ui.platform.LocalLayoutDirection
+
 // What:     `import androidx.compose.ui.Modifier` carries the caller's padding and fill.
 // Why:      the wide Settings pane gives the page its start inset through the modifier or startInset.
 //
@@ -85,6 +94,7 @@ import androidx.compose.ui.Modifier
 // import { Dp, dp } from "compose/ui/unit";
 // ```
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 // What:     `import dev.monochromatic.musicplayer.core.CreaseState` carries the window's fold report.
@@ -336,6 +346,8 @@ internal fun templateEditor(
     val keptNote: String = state.keptNote
     /** Whether the way back to the default is offered. */
     val canReset: Boolean = state.canReset
+    /** Whether the device reading order is right-to-left, so the field label stands at the right edge. */
+    val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     /** The field's selection anchor in UTF-8 bytes, as Slint reports and accepts it. */
     val anchorByte: Int = utf16IndexToUtf8ByteOffset(text, state.selectionStart)
     /** The field's caret in UTF-8 bytes, as Slint reports and accepts it. */
@@ -358,6 +370,7 @@ internal fun templateEditor(
             this.startInset.value = startInsetPx
             // Android's keyboard leaves template text as typed, without suggestions or auto-capitalisation.
             this.plainKeyboard.value = true
+            this.rightToLeft.value = rightToLeft
             this.text.value = text
             this.selectionAnchorByte.value = anchorByte
             this.selectionCursorByte.value = cursorByte
@@ -400,6 +413,7 @@ internal fun templateEditor(
         }
         if (page.startInset.value != startInsetPx) page.startInset.value = startInsetPx
         if (page.plainKeyboard.value != true) page.plainKeyboard.value = true
+        if (page.rightToLeft.value != rightToLeft) page.rightToLeft.value = rightToLeft
         if (page.text.value != text) page.text.value = text
         if (page.selectionAnchorByte.value != anchorByte) page.selectionAnchorByte.value = anchorByte
         if (page.selectionCursorByte.value != cursorByte) page.selectionCursorByte.value = cursorByte
