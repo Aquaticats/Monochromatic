@@ -722,3 +722,200 @@ fn ends_by_sigint_when_the_started_program_only_is_signalled() {
     fs::write(ts_sandbox.state.join("holds-released").as_path(), "").expect("release");
     assert!(!rust_sandbox.node_marker.exists(), "no Node may start");
 }
+
+/// A command that prints Beam's refusal words itself keeps its own output and status.
+#[test]
+fn keeps_a_command_that_prints_beams_refusal_words_itself() {
+    let mut scenario = no_scenario();
+    let mut reply = serde_json::Map::new();
+    reply.insert("contains".to_owned(), Value::from("prints-refusal-words"));
+    reply.insert("exit_code".to_owned(), Value::from(7));
+    reply.insert(
+        "stderr".to_owned(),
+        Value::from(
+            "resourceexhausted desc = grpc: received message larger than max\nstill on stderr\n",
+        ),
+    );
+    reply.insert(
+        "stdout".to_owned(),
+        Value::from("resourceexhausted received message larger than max\n"),
+    );
+    scenario.insert(
+        "execContainsReplies".to_owned(),
+        Value::Array(vec![Value::Object(reply)]),
+    );
+    check_both(
+        "a command printing Beam's refusal words itself",
+        &["exec", "dev", "--", "prints-refusal-words"],
+        dev_world(scenario),
+    );
+}
+
+/// A short standard-error line reaches the caller while the stand-in holds the rest.
+#[test]
+fn prints_a_short_stderr_line_before_the_marker_arrives() {
+    let node: PathBuf = node_on_path();
+    let mut scenario = no_scenario();
+    let mut bytes_reply = serde_json::Map::new();
+    bytes_reply.insert("contains".to_owned(), Value::from("short-stderr"));
+    bytes_reply.insert("exit_code".to_owned(), Value::from(0));
+    bytes_reply.insert("holdAfterFirstStderrLine".to_owned(), Value::from(true));
+    bytes_reply.insert("stdoutBase64".to_owned(), Value::from(base64_of(b"")));
+    bytes_reply.insert(
+        "stderrBase64".to_owned(),
+        Value::from(base64_of(b"building\nrest\n")),
+    );
+    scenario.insert("execBytes".to_owned(), Value::Object(bytes_reply));
+    let sandbox: Sandbox = make_sandbox("mvm-beam-exec-stderr-hold-", dev_world(scenario));
+    let mut child = program_command(
+        Path::new(BIN),
+        &[],
+        &["exec", "dev", "--", "short-stderr"],
+        &sandbox,
+        node.as_path(),
+    )
+    .stdout(Stdio::null())
+    .stderr(Stdio::piped())
+    .spawn()
+    .expect("the Rust program must start");
+    let stderr = child.stderr.take().expect("stderr must be piped");
+    let (sender, receiver) = mpsc::channel();
+    let reader = thread::spawn(move || {
+        let mut buffered = BufReader::new(stderr);
+        loop {
+            let mut line = String::new();
+            match buffered.read_line(&mut line) {
+                Ok(0) => break,
+                Ok(_) => {
+                    let _ = sender.send(line);
+                }
+                Err(_) => break,
+            }
+        }
+    });
+    let deadline: Instant = Instant::now() + Duration::from_secs(30);
+    while Instant::now() < deadline && !calls_log(sandbox.state.as_path()).contains("short-stderr")
+    {
+        thread::sleep(Duration::from_millis(20));
+    }
+    let first_result = receiver.recv_timeout(Duration::from_secs(5));
+    fs::write(sandbox.state.join("holds-released").as_path(), "")
+        .expect("the hold release file must be writable");
+    let second = receiver.recv_timeout(Duration::from_secs(10));
+    let status = child.wait().expect("the Rust program must finish");
+    reader.join().expect("the reader thread must finish");
+    assert_eq!(
+        first_result.expect("the short stderr line must arrive while the stand-in is held"),
+        "building\n"
+    );
+    assert_eq!(
+        second.expect("the rest of stderr must arrive after release"),
+        "rest\n"
+    );
+    assert_eq!(status.code(), Some(0));
+}
+
+/// A child that holds both output pipes does not keep the program waiting forever.
+#[test]
+fn ends_when_beam_leaves_a_child_holding_the_pipes() {
+    let node: PathBuf = node_on_path();
+    let mut scenario = no_scenario();
+    scenario.insert(
+        "execReply".to_owned(),
+        json_value(r#"{"exit_code": 0, "stdout": "done\n", "stderr": ""}"#),
+    );
+    scenario.insert("execLeavesChildHoldingPipes".to_owned(), Value::from(true));
+    let sandbox: Sandbox = make_sandbox("mvm-beam-exec-held-pipe-", dev_world(scenario));
+    let mut child = program_command(
+        Path::new(BIN),
+        &[],
+        &["exec", "dev", "--", "hold-child"],
+        &sandbox,
+        node.as_path(),
+    )
+    .stdout(Stdio::null())
+    .stderr(Stdio::null())
+    .spawn()
+    .expect("the Rust program must start");
+    let deadline: Instant = Instant::now() + Duration::from_secs(6);
+    let mut exited_before_release: bool = false;
+    while Instant::now() < deadline {
+        if child
+            .try_wait()
+            .expect("the child status must be readable")
+            .is_some()
+        {
+            exited_before_release = true;
+            break;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    fs::write(sandbox.state.join("holds-released").as_path(), "")
+        .expect("the hold release file must be writable");
+    let status = child.wait().expect("the Rust program must finish");
+    let done_deadline: Instant = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < done_deadline && !sandbox.state.join("holding-child-done").exists() {
+        thread::sleep(Duration::from_millis(20));
+    }
+    assert!(
+        exited_before_release,
+        "the program must end after its bounded pipe wait without the hold being released"
+    );
+    assert_eq!(status.code(), Some(0));
+    assert!(
+        sandbox.state.join("holding-child-done").exists(),
+        "the holding child must end after the hold release"
+    );
+}
+
+/// A gone standard-output reader ends the program and Beam instead of reading until the hour.
+#[test]
+fn ends_when_the_standard_output_reader_is_gone() {
+    let node: PathBuf = node_on_path();
+    let mut scenario = no_scenario();
+    scenario.insert(
+        "execLineSpam".to_owned(),
+        json_value(r#"{"contains": "spam-lines", "delayMs": 20, "line": "spam line\n"}"#),
+    );
+    let sandbox: Sandbox = make_sandbox("mvm-beam-exec-closed-out-", dev_world(scenario));
+    let mut child = program_command(
+        Path::new(BIN),
+        &[],
+        &["exec", "dev", "--", "spam-lines"],
+        &sandbox,
+        node.as_path(),
+    )
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null())
+    .spawn()
+    .expect("the Rust program must start");
+    let stdout = child.stdout.take().expect("stdout must be piped");
+    let mut reader = BufReader::new(stdout);
+    let mut first_line = String::new();
+    reader
+        .read_line(&mut first_line)
+        .expect("the first line must be readable");
+    assert_eq!(first_line, "spam line\n");
+    drop(reader);
+    let deadline: Instant = Instant::now() + Duration::from_secs(6);
+    let mut exited_before_release: bool = false;
+    while Instant::now() < deadline {
+        if child
+            .try_wait()
+            .expect("the child status must be readable")
+            .is_some()
+        {
+            exited_before_release = true;
+            break;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    fs::write(sandbox.state.join("holds-released").as_path(), "")
+        .expect("the hold release file must be writable");
+    let status = child.wait().expect("the Rust program must finish");
+    assert!(
+        exited_before_release,
+        "the program must end when its standard-output reader is gone"
+    );
+    assert_eq!(status.code(), Some(1));
+}

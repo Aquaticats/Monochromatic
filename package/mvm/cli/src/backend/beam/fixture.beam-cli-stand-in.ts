@@ -14,6 +14,7 @@
  @module
  */
 
+import { spawn, } from 'node:child_process';
 import {
   access,
   appendFile,
@@ -369,14 +370,29 @@ type StandInWorld = {
   readonly execRefusalStderr?: string;
   readonly execHeld?: boolean;
   /**
-   Byte answer for streaming exec, optionally holding after its first stdout line.
+   Byte answer for streaming exec,
+   optionally holding after its first stdout or stderr line.
    */
   readonly execBytes?: {
     readonly contains?: string;
     readonly exit_code: number;
+    readonly holdAfterFirstStderrLine?: boolean;
     readonly holdAfterFirstStdoutLine?: boolean;
     readonly stderrBase64: string;
     readonly stdoutBase64: string;
+  };
+  /**
+   Whether a streaming reply leaves a child holding both output pipes open.
+   */
+  readonly execLeavesChildHoldingPipes?: boolean;
+  /**
+   Streaming lines written until the hold releases,
+   for a case whose stdout reader goes away.
+   */
+  readonly execLineSpam?: {
+    readonly contains?: string;
+    readonly delayMs: number;
+    readonly line: string;
   };
   /**
    How one guest phase command answers on its first and later sendings: never
@@ -2141,6 +2157,43 @@ async function vmExec({
     }
   }
   /**
+   Spam scenario the case wrote, when its command matched.
+   */
+  const { execLineSpam, } = world;
+  if ((!asJson)
+    && (execLineSpam !== undefined)
+    && ((execLineSpam.contains === undefined)
+      || commandText.includes(execLineSpam.contains,))) {
+    /**
+     Whether the case released this stand-in's hold.
+     */
+    let released = false;
+    while (!released) {
+      process.stdout
+        .write(execLineSpam.line,);
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one look for the release between lines
+        await access(join(
+          stateDirectory,
+          'holds-released',
+        ),);
+        released = true;
+      }
+      catch (error: unknown) {
+        if (!(Error.isError(error,) && ('code' in error)
+          && (error.code === 'ENOENT')))
+          throw error;
+      }
+      if (!released) {
+        // oxlint-disable-next-line no-await-in-loop -- one pause between spam lines
+        await delay(execLineSpam.delayMs,);
+      }
+    }
+    process.stderr
+      .write(BEAM_STREAM_END_MARKER,);
+    return;
+  }
+  /**
    Streaming byte scenario the case wrote, when it matched no earlier scenario.
    */
   const { execBytes, } = world;
@@ -2197,13 +2250,43 @@ async function vmExec({
         : out.subarray(newline + 1,);
       process.stdout
         .write(rest,);
+      process.stderr
+        .write(errorOut,);
+    }
+    else if (execBytes.holdAfterFirstStderrLine === true) {
+      process.stdout
+        .write(out,);
+      /**
+       End of the first stderr line, newline included, or the whole error when there is none.
+       */
+      const newline = errorOut.indexOf(10,);
+      /**
+       First stderr line, sent before the hold.
+       */
+      const first = ((newline) === (-1))
+        ? errorOut
+        : errorOut.subarray(
+          0,
+          newline + 1,
+        );
+      process.stderr
+        .write(first,);
+      await heldUntilReleased(stateDirectory,);
+      /**
+       Error after the first line, sent after the hold releases.
+       */
+      const rest = ((newline) === (-1))
+        ? Buffer.alloc(0,)
+        : errorOut.subarray(newline + 1,);
+      process.stderr
+        .write(rest,);
     }
     else {
       process.stdout
         .write(out,);
+      process.stderr
+        .write(errorOut,);
     }
-    process.stderr
-      .write(errorOut,);
     process.stderr
       .write(BEAM_STREAM_END_MARKER,);
     process.exitCode = execBytes.exit_code;
@@ -2814,6 +2897,32 @@ async function vmExec({
       .write(reply.stdout,);
     process.stderr
       .write(`${reply.stderr}${BEAM_STREAM_END_MARKER}`,);
+    if (world.execLeavesChildHoldingPipes === true) {
+      spawn(
+        'sh',
+        [
+          '-c',
+          'while [ ! -e "$1" ]; do sleep 0.05; done; touch "$2"',
+          'sh',
+          join(
+            stateDirectory,
+            'holds-released',
+          ),
+          join(
+            stateDirectory,
+            'holding-child-done',
+          ),
+        ],
+        {
+          stdio: [
+            'ignore',
+            'inherit',
+            'inherit',
+          ],
+        },
+      )
+        .unref();
+    }
     process.exitCode = reply.exit_code;
     return;
   }
