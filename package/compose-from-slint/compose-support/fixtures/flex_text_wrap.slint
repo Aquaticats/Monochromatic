@@ -1,0 +1,28 @@
+// Numeric case: a wrapped text inside a wrapping flexbox takes the width the flex solver assigns and pushes its sibling to the next line.
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export component FlexTextWrap inherits Window {
+    width: 160px;
+    height: 200px;
+    background: white;
+    FlexboxLayout {
+        width: 100%;
+        height: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        alignment: start;
+        cross-axis-alignment: center;
+        spacing-horizontal: 10px;
+        spacing-vertical: 6px;
+        padding: 8px;
+        label := Text {
+            text: "Harbour lights across the bay";
+            font-family: "Inter Variable";
+            font-size: 16px;
+            wrap: word-wrap;
+            max-width: 100px;
+            color: #000000;
+        }
+        badge := Rectangle { width: 60px; height: 24px; background: #FF0000; }
+    }
+}

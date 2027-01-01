@@ -98,12 +98,22 @@ fn a_lost_output_goes_on_with_the_next_sample_after_the_settle_time() {
 #[test]
 fn a_paused_track_whose_output_is_lost_is_silent_and_plays_at_the_next_play() {
     let (mut state, speaker, control) = loaded(false);
+    assert!(speaker.is_resting(), "a paused load opens a resting stream");
     let lost_at = Instant::now();
     speaker.disconnect();
     tend_output(&mut state, &control, lost_at);
-    assert_eq!(speaker.pull(4), Some(vec![0.0; 4]));
+    assert!(
+        speaker.is_resting(),
+        "an output opened again while paused rests too"
+    );
+    assert_eq!(
+        speaker.pull(4),
+        None,
+        "the device is not called while resting"
+    );
     control.playing.store(true, Ordering::Release);
     ask_for_output(&mut state, &control, lost_at);
+    assert!(speaker.is_started(), "play starts the resting stream");
     assert_eq!(speaker.pull(4), Some(block_from(1)));
 }
 
@@ -117,9 +127,14 @@ fn a_pause_that_arrives_in_the_settle_time_leaves_nothing_to_sound() {
     assert_eq!(speaker.pull(4), None);
     control.playing.store(false, Ordering::Release);
     tend_output(&mut state, &control, lost_at + Duration::from_millis(10));
-    assert_eq!(speaker.pull(4), Some(vec![0.0; 4]));
+    assert!(
+        speaker.is_resting(),
+        "the reopened stream rests after the pause"
+    );
+    assert_eq!(speaker.pull(4), None);
     tend_output(&mut state, &control, lost_at + SETTLE_AFTER_LOSS);
-    assert_eq!(speaker.pull(4), Some(vec![0.0; 4]));
+    assert!(speaker.is_resting());
+    assert_eq!(speaker.pull(4), None);
 }
 
 #[test]
@@ -334,6 +349,7 @@ fn an_output_that_asks_slowly_but_regularly_is_not_lost() {
 #[test]
 fn a_paused_stream_is_not_lost_for_minutes_without_asking() {
     let (mut state, speaker, control) = loaded_still_decoding(false);
+    assert!(speaker.is_resting());
     let start = Instant::now();
     tend_output(&mut state, &control, start);
     let mut now = start;
@@ -342,10 +358,20 @@ fn a_paused_stream_is_not_lost_for_minutes_without_asking() {
         tend_output(&mut state, &control, now);
         assert!(state.stream.is_some());
         assert!(state.recovery.is_none());
+        assert!(speaker.is_resting(), "still resting, never called lost");
     }
     assert_eq!(speaker.opened().len(), 1);
     control.playing.store(true, Ordering::Release);
     tend_output(&mut state, &control, now);
+    assert!(speaker.is_started(), "play starts the resting stream");
+    // A stream gets a fresh second once it starts; one turn notes that second's start.
+    tend_output(&mut state, &control, now);
+    tend_output(
+        &mut state,
+        &control,
+        now + just_before(NOT_ASKED_FOR_SAMPLES_FOR_LOSS),
+    );
+    assert!(state.stream.is_some());
     tend_output(&mut state, &control, now + NOT_ASKED_FOR_SAMPLES_FOR_LOSS);
     assert!(state.stream.is_none());
 }

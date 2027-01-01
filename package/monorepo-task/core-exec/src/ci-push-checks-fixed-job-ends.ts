@@ -14,7 +14,10 @@ import {
   androidAppShardCountOf,
   androidAppShardTasksOf,
 } from './ci-push-checks-android-app-shards.ts';
-import { ANDROID_APP_LINTER_KOTLIN_MILLISECONDS, } from './ci-push-checks-android-app-times.data.ts';
+import {
+  ANDROID_APP_COMPOSE_FROM_SLINT_MILLISECONDS,
+  ANDROID_APP_LINTER_KOTLIN_MILLISECONDS,
+} from './ci-push-checks-android-app-times.data.ts';
 import {
   BROWSER_TESTS_SETUP_MILLISECONDS,
   browserSuiteMillisecondsOf,
@@ -117,17 +120,6 @@ function unmeasuredLineOf({
 }
 
 /**
- One Android task's measured time.
-
- @param task - the Pants task
-
- @returns the time in milliseconds
- */
-function androidTaskMillisecondsOf(task: { readonly task: string; },): number {
-  return androidAppMillisecondsOf({ task: task.task, },);
-}
-
-/**
  One Android job leg's end beside its setup.
 
  @param shard - the leg
@@ -159,7 +151,7 @@ function androidLegEndOf({
       total: number,
       task,
     ): number {
-      return total + androidTaskMillisecondsOf(task,);
+      return total + androidAppMillisecondsOf({ task: task.task, },);
     },
     0,
   );
@@ -170,12 +162,8 @@ function androidLegEndOf({
     && tasks.some(function isDetekt(task,): boolean {
       return task.task === ANDROID_APP_LINTER_KOTLIN_SHARD_TASK;
     },);
-  /**
-   Whether the linter's time belongs to this leg.
-   */
-  const hasLinter = linterKotlin || ((!runs) && linterKotlinRuns);
   return ANDROID_APP_SETUP_MILLISECONDS + work
-    + (hasLinter ? ANDROID_APP_LINTER_KOTLIN_MILLISECONDS : 0);
+    + ((linterKotlin || ((!runs) && linterKotlinRuns)) ? ANDROID_APP_LINTER_KOTLIN_MILLISECONDS : 0);
 }
 
 /**
@@ -192,23 +180,30 @@ function androidLegEndOf({
  */
 function androidJobEndOf({ entries, }: { readonly entries: readonly FixedJobCheck[]; },): FixedJobEnd {
   /**
+   The checks the check chooser selected for this job, by id.
+   */
+  const selected = new Set(entries.map(function idOf(entry: FixedJobCheck,): string {
+    return entry.id;
+  },),);
+  /**
    Whether the Android app's tasks run.
    */
-  const runs = entries.some(function isApp(entry: FixedJobCheck,): boolean {
-    return entry.id === 'music-player-android-app';
-  },);
+  const runs = selected.has('music-player-android-app',);
   /**
    Whether the Kotlin linter's test runs beside them.
    */
-  const linterKotlinRuns = entries.some(function isLinter(entry: FixedJobCheck,): boolean {
-    return entry.id === 'linter-kotlin';
-  },);
+  const linterKotlinRuns = selected.has('linter-kotlin',);
+  /**
+   Whether the compose-from-slint Kotlin suites run beside them.
+   */
+  const composeFromSlintRuns = selected.has('compose-from-slint-kotlin-tests',);
   /**
    How many legs the job starts.
    */
   const shards = androidAppShardCountOf({
     runs,
     linterKotlinRuns,
+    composeFromSlintRuns,
   },);
   /**
    Each leg's end.
@@ -229,6 +224,7 @@ function androidJobEndOf({ entries, }: { readonly entries: readonly FixedJobChec
       },);
     },
   );
+  if (composeFromSlintRuns) ends[0] = (ends[0] ?? 0) + ANDROID_APP_COMPOSE_FROM_SLINT_MILLISECONDS;
   return {
     endMilliseconds: Math.max(
       0,

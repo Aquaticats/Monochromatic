@@ -1,0 +1,57 @@
+// Shows rectangles whose corners round on their own: the two ends of a track and one radius with a square corner.
+export component RoundedCorners inherits Window {
+    width: 160px;
+    height: 80px;
+    background: white;
+
+    frame := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 160px;
+        height: 80px;
+        background: white;
+
+        // Only the left corners round, as the filled part of the volume track.
+        left-bar := Rectangle {
+            x: 10px;
+            y: 10px;
+            width: 40px;
+            height: 20px;
+            background: #FF0000;
+            border-top-left-radius: 10px;
+            border-bottom-left-radius: 10px;
+        }
+
+        // Only the right corners round, as the unfilled part of the volume track.
+        right-bar := Rectangle {
+            x: 60px;
+            y: 10px;
+            width: 40px;
+            height: 20px;
+            background: #0000FF;
+            border-top-right-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
+
+        // One radius rounds all four corners.
+        common-bar := Rectangle {
+            x: 110px;
+            y: 10px;
+            width: 40px;
+            height: 20px;
+            background: #00AA00;
+            border-radius: 10px;
+        }
+
+        // One corner written square overrides the common radius there.
+        override-bar := Rectangle {
+            x: 10px;
+            y: 40px;
+            width: 40px;
+            height: 20px;
+            background: #AA00AA;
+            border-radius: 10px;
+            border-top-left-radius: 0px;
+        }
+    }
+}

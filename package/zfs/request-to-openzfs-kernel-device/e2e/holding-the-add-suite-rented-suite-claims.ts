@@ -48,6 +48,13 @@ import {
  */
 const WHOLE_JOINED_PLAN_SHARE_COUNT = 4;
 
+/**
+ Milliseconds the stand-in archive build sleeps, longer than the three-second listing poll in
+ `waiting-for-the-archive-machine.ts`, so the suite sees the archive machine while its build still runs and takes
+ the prewarmed path on an idle machine as it does on a busy one.
+ */
+const HELD_ARCHIVE_BUILD_MS = 10_000;
+
 //endregion Constants
 
 //region Reading one share's log
@@ -140,6 +147,34 @@ async function allShareLogsHeld(answer: SuiteWorldAnswer,): Promise<boolean> {
 
 //endregion Reading one share's log
 
+//region Counting the plan shares' guests
+
+/**
+ The guest create names of one run that are plan shares, leaving out prewarmed guests the plan did not use.
+
+ @param run - the stand-in suite run
+
+ @returns one create name per create of a plan share's guest
+ */
+function planShareCreatesOf(run: SuiteWorldAnswer,): readonly string[] {
+  /**
+   The names the plan's shares asked for.
+   */
+  const shareNames = new Set(
+    run
+      .shares
+      .map(function nameOf(share: GuestShare,): string {
+        return share.name;
+      },),
+  );
+  return guestCreateNamesOf(run.calls,)
+    .filter(function isPlanShare(name: string,): boolean {
+      return shareNames.has(name,);
+    },);
+}
+
+//endregion Counting the plan shares' guests
+
 //region The suite claims
 
 /**
@@ -164,25 +199,44 @@ export async function holdTheAddSuiteRentedSuiteClaims({
     folder,
     name: 'suite-manual-world',
     listJson: SAMPLE_LIST_JSON,
+    controls: {
+      'run-commit-sleep-ms': String(HELD_ARCHIVE_BUILD_MS,),
+    },
   },);
   /**
-   The guest names the manual run asked for.
+   The guest names the manual run asked for that are its plan shares.
    */
-  const manualGuestNames = guestCreateNamesOf(manualRun.calls,);
+  const manualGuestNames = planShareCreatesOf(manualRun,);
+  /**
+   Every guest create name the manual run's stand-in answered.
+   */
+  const manualCreates = guestCreateNamesOf(manualRun.calls,);
+  /**
+   How many plan shares the manual run has.
+   */
+  const manualShareCount = manualRun
+    .shares
+    .length;
+  /**
+   Whether every part of the manual run claim held.
+   */
+  const manualHolds = (manualRun.status === '0')
+    && (manualGuestNames.length
+      === manualRun.shares
+        .length)
+    && (new Set(manualGuestNames,).size
+      === manualRun.shares
+        .length)
+    && manualRun.shares
+      .every(function created(share: GuestShare,): boolean {
+        return manualGuestNames.includes(share.name,);
+      },)
+    && await allShareLogsHeld(manualRun,);
   hold({
-    claim: 'the rented whole suite creates one guest per plan share, no two shares on one guest, and leaves every share log at suite-share-<index>/step10-suite.log',
-    holds: (manualRun.status === '0')
-      && (manualGuestNames.length
-        === manualRun.shares
-          .length)
-      && (new Set(manualGuestNames,).size
-        === manualRun.shares
-          .length)
-      && manualRun.shares
-        .every(function created(share: GuestShare,): boolean {
-          return manualGuestNames.includes(share.name,);
-        },)
-      && await allShareLogsHeld(manualRun,),
+    claim: manualHolds
+      ? 'the rented whole suite creates one guest per plan share, no two shares on one guest, and leaves every share log at suite-share-<index>/step10-suite.log'
+      : `the rented whole suite creates one guest per plan share, no two shares on one guest, and leaves every share log at suite-share-<index>/step10-suite.log: status=${manualRun.status}, shares=${String(manualShareCount,)}, planCreates=${JSON.stringify(manualGuestNames,)}, creates=${JSON.stringify(manualCreates,)}, said=${JSON.stringify(manualRun.said,)}`,
+    holds: manualHolds,
   },);
   /**
    The joined-modules suite run against the stand-in.
@@ -211,13 +265,16 @@ export async function holdTheAddSuiteRentedSuiteClaims({
         .includes(JOINED_TEST,),
   },);
   /**
-   The whole-suite run with joined modules turned on by the flag.
+   The whole-suite run with joined modules turned on by the flag, its archive build held past the prewarm grace.
    */
   const joinedFlagRun = await runSuiteInStandIn({
     folder,
     name: 'suite-joined-flag-world',
     listJson: SAMPLE_LIST_JSON,
     includeJoinedFlag: true,
+    controls: {
+      'run-commit-sleep-ms': String(HELD_ARCHIVE_BUILD_MS,),
+    },
   },);
   /**
    The joined module's share and the library share in the flag run.
@@ -231,25 +288,53 @@ export async function holdTheAddSuiteRentedSuiteClaims({
    */
   const flagLibraryShare = joinedFlagRun.shares
     .at(-1,);
+  /**
+   The result rows the joined share's log holds, empty when the run did not end with status 0.
+   */
+  const flagJoinedNames = (joinedFlagRun.status === '0') && (flagJoinedShare !== undefined)
+    ? await resultNamesOfShareLog({
+      answer: joinedFlagRun,
+      share: flagJoinedShare,
+    },)
+    : [];
+  /**
+   The result rows the library share's log holds, empty when the run did not end with status 0.
+   */
+  const flagLibraryNames = (joinedFlagRun.status === '0') && (flagLibraryShare !== undefined)
+    ? await resultNamesOfShareLog({
+      answer: joinedFlagRun,
+      share: flagLibraryShare,
+    },)
+    : [];
+  /**
+   Every guest create name the include-joined flag run's stand-in answered.
+   */
+  const flagCreates = guestCreateNamesOf(joinedFlagRun.calls,);
+  /**
+   How many plan shares the include-joined flag run has.
+   */
+  const flagShareCount = joinedFlagRun
+    .shares
+    .length;
+  /**
+   Whether every part of the include-joined flag claim held.
+   */
+  const joinedFlagHolds = (joinedFlagRun.status === '0')
+    && (joinedFlagRun.shares
+      .length
+      === WHOLE_JOINED_PLAN_SHARE_COUNT)
+    && (new Set(planShareCreatesOf(joinedFlagRun,),).size === WHOLE_JOINED_PLAN_SHARE_COUNT)
+    && (flagJoinedShare !== undefined)
+    && flagJoinedNames
+      .includes(JOINED_TEST,)
+    && (flagLibraryShare !== undefined)
+    && flagLibraryNames
+      .includes(LIBRARY_TEST,);
   hold({
-    claim: 'the include-joined flag runs the joined module beside the add family, account and library shares, each on a guest of its own',
-    holds: (joinedFlagRun.status === '0')
-      && (joinedFlagRun.shares
-        .length
-        === WHOLE_JOINED_PLAN_SHARE_COUNT)
-      && (new Set(guestCreateNamesOf(joinedFlagRun.calls,),).size === WHOLE_JOINED_PLAN_SHARE_COUNT)
-      && (flagJoinedShare !== undefined)
-      && (await resultNamesOfShareLog({
-        answer: joinedFlagRun,
-        share: flagJoinedShare,
-      },))
-        .includes(JOINED_TEST,)
-      && (flagLibraryShare !== undefined)
-      && (await resultNamesOfShareLog({
-        answer: joinedFlagRun,
-        share: flagLibraryShare,
-      },))
-        .includes(LIBRARY_TEST,),
+    claim: joinedFlagHolds
+      ? 'the include-joined flag runs the joined module beside the add family, account and library shares, each on a guest of its own'
+      : `the include-joined flag runs the joined module beside the add family, account and library shares, each on a guest of its own: status=${joinedFlagRun.status}, shares=${String(flagShareCount,)}, creates=${JSON.stringify(flagCreates,)}, joinedRows=${JSON.stringify(flagJoinedNames,)} (has=${String(flagJoinedNames.includes(JOINED_TEST,),)}), libraryRows=${JSON.stringify(flagLibraryNames,)} (has=${String(flagLibraryNames.includes(LIBRARY_TEST,),)}), said=${JSON.stringify(joinedFlagRun.said,)}`,
+    holds: joinedFlagHolds,
   },);
   /**
    The repeat suite run against the stand-in with two PASS rows per test.

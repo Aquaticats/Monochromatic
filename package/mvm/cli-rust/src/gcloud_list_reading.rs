@@ -12,6 +12,19 @@
 /// Import the JSON value type the records hold.
 use serde_json::Value;
 
+/// Import the map holding the machine's labels.
+/// What:
+///     `HashMap` looks a label value up by its key in constant expected time.
+///     Its sibling `BTreeMap` keeps keys sorted instead of hashed.
+/// Why:
+///     A destroy reads the ownership and run-commit labels by key before it ends a machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Record<string, string>.
+/// ```
+use std::collections::HashMap;
+
 /// Mebibytes in one gibibyte.
 ///
 /// In TS you'd write (pseudocode):
@@ -34,16 +47,18 @@ const VM_PREFIX: &str = "mvm-";
 ///     lower-cased status,
 ///     zone,
 ///     region,
-///     machine type and optional deletion time.
+///     machine type,
+///     optional deletion time and the string labels the record carries.
 ///     Its sibling is today's `GcloudMachine` type,
-/// which carries labels and connection facts this listing does not read.
+/// which also carries connection facts the listing does not read.
 /// Why:
 ///     One machine record answers one printed row and one machine-types lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type GcloudMachine = { fullName: string; status: string; zone: string; region: string; machineType: string; terminatesAt?: string };
+/// type GcloudMachine = { fullName: string; status: string; zone: string; region: string; machineType: string; terminatesAt?: string; labels: Record<string, string> };
 /// ```
+#[derive(Clone)]
 pub(crate) struct GcloudMachine {
     /// Name Compute Engine printed,
     /// with mvm's prefix.
@@ -60,6 +75,9 @@ pub(crate) struct GcloudMachine {
     /// RFC 3339 time Compute Engine says it will delete the machine,
     /// absent when it sets none.
     pub(crate) terminates_at: Option<String>,
+    /// String labels the record carries,
+    /// which say whether the machine is mvm's and whether a run-commit made it.
+    pub(crate) labels: HashMap<String, String>,
 }
 
 /// One Google Cloud machine type as the listing uses it.
@@ -236,6 +254,16 @@ fn machine_of_record(
         .map(basename_of)
         .unwrap_or_default();
     let region: String = region_of_zone(zone.as_str());
+    // What: every label of the record whose value is text.
+    // Why:  today's reader keeps only string label values, which say whether the machine is ours.
+    let mut labels: HashMap<String, String> = HashMap::new();
+    if let Some(label_object) = object.get("labels").and_then(Value::as_object) {
+        for (key, label_value) in label_object {
+            if let Some(text) = label_value.as_str() {
+                labels.insert(key.clone(), text.to_owned());
+            }
+        }
+    }
     return Ok(GcloudMachine {
         full_name: name.to_owned(),
         status,
@@ -243,6 +271,7 @@ fn machine_of_record(
         region,
         machine_type,
         terminates_at,
+        labels,
     });
 }
 

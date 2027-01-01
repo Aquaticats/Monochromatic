@@ -6,6 +6,20 @@
 /// Import the names of the parent module of the writes.
 use super::*;
 
+/// Import the wait after a refused write before the folder is asked again.
+/// What:
+///     `WAIT_AFTER_A_FAILED_WRITE` is the shared five-minute wait after a write that failed.
+/// Why:
+///     the desktop player tries a refused write again at the same pace the shared library
+///     uses while measuring,
+/// so a folder that takes writes again recovers without the listener.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WAIT_AFTER_A_FAILED_WRITE } from "truepeak-core/music_folder_library/when_a_write_is_due";
+/// ```
+use truepeak_core::music_folder_library::when_a_write_is_due::WAIT_AFTER_A_FAILED_WRITE;
+
 /// Methods of the controller that act on a write's answer.
 impl Controller {
     /// Handle one facts write result:
@@ -85,6 +99,18 @@ impl Controller {
         failure: &crate::folder_write_failure::FolderWriteFailureNotice,
     ) {
         self.music_folder_start.folder_writable = Some(false);
+        // What:     `try_from` turns the wait into nanoseconds and `saturating_add` adds it to the clock.
+        // Why:      after this wait the folder is asked again, also when the listener does nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const waitNanos = Number(WAIT_AFTER_A_FAILED_WRITE);
+        // this.retryWritesDueNanos = this.listeningNowNanos() + waitNanos;
+        // ```
+        let wait_nanos: u64 = u64::try_from(WAIT_AFTER_A_FAILED_WRITE.as_nanos())
+            .expect("the failed-write wait fits in u64 nanoseconds");
+        self.music_folder_start.retry_writes_due_nanos =
+            Some(self.listening_now_nanos().saturating_add(wait_nanos));
         // Before anything is put into the private cache below: a sleeping one takes nothing.
         self.wake_private_cache();
         self.remember_refusal(true);
@@ -124,6 +150,7 @@ impl Controller {
     pub(crate) fn note_a_write_that_worked(&mut self) {
         let was_refused: bool = self.music_folder_start.folder_writable == Some(false);
         self.music_folder_start.warned_by_listening = false;
+        self.music_folder_start.retry_writes_due_nanos = None;
         self.music_folder_start.kept_in_private.clear();
         self.note_write_worked();
         self.go_on_as_a_folder_that_takes_writes(was_refused, true);
@@ -158,6 +185,44 @@ impl Controller {
         if was_refused || measurement_wanted {
             self.start_queue_measurement();
         }
+    }
+
+    /// What:
+    ///     `poll_a_failed_write_again` tries the kept levels and the kept place again
+    ///     once the wait after a failed write has passed.
+    /// Why:
+    ///     a folder that refuses writes may take them again while the listener is idle;
+    ///     trying both lets the warning go and the kept place reach the folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function pollAFailedWriteAgain(): boolean { ... }
+    /// ```
+    pub(crate) fn poll_a_failed_write_again(&mut self) -> bool {
+        let Some(due) = self.music_folder_start.retry_writes_due_nanos else {
+            return false;
+        };
+        let now: u64 = self.listening_now_nanos();
+        if now < due {
+            return false;
+        }
+        if self.music_folder_start.folder_gone || self.an_eject_was_announced() {
+            return false;
+        }
+        // What:     `try_from` turns the wait into nanoseconds and `saturating_add` sets the next try.
+        // Why:      a refused folder is asked once per wait, never on every turn.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const waitNanos = Number(WAIT_AFTER_A_FAILED_WRITE);
+        // this.retryWritesDueNanos = now + waitNanos;
+        // ```
+        let wait_nanos: u64 = u64::try_from(WAIT_AFTER_A_FAILED_WRITE.as_nanos())
+            .expect("the failed-write wait fits in u64 nanoseconds");
+        self.music_folder_start.retry_writes_due_nanos = Some(now.saturating_add(wait_nanos));
+        self.request_facts_flush();
+        self.write_owed_listening_state();
+        return true;
     }
 
     /// Tell the notifier and Settings that a write worked.

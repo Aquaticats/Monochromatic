@@ -6,7 +6,7 @@
  @module
  */
 
-import { stripAnsi, } from './oxlint-augment.ts';
+import { stripAnsi, } from './strip-ansi-text.ts';
 import type { CheckEffects, } from './daily-update-package-check-types.ts';
 import {
   apiAnswer,

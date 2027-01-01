@@ -211,6 +211,10 @@ await describe({
               'package/music-player/android-app/app/src/androidTest/kotlin/dev/monochromatic/musicplayer/NativeBridgeTest.kt',
               'package/music-player/android-app/rust/src/lib.rs',
               'package/music-player/desktop-app/Cargo.toml',
+              'package/music-player/desktop-app/ui/app_window.slint',
+              'package/music-player/desktop-app/asset/icon.svg',
+              'package/compose-from-slint/cli/src/main.rs',
+              'package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintPath.kt',
               'chromapm.lock.json',
               '.github/workflows/push-checks.yml',
             ]) expect({ path, starts: starts(path,), },).toStrictEqual({ path, starts: true, },);

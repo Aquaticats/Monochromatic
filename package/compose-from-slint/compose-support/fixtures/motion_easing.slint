@@ -1,0 +1,16 @@
+// Opacity fading with Slint's ease-out curve.
+export component MotionEasing inherits Window {
+    width: 200px;
+    height: 100px;
+    in property <bool> moved: false;
+    out property <float> value: r.opacity;
+    r := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 10px;
+        height: 10px;
+        background: blue;
+        opacity: root.moved ? 0 : 1;
+        animate opacity { duration: 1000ms; easing: ease-out; }
+    }
+}

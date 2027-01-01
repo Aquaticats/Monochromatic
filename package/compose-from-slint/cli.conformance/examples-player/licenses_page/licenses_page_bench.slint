@@ -1,0 +1,43 @@
+// Draws the player's LicensesPage for the conformance bench with invented content, inside a window of 411 by
+// 891 logical pixels.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
+import { LicenseBlockKind, LicensesPage } from "../../../../music-player/desktop-app/ui/licenses.slint";
+import { Sp } from "../../../../music-player/desktop-app/ui/sp.slint";
+import { BenchText } from "../../shared/bench_text_scale.slint";
+
+export component LicensesPageBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 411px;
+    height: 891px;
+    background: Theme.canvas;
+    init => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+    LicensesPage {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        blocks: [
+            { kind: LicenseBlockKind.section, text: "Invented Player: license notices" },
+            { kind: LicenseBlockKind.prose, text: "This program is free software, and this paragraph is long enough to wrap on a narrow page." },
+            { kind: LicenseBlockKind.subsection, text: "Fonts" },
+            { kind: LicenseBlockKind.lines, text: "Roboto Flex: SIL Open Font License 1.1\nSlint: Royalty-free license" },
+        ];
+    }
+    // The viewer loads the bench properties after init, so the handlers apply them too.
+    changed bench-dark => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    changed bench-text-scale => {
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+
+}

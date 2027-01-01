@@ -9,7 +9,7 @@
 
  @example
  ```bash
- SUITE_LOGS_DIRECTORY=/tmp/suite-logs node package/monorepo-task/core-exec/src/ci-zfs-suite-on-rented-machines.ts
+ MACHINE_NAME=zfs-suite-by-hand SUITE_LOGS_DIRECTORY=/tmp/suite-logs ADD_TESTS_BUILD_DIRECTORY=/tmp/add LIBRARY_TESTS_BUILD_DIRECTORY=/tmp/library node package/monorepo-task/core-exec/src/ci-zfs-suite-on-rented-machines.ts
  ```
  */
 
@@ -79,11 +79,10 @@ async function runZfsSuiteOnRentedMachines(): Promise<void> {
     .RENTAL
     ?? '';
   /**
-   The run's machine name, unique to this run and attempt so two suites never share a guest name.
+   The name of the suite's machines, unique to this run and attempt. The job gives it, because its last step ends the
+   machines of this name when the run is cancelled.
    */
-  const name = `zfs-suite-${requiredEnvironment('GITHUB_RUN_ID',)}-${process.env
-    .GITHUB_RUN_ATTEMPT
-    ?? '1'}`;
+  const name = requiredEnvironment('MACHINE_NAME',);
   /**
    The words the recipe reads, naming the one command that rents every machine of the suite.
    */

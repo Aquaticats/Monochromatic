@@ -1,0 +1,41 @@
+// Numeric case: a no-wrap row shrinks items in proportion to their basis, and refuses to shrink below the minimum.
+export component FlexShrink inherits Window {
+    width: 200px;
+    height: 180px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+        alignment: start;
+        shrinking := FlexboxLayout {
+            width: 100%;
+            height: 40px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            a := Rectangle { preferred-width: 150px; height: 30px; background: #FF0000; }
+            b := Rectangle { preferred-width: 150px; height: 30px; background: #00FF00; }
+        }
+        limited := FlexboxLayout {
+            width: 100px;
+            height: 40px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            lone := Rectangle { preferred-width: 150px; min-width: 120px; height: 20px; background: #0000FF; }
+        }
+        proportional := FlexboxLayout {
+            width: 150px;
+            height: 40px;
+            flex-direction: row;
+            flex-wrap: no-wrap;
+            alignment: start;
+            cross-axis-alignment: start;
+            p1 := Rectangle { preferred-width: 100px; height: 20px; background: #FF0000; }
+            p2 := Rectangle { preferred-width: 200px; height: 20px; background: #00FF00; }
+        }
+    }
+}
