@@ -162,6 +162,17 @@ import dev.monochromatic.musicplayer.generated.support.LayoutInfo
 // ```
 import dev.monochromatic.musicplayer.generated.support.SlintBoxCell
 
+// What:     `import dev.monochromatic.musicplayer.generated.support.SlintMotionRuntime` is the generated clock and motion
+//           switch shared by a screen.
+// Why:      A card that starts at the docked deck sets its open animation value before its first frame, and turning
+//           motion off for that one setup makes the generated animation tracks jump there instead of travelling.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SlintMotionRuntime } from './generated/support/SlintMotion';
+// ```
+import dev.monochromatic.musicplayer.generated.support.SlintMotionRuntime
+
 // What:     `import dev.monochromatic.musicplayer.queue.PlaybackMode` names the four playback orders.
 // Why:      The hand-written model's mode maps onto the integer the shared `.slint` file numbers the same orders with.
 //
@@ -227,7 +238,6 @@ internal fun generatedDeckCard(
     onArrived: (Boolean) -> Unit,
     onButtonRoom: (Float) -> Unit,
 ) {
-    println("DBGCOMPOSE card")
     /** Density of the composition, used to read the measured deck height in logical pixels. */
     val density = LocalDensity.current
     /** Desired open state: the user's choice in a short window, always open while the card travels to a tall deck. */
@@ -236,8 +246,6 @@ internal fun generatedDeckCard(
     val closesFromDeck: Boolean = remember { (state.settled || state.restoredShort == false) && !desiredOpen }
     /** True after the first frame has shown the card at its initial place. */
     var firstFramePassed: Boolean by remember { mutableStateOf(!closesFromDeck) }
-    /** True while this card's travel is still running on the generated clock. */
-    var travelRunning: Boolean by remember { mutableStateOf(false) }
     /** Height of the measured deck in logical pixels, capped by the room below the kept-above area. */
     val deckHeightDp: Float = minOf(
         with(density) { state.dockedPx.toDp().value },
@@ -261,29 +269,38 @@ internal fun generatedDeckCard(
     }
     /** Generated state, created before the first generated binding reads it. */
     val cardState: DeckAsAButtonState = remember {
-        DeckAsAButtonState().apply {
-            open.value = if (closesFromDeck || state.settled) true else desiredOpen
-            album.value = face.folder
-            track.value = face.title
-            status.value = slintStatusOf(face.status)
-            mode.value = slintModeOf(face.mode)
-            this.deckWidth.value = deckWidthDp
-            this.keptAbove.value = keptAboveDp
-            this.bottomInset.value = bottomInsetDp
-            this.endInset.value = endInsetDp
-            this.deckLeft.value = deckLeftDp
-            this.rightToLeft.value = rightToLeft
-            slintContentCells = { listOf(deckCell) }
-            openRequested.f = {
-                println("DBGCLICK init cardState=${this@apply} open=${open.value}")
-                state.open = true
-                open.value = true
-                println("DBGCLICK init after open=${open.value}")
+        // A card that starts at the docked deck stands open at once, without playing the opening motion:
+        // the generated animation tracks jump to the open value while motion is switched off for this setup.
+        /** Motion setting in force before the card's initial values are set. */
+        val previousReducedMotion: Boolean = SlintMotionRuntime.reducedMotion
+        if (closesFromDeck) {
+            SlintMotionRuntime.reducedMotion = true
+        }
+        try {
+            DeckAsAButtonState().apply {
+                open.value = if (closesFromDeck) true else desiredOpen
+                album.value = face.folder
+                track.value = face.title
+                status.value = slintStatusOf(face.status)
+                mode.value = slintModeOf(face.mode)
+                this.deckWidth.value = deckWidthDp
+                this.keptAbove.value = keptAboveDp
+                this.bottomInset.value = bottomInsetDp
+                this.endInset.value = endInsetDp
+                this.deckLeft.value = deckLeftDp
+                this.rightToLeft.value = rightToLeft
+                slintContentCells = { listOf(deckCell) }
+                openRequested.f = {
+                    state.open = true
+                    open.value = true
+                }
+                closeRequested.f = {
+                    state.open = false
+                    open.value = false
+                }
             }
-            closeRequested.f = {
-                state.open = false
-                open.value = false
-            }
+        } finally {
+            SlintMotionRuntime.reducedMotion = previousReducedMotion
         }
     }
     // The first frame that starts at the docked deck draws the deck in place before the close motion begins.
@@ -295,27 +312,7 @@ internal fun generatedDeckCard(
     }
     // Arrival and button room change rarely and are copied out of the generated state outside composition.
     LaunchedEffect(cardState) {
-        snapshotFlow { cardState.arrived.value }.collect { arrived ->
-            if (arrived) {
-                travelRunning = false
-            }
-            onArrived(arrived)
-        }
-    }
-    LaunchedEffect(cardState, desiredOpen) {
-        if (desiredOpen != cardState.open.value) {
-            travelRunning = true
-        }
-    }
-    LaunchedEffect(cardState) {
-        snapshotFlow {
-            Triple(cardState.travel.value, cardState.grow.value, cardState.uncovered.value)
-        }.collect { (travel, grow, uncovered) ->
-            println("DBGTRIPLE travel=$travel grow=$grow uncovered=$uncovered desired=$desiredOpen holder=${cardState.holder.visible.value} open=${cardState.open.value}")
-            if (travelRunning && travel == (if (desiredOpen) 1f else 0f) && grow == (if (desiredOpen) 1f else 0f) && uncovered == (if (desiredOpen) 1f else 0f)) {
-                travelRunning = false
-            }
-        }
+        snapshotFlow { cardState.arrived.value }.collect { arrived -> onArrived(arrived) }
     }
     LaunchedEffect(cardState) {
         snapshotFlow { cardState.buttonRoom.value }.collect { room -> onButtonRoom(room) }
@@ -332,18 +329,14 @@ internal fun generatedDeckCard(
     /** True once the card may follow the desired open state. */
     val ready: Boolean = firstFramePassed
     /** True when the card must not travel from the stage's current frame. */
-    val frozen: Boolean = !ready || travelRunning
+    val frozen: Boolean = !ready
     // Copy every changed input into the generated state after composition, never while it runs.
     SideEffect {
-        println("DBGCARD open=${cardState.open.value} desired=$desiredOpen frozen=$frozen ready=$ready " +
-            "travelRunning=$travelRunning holder=${cardState.holder.visible.value} arrived=${cardState.arrived.value} " +
-            "travel=${cardState.travel.value} settled=${state.settled} short=${state.short}")
         if (deckHeightState.floatValue != deckHeightDp) {
             deckHeightState.floatValue = deckHeightDp
         }
         if (!frozen && cardState.open.value != desiredOpen) {
             cardState.open.value = desiredOpen
-            travelRunning = true
         }
         if (cardState.album.value != face.folder) cardState.album.value = face.folder
         if (cardState.track.value != face.title) cardState.track.value = face.title
@@ -360,10 +353,8 @@ internal fun generatedDeckCard(
         if (cardState.deckLeft.value != deckLeftDp) cardState.deckLeft.value = deckLeftDp
         if (cardState.rightToLeft.value != rightToLeft) cardState.rightToLeft.value = rightToLeft
         cardState.openRequested.f = {
-            println("DBGCLICK side cardState=${cardState} open=${cardState.open.value}")
             state.open = true
             cardState.open.value = true
-            println("DBGCLICK side after open=${cardState.open.value}")
         }
         cardState.closeRequested.f = {
             state.open = false
