@@ -1,10 +1,10 @@
 //! What:
 //! `chromapm forget <folder>`:
-//! drops one folder's entry from the record of folders chromapm installed for.
+//! drops one folder's entry from the record of folders chromapm installed for,
+//! and removes a gone folder's private allowance files.
 //! Why:
 //! The wrapper calls it when it removes a worktree,
-//! so a removed folder needs no evidence from the file system and no person has to clean the record.
-//! It uses no network and deletes no file outside the record.
+//! so a removed folder needs no evidence from the file system and leaves no allowance behind.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,13 +22,20 @@ use std::path::{
 
 /// Imports the failure type.
 use super::super::error::ToolchainError;
-/// Imports the folder record removal.
-use super::super::installed_folders::forget_folder;
+/// Imports the folder record removal and the gone folder's physical path.
+use super::super::installed_folders::{
+    forget_folder,
+    physical_folder_path,
+};
 /// Imports what this module uses from `super::super::scope`.
 use super::super::scope::{
     EnvMap,
     tool_state_dir,
 };
+/// Imports the clean-up of a gone folder's private allowance.
+use super::super::the_lists_a_person_allowed::remove_allowance_of_a_folder_that_is_gone;
+/// Imports where the allowed copies stand.
+use super::super::where_a_persons_allowances_stand::allowed_lists_root;
 /// Imports the error printer and the starting directory.
 use super::what_every_verb_prints::{
     report,
@@ -74,6 +81,20 @@ pub(super) fn forget_verb(
     } else {
         start_directory().join(given)
     };
+    // What: removes the gone folder's allowance files when the folder is not there.
+    // Why: a deleted folder leaves its allowed copy and borrowed record in the state folder otherwise,
+    //  while a standing folder keeps its allowance as it did before.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!folderIsDirectory(folder)) {
+    //   removeAllowanceOfAFolderThatIsGone(allowedListsRoot(env, home), physicalFolderPath(folder))
+    // }
+    // ```
+    if !folder.is_dir() {
+        let physical: PathBuf = physical_folder_path(&folder);
+        remove_allowance_of_a_folder_that_is_gone(&allowed_lists_root(env, home), &physical);
+    }
     let state_dir: PathBuf = tool_state_dir(env, home);
     return match forget_folder(&state_dir, &folder) {
         Ok(true) => {

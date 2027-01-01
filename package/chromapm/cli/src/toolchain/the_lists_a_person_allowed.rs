@@ -34,6 +34,7 @@ use super::scope::EnvMap;
 /// Imports the folder's no-borrow marker and the borrowed-allowance record,
 /// which `forbid` writes or removes and `allow` takes away.
 use super::the_borrowed_allowance_of_a_folder::{
+    SAME_ALLOWANCE_AS_FILE_NAME,
     record_forbidden,
     remove_forbidden,
     remove_same_allowance_as,
@@ -45,6 +46,7 @@ use super::util::write_atomically_with_mode;
 use super::where_a_persons_allowances_stand::{
     PRIVATE_FILE_MODE,
     allowed_list_file,
+    allowed_list_file_for_physical_folder,
     allowed_lists_root,
     make_private_folders,
 };
@@ -301,4 +303,124 @@ pub fn forbid_list(
         removed: true,
         borrow_removed,
     });
+}
+
+/// What:
+/// Removes the allowed copy and borrowed-allowance record of a folder that is gone,
+/// then each folder from the allowed copy's parent upward that is empty,
+/// stopping at the folder above `allowed-lists`.
+/// Why:
+/// `chromapm forget` and the first take-over clean up a folder that was deleted,
+/// and a `forbidden` marker beside the copy is a person's refusal that always stays.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function removeAllowanceOfAFolderThatIsGone(root: string, physical: string): void {
+///   const file = allowedListFileForPhysicalFolder(root, physical)
+///   let removed = false
+///   for (const path of [file, join(dirname(file), 'same-allowance-as')]) {
+///     try { unlinkSync(path); removed = true }
+///     catch (error) { if (error.code === 'ENOENT') continue; say(`chromapm: warning: cannot remove ${path}: ${error}`) }
+///   }
+///   if (!removed) return
+///   const stop = dirname(root)
+///   for (let folder = dirname(file); folder !== stop; folder = dirname(folder)) {
+///     try { rmdirSync(folder) } catch (error) {
+///       if (error.code === 'ENOTEMPTY') break
+///       if (error.code !== 'ENOENT') { say(`chromapm: warning: cannot remove the empty folder ${folder}: ${error}`); break }
+///     }
+///   }
+/// }
+/// ```
+pub(crate) fn remove_allowance_of_a_folder_that_is_gone(
+    allowed_lists_root: &Path,
+    physical_folder: &Path,
+) {
+    // What: the gone folder's allowed copy path.
+    // Why: both allowance files stand beside that copy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = allowedListFileForPhysicalFolder(root, physical)
+    // ```
+    let file: PathBuf =
+        match allowed_list_file_for_physical_folder(allowed_lists_root, physical_folder) {
+            Ok(file) => file,
+            Err(error) => {
+                crate::notices::say(&format!("chromapm: warning: {}", error.text()));
+                return;
+            }
+        };
+    // What: the folder holding the allowed copy and its records.
+    // Why: the borrowed record sits beside the copy and the empty-folder walk starts there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = dirname(file)
+    // ```
+    let Some(folder) = file.parent() else {
+        return;
+    };
+    // What: the borrowed-allowance record's path.
+    // Why: a gone folder must leave neither that record nor its allowed copy.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const borrowed = join(folder, 'same-allowance-as')
+    // ```
+    let borrowed: PathBuf = folder.join(SAME_ALLOWANCE_AS_FILE_NAME);
+    // What: whether at least one of the two files was removed.
+    // Why: only then is walking the empty folders above them useful,
+    //  and a folder that had neither file keeps another folder's shared parents.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let removedAny = false
+    // ```
+    let mut removed_any: bool = false;
+    for (path, label) in [
+        (&file, "the allowed list"),
+        (&borrowed, "the borrowed allowance"),
+    ] {
+        match fs::remove_file(path) {
+            Ok(()) => removed_any = true,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => {
+                crate::notices::say(&format!(
+                    "chromapm: warning: cannot remove {label} {}: {error}",
+                    shown_in_a_sentence(path)
+                ));
+            }
+        }
+    }
+    if !removed_any {
+        return;
+    }
+    // What: the folder above `allowed-lists`, where the walk upward stops.
+    // Why: the walk removes empty folders up to and including `allowed-lists` but never its parent.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stop = dirname(root)
+    // ```
+    let stop: Option<&Path> = allowed_lists_root.parent();
+    let mut directory: Option<&Path> = Some(folder);
+    while let Some(current) = directory {
+        if Some(current) == stop {
+            break;
+        }
+        match fs::remove_dir(current) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) if error.kind() == std::io::ErrorKind::DirectoryNotEmpty => break,
+            Err(error) => {
+                crate::notices::say(&format!(
+                    "chromapm: warning: cannot remove the empty folder {}: {error}",
+                    shown_in_a_sentence(current)
+                ));
+                break;
+            }
+        }
+        directory = current.parent();
+    }
 }

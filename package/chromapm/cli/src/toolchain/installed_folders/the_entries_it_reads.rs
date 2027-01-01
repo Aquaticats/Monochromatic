@@ -46,6 +46,8 @@ use super::super::scope::{
     LOCK_FILE_NAME,
     Scope,
 };
+/// Imports the clean-up of a gone folder's private allowance.
+use super::super::the_lists_a_person_allowed::remove_allowance_of_a_folder_that_is_gone;
 /// Imports the atomic write that publishes a file by rename.
 use super::super::util::write_atomically;
 /// Imports the entry type and its file-path builders.
@@ -346,7 +348,9 @@ const OLDER_FOLDERS_TAKEN_OVER: &str = ".older-folders-taken-over";
 /// Why:
 /// Only the record keeps a tool version another folder uses,
 /// so a folder missing from it loses that version at the next cleanup.
-/// A folder that was deleted uses nothing and gets no entry;
+/// A folder that was deleted uses nothing,
+/// gets no entry,
+/// and loses its allowance files in a run that writes;
 /// one whose parent is missing too may stand on a disk that is not mounted and gets one.
 /// The marker is written last,
 /// so a run killed on the way is done again.
@@ -377,6 +381,16 @@ fn older_folders_not_in_the_record(
     }
     for folder in seed_folders_of(scope) {
         if !folder.is_dir() && folder.parent().is_some_and(Path::is_dir) {
+            // What: removes the two allowance files of a deleted folder when this run may write.
+            // Why: the folder is provably gone and no hook can match its copy any more.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (write) removeAllowanceOfAFolderThatIsGone(scope.allowedListsRoot, folder)
+            // ```
+            if write {
+                remove_allowance_of_a_folder_that_is_gone(&scope.allowed_lists_root, &folder);
+            }
             continue;
         }
         if known.iter().any(|entry| return entry.folder == folder) {

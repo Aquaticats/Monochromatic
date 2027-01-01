@@ -605,8 +605,8 @@ fn forget_removes_a_gone_folders_allowance_and_keeps_a_standing_folders() {
     let standing_physical: PathBuf =
         fs::canonicalize(&standing).expect("resolve the standing folder");
     let gone_physical: PathBuf = fs::canonicalize(&gone).expect("resolve the gone folder");
-    let standing_parent = fs::metadata(standing.parent().expect("a parent"))
-        .expect("the standing parent's metadata");
+    let standing_parent =
+        fs::metadata(standing.parent().expect("a parent")).expect("the standing parent's metadata");
     let gone_parent =
         fs::metadata(gone.parent().expect("a parent")).expect("the gone parent's metadata");
     let standing_entry: PathBuf = fixture.write_entry(
@@ -640,7 +640,10 @@ fn forget_removes_a_gone_folders_allowance_and_keeps_a_standing_folders() {
         "{}",
         text(&forgot_gone.stdout)
     );
-    assert!(!gone_entry.exists(), "the gone folder's record entry is gone");
+    assert!(
+        !gone_entry.exists(),
+        "the gone folder's record entry is gone"
+    );
     assert!(
         !gone_allowance.exists(),
         "the gone folder's allowance files go"
@@ -682,10 +685,8 @@ fn forget_keeps_a_forbidden_marker_while_removing_the_two_allowance_files() {
     let gone: PathBuf = fixture.directory.path().join("forbidden-gone");
     fs::create_dir_all(&gone).expect("make the folder");
     let physical: PathBuf = fs::canonicalize(&gone).expect("resolve the folder");
-    let allowance: PathBuf = fixture.write_allowance(
-        &physical,
-        &["list", "same-allowance-as", "forbidden"],
-    );
+    let allowance: PathBuf =
+        fixture.write_allowance(&physical, &["list", "same-allowance-as", "forbidden"]);
     fs::remove_dir_all(&gone).expect("remove the folder");
     let gone_text: String = gone.to_string_lossy().into_owned();
     let forgot: Output = fixture.run_in(&fixture.home(), &["forget", &gone_text]);
@@ -720,10 +721,8 @@ fn a_forget_that_cannot_remove_an_allowance_file_says_so_and_still_drops_the_ent
     let gone: PathBuf = fixture.directory.path().join("locked-gone");
     fs::create_dir_all(&gone).expect("make the folder");
     let physical: PathBuf = fs::canonicalize(&gone).expect("resolve the folder");
-    let parent =
-        fs::metadata(gone.parent().expect("a parent")).expect("the parent's metadata");
-    let entry: PathBuf =
-        fixture.write_entry(&gone, parent.dev(), parent.ino(), "1.0.0");
+    let parent = fs::metadata(gone.parent().expect("a parent")).expect("the parent's metadata");
+    let entry: PathBuf = fixture.write_entry(&gone, parent.dev(), parent.ino(), "1.0.0");
     let allowance: PathBuf = fixture.write_allowance(&physical, &["list"]);
     let list: PathBuf = allowance.join("list");
     fs::set_permissions(&allowance, fs::Permissions::from_mode(0o500))
@@ -744,10 +743,7 @@ fn a_forget_that_cannot_remove_an_allowance_file_says_so_and_still_drops_the_ent
         !entry.exists(),
         "the record entry goes although one allowance file could not be removed"
     );
-    assert!(
-        list.is_file(),
-        "the file that could not be removed stays"
-    );
+    assert!(list.is_file(), "the file that could not be removed stays");
     let stderr: String = text(&forgot.stderr);
     assert_eq!(
         stderr.lines().count(),
@@ -755,8 +751,7 @@ fn a_forget_that_cannot_remove_an_allowance_file_says_so_and_still_drops_the_ent
         "one line says what could not be removed: {stderr}"
     );
     assert!(
-        stderr.contains("cannot remove")
-            && stderr.contains(list.to_string_lossy().as_ref()),
+        stderr.contains("cannot remove") && stderr.contains(list.to_string_lossy().as_ref()),
         "the line names the file: {stderr}"
     );
 }
@@ -769,24 +764,32 @@ fn a_forget_that_cannot_remove_an_allowance_file_says_so_and_still_drops_the_ent
 /// A deleted folder uses nothing and leaves no allowance,
 /// while a folder on an unmounted disk may still use its allowance and a nested folder is judged by its own parent.
 #[test]
-fn a_take_over_removes_deleted_folders_allowances_and_keeps_a_forbidden_marker_and_a_missing_parents() {
+fn a_take_over_removes_deleted_folders_allowances_and_keeps_a_forbidden_marker_and_a_missing_parents()
+ {
     let fixture = Fixture::new();
     fixture.write_empty_project(&fixture.checkout());
     let directory: PathBuf = fixture.directory.path().to_path_buf();
     let deleted: PathBuf = directory.join("outer").join("deleted");
     fs::create_dir_all(&deleted).expect("make the deleted folder");
     let deleted_physical: PathBuf = fs::canonicalize(&deleted).expect("resolve the deleted folder");
-    let deleted_allowance: PathBuf = fixture.write_allowance(
-        &deleted_physical,
-        &["list", "same-allowance-as", "forbidden"],
-    );
+    let deleted_allowance: PathBuf =
+        fixture.write_allowance(&deleted_physical, &["list", "same-allowance-as"]);
     let deleted_parent_allowance: PathBuf = deleted_allowance
         .parent()
         .expect("the allowance has a parent")
         .to_path_buf();
+    let forbidden: PathBuf = directory.join("refused").join("gone");
+    fs::create_dir_all(&forbidden).expect("make the refused deleted folder");
+    let forbidden_physical: PathBuf =
+        fs::canonicalize(&forbidden).expect("resolve the refused deleted folder");
+    let forbidden_allowance: PathBuf = fixture.write_allowance(
+        &forbidden_physical,
+        &["list", "same-allowance-as", "forbidden"],
+    );
     let away: PathBuf = directory.join("unmounted").join("away");
     fs::create_dir_all(&away).expect("make the folder on the missing-parent path");
-    let away_physical: PathBuf = fs::canonicalize(&away).expect("resolve the missing-parent folder");
+    let away_physical: PathBuf =
+        fs::canonicalize(&away).expect("resolve the missing-parent folder");
     let away_allowance: PathBuf =
         fixture.write_allowance(&away_physical, &["list", "same-allowance-as"]);
     let nested: PathBuf = directory.join("nested").join("b");
@@ -798,6 +801,7 @@ fn a_take_over_removes_deleted_folders_allowances_and_keeps_a_forbidden_marker_a
         fixture.write_allowance(&nested_physical, &["list", "same-allowance-as"]);
     let below_allowance: PathBuf = fixture.write_allowance(&below_physical, &["list"]);
     fs::remove_dir_all(&deleted).expect("remove the deleted folder");
+    fs::remove_dir_all(&forbidden).expect("remove the refused deleted folder");
     fs::remove_dir_all(directory.join("unmounted")).expect("remove the missing parent too");
     fs::remove_dir_all(&nested).expect("remove the nested folder");
     let installed = fixture.run_in(&fixture.checkout(), &["install", "--frozen-lockfile"]);
@@ -817,8 +821,16 @@ fn a_take_over_removes_deleted_folders_allowances_and_keeps_a_forbidden_marker_a
         "the deleted folder's borrowed record is removed"
     );
     assert!(
-        deleted_allowance.join("forbidden").is_file(),
+        forbidden_allowance.join("forbidden").is_file(),
         "the forbidden marker always stays"
+    );
+    assert!(
+        !forbidden_allowance.join("list").exists(),
+        "the refused deleted folder's allowed list is removed"
+    );
+    assert!(
+        !forbidden_allowance.join("same-allowance-as").exists(),
+        "the refused deleted folder's borrowed record is removed"
     );
     assert!(
         !deleted_parent_allowance.exists(),
@@ -851,7 +863,8 @@ fn a_take_over_removes_deleted_folders_allowances_and_keeps_a_forbidden_marker_a
 /// Why:
 /// One refused removal must not stop the take-over or fail the command that runs it.
 #[test]
-fn a_take_over_that_cannot_remove_one_file_says_so_and_removes_the_other_deleted_folders_allowance() {
+fn a_take_over_that_cannot_remove_one_file_says_so_and_removes_the_other_deleted_folders_allowance()
+{
     let fixture = Fixture::new();
     fixture.write_empty_project(&fixture.checkout());
     let directory: PathBuf = fixture.directory.path().to_path_buf();
@@ -894,8 +907,7 @@ fn a_take_over_that_cannot_remove_one_file_says_so_and_removes_the_other_deleted
         "one line says what could not be removed: {stderr}"
     );
     assert!(
-        stderr.contains("cannot remove")
-            && stderr.contains(locked_list.to_string_lossy().as_ref()),
+        stderr.contains("cannot remove") && stderr.contains(locked_list.to_string_lossy().as_ref()),
         "the line names the file: {stderr}"
     );
 }
