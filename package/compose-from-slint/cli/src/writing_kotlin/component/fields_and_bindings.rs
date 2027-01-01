@@ -398,7 +398,12 @@ impl Writer {
         // A written element id becomes a test tag on the drawn element.
         let written_id = element.borrow().id.to_string();
         let base_type = element.borrow().base_type.clone();
-        if field.is_root {
+        // A nested `if` or `for` scope has its own root field, but only the window's own root is named root.
+        let enclosing_component = element.borrow().enclosing_component.upgrade();
+        let is_component_root = enclosing_component
+            .as_ref()
+            .is_some_and(|component| return Rc::ptr_eq(&component.root_element, &element));
+        if field.is_root && is_component_root {
             // Only the selected window's root is named root in Slint's debug tree.
             let is_global = matches!(base_type, ElementType::Global);
             let is_window = matches!(
@@ -406,11 +411,9 @@ impl Writer {
                 ElementType::Builtin(builtin)
                     if builtin.name == "Window" || builtin.name == "WindowItem"
             );
-            let owner_ptr = element
-                .borrow()
-                .enclosing_component
-                .upgrade()
-                .map(|component| return Rc::as_ptr(&component) as usize);
+            let owner_ptr = enclosing_component
+                .as_ref()
+                .map(|component| return Rc::as_ptr(component) as usize);
             let is_selected_root = owner_ptr == self.root_component;
             if is_selected_root && !is_global && !is_window {
                 writeln!(out, "{indent}slintTestId.init(\"root\")")

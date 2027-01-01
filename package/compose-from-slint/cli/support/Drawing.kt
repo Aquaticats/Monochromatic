@@ -640,8 +640,8 @@ fun Empty(
     state: EmptyState,
     content: @Composable () -> Unit,
 ) {
-    // An empty element has no drawing of its own but keeps its authored semantics.
-    Box(modifier = Modifier.slintAssignedSize(state).slintSemantics(state)) {
+    // An empty element has no drawing of its own but keeps its authored semantics and written test tag.
+    Box(modifier = Modifier.slintAssignedSize(state).slintSemantics(state).slintTestTag(state)) {
         content()
     }
 }

@@ -33,15 +33,18 @@ import androidx.compose.runtime.mutableStateOf
 // // Kotlin property delegation
 // ```
 import androidx.compose.runtime.setValue
-// What: `Modifier`, `semantics`, `contentDescription` and `role` attach screen-reader data.
-// Why: the Flickable view applies authored semantics.
+// What: `Modifier`, `semantics`, `contentDescription`, `role`, `clearAndSetSemantics`, `testTag` and `SemanticsProperties` attach screen-reader data and test tags.
+// Why: the Flickable view applies authored semantics, an explicit none and the written test tag.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Modifier, contentDescription, role, semantics } from '@compose/ui';
+// import { Modifier, contentDescription, role, semantics, testTag } from '@compose/ui';
 // ```
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -126,6 +129,21 @@ open class ItemState {
     val accessibleValue = Prop<String?>(null)
     // Whether a checkable element is checked.
     val accessibleChecked = Prop<Boolean?>(null)
+    // The written element id used as a test tag.
+    val slintTestId = Prop("")
+}
+
+// What: `fun Modifier.slintTestTag(state)` attaches the element's written id as a test tag when one is present.
+// Why: the Flickable and ScrollView views find each drawn element by the id written in the `.slint` file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintTestTag(state: ItemState): Modifier { const id = state.slintTestId.value; return id === '' ? this : this.testTag(id); }
+// ```
+fun Modifier.slintTestTag(state: ItemState): Modifier {
+    val id = state.slintTestId.value
+    if (id.isEmpty()) return this
+    return this.testTag(id)
 }
 
 // What: `fun Modifier.slintSemantics(state)` attaches authored role and label semantics.
@@ -136,7 +154,12 @@ open class ItemState {
 // function slintSemantics(state: ItemState): Modifier { return this.semantics { role = ...; contentDescription = ...; } }
 // ```
 fun Modifier.slintSemantics(state: ItemState): Modifier {
-    if (state.accessibleRole.value == AccessibleRole.None) return this
+    if (state.accessibleRole.value == AccessibleRole.None) {
+        val testId = state.slintTestId.value
+        return this.clearAndSetSemantics {
+            if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
+        }
+    }
     return this.semantics {
         if (state.accessibleRole.value == AccessibleRole.List) role = Role.Button
         state.accessibleLabel.value?.let { contentDescription = it }
