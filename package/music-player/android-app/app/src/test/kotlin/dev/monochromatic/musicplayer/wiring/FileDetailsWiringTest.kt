@@ -223,7 +223,13 @@ class FileDetailsWiringTest {
         /** Length of the Vorbis comment block body, big-endian in the three length bytes. */
         val payload = commentsPayload.toByteArray()
         out.write(0x84)
-        out.write(byteArrayOf(((payload.size shr 16) and 0xFF).toByte(), ((payload.size shr 8) and 0xFF).toByte(), (payload.size and 0xFF).toByte()))
+        out.write(
+            byteArrayOf(
+                ((payload.size shr 16) and 0xFF).toByte(),
+                ((payload.size shr 8) and 0xFF).toByte(),
+                (payload.size and 0xFF).toByte(),
+            ),
+        )
         out.write(payload)
         /** One short frame header and its CRC-8 plus six bytes, so the audio side has a frame. */
         val frame = byteArrayOf(0xFF.toByte(), 0xF8.toByte(), 0xCA.toByte(), 0x18, 0x00)

@@ -301,7 +301,12 @@ internal fun fileDetailsDialog(
                 /** Style of short fact values, drawn semi-bold in the generated screen. */
                 val valueStyle = remember(labelStyle) { labelStyle.copy(fontWeight = FontWeight.SemiBold) }
                 /** Width of one text in logical pixels, measured in the style the generated screen draws it. */
-                val measureWidthDp: (String, Boolean) -> Float = remember(textMeasurer, density, labelStyle, valueStyle) {
+                val measureWidthDp: (String, Boolean) -> Float = remember(
+                    textMeasurer,
+                    density,
+                    labelStyle,
+                    valueStyle,
+                ) {
                     { text, bold ->
                         /** Style of this text in the generated screen. */
                         val style = if (bold) valueStyle else labelStyle

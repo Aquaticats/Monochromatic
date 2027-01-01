@@ -467,7 +467,9 @@ private fun codePointCount(text: String): Int = text.codePointCount(0, text.leng
 
 /** Index after [count] code points of [text]. */
 private fun indexAfterCodePoints(text: String, count: Int): Int {
+    /** Start of the next code point still to count. */
     var index: Int = 0
+    /** Code points counted so far. */
     var seen: Int = 0
     while (index < text.length && seen < count) {
         index += Character.charCount(text.codePointAt(index))
@@ -478,6 +480,7 @@ private fun indexAfterCodePoints(text: String, count: Int): Int {
 
 /** Index of the last space before [limit] code points of [line], or the end index of [limit] code points. */
 private fun cutPoint(line: String, limit: Int): Int {
+    /** Index just after the limit-th code point of the line. */
     val end: Int = indexAfterCodePoints(line, limit)
     return line.lastIndexOf(' ', startIndex = end - 1).let { space ->
         if (space > 0) space + 1 else end
@@ -516,36 +519,40 @@ internal fun splitBelowText(
                 currentChars = 0
             }
             parts.add("")
-            continue
-        }
-        val lineChars: Int = codePointCount(line)
-        if (lineChars > maxChars) {
-            if (current.isNotEmpty()) {
-                parts.add(current.toString())
-                current.setLength(0)
+        } else {
+            /** Characters in this line. */
+            val lineChars: Int = codePointCount(line)
+            if (lineChars > maxChars) {
+                if (current.isNotEmpty()) {
+                    parts.add(current.toString())
+                    current.setLength(0)
+                }
+                /** Part of this overlong line still to cut. */
+                var rest: String = line
+                while (codePointCount(rest) > maxChars) {
+                    /** End index of the piece cut from [rest]. */
+                    val cut: Int = cutPoint(rest, maxChars)
+                    parts.add(rest.substring(0, cut))
+                    rest = rest.substring(cut)
+                }
+                current.append(rest)
+                currentChars = codePointCount(rest)
+            } else {
+                /** Characters this line adds to the current piece, including its line break. */
+                val added: Int = if (current.isEmpty()) lineChars else lineChars + 1
+                if (currentChars + added > maxChars) {
+                    parts.add(current.toString())
+                    current.setLength(0)
+                    currentChars = 0
+                }
+                if (current.isNotEmpty()) {
+                    current.append('\n')
+                    currentChars += 1
+                }
+                current.append(line)
+                currentChars += lineChars
             }
-            var rest: String = line
-            while (codePointCount(rest) > maxChars) {
-                val cut: Int = cutPoint(rest, maxChars)
-                parts.add(rest.substring(0, cut))
-                rest = rest.substring(cut)
-            }
-            current.append(rest)
-            currentChars = codePointCount(rest)
-            continue
         }
-        val added: Int = if (current.isEmpty()) lineChars else lineChars + 1
-        if (currentChars + added > maxChars) {
-            parts.add(current.toString())
-            current.setLength(0)
-            currentChars = 0
-        }
-        if (current.isNotEmpty()) {
-            current.append('\n')
-            currentChars += 1
-        }
-        current.append(line)
-        currentChars += lineChars
     }
     if (current.isNotEmpty() || parts.isEmpty()) {
         parts.add(current.toString())
