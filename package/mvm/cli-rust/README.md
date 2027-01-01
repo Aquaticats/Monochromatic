@@ -96,6 +96,26 @@ when the provider-record folder or one record is not the plain case,
 when the call is verbose,
 when the call named a host alias,
 or when the configured Podman command variable is malformed.
+`--backend libvirt list` and its `ls` alias are answered here from one `virsh list --all` call after the daemon question,
+with the same words,
+environment,
+and 120-second listing deadline today's program uses,
+and with the machine sizes recorded in each `meta.json`:
+the same rows,
+prefix filter and count,
+failed-command words,
+unresponsive words,
+and exit status are printed without Node,
+including the worktree a provider record names beside its machine,
+and the call is handed over when the configured virsh or qemu-img variable is malformed,
+when a sweep line waits for this provider,
+when a run-owned record of this computer names an owner that ended,
+when the provider-record folder or one record is not the plain case,
+when the call is verbose,
+when the call named a host alias,
+when no session daemon answers the daemon question,
+or when the daemon leaves between that question and the listing;
+today's program starts the daemon in its own user unit in those last two cases.
 One sentence differs from the TypeScript program:
 an answer that is not JSON prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
 `--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
@@ -164,6 +184,11 @@ instances and machine types from Compute Engine's HTTPS API without Node,
 prints the rows with their sizes,
 regions and gone times,
 and hands over when a cleanup would start or the sign-in or records are not plain.
+`--backend libvirt list` asks whether libvirt's session daemon answers and runs `virsh list --all`,
+prints each machine's recorded sizes and the worktree each record names,
+and hands over when no daemon answers,
+when a sweep line waits,
+or when a run-owned owner ended.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
@@ -236,6 +261,7 @@ which the branch scan's own parser refuses),
 `mvm --backend beam sizes`,
 `mvm --backend beam list`,
 `mvm --backend beam destroy` over the Beam stand-in,
-and `mvm --backend podman list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend podman list`
+and `mvm --backend libvirt list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

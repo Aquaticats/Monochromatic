@@ -1065,5 +1065,82 @@ fn ends_the_machine_and_removes_the_record_with_closed_stdout() {
     );
 }
 
+/// A missing Beam program prints today's two-line sentence and exits one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('reports a missing Beam program in todays words', () => { ... });
+/// ```
+#[test]
+fn reports_a_missing_beam_program_in_todays_words() {
+    // What: locate Node and the checkout's TypeScript program.
+    // Why:  both programs must answer the missing command alike.
+    let node: PathBuf = node_on_path();
+    let cli_path: PathBuf =
+        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+            .expect("the checkout's TypeScript program must resolve");
+    let cli_text: String = cli_path
+        .to_str()
+        .expect("the checkout path must be UTF-8")
+        .to_owned();
+    // What: a world with one machine so the destroy reaches its first Beam call.
+    // Why:  the missing command fails before anything changes in the world.
+    let sandbox: Sandbox = make_sandbox(
+        "mvm-beam-destroy-missing-program-",
+        world(vec![(
+            "mvm-dev",
+            stand_in_machine("mvm-dev", 4, 8, "running"),
+        )]),
+        &leave_as_it_is,
+    );
+    // What: the configured command naming a path that does not exist.
+    // Why:  today's spawn reports this as the missing-executable error.
+    let encoded: String = serde_json::to_string(&["/no/such/dir/beam"])
+        .expect("the missing command must encode as JSON");
+    // What: the Rust program's answer with the missing command configured.
+    // Why:  it must print today's sentence without starting Node.
+    let mut rust_command = program_command(
+        Path::new(BIN),
+        &[],
+        &["destroy", "dev"],
+        &sandbox,
+        node.as_path(),
+    );
+    rust_command.env("MVM_BEAM_COMMAND", encoded.as_str());
+    let rust_output: Output = rust_command.output().expect("the Rust program must start");
+    assert!(
+        !sandbox.node_marker.exists(),
+        "the Rust program must answer a missing Beam command without starting Node"
+    );
+    // What: today's TypeScript program's answer over the same world.
+    // Why:  every byte and the status must match it.
+    let mut ts_command = program_command(
+        node.as_path(),
+        &[cli_text.as_str()],
+        &["destroy", "dev"],
+        &sandbox,
+        node.as_path(),
+    );
+    ts_command.env("MVM_BEAM_COMMAND", encoded.as_str());
+    let ts_output: Output = ts_command
+        .output()
+        .expect("the TypeScript program must start");
+    assert_eq!(
+        (
+            rust_output.status.code(),
+            rust_output.stdout.as_slice(),
+            rust_output.stderr.as_slice()
+        ),
+        (
+            ts_output.status.code(),
+            ts_output.stdout.as_slice(),
+            ts_output.stderr.as_slice()
+        ),
+        "the two programs must answer a missing Beam command alike; rust stderr={:?} ts stderr={:?}",
+        String::from_utf8_lossy(rust_output.stderr.as_slice()),
+        String::from_utf8_lossy(ts_output.stderr.as_slice()),
+    );
+}
+
 /// Full name of the machine the streaming case destroys.
 const MACHINE_NAME_DEV: &str = "mvm-dev";
