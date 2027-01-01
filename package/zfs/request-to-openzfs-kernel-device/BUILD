@@ -881,7 +881,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":test.debug",
+        ":_test_step_0",
         ":test.tooling",
     ],
     workdir=".",
@@ -1992,10 +1992,10 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/zfs/request-to-openzfs-kernel-device:test:debug
+# task //package/zfs/request-to-openzfs-kernel-device:test, its first step
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
-    name="test.debug",
+    name="_test_step_0",
     runnable="//:cargo",
     args=["nextest", "run"],
     execution_dependencies=[":sources", "//:gitignore"],
