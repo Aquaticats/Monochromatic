@@ -127,17 +127,15 @@ async function folderStands({
 
  @param alias - SSH alias of the Mac
 
- @param folder - attempt folder
+ @param maker - maker process the attempt folder records, when one was written
 
  @returns whether a recorded process is gone
  */
 async function endMakerProcess({
   alias,
-  folder,
   maker,
 }: {
   readonly alias: string;
-  readonly folder: string;
   readonly maker: MakerProcess | typeof NO_MAKER_PROCESS;
 },): Promise<boolean> {
   if (maker === NO_MAKER_PROCESS)
@@ -222,7 +220,6 @@ export async function endUtmMachine({
   }
   if (!await endMakerProcess({
     alias,
-    folder,
     maker,
   },)) {
     return {

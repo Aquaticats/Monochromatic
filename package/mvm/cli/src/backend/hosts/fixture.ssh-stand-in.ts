@@ -4448,6 +4448,9 @@ async function runPowerShellScript({
           recursive: true,
         },
       );
+      /**
+       Whether the folder still stands after the removal.
+       */
       const left = await pathStands(folder,);
       return {
         status: 0,
