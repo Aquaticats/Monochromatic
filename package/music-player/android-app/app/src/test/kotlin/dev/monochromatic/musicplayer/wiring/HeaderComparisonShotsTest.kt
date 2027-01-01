@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -202,20 +203,22 @@ class HeaderComparisonShotsTest {
                             .background(MaterialTheme.colorScheme.surface)
                             .testTag(STAGE_TAG),
                     ) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            coverTopRow(
-                                folderTitle = when (condition.title) {
-                                    TitleKind.NORMAL -> FOLDER
-                                    TitleKind.LONG -> LONG_FOLDER
-                                    TitleKind.NONE -> null
-                                },
-                                pickerOpen = condition.pickerOpen,
-                                onToggleFolderPicker = { },
-                                onOpen = { },
-                                onSettings = { },
-                                onSearch = { },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                        Surface(modifier = Modifier.fillMaxSize()) {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                coverTopRow(
+                                    folderTitle = when (condition.title) {
+                                        TitleKind.NORMAL -> FOLDER
+                                        TitleKind.LONG -> LONG_FOLDER
+                                        TitleKind.NONE -> null
+                                    },
+                                    pickerOpen = condition.pickerOpen,
+                                    onToggleFolderPicker = { },
+                                    onOpen = { },
+                                    onSettings = { },
+                                    onSearch = { },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                         }
                     }
                 }
@@ -247,26 +250,30 @@ class HeaderComparisonShotsTest {
                             .background(MaterialTheme.colorScheme.surface)
                             .testTag(STAGE_TAG),
                     ) {
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                            unfoldedFoldersHeader(
-                                title = when (condition.title) {
-                                    TitleKind.NORMAL -> FOLDER
-                                    TitleKind.LONG -> LONG_FOLDER
-                                    TitleKind.NONE -> SYSTEM_LIBRARY
-                                },
-                                onOpen = { },
-                            )
-                        }
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-                            unfoldedTrackHeader(
-                                folderTitle = when (condition.title) {
-                                    TitleKind.NORMAL -> FOLDER
-                                    TitleKind.LONG -> LONG_FOLDER
-                                    TitleKind.NONE -> ""
-                                },
-                                onSettings = { },
-                                onSearch = { },
-                            )
+                        Surface(modifier = Modifier.fillMaxSize()) {
+                            Row(modifier = Modifier.fillMaxSize()) {
+                                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                    unfoldedFoldersHeader(
+                                        title = when (condition.title) {
+                                            TitleKind.NORMAL -> FOLDER
+                                            TitleKind.LONG -> LONG_FOLDER
+                                            TitleKind.NONE -> SYSTEM_LIBRARY
+                                        },
+                                        onOpen = { },
+                                    )
+                                }
+                                Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                                    unfoldedTrackHeader(
+                                        folderTitle = when (condition.title) {
+                                            TitleKind.NORMAL -> FOLDER
+                                            TitleKind.LONG -> LONG_FOLDER
+                                            TitleKind.NONE -> ""
+                                        },
+                                        onSettings = { },
+                                        onSearch = { },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
