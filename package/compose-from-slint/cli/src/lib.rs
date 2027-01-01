@@ -17,10 +17,6 @@
 //! export * as support from './support_files';
 //! ```
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// What:
 /// `pub mod checking_what_can_be_written;` declares the stage that refuses unsupported shapes.
 /// Why:
