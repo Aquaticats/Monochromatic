@@ -714,10 +714,10 @@ fn a_background_install_answers_before_the_download_and_the_worker_connects() {
             .exists(),
         "no launcher names the missing program"
     );
-    let request = server.request(Duration::from_secs(10));
-    assert!(request.contains("GET /trimly-1.0.0.tar.gz"), "{request}");
     let status = fixture.wait_for_status("downloading");
     assert!(status.contains("trimly 1.0.0"), "{status}");
+    let request = server.request(Duration::from_secs(10));
+    assert!(request.contains("GET /trimly-1.0.0.tar.gz"), "{request}");
     server.respond(&fixture.archive);
     fixture.wait_for_status("nothing is being fetched");
     let installed = fixture
