@@ -31,10 +31,8 @@ use super::Lineage;
 /// ```ts
 /// import { fixture, gitContext } from './git_fixtures';
 /// ```
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
-    fixture,
-    git_context,
-};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 /// What:
 ///  `git` runs real Git with no account setting and fails the test when Git fails.
 /// Why:
@@ -44,7 +42,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// ```ts
 /// import { git } from './git_fixtures';
 /// ```
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 /// What:
 ///  `repository` makes a repository whose first branch is `main`.
 /// Why:
@@ -54,7 +52,7 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 /// ```ts
 /// import { repository } from './git_fixtures';
 /// ```
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 /// What:
 ///  `remove` deletes a control's folder.
 /// Why:

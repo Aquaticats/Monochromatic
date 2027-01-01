@@ -61,7 +61,7 @@ fn step_record_of(record: &Arc<LandingBoard>) -> CurrentStepRecord {
 
 fn board_stuck_after(slow_after: Duration) -> Arc<LandingBoard> {
     return LandingBoard::new(
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-board")
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-board")
             .join("journal-that-does-not-exist"),
         slow_after,
     );
@@ -289,7 +289,7 @@ fn an_identity_that_is_not_a_plain_name_is_never_answered_early() {
 #[test]
 fn a_new_board_removes_what_an_earlier_service_left() {
     let journal: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-restart").join("journal");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-restart").join("journal");
     let first: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
     assert_eq!(first.begin_group(&ids(&["old"])), GroupAdmission::default());
     assert!(first.is_in_flight("old"));
@@ -652,7 +652,7 @@ fn record_landed(
 fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-two-withdrawers")
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-two-withdrawers")
                 .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
@@ -723,7 +723,7 @@ fn a_journal_that_fails_after_the_win_leaves_no_acknowledged_cancellation() {
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
         use std::os::unix::fs::PermissionsExt;
         let journal: std::path::PathBuf =
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-journal-fails")
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-journal-fails")
                 .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
@@ -795,7 +795,7 @@ fn a_journal_that_fails_after_the_win_leaves_no_acknowledged_cancellation() {
 #[test]
 fn a_decision_whose_write_fails_leaves_no_temporary_file() {
     let directory: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-temporary");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-temporary");
     let record: Arc<LandingBoard> = LandingBoard::new(directory.join("journal"), AT_ONCE);
     crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(|| {
@@ -850,7 +850,7 @@ fn a_decision_whose_write_fails_leaves_no_temporary_file() {
 fn a_confirmation_that_outlived_its_decision_confirms_nothing_of_the_next_decision() {
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-stale-confirmation")
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-stale-confirmation")
                 .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
@@ -909,7 +909,7 @@ fn a_confirmation_that_outlived_its_decision_confirms_nothing_of_the_next_decisi
 fn the_retention_never_removes_a_decision_that_replaced_the_one_it_listed() {
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-stale-listing")
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-stale-listing")
                 .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
@@ -954,7 +954,7 @@ fn the_retention_never_removes_a_decision_that_replaced_the_one_it_listed() {
 fn only_the_retained_number_of_confirmed_withdrawals_is_kept() {
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-retention")
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-retention")
                 .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
@@ -1001,7 +1001,7 @@ fn only_the_retained_number_of_confirmed_withdrawals_is_kept() {
 fn the_memory_of_withdrawals_stays_bounded_while_the_landing_is_stuck() {
     crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-stuck-bound")
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("service-busy-stuck-bound")
                 .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);

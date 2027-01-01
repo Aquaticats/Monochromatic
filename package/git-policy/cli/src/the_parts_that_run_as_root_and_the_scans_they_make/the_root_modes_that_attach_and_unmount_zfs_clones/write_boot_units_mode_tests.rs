@@ -19,7 +19,7 @@
 //! const answer = runWith(places, { checkout: fixture.checkout, print: false, replace: false }, true, 0);
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     WriteBootUnitsPlaces,
     run_with,
@@ -77,7 +77,7 @@ impl Fixture {
     /// A fixture of this control's own,
     /// with a record naming a checkout inside it.
     fn new(name: &str) -> Fixture {
-        let folder: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+        let folder: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
             format!("write-boot-units-{name}").as_str(),
         );
         let fixture: Fixture = Fixture {
@@ -619,7 +619,7 @@ fn a_plan_path_outside_the_unit_folder_is_refused() {
 /// ```
 #[test]
 fn the_read_answers_write_for_a_missing_file_and_stand_for_this_builds_text() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("write-boot-units-needs");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("write-boot-units-needs");
     let missing: InstalledUnitFile = InstalledUnitFile {
         path: Path::new(SYSTEM_UNIT_DIRECTORY).join("a.service"),
         text: String::from("[Unit]\nDescription=a\n"),

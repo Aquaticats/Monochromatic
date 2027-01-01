@@ -85,7 +85,7 @@ impl TheStepAControlAnswers {
     pub(crate) fn new(label: &str) -> Self {
         // What: `fixture` makes a folder this control removes however it ends, and `PropagationFile::at` files the record in that folder rather than under `/run`.
         // Why: the release place is root's, and a control writes only below its own fixture root.
-        let directory: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(label);
+        let directory: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(label);
         // SAFETY: `getuid` reads the calling process's own number and touches no memory.
         let owner: u32 = unsafe { libc::getuid() };
         return TheStepAControlAnswers {

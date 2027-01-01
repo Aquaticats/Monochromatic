@@ -10,7 +10,7 @@
 //! and a release that words Git's refusal differently is shown to end no plan.
 
 use super::*;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use std::path::{
     Path,
     PathBuf,
@@ -250,7 +250,7 @@ fn push_git_in(repository: &Path) -> PushGit {
     let mut environment: Vec<(OsString, OsString)> = [
         ("PATH", "/usr/bin:/bin"),
         ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
+        ("GIT_CONFIG_GLOBAL", monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
         ("GIT_AUTHOR_NAME", "Fixture"),
         ("GIT_AUTHOR_EMAIL", "fixture@example.invalid"),
         ("GIT_COMMITTER_NAME", "Fixture"),
@@ -262,10 +262,10 @@ fn push_git_in(repository: &Path) -> PushGit {
     })
     .collect();
     // The fixture's own home: a child that writes a scratch file writes it beside the fixtures.
-    environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
+    environment.extend(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::scratch_environment());
     return PushGit {
         global_prefix: Vec::new(),
-        real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
+        real_git: PathBuf::from(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         cwd: repository.to_path_buf(),
         environment,
         lfs: false,
@@ -290,8 +290,8 @@ fn a_clone_whose_push_address_is(
     address: &str,
 ) -> PathBuf {
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root, "repo");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root, "repo");
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "remote",
@@ -300,15 +300,15 @@ fn a_clone_whose_push_address_is(
             "https://example.invalid/backup.git",
         ],
     );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["remote", "set-url", "--push", "origin", address],
     );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["config", "branch.main.remote", "origin"],
     );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["config", "branch.main.merge", "refs/heads/main"],
     );
@@ -354,7 +354,7 @@ fn refused_push_words(
     address: &str,
 ) -> String {
     let refused: std::process::Output =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             repository,
             &["push", "origin", "refs/heads/main:refs/heads/main"],
         );
@@ -429,7 +429,7 @@ fn the_notice_a_plan_that_ends_leaves(
 #[test]
 fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mount_would_serve() {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("push-address-that-is-a-link");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("push-address-that-is-a-link");
     let (repo, target): (PathBuf, PathBuf) = a_clone_whose_push_address_is_the_link(root.as_path());
     assert_eq!(
         shape_of(A_LINK_BELOW_THE_WORKTREE),
@@ -448,7 +448,7 @@ fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mo
         proof, None,
         "a link below the worktree may point at a drive that is not mounted, so the plan keeps its retry"
     );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &[
             "init",
@@ -457,7 +457,7 @@ fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mo
             target.to_str().expect("a root that is text"),
         ],
     );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["push", "origin", "refs/heads/main:refs/heads/main"],
     );
@@ -467,7 +467,7 @@ fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mo
         .to_owned();
     assert_eq!(
         delivered,
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(repo.as_path(), &["rev-parse", "HEAD"]),
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(repo.as_path(), &["rev-parse", "HEAD"]),
         "the address that kept its retry delivered once a repository stood where the link points"
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
@@ -499,9 +499,9 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
         A_NAME_THAT_HOLDS_NO_REPOSITORY,
     );
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("push-address-words-of-an-end");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("push-address-words-of-an-end");
     let git_dir: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo")
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo")
             .join(".git");
     let notice: String =
         the_notice_a_plan_that_ends_leaves(git_dir.as_path(), A_NAME_THAT_HOLDS_NO_REPOSITORY);
@@ -541,7 +541,7 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
 #[test]
 fn a_mount_point_whose_drive_is_away_keeps_the_retries() {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("push-address-at-a-mount-point");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("push-address-at-a-mount-point");
     let repo: PathBuf = a_clone_whose_push_address_is(root.as_path(), A_PATH_BELOW_A_MOUNT_POINT);
     // The empty directory is the mount point, and its drive is not mounted.
     std::fs::create_dir(repo.join(A_MOUNT_POINT_WITHOUT_ITS_DRIVE))
@@ -583,7 +583,7 @@ fn a_mount_point_whose_drive_is_away_keeps_the_retries() {
 fn a_name_whose_place_the_filesystem_proves_still_ends_the_plan() {
     const A_WORD_WHERE_AN_ADDRESS_BELONGS: &str = "DISABLED";
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("push-address-the-filesystem-proves");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("push-address-the-filesystem-proves");
     let repo: PathBuf =
         a_clone_whose_push_address_is(root.as_path(), A_WORD_WHERE_AN_ADDRESS_BELONGS);
     let said: String = refused_push_words(repo.as_path(), A_WORD_WHERE_AN_ADDRESS_BELONGS);

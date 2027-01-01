@@ -28,7 +28,7 @@ use std::os::fd::FromRawFd;
 #[test]
 fn the_null_device_carries_no_word_and_every_other_stream_carries_them() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("standard-error-a-reader-can-read");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("standard-error-a-reader-can-read");
     let null_device: std::fs::File = std::fs::OpenOptions::new()
         .write(true)
         .open("/dev/null")

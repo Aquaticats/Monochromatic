@@ -428,3 +428,28 @@ pub fn command_text(arguments: &[OsString]) -> String {
     }
     return text;
 }
+
+/// A context of one fixture repository of the program's tests.
+/// Why:
+///  It stands beside the type it builds,
+/// which no test-support package can name,
+///  and reads the real Git,
+/// the overlay and the fixture root from the test-support package.
+#[cfg(test)]
+impl GitContext {
+    /// Builds the context of one fixture from the test-support package's real Git,
+    /// overlay and fixture root.
+    pub(crate) fn for_a_control_fixture() -> Self {
+        return Self {
+            real_git: PathBuf::from(
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+            ),
+            overlay: monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_environment_naming_a_cache_place::isolated_overlay(),
+            global_prefix: Vec::new(),
+            common_dir: Some(
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root(),
+            ),
+            step_record: CurrentStepRecord::nothing(),
+        };
+    }
+}

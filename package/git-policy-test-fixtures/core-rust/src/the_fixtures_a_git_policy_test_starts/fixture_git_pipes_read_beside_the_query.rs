@@ -55,7 +55,7 @@ use std::path::Path;
 /// ```ts
 /// const { bytes, ended, theKernelsHand } = drain(child.stdout); // ended: a message when the pipe reaches its end
 /// ```
-pub(crate) fn draining<R: Read + Send + AsRawFd + 'static>(
+pub fn draining<R: Read + Send + AsRawFd + 'static>(
     mut reader: R
 ) -> (
     std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
@@ -129,7 +129,7 @@ pub(crate) fn draining<R: Read + Send + AsRawFd + 'static>(
 /// ```ts
 /// const ended = hasEndedWithin(pipe.theKernelsHand, 250); // false while something holds a writing end
 /// ```
-pub(crate) fn has_ended_within(
+pub fn has_ended_within(
     pipe: &OwnedFd,
     bound: std::time::Duration,
 ) -> bool {

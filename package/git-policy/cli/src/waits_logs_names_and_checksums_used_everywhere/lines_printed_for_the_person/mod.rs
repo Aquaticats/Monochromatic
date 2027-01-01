@@ -127,3 +127,7 @@ pub mod standard_error_off_the_calling_thread;
 /// which the null device cannot,
 /// so no record a notice was taken from is lost to it.
 pub mod standard_error_a_reader_can_read;
+
+/// The sinks a control reads a notice from.
+#[cfg(test)]
+pub(crate) mod fixture_notice_sinks;
