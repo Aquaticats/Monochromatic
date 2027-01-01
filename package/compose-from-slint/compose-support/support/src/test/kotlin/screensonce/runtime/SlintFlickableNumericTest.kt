@@ -683,19 +683,24 @@ class SlintFlickableNumericTest {
     fun textGrowthKeepsTheTopPlaceAndShrinkingClampsIt() {
         // The content height that grows with text.
         val contentHeight = mutableStateOf(300f)
+        // The system text scale that grows to 200 percent when the text grows.
+        val fontScale = mutableStateOf(1f)
         // The state being scrolled.
         lateinit var state: FlickableElementState
         rule.setContent {
             MaterialTheme {
-                val remembered = remember { FlickableElementState() }
-                remembered.contentWidth.bind { 200f }
-                remembered.contentHeight.bind { contentHeight.value }
-                remembered.attach(rememberSlintFlickableState())
-                state = remembered
-                Box(Modifier.requiredSize(200.dp, 100.dp).background(Color.White).testTag("root")) {
-                    SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
-                        Box(Modifier.fillMaxSize()) {
-                            FlickableChild("marker", 0f, 150f, 80f, 30f)
+                val inheritedDensity = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(inheritedDensity.density, fontScale.value)) {
+                    val remembered = remember { FlickableElementState() }
+                    remembered.contentWidth.bind { 200f }
+                    remembered.contentHeight.bind { contentHeight.value }
+                    remembered.attach(rememberSlintFlickableState())
+                    state = remembered
+                    Box(Modifier.requiredSize(200.dp, 100.dp).background(Color.White).testTag("root")) {
+                        SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
+                            Box(Modifier.fillMaxSize()) {
+                                FlickableChild("marker", 0f, 150f, 80f, 30f)
+                            }
                         }
                     }
                 }
@@ -707,8 +712,11 @@ class SlintFlickableNumericTest {
         val root = rule.onNodeWithTag("root", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val before = rule.onNodeWithTag("marker", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertFlickableClose("marker before growth", before.top - root.top, 30f)
-        // Growing content keeps the same top offset and the marker stays put.
-        rule.runOnIdle { contentHeight.value = 600f }
+        // Growing content at 200 percent text keeps the same top offset and the marker stays put.
+        rule.runOnIdle {
+            fontScale.value = 2f
+            contentHeight.value = 600f
+        }
         rule.waitForIdle()
         assertFlickableClose("contentY after growth", state.contentY.value, -120f, 1f)
         val after = rule.onNodeWithTag("marker", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -764,6 +772,44 @@ class SlintFlickableNumericTest {
         restoration.emulateSavedInstanceStateRestore()
         rule.waitForIdle()
         assertFlickableClose("restored contentY", state.contentY.value, -120f, 2f)
+    }
+
+    // What: `mouseDragPanDisabledStillAllowsTouchPanning` checks a finger still scrolls when mouse panning is off.
+    // Why: Slint's mouse-drag-pan-enabled only affects mouse dragging, never touch panning.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('mouse drag pan off keeps touch panning', () => { ... });
+    // ```
+    @Test
+    fun mouseDragPanDisabledStillAllowsTouchPanning() {
+        // The state being scrolled.
+        lateinit var state: FlickableElementState
+        rule.setContent {
+            MaterialTheme {
+                val remembered = remember { FlickableElementState() }
+                remembered.contentWidth.bind { 200f }
+                remembered.contentHeight.bind { 1000f }
+                remembered.mouseDragPanEnabled.set(false)
+                remembered.attach(rememberSlintFlickableState())
+                state = remembered
+                Box(Modifier.requiredSize(200.dp, 100.dp).background(Color.White).testTag("root")) {
+                    SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
+                        Box(Modifier.fillMaxSize()) {
+                            FlickableChild("top", 0f, 0f, 200f, 40f)
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("flick", useUnmergedTree = true).performTouchInput {
+            swipeUp(startY = bottom - 10f, endY = top + 10f, durationMillis = 100L)
+        }
+        rule.waitForIdle()
+        if (state.contentY.value >= -30f) {
+            throw AssertionError("a finger should still pan when mouse drag panning is off: contentY=${state.contentY.value}")
+        }
     }
 
     // What: `rightToLeftKeepsThePhysicalScrollPositions` draws the vertical and horizontal fixtures under RTL.

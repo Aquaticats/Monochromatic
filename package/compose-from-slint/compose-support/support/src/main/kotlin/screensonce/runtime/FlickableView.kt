@@ -380,33 +380,19 @@ private fun SlintFlickableSurface(
             if (showScrollViewBars && element is ScrollViewElementState) {
                 val verticalPolicy = element.verticalScrollbarPolicy.value
                 val horizontalPolicy = element.horizontalScrollbarPolicy.value
-                val verticalBar = flickableBarGeometry(
-                    policy = verticalPolicy,
-                    viewport = runtime.viewportHeightPx,
-                    minThumb = 48f,
-                    content = runtime.contentRangeY(),
-                    offset = element.contentY.value,
-                )
-                val horizontalBar = flickableBarGeometry(
-                    policy = horizontalPolicy,
-                    viewport = runtime.viewportWidthPx,
-                    minThumb = 48f,
-                    content = runtime.contentRangeX(),
-                    offset = element.contentX.value,
-                )
-                if (verticalBar != null) {
+                if (verticalPolicy != ScrollBarPolicy.AlwaysOff) {
                     FlickableBar(
                         state = runtime,
                         vertical = true,
-                        geometry = verticalBar,
+                        policy = verticalPolicy,
                         enabled = element.enabled.value,
                     )
                 }
-                if (horizontalBar != null) {
+                if (horizontalPolicy != ScrollBarPolicy.AlwaysOff) {
                     FlickableBar(
                         state = runtime,
                         vertical = false,
-                        geometry = horizontalBar,
+                        policy = horizontalPolicy,
                         enabled = element.enabled.value,
                     )
                 }
@@ -454,7 +440,7 @@ private fun flickableBarGeometry(
 private fun FlickableBar(
     state: SlintFlickableState,
     vertical: Boolean,
-    geometry: FlickableScrollbarGeometry,
+    policy: ScrollBarPolicy,
     enabled: Boolean,
 ) {
     // Current density converts logical bar numbers to pixels.
@@ -465,7 +451,7 @@ private fun FlickableBar(
     Canvas(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(state, vertical, enabled) {
+            .pointerInput(state, vertical, policy, enabled) {
                 if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -525,6 +511,11 @@ private fun FlickableBar(
                 }
             },
     ) {
+        // Compute the bar from the live state inside drawing so a new viewport or content size redraws it.
+        val viewport = if (vertical) state.viewportHeightPx else state.viewportWidthPx
+        val content = if (vertical) state.contentRangeY() else state.contentRangeX()
+        val offset = if (vertical) state.contentOffsetY() else state.contentOffsetX()
+        val geometry = flickableBarGeometry(policy, viewport, 48f, content, offset) ?: return@Canvas
         // Skip the thumb drawing on an always-on bar that cannot scroll.
         if (!geometry.scrollable) return@Canvas
         // Bar thickness in pixels.

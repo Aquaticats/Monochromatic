@@ -60,12 +60,6 @@
         "width": 200,
         "height": 100
       },
-      "child": {
-        "x": 0,
-        "y": -200,
-        "width": 200,
-        "height": 300
-      },
       "marker": {
         "x": 0,
         "y": 50,
