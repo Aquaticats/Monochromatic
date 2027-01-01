@@ -36,12 +36,25 @@ export type RentedCheck = {
 /**
  The name of a check that can be rented for, as the catalogue gives it.
  */
-export type RentedCheckId = 'rust-lint' | 'rust-tests';
+export type RentedCheckId = 'closure-rust' | 'rust-lint' | 'rust-tests';
 
 /**
  Each check by its name in the catalogue.
  */
 export const RENTED_CHECKS: Readonly<Record<RentedCheckId, RentedCheck>> = {
+  'closure-rust': {
+    preparation: [
+      'ci-push-checks-closure-libraries.ts',
+      'ci-push-checks-system-libraries-install.ts',
+      'rust-toolchain-setup.ts',
+      'repo-tools-setup.ts',
+      'ci-push-checks-closure-prepare.ts',
+    ],
+    check: 'ci-push-checks-closure-changed.ts',
+    components: 'rustc-dev',
+    tools: 'cargo-dylint dylint-link monochromatic-lint zig',
+    startLimitMinutes: '65',
+  },
   'rust-lint': {
     preparation: [
       'ci-push-checks-rust-lint-job-libraries.ts',
