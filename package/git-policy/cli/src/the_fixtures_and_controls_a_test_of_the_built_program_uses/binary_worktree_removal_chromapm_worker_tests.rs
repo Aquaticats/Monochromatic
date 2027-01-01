@@ -4,13 +4,11 @@
 //!  for the background worker chromapm started for that folder,
 //!  and goes on quietly when chromapm is missing or too old to answer.
 //! Why:
-//!  Chromapm's worker links packages in the worktree from a detached process outside the wrapper's
-//!  commit service,
+//!  Chromapm's worker links packages in the worktree from a detached process outside the wrapper's commit service,
 //!  so a removal that does not wait leaves files behind or has its folder made again.
-//!  The wrapper asks chromapm through `chromapm fetch status --folder <folder>` and reads the line that
-//!  names a running worker,
-//!  which is the producer's own line in
-//!  `package/chromapm/cli/src/toolchain/commands/the_fetch_verb.rs`.
+//!  The wrapper asks chromapm through `chromapm fetch status --folder <folder>`,
+//!  and reads the line that names a running worker,
+//!  copied from `package/chromapm/cli/src/toolchain/commands/the_fetch_verb.rs`.
 
 use super::support::wrapped;
 use crate::support_fixture_directories::{
@@ -65,11 +63,7 @@ const PAUSE: Duration = Duration::from_millis(20);
 fn a_plain_worktree(fixture: &Fixture) -> (PathBuf, PathBuf) {
     let repo: PathBuf = repository(fixture, OsStr::new("repo"));
     std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("a tracked file");
-    git(
-        fixture,
-        repo.as_path(),
-        &["add", "--", "tracked.txt"],
-    );
+    git(fixture, repo.as_path(), &["add", "--", "tracked.txt"]);
     git(
         fixture,
         repo.as_path(),
@@ -114,10 +108,18 @@ fn write_waiting_worker_stand_in(
 /// Wait,
 /// bounded,
 /// until `file` holds a line.
-fn wait_for_a_line(file: &Path, what: &str) {
+fn wait_for_a_line(
+    file: &Path,
+    what: &str,
+) {
     let began: Instant = Instant::now();
     loop {
-        if std::fs::read_to_string(file).unwrap_or_default().lines().next().is_some() {
+        if std::fs::read_to_string(file)
+            .unwrap_or_default()
+            .lines()
+            .next()
+            .is_some()
+        {
             return;
         }
         assert!(

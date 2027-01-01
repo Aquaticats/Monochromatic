@@ -73,6 +73,7 @@ use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::
 // ```
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_own_service_work::{
     WorktreeProcessLook,
+    chromapm_worker_refusal_report,
     own_service_refusal_sentence,
     processes_in_the_worktree_for_a_removal,
 };
@@ -371,6 +372,11 @@ pub(super) fn no_process_of_the_table_works_in_the_worktree(
                     working.count(),
                 );
                 report.push_str(own_service_refusal_sentence(work).as_str());
+                debug(TAG, report.as_str());
+                return Some(RemoveOutcome::Refused(report));
+            }
+            Ok(WorktreeProcessLook::ChromapmWorkerStillThere) => {
+                let report: String = chromapm_worker_refusal_report(target, false);
                 debug(TAG, report.as_str());
                 return Some(RemoveOutcome::Refused(report));
             }
