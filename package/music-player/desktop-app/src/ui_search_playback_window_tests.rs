@@ -35,6 +35,7 @@ use slint::platform::{
 use slint::{
     ComponentHandle,
     LogicalPosition,
+    Model,
 };
 
 use super::ui_window_thread_cost_tests::{
