@@ -45,6 +45,7 @@ use crate::support_observation::{
     Observed,
     observe,
 };
+use crate::support_resource_limits::ServiceLaunch;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
