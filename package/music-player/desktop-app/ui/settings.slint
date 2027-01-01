@@ -566,8 +566,7 @@ export component SettingsPage inherits Rectangle {
     property <length> joint-radius: 2px;
     // Corner radius of the selected row's pill: 21 px, inside the stock 21 to 22 dp.
     property <length> pill-radius: 21px;
-    // Bold weight of a selected title. The title's box is sized by a hidden copy at this weight, so selecting never
-    // changes the box (the same device as the Folders panel).
+    // Bold weight of a selected title, the second channel beside the selected row's pill.
     property <int> bold-weight: 700;
 
     // The list has no hidden stops: each row is one stop.
@@ -1736,7 +1735,8 @@ licenses-title := Text {
     // Scrollbar (D22): always visible and draggable for the pointer, a fading non-interactive bar for touch. It is after the
     // rows, so it is above them, and a touch area ignores the wheel, so the wheel still scrolls the list below it.
     Scrollbar {
-        x: root.width - self.width;
+        // Keep the grab zone inside the fold clearance so the bar does not stand in the crease band (E2).
+        x: root.width - root.end-clearance - self.width;
         y: body-flick.y;
         height: body-flick.height;
         content-y: body-flick.content-y;

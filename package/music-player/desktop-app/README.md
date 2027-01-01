@@ -2234,8 +2234,9 @@ and the editor pane takes the rest,
 with only the ordinary 16 px insets when no upright fold crosses the window.
 When an upright fold crosses the window,
 the split goes to the fold's centre,
-and text and buttons of each pane keep the clearance Android keeps from the fold (E2,
-D210).
+and each pane's text and buttons keep the clearance Android keeps from the fold (E2,
+D210),
+as do the Settings list's scrollbar and the template field's outline.
 No desktop system tells the player where the fold is yet;
 Windows,
 macOS and Wayland each have one adapter file that will ask when one does,
@@ -2244,7 +2245,6 @@ The left pane is the list above,
 and the right pane shows the selected row's editor in place,
 so selecting never navigates and nothing moves:
 the selected row is a filled pill in the secondary container role with a bold title (two channels),
-the title's box is sized by a hidden bold copy,
 and the new content fades in over 150 ms.
 It is a small animation,
 so it stays when the system asks for less motion (see "Less motion").
