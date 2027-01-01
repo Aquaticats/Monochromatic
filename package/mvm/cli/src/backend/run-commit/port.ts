@@ -176,6 +176,21 @@ export type RunCommitPort = {
    */
   readonly keepsNoNewTemplate?: boolean;
   /**
+   Why this port keeps no new template for this run, in plain words, or absent
+   when it keeps one.
+   */
+  readonly noKeptTemplateReason?: string;
+  /**
+   Plain words saying how long a kept template stands until it goes, and how a
+   person removes it sooner, or absent when this port keeps none.
+   */
+  readonly keptTemplateLifetimeOf?: (templateName: string,) => string;
+  /**
+   Why a template this run would keep was not kept, when the provider decided
+   that without an error, or undefined when it kept it.
+   */
+  readonly templateNotKeptReason?: (machineName: string,) => { readonly reason?: string };
+  /**
    Whether a machine made from the worktree template restores a snapshot of a
    running machine without booting, so its temporary folder is not emptied by
    boot and this run must give the command a fresh folder instead.

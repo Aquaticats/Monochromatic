@@ -85,6 +85,7 @@ export type SpotMachineEndLine =
     readonly readyAt: string;
     readonly endedAt: string;
     readonly end: 'kept';
+    readonly machineName?: string;
   }
     | {
       readonly provider: string;
@@ -92,6 +93,7 @@ export type SpotMachineEndLine =
       readonly endedAt: string;
       readonly end: 'taken-away';
       readonly reason: string;
+      readonly machineName?: string;
     };
 
 /**
@@ -478,6 +480,8 @@ export async function appendSpotMachineEnd({
 
  @param goneReason - provider's reason when the machine was gone
 
+ @param machineName - full machine name the provider knows it by
+
  @param machineTakenAway - whether the provider took the machine away, defaulting to the gone-machine status
 
  @param provider - provider word the line names
@@ -488,12 +492,13 @@ export async function appendSpotMachineEnd({
 
  @example
  ```ts
- await recordSpotMachineEnd({ exitCode: 0, provider: 'beam', readyAt, spot: true });
+ await recordSpotMachineEnd({ exitCode: 0, machineName: 'mvm-wt-1', provider: 'beam', readyAt, spot: true });
  ```
  */
 export async function recordSpotMachineEnd({
   exitCode,
   goneReason,
+  machineName,
   machineTakenAway,
   provider,
   readyAt,
@@ -501,6 +506,7 @@ export async function recordSpotMachineEnd({
 }: {
   readonly exitCode?: number;
   readonly goneReason?: RunCommitMachineGoneReason;
+  readonly machineName: string;
   readonly machineTakenAway?: boolean;
   readonly provider: string;
   readonly readyAt: string;
@@ -528,6 +534,7 @@ export async function recordSpotMachineEnd({
         provider,
         readyAt,
         endedAt,
+        machineName,
         end: 'taken-away',
         reason: (reason.kind === 'because') ? reason.words : reason.kind,
       }
@@ -535,6 +542,7 @@ export async function recordSpotMachineEnd({
         provider,
         readyAt,
         endedAt,
+        machineName,
         end: 'kept',
       },
   },);
