@@ -8,12 +8,8 @@
 //! Built for plain arm64 (ARMv8.0-A NEON) on Android 8.0 and later as well as x86-64.
 #![allow(clippy::all, missing_docs)]
 
-use std::hint::black_box;
 use std::path::Path;
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 const TARGET_TURN: Duration = Duration::from_millis(10);
 const ROUNDS: usize = 9;
@@ -513,7 +509,9 @@ macro_rules! decoder_arm {
                 let Ok(header) = Layer12Header::parse(fourth) else {
                     return Vec::new();
                 };
-                return decoder.decode_frame(&header, &bytes[at..at + size]);
+                return decoder
+                    .try_decode_frame(&header, &bytes[at..at + size])
+                    .unwrap_or_default();
             }
 
             /// Run one file operation `passes` times and hash the last pass's samples.
