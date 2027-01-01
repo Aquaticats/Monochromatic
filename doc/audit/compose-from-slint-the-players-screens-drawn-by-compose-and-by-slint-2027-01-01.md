@@ -141,6 +141,121 @@ and generated `root` id).
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/permissions-page-slint-left-compose-right.webp`.
 
+### `SettingsPage`: the Templates heading and first template row are missing and the page shifts up 108 dp
+
+Observed at 100 percent light,
+left to right.
+The Compose page draws no "Templates" heading and no first template row ("Track rows").
+The Templates group is 82 dp high instead of 146 dp:
+its first row is 8 dp high where Slint's is 72 dp,
+its second row ("Playing track") is 72 dp high but stands at y 74 dp instead of 182 dp.
+Everything below the group therefore moves up 108 dp:
+Playback starts at 146 dp instead of 254 dp,
+Appearance at 378 dp instead of 486 dp,
+Memory at 568 dp instead of 676 dp,
+About at 684 dp instead of 792 dp,
+and the body is 827 dp high instead of 936 dp.
+The first row's icon,
+texts and touch target are 0 by 0 dp.
+Verdict:
+**worse** in Compose;
+most of the Settings page is in the wrong place and one row is absent.
+Source:
+the generated `SettingsPage.kt` and the layout measurement of
+`templatesHeading` and the first `Scope_SettingsPage_templateFoldState`;
+their own layout info comes out 0 and 8 dp where the Slint states give 44 and 72 dp.
+Screen reader:
+`list-focus` loses role list and gains a click action;
+`touch` on the volume slider loses role slider and gains a click action;
+every switch row folds its explanation into the name and reports checked false
+where Slint reports none;
+all row descriptions are merged into their names;
+`body-flick` is missing (Flickable tag),
+`volume-path` is missing (Path tag),
+and headings are named by label in Slint but untagged in Compose.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/settings-page-slint-left-compose-right.webp`.
+
+### `SearchPage`: the header takes half the page and the results sit at the foot
+
+Observed at 100 percent light,
+left to right.
+The Compose `header-fold` and `header-row` are 481 dp high instead of 72 dp,
+so Back,
+the query field and Clear stand at y 217 dp instead of 12 dp,
+the divider is at y 481 dp instead of 72 dp,
+and `body-area` is 409 dp high from y 482 dp instead of 818 dp from y 73 dp.
+The three result rows are at y 687,
+759 and 831 dp instead of 73,
+145 and 217 dp.
+The third row is 60 dp high instead of 72 dp.
+Verdict:
+**much worse** in Compose;
+the header and results are in the wrong places and most of the page is empty space.
+Source:
+support layout info.
+`page-content` is a VerticalLayout with `body-area` stretched 1 and `header-fold` not written with stretch,
+but `SlintBoxSolver.kt` `boxInfoV` gives a layout the sum of its children's default stretch,
+so `header-fold` receives half of the 817 dp of extra room.
+`results`,
+`flickable`,
+`fold-row` and `row-glyph` are missing from the named tree
+(ListView and Flickable do not apply `slintTestTag`,
+repeated root ids become `root`,
+and Paths carry no tag).
+Screen reader:
+`row-touch` loses role listitem and gains click and selected false;
+the current row folds "Current track,
+playing" into its name;
+the field loses role textinput;
+all row descriptions are merged.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/search-page-slint-left-compose-right.webp`.
+
+### `TemplateEditor`: almost the same picture with 1 to 2 dp vertical drift
+
+Observed at 100 percent light,
+left to right.
+The preview,
+template field and fields list look the same by eye.
+Compose's body is 827 dp high instead of 844 dp.
+The note line is 1 dp shorter and 2 dp lower;
+the template field and every field row below it are 1 dp lower,
+and the text boxes are narrower while their left edges match.
+Verdict:
+**same** to the eye apart from the 1 to 2 dp drift,
+**worse** to a screen reader.
+Source:
+text line-height rounding of the two systems,
+the text not stretching across its cell,
+and support semantics.
+`field-input` loses role textinput and gains a click action;
+`flick` and the scrollbar `thumb` and `zone-touch` are missing from the named tree;
+`kept-note-text` is collapsed to 0 by 0 dp;
+`help-block` appears in Compose where Slint has none.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/template-editor-slint-left-compose-right.webp`.
+
+### `TextSizePage`: the same picture; the spinbox roles and the reset state differ
+
+Observed at 100 percent light,
+left to right.
+The two pictures look the same.
+Verdict:
+**same** to the eye,
+**worse** to a screen reader.
+Each of the four `number-stop` steppers has role none in Compose where Slint gives role spinbox,
+and gains a click action;
+the reset control's name absorbs its description
+("Reset text sizes All four are at their default sizes" against the name and description separate),
+and Compose reports the reset disabled while Slint reports it enabled.
+Source:
+support `Accessibility.kt` role and description mapping and the enabled state mapping.
+`body-flick` is missing (Flickable tag) and each conditional `value-text` is missing (generated `root` id);
+the label lines are narrower in Compose but drawn at the same left edge.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/text-size-page-slint-left-compose-right.webp`.
+
 ### `HeaderActions`: the same by eye and by measurement
 
 Observed at 100 percent light,
@@ -350,6 +465,15 @@ No picture pair exists.
   all five drew on both sides in 10.310 s of Gradle time;
   `HeaderActions` passed,
   the other four failed with the differences above.
+- Portion C,
+  screens `SearchPage`,
+  `SettingsPage`,
+  `TemplateEditor`
+  and `TextSizePage`,
+  at 100 percent light,
+  left to right:
+  all four drew on both sides in 92.529 s of Gradle time;
+  all four failed comparison with the differences above.
 - `FeedbackOverlay` was run with that portion and failed Compose
   with the 60 second not-idle error above.
 - Two earlier attempts failed before drawing:
