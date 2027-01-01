@@ -78,6 +78,10 @@ export type RunCommitCreateRequest = {
    */
   readonly location?: string;
   /**
+   Zone or region of the machine last taken away, to try after every other place.
+   */
+  readonly lostPlace?: string;
+  /**
    Machine type an offer pinned.
    */
   readonly serverType?: string;

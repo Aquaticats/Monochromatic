@@ -19,6 +19,16 @@ import { MACHINE_MAY_STILL_STAND_EXIT_STATUS, } from './machine-may-still-stand.
 import type { MvmArgs, } from './index-parsers.ts';
 
 /**
+ Backends whose provider rents machines that can be taken away.
+ */
+const KINDS_THAT_LOSE_MACHINES = [
+  'auto',
+  'aws',
+  'beam',
+  'gcloud',
+] as const;
+
+/**
  The parsed arguments of one `run-commit`, narrowed to that command.
  */
 type RunCommitArgs = Extract<MvmArgs, { cmd: 'runCommit'; }>;
@@ -65,8 +75,9 @@ export async function runCommitInAMachine({
       'mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt, utm and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend utm, --backend auto or MVM_BACKEND naming one of them',
     );
   }
-  if ((args.againWhenTakenAway === true) && (kind !== 'auto')) {
-    throw new Error(`mvm run-commit --again-when-taken-away runs only with --backend auto: the ${kind} backend has one provider to ask again and no chain of offers to take a non-spot machine from`,);
+  if ((args.againWhenTakenAway === true)
+    && (!(KINDS_THAT_LOSE_MACHINES as readonly string[]).includes(kind,))) {
+    throw new Error(`mvm run-commit --again-when-taken-away is refused on the ${kind} backend: nobody takes away its machines, so the command could never start again elsewhere`,);
   }
   /**
    The command's own exit status and whether its ephemeral machine is confirmed gone.

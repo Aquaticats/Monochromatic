@@ -98,6 +98,10 @@ export type RunCommitAttemptsInput = {
     readonly words: string;
   };
   readonly args: RunCommitArguments;
+  /**
+   Place of the last machine a provider took away, to try after every other place.
+   */
+  readonly lostPlace?: string;
 };
 
 /**

@@ -34,6 +34,9 @@ mvm --backend beam run-commit --pull logs/report.txt -- pants --no-pantsd export
 
 # Start the command again elsewhere when a spot machine is taken away
 mvm --backend auto run-commit --again-when-taken-away -- pnpm test
+
+# Start the command again on another zone or region of one named provider
+mvm --backend gcloud run-commit --again-when-taken-away -- pnpm test
 ```
 
 The command runs on `beam`,
@@ -43,20 +46,29 @@ The command runs on `beam`,
 `hyper-v` (Linux machines,
 through a host named in `~/.config/mvm/hosts.jsonc`,
 keeping no template so far) and `auto`.
-`--again-when-taken-away` is refused without `--backend auto`,
-in one sentence,
-because only the virtual provider keeps the chain of offers to ask after a loss
-and to take a non-spot machine from.
+`--again-when-taken-away` runs with `--backend auto`,
+`--backend gcloud`,
+`--backend aws`
+and `--backend beam`,
+and is refused on `--backend libvirt`,
+`--backend utm`
+and `--backend hyper-v`,
+whose machines run on computers of your own that nobody takes away.
 With the option,
 a run whose provider took the machine back,
 or whose machine went away for a reason that is not the command's own,
-runs the command again from the beginning on the next offer,
-with the provider that just lost a spot machine last in the spot order.
+runs the command again from the beginning,
+at `--backend auto` on the next offer with the provider that just lost a spot machine last in the spot order,
+and at one named provider on that provider in another zone or region than the lost machine when it offers one,
+putting the lost place last.
 After a second machine is taken away the next one is not spot,
 unless `--rental spot` was asked,
-so the chain ends by itself.
+so the run ends by itself,
+with status 121 when that one is lost too.
 Each new start prints one line naming the machine taken away,
-how long it ran and where the command runs now;
+its zone when known,
+how long it ran and where the command runs now,
+with the new machine's zone when known;
 what the command printed before stays printed,
 and `--pull` files come only from the run that ended.
 A command that ended with a status of its own is never run again,

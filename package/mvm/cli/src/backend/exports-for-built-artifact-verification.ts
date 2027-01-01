@@ -7,6 +7,7 @@
 export * from './gcloud/exports-for-built-artifact-verification.ts';
 export * from './rental-kind.ts';
 export * from './gcloud/exports-for-iap-tunnel-verification.ts';
+export { runCommitInAMachine, } from '../run-commit-command.ts';
 export * from './aws/exports-for-built-artifact-verification.ts';
 export * from './disk-size-providers.ts';
 export { createMachineScript, } from './hyper-v/create-scripts.ts';

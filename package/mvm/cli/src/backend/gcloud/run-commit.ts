@@ -64,10 +64,14 @@ function gcloudAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttem
   /**
    Effective arguments for this attempt.
    */
-  const { args: sizedArgs, } = input;
+  const {
+    args: sizedArgs,
+    lostPlace,
+  } = input;
   return [
     gcloudRunCommitAttempt({
       ...(sizedArgs.diskGiB === undefined ? {} : { diskGiB: sizedArgs.diskGiB, }),
+      ...(lostPlace === undefined ? {} : { lostPlace, }),
       ...(sizedArgs.memoryGiB === undefined ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
       ...(sizedArgs.needs === undefined ? {} : { needs: sizedArgs.needs, }),
       ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
@@ -109,6 +113,7 @@ function gcloudAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttem
  ```
  */
 export async function gcloudRunCommit({
+  againWhenTakenAway,
   asNormalUser,
   commit,
   diskGiB,
@@ -123,6 +128,7 @@ export async function gcloudRunCommit({
   vcpus,
   words,
 }: {
+  readonly againWhenTakenAway?: boolean;
   readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly diskGiB?: number;
@@ -145,6 +151,7 @@ export async function gcloudRunCommit({
    */
   const outcome = await runCommitWithPorts({
     args: {
+      ...(againWhenTakenAway === undefined ? {} : { againWhenTakenAway, }),
       ...(asNormalUser === undefined ? {} : { asNormalUser, }),
       ...(commit === undefined ? {} : { commit, }),
       ...(diskGiB === undefined ? {} : { diskGiB, }),
