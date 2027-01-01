@@ -8,7 +8,7 @@
 /// The stand-in's JavaScript source,
 /// written into each sandbox.
 pub(super) fn stand_in_source() -> &'static str {
-    r#"const fs = require('node:fs');
+    return r#"const fs = require('node:fs');
 const path = require('node:path');
 const dir = process.env.MVM_FAKE_PODMAN_DIR;
 const mode = process.env.MVM_FAKE_PODMAN_MODE || 'ok';
@@ -96,5 +96,5 @@ if (args[0] === 'rm') {
   process.exit(0);
 }
 process.exit(0);
-"#
+"#;
 }

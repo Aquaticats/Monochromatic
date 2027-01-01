@@ -380,7 +380,7 @@ fn hierarchy_version_of(root: &Path) -> HierarchyVersion {
 /// ```
 fn rootful_support_of(root: &Path) -> DiskWeightSupport {
     let root_has_io: Option<bool> = file_has_io(&root.join(CGROUP_CONTROLLERS_FILE));
-    if root_has_io == Option::None {
+    if root_has_io.is_none() {
         return DiskWeightSupport::Unclear;
     }
     if root_has_io != Some(true) {
@@ -434,7 +434,7 @@ fn rootless_support_of(
         return DiskWeightSupport::Unclear;
     }
     let manager_has_io: Option<bool> = file_has_io(&manager.join(CGROUP_CONTROLLERS_FILE));
-    if manager_has_io == Option::None {
+    if manager_has_io.is_none() {
         return DiskWeightSupport::Unclear;
     }
     if manager_has_io != Some(true) {

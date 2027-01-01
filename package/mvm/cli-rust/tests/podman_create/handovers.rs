@@ -106,8 +106,12 @@ fn two_creates_of_one_name_at_once() {
         "the Rust creates must not hand over"
     );
     let ts_outputs: Vec<Output> = run_pair(node.as_path(), &[cli_text.as_str()], &ts_sandbox);
-    let mut rust_codes: Vec<Option<i32>> = rust_outputs.iter().map(|o| o.status.code()).collect();
-    let mut ts_codes: Vec<Option<i32>> = ts_outputs.iter().map(|o| o.status.code()).collect();
+    let mut rust_codes: Vec<Option<i32>> = rust_outputs
+        .iter()
+        .map(|o| return o.status.code())
+        .collect();
+    let mut ts_codes: Vec<Option<i32>> =
+        ts_outputs.iter().map(|o| return o.status.code()).collect();
     rust_codes.sort();
     ts_codes.sort();
     assert_eq!(
@@ -116,11 +120,11 @@ fn two_creates_of_one_name_at_once() {
     );
     let mut rust_errs: Vec<String> = rust_outputs
         .iter()
-        .map(|o| String::from_utf8_lossy(o.stderr.as_slice()).into_owned())
+        .map(|o| return String::from_utf8_lossy(o.stderr.as_slice()).into_owned())
         .collect();
     let mut ts_errs: Vec<String> = ts_outputs
         .iter()
-        .map(|o| String::from_utf8_lossy(o.stderr.as_slice()).into_owned())
+        .map(|o| return String::from_utf8_lossy(o.stderr.as_slice()).into_owned())
         .collect();
     rust_errs.sort();
     ts_errs.sort();
@@ -130,11 +134,11 @@ fn two_creates_of_one_name_at_once() {
     );
     let mut rust_calls: Vec<String> = calls_of(rust_sandbox.state.as_path())
         .into_iter()
-        .map(|call| serde_json::to_string(&call).expect("a call must encode"))
+        .map(|call| return serde_json::to_string(&call).expect("a call must encode"))
         .collect();
     let mut ts_calls: Vec<String> = calls_of(ts_sandbox.state.as_path())
         .into_iter()
-        .map(|call| serde_json::to_string(&call).expect("a call must encode"))
+        .map(|call| return serde_json::to_string(&call).expect("a call must encode"))
         .collect();
     rust_calls.sort();
     ts_calls.sort();

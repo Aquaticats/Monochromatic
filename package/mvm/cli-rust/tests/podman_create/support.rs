@@ -384,6 +384,6 @@ pub fn container_count(state: &Path) -> usize {
     return value
         .get("containers")
         .and_then(serde_json::Value::as_array)
-        .map(|rows| rows.len())
+        .map(|rows| return rows.len())
         .unwrap_or(0);
 }
