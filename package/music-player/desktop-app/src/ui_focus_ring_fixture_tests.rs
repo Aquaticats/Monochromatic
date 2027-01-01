@@ -17,15 +17,10 @@
 //! so the property "a ring in a layer above the clip is never cut" is proved here,
 //! where a clip is placed on purpose.
 
-// What: rustc's `deprecated` lint, allowed for this test module only.
-// Why: Slint 1.19 reports "no `#[edition]` is set" as a `#[deprecated]` constant inside the
-// `slint!` macro's expansion, so `-D warnings` fails the build. Rust refuses `#[allow]` on a macro
-// call, so the level goes on the module. Adopting edition 1.19 would also adopt its language
-// behaviour changes, which these fixtures' pixel baselines were not measured with.
-#![allow(deprecated)]
-
 use slint::ComponentHandle;
 
+use crate::RingFixture;
+use crate::Theme;
 use crate::ui_focus_ring_tests::{
     Case,
     RingReport,
@@ -38,45 +33,6 @@ use crate::ui_render_support::{
     draw_frame,
     install_software_platform,
 };
-
-slint::slint! {
-    import { FocusRing } from "../ui/focus.slint";
-    import { Theme } from "../ui/theme.slint";
-    export { Theme }
-
-    export component RingFixture inherits Window {
-        width: 360px;
-        height: 200px;
-        // A mid gray backdrop, so the white outer ring contrasts with what is under it in the light scheme too.
-        background: #6a6a6a;
-        in property <bool> on: false;
-
-        // A pill, 100 by 40.
-        Rectangle { x: 20px; y: 20px; width: 100px; height: 40px; border-radius: 20px; background: #cccccc; }
-        FocusRing { x: 20px; y: 20px; width: 100px; height: 40px; round: true; active: root.on; }
-        // A circle, 40 px across.
-        Rectangle { x: 150px; y: 20px; width: 40px; height: 40px; border-radius: 20px; background: #cccccc; }
-        FocusRing { x: 150px; y: 20px; width: 40px; height: 40px; round: true; active: root.on; }
-        // A rounded rectangle, 12 px corners.
-        Rectangle { x: 20px; y: 100px; width: 100px; height: 60px; border-radius: 12px; background: #cccccc; }
-        FocusRing { x: 20px; y: 100px; width: 100px; height: 60px; radius: 12px; active: root.on; }
-        // A box with square corners.
-        Rectangle { x: 150px; y: 100px; width: 60px; height: 40px; background: #cccccc; }
-        FocusRing { x: 150px; y: 100px; width: 60px; height: 40px; active: root.on; }
-        // A box at the corner of a clipping parent, with the ring in a layer above the clip.
-        Rectangle {
-            x: 240px; y: 10px; width: 50px; height: 50px; clip: true;
-            Rectangle { width: 50px; height: 50px; background: #cccccc; }
-        }
-        FocusRing { x: 240px; y: 10px; width: 50px; height: 50px; active: root.on; }
-        // The same box with the ring inside the clipping parent: the control, where the clip cuts the ring.
-        Rectangle {
-            x: 240px; y: 100px; width: 50px; height: 50px; clip: true;
-            Rectangle { width: 50px; height: 50px; background: #cccccc; }
-            FocusRing { width: 50px; height: 50px; active: root.on; }
-        }
-    }
-}
 
 /// What:
 /// `fixture_frames` draws the fixture with the ring off and on,

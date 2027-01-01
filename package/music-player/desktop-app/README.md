@@ -1606,7 +1606,13 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the queue builds the same index to scope In order and Shuffle the folder to a page.
 - `ui/app.slint` and `ui/app_window.slint`:
    `app.slint` is the entry point that `build.rs` compiles;
-   the window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).
+   `slint-project.json` names it and the Slint edition,
+   1.20,
+   which the program,
+   the preview windows (rendered with `slint-viewer --project-root .`)
+   and the window tests' fixtures all take from that one file;
+   a Slint warning fails the build (`.cargo/config.toml` sets `SLINT_COMPILER_DENY_WARNINGS`).
+   The window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).
    The folder picker lists the folders and the letter pages of loose files,
    with a rail that jumps by letter or writing system (D28).
    The rail's sections,
