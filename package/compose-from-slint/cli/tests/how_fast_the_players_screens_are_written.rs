@@ -380,6 +380,7 @@ impl PlayerScreens {
             kotlin_package: KOTLIN_PACKAGE.to_string(),
             output_folder: folder.path().join("output"),
             style_folder: None,
+            heading_component: None,
             app_drawn_components: vec![APP_DRAWN_SCREEN.to_string()],
         };
         // What:     `reading_a_slint_file::read(&options)` reads the window and its imports into the early document.
