@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
@@ -187,12 +190,14 @@ class HeaderMaterialGeometryWiringTest {
         )
     }
 
-    /** Draws one unfolded pane header followed by a one dp marker at [fontScale], and returns the marker's top. */
-    private fun headerHeightAt(fontScale: Float, rightPane: Boolean): Float {
+    /** Draws one unfolded pane header over a one dp marker at each of [scales] and returns each marker top. */
+    private fun headerHeightsAt(scales: List<Float>, rightPane: Boolean): List<Float> {
+        /** Text scale applied to the composition, changed between reads. */
+        var textScale by mutableStateOf(scales.first())
         composeTestRule.setContent {
             playerTheme {
                 CompositionLocalProvider(
-                    LocalDensity provides Density(density = 1f, fontScale = fontScale),
+                    LocalDensity provides Density(density = 1f, fontScale = textScale),
                     LocalLayoutDirection provides LayoutDirection.Ltr,
                 ) {
                     Column(modifier = Modifier.width(411.dp)) {
@@ -211,23 +216,31 @@ class HeaderMaterialGeometryWiringTest {
                 }
             }
         }
-        composeTestRule.waitForIdle()
-        /** Top edge of the marker, which is the header's height in dp. */
-        val below: Float = composeTestRule.onNodeWithTag(BELOW_TAG, useUnmergedTree = true)
-            .getUnclippedBoundsInRoot().top.value
-        return below
+        /** Header heights in dp, one for each requested text scale. */
+        val heights = mutableListOf<Float>()
+        for (scale in scales) {
+            composeTestRule.runOnIdle { textScale = scale }
+            composeTestRule.waitForIdle()
+            /** Top edge of the marker, which is the header's height in dp. */
+            val below: Float = composeTestRule.onNodeWithTag(BELOW_TAG, useUnmergedTree = true)
+                .getUnclippedBoundsInRoot().top.value
+            heights.add(below)
+        }
+        return heights
     }
 
     /** The unfolded left pane header keeps Android's 56 dp top bar at 100 and 200 percent text. */
     @Test
     fun theUnfoldedFoldersHeaderKeepsItsTopBarHeight() {
-        for (scale in listOf(1f, 2f)) {
-            /** Header height in dp at [scale]. */
-            val height: Float = headerHeightAt(fontScale = scale, rightPane = false)
+        /** Requested text scales. */
+        val scales = listOf(1f, 2f)
+        /** Header heights at those scales. */
+        val heights = headerHeightsAt(scales = scales, rightPane = false)
+        for (index in scales.indices) {
             assertEquals(
-                "the unfolded folders header is $height dp tall at text scale $scale",
+                "the unfolded folders header is ${heights[index]} dp tall at text scale ${scales[index]}",
                 TOP_BAR_MIN_HEIGHT_DP,
-                height,
+                heights[index],
                 EDGE_SLACK_DP,
             )
         }
@@ -236,13 +249,15 @@ class HeaderMaterialGeometryWiringTest {
     /** The unfolded right pane header keeps Android's 56 dp top bar at 100 and 200 percent text. */
     @Test
     fun theUnfoldedTrackHeaderKeepsItsTopBarHeight() {
-        for (scale in listOf(1f, 2f)) {
-            /** Header height in dp at [scale]. */
-            val height: Float = headerHeightAt(fontScale = scale, rightPane = true)
+        /** Requested text scales. */
+        val scales = listOf(1f, 2f)
+        /** Header heights at those scales. */
+        val heights = headerHeightsAt(scales = scales, rightPane = true)
+        for (index in scales.indices) {
             assertEquals(
-                "the unfolded track header is $height dp tall at text scale $scale",
+                "the unfolded track header is ${heights[index]} dp tall at text scale ${scales[index]}",
                 TOP_BAR_MIN_HEIGHT_DP,
-                height,
+                heights[index],
                 EDGE_SLACK_DP,
             )
         }
