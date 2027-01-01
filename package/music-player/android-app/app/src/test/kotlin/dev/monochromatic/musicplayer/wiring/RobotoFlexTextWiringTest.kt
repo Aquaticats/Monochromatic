@@ -136,13 +136,13 @@ private const val JAPANESE_NAME: String = "夜明けの向こう側 曲名"
 private const val SLINT_BODY_MEDIUM_WIDTH_PX: Int = 64
 
 /** Valid editor template whose caret can sit in either argument of its tf call. */
-private const val HELP_SIGNATURE_TEMPLATE: String = "\$tf(mi(len), m:ss)\$"
+private const val HELP_SIGNATURE_TEMPLATE: String = "\$tf(60, m:ss)\$"
 
-/** Caret offset in [HELP_SIGNATURE_TEMPLATE] after the first argument, showing tf's seconds help. */
-private const val HELP_SECONDS_CARET: Int = 11
+/** Caret offset in [HELP_SIGNATURE_TEMPLATE] inside the seconds value, showing tf's seconds help. */
+private const val HELP_SECONDS_CARET: Int = 5
 
 /** Caret offset in [HELP_SIGNATURE_TEMPLATE] inside tf's format argument, showing its format help. */
-private const val HELP_FORMAT_CARET: Int = 15
+private const val HELP_FORMAT_CARET: Int = 9
 
 /** Empty editor actions: the rendered case only reads the drawn help. */
 private val HELP_SIGNATURE_ACTIONS: TemplateEditorActions = TemplateEditorActions(
@@ -528,7 +528,7 @@ class RobotoFlexTextWiringTest {
         }
         composeTestRule.waitForIdle()
         /** Help around the seconds argument. */
-        val secondsHelp = state.value.help ?: error("the caret after the first argument shows tf help")
+        val secondsHelp = state.value.help ?: error("the caret inside the first argument shows tf help")
         assertEquals("seconds", secondsHelp.parameter)
         /** Drawn row of the signature with its plain spoken name. */
         val secondsNode = composeTestRule.onNodeWithContentDescription(secondsHelp.signature, useUnmergedTree = true)
