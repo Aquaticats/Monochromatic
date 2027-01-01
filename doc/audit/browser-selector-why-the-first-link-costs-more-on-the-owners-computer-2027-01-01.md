@@ -377,7 +377,7 @@ it explains the 7.95 ms of absolute difference left after the fonts are removed.
 
 ## Mends I would try first
 
-- **Cache the interface-font answer and supply a small font collection.**
+- Cache the interface-font answer and supply a small font collection.
   Load the system collection behind the first window.
   Ask fontconfig for the family and files behind `system-ui`,
   build a collection without system fonts from those files,
@@ -397,7 +397,7 @@ it explains the 7.95 ms of absolute difference left after the fonts are removed.
   [the Slint cold-start record][cold-start]
   still read fontconfig's configuration on its main thread and did not speed the server's first window,
   so this mend must also avoid or cache that query.
-- **Bring back the reverted interface-font-first code as it stood.**
+- Bring back the reverted interface-font-first code as it stood.
   The code is the parent of commit `f99e1583e63`,
   with its tests,
   and it supplied the interface font before loading the rest in the background.
@@ -407,7 +407,7 @@ it explains the 7.95 ms of absolute difference left after the fonts are removed.
   and its earlier server measurement was slower rather than faster:
   307.3 ms without it and 337.8 ms with it at the median in one session.
   It did speed the picker on its own from 83.2 ms to 36.3 ms.
-- **Make the test's control count the processor time of threads that ended before the first frame.**
+- Make the test's control count the processor time of threads that ended before the first frame.
   For example,
   read the process's total processor time from `/proc/<pid>/stat` or from the child's exit accounting
   instead of walking only `/proc/<pid>/task`.
@@ -416,7 +416,7 @@ it explains the 7.95 ms of absolute difference left after the fonts are removed.
   the bounds 0.5115 and 0.114 would have to be measured again,
   and the test would judge the same real 43.53 ms first link.
   It fixes the verdict rather than the wait.
-- **Start the picker server at login instead of at the first link.**
+- Start the picker server at login instead of at the first link.
   This moves the font scan off the first link and costs the same processor time at login and idle memory after it.
   It gives up the accepted first-launch lag on a new boot and the Bazel-style start on first use,
   so it needs the owner's yes.
