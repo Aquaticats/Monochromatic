@@ -204,17 +204,24 @@ internal fun wholeWindowSongMenuAndFileDetails(
     }
     /** Row holding the menu's keyboard ring, or null until a key moves it. */
     var ringRow: Int? by remember(openTarget) { mutableStateOf<Int?>(null) }
-    /** Track whose popup this part already asked the window to show, so closing by Back or outside reports once. */
+    /** Track whose popup this part already asked the window to show, so one opening asks only once. */
     var askedTarget: TrackMenuTarget? by remember { mutableStateOf<TrackMenuTarget?>(null) }
+    /** Track whose popup was seen open, so closing by Back or outside reports once. */
+    var seenOpenTarget: TrackMenuTarget? by remember { mutableStateOf<TrackMenuTarget?>(null) }
     /** Whether the generated popup reports itself open now. */
     val popupOpen: Boolean = window.state.menuOpen.value
     /** Measured card width in logical pixels, read here so the menu is placed again once the card reports its size. */
     val cardWidthNow: Float = window.state.menuCardWidth.value
     /** Measured card height in logical pixels, read here so the menu is placed again once the card reports its size. */
     val cardHeightNow: Float = window.state.menuCardHeight.value
-    /** Whether the menu target's popup has closed since it was asked for. */
-    LaunchedEffect(popupOpen, openTarget, askedTarget) {
-        if (openTarget != null && askedTarget == openTarget && !popupOpen) {
+    /** Reports a popup that closed without a chosen row, such as Back or a tap outside. */
+    LaunchedEffect(popupOpen, openTarget) {
+        if (openTarget == null) {
+            seenOpenTarget = null
+        } else if (popupOpen) {
+            seenOpenTarget = openTarget
+        } else if (seenOpenTarget == openTarget) {
+            seenOpenTarget = null
             onMenuDismiss()
         }
     }
