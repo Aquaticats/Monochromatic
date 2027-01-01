@@ -612,8 +612,21 @@ fn a_mark_set_after_the_batch_refuses_before_the_head() {
     );
 }
 
+/// What:
+///  A holder that appears after the last scan stops the head destroy through the pool's own `EBUSY` answer,
+///  and the busy search names it.
+/// Why:
+///  `ZFS_IOC_DESTROY` itself refuses a busy dataset,
+///  so the head needs no second full scan:
+///  the kernel says busy and the one search names the keeper to the person.
+///  The removal reads the holder scan once after the unmount and reuses it for the first snapshot chunk.
 #[test]
-fn a_holder_seen_only_before_the_head_stops_after_the_batch() {
+fn a_holder_that_appears_after_the_last_scan_is_caught_by_the_destroy_and_named() {
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy::{
+        AKeeper,
+        AWayOfKeeping,
+        WhoKeepsItBusy,
+    };
     let fixture: RemovalFixture = a_fixture("completion-holder-head");
     let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
     let check: Pool = the_checks_pool();
@@ -623,14 +636,28 @@ fn a_holder_seen_only_before_the_head_stops_after_the_batch() {
         hidden: Rc::clone(&hidden),
     };
     let device: ClearingDevice = ClearingDevice::over(&pool);
-    let head: ScriptedHead = ScriptedHead::succeeding(
+    let head: ScriptedHead = ScriptedHead::refusing(
         fixture.plan_folder(),
         fixture.recorded().clone_guid,
         Rc::clone(&hidden),
     );
-    // The chunk's check is clear and the head's check meets a holder.
-    let holders: ScriptedHolders =
-        ScriptedHolders::in_order(vec![a_clear_scan(), a_clear_scan(), a_scan_with_a_holder()]);
+    let mut holders: ScriptedHolders = ScriptedHolders::always(a_clear_scan());
+    holders.keeping = WhoKeepsItBusy {
+        keepers: vec![AKeeper {
+            pid: 4242,
+            words: String::from("process 4242 (keeper)"),
+            ways: vec![AWayOfKeeping::ALayer {
+                option: String::from("lowerdir"),
+                folder: PathBuf::from("/w/build"),
+                at: PathBuf::from("/var/tmp/merge"),
+            }],
+            namespace: Some(String::from("mnt:[4026532001]")),
+            in_our_mount_namespace: false,
+            in_another_user_namespace: true,
+            others_in_the_namespace: 0,
+        }],
+        ..WhoKeepsItBusy::default()
+    };
     let settle: ScriptedSettle = ScriptedSettle::succeeding();
     let stop: RemovalStop = complete(&TheCompletion {
         fixture: &fixture,
@@ -645,22 +672,19 @@ fn a_holder_seen_only_before_the_head_stops_after_the_batch() {
         budget: the_budget(),
     })
     .expect_err("a holder before the head stops the head destroy");
-    assert!(
-        matches!(stop, RemovalStop::HoldersSeeTheClone { .. }),
-        "the head's own refusal"
-    );
+    match &stop {
+        RemovalStop::TheDestroyStillMetAHolder {
+            keepers,
+            ..
+        } => assert!(
+            keepers.iter().any(|line| return line.contains("process 4242 (keeper)")),
+            "the busy search names the keeper: {keepers:?}"
+        ),
+        other => panic!("the busy answer is the stop, not {other:?}"),
+    }
+    assert_eq!(holders.calls.get(), 1, "the holder read ran once after the unmount");
     assert_eq!(device.sent.borrow().len(), 1, "the batch was sent");
-    assert!(
-        head.sent.borrow().is_empty(),
-        "the head request is not sent"
-    );
-    let plan: DestructionPlan =
-        read_the_plan(fixture.common(), fixture.recorded().clone_guid).expect("the plan stands");
-    assert_eq!(plan.head, HeadWord::Present, "no head request was recorded");
-    assert!(
-        the_names_not_destroyed(&plan).is_empty(),
-        "the batch's names are destroyed"
-    );
+    assert_eq!(head.sent.borrow().len(), 1, "the head request was sent and refused");
 }
 
 #[test]
@@ -2043,5 +2067,208 @@ fn a_comparison_clone_that_cannot_be_cleared_stops_the_removal_with_its_records_
     assert!(
         a_record_stands(&fixture, binding_name("fix-flaky-test").as_str()),
         "the binding record the comparison clone is checked against still stands"
+    );
+}
+
+/// What:
+///  The post-unmount holder read runs once,
+///  and reads one mount table per namespace (not per task).
+/// Why:
+///  Two full scans after the unmount read every task's namespace link and root and every namespace's table twice.
+///  This counts the reads on a fixture under `strace`,
+///  before the change and after it:
+///  `openat`,
+///  `readlink`/`readlinkat`,
+///  `newfstatat` and the `execve` starts.
+#[test]
+fn a_removal_reads_each_mount_namespace_once_after_the_unmount() {
+    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
+    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fresh_holder_scan::FreshHolderScan;
+    use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::{
+        HolderScan,
+        HolderScanRequest,
+        scan_holders,
+    };
+    use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_other_mount_namespaces::mount_namespace_tasks::RootIdentity;
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
+        ChildTest,
+        ProgramRunningTheTest,
+        passed,
+    };
+    use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::{
+        strace_available_or_acknowledged,
+        strace_program,
+    };
+    const WORKSPACE: &str = "CLI_GIT_REMOVAL_HOLDER_READ_COUNT_WORKSPACE";
+    const CONTROL: &str = "removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_completion::tests::a_removal_reads_each_mount_namespace_once_after_the_unmount";
+    struct FixtureHolderScan {
+        proc_root: PathBuf,
+        readers_root: RootIdentity,
+        calls: Cell<usize>,
+    }
+    impl FreshHolderScan for FixtureHolderScan {
+        fn who_keeps_it_busy(
+            &self,
+            _dataset: &str,
+            _worktree: &Path,
+        ) -> crate::removing_a_worktree_clone_and_settling_what_it_leaves::finding_who_keeps_a_refused_destroy_busy::who_keeps_a_refused_destroy_busy::WhoKeepsItBusy {
+            return Default::default();
+        }
+        fn check_the_unmount_scan(
+            &self,
+            _dataset: DatasetGuid,
+            _nonce: &RequestNonce,
+            _source: &str,
+        ) -> Result<(), String> {
+            return Ok(());
+        }
+        fn unmount_scan_holders(
+            &self,
+            _dataset: DatasetGuid,
+            _nonce: &RequestNonce,
+            _source: &str,
+        ) -> Result<Vec<String>, String> {
+            return Ok(Vec::new());
+        }
+        fn holders_that_use_the_clone(
+            &self,
+            _scan: &HolderScan,
+        ) -> Result<Vec<String>, RemovalStop> {
+            return Ok(Vec::new());
+        }
+        fn holders_of(
+            &self,
+            dataset: &str,
+            dataset_guid: DatasetGuid,
+        ) -> Result<HolderScan, RemovalStop> {
+            self.calls.set(self.calls.get() + 1);
+            let nonce: RequestNonce =
+                RequestNonce::parse("00112233445566778899aabbccddeeff").expect("a nonce");
+            return Ok(scan_holders(&HolderScanRequest {
+                proc_root: self.proc_root.as_path(),
+                source: dataset,
+                own_namespace: Some("mnt:[7]"),
+                readers_root: Some(self.readers_root),
+                dataset: dataset_guid,
+                nonce: &nonce,
+                time: String::from(NOW),
+            }));
+        }
+    }
+    if let Some(workspace) = std::env::var_os(WORKSPACE) {
+        let root: PathBuf = PathBuf::from(workspace);
+        let proc_root: PathBuf = root.join("proc");
+        let readers: PathBuf = proc_root.join("readers");
+        std::fs::create_dir_all(readers.as_path()).expect("the fixture readers root");
+        let table: &str = "30 20 0:20 / / ro - btrfs tank/root ro\n";
+        for (pid, namespace) in [("11", "mnt:[7]"), ("12", "mnt:[7]"), ("21", "mnt:[9]")] {
+            let task: PathBuf = proc_root.join(pid).join("task").join(pid);
+            std::fs::create_dir_all(task.join("ns").as_path()).expect("the fixture thread");
+            std::os::unix::fs::symlink(namespace, task.join("ns/mnt")).expect("namespace link");
+            std::os::unix::fs::symlink(readers.as_path(), task.join("root")).expect("root link");
+            std::fs::write(task.join("mountinfo"), table).expect("mount table");
+        }
+        let fixture: RemovalFixture = a_fixture("completion-holder-read-count");
+        let pool: LivePool = LivePool::healthy(ORIGIN_OWN_NAME);
+        let check: Pool = the_checks_pool();
+        let hidden: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+        let probe: EpochProbe = EpochProbe {
+            pool: check,
+            hidden: Rc::clone(&hidden),
+        };
+        let device: ClearingDevice = ClearingDevice::over(&pool);
+        let head: ScriptedHead = ScriptedHead::succeeding(
+            fixture.plan_folder(),
+            fixture.recorded().clone_guid,
+            Rc::clone(&hidden),
+        );
+        let holders: FixtureHolderScan = FixtureHolderScan {
+            proc_root,
+            readers_root: RootIdentity::of(readers.as_path()).expect("the readers root id"),
+            calls: Cell::new(0),
+        };
+        let settle: ScriptedSettle = ScriptedSettle::succeeding();
+        complete(&TheCompletion {
+            fixture: &fixture,
+            pool: &pool,
+            check: &probe,
+            probe: &probe,
+            device: &device,
+            head: &head,
+            holders: &holders,
+            settle: &settle,
+            cancelling: None,
+            budget: the_budget(),
+        })
+        .expect("the fixture removal finishes");
+        assert_eq!(holders.calls.get(), 1, "the fixture holder scan ran once");
+        return;
+    }
+    let workspace: PathBuf =
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("completion-holder-read-count-trace");
+    let canonical: PathBuf = std::fs::canonicalize(workspace.as_path()).expect("the workspace path");
+    if !strace_available_or_acknowledged(CONTROL) {
+        return;
+    }
+    let tracer: PathBuf = strace_program().expect("the tracer the rule above found");
+    let trace: PathBuf = canonical.join("trace.log");
+    let trace_text: String = trace.display().to_string();
+    let words: Vec<&str> = vec![
+        "-f",
+        "-y",
+        "-e",
+        "trace=execve,openat,readlink,readlinkat,newfstatat,statx",
+        "-o",
+        trace_text.as_str(),
+    ];
+    let _output = passed(ChildTest {
+        exact_test: CONTROL,
+        environment: &[(WORKSPACE, canonical.as_os_str())],
+        running_program: Some(ProgramRunningTheTest {
+            program: tracer.to_str().expect("a tracer path that is text"),
+            arguments_before_the_test_binary: words.as_slice(),
+        }),
+        ..Default::default()
+    });
+    let logged: String = std::fs::read_to_string(trace.as_path()).expect("the trace file");
+    let marker: String = canonical.join("proc").display().to_string();
+    let mut openat: usize = 0;
+    let mut readlink: usize = 0;
+    let mut newfstatat: usize = 0;
+    let mut execve: usize = 0;
+    for line in logged.lines() {
+        let call: &str = match line.split_once(' ') {
+            Some((_pid, rest)) => rest.trim_start(),
+            None => line.trim_start(),
+        };
+        if call.starts_with("execve(") {
+            execve += 1;
+        }
+        if !line.contains(marker.as_str()) {
+            continue;
+        }
+        if call.starts_with("openat(") {
+            openat += 1;
+        }
+        if call.starts_with("readlink(") || call.starts_with("readlinkat(") {
+            readlink += 1;
+        }
+        if call.starts_with("newfstatat(") || call.starts_with("statx(") {
+            newfstatat += 1;
+        }
+    }
+    assert_eq!(execve, 1, "the fixture started no program beside the test");
+    assert_eq!(
+        readlink, 3,
+        "one namespace-link read per task, not once per scan: readlink {readlink}"
+    );
+    assert_eq!(
+        newfstatat, 3,
+        "one root read per task, not once per scan: newfstatat {newfstatat}"
+    );
+    assert_eq!(
+        openat, 6,
+        "the proc root, the task folders and one mount table per namespace: openat {openat}"
     );
 }
