@@ -12,6 +12,7 @@ import {
   isNetworkMode,
   isScreenMode,
   isVirtualMachineNeed,
+  machinesOfRound,
   NETWORK_MODES,
   networkNoneOnACloneMessage,
   type NetworkMode,
@@ -27,6 +28,7 @@ import {
   backendFromArgs,
 } from './backend.ts';
 import {
+  optionalBoolean,
   optionalChoice,
   optionalPositiveInteger,
   optionalString,
@@ -290,7 +292,7 @@ export const destroyTool: ToolEntry = defineTool({
   name: 'destroy_vm',
   entry: {
     description:
-      'Force-stops and deletes a VM by name, or all managed VMs when `all` is true. Provide exactly one of `name` or `all`. What one name ends is the selected backend\'s own reading of it: on OVHcloud every instance the project lists under that name ends, so a name two machines hold ends both, and on libvirt and Hetzner the one machine of that name ends. Operates on the selected backend only.',
+      'Force-stops and deletes a VM by name, or the machines of one round when `all` is true and `prefix` names that round. Provide exactly one of `name` or `all`. A bare `all: true` ends nothing and names the machines that stand; `no_enforce_one_round: true` ends every managed VM on purpose. What one name ends is the selected backend\'s own reading of it: on OVHcloud every instance the project lists under that name ends, so a name two machines hold ends both, and on libvirt and Hetzner the one machine of that name ends. Operates on the selected backend only.',
     // Exactly-one-target is expressed here rather than left to the handler, so a client can
     // reject an ambiguous call before it reaches this server. Each branch is strict, which is
     // what makes the union exclusive: `{ name, all: true }` carries a property neither branch
@@ -305,7 +307,13 @@ export const destroyTool: ToolEntry = defineTool({
         strictArguments({
           all: v.pipe(
             v.literal(true,),
-            v.description('Destroy every managed VM (mutually exclusive with name)',),
+            v.description('Destroy the machines of one round named by prefix, or every managed VM with no_enforce_one_round, not bare (mutually exclusive with name)',),
+          ),
+          prefix: optionalString(
+            'End with all only the machines whose name begins this round\'s own prefix, as yd-, with or without mvm- in front',
+          ),
+          no_enforce_one_round: optionalBoolean(
+            'End with all every managed VM even though no prefix names one round',
           ),
           backend: BACKEND_ARGUMENT,
         },),
@@ -321,6 +329,14 @@ export const destroyTool: ToolEntry = defineTool({
        Optional destroy-everything flag; mutually exclusive with `name` and validated below.
        */
       const all = ((typeof args.all) === 'boolean') ? args.all : undefined;
+      /**
+       Optional round prefix for an `all` sweep.
+       */
+      const prefix = ((typeof args.prefix) === 'string') ? args.prefix : undefined;
+      /**
+       Whether an `all` sweep ends every managed VM on purpose.
+       */
+      const noEnforceOneRound = args.no_enforce_one_round === true;
 
       // Refuse ambiguous targets before resolving a backend, so a rejected call never
       // reaches one. Answering `all: true` first would destroy every VM for a caller who
@@ -349,8 +365,40 @@ export const destroyTool: ToolEntry = defineTool({
          */
         const backend = await backendFromArgs(args,);
         if (all === true) {
-          await backend.destroyAll();
-          return textResponse('All VMs destroyed.',);
+          if (noEnforceOneRound && (prefix !== undefined)) {
+            return invalidArgumentsResponse({
+              tag: 'destroy_vm',
+              text: '`prefix` names one round and `no_enforce_one_round` ends every machine, so the two cannot stand together: send one of them with `all: true`.',
+            },);
+          }
+          if (noEnforceOneRound) {
+            await backend.destroyAll();
+            return textResponse('All VMs destroyed.',);
+          }
+          const machines = await backend.list();
+          if (prefix !== undefined) {
+            const { shown, } = machinesOfRound({
+              machines,
+              prefix,
+            },);
+            if (shown.length === 0)
+              return textResponse('No VM begins this round\'s prefix.',);
+            for (const machine of shown) {
+              // oxlint-disable-next-line no-await-in-loop -- one machine at a time, so a failure names its own machine
+              await backend.destroy({ word: machine.name, },);
+            }
+            return textResponse('The round\'s VMs destroyed.',);
+          }
+          if (machines.length === 0)
+            return textResponse('No VMs found.',);
+          const listing = machines.map(function row(vm,) {
+            return `${vm.name}  ${vm.state}`;
+          },)
+            .join('\n',);
+          return invalidArgumentsResponse({
+            tag: 'destroy_vm',
+            text: `Destroy all ends no machine without a prefix. The machines that stand:\n${listing}\nName a round's prefix with \`prefix\`, or end every managed VM with \`no_enforce_one_round: true\`.`,
+          },);
         }
         if (name === undefined)
           throw new Error('destroy_vm reached backend dispatch without a target',);

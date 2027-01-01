@@ -818,13 +818,52 @@ await describe({
           },
         },),
         it({
-          name: 'destroys every VM when all is true',
+          name: 'with a prefix destroys only the machine whose name begins it',
           fn: async ctx => {
             const destroy = ctx.sinon.spy(fakeBackend, 'destroy',);
             const destroyAll = ctx.sinon.spy(fakeBackend, 'destroyAll',);
 
             const response = await destroyTool.handler({
               all: true,
+              prefix: 'dev-',
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(destroy.callCount,).toBe(1,);
+            expect(destroy.firstCall.args,).toEqual([{ word: 'dev-01', },],);
+            expect(destroyAll.callCount,).toBe(0,);
+            expect(response.isError,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'a bare all ends nothing, names every machine that stands and gives both ways on',
+          fn: async ctx => {
+            const destroy = ctx.sinon.spy(fakeBackend, 'destroy',);
+            const destroyAll = ctx.sinon.spy(fakeBackend, 'destroyAll',);
+
+            const response = await destroyTool.handler({
+              all: true,
+              backend: FAKE_BACKEND_KIND,
+            },);
+
+            expect(destroy.callCount,).toBe(0,);
+            expect(destroyAll.callCount,).toBe(0,);
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toContain('dev-01',);
+            expect(firstText(response,),).toContain('win-01',);
+            expect(firstText(response,),).toContain('prefix',);
+            expect(firstText(response,),).toContain('no_enforce_one_round',);
+          },
+        },),
+        it({
+          name: 'destroys every VM when all is true and no_enforce_one_round is true',
+          fn: async ctx => {
+            const destroy = ctx.sinon.spy(fakeBackend, 'destroy',);
+            const destroyAll = ctx.sinon.spy(fakeBackend, 'destroyAll',);
+
+            const response = await destroyTool.handler({
+              all: true,
+              no_enforce_one_round: true,
               backend: FAKE_BACKEND_KIND,
             },);
 
