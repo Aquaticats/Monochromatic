@@ -201,8 +201,8 @@ with `git push {operand_remote} HEAD:{quoted_tracked}`, or to a branch of its ow
         simple_setting_words(settings.mode.as_str()),
         settings.branch,
         operand_remote =
-            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(remote.as_bytes()),
-        quoted_tracked = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(tracked.as_bytes()),
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(remote.as_bytes()),
+        quoted_tracked = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(tracked.as_bytes()),
     );
 }
 
@@ -246,10 +246,10 @@ fn no_upstream_note(
             "`push.default` is `{mode}`, which pushes a branch to the branch it tracks, and this branch tracks none, so Git refuses it \
 (\"The current branch {branch} has no upstream branch\"). Push it to a branch of its own name with `git push {operand_remote} {quoted_branch}`, or set \
 `push.default` to `current`.",
-            operand_remote = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+            operand_remote = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
                 settings.push_remote.as_bytes()
             ),
-            quoted_branch = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(branch.as_bytes())
+            quoted_branch = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(branch.as_bytes())
         ),
     );
 }
@@ -276,10 +276,10 @@ fn upstream_target<'a>(
              branch to update. Set `push.default` to `simple` or `current`, or push it with `git push {operand_remote} {quoted_branch}`.",
                 settings.push_remote,
                 settings.tracked_remote,
-                operand_remote = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+                operand_remote = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
                     settings.push_remote.as_bytes()
                 ),
-                quoted_branch = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(branch.as_bytes())
+                quoted_branch = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(branch.as_bytes())
             ),
         ));
     }
@@ -298,10 +298,10 @@ fn upstream_target<'a>(
             branch,
             &format!(
                 "it tracks `{merge}`, which is not a branch under `refs/heads`. Push it yourself with `git push {operand_remote} {quoted_branch}`.",
-                operand_remote = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+                operand_remote = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
                     settings.push_remote.as_bytes()
                 ),
-                quoted_branch = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(branch.as_bytes())
+                quoted_branch = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(branch.as_bytes())
             ),
         ));
     }
@@ -395,10 +395,10 @@ fn by_mode_with_an_upstream(
             &format!(
                 "`push.default` is `nothing`, so Git pushes no branch without a refspec. Set `push.default` to `simple` or `current`, or push it \
              with `git push {operand_remote} {quoted_branch}`.",
-                operand_remote = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
+                operand_remote = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
                     settings.push_remote.as_bytes()
                 ),
-                quoted_branch = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(branch.as_bytes())
+                quoted_branch = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(branch.as_bytes())
             ),
         )),
         other => ByMode::Refused(skip(

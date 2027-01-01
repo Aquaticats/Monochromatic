@@ -28,6 +28,7 @@
 pub(crate) fn the_words_for_a_commit_no_reference_names(tip: &str) -> String {
     return format!(
         "and no reference is proven to name it, so a maintenance that drops what no reference names would take it; keep it with `git update-ref refs/heads/<the name you want> {tip}`",
-        tip = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(tip.as_bytes())
+        tip =
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(tip.as_bytes())
     );
 }
