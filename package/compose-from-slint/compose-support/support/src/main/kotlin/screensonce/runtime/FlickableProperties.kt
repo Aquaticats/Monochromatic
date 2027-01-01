@@ -207,7 +207,7 @@ class FlickableLiveProperty<T>(
     // Reads the binding or the live runtime value, re-registering a running animation whose host left earlier.
     var value: T
         get() {
-            if (animation != null) acquireAnimation()
+            if (animation != null && SlintMotionRuntime.hasHosts()) acquireAnimation()
             return binding?.invoke() ?: read()
         }
         set(newValue) {

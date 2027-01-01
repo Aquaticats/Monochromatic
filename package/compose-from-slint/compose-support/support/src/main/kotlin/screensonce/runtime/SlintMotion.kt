@@ -3,8 +3,8 @@
 // recomposing a running animation, and must stop cleanly when the screen leaves composition.
 package screensonce.runtime
 
-// What: `Composable`, `CompositionLocalProvider`, `DisposableEffect`, `LaunchedEffect`, `MutableState` and
-// `mutableStateOf` let the runtime drive one frame loop per screen and hold its state.
+// What: `Composable`, `CompositionLocalProvider`, `DisposableEffect`, `LaunchedEffect`, `MutableState`,
+// `mutableStateOf` and `remember` let the runtime drive one frame loop per screen and hold its state.
 // Why: a screen's animations and timers need a frame clock tied to the composition, which cancels on leave.
 //
 // In TS you'd write (pseudocode):
@@ -19,6 +19,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 // What: `Brush`, `Color` and `SolidColor` are Compose's paint values, so animated brushes and colours interpolate
@@ -632,6 +633,15 @@ object SlintMotionRuntime {
         activeHostCount += 1
     }
 
+    // What: `fun hasHosts()` says whether any top-level host is composed now.
+    // Why: a retained animation must not register while no host exists to draw its frames.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function hasHosts(): boolean { return activeHostCount > 0; }
+    // ```
+    internal fun hasHosts(): Boolean = activeHostCount > 0
+
     // What: `fun hostLeft()` counts a top-level host leaving and clears the clock when none remain.
     // Why: an earlier gone host's listeners must not keep frames going, while a live host beside it keeps its own.
     //
@@ -736,6 +746,8 @@ fun SlintMotionHost(
     // Remember the previous setting to restore it on disposal.
     val previousReducedMotion = SlintMotionRuntime.reducedMotion
     SlintMotionRuntime.reducedMotion = reducedMotion
+    // Count this host before content composes, so an animation a retained screen reads knows a host exists.
+    remember { SlintMotionRuntime.hostEntered() }
     CompositionLocalProvider(LocalSlintMotionHost provides true) {
         content()
     }
@@ -750,7 +762,6 @@ fun SlintMotionHost(
         }
     }
     DisposableEffect(Unit) {
-        SlintMotionRuntime.hostEntered()
         onDispose {
             SlintMotionRuntime.reducedMotion = previousReducedMotion
             SlintMotionRuntime.hostLeft()
@@ -862,7 +873,7 @@ class SlintAnimatedValue<T>(
             startAnimation(tracked.value, SlintMotionRuntime.nowNanos)
         }
         // A running animation whose listener a gone host cleared registers again when its screen returns.
-        if (animation != null) acquire()
+        if (animation != null && SlintMotionRuntime.hasHosts()) acquire()
         return valueAt(SlintMotionRuntime.nowNanos)
     }
 
