@@ -123,6 +123,19 @@ use crate::beam_destroy_answer::answer as beam_destroy_answer;
 /// ```
 use crate::podman_destroy_answer::answer as podman_destroy_answer;
 
+/// Import the auto exec answer.
+/// What:
+///     `answer` answers `mvm --backend auto exec` from this computer's provider record.
+///     Its sibling is today's `execOverChain`.
+/// Why:
+///     A ready record names the provider whose exec answer this program answers itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { execOverChain } from './backend/asks-each-place-in-turn/operations-followup.ts';
+/// ```
+use crate::auto_exec_answer::answer as auto_exec_answer;
+
 /// Import the beam exec answer.
 /// What:
 ///     `answer` answers `mvm --backend beam exec <name> -- <command…>` by streaming one Beam call,
@@ -464,6 +477,8 @@ pub(crate) fn answer_of_the_backend(
             utm_exec_answer(matches, raw_words)
         } else if backend_word == "hyper-v" {
             hyper_v_exec_answer(matches, raw_words)
+        } else if backend_word == "auto" {
+            auto_exec_answer(matches, raw_words)
         } else {
             return None;
         }

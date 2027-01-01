@@ -390,6 +390,13 @@ mod podman_command;
 mod podman_destroy_answer;
 
 /// What:
+///     Answers `mvm --backend auto exec` through the exec answer of the recorded provider.
+/// Why:
+///     A ready record names one provider whose exec answer this program already answers.
+#[cfg(unix)]
+mod auto_exec_answer;
+
+/// What:
 ///     Answers `mvm --backend podman exec <name> -- <command…>` from one streaming `podman exec` call,
 ///     keeping today's quoting,
 ///     deadline sentence and exit status without starting Node.
