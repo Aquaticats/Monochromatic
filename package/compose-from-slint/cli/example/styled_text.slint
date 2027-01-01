@@ -1,0 +1,27 @@
+// Shows a styled label with an underlined access letter, cut from the action menu's row label with invented words.
+export struct MenuRowItem {
+    label-before: string,
+    access: string,
+    label-after: string,
+}
+
+export global ActionMenuTheme {
+    out property <length> label-large: 14px;
+    out property <color> on-surface: #30323B;
+}
+
+export component StyledLabel inherits Window {
+    in property <MenuRowItem> item: { label-before: "", access: "O", label-after: "pen folder" };
+    width: 220px;
+    height: 40px;
+    background: white;
+
+    VerticalLayout {
+        row-label := StyledText {
+            text: @markdown("\{root.item.label-before}<u>\{root.item.access}</u>\{root.item.label-after}");
+            default-color: ActionMenuTheme.on-surface;
+            default-font-size: ActionMenuTheme.label-large;
+            vertical-alignment: center;
+        }
+    }
+}

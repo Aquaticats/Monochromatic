@@ -19,7 +19,14 @@ export enum DeckStatus {
 component QuarterLetter inherits Rectangle {
     in property <string> letter;
     in property <color> ink;
+    // Side of the quarter box: D162's 20 px box at 100 percent, or the tallest letter line at a larger text size.
+    in property <length> tile;
     clip: true;
+    // A letter fills one quarter cell of the face, and the four quarter centres stay one box apart.
+    min-width: root.tile;
+    min-height: root.tile;
+    preferred-width: root.tile;
+    preferred-height: root.tile;
     letter-text := Text {
         font-variations: Theme.variations(self.font-size, 0);
         // An empty quarter shows a dash, so it reads as "none" and not as a gap.
@@ -28,7 +35,9 @@ component QuarterLetter inherits Rectangle {
         font-weight: 600;
         color: root.ink;
         opacity: root.letter == "" ? 0.6 : 1;
+        // The line fills the clipped quarter box's width so horizontal alignment centres it there.
         width: 100%;
+        // It fills the box's height too, so vertical alignment centres the line and a wider letter is cut at the box.
         height: 100%;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -71,6 +80,9 @@ export component RoundButtonMeasure inherits Rectangle {
     }
 }
 
+// The face of the round button: the disc the host sizes to the button's diameter. Its four quarters sit in a centred
+// 2 by 2 layout that grows with the letter box, so no quarter has a typed place or height and the centres keep D162's
+// spacing.
 export component RoundButtonFace inherits Rectangle {
     // The album and the track as the deck names them; the quarters show the first character of each.
     in property <string> album;
@@ -84,10 +96,8 @@ export component RoundButtonFace inherits Rectangle {
         album: root.album;
         track: root.track;
     }
-    // A quarter's content sits this far from the centre in both directions: half its box, so two quarters side by side.
+    // The side of each quarter's box, from the measure so every quarter follows the text line together.
     private property <length> box: measure.box;
-    private property <length> reach: root.box / 2;
-    private property <length> mark-size: root.box * 0.8;
     private property <color> ink: Theme.on-secondary-container;
     private property <string> status-mark: root.status == DeckStatus.playing ? "graphic_eq"
         : root.status == DeckStatus.paused ? "pause"
@@ -107,36 +117,47 @@ export component RoundButtonFace inherits Rectangle {
     border-width: 1px;
     border-color: Theme.outline;
 
-    QuarterLetter {
-        x: root.width / 2 - root.reach - self.width / 2;
-        y: root.height / 2 - root.reach - self.height / 2;
-        width: root.box;
-        height: root.box;
-        letter: DeckLabels.first-character(root.album);
-        ink: root.ink;
-    }
-    QuarterLetter {
-        x: root.width / 2 + root.reach - self.width / 2;
-        y: root.height / 2 - root.reach - self.height / 2;
-        width: root.box;
-        height: root.box;
-        letter: DeckLabels.first-character(root.track);
-        ink: root.ink;
-    }
-    QuarterMark {
-        x: root.width / 2 - root.reach - self.width / 2;
-        y: root.height / 2 + root.reach - self.height / 2;
-        width: root.mark-size;
-        height: root.mark-size;
-        name: root.status-mark;
-        ink: root.status == DeckStatus.cannot-play ? Theme.error : root.ink;
-    }
-    QuarterMark {
-        x: root.width / 2 + root.reach - self.width / 2;
-        y: root.height / 2 + root.reach - self.height / 2;
-        width: root.mark-size;
-        height: root.mark-size;
-        name: root.mode-mark;
-        ink: root.ink;
+    // The four quarters form a 2 by 2 square centred in the disc: album and track above, status and mode below, with
+    // no spacing, so the quarter centres sit half a box either side of the middle.
+    VerticalLayout {
+        // The quarter grid fills the whole disc so the 2 by 2 square centres in it.
+        width: 100%;
+        // The disc's full height, so the two rows centre vertically too.
+        height: 100%;
+        alignment: center;
+        cross-axis-alignment: center;
+        spacing: 0px;
+        HorizontalLayout {
+            // The two letter quarters share the top row at one box per column.
+            alignment: center;
+            cross-axis-alignment: center;
+            spacing: 0px;
+            QuarterLetter {
+                tile: root.box;
+                letter: DeckLabels.first-character(root.album);
+                ink: root.ink;
+            }
+            QuarterLetter {
+                tile: root.box;
+                letter: DeckLabels.first-character(root.track);
+                ink: root.ink;
+            }
+        }
+        HorizontalLayout {
+            // The status and mode marks share the bottom row under the letters, each centred in its own quarter box.
+            alignment: center;
+            cross-axis-alignment: center;
+            spacing: 0px;
+            QuarterMark {
+                tile: root.box;
+                name: root.status-mark;
+                ink: root.status == DeckStatus.cannot-play ? Theme.error : root.ink;
+            }
+            QuarterMark {
+                tile: root.box;
+                name: root.mode-mark;
+                ink: root.ink;
+            }
+        }
     }
 }

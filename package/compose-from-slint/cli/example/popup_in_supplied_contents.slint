@@ -1,0 +1,60 @@
+// Shows a popup written inside the contents one component supplies to another. The shapes come from the player's
+// app_window.slint, menu.slint and bars.slint with invented words.
+
+// The host component that puts whatever its caller supplies in its own body.
+component PopupHost inherits Rectangle {
+    background: transparent;
+    @children
+}
+
+export component PopupInSuppliedContents inherits Window {
+    width: 240px;
+    height: 180px;
+    background: white;
+    in property <string> note: "First note";
+
+    host := PopupHost {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+
+        inner-popup := PopupWindow {
+            x: 8px;
+            y: 8px;
+            width: 120px;
+            height: 48px;
+
+            body := Rectangle {
+                width: 120px;
+                height: 48px;
+                background: #FFDDEEFF;
+                row-text := Text {
+                    x: 4px;
+                    y: 4px;
+                    text: root.note;
+                    font-size: 14px;
+                }
+                put-away := TouchArea {
+                    x: 0px;
+                    y: 24px;
+                    width: 120px;
+                    height: 24px;
+                    accessible-role: button;
+                    accessible-label: "Put note away";
+                    clicked => { inner-popup.close(); }
+                }
+            }
+        }
+
+        open-touch := TouchArea {
+            x: 0px;
+            y: 0px;
+            width: 100px;
+            height: 40px;
+            accessible-role: button;
+            accessible-label: "Show note";
+            clicked => { inner-popup.show(); }
+        }
+    }
+}

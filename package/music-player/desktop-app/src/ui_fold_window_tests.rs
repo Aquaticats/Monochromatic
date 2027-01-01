@@ -126,7 +126,7 @@ fn right_track_pane(app: &AppWindow) -> ElementHandle {
 /// Gives every track title box of the right-pane track list.
 fn right_track_title_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
     let (pane_x, _, pane_width, _) = box_of(&right_track_pane(app));
-    return ElementHandle::find_by_element_id(app, "TrackListPane::title-text")
+    return ElementHandle::find_by_element_id(app, "SongRow::title-text")
         .map(|element| return box_of(&element))
         .filter(|(x, ..)| return *x >= pane_x - 0.5 && *x < pane_x + pane_width)
         .collect();
@@ -135,7 +135,7 @@ fn right_track_title_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
 /// Gives every track supporting line box of the right-pane track list.
 fn right_track_supporting_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
     let (pane_x, _, pane_width, _) = box_of(&right_track_pane(app));
-    return ElementHandle::find_by_element_id(app, "TrackListPane::supporting-text")
+    return ElementHandle::find_by_element_id(app, "SongRow::supporting-text")
         .map(|element| return box_of(&element))
         .filter(|(x, ..)| return *x >= pane_x - 0.5 && *x < pane_x + pane_width)
         .collect();
@@ -198,9 +198,9 @@ fn assert_settings_clears_fold(
         .expect("the Settings editor pane");
     assert_eq!(box_of(&page).2, split_x, "Settings splits at the fold");
     assert_eq!(box_of(&editor).0, split_x, "the editor starts at the fold");
-    for (x, _y, width, _height) in boxes(app, "SettingsPage::row-title")
+    for (x, _y, width, _height) in boxes(app, "SettingsListRow::row-title")
         .into_iter()
-        .chain(boxes(app, "SettingsPage::row-line"))
+        .chain(boxes(app, "SettingsListRow::row-line"))
     {
         assert!(
             x + width <= split_x - clearance + 0.5,
@@ -208,7 +208,10 @@ fn assert_settings_clears_fold(
             x + width
         );
     }
-    for (x, _y, _width, _height) in boxes(app, "TemplateEditor::embedded-title") {
+    for (x, _y, _width, _height) in boxes(app, "SettingsPageHeader::title")
+        .into_iter()
+        .filter(|(x, ..)| return *x >= split_x)
+    {
         assert!(
             x >= split_x + clearance - 0.5,
             "the editor title starts at {x} before the fold clear limit"
@@ -458,21 +461,13 @@ fn an_upright_fold_keeps_the_settings_scrollbar_off_controls_and_out_of_a_hinge_
         "SettingsPage::permissions-row",
         "SettingsPage::licenses-row",
     ];
-    const TEXT_IDS: [&str; 14] = [
-        "SettingsPage::row-title",
-        "SettingsPage::row-line",
+    const TEXT_IDS: [&str; 6] = [
+        "SettingsListRow::row-title",
+        "SettingsListRow::row-line",
         "SettingsSwitchRow::switch-title",
         "SettingsSwitchRow::switch-line",
-        "SettingsPage::volume-title",
-        "SettingsPage::volume-percent-text",
-        "SettingsPage::size-title",
-        "SettingsPage::size-line",
-        "SettingsPage::memory-title",
-        "SettingsPage::memory-line",
-        "SettingsPage::permissions-title",
-        "SettingsPage::permissions-line",
-        "SettingsPage::licenses-title",
-        "SettingsPage::licenses-line",
+        "SettingsVolumeRow::volume-title",
+        "SettingsVolumeRow::volume-percent-text",
     ];
     for occlusion in [FoldOcclusion::Bends, FoldOcclusion::Hides] {
         for scale in [1.0_f32, 2.0_f32] {

@@ -1,0 +1,45 @@
+// A filled and stroked Path drawn from MoveTo, LineTo, ArcTo, CubicTo and Close children on a 24-unit viewbox.
+export component PathChildren inherits Window {
+    width: 64px;
+    height: 64px;
+    background: white;
+
+    shape := Path {
+        x: 0px;
+        y: 0px;
+        width: 64px;
+        height: 64px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: #3366CC;
+        stroke: #112233;
+        stroke-width: 2px;
+        stroke-line-cap: square;
+        stroke-line-join: miter;
+
+        MoveTo {
+            x: 4;
+            y: 4;
+        }
+        LineTo {
+            x: 20;
+            y: 4;
+        }
+        ArcTo {
+            x: 20;
+            y: 20;
+            radius-x: 8;
+            radius-y: 8;
+            sweep: true;
+        }
+        CubicTo {
+            control-1-x: 20;
+            control-1-y: 16;
+            control-2-x: 16;
+            control-2-y: 20;
+            x: 8;
+            y: 20;
+        }
+        Close { }
+    }
+}

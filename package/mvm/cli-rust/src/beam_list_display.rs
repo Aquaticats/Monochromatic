@@ -260,7 +260,7 @@ pub(crate) fn show_rows(
     // What: the standard output lines accumulated for every row.
     // Why:  the caller prints them all at once.
     let mut stdout: String = String::new();
-    for machine in shown {
+    for machine in shown.iter() {
         // What: this machine's prefixed display name without the mvm prefix.
         // Why:  its cell and size clauses use the unprefixed name.
         let display_name: &str = machine
@@ -309,9 +309,41 @@ pub(crate) fn show_rows(
             Some(worktree) => format!("  made in {worktree}"),
             None => String::new(),
         };
+        // What: the provider word after the state,
+        // empty when the backend names none.
+        // Why:  today's rows put the provider after the state so the name stays first.
+        let provider_clause: String = match machine.provider.as_ref() {
+            Some(provider) => format!(" {provider}"),
+            None => String::new(),
+        };
+        // What: the `made by` clause when the backend records an owner.
+        // Why:  a host machine names who made it after its worktree clause.
+        let owner_clause: String = match machine.owner.as_ref() {
+            Some(owner) => format!("  made by {owner}"),
+            None => String::new(),
+        };
+        // What: how many rows of this listing carry this display name.
+        // Why:  a provider identifier prints only when a person must tell two same-named rows apart.
+        let mut same_name: usize = 0;
+        for other in shown.iter() {
+            let other_name: &str = other
+                .full_name
+                .strip_prefix(VM_PREFIX)
+                .unwrap_or(other.full_name.as_str());
+            if other_name == display_name {
+                same_name += 1;
+            }
+        }
+        // What: the identifier clause,
+        // empty unless a duplicate name carries an identifier.
+        // Why:  today's row prints it only at the end of a duplicate row.
+        let identifier_clause: String = match machine.identifier.as_ref() {
+            Some(identifier) if same_name >= 2 => format!("  {identifier}"),
+            _other => String::new(),
+        };
         stdout.push_str(
             format!(
-                "{name_cell}{}{size_clause}{region_clause}{gone_clause}{from_worktree}\n",
+                "{name_cell}{}{provider_clause}{size_clause}{region_clause}{gone_clause}{from_worktree}{owner_clause}{identifier_clause}\n",
                 machine.status
             )
             .as_str(),

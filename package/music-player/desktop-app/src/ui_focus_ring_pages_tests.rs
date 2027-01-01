@@ -160,7 +160,12 @@ fn the_settings_back_ring_is_a_circle_and_a_row_ring_follows_the_group_corners_i
     check_focused(&rendered, &first);
     run_case(
         &rendered,
-        &case("settings-back", "SettingsPage::back-stop", (0.0, 0.0), 28.0),
+        &case(
+            "settings-back",
+            "SettingsPageHeader::back-stop",
+            (0.0, 0.0),
+            28.0,
+        ),
     );
 }
 
@@ -199,7 +204,12 @@ fn the_template_editor_page_rings_follow_the_back_circle_and_the_reset_pill() {
     rendered.wait(50);
     run_case(
         &rendered,
-        &case("editor-back", "TemplateEditor::back-stop", (0.0, 0.0), 28.0),
+        &case(
+            "editor-back",
+            "SettingsPageHeader::back-stop",
+            (0.0, 0.0),
+            28.0,
+        ),
     );
     run_case(
         &rendered,

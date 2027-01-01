@@ -1,12 +1,12 @@
 // Track list pane for one folder's flat list (D5, D6, D42). Track rows and subfolder headers share one
 // scrolling list, and the playing row can be scrolled into view as playback moves.
 import { Theme } from "theme.slint";
-import { StateLayer } from "state_layer.slint";
-import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
+import { Focus, PlayerStop, KeyBadge, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
-import { Tip } from "tip.slint";
 import { TextSize } from "text_size.slint";
 import { Sp } from "sp.slint";
+import { SongRow } from "song_row.slint";
+import { HeadingRow } from "heading_row.slint";
 
 // One entry of the flat list. A track row (kind 0) selects on tap (and starts at once with Auto-play on select on, D129), and toggles play and
 // pause when it is already selected (D124); a subfolder header (kind 1) only labels the tracks below it, with its name in `title` and its
@@ -123,7 +123,6 @@ export component TrackListPane inherits Rectangle {
     in property <length> start-clearance: 0px;
     in property <length> end-clearance: 0px;
     // The title size the rows draw with, the caption size of the second line and the label size of a subfolder header.
-    property <length> title-size: Sp.of(TextSize.track-title / 1px);
     property <length> title-font: Sp.of(TextSize.track-title / 1px);
     property <length> small-font: Theme.body-small;
     property <length> label-font: Theme.label-large;
@@ -136,6 +135,7 @@ export component TrackListPane inherits Rectangle {
     natural-title := Text {
         font-variations: Theme.variations(self.font-size, 0);
         visible: false;
+        // The hidden probe is wide enough to keep its one line unwrapped at every text size.
         width: 2000px;
         text: "Ag";
         font-size: root.title-font;
@@ -144,6 +144,7 @@ export component TrackListPane inherits Rectangle {
     natural-small := Text {
         font-variations: Theme.variations(self.font-size, 0);
         visible: false;
+        // The hidden probe is wide enough to keep its one line unwrapped at every text size.
         width: 2000px;
         text: "Ag";
         font-size: root.small-font;
@@ -152,6 +153,7 @@ export component TrackListPane inherits Rectangle {
     natural-label := Text {
         font-variations: Theme.variations(self.font-size, 0);
         visible: false;
+        // The hidden probe is wide enough to keep its one line unwrapped at every text size.
         width: 2000px;
         text: "Ag";
         font-size: root.label-font;
@@ -169,21 +171,37 @@ export component TrackListPane inherits Rectangle {
     property <length> header-height: max(58px, 16px + root.label-line + 2px + root.small-line + 4px);
     // Horizontal inset of the row text from the pane edges, which keeps text clear of the current-row highlight.
     property <length> text-inset: 16px;
-    // The text inset on each side, raised to the fold clearance when one crosses the window (D130, E2).
-    property <length> text-start: max(root.text-inset, root.start-clearance);
-    property <length> text-end: max(root.text-inset, root.end-clearance);
     // Hold time before a press opens the track menu.
     property <duration> long-press-time: 500ms;
     // Width of the scrollbar's grab zone (D22). Row text already stays 16 px from the pane edge, so it never reaches the bar.
     property <length> bar-width: 12px;
 
-    // Index of the first row that is on screen, from the scroll offset. The Rust side answers with a binary search over the
-    // row tops, and the argument `TrackLayout.generation` makes this binding run again when the rows change.
-    property <int> first-row: TrackLayout.row-at(-flick.content-y, TrackLayout.generation);
+    // Index of the first row that is on screen, from the scroll offset. It is a plain property updated when its value
+    // changes, not a binding: a binding on the scroll offset would mark every row's properties dirty on every pixel of
+    // scrolling, even while the first row stays the same.
+    property <int> first-row: 0;
     // Rows built at once: enough 48 px rows to cover the pane plus one partly shown at each end.
     property <int> pool-size: Math.ceil(root.height / root.row-min-height) + 2;
     // Rows built now: the pool, or what is left of the list below the first row.
-    property <int> built-count: max(0, min(root.rows.length - root.first-row, root.pool-size));
+    property <int> built-count: 0;
+    // Counts the layout generations this pane has seen, so a new list or new row heights recompute the first row.
+    property <int> seen-generation: TrackLayout.generation;
+
+    // Recomputes the first row and the number of built rows from the scroll offset and the published layout, setting
+    // them only when they differ so a scroll frame without a new row leaves every row's properties alone.
+    function update-visible-rows() {
+        let row = TrackLayout.row-at(-flick.content-y, TrackLayout.generation);
+        if (row != root.first-row) {
+            root.first-row = row;
+        }
+        let count = max(0, min(root.rows.length - root.first-row, root.pool-size));
+        if (count != root.built-count) {
+            root.built-count = count;
+        }
+    }
+    changed seen-generation => { root.update-visible-rows(); }
+    changed pool-size => { root.update-visible-rows(); }
+    changed rows => { root.update-visible-rows(); }
 
     // The pane on screen reports how many rows it has built, for the logs and the tests: it must stay near a screenful however
     // long the list is.
@@ -210,6 +228,7 @@ export component TrackListPane inherits Rectangle {
     // Moves the list so the entry whose top is at the given offset sits at the top, clamped to the scrollable range.
     function reveal(top: length) {
         flick.content-y = max(min(0px, flick.height - flick.content-height), min(0px, -top));
+        root.update-visible-rows();
     }
 
     // Scrolls just enough to bring a row inside the viewport; the list keys use it so the ringed row stays visible.
@@ -221,6 +240,7 @@ export component TrackListPane inherits Rectangle {
         } else if (top + height > -flick.content-y + flick.height - root.bottom-inset) {
             flick.content-y = min(0px, max(flick.height - flick.content-height, flick.height - root.bottom-inset - (top + height)));
         }
+        root.update-visible-rows();
     }
 
     changed ring-tick => {
@@ -271,6 +291,7 @@ export component TrackListPane inherits Rectangle {
     // no pane on screen has seen (a folder chosen in the picker), and otherwise returns to where the list was scrolled to, so
     // the list shows the same position as before the pane went away.
     init => {
+        root.update-visible-rows();
         if (root.active) {
             TrackLayout.built-rows = root.built-count;
         }
@@ -334,9 +355,13 @@ export component TrackListPane inherits Rectangle {
     // elements inside this stop by its `accessible-item-index`. A ring row scrolled out of view has no element here and
     // Slint keeps focus on the list.
     list-stop := PlayerStop {
+        // The stop starts at the pane's start edge.
         x: 0px;
+        // The stop starts at the pane's top edge.
         y: 0px;
+        // The stop spans the pane's width.
         width: root.width;
+        // The stop spans the pane's height, so the list takes every pixel left of the window.
         height: root.height;
         label: "track-list";
         spoken-name: "Tracks";
@@ -353,17 +378,25 @@ export component TrackListPane inherits Rectangle {
         }
 
         flick := Flickable {
+            // The scrolling viewport starts at the list's start edge.
             x: 0px;
+            // The scrolling viewport starts at the list's top edge.
             y: 0px;
+            // The scrolling viewport spans the list's width.
             width: root.width;
+            // The scrolling viewport spans the list's height.
             height: root.height;
             content-width: root.width;
             // The content is as tall as every row together although only the rows on screen exist, so the scroll range and the
             // scrollbar are those of the whole list. The bottom inset adds room so the last row scrolls clear of an overlay.
             content-height: TrackLayout.total-height + root.bottom-inset;
 
+            // A wheel step or a drag calls this before Slint looks which row lies under the pointer, while `changed content-y`
+            // runs after it. Without it the hover shade would fall on the row that the pointer's place held before the move.
+            flicked => { root.update-visible-rows(); }
             // The pane on screen publishes where the list is, for the pane that is not on screen and for the logs and tests.
             changed content-y => {
+                root.update-visible-rows();
                 if (root.active && !root.restoring) {
                     TrackLayout.scroll-y = self.content-y;
                 }
@@ -371,7 +404,9 @@ export component TrackListPane inherits Rectangle {
 
             // The rows that are on screen, stacked from the top of the first one, which sits at its place in the whole list.
             VerticalLayout {
+                // The stacked rows start at the top of the first row in the whole list.
                 y: TrackLayout.top-of(root.first-row, TrackLayout.generation);
+                // The stacked rows span the pane's width so each row stretches to it.
                 width: root.width;
 
                 for k in root.built-count: item := Rectangle {
@@ -382,218 +417,63 @@ export component TrackListPane inherits Rectangle {
                     height: TrackLayout.wired
                         ? TrackLayout.top-of(self.place + 1, TrackLayout.generation) - TrackLayout.top-of(self.place, TrackLayout.generation)
                         : root.fallback-height(self.entry);
-                    background: entry.kind == 0 && entry.current ? Theme.current-row : transparent;
 
-                    // Whole-row tap target and its hover and pressed layer. The layer sits above the row fill and below
-                    // the text rows, which take no pointer input, so the tap target covers the whole entry.
-                    if entry.kind == 0 : Rectangle {
+                    // The song row: its mark, title, line under it, tap target and ring all live in its own component.
+                    if entry.kind == 0 : SongRow {
+                        // The song row fills the pool slot's width.
                         width: parent.width;
+                        // The song row fills the pool slot's measured height.
                         height: parent.height;
-
-                        StateLayer {
-                            width: parent.width;
-                            height: parent.height;
-                            hovered: row-touch.has-hover;
-                            pressed: row-touch.pressed;
-                            tint: Theme.on-surface;
+                        title: entry.title;
+                        supporting: entry.supporting;
+                        title-cut: entry.title-cut;
+                        supporting-cut: entry.supporting-cut;
+                        playing: entry.current;
+                        selected: entry.current;
+                        ringed: entry.index == root.ring-index && list-stop.ring;
+                        item-index: root.first-row + k;
+                        item-count: root.rows.length;
+                        start-clearance: root.start-clearance;
+                        end-clearance: root.end-clearance;
+                        text-inset: root.text-inset;
+                        title-font: root.title-font;
+                        title-line: root.title-line;
+                        title-factor: root.title-factor;
+                        small-font: root.small-font;
+                        small-line: root.small-line;
+                        small-factor: root.small-factor;
+                        long-press-time: root.long-press-time;
+                        clicked => {
+                            Focus.ring-visible = false;
+                            root.play(entry.index);
+                            root.pointer-focus = true;
+                            list-stop.focus();
+                            root.pointer-focus = false;
                         }
-
-                        // Tap, right click and long press for track rows. Headers have no touch area.
-                        row-touch := TouchArea {
-                            // Set when a right click or long press has opened the menu, so the release does not also play.
-                            property <bool> suppress: false;
-                            width: parent.width;
-                            height: parent.height;
-                            mouse-cursor: pointer;
-                            // A track row is a list item that plays it; the label is the visible title and second line,
-                            // the current track says "Current track" in its description, and no row is a toggle button.
-                            accessible-role: list-item;
-                            accessible-label: entry.supporting == "" ? entry.title : entry.title + ", " + entry.supporting;
-                            accessible-description: entry.current ? "Current track" : "";
-                            accessible-item-index: root.first-row + k;
-                            accessible-item-count: root.rows.length;
-                            accessible-item-selectable: entry.current;
-                            accessible-item-selected: entry.current;
-                            accessible-action-default => { root.play(entry.index); }
-
-                            // Milliseconds between the press and the menu request.
-                            hold := Timer {
-                                interval: root.long-press-time;
-                                running: false;
-                                triggered => {
-                                    self.stop();
-                                    row-touch.suppress = true;
-                                    root.open-menu(
-                                        entry.index,
-                                        row-touch.absolute-position.x + row-touch.mouse-x,
-                                        row-touch.absolute-position.y + row-touch.mouse-y,
-                                    );
-                                }
-                            }
-
-                            pointer-event(event) => {
-                                // The scrollbars follow the kind of input the rows saw last (D22).
-                                LastInput.touch = event.touch-finger-id != 0;
-                                // A right button press opens the menu immediately.
-                                if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down) {
-                                    self.suppress = true;
-                                    root.open-menu(
-                                        entry.index,
-                                        self.absolute-position.x + self.mouse-x,
-                                        self.absolute-position.y + self.mouse-y,
-                                    );
-                                }
-                                // A left press starts the hold timer; releasing or losing the press (a drag scrolls the list) stops it.
-                                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
-                                    self.suppress = false;
-                                    hold.start();
-                                }
-                                if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
-                                    hold.stop();
-                                }
-                            }
-
-                            clicked => {
-                                if (!self.suppress) {
-                                    Focus.ring-visible = false;
-                                    root.play(entry.index);
-                                    root.pointer-focus = true;
-                                    list-stop.focus();
-                                    root.pointer-focus = false;
-                                }
-                            }
-                        }
+                        activated => { root.play(entry.index); }
+                        open-menu(x, y) => { root.open-menu(entry.index, x, y); }
+                        pointer-touch(touch) => { LastInput.touch = touch; }
                     }
 
-                    // Playing-track marker (D36, VD6): a 4 px bar in the primary role on the row's left edge, inside the text inset so
-                    // it takes no title width. The bold title and the soft row fill are the other two channels, but bold shows only
-                    // in the scripts whose font has a bold face and the fill is faint on black, so a title in kana, Hangul or Han
-                    // would otherwise read as nearly plain. Position and color do not depend on the script of the title.
-                    if entry.kind == 0 && entry.current : current-bar := Rectangle {
-                        x: 0px;
-                        y: 0px;
-                        width: 4px;
-                        height: parent.height;
-                        background: Theme.primary;
-                    }
-
-                    // Keyboard ring around the row under the ring. A track row is as wide as the pane, and the pane ends at the
-                    // window's edge (the folded pane is as wide as the window, the unfolded one ends at its right edge), so there
-                    // is no room outside the row for the 3 px of the two rings: this is the one ring drawn on the element's
-                    // own edge, inside it. Focus adds no fill to the row.
-                    FocusRing {
-                        inside: true;
-                        active: entry.kind == 0 && entry.index == root.ring-index && list-stop.ring;
-                    }
-
-                    // Track rows: title and optional second line, both inset by the row padding or the fold clearance.
-                    if entry.kind == 0 : VerticalLayout {
-                        x: 0px;
-                        y: 0px;
+                    // The subfolder heading row: its name, count line and tooltips live in its own component.
+                    if entry.kind == 1 : HeadingRow {
+                        // The heading row fills the pool slot's width.
                         width: parent.width;
+                        // The heading row fills the pool slot's measured height.
                         height: parent.height;
-                        padding-left: root.text-start;
-                        padding-right: root.text-end;
-                        // 12 px above and below the text, as Android's track rows, so a wrapped name keeps room below its last line.
-                        padding-top: 12px;
-                        padding-bottom: 12px;
-                        alignment: LayoutAlignment.start;
-                        spacing: 2px;
-
-                        // Up to two lines (D207); a name that needs more ends in an ellipsis on the second line. The full
-                        // title is the tooltip while it is cut and always the row's accessible label.
-                        // A track row already says its title and second line, so the drawn lines add no accessible text.
-                        title-text := Text {
-                            font-variations: Theme.variations(self.font-size, entry.current ? 150 : 0);
-                            text: entry.title;
-                            accessible-role: none;
-                            // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
-                            min-height: root.title-line;
-                            // 14 px by default (2 px under Android's 16 px).
-                            font-size: Sp.of(TextSize.track-title / 1px);
-                            font-weight: 400;
-                            color: Theme.on-surface;
-                            vertical-alignment: center;
-                            wrap: word-wrap;
-                            max-lines: 2;
-                            overflow: elide;
-                            line-height-factor: root.title-factor;
-                            if entry.title-cut : Tooltip {
-                                Tip {
-                                    text: entry.title;
-                                }
-                            }
-                        }
-                        if entry.supporting != "" : supporting-text := Text {
-                            font-variations: Theme.variations(self.font-size, 0);
-                            text: entry.supporting;
-                            accessible-role: none;
-                            min-height: root.small-line;
-                            font-size: root.small-font;
-                            color: Theme.on-surface-variant;
-                            vertical-alignment: center;
-                            wrap: word-wrap;
-                            max-lines: 2;
-                            overflow: elide;
-                            line-height-factor: root.small-factor;
-                            if entry.supporting-cut : Tooltip {
-                                Tip {
-                                    text: entry.supporting;
-                                }
-                            }
-                        }
-                    }
-
-                    // Subfolder headers: primary name over a count line, with a 16 px gap above and 4 px below.
-                    if entry.kind == 1 : VerticalLayout {
-                        x: 0px;
-                        y: 0px;
-                        width: parent.width;
-                        height: parent.height;
-                        padding-left: root.text-start;
-                        padding-right: root.text-end;
-                        padding-top: 16px;
-                        padding-bottom: 4px;
-                        spacing: 2px;
-
-                        // Nothing else says the subfolder's name and its number of songs, so both lines keep their own words.
-                        header-text := Text {
-                            font-variations: Theme.variations(self.font-size, 0);
-                            text: entry.title;
-                            accessible-role: text;
-                            min-height: root.label-line;
-                            font-size: root.label-font;
-                            font-weight: 500;
-                            color: Theme.primary;
-                            vertical-alignment: center;
-                            wrap: word-wrap;
-                            max-lines: 2;
-                            overflow: elide;
-                            line-height-factor: root.label-factor;
-                            if entry.title-cut : Tooltip {
-                                Tip {
-                                    text: entry.title;
-                                }
-                            }
-                        }
-                        header-count := Text {
-                            font-variations: Theme.variations(self.font-size, 0);
-                            text: entry.supporting;
-                            accessible-role: text;
-                            min-height: root.small-line;
-                            font-size: root.small-font;
-                            color: Theme.on-surface-variant;
-                            vertical-alignment: center;
-                            wrap: word-wrap;
-                            max-lines: 2;
-                            overflow: elide;
-                            line-height-factor: root.small-factor;
-                            if entry.supporting-cut : Tooltip {
-                                Tip {
-                                    text: entry.supporting;
-                                }
-                            }
-                        }
+                        title: entry.title;
+                        supporting: entry.supporting;
+                        title-cut: entry.title-cut;
+                        supporting-cut: entry.supporting-cut;
+                        start-clearance: root.start-clearance;
+                        end-clearance: root.end-clearance;
+                        text-inset: root.text-inset;
+                        label-font: root.label-font;
+                        label-line: root.label-line;
+                        label-factor: root.label-factor;
+                        small-font: root.small-font;
+                        small-line: root.small-line;
+                        small-factor: root.small-factor;
                     }
                 }
             }
@@ -603,8 +483,11 @@ export component TrackListPane inherits Rectangle {
     // Scrollbar at the right edge (D22): always visible and draggable for the pointer, a fading non-interactive bar for touch.
     // It is above the rows, so the wheel still reaches the list below it (a touch area ignores the wheel).
     Scrollbar {
+        // The bar hugs the pane's end edge.
         x: root.width - self.width;
+        // The bar spans the pane from its top edge.
         y: 0px;
+        // The bar is as tall as the pane.
         height: root.height;
         content-y: flick.content-y;
         content-height: flick.content-height;
@@ -615,7 +498,9 @@ export component TrackListPane inherits Rectangle {
 
     // Key hint badge of the Alt+2 shortcut that focuses this list, over the top right corner. It takes no pointer input.
     KeyBadge {
+        // The badge hugs the pane's end edge, 4 px inside it.
         x: root.width - self.width - 4px;
+        // The badge hugs the pane's top edge, 4 px below it.
         y: 4px;
         text: Keys.badges.track-list;
     }

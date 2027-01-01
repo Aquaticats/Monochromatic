@@ -1,0 +1,37 @@
+// A row-shaped overlay: the selection fill and the hover or pressed layer share one set of corner radii, so a tint
+// never pokes out of the group rounding or the selection pill. Slint's StateLayer takes a single radius, and a row
+// has a different radius at each end of its group.
+import { Theme } from "theme.slint";
+
+// Overlay that fills its parent row, above the row's fill and below its content.
+export component RowShape inherits Rectangle {
+    // Fill under the layer: the selected pill, or transparent.
+    in property <color> fill: transparent;
+    // Content color of the surface the layer sits on.
+    in property <color> tint: Theme.on-surface;
+    // True while the pointer is over the row.
+    in property <bool> hovered: false;
+    // True while the pointer button is held on the row.
+    in property <bool> pressed: false;
+    // Corner radii at the top and the bottom edge of the row.
+    in property <length> radius-top: 0px;
+    in property <length> radius-bottom: 0px;
+
+    background: root.fill;
+    border-top-left-radius: root.radius-top;
+    border-top-right-radius: root.radius-top;
+    border-bottom-left-radius: root.radius-bottom;
+    border-bottom-right-radius: root.radius-bottom;
+
+    // The hover (8 percent) and pressed (12 percent) layer, alpha only so it keeps the surface's lightness and hue. Keyboard
+    // focus adds nothing here: it is the ring of `FocusRing` and nothing else (D117). The layer fills the row and rounds
+    // like it.
+    Rectangle {
+        background: root.pressed ? root.tint.with-alpha(0.12) : root.hovered ? root.tint.with-alpha(0.08) : transparent;
+        border-top-left-radius: root.radius-top;
+        border-top-right-radius: root.radius-top;
+        border-bottom-left-radius: root.radius-bottom;
+        border-bottom-right-radius: root.radius-bottom;
+        animate background { duration: 100ms; }
+    }
+}
