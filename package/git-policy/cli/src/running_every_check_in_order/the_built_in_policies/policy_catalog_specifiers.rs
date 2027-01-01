@@ -1,43 +1,32 @@
 //! What:
-//!  The optional `mono/catalog-specifiers` policy:
-//!  every dependency in a tracked `package.json` is `catalog:`,
-//! `catalog:<name>` or exactly `workspace:*`,
-//!  and no `package.json5`,
-//! `package.yaml` or `package.yml` is tracked.
+//!  The optional `mono/catalog-specifiers` policy,
+//!  which asks chromapm's `catalog-specifiers` command in its two calls:
+//! `--which` names the files chromapm wants,
+//!  and the plain call judges their framed snapshot bytes and prints findings.
+//!  The questions to chromapm stand in `policy_catalog_specifiers_question.rs`,
+//!  the reading of its answer in `policy_catalog_specifiers_answer.rs`,
+//!  and its findings in `policy_catalog_specifiers_findings.rs`.
 //! Why:
-//!  `pnpm install` accepts a literal version without a word,
-//! so the repository checks the rule itself
-//!      (`doc/handover/catalog-specifier-policy.md`).
 //!  The rule,
-//! its findings and their wording belong to the `monochromatic-catalog-specifier` crate,
-//!      which the pnpm wrapper shares;
-//!  this module only hands it each candidate manifest's path and its candidate bytes,
-//! never the worktree's,
-//!      and turns its findings into the engine's.
-//!  Only the last path segment decides what a file is,
-//! and it is decided on the path's raw bytes,
-//!      so a manifest below a directory whose name is not UTF-8 is still checked.
+//! its file names and its wording belong to chromapm,
+//!  so this policy gives it only paths from the commit's snapshot and those paths' bytes,
+//!  never the working folder's files,
+//!  and turns its JSON lines into the engine's findings.
+//!  A commit whose changed files chromapm wants nothing of costs one start.
+//!  When chromapm is absent,
+//!  too old to know the command or answers an error,
+//!  the commit goes on and one line says the rule was not checked and why.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // for (const c of candidates) findings.push(...(basename(c) === 'package.json' ? checkManifest(c.path, bytes(c)) : checkManifestPath(c.path) ?? []));
+//! // const wanted = askChromapmWhich(changedPaths);
+//! // const findings = askChromapm(wantedFrames);
 //! ```
 
-/// Import the candidate's mode.
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
-/// Import the candidate change kinds.
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_diff_records::CandidateChange;
-/// Import the candidate type.
-use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::Candidate;
-/// Import what one lifecycle asks for,
-/// to read the snapshot the manifest is judged with.
+/// Import what one lifecycle asks for.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
-/// Import the engine failure codes for a workspace that could not be read.
-use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::messages_as_json_lines::EngineFailureCode;
-/// Import the event form of a pathname.
-use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::repository_path_in_an_event::EventPath;
-/// Import the lossy text of a pathname for the library's messages.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
+/// Import the facts interface that prepares candidates.
+use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
 /// Import the lifecycle's candidates.
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::content_offered_to_policies::{
     ContentState,
@@ -48,228 +37,188 @@ use crate::running_every_check_in_order::running_the_policies_at_one_point_and_d
     PolicyFinding,
     PolicyOutcome,
 };
-/// Import the facts interface that prepares candidates.
-use crate::reading_what_a_commit_would_save::the_facts_a_policy_asks_and_the_work_a_command_would_throw_away::the_facts_a_repository_reads::RepositoryFacts;
-/// The shared rule:
-///  its entry for a manifest's bytes,
-///  its entry for a file name alone,
-///  and its finding.
-use monochromatic_catalog_specifier::{
-    Finding,
-    WorkspaceCatalog,
-    check_manifest,
-    check_manifest_path,
+/// Import the snapshot path list shared with the second `--which` call.
+use super::policy_catalog_specifiers_snapshot::snapshot_paths;
+/// Import the reading of chromapm's answer.
+use super::policy_catalog_specifiers_answer::{
+    failed_start,
+    not_checked,
+    run_failure,
+    wanted_paths_from_answer,
 };
-/// `Rc<T>` is a shared,
-///  read-only handle.
-use std::rc::Rc;
-/// Import the snapshot lookup shared with the workspace-catalog checks.
-use super::policy_catalog_specifiers_snapshot::{
-    WORKSPACE_FILE_NAME,
-    file_name,
-    load_workspace_bytes,
-    snapshot_candidates,
+/// Import the reading of chromapm's findings.
+use super::policy_catalog_specifiers_findings::findings_from_answer;
+/// Import the questions this policy asks chromapm.
+use super::policy_catalog_specifiers_question::{
+    all_tracked_file,
+    changed_paths_input,
+    chromapm_command,
+    frames_input,
+    tool_limits,
 };
-/// The one file name whose bytes the rule reads.
-pub const MANIFEST_FILE_NAME: &[u8] = b"package.json";
+/// Import the directory this command started in.
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
+/// Import the repository location's worktree top level.
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::worktree_root;
+/// Import the environment's one variable lookup.
+use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+/// Import the repair tool run with standard input.
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command::run_tool_with_input;
+/// Import the command's bounds and run result.
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::{
+    ToolLimits,
+    ToolRun,
+};
+/// Import the same program lookup the toolchain repair uses.
+use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::find_chromapm_for_folder;
+/// Import `OsString` for raw argument and path bytes.
+use std::ffi::OsString;
+/// Import the owned path type.
+use std::path::PathBuf;
+
+/// The status chromapm's `--which` answers when it needs the all-tracked call.
+const NEEDS_ALL_TRACKED_EXIT_CODE: i32 = 4;
 
 /// What:
-///  Whether the rule looks at a candidate.
-/// Why:
-///   Deletions have no content and cannot add a literal version.
-///  A submodule entry has no blob here and is no manifest.
-///  A symbolic link is looked at:
-/// its blob is the link target,
-///  which the rule reports as an unreadable manifest,
-/// so a link cannot hide a manifest from the policy.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const looked = candidate.change !== 'deleted' && candidate.mode !== 'gitlink';
-/// ```
-fn is_looked_at(candidate: &Candidate) -> bool {
-    if candidate.change == CandidateChange::Deleted {
-        return false;
-    }
-    return candidate.mode != CandidateMode::Gitlink;
-}
-
-/// What:
-///  The engine's finding for one of the rule's findings about a candidate.
-///  `finding.kind.as_str()` is the rule's kebab-case kind,
-///  which becomes the policy-local code.
-/// Why:
-///   The message is the rule's own sentence naming the file,
-///  the section and the dependency with the remedy;
-///  the pathname field keeps the candidate's exact bytes,
-///  which the message's text cannot when the name is not UTF-8.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const policyFinding = (f, candidate) => ({ code: f.kind, message: String(f), path: candidate.path });
-/// ```
-fn policy_finding(
-    finding: &Finding,
-    candidate: &Candidate,
-) -> PolicyFinding {
-    return PolicyFinding {
-        code: finding.kind.as_str(),
-        message: finding.to_string(),
-        path: Some(EventPath::from_git_bytes(candidate.path.as_slice())),
-        location: None,
-        fix_available: false,
-        commit_correction: None,
-    };
-}
-
-/// What:
-/// The rule's findings for one `package.json` candidate's snapshot bytes.
-/// Why:
-/// Both the normal pass and the whole-workspace pass read a manifest the same way,
-/// and an unreadable candidate fails the policy instead of passing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function manifestFindings(content, candidate, workspace): Promise<Finding[]> { const bytes = await content.bytes(candidate); return checkManifest(shown(candidate.path), bytes, workspace); }
-/// ```
-fn manifest_findings(
-    content: &mut ContentState,
-    candidate: &Candidate,
-    workspace: Option<&WorkspaceCatalog>,
-) -> Result<Vec<Finding>, PolicyOutcome> {
-    let shown: String = path_message_text(candidate.path.as_slice());
-    let bytes: Rc<[u8]> = content.bytes(candidate)?;
-    return Ok(check_manifest(shown.as_str(), &bytes, workspace));
-}
-
-fn name_findings(candidate: &Candidate) -> Vec<Finding> {
-    let shown: String = path_message_text(candidate.path.as_slice());
-    return check_manifest_path(shown.as_str()).into_iter().collect();
-}
-
-fn push_findings(
-    into: &mut Vec<PolicyFinding>,
-    found: &[Finding],
-    candidate: &Candidate,
-) {
-    for finding in found {
-        into.push(policy_finding(finding, candidate));
-    }
-}
-
-fn check_policy<F: RepositoryFacts>(
-    content: &mut ContentState,
-    lifecycle: &LifecycleContent,
-    facts: &mut F,
-) -> Result<Vec<PolicyFinding>, PolicyOutcome> {
-    let Some(version) = content.version(lifecycle, facts)? else {
-        return Ok(Vec::new());
-    };
-    // A `git add` stages one part of a commit that is not whole yet: the version list can be staged next,
-    // or be named by the commit. The commit judges the whole, so the entry is looked up there and not here.
-    // Before a push each commit was judged with its own list already.
-    let judges_spelling_only: bool = matches!(
-        lifecycle,
-        LifecycleContent::Requested(CandidateRequest::Pushed(_) | CandidateRequest::Add(_))
-    );
-    let workspace_changed: bool = matches!(
-        version.candidate_at_path(WORKSPACE_FILE_NAME),
-        Some(candidate) if candidate.change != CandidateChange::Deleted
-    );
-    let mut has_manifest_candidate: bool = false;
-    for candidate in version.candidates() {
-        if is_looked_at(candidate) && file_name(candidate.path.as_slice()) == MANIFEST_FILE_NAME {
-            has_manifest_candidate = true;
-            break;
-        }
-    }
-    let workspace: Option<WorkspaceCatalog> = if !judges_spelling_only
-        && (workspace_changed || has_manifest_candidate)
-    {
-        match load_workspace_bytes(content, lifecycle, &version)? {
-            None => None,
-            Some(read) => match WorkspaceCatalog::from_yaml(read.as_ref()) {
-                Ok(parsed) => Some(parsed),
-                Err(reason) => {
-                    return Err(PolicyOutcome::Failed {
-                        code: EngineFailureCode::ContentUnavailable,
-                        message: format!(
-                            "monochromatic-git-policy-cli could not read pnpm-workspace.yaml: {reason}"
-                        ),
-                        path: None,
-                    });
-                }
-            },
-        }
-    } else {
-        None
-    };
-    let full_scan: Option<Vec<Candidate>> = if !judges_spelling_only && workspace_changed {
-        Some(snapshot_candidates(content, lifecycle, None, true)?)
-    } else {
-        None
-    };
-    let mut findings: Vec<PolicyFinding> = Vec::new();
-    if let Some(manifests) = full_scan {
-        for candidate in version.candidates() {
-            if is_looked_at(candidate) && file_name(candidate.path.as_slice()) != MANIFEST_FILE_NAME
-            {
-                push_findings(
-                    &mut findings,
-                    name_findings(candidate).as_slice(),
-                    candidate,
-                );
-            }
-        }
-        for candidate in &manifests {
-            let found: Vec<Finding> = manifest_findings(content, candidate, workspace.as_ref())?;
-            push_findings(&mut findings, found.as_slice(), candidate);
-        }
-        return Ok(findings);
-    }
-    for candidate in version.candidates() {
-        if !is_looked_at(candidate) {
-            continue;
-        }
-        let found: Vec<Finding> = if file_name(candidate.path.as_slice()) == MANIFEST_FILE_NAME {
-            manifest_findings(content, candidate, workspace.as_ref())?
-        } else {
-            name_findings(candidate)
-        };
-        push_findings(&mut findings, found.as_slice(), candidate);
-    }
-    return Ok(findings);
-}
-
-/// What:
-///  Check every candidate of the lifecycle.
+///  Judge the lifecycle's candidates by asking chromapm's `catalog-specifiers` command.
 ///  `<F: RepositoryFacts>` accepts any facts provider;
-///  `&mut ContentState` lends the shared candidates for reading.
+///  `&mut ContentState` lends the shared candidates for reading;
+///  `environment` is the invocation's variables and `start_directory` where it started.
 /// Why:
-///   A `package.json` is read through the candidate bytes and checked as a whole.
-///  Any other file is given to the rule by name only,
-///  with no read,
-/// so a `package.yaml` is refused without its bytes being fetched
-///  and an ordinary file costs nothing.
-///  When `pnpm-workspace.yaml` itself changes,
-///  every tracked manifest of the same snapshot is judged,
-/// so removing an entry still in use is refused.
-///  No candidates means no findings;
-///  unreadable content means the policy failed,
-/// never that it passed.
+///   The two calls give chromapm only paths and snapshot bytes,
+///  so it names the files and meets no package manager file in this program.
+///  The result is the command's own findings and words,
+///  or a skipped check that lets the commit go on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function checkCatalogSpecifiers(content, lifecycle, facts): Promise<PolicyOutcome>;
+/// async function checkCatalogSpecifiers(content, lifecycle, facts, environment, start): Promise<PolicyOutcome>;
 /// ```
 pub(crate) fn check_catalog_specifiers<F: RepositoryFacts>(
     content: &mut ContentState,
     lifecycle: &LifecycleContent,
     facts: &mut F,
+    environment: &[(OsString, OsString)],
+    start_directory: &StartDirectory,
 ) -> PolicyOutcome {
-    return match check_policy(content, lifecycle, facts) {
+    return match check_policy(content, lifecycle, facts, environment, start_directory) {
         Ok(findings) => PolicyOutcome::Findings(findings),
         Err(outcome) => outcome,
+    };
+}
+
+/// The body of the check,
+/// answering either findings or the outcome it ended as.
+fn check_policy<F: RepositoryFacts>(
+    content: &mut ContentState,
+    lifecycle: &LifecycleContent,
+    facts: &mut F,
+    environment: &[(OsString, OsString)],
+    start_directory: &StartDirectory,
+) -> Result<Vec<PolicyFinding>, PolicyOutcome> {
+    let Some(version) = content.version(lifecycle, facts)? else {
+        return Ok(Vec::new());
+    };
+    if version.candidates().is_empty() {
+        return Ok(Vec::new());
+    }
+    let unfinished: bool = matches!(
+        lifecycle,
+        LifecycleContent::Requested(CandidateRequest::Pushed(_) | CandidateRequest::Add(_))
+    );
+    let location = match facts.location() {
+        Ok(found) => found,
+        Err(reason) => {
+            return Err(not_checked(format!(
+                "the worktree root could not be read: {reason}"
+            )));
+        }
+    };
+    let Some(folder) = worktree_root(&location.identity) else {
+        return Err(not_checked(String::from(
+            "this command stands in no worktree to name as the folder",
+        )));
+    };
+    let search_path: Option<OsString> = environment_value(environment, "PATH");
+    let start_outcome: Result<PathBuf, String> = start_directory.clone().into_outcome();
+    let Some(program) = find_chromapm_for_folder(folder, search_path.as_deref(), &start_outcome)
+    else {
+        return Err(not_checked(String::from(
+            "chromapm was not found on the search path, in the worktree or in its launcher record",
+        )));
+    };
+    let limits: ToolLimits = tool_limits();
+    let changed: Vec<u8> = changed_paths_input(&version);
+    let mut which_arguments: Vec<OsString> = vec![OsString::from("--which")];
+    if unfinished {
+        which_arguments.push(OsString::from("--unfinished"));
+    }
+    let first: ToolRun = run_tool_with_input(
+        program.as_path(),
+        &chromapm_command(folder, which_arguments, environment),
+        limits,
+        changed.clone(),
+    );
+    let wanted: Vec<Vec<u8>> = if first.exit_code == Some(NEEDS_ALL_TRACKED_EXIT_CODE)
+        && first.notes.is_empty()
+        && !unfinished
+    {
+        let paths: Vec<Vec<u8>> = snapshot_paths(content, lifecycle)?;
+        let tracked: PathBuf = all_tracked_file(&location, paths.as_slice())?;
+        let second_arguments: Vec<OsString> = vec![
+            OsString::from("--which"),
+            OsString::from("--all-tracked"),
+            tracked.as_os_str().to_os_string(),
+        ];
+        let second: ToolRun = run_tool_with_input(
+            program.as_path(),
+            &chromapm_command(folder, second_arguments, environment),
+            limits,
+            changed,
+        );
+        let _ = std::fs::remove_file(tracked.as_path());
+        if run_failure(&second).is_some() {
+            return Err(failed_start(&second));
+        }
+        match wanted_paths_from_answer(second.stdout.as_slice()) {
+            Ok(found) => found,
+            Err(reason) => {
+                return Err(not_checked(format!(
+                    "chromapm catalog-specifiers answered: {reason}"
+                )));
+            }
+        }
+    } else {
+        if run_failure(&first).is_some() {
+            return Err(failed_start(&first));
+        }
+        match wanted_paths_from_answer(first.stdout.as_slice()) {
+            Ok(found) => found,
+            Err(reason) => {
+                return Err(not_checked(format!(
+                    "chromapm catalog-specifiers answered: {reason}"
+                )));
+            }
+        }
+    };
+    if wanted.is_empty() {
+        return Ok(Vec::new());
+    }
+    let frames: Vec<u8> = frames_input(content, lifecycle, &version, wanted.as_slice())?;
+    let run: ToolRun = run_tool_with_input(
+        program.as_path(),
+        &chromapm_command(folder, Vec::new(), environment),
+        limits,
+        frames,
+    );
+    if run_failure(&run).is_some() {
+        return Err(failed_start(&run));
+    }
+    return match findings_from_answer(run.stdout.as_slice()) {
+        Ok(findings) => Ok(findings),
+        Err(reason) => Err(not_checked(format!(
+            "chromapm catalog-specifiers answered: {reason}"
+        ))),
     };
 }
 

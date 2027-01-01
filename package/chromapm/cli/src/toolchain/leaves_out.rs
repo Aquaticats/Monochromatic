@@ -81,6 +81,8 @@ struct LeavesOut {
     /// The paths the walk found,
     /// sorted and without duplicates.
     found: BTreeSet<Vec<u8>>,
+    /// Whether a Cargo build folder is named whole instead of the parts inside it.
+    whole_build_folders: bool,
 }
 
 /// What:
@@ -120,10 +122,12 @@ fn is_protected(
 fn emit(
     state: &mut LeavesOut,
     relative: &[u8],
-) {
-    if !is_protected(state, relative) {
-        state.found.insert(relative.to_vec());
+) -> bool {
+    if is_protected(state, relative) {
+        return false;
     }
+    state.found.insert(relative.to_vec());
+    return true;
 }
 
 /// What:
@@ -162,6 +166,7 @@ fn push_children(
 pub fn paths_a_copy_may_leave_out(
     folder: &Path,
     tracked_paths_file: &Path,
+    whole_build_folders: bool,
 ) -> Result<Vec<u8>, String> {
     let tracked: Vec<Vec<u8>> = read_tracked_paths(tracked_paths_file)?;
     let root: PathBuf = std::fs::canonicalize(folder).map_err(|error| {
@@ -178,6 +183,7 @@ pub fn paths_a_copy_may_leave_out(
         locks: BTreeMap::new(),
         path_dependencies: BTreeMap::new(),
         found: BTreeSet::new(),
+        whole_build_folders,
     };
     read_cargo_files(&mut state);
     let mut pending: Vec<Vec<u8>> = vec![Vec::new()];
@@ -198,12 +204,26 @@ pub fn paths_a_copy_may_leave_out(
         }
         let name: &[u8] = file_name_bytes(relative.as_slice());
         if !relative.is_empty() && name == b"target" {
+            if state.whole_build_folders
+                && the_cargo_leave_outs::nearest_manifest_folder(&state, relative.as_slice())
+                    .is_some()
+                && emit(&mut state, relative.as_slice())
+            {
+                continue;
+            }
             for child in scan_target(&state, relative.as_slice(), entries.as_slice()) {
                 emit(&mut state, child.as_slice());
             }
             continue;
         }
         if !relative.is_empty() && the_cargo_leave_outs::is_profile(entries.as_slice()) {
+            if state.whole_build_folders
+                && the_cargo_leave_outs::nearest_manifest_folder(&state, relative.as_slice())
+                    .is_some()
+                && emit(&mut state, relative.as_slice())
+            {
+                continue;
+            }
             for child in
                 the_cargo_leave_outs::scan_profile(&state, relative.as_slice(), entries.as_slice())
             {

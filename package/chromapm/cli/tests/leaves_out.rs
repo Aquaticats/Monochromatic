@@ -115,7 +115,19 @@ impl Fixture {
     /// Why:
     /// All controls judge the command's own streams and status.
     fn leave_out(&self) -> Output {
-        return Command::new(env!("CARGO_BIN_EXE_chromapm"))
+        return self.leave_out_with(false);
+    }
+
+    /// Runs `chromapm leaves-out`,
+    /// adding `--whole-build-folders` when `whole` is true.
+    /// Why:
+    /// The ordinary copy asks for whole Cargo build folders while a clone asks for their filtered parts.
+    fn leave_out_with(
+        &self,
+        whole: bool,
+    ) -> Output {
+        let mut command: Command = Command::new(env!("CARGO_BIN_EXE_chromapm"));
+        command
             .env_clear()
             .env("HOME", self.directory.path().join("home"))
             .args([
@@ -128,7 +140,11 @@ impl Fixture {
                     .join("tracked-paths")
                     .to_str()
                     .expect("utf-8 tracked paths path"),
-            ])
+            ]);
+        if whole {
+            command.arg("--whole-build-folders");
+        }
+        return command
             .current_dir(self.directory.path())
             .output()
             .expect("run chromapm leaves-out");
@@ -552,4 +568,61 @@ fn the_tracked_paths_file_is_read_and_may_name_no_path() {
     let stderr: String = String::from_utf8_lossy(&missing.stderr).into_owned();
     assert_eq!(stderr.lines().count(), 1, "{stderr}");
     assert!(stderr.contains("no-such-tracked-file"), "{stderr}");
+}
+
+/// What:
+/// With `--whole-build-folders` a Cargo target is named whole unless a tracked file stands inside it.
+/// Why:
+/// An ordinary copy leaves out the whole build folder to fill it at the package's first build,
+/// while a clone keeps it and leaves out only its filtered parts.
+#[test]
+fn whole_build_folders_names_a_whole_target_but_never_one_holding_a_tracked_file() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        "own/Cargo.toml",
+        b"[package]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write(
+        "own/Cargo.lock",
+        b"[[package]]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write("own/target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("own/target/debug/incremental");
+    fixture.mkdir("own/target/debug/build/own/hash");
+    fixture.write(
+        "kept/Cargo.toml",
+        b"[package]\nname = \"kept\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write("kept/target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("kept/target/debug/incremental");
+    fixture.write("kept/target/keep/tracked.txt", b"kept");
+    fixture.mkdir("plain/target/debug/incremental");
+    fixture.track(&[
+        "own/Cargo.toml",
+        "own/Cargo.lock",
+        "kept/Cargo.toml",
+        "kept/target/keep/tracked.txt",
+    ]);
+
+    let output: Output = fixture.leave_out_with(true);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let named: Vec<String> = named_paths(&output);
+    assert!(named.contains(&String::from("own/target")), "{named:?}");
+    assert!(
+        !named
+            .iter()
+            .any(|path| return path.starts_with("own/target/")),
+        "{named:?}"
+    );
+    assert!(!named.contains(&String::from("kept/target")), "{named:?}");
+    assert!(
+        named.contains(&String::from("kept/target/debug/incremental")),
+        "{named:?}"
+    );
+    assert!(!named.contains(&String::from("plain/target")), "{named:?}");
 }

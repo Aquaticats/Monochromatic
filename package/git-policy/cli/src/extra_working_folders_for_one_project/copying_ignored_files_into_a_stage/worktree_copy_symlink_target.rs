@@ -8,9 +8,8 @@
 //!  and a relative text counts directory levels from there.
 //!  A link copied into a worktree at another depth therefore climbs to a directory the new worktree does not have at that
 //!  distance;
-//!  pnpm's `node_modules` links reach its store by exactly such a count,
-//!  and a fresh worktree's package state named a directory that does not exist
-//!  (`doc/troubleshooting/pnpm-symlinked-store-path.md`).
+//!  a package manager's links reach its store by exactly such a count,
+//!  and a fresh worktree's package state named a directory that does not exist.
 //!  The copied tree keeps the shape of the tree it was read from,
 //!  so a text that stays inside that tree names the same place at any depth and needs no change;
 //!  a text that leaves it is written as the absolute path it resolved to,
@@ -96,7 +95,7 @@ pub fn place_of(
 /// Why:
 ///   A `..` that would leave the root leaves the tree,
 ///   and one that is answered by a directory the root itself holds stays inside,
-///   which is the difference between a link into the checkout and a link into pnpm's store.
+///   which is the difference between a link into the checkout and a link into a package store.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

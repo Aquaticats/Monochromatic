@@ -33,11 +33,9 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
     collect_pruned_manifest,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_prune::Prune;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::ask_package_leave_outs_beside_selection;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::shown_repository_path;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::{
-    CopySelection,
-    select_roots,
-};
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_settling::{
     Settled,
     SettlingRequest,
@@ -167,8 +165,14 @@ pub fn stage_ignored_snapshot_for(
 ) -> Result<StagedSnapshot, WorktreeCopyError> {
     let selecting: std::time::Instant = std::time::Instant::now();
     let nested: Vec<PathBuf> = nested_under(source_root, registered_roots);
-    let git_selected: Vec<Vec<u8>> =
-        select_roots(context, source_root, nested.as_slice(), selection)?;
+    let (package_leave_outs, selected) = ask_package_leave_outs_beside_selection((
+        context,
+        source_root,
+        nested.as_slice(),
+        selection,
+        true,
+    ));
+    let git_selected: Vec<Vec<u8>> = selected?;
     debug(
         "worktreeCopyStage",
         format!(
@@ -199,7 +203,9 @@ pub fn stage_ignored_snapshot_for(
         stage_container,
         stage_root.as_path(),
         git_selected,
-        selection.prune(),
+        selection
+            .prune()
+            .with_package_leave_outs(package_leave_outs),
         try_clone,
         ceiling,
     );
@@ -259,7 +265,7 @@ fn stage_into(
         source_root,
         git_selected,
         excluded_source_roots.as_slice(),
-        prune,
+        prune.clone(),
     );
     let started: std::time::Instant = std::time::Instant::now();
     let mut left_out: LeftOut = LeftOut::default();
@@ -267,7 +273,7 @@ fn stage_into(
         source_root,
         candidate_roots.as_slice(),
         excluded_source_roots.as_slice(),
-        prune,
+        prune.clone(),
         &mut left_out,
         ceiling,
     )?;

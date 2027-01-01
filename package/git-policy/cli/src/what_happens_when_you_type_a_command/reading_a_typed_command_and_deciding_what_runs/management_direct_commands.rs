@@ -322,6 +322,8 @@ pub(crate) fn plan_direct(
     );
     // The forbidden-strings rules variable is read from this invocation's environment.
     checks.scanner_settings.rules_variable = environment_value(environment, RULES_VARIABLE);
+    // A policy that starts a program finds it on the invocation's search path.
+    checks.environment = environment.to_vec();
     let location: RepositoryLocation = match checks.facts.location() {
         Ok(found) => found,
         Err(message) => return failure(message.as_str()),

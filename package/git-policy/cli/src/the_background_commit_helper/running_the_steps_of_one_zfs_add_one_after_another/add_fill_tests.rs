@@ -28,6 +28,7 @@ use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_af
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_leave_outs::leave_out_the_clone;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_restore::restore_the_clone;
 use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_origin_records::publish_left_out_changes;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::{
@@ -58,6 +59,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use std::ffi::OsStr;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 /// What:
 ///  The restore runs while the private index stands and stops as soon as the publication took that name away.
@@ -429,7 +431,8 @@ fn a_clones_leave_out_moves_an_earlier_adds_trash_the_source_carried() {
         stops: &stops,
     };
     let finished: Option<TrashManifest> =
-        leave_out_the_clone(&input).expect("the ZFS leave-out runs");
+        leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()))
+            .expect("the ZFS leave-out runs");
     assert!(
         !clone.join(TRASH_PARENT).join(&earlier).exists(),
         "the earlier trash is not carried in the clone as itself"
@@ -596,7 +599,8 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
         stops: &stops,
     };
     // Cut after the leave-outs: the first run leaves its trash and its record.
-    let first = leave_out_the_clone(&input).expect("the first leave-out");
+    let first = leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()))
+        .expect("the first leave-out");
     publish_left_out_changes(
         home.as_path(),
         "topic",
@@ -606,7 +610,8 @@ fn child_repeats_an_add_cut_after_leave_outs_and_after_restore() {
     )
     .expect("the left-out record");
     // Repeat, and cut before the last record: the second run leaves the restore done.
-    let second = leave_out_the_clone(&input).expect("the repeated leave-out");
+    let second = leave_out_the_clone(&input, Arc::new(PackageLeaveOuts::none()))
+        .expect("the repeated leave-out");
     publish_left_out_changes(
         home.as_path(),
         "topic",
