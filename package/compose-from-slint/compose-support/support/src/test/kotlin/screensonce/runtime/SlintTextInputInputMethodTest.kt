@@ -157,10 +157,10 @@ private class FakeInputMethodSession(
     // ```ts
     // async startInputMethod(request) { this.connection = request.createInputConnection(new EditorInfo()); await new Promise(() => {}); }
     // ```
-    override suspend fun startInputMethod(request: PlatformTextInputMethodRequest) {
+    override suspend fun startInputMethod(request: PlatformTextInputMethodRequest): Nothing {
         val editorInfo = EditorInfo()
         connection = request.createInputConnection(editorInfo)
-        awaitCancellation()
+        return awaitCancellation()
     }
 }
 
