@@ -134,11 +134,20 @@ fn git_marker_present(folder: &Path) -> bool {
 fn profile_lock_present(folder: &Path) -> bool {
     for name in PROFILE_LOCKS {
         let path: PathBuf = folder.join(std::ffi::OsStr::from_bytes(name));
-        if std::fs::symlink_metadata(path.as_path()).is_ok_and(|facts| return facts.is_file()) {
+        if std::fs::symlink_metadata(path.as_path()).is_ok_and(is_a_regular_file) {
             return true;
         }
     }
     return false;
+}
+
+/// What:
+/// Whether one entry's facts are those of a regular file.
+/// Why:
+/// A profile lock counts only when it is a regular file,
+/// not a folder or a symbolic link.
+fn is_a_regular_file(facts: std::fs::Metadata) -> bool {
+    return facts.is_file();
 }
 
 /// What:
@@ -180,11 +189,12 @@ fn read_one_folder(
     let name: &[u8] = file_name_bytes(relative);
     let tracked_children: &[Vec<u8>] = state.folders_the_walk_can_skip.children_of(relative);
     let has_no_untracked_directories: bool = share.nlink_counts_subdirectories
-        && std::fs::symlink_metadata(full.as_path()).is_ok_and(|facts| {
-            return state
+        && match std::fs::symlink_metadata(full.as_path()) {
+            Ok(facts) => state
                 .folders_the_walk_can_skip
-                .has_no_untracked_directories(relative, facts.nlink());
-        });
+                .has_no_untracked_directories(relative, facts.nlink()),
+            Err(_unreadable) => false,
+        };
     let has_no_child_directories: bool =
         has_no_untracked_directories && tracked_children.is_empty();
     if name == b"target" {
@@ -329,12 +339,16 @@ pub(super) fn walk(
             ));
         }
     };
-    let root_subdirectories: u64 = root_entries
-        .iter()
-        .filter(|entry| return entry.is_dir)
-        .count() as u64;
-    let nlink_counts_subdirectories: bool = std::fs::symlink_metadata(state.root.as_path())
-        .is_ok_and(|facts| return facts.nlink() == 2 + root_subdirectories);
+    let mut root_subdirectories: u64 = 0;
+    for entry in &root_entries {
+        if entry.is_dir {
+            root_subdirectories += 1;
+        }
+    }
+    let nlink_counts_subdirectories: bool = match std::fs::symlink_metadata(state.root.as_path()) {
+        Ok(facts) => facts.nlink() == 2 + root_subdirectories,
+        Err(_unreadable) => false,
+    };
     let mut depth: Vec<Vec<u8>> = child_folders_of(root_entries.as_slice(), b"");
     let host: HostResources = HostResources::read();
     while !depth.is_empty() {

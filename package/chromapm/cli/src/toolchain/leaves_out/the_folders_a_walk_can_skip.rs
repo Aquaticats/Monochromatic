@@ -32,6 +32,10 @@ pub(super) struct FoldersTheWalkCanSkip {
     children: BTreeMap<Vec<u8>, Vec<Vec<u8>>>,
 }
 
+/// What:
+/// The tracked folder map and the two questions the walk asks it.
+/// Why:
+/// One value carries every tracked folder and its immediate tracked children through the walk.
 impl FoldersTheWalkCanSkip {
     /// What:
     /// Collects every folder above a tracked path and its immediate tracked child folders.
@@ -48,7 +52,7 @@ impl FoldersTheWalkCanSkip {
         let mut folders: BTreeSet<Vec<u8>> = BTreeSet::new();
         folders.insert(Vec::new());
         for relative in tracked {
-            let parts: Vec<&[u8]> = relative.split(|byte| return *byte == b'/').collect();
+            let parts: Vec<&[u8]> = relative.split(is_slash).collect();
             let Some((_file, ancestors)) = parts.split_last() else {
                 continue;
             };
@@ -109,4 +113,12 @@ impl FoldersTheWalkCanSkip {
     ) -> bool {
         return nlink == 2 + self.children_of(relative).len() as u64;
     }
+}
+
+/// What:
+/// Whether one byte is the slash separating path components.
+/// Why:
+/// The tracked paths split on this one predicate.
+fn is_slash(byte: &u8) -> bool {
+    return *byte == b'/';
 }

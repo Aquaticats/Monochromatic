@@ -212,8 +212,7 @@ impl Fixture {
 /// What:
 /// Whether a folder on this filesystem reports how many subfolders it holds in its link count.
 /// Why:
-/// A filesystem that reports a fixed link count cannot prove that a tracked folder has no
-/// untracked subfolder,
+/// A filesystem with a fixed link count cannot prove a tracked folder has no untracked subfolder,
 /// so the control expects fewer opens only where the filesystem counts them.
 fn filesystem_counts_subdirectories(directory: &Path) -> bool {
     let probe: PathBuf = directory.join("nlink-probe");
