@@ -26,6 +26,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import {
   beamPriceUsd,
+  fetchGcloudSkuPage,
   gcloudMachineHourUsd,
   gcloudPriceEntriesFromSkus,
   gcloudPriceListClause,
@@ -398,6 +399,65 @@ await describe({
         expect(stale.readOn,).toBe('2026-12-18',);
         expect(stale.entries,).toEqual(FIXTURE_BEAM_RATES,);
         expect(stale.reason,).toContain('network down',);
+      },
+    },),
+    it({
+      name: 'names the missing Cloud Billing OAuth scope and the unpriced machine when Google refuses the price list',
+      fn: async ctx => {
+        ctx.sinon.stub(globalThis, 'fetch',)
+          .resolves(new Response(
+            JSON.stringify({
+              error: {
+                code: 403,
+                details: [{ reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT', },],
+                message: 'Request had insufficient authentication scopes.',
+                status: 'PERMISSION_DENIED',
+              },
+            },),
+            { status: 403, },
+          ),);
+        /**
+         Stand-in for Google's insufficient-scope refusal, built from the Google API
+         error shape and its reason code; no real capture is claimed.
+         */
+        const said = await thrownBy(() => fetchGcloudSkuPage({
+          pageToken: '',
+          token: 'stand-in token',
+        },),);
+        expect(said,).toContain(
+          'the account is missing the OAuth scope https://www.googleapis.com/auth/cloud-billing.readonly',
+        );
+        expect(said,).toContain('the machine runs without a price',);
+        expect(said,).toContain('Request had insufficient authentication scopes.',);
+      },
+    },),
+    it({
+      name: 'keeps Google\'s refusal words and names the scope when the price list is refused for another reason',
+      fn: async ctx => {
+        ctx.sinon.stub(globalThis, 'fetch',)
+          .resolves(new Response(
+            JSON.stringify({
+              error: {
+                code: 403,
+                message: 'Cloud Billing API has not been used in project before or it is disabled.',
+                status: 'PERMISSION_DENIED',
+              },
+            },),
+            { status: 403, },
+          ),);
+        /**
+         Stand-in for a disabled Cloud Billing API refusal, built from the Google API
+         error shape; no real capture is claimed.
+         */
+        const said = await thrownBy(() => fetchGcloudSkuPage({
+          pageToken: '',
+          token: 'stand-in token',
+        },),);
+        expect(said,).toContain(
+          'Cloud Billing API has not been used in project before or it is disabled.',
+        );
+        expect(said,).toContain('https://www.googleapis.com/auth/cloud-billing.readonly',);
+        expect(said,).toContain('the machine runs without a price',);
       },
     },),
     it({
