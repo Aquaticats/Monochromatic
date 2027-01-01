@@ -251,7 +251,8 @@ fn live_labels_stand_only_unbroken_and_are_found_in_both_forms() {
     assert!(!holds_a_live_name("the log came from zz-live-onex", &names));
     let classes = classes_in_evidence("domain mvm-zz-live-two answered", &names);
     assert!(classes.contains(&String::from("live-machine-label")));
-    let shapes = identifier_shapes_in("machine id 0f8fad5bd9cb469fa16570867728950e");
+    let hex = joined(&["0f8fad5b", "d9cb469f", "a1657086", "7728950e"], "");
+    let shapes = identifier_shapes_in(format!("machine id {hex}").as_str());
     assert_eq!(shapes.len(), 1);
     assert_eq!(
         shapes[0].shape,
