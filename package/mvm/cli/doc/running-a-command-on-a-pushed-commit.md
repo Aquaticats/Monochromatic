@@ -28,6 +28,9 @@ mvm --backend beam run-commit --name build-box -- pnpm test
 
 # Bring a named guest file back to the caller's working folder
 mvm --backend beam run-commit --pull logs/report.txt -- pants --no-pantsd export-codegen //package/logger/core:test.unit
+
+# Start the command again elsewhere when a spot machine is taken away
+mvm --backend auto run-commit --again-when-taken-away -- pnpm test
 ```
 
 The command runs on `beam`,
@@ -37,6 +40,29 @@ The command runs on `beam`,
 `hyper-v` (Linux machines,
 through a host named in `~/.config/mvm/hosts.jsonc`,
 keeping no template so far) and `auto`.
+`--again-when-taken-away` is refused without `--backend auto`,
+in one sentence,
+because only the virtual provider keeps the chain of offers to ask after a loss
+and to take a non-spot machine from.
+With the option,
+a run whose provider took the machine back,
+or whose machine went away for a reason that is not the command's own,
+runs the command again from the beginning on the next offer,
+with the provider that just lost a spot machine last in the spot order.
+After a second machine is taken away the next one is not spot,
+unless `--rental spot` was asked,
+so the chain ends by itself.
+Each new start prints one line naming the machine taken away,
+how long it ran and where the command runs now;
+what the command printed before stays printed,
+and `--pull` files come only from the run that ended.
+A command that ended with a status of its own is never run again,
+also when that status is 121 by chance,
+where the port reports a lost connection apart from an exit status;
+a provider port that answers only an exit status cannot tell the command's own 121 apart from a gone machine,
+so there its 121 counts as gone and runs again.
+`SIGINT` and `SIGTERM` between two machines end the run,
+and the machine of an earlier start has already been destroyed.
 Before a rented `run` or `run-commit` that names neither `--vcpus` nor `--memory`,
 `mvm` prints one plain line on standard error saying which size it took from the job's run records (or the default floors when there is no history),
 why,

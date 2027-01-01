@@ -29,6 +29,7 @@ import { copyGitRepository, } from '../../fixture.git-repository.ts';
 import { it, } from '../../fixture.test-limits.ts';
 import type {
   GcloudPricedOffer,
+  ProviderName,
   RunCommitCreateRequest,
   RunCommitPort,
 } from '../../../dist/final/node/index.mjs';
@@ -58,6 +59,11 @@ const {
 } = await import('../price-lists/fixture.price-lists.ts',);
 
 //region Fixtures
+
+/**
+ Command's own exit status a case returns, distinct from the gone-machine status.
+ */
+const COMMAND_OWN_STATUS = 7;
 
 /**
  What one made-up command stream answers.
@@ -166,7 +172,7 @@ function fakePort({
           code: 0,
           kind: 'exited' as const,
         };
-      if (printOutput && (next.kind === 'exited')) {
+      if (printOutput) {
         process.stdout
           .write(`${kind} command output\n`,);
       }
@@ -258,7 +264,7 @@ async function buildWorld({
   /**
    Stand-in ports by provider word.
    */
-  const ports = new Map<string, RunCommitPort>([
+  const ports = new Map<ProviderName, RunCommitPort>([
     ['beam', fakePort({
       creates,
       kind: 'beam',
@@ -420,7 +426,7 @@ await describe({
             kind: 'connection-lost',
           },],
           gcloudOutcomes: [{
-            code: 7,
+            code: COMMAND_OWN_STATUS,
             kind: 'exited',
           },],
           printOutput: true,
@@ -457,7 +463,7 @@ await describe({
           pull: ['report.txt',],
           world,
         },);
-        expect(outcome?.exitCode,).toBe(7,);
+        expect(outcome?.exitCode,).toBe(COMMAND_OWN_STATUS,);
         expect(outcome?.machineGone,).toBe(true,);
         expect(
           world.creates.map(function providerOf(call,) {
