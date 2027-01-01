@@ -23,7 +23,10 @@ use std::time::{
     Instant,
 };
 
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{
+    ElementHandle,
+    ElementQuery,
+};
 use slint::platform::{
     PointerEventButton,
     WindowEvent,
@@ -1534,6 +1537,58 @@ fn details_at(
     show_details(&app, host.as_ref(), "invented-matroska.mka", &path);
     deliver_until_shown(&app);
     return (app, host);
+}
+
+/// One card is built whether or not a lying fold crosses the window:
+/// one header,
+/// one Close and one fact row per row of the dialog's model.
+#[test]
+fn file_details_builds_one_card_with_and_without_a_lying_fold() {
+    const WINDOW_HEIGHT: f32 = 1200.0;
+    for lying in [false, true] {
+        let (app, _host) = details_at(850.0, WINDOW_HEIGHT, 1.0);
+        let rows = file_details_rows(&app).len();
+        if lying {
+            let mut before = file_details_text_boxes(&app, "FileDetailsDialog::card");
+            before.sort_by(|left, right| return left.1.total_cmp(&right.1));
+            let middle = before[before.len() / 2];
+            let fold = lying_fold(middle.1 + middle.3 / 2.0, 40.0, 850.0);
+            crate::ui_fold::apply_answer(&app, &fold);
+            settle();
+            advance(200);
+        }
+        for id in [
+            "FileDetailsDialog::header",
+            "FileDetailsDialog::close-touch",
+            "FileDetailsDialog::close-stop",
+        ] {
+            let found = ElementHandle::find_by_element_id(&app, id).count();
+            assert_eq!(found, 1, "lying {lying}: exactly one {id}, found {found}");
+        }
+        let facts = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::fact-line").count()
+            + ElementHandle::find_by_element_id(&app, "FileDetailsDialog::fact-line-lying").count();
+        assert_eq!(
+            facts, rows,
+            "lying {lying}: one fact row per visible fact row of the model"
+        );
+        let lying_named: Vec<String> = ElementQuery::from_root(&app)
+            .match_descendants()
+            .find_all()
+            .into_iter()
+            .filter_map(|element| return element.id().map(|id| return id.to_string()))
+            .filter(|id| return id.contains("-lying"))
+            .collect();
+        assert!(
+            lying_named.is_empty(),
+            "lying {lying}: no part has a -lying id: {lying_named:?}"
+        );
+        let closes = ElementQuery::from_root(&app)
+            .match_descendants()
+            .match_accessible_label("Close file details")
+            .find_all()
+            .len();
+        assert_eq!(closes, 1, "lying {lying}: a screen reader finds one Close");
+    }
 }
 
 /// A made-up lying fold across the whole window width at `centre_y`.
