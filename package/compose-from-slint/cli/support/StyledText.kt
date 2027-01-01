@@ -176,12 +176,12 @@ open class StyledTextState : ItemState() {
     // Vertical alignment inside the text's box.
     val verticalAlignment = Prop(VerticalAlignment.Top)
 
-    // What: `override fun infoH(ownHeight)` estimates the styled text's horizontal preferred width.
+    // What: `override fun infoH(ownHeight)` measures the styled text's horizontal width with Compose's measurer.
     // Why: a parent layout solves the label's width without asking Compose to measure the Text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoH(ownHeight = NaN): LayoutInfo { const w = this.text.value.text.length * this.defaultFontSize.value * 0.6; return { min: w, preferred: w }; }
+    // infoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text.value.text, defaultFontSize.value, wrap = true); }
     // ```
     override fun infoH(ownHeight: Float): LayoutInfo {
         // Fall back to one rough advance per plain character when no composable has installed metrics yet.
@@ -198,12 +198,12 @@ open class StyledTextState : ItemState() {
         )
     }
 
-    // What: `override fun infoV(assignedWidth)` reports the styled text's line height.
-    // Why: a layout asks the height at the width it assigned.
+    // What: `override fun infoV(assignedWidth)` measures the styled text's height at the width it assigned.
+    // Why: a parent layout asks before measuring the label once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoV(assignedWidth: number): LayoutInfo { const h = this.defaultFontSize.value; return { min: h, preferred: h }; }
+    // infoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text.value.text, defaultFontSize.value, assignedWidth, wrap = true); }
     // ```
     override fun infoV(assignedWidth: Float): LayoutInfo {
         // Fall back to one line when no composable has installed metrics yet.

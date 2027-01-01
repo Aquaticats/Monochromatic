@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 // What: `androidx.compose.ui.text.style.TextMotion` turns on Android's linear subpixel advances.
 // Why: Slint lays text out with fractional advances, so measurement must use the same motion setting.
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 // What: `androidx.compose.ui.text.style.TextOverflow` chooses clipping for text too long for its width.
 // Why: Slint's default overflow is clip.
@@ -145,6 +146,11 @@ class SlintTextMetrics(
             fontStyle = if (fontItalic) FontStyle.Italic else FontStyle.Normal,
             letterSpacing = letterSpacing.sp,
             lineHeight = lineHeight,
+            lineHeightStyle = if (lineHeight == TextUnit.Unspecified) null else LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Proportional,
+                trim = LineHeightStyle.Trim.None,
+                mode = LineHeightStyle.Mode.Fixed,
+            ),
             textMotion = TextMotion.Animated,
         )
     }
@@ -160,12 +166,13 @@ class SlintTextMetrics(
 private fun naturalLineHeightRatio(typeface: Any?): Float {
     // A missing or non-Android typeface leaves the line height unspecified as before.
     val androidTypeface = typeface as? android.graphics.Typeface ?: return Float.NaN
-    // A paint at one pixel reports metrics already normalised to the font size.
+    // A large text size keeps the integer font metrics accurate before dividing by it.
     val paint = Paint()
     paint.typeface = androidTypeface
-    paint.textSize = 1f
+    val referenceSize = 1000f
+    paint.textSize = referenceSize
     val metrics = paint.fontMetrics
-    val ratio = metrics.descent - metrics.ascent + metrics.leading
+    val ratio = (metrics.descent - metrics.ascent + metrics.leading) / referenceSize
     // A non-positive ratio cannot make a line box.
     if (ratio <= 0f) return Float.NaN
     return ratio
