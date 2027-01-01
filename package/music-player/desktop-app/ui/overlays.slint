@@ -48,8 +48,13 @@ export component FeedbackOverlay inherits Rectangle {
     // text keeps air between its lines and the card edge (PFG).
     property <length> message-text-floor: Theme.body-medium-line / 4;
     // Room one message text keeps above and below its lines inside the least 48 px card: what the 2.5-line box leaves
-    // of the card, never less than the floor.
-    property <length> message-text-inset: max(root.message-text-floor, (Theme.touch-target - Theme.body-medium * 2.5) / 2);
+    // of the card, never less than the floor. Android sets its old hand-written 8 px Material inset.
+    in property <length> message-text-inset: max(root.message-text-floor, (Theme.touch-target - Theme.body-medium * 2.5) / 2);
+    // Gap between a message's text and controls and between the controls themselves. Android sets 0 px to keep its old
+    // hand-written Material row tight.
+    in property <length> message-control-gap: 12px;
+    // Side padding inside an action control around its label. Android sets Material's 12 px text-button padding.
+    in property <length> message-action-padding: 8px;
     // Least height of one message's text box: two and a half lines of body text.
     property <length> message-text-min-height: Theme.body-medium * 2.5;
     // Width a message text keeps beside its controls before they stand below it: ten body text sizes, about three
@@ -208,7 +213,7 @@ export component FeedbackOverlay inherits Rectangle {
                 flex-wrap: card.controls-below ? wrap : no-wrap;
                 padding-left: 16px;
                 padding-right: 8px;
-                spacing-horizontal: 12px;
+                spacing-horizontal: root.message-control-gap;
                 spacing-vertical: 8px;
                 alignment: stretch;
                 cross-axis-alignment: center;
@@ -270,7 +275,7 @@ export component FeedbackOverlay inherits Rectangle {
                 // Under the text they take the whole line and stand at its end, so the cross keeps its side of the card.
                 controls := HorizontalLayout {
                     horizontal-stretch: card.controls-below ? 1 : 0;
-                    spacing: 12px;
+                    spacing: root.message-control-gap;
                     alignment: end;
                     cross-axis-alignment: center;
 
@@ -298,8 +303,8 @@ export component FeedbackOverlay inherits Rectangle {
                                 pressed: action-touch.pressed;
                             }
                             action-content := HorizontalLayout {
-                                padding-left: 8px;
-                                padding-right: 8px;
+                                padding-left: root.message-action-padding;
+                                padding-right: root.message-action-padding;
                                 alignment: center;
                                 cross-axis-alignment: center;
                                 // The action button speaks its own name, so the drawn label adds no accessible text.

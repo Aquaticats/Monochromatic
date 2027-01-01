@@ -545,7 +545,8 @@ internal fun solveBox(
             CrossAxisAlignment.Center -> paddingLeft + (innerWidth - cellWidth) / 2f
             CrossAxisAlignment.End -> if (rightToLeft) paddingLeft else paddingLeft + innerWidth - cellWidth
             CrossAxisAlignment.Start -> if (rightToLeft) width - paddingRight - cellWidth else paddingLeft
-            CrossAxisAlignment.Stretch -> paddingLeft
+            // A fixed-width child in a stretching column starts at the inner start edge too, which is the right one in RTL.
+            CrossAxisAlignment.Stretch -> if (rightToLeft) width - paddingRight - cellWidth else paddingLeft
             CrossAxisAlignment.Auto -> paddingLeft
         }
         rawVertical.add(applyOverrides(cell.infoV(cellWidth), false, cell))
