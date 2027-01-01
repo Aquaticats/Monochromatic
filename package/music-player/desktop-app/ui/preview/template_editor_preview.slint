@@ -149,7 +149,7 @@ export component EditorHelpCoverLight inherits Window {
     }
 }
 
-// The track rows editor with a made-up lying fold across the middle of the page, so the pictures show which rows a
+// The track rows editor with a made-up lying fold across the template field, so the pictures show which rows a
 // fold in the body moves: every picture uses the same fold band and the sample values above.
 component FoldTrackRowsEditor inherits Window {
     in property <int> scheme: 1;
@@ -169,8 +169,8 @@ component FoldTrackRowsEditor inherits Window {
         Fold.known = true;
         Fold.left = 0px;
         Fold.right = root.page-width;
-        Fold.top = 450px;
-        Fold.bottom = 490px;
+        Fold.top = 280px;
+        Fold.bottom = 320px;
         Fold.upright = false;
         Fold.separating = true;
         Fold.occluding = true;
