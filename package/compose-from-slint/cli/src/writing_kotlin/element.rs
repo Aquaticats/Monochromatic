@@ -680,7 +680,8 @@ fn collect_field(
         is_root: false,
     });
     // Builtin containers and ListView hold their own children; a user component's children live in its state class.
-    let recurse = matches!(base_type, ElementType::Builtin(_)) || list_view_delegate(element).is_some();
+    let recurse =
+        matches!(base_type, ElementType::Builtin(_)) || list_view_delegate(element).is_some();
     if recurse {
         let children = element.borrow().children.clone();
         for child in children {

@@ -326,28 +326,70 @@ fn a_list_view_is_written_as_a_keyed_list_of_its_model() {
     // Generated window text.
     let (text, _support, _name) = generate("list_view.slint");
     // The list field is a ListViewElementState with the runtime state attached before its bindings read it.
-    assert!(text.contains("val results = ListViewElementState()"), "text: {text}");
-    assert!(text.contains("val listStateResults = rememberSlintListViewState()"), "text: {text}");
-    assert!(text.contains("state.results.attach(listStateResults)"), "text: {text}");
+    assert!(
+        text.contains("val results = ListViewElementState()"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("val listStateResults = rememberSlintListViewState()"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("state.results.attach(listStateResults)"),
+        "text: {text}"
+    );
     // The row count is the model size, and every row keyed by its item read at the row index.
     assert!(text.contains("element = state.results"), "text: {text}");
-    assert!(text.contains("count = (state.songs.value).size"), "text: {text}");
+    assert!(
+        text.contains("count = (state.songs.value).size"),
+        "text: {text}"
+    );
     assert!(text.contains("key = { rowIndex"), "text: {text}");
-    assert!(text.contains("-> (state.songs.value)[rowIndex"), "text: {text}");
+    assert!(
+        text.contains("-> (state.songs.value)[rowIndex"),
+        "text: {text}"
+    );
     // Each row is its own remembered scope with the model item and its index.
     assert!(text.contains("val rowItem"), "text: {text}");
-    assert!(text.contains("remember { Scope_ListViewExample_"), "text: {text}");
+    assert!(
+        text.contains("remember { Scope_ListViewExample_"),
+        "text: {text}"
+    );
     // The list's two scroll bar policies and its live projections are written.
-    assert!(text.contains("results.verticalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOff }"), "text: {text}");
-    assert!(text.contains("results.horizontalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOff }"), "text: {text}");
-    assert!(text.contains("verticalScrollbarPolicy = state.results.verticalScrollbarPolicy.value"), "text: {text}");
-    assert!(text.contains("topOffset.bind { -(results.contentY.value) }"), "text: {text}");
-    assert!(text.contains("totalHeight.bind { results.contentHeight.value }"), "text: {text}");
-    assert!(text.contains("listWidth.bind { results.viewportWidth.value }"), "text: {text}");
-    assert!(text.contains("shownHeight.bind { results.visibleHeight.value }"), "text: {text}");
+    assert!(
+        text.contains("results.verticalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOff }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("results.horizontalScrollbarPolicy.bind { ScrollBarPolicy.AlwaysOff }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("verticalScrollbarPolicy = state.results.verticalScrollbarPolicy.value"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("topOffset.bind { -(results.contentY.value) }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("totalHeight.bind { results.contentHeight.value }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("listWidth.bind { results.viewportWidth.value }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("shownHeight.bind { results.visibleHeight.value }"),
+        "text: {text}"
+    );
     // Writing viewport-y moves the list, and ensure-row-visible reveals the row it names.
     assert!(text.contains("results.viewportY.set(24f)"), "text: {text}");
-    assert!(text.contains("results.ensureRowVisible(revealRow.value, SlintScrollBehavior.Instant)"), "text: {text}");
+    assert!(
+        text.contains("results.ensureRowVisible(revealRow.value, SlintScrollBehavior.Instant)"),
+        "text: {text}"
+    );
 }
 
 // What: a count model of a million rows stays one count with no list built.
@@ -357,7 +399,10 @@ fn a_million_row_list_stays_a_count_model() {
     // Generated window text.
     let (text, _support, _name) = generate("million_rows.slint");
     // The count is the written count expression clamped to a non-negative integer.
-    assert!(text.contains("count = maxOf(0f, (state.rowCount.value).toFloat()).toInt()"), "text: {text}");
+    assert!(
+        text.contains("count = maxOf(0f, (state.rowCount.value).toFloat()).toInt()"),
+        "text: {text}"
+    );
     assert!(text.contains("SlintListViewElement("), "text: {text}");
     // No list of rows is constructed from the count.
     assert!(!text.contains("List(maxOf"), "text: {text}");

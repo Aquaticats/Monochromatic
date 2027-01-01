@@ -338,12 +338,7 @@ fn check_element(
     // Features left out for now are refused by their own written name and line.
     if matches!(
         class_name.as_str(),
-        "FlexboxLayout"
-            | "GridLayout"
-            | "Flickable"
-            | "Timer"
-            | "TextInput"
-            | "PopupWindow"
+        "FlexboxLayout" | "GridLayout" | "Flickable" | "Timer" | "TextInput" | "PopupWindow"
     ) {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
@@ -452,7 +447,7 @@ fn check_element(
 // }
 // ```
 pub(crate) fn list_view_delegate(
-    element: &i_slint_compiler::object_tree::ElementRc,
+    element: &i_slint_compiler::object_tree::ElementRc
 ) -> Option<Rc<RefCell<i_slint_compiler::object_tree::Element>>> {
     // Clone the children list so the element borrow ends before the loop.
     let children = element.borrow().children.clone();

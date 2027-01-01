@@ -58,6 +58,23 @@ The supported subset of this piece:
   those two composables and their state classes are written by the layout support package
   (`package/compose-from-slint/compose-support`),
   and `compile-test` uses a small stand-in for them
+- `ListView`:
+  one keyed `for` row model becomes `SlintListViewElement` over `SlintListView`,
+  with live content-y,
+  content-height,
+  content-width,
+  viewport-y,
+  viewport-width,
+  viewport-height,
+  visible-height,
+  visible-width and both scroll bar policies;
+  a count model stays one count and an array or model is read at the row index,
+  never copied into rows;
+  `ensure-row-visible` becomes a call that reveals the named row
+- scroll bar policies:
+  `ScrollBarPolicy.as-needed`,
+  `always-off` and `always-on`,
+  and `ScrollBehavior.instant` and `smooth`
 - properties:
   place,
   size,
@@ -88,10 +105,14 @@ never skipped:
 
 - `FlexboxLayout`,
   `GridLayout`,
-  `ListView`,
   `Flickable`,
   `Timer`,
   `TextInput` and `PopupWindow`
+- a `ListView` with no `for` row model,
+  one that sets `content-height`,
+  `content-width`,
+  `viewport-height` or `viewport-width`,
+  and any other ListView property or function outside the list above
 - states,
   transitions and animations,
   two-way bindings and change callbacks
@@ -158,6 +179,31 @@ cd package/compose-from-slint/cli && cargo build --locked
 cd ../compile-test
 ../../music-player/android-app/gradlew --project-dir . :app:testDebugUnitTest --no-daemon --console=plain
 ```
+
+## List views
+
+A `ListView` is written as one `SlintListViewElement` call with a keyed row for every item of its model.
+The row count is the model size as a number and each row reads its item at the row index,
+so a list of a million rows never becomes a million objects.
+Each row becomes its own remembered scope keyed by the model item,
+with the item and its index as ordinary properties and a `SideEffect` that keeps a moved row's index current.
+This is the keyed form the song-list audit names as fast as the handwritten list.
+
+The generated scope creates the runtime list state with `rememberSlintListViewState` and attaches it
+before any binding in that scope reads the list.
+The written properties map to the list's live projections:
+`content-y` and `viewport-y` read and write the list offset,
+`content-height` and `content-width` read the measured content,
+`visible-height` and `viewport-width` read the viewport,
+and `vertical-scrollbar-policy` and `horizontal-scrollbar-policy` set the scroll bar policies.
+`list.ensure-row-visible(row, behavior)` becomes `ensureRowVisible` with the row and behavior.
+
+`SlintListViewElement` and `ListViewElementState` live in `support/ListViewElement.kt`,
+copied with the other
+support files.
+The runtime list and its scroll bar come from `compose-support`.
+`compile-test` provides a small stand-in for them and draws `example/list_view.slint` and
+`example/million_rows.slint`.
 
 ## Status
 

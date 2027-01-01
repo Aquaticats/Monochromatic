@@ -19,17 +19,16 @@ import androidx.compose.foundation.background
 // import { clickable } from '@compose/foundation';
 // ```
 import androidx.compose.foundation.clickable
-// What: `androidx.compose.foundation.layout.Box`, `fillMaxHeight`, `fillMaxWidth`, `matchParentSize`, `width` place rows and the bar.
-// Why: the bar sits over the row at its leading edge and takes no text width.
+// What: `androidx.compose.foundation.layout.Box`, `fillMaxHeight`, `fillMaxWidth` and `width` place rows and the bar.
+// Why: the bar sits over the row at its leading edge and takes no text width; `matchParentSize` is a BoxScope member.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, fillMaxHeight, fillMaxWidth, matchParentSize, width } from '@compose/foundation/layout';
+// import { Box, fillMaxHeight, fillMaxWidth, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.width
 // What: `androidx.compose.material3.Text` draws each line of a song row.
 // Why: real text measures and draws on Compose, not a stand-in.

@@ -50,7 +50,10 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     // The enum classes the support item properties use.
     ("Enums.kt", include_str!("../support/Enums.kt")),
     // The ListView element state and its live list properties.
-    ("ListViewElement.kt", include_str!("../support/ListViewElement.kt")),
+    (
+        "ListViewElement.kt",
+        include_str!("../support/ListViewElement.kt"),
+    ),
 ];
 
 // What: `pub fn files(kotlin_package: &str) -> Vec<(String, String)>` returns each support file as
