@@ -203,7 +203,10 @@ fn removed_worktrees_lose_their_records_and_a_standing_one_keeps_its_claim() {
     let standing: &str = "standing";
     let standing_path: PathBuf = worktrees.join(standing);
     let standing_text: &str = standing_path.to_str().expect("a UTF-8 slot path");
-    git(&repo, &["worktree", "add", "--detach", standing_text, "HEAD"]);
+    git(
+        &repo,
+        &["worktree", "add", "--detach", standing_text, "HEAD"],
+    );
     release_a_claim(home.as_path(), standing);
     let machine: MachineFacts = machine();
     let pool: FakePool = empty_pool();
@@ -218,12 +221,8 @@ fn removed_worktrees_lose_their_records_and_a_standing_one_keeps_its_claim() {
         first, RECORD_SLOTS_REMOVED_PER_PASS,
         "one pass clears only its bound"
     );
-    let second: usize = sweep_settled_worktree_clone_records(
-        common.as_path(),
-        &pool,
-        &mounts,
-        &machine,
-    );
+    let second: usize =
+        sweep_settled_worktree_clone_records(common.as_path(), &pool, &mounts, &machine);
     assert_eq!(second, gone_count - RECORD_SLOTS_REMOVED_PER_PASS);
     assert_eq!(
         sweep_settled_worktree_clone_records(common.as_path(), &pool, &mounts, &machine),
@@ -292,12 +291,8 @@ fn each_unsettled_fact_keeps_the_slots_records() {
             _other => no_mounts(),
         };
         let machine: MachineFacts = machine();
-        let removed: usize = sweep_settled_worktree_clone_records(
-            common.as_path(),
-            &pool,
-            &mounts,
-            &machine,
-        );
+        let removed: usize =
+            sweep_settled_worktree_clone_records(common.as_path(), &pool, &mounts, &machine);
         assert_eq!(removed, 1, "{case}: only the gone slot goes");
         assert!(
             home.join(format!("{kept}.claim.1")).exists(),
@@ -379,12 +374,11 @@ fn a_live_holder_refuses_a_new_claim_while_the_collection_runs() {
     let slot: &str = "held-slot";
     let slot_path: PathBuf = root.join(".claude").join("worktrees").join(slot);
     let prefix: std::ffi::OsString = claim_prefix(slot);
-    let mut holder: OwnerClaim = match take_claim(home.as_path(), prefix.as_os_str())
-        .expect("the first claim")
-    {
-        ClaimOutcome::Held(claim) => claim,
-        ClaimOutcome::Busy(owner) => panic!("the slot started free, found {owner:?}"),
-    };
+    let mut holder: OwnerClaim =
+        match take_claim(home.as_path(), prefix.as_os_str()).expect("the first claim") {
+            ClaimOutcome::Held(claim) => claim,
+            ClaimOutcome::Busy(owner) => panic!("the slot started free, found {owner:?}"),
+        };
     plant_receipt(
         home.as_path(),
         slot,
@@ -462,7 +456,9 @@ fn an_old_claimant_and_a_new_one_leave_only_one_owner_after_the_collection() {
         let mut hold = || {
             if first_time {
                 first_time = false;
-                reached_sender.send(()).expect("the old claimant reached the seam");
+                reached_sender
+                    .send(())
+                    .expect("the old claimant reached the seam");
                 resume_receiver
                     .recv_timeout(PATIENCE)
                     .expect("the old claimant resumed");
@@ -493,12 +489,11 @@ fn an_old_claimant_and_a_new_one_leave_only_one_owner_after_the_collection() {
         1,
         "the collection clears the released slot"
     );
-    let new_holder: OwnerClaim = match take_claim(home.as_path(), prefix.as_os_str())
-        .expect("the new claimant answers")
-    {
-        ClaimOutcome::Held(claim) => claim,
-        ClaimOutcome::Busy(owner) => panic!("the new claimant started free, found {owner:?}"),
-    };
+    let new_holder: OwnerClaim =
+        match take_claim(home.as_path(), prefix.as_os_str()).expect("the new claimant answers") {
+            ClaimOutcome::Held(claim) => claim,
+            ClaimOutcome::Busy(owner) => panic!("the new claimant started free, found {owner:?}"),
+        };
     resume_sender.send(()).expect("the old claimant resumes");
     let old_outcome = old_claimant.join().expect("the old claimant thread ends");
     let ClaimOutcome::Busy(owner) = old_outcome.expect("the old claimant answers") else {
