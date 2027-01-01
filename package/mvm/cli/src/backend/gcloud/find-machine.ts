@@ -43,6 +43,23 @@ export function machineStatusSaysGone(machine: { readonly status: string; },): b
 }
 
 /**
+ Whether a machine the listing named is already being stopped or deleted, so its
+ end is under way and another delete would remove the disk it boots from.
+
+ @param machine - machine read from the listing
+
+ @returns whether its status names a machine on its way out
+
+ @example
+ ```ts
+ machineIsBeingDeleted({ ...machine, status: 'stopping' }); // true
+ ```
+ */
+export function machineIsBeingDeleted(machine: { readonly status: string; },): boolean {
+  return (machine.status === 'stopping') || (machine.status === 'pending_stop');
+}
+
+/**
  Every Google Cloud machine the listing holds under one full name.
 
  @param machines - machines read from the listing

@@ -338,6 +338,11 @@ the error says so and names `mvm --backend beam list` and `mvm --backend beam de
 A run ended by `SIGINT` or `SIGTERM` destroys its machine before it re-raises the signal,
 and a run that cannot confirm its machine gone says so and ends nonzero,
 as `mvm run` does.
+On Google Cloud the delete of a `run-commit` machine whose kept template disk stays is answered once Google returned the operation for the delete request,
+which Google carries out without the run;
+a refused or unanswered delete request still says the machine may stand and ends nonzero,
+and a machine Google still lists as stopping is waited for by the next run and left alone by the gone-run sweep,
+so neither removes the kept template disk it boots from.
 Two local callers of one template are kept apart by a lock,
 with a message saying to wait for the first command to finish or use another `--name`,
 and the guest script also holds `flock` on the checkout for callers on other hosts.
