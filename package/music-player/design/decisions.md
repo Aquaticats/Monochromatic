@@ -8369,3 +8369,35 @@ and the step named here before it.
   both stay as they were:
   a chosen memory limit above what the device has becomes Automatic on the desktop
   and the device's most on Android.
+
+### D223. When a gain in speed is worth its code (2027-01-01T07:31:28-05:00)
+
+Asked whether a start that is 20 to 57 ms faster is worth about 220 lines,
+the owner took it,
+against Claude's advice,
+and then gave the rule:
+
+"Still take small perf wins when the extra code needed would make sense
+and not fight against other stuff
+and not greatly bloat the app
+(+1k effective code not counting test/comment/blank LoC).
+Take big perf wins always."
+
+An hour before,
+about a scroll step that had become a little slower,
+the owner had said:
+"still investigate,
+but because the difference is little,
+do not greatly bloat the code just to fix it."
+The rule says how much "greatly" is.
+
+What came in with it:
+the desktop writes down which installed fonts draw the visible names in other scripts
+and asks those first at the next start
+(`src/fallback_families_for_missing_characters.rs`).
+From the first picture on the system's own order applies again
+(**written by Claude**),
+because a remembered font may also hold a sign,
+such as a star,
+that another font draws today,
+and a name must not look different from one start to the next.
