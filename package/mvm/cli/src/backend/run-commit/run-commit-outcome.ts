@@ -6,6 +6,7 @@
  */
 
 import type { CreatedMachine, } from '../types.ts';
+import type { RunCommitMachineGoneReason, } from './machine-gone.ts';
 
 //region Shapes
 
@@ -22,6 +23,11 @@ export type RunCommitOutcome = {
    Whether the ephemeral machine is confirmed gone.
    */
   readonly machineGone: boolean;
+  /**
+   Why the provider said the machine was gone, only when its command stream
+   reported a lost connection rather than the command's own exit status.
+   */
+  readonly goneReason?: RunCommitMachineGoneReason;
   /**
    Provider that took the machine, when the port named one.
    */

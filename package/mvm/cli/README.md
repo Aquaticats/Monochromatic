@@ -182,9 +182,17 @@ other providers refuse it in one sentence naming the provider,
 and `auto` passes them over.
 A kept disk or template smaller than the ask is not used,
 a larger one is made with one line saying so,
-and a size below what the image needs is refused naming both numbers.
+and an image that needs more than was asked gets what it needs.
 `mvm sizes` prints the local guest's disk and its cost lines leave cloud disks out,
 so a cloud disk is billed beside the machine.
+
+`mvm --backend auto run-commit --again-when-taken-away` runs the command again
+from the beginning on another machine when its provider took the spot machine back
+or the machine went away for a reason that is not the command's own.
+After a second machine is taken away the next machine is not spot,
+unless `--rental spot` was asked,
+and each new start prints one line naming the machine taken away,
+how long it ran and where the command runs now.
 
 [Commands with examples](doc/commands-with-examples.md) shows the others,
 and `mvm --help` lists them all.

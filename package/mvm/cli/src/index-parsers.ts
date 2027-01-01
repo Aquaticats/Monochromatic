@@ -168,6 +168,7 @@ export type MvmArgs =
     }
     | {
       cmd: 'runCommit';
+      againWhenTakenAway?: boolean;
       asNormalUser?: boolean;
       commit?: string;
       image?: string;

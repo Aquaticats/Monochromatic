@@ -197,11 +197,20 @@ async function testOnARentedMachine(): Promise<void> {
      Whether the tests ran to their end.
      */
     const tested = await takeOverTheOutputs();
-    if (afterAMachine({
+    /**
+     What the leg does now.
+     */
+    const next = afterAMachine({
       status,
       tested,
       machine,
-    },) === 'ended') {
+    },);
+    if (next === 'cannot-be-prepared')
+      failWith({
+        message: '::error::The rented machine could not be prepared for these crates, so no test ran; the failed step stands above. Another machine would fail the same way.',
+        status: 1,
+      },);
+    if (next === 'ended') {
       if (status === 0) return;
       throw new StepExitError(status,);
     }

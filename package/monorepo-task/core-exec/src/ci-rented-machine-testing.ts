@@ -9,6 +9,7 @@ export {
   afterAMachine,
   isSafeInACommandLine,
   MOST_MACHINES,
+  PREPARATION_FAILED_STATUS,
   rentalOf,
   valuesOfRunnerFile,
 } from './ci-rented-machine-rules.ts';

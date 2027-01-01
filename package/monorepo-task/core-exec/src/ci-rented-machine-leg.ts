@@ -25,13 +25,18 @@ import {
   join,
 } from 'node:path';
 
-import { valuesOfRunnerFile, } from './ci-rented-machine-rules.ts';
+import {
+  PREPARATION_FAILED_STATUS,
+  valuesOfRunnerFile,
+} from './ci-rented-machine-rules.ts';
 import {
   failWith,
   requiredEnvironment,
+  runProgram,
   runProgramOrEnd,
   runStep,
   say,
+  StepExitError,
 } from './github-actions-step-support.ts';
 
 /**
@@ -94,6 +99,11 @@ const RUNNER_FILES = [
 ] as const;
 
 /**
+ The step that tests; those before it prepare the machine.
+ */
+const TEST_STEP = 'ci-push-checks-rust-tests-changed.ts';
+
+/**
  The step programs in their order on GitHub.
  */
 const STEPS = [
@@ -101,7 +111,7 @@ const STEPS = [
   'ci-push-checks-system-libraries-install.ts',
   'rust-toolchain-setup.ts',
   'repo-tools-setup.ts',
-  'ci-push-checks-rust-tests-changed.ts',
+  TEST_STEP,
 ] as const;
 
 /**
@@ -210,7 +220,10 @@ async function runOneStep({
    When the step began.
    */
   const began = Date.now();
-  await runProgramOrEnd({
+  /**
+   How the step ended.
+   */
+  const { status, } = await runProgram({
     file: process.execPath,
     args: [join(
       STEP_FOLDER,
@@ -222,6 +235,7 @@ async function runOneStep({
       ...files,
     },
   },);
+  if (status !== 0) throw new StepExitError(step === TEST_STEP ? status : PREPARATION_FAILED_STATUS,);
   say(`rented machine: ${step} took ${String(Math.round((Date.now() - began) / SECOND,),)} s`,);
   /**
    What the step wrote into each file, in the order of their names.

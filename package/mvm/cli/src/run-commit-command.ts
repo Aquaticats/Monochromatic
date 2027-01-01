@@ -65,10 +65,14 @@ export async function runCommitInAMachine({
       'mvm run-commit runs on the aws, beam, gcloud, hyper-v, libvirt, utm and auto backends: select one with --backend aws, --backend beam, --backend gcloud, --backend hyper-v, --backend libvirt, --backend utm, --backend auto or MVM_BACKEND naming one of them',
     );
   }
+  if ((args.againWhenTakenAway === true) && (kind !== 'auto')) {
+    throw new Error(`mvm run-commit --again-when-taken-away runs only with --backend auto: the ${kind} backend has one provider to ask again and no chain of offers to take a non-spot machine from`,);
+  }
   /**
    The command's own exit status and whether its ephemeral machine is confirmed gone.
    */
   const outcome = await backend.runCommit({
+    ...((args.againWhenTakenAway === true) ? { againWhenTakenAway: true, } : {}),
     ...(args.asNormalUser === undefined ? {} : { asNormalUser: args.asNormalUser, }),
     ...(args.commit === undefined ? {} : { commit: args.commit, }),
     ...(args.image === undefined ? {} : { image: args.image, }),

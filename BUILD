@@ -5863,6 +5863,14 @@ files(
 )
 
 files(
+    name="external_inputs_package_machine-traces-in-text_core-rust",
+    sources=[
+        "package/mvm/cli/src/branch-scan*.ts",
+        "package/mvm/cli/src/listing-states.ts",
+    ],
+)
+
+files(
     name="external_inputs_package_monorepo-task_core-exec",
     sources=[
         ".cargo/config.toml",
