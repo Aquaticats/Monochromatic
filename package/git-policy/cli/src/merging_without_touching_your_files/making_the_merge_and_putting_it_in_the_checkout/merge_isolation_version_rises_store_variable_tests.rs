@@ -8,7 +8,7 @@ fn the_merges_branch_is_left_to_git_under_a_store_variable() {
     crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::whether_the_refs_or_objects_are_kept_elsewhere::tests::under_each_variable_that_names_another_store(
         "merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_version_rises::store_variable_tests::the_merges_branch_is_left_to_git_under_a_store_variable",
         || {
-            let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("store-variable-merge-branch");
+            let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("store-variable-merge-branch");
             std::fs::write(root.join("HEAD"), "ref: refs/heads/main\n").expect("HEAD");
             return root;
         },

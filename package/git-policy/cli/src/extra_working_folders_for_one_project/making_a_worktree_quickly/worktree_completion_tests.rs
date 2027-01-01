@@ -31,14 +31,18 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 /// The tracer a control counts syscalls with,
 ///  and the rule that a run without one fails rather than passes.
-use crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::{
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::{
     strace_available_or_acknowledged,
     strace_program,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{fixture, git_context, git_text};
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
+    fixture,
+    git_text,
+};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 /// The Git context the production runners take.
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 /// The identity an unchanged worktree copy keeps on disk.
@@ -842,7 +846,7 @@ mod a_commit_reads_each_corrected_copy_once {
             "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\n{refusal}exec {real_git} \"$@\"\n",
             log = log.display(),
             refusal = refusal,
-            real_git = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+            real_git = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
         );
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
             shim.as_path(),
@@ -857,7 +861,7 @@ mod a_commit_reads_each_corrected_copy_once {
         // ```
         let context: GitContext = GitContext {
             real_git: shim,
-            overlay: crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay()
+            overlay: monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_environment_naming_a_cache_place::isolated_overlay()
                 .into_iter()
                 .chain(crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::switch_off())
                 .collect(),

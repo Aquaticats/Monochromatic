@@ -9,12 +9,15 @@
 //! test('automatic maintenance is off and the repository says nothing of it', () => {});
 //! ```
 
-use super::repository;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output;
+use crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output;
 
 #[test]
 fn a_repository_fixture_reads_automatic_maintenance_off_and_holds_no_setting_of_its_own() {
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("repository-makers");
+    let root =
+        crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
+            "repository-makers",
+        );
     let repo: std::path::PathBuf = repository(root.as_path(), "repo");
     let effective = git_output(repo.as_path(), &["config", "--get", "maintenance.auto"]);
     assert_eq!(
