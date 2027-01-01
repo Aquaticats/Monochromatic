@@ -281,7 +281,10 @@ pub(crate) fn run_program(
         None => {
             // What: the child's answer when no deadline was given.
             // Why:  some probes may run as long as the program takes.
-            return match runtime.block_on(command.output()) {
+            let waited = runtime.block_on(async {
+                return command.output().await;
+            });
+            return match waited {
                 // The program ended by itself or by a signal.
                 Ok(output) => Some(answer_from_output(output, false)),
                 // The program could not start.
