@@ -67,9 +67,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     REAL_GIT,
     git_text,
 };
-use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
-    git_context,
-};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{ git_context };
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work::drain;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drained_and_replanning::Replanning;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drains_awaiting_the_due_push_retries::run_due_push_retries_awaiting;

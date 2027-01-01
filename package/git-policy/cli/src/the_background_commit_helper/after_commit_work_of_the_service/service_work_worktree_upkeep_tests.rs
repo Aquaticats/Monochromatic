@@ -9,9 +9,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
     fixture,
 };
-use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
-    git_context,
-};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{ git_context };
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::{
     COMMIT_TIMING_LOG,
     WORKTREE_ADD_TIMING_LOG,

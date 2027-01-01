@@ -146,9 +146,7 @@ fn the_checked_out_state_is_read_for_a_branch_and_for_a_detached_head() {
     use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
     git_text,
 };
-use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
-    git_context,
-};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{ git_context };
     let root = fixture("head-still-checked-out");
     let repo = repository(root.as_path(), "repo");
     let common = repo.join(".git");

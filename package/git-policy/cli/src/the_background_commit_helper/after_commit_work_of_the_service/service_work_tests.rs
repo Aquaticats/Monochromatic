@@ -1623,9 +1623,7 @@ fn a_review_runs_through_the_real_handlers_in_a_service_context() {
     use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
     git_text,
 };
-use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
-    git_context,
-};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{ git_context };
     const SECRET: &str = "test-key-not-a-secret";
     const ANSWER: &str =
         r#"{"answers":[{"choice":"no","probabilities":[{"value":"no","probability":1}]}]}"#;
@@ -5759,9 +5757,7 @@ fn a_landed_sweep_whose_record_names_a_missing_folder_finishes() {
     use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
     git_text,
 };
-use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
-    git_context,
-};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{ git_context };
     let root: PathBuf = fixture("sweep-missing-source-folder");
     let main: PathBuf = repository(root.as_path(), "repo");
     let common: PathBuf = main.join(".git");

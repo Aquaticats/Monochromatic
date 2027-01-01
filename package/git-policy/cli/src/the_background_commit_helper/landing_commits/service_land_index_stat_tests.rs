@@ -23,9 +23,7 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
     REAL_GIT,
     git_text,
 };
-use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
-    git_context,
-};
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{ git_context };
 
 /// The file a control makes stale before it lands:
 /// a committed path no request of the batch names.
