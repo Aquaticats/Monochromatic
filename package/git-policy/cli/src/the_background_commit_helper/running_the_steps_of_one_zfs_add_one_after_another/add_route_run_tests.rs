@@ -216,13 +216,16 @@ fn the_route_finishes_every_add_it_serves_after_the_fill() {
         "the attempt loop fills the clone it mounted"
     );
     let run: usize = code
-        .find("run_proof_attempts(")
-        .expect("the route runs the proof attempts after registration");
-    let finished: usize = code
+        .find("run_attempts_and_finish(")
+        .expect("the route runs the proof attempts and finishes the worktree they filled");
+    let finished: usize = attempts
         .find("finish_the_add(")
-        .expect("the route finishes the worktree it filled");
+        .expect("the attempt loop finishes the worktree after its fill");
+    let filled: usize = attempts
+        .find("step_fill(")
+        .expect("the attempt loop fills the clone it mounted");
     assert!(
-        run < finished,
+        filled < finished,
         "the repair, the trash's hand-over and the line about the watches follow the fill, so a person reads them about the tree the clone left"
     );
     assert!(
@@ -1096,22 +1099,66 @@ fn an_add_waits_for_one_folder_of_a_try_and_not_for_the_whole_try() {
 }
 
 /// What:
-///  The filled attempt answers success without asking the origin snapshot unmount yet,
-///  and the route hands that pending unmount to the finish,
-///  so the finish can run it beside the package repair.
+///  A capture read from the snapshot starts the origin snapshot unmount on a scoped thread before the mount and fill.
 /// Why:
-///  Asking the unmount before the success return made the person wait for its receipt before the repair began;
-///  an error or retry still settles the unmount before its own answer.
+///  The unmount request waits for a transaction group of the pool,
+///  and starting it as soon as the capture is
+///  read lets that wait run beside the fill instead of after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const capture = attempts.indexOf('step_capture_from_the_snapshot(');
+/// const prepare = attempts.indexOf('prepare_origin_snapshot_unmount(');
+/// const start = attempts.indexOf('start_or_run_with(');
+/// expect(capture).toBeLessThan(prepare); expect(prepare).toBeLessThan(start);
+/// expect(start).toBeLessThan(attempts.indexOf('step_mount('));
+/// ```
+#[test]
+fn the_capture_read_starts_the_unmount_on_its_own_thread_before_the_fill() {
+    let attempts: String = the_code_of_a_file(include_str!("add_proof_attempts.rs"));
+    let capture: usize = attempts
+        .find("step_capture_from_the_snapshot(")
+        .expect("the attempt loop reads the capture from the snapshot");
+    let prepare: usize = attempts
+        .find("prepare_origin_snapshot_unmount(")
+        .expect("the capture read prepares the unmount request");
+    let start: usize = attempts
+        .find("start_or_run_with(")
+        .expect("the prepared unmount starts on its own scoped thread");
+    let mount: usize = attempts
+        .find("step_mount(")
+        .expect("the attempt loop mounts the clone");
+    assert!(
+        capture < prepare && prepare < start,
+        "the unmount request is prepared and started right after the capture is read"
+    );
+    assert!(
+        start < mount,
+        "the unmount thread starts before the mount step and so beside the fill"
+    );
+    assert!(
+        attempts.contains("read_from_the_snapshot")
+            && attempts.contains("ask_the_unmount_on_its_own_thread("),
+        "only a capture this run read from the snapshot starts the unmount, on the thread beside the fill"
+    );
+}
+
+/// What:
+///  A filled attempt keeps the unmount it already started after the capture,
+///  and an error or retry joins that thread before its own answer.
+/// Why:
+///  The finish waits for that answer instead of sending a second request,
+///  and no thread outlives the attempt.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// expect(attempts.indexOf('Some(Ok(trash))=>')).toBeLessThan(attempts.indexOf('begin_step("zfsOriginSnapshotUnmount")'));
 /// expect(attempts).toContain('unmount_pending:true');
-/// expect(run).toContain('AttemptEnd::Filled{trash,unmount_pending}');
-/// expect(run).toContain('finish_the_add(&steps,trash,unmount_pending,&mutrecord)');
+/// expect(attempts).toContain('finish_the_add(');
+/// expect(run).toContain('run_attempts_and_finish(&steps,&mutrecord,resumed_trash)');
 /// ```
 #[test]
-fn the_filled_attempt_leaves_the_unmount_for_the_finish_to_run_beside_the_repair() {
+fn the_filled_attempt_keeps_the_unmount_it_started_beside_the_fill() {
     let attempts: String = the_code_of_a_file(include_str!("add_proof_attempts.rs"));
     let run: String = the_code_of_a_file(include_str!("add_route_run.rs"));
     let success: usize = attempts
@@ -1119,21 +1166,21 @@ fn the_filled_attempt_leaves_the_unmount_for_the_finish_to_run_beside_the_repair
         .expect("the filled success branch answers before the error branches");
     let unmount: usize = attempts
         .find("begin_step(\"zfsOriginSnapshotUnmount\")")
-        .expect("the error path still settles the origin snapshot unmount");
+        .expect("the error path still records the origin snapshot unmount step");
     assert!(
         success < unmount,
-        "the filled success leaves the unmount pending for the finish, instead of settling it before the repair begins"
+        "the filled success leaves the already-started unmount for the finish to wait for"
     );
     assert!(
         attempts.contains("unmount_pending:true"),
-        "the filled attempt says its unmount is still to be settled by the finish"
+        "the filled attempt says its unmount is handed to the finish"
     );
     assert!(
-        run.contains("AttemptEnd::Filled{trash,unmount_pending"),
-        "the route reads the pending unmount from the filled attempt"
+        attempts.contains("finish_the_add("),
+        "the helper runs the finish inside the scope that holds the unmount thread"
     );
     assert!(
-        run.contains("finish_the_add(&steps,trash,unmount_pending,&mutrecord)"),
-        "the route hands the pending unmount to the finish"
+        run.contains("run_attempts_and_finish(&steps,&mutrecord,resumed_trash)"),
+        "the route delegates the attempts and the finish to that scope"
     );
 }

@@ -8665,6 +8665,9 @@ struct TracedSyscall {
     /// When the syscall returned,
     /// in seconds since the Unix epoch.
     end: f64,
+    /// The line of the trace where the syscall entered,
+    /// which orders two calls without reading a clock.
+    entry_order: usize,
 }
 
 /// `CLOCK_MONOTONIC_RAW` in nanoseconds,
@@ -8770,96 +8773,165 @@ fn committed_txgs(pool: &str) -> BTreeMap<u64, f64> {
     return rows;
 }
 
-/// Every completed traced syscall in the files strace wrote for the add.
+/// Whether a syscall name is one the write-round count reads.
+/// Why:
+///  only the requests and flushes this test counts keep their intervals,
+///  and the trace also holds the `openat` calls that mark the restore.
+fn is_counted_syscall(name: &str) -> bool {
+    return matches!(name, "ioctl" | "fsync" | "fdatasync" | "syncfs" | "sync");
+}
+
+/// The duration in seconds strace prints at the end of a completed syscall line,
+/// or nothing when the line is unfinished or names another shape.
+/// Why:
+///  the last field is `<seconds>` for every completed line,
+/// with or without a pid prefix.
+fn syscall_duration_seconds(row: &str) -> Option<f64> {
+    let last: &str = row.split_whitespace().last()?;
+    let text: &str = last.strip_prefix('<')?.strip_suffix('>')?;
+    return text.parse::<f64>().ok();
+}
+
+/// The request number of one `ioctl` trace line.
+/// Why:
+///  `--raw=ioctl` prints the request number as the second argument,
+///  and both complete and unfinished entry lines carry it.
+fn ioctl_code_in(row: &str) -> Option<u64> {
+    let marker: &str = "ioctl(";
+    let after_open: &str = &row[row.find(marker)? + marker.len()..];
+    let comma: usize = after_open.find(',')?;
+    let after_comma: &str = after_open[comma + 1..].trim_start();
+    let end: usize =
+        after_comma.find(|character: char| return character == ',' || character.is_whitespace())?;
+    let word: &str = &after_comma[..end];
+    let hex: &str = word.trim_start_matches("0x").trim_start_matches("0X");
+    return u64::from_str_radix(hex, 16).ok();
+}
+
+/// Every completed traced syscall in the file strace wrote for the add.
 /// What:
 ///  strace runs with `--follow-forks`,
-///  `--output-separately`,
 ///  `--absolute-timestamps=unix,us`,
-///  `--syscall-times` and `--raw=ioctl`;
-///  each tracee has its own file,
-///  so a line holds the epoch start (after the pid when the line has one),
-///  the syscall,
-///  and its duration in `<...>`.
+///  `--syscall-times` and `--raw=ioctl`,
+///  all tracees in one file in the order the calls happened;
+///  a call another tracee interrupted has an unfinished line and a resumed line,
+///  which are joined here by pid.
 /// Why:
-///  the syscall interval tells which round belongs to each ZFS request.
+///  the syscall interval tells which round belongs to each ZFS request,
+///  and the line each call entered on orders it against the restore's first write without a clock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tracedSyscalls(folder: string): TracedSyscall[] {
-///   return readdirSync(folder).flatMap((name) => readFileSync(join(folder, name), 'utf8').split('\n').flatMap(parseCompletedTraceLine));
+/// function tracedSyscalls(file: string): TracedSyscall[] {
+///   const pending = new Map(); const calls = [];
+///   lines.forEach((row, order) => { if (row.isResumed()) { const p = pending.get(pid); calls.push({...p, duration: row.duration(), entryOrder: p.order}); } else if (row.isUnfinished()) pending.set(pid, parse(row, order)); else calls.push(parse(row, order)); });
+///   return calls;
 /// }
 /// ```
-fn traced_syscalls(folder: &Path) -> Vec<TracedSyscall> {
-    let entries = std::fs::read_dir(folder)
-        .unwrap_or_else(|error| panic!("{} cannot be listed: {error}", folder.display()));
+fn traced_syscalls(path: &Path) -> Vec<TracedSyscall> {
+    let text: String = std::fs::read_to_string(path)
+        .unwrap_or_else(|error| panic!("{} cannot be read: {error}", path.display()));
     let mut calls: Vec<TracedSyscall> = Vec::new();
-    for listed in entries {
-        let entry = listed.unwrap_or_else(|error| panic!("a trace file cannot be listed: {error}"));
-        let text: String = std::fs::read_to_string(entry.path())
-            .unwrap_or_else(|error| panic!("{} cannot be read: {error}", entry.path().display()));
-        for row in text.lines() {
-            let fields: Vec<&str> = row.split_whitespace().collect();
-            let stamp_index: usize = if fields
-                .first()
-                .and_then(|word| return word.parse::<f64>().ok())
-                .is_some()
-            {
-                0
-            } else {
-                1
+    let mut pending: BTreeMap<String, (String, Option<u64>, f64, usize)> = BTreeMap::new();
+    for (order, row) in text.lines().enumerate() {
+        let fields: Vec<&str> = row.split_whitespace().collect();
+        if fields.len() < 2 {
+            continue;
+        }
+        let stamp_index: usize = if fields[0].parse::<f64>().is_ok() {
+            0
+        } else {
+            1
+        };
+        if fields.len() < stamp_index + 2 {
+            continue;
+        }
+        let Ok(stamp) = fields[stamp_index].parse::<f64>() else {
+            continue;
+        };
+        let pid: String = if stamp_index == 1 {
+            fields[0].to_string()
+        } else {
+            String::from("self")
+        };
+        let invocation: &str = fields[stamp_index + 1];
+        if invocation == "<..." {
+            let Some(name) = fields.get(stamp_index + 2).copied() else {
+                continue;
             };
-            if fields.len() < stamp_index + 4 {
+            if !is_counted_syscall(name) {
                 continue;
             }
-            let Ok(start) = fields[stamp_index].parse::<f64>() else {
+            let Some(duration) = syscall_duration_seconds(row) else {
                 continue;
             };
-            let invocation: &str = fields[stamp_index + 1];
-            let Some(open) = invocation.find('(') else {
-                continue;
-            };
-            let name: &str = &invocation[..open];
-            if !matches!(name, "ioctl" | "fsync" | "fdatasync" | "syncfs" | "sync") {
-                continue;
-            }
-            let Some(last) = fields.last() else {
-                continue;
-            };
-            let Some(duration_text) = last
-                .strip_prefix('<')
-                .and_then(|rest| return rest.strip_suffix('>'))
+            let Some((saved_name, ioctl_code, start, entry_order)) = pending.remove(pid.as_str())
             else {
                 continue;
             };
-            let Ok(duration) = duration_text.parse::<f64>() else {
+            if saved_name != name {
                 continue;
-            };
-            let ioctl_code: Option<u64> = if name == "ioctl" {
-                let marker: &str = "ioctl(";
-                let after_open: &str =
-                    &row[row.find(marker).expect("an ioctl line names ioctl(") + marker.len()..];
-                let comma: usize = after_open
-                    .find(',')
-                    .expect("an ioctl call has a descriptor before its request");
-                let after_comma: &str = after_open[comma + 1..].trim_start();
-                let end: usize = after_comma
-                    .find(|character: char| return character == ',' || character.is_whitespace())
-                    .expect("an ioctl request number ends before its pointer");
-                let word: &str = &after_comma[..end];
-                let hex: &str = word.trim_start_matches("0x").trim_start_matches("0X");
-                u64::from_str_radix(hex, 16).ok()
-            } else {
-                None
-            };
+            }
             calls.push(TracedSyscall {
-                name: name.to_string(),
+                name: saved_name,
                 ioctl_code,
                 start,
                 end: start + duration,
+                entry_order,
             });
+            continue;
         }
+        let Some(open) = invocation.find('(') else {
+            continue;
+        };
+        let name: &str = &invocation[..open];
+        if !is_counted_syscall(name) {
+            continue;
+        }
+        let ioctl_code: Option<u64> = if name == "ioctl" {
+            ioctl_code_in(row)
+        } else {
+            None
+        };
+        if row.contains("<unfinished") {
+            pending.insert(pid, (name.to_string(), ioctl_code, stamp, order));
+            continue;
+        }
+        let Some(duration) = syscall_duration_seconds(row) else {
+            continue;
+        };
+        calls.push(TracedSyscall {
+            name: name.to_string(),
+            ioctl_code,
+            start: stamp,
+            end: stamp + duration,
+            entry_order: order,
+        });
     }
     return calls;
+}
+
+/// The line of the trace where the restore first writes a file of the worktree.
+/// Why:
+///  the counting test reads the order of two lines of one trace,
+///  so the unmount request is shown before the restore writes without comparing any time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = lines.findIndex((row) => row.includes('plain.txt') && (row.includes('O_WRONLY') || row.includes('O_RDWR') || row.includes('O_CREAT')));
+/// if (line < 0) throw new Error('the trace holds no write of plain.txt by the restore');
+/// ```
+fn first_restore_file_write_order(path: &Path) -> usize {
+    let text: String = std::fs::read_to_string(path)
+        .unwrap_or_else(|error| panic!("{} cannot be read: {error}", path.display()));
+    for (order, row) in text.lines().enumerate() {
+        if row.contains("plain.txt")
+            && (row.contains("O_WRONLY") || row.contains("O_RDWR") || row.contains("O_CREAT"))
+        {
+            return order;
+        }
+    }
+    panic!("the trace holds no write of plain.txt by the restore");
 }
 
 /// How many committed transaction groups finished inside each call of one ioctl request number.
@@ -8983,6 +9055,12 @@ fn how_many_write_rounds_one_add_waits_for() {
     }
     let fixture: Fixture = Fixture::prepare();
     let name: &str = "write-rounds";
+    let restore: SharedFixtureRestore = fixture.shared_restore(Some(name));
+    std::fs::write(
+        fixture.root.join("plain.txt"),
+        b"an edit the restore writes\n",
+    )
+    .expect("the restore edit");
     fixture.clear_the_slot(name);
     let trace: PathBuf = PathBuf::from(WRITE_ROUNDS_TRACE_PATH);
     let _stale: std::io::Result<()> = std::fs::remove_dir_all(trace.as_path());
@@ -8994,10 +9072,9 @@ fn how_many_write_rounds_one_add_waits_for() {
     let mut traced: Command = Command::new(strace);
     traced
         .arg("--follow-forks")
-        .arg("--output-separately")
         .arg("--absolute-timestamps=unix,us")
         .arg("--syscall-times")
-        .arg("--trace=ioctl,fsync,fdatasync,syncfs,sync")
+        .arg("--trace=ioctl,fsync,fdatasync,syncfs,sync,openat,rename")
         .arg("--raw=ioctl")
         .arg(format!("--output={}/trace", trace.display()))
         .arg(add.get_program())
@@ -9029,7 +9106,9 @@ fn how_many_write_rounds_one_add_waits_for() {
             finished_during_add.insert(*txg, *when);
         }
     }
-    let calls: Vec<TracedSyscall> = traced_syscalls(trace.as_path());
+    let trace_file: PathBuf = trace.join("trace");
+    let calls: Vec<TracedSyscall> = traced_syscalls(trace_file.as_path());
+    let first_restore_write: usize = first_restore_file_write_order(trace_file.as_path());
     let snapshot_code: u64 =
         monochromatic_zfs_request_to_openzfs_kernel_device::Operation::Snapshot.code();
     let clone_code: u64 =
@@ -9056,6 +9135,25 @@ fn how_many_write_rounds_one_add_waits_for() {
         set_prop.len(),
         SET_PROP_REQUESTS,
         "an ordinary add makes three property requests: the slot and origin mount request together, the mount intent and the origin unmount request"
+    );
+    let set_prop_starts: Vec<usize> = calls
+        .iter()
+        .filter(|call| call.name == "ioctl" && call.ioctl_code == Some(set_prop_code))
+        .map(|call| call.entry_order)
+        .collect();
+    assert_eq!(
+        set_prop_starts.len(),
+        SET_PROP_REQUESTS,
+        "the trace shows each of the three property requests when it starts"
+    );
+    for line in &set_prop_starts {
+        assert!(
+            *line < first_restore_write,
+            "every property request, including the origin snapshot unmount request, starts before the first file of the restore is written: property line {line} and restore line {first_restore_write}"
+        );
+    }
+    println!(
+        "WRITE_ROUNDS order set_prop_lines={set_prop_starts:?} restore_first_write_line={first_restore_write}"
     );
     // Each of these requests returns only after one write round of its own,
     // so their number is the answer.
@@ -9113,6 +9211,7 @@ fn how_many_write_rounds_one_add_waits_for() {
     let _gone: std::io::Result<()> = std::fs::remove_dir_all(trace.as_path());
     fixture.retire_the_services_of_this_guest();
     fixture.clear_the_slot(name);
+    restore.forget();
 }
 
 //endregion How many write rounds of the pool one add waits for

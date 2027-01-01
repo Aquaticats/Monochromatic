@@ -26,6 +26,7 @@ fn the_stop_switch_names_the_steps_the_guest_arms_kill_at() {
         "slot-identity",
         "registered",
         "origin-inventory",
+        "origin-snapshot-unmount-request",
         "clone",
         "clone-inventory",
         "mount",
@@ -45,10 +46,39 @@ fn the_stop_switch_names_the_steps_the_guest_arms_kill_at() {
             .expect("the step is named");
     };
     assert!(at("claim") < at("registered"));
+    assert!(at("capture-half-written") < at("origin-snapshot-unmount-request"));
     assert!(at("registered") < at("clone"));
     assert!(at("clone") < at("mount"));
     assert!(at("mount") < at("exchange"));
     assert!(at("exchange") < at("filled"));
+}
+
+/// What:
+///  The fill leaves the origin snapshot out of its inherited places once the add has asked for that mount to go.
+/// Why:
+///  The unmount thread may remove the mount before the restore reads the clone's writers,
+///  so a fill that still
+///  opened the snapshot would race it and could hold the mount busy against the unmount.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(code).toContain('if!the_origin_mount_is_asked_to_go&&snapshot_mount.is_dir()');
+/// ```
+#[test]
+fn the_fill_keeps_the_snapshot_out_of_its_origins_when_it_is_asked_to_go() {
+    let source: &str = include_str!("add_route_steps.rs");
+    let code: String = source
+        .lines()
+        .map(str::trim_start)
+        .filter(|line| return !line.starts_with("//"))
+        .collect::<Vec<&str>>()
+        .join("\n")
+        .split_whitespace()
+        .collect();
+    assert!(
+        code.contains("if!the_origin_mount_is_asked_to_go&&snapshot_mount.is_dir()"),
+        "the fill skips the snapshot origin once the unmount request is out"
+    );
 }
 
 /// What:
