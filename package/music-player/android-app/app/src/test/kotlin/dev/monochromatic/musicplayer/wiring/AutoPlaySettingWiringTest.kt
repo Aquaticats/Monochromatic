@@ -303,8 +303,8 @@ class AutoPlaySettingWiringTest {
         composeTestRule.openSettings()
         val bounds = switchRow().getUnclippedBoundsInRoot()
         val middleY: Int = ((bounds.top.value + bounds.bottom.value) / 2f * PIXELS_PER_DP).toInt()
-        val nearX: Int = (bounds.left.value * PIXELS_PER_DP).toInt() - 1
-        val outerX: Int = (bounds.left.value * PIXELS_PER_DP).toInt() - 3
+        val nearX: Int = (bounds.left.value * PIXELS_PER_DP).toInt() - 3
+        val outerX: Int = (bounds.left.value * PIXELS_PER_DP).toInt() - 8
         val canvas: Int = scheme.surface.toArgb()
         val bare = composeTestRule.onRoot().captureToImage().toPixelMap()
         assertEquals("no ring before keyboard focus", canvas, bare[nearX, middleY].toArgb())

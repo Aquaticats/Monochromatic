@@ -14,9 +14,8 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -34,9 +33,7 @@ import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
-import dev.monochromatic.musicplayer.core.LICENSES_ROW_SUPPORTING_TEXT
 import dev.monochromatic.musicplayer.core.LICENSES_TITLE
-import dev.monochromatic.musicplayer.core.PERMISSIONS_ROW_SUPPORTING_TEXT
 import dev.monochromatic.musicplayer.core.PERMISSIONS_TITLE
 import dev.monochromatic.musicplayer.core.TEXT_SIZE_TITLE
 import dev.monochromatic.musicplayer.core.TemplateKind
@@ -173,14 +170,12 @@ class SettingsPaneTabWiringTest {
         composeTestRule.useKeyboard(inputModes)
         openPage()
         composeTestRule.waitForIdle()
-        // The last row of the Settings list, which stands directly before the right pane in reading and focus order.
-        val lastListRow = composeTestRule.onNode(
-            hasText(LICENSES_TITLE) and hasText(LICENSES_ROW_SUPPORTING_TEXT) and hasClickAction(),
-        )
-        lastListRow.performScrollTo()
-        lastListRow.requestFocus()
+        // The generated Settings list is one keyboard stop; End puts its ring on the last row before the right pane.
+        val settingsList = composeTestRule.onNode(hasContentDescription("Settings"))
+        settingsList.requestFocus()
         composeTestRule.waitForIdle()
-        lastListRow.assertIsFocused()
+        settingsList.performKeyInput { pressKey(Key.MoveEnd) }
+        composeTestRule.waitForIdle()
         assertTrue("the last row stands in the Settings list", hasAncestorPaneTitle(focusedNode(), SETTINGS_LIST_PANE))
         pressTab()
         composeTestRule.waitForIdle()
@@ -215,7 +210,7 @@ class SettingsPaneTabWiringTest {
     fun tabEntersAndLeavesThePermissionsPage() {
         assertTabEntersThePageAndLeavesIt {
             composeTestRule.onNode(
-                hasText(PERMISSIONS_TITLE) and hasText(PERMISSIONS_ROW_SUPPORTING_TEXT) and hasClickAction(),
+                hasContentDescription(PERMISSIONS_TITLE) and hasClickAction(),
             ).performScrollTo().performClick()
         }
     }
@@ -226,7 +221,7 @@ class SettingsPaneTabWiringTest {
     fun tabEntersAndLeavesTheTextSizePage() {
         assertTabEntersThePageAndLeavesIt {
             composeTestRule.onNode(
-                hasText(TEXT_SIZE_TITLE) and hasClickAction(),
+                hasContentDescription(TEXT_SIZE_TITLE) and hasClickAction(),
             ).performScrollTo().performClick()
         }
     }
@@ -237,7 +232,7 @@ class SettingsPaneTabWiringTest {
     fun tabEntersAndLeavesTheLicensesPage() {
         assertTabEntersThePageAndLeavesIt {
             composeTestRule.onNode(
-                hasText(LICENSES_TITLE) and hasText(LICENSES_ROW_SUPPORTING_TEXT) and hasClickAction(),
+                hasContentDescription(LICENSES_TITLE) and hasClickAction(),
             ).performScrollTo().performClick()
             composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
                 composeTestRule.onAllNodesWithTag("text-focus", useUnmergedTree = true)

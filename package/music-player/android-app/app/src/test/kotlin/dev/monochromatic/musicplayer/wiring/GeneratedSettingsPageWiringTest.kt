@@ -12,13 +12,18 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.test.core.app.ApplicationProvider
@@ -49,7 +54,7 @@ private const val SETTINGS_LIST_NAME: String = "Settings"
 private const val VOLUME_SLIDER_NAME: String = "Volume"
 
 /** Spoken name of the memory number at Automatic's size on this device. */
-private const val MEMORY_NUMBER_NAME: String = "Memory for track levels, 16 MB"
+private const val MEMORY_NUMBER_NAME: String = "Memory for track levels, 16 megabytes"
 
 /** Renders the real host and checks the generated Settings page through what a listener meets. */
 @RunWith(RobolectricTestRunner::class)
@@ -123,19 +128,54 @@ class GeneratedSettingsPageWiringTest {
         assertEquals(listOf("Increase", "Decrease"), actions.map { action -> action.label })
     }
 
-    /** TalkBack meets the memory number as a value picker named with its value and bounded by the device. */
+    /** TalkBack meets the memory number as a value picker on its page, named with its value and bounded by the device. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theMemoryNumberIsAValuePickerWithItsRange() {
         showHost()
         composeTestRule.openSettings()
-        composeTestRule.onNode(hasText("Memory for track levels", substring = true)).assertExists()
+        composeTestRule.onNode(hasContentDescription("Memory for track levels") and hasClickAction())
+            .performScrollTo().performClick()
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(MEMORY_NUMBER_NAME).assertExists()
         composeTestRule.onNodeWithContentDescription(MEMORY_NUMBER_NAME)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.ValuePicker))
         val number = composeTestRule.onNodeWithContentDescription(MEMORY_NUMBER_NAME).fetchSemanticsNode()
-        assertEquals("16 MB", number.config.getOrNull(SemanticsProperties.StateDescription))
+        assertEquals("16 megabytes", number.config.getOrNull(SemanticsProperties.StateDescription))
         val range = number.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
         assertEquals(16f, range?.current ?: Float.NaN)
         assertEquals(1f..TEST_DEVICE_MEMORY_MB.toFloat(), range?.range)
+    }
+
+    /** Tab moves the keyboard position through the Settings rows and Space toggles the row it reaches. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun tabMovesThroughTheRowsAndActivatesTheFocusedOne() {
+        showHost()
+        composeTestRule.openSettings()
+        val list = composeTestRule.onNodeWithContentDescription(SETTINGS_LIST_NAME)
+        list.requestFocus()
+        composeTestRule.waitForIdle()
+        repeat(2) {
+            list.performKeyInput { pressKey(Key.Tab) }
+            composeTestRule.waitForIdle()
+        }
+        list.performKeyInput { pressKey(Key.Spacebar) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNode(isToggleable() and hasContentDescription("Auto-play on select")).assertIsOn()
+    }
+
+    /** The chosen row in the wide form tells TalkBack it is selected, and only that row does. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
+    fun theChosenWideRowReportsSelected() {
+        showHost()
+        composeTestRule.openSettings()
+        val trackRows = composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction())
+        val playingTrack = composeTestRule.onNode(hasContentDescription("Playing track", substring = true) and hasClickAction())
+        trackRows.assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        playingTrack.assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
+        playingTrack.performClick()
+        composeTestRule.waitForIdle()
+        playingTrack.assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
+        trackRows.assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, false))
     }
 }
