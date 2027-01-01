@@ -640,22 +640,14 @@ pub fn apply_keyed_build_dir(
     // ordinary call costs.
     #[cfg(target_os = "linux")]
     if may_compile(arguments) {
-        if folder.exists() {
-            crate::copying_the_build_folder::clean_own_members_for_a_newer_worktree(
-                cargo_program,
-                &root,
-                &folder,
-                arguments,
-            );
-        } else {
-            crate::copying_the_build_folder::fill_from_main_checkout(
-                cargo_program,
-                &root,
-                &base,
-                &toolchain,
-                &folder,
-            );
-        }
+        crate::copying_the_build_folder::prepare_for_a_build(
+            cargo_program,
+            &root,
+            &base,
+            &toolchain,
+            &folder,
+            arguments,
+        );
     }
     leave_ledger(&folder, &root);
     mark_built(&folder, arguments);
