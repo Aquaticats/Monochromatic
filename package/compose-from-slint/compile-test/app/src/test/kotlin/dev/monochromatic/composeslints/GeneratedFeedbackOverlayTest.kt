@@ -15,14 +15,38 @@ package dev.monochromatic.composeslints
 // import { MaterialTheme } from '@compose/material3';
 // ```
 import androidx.compose.material3.MaterialTheme
-// What: `androidx.compose.ui.test` hosts the generated overlay and advances its frame clock.
-// Why: the frame loop's being active or idle is what the bench's wait sees, and the clock shows the fade settling.
+// What: `androidx.compose.ui.geometry.Offset` names a pointer position in the test window.
+// Why: moving the pointer off the pill clears its hover and releases the message's time.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { createComposeRule } from '@compose/ui/test';
+// import { Offset } from '@compose/ui/geometry';
 // ```
+import androidx.compose.ui.geometry.Offset
+// What: `androidx.compose.ui.semantics` names the focus and click actions a listener's device sends.
+// Why: the test focuses and presses the overlay's controls as TalkBack and a keyboard do.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SemanticsActions } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.SemanticsActions
+// What: `androidx.compose.ui.test` hosts the generated overlay and drives its input and clock.
+// Why: the test waits for idle, moves a pointer, focuses controls and presses them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createComposeRule, onNodeWithContentDescription, onNodeWithTag, onNodeWithText, onRoot, performClick, performMouseInput, performSemanticsAction } from '@compose/ui/test';
+// ```
+import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performSemanticsAction
 // What: `dev.monochromatic.composeslints.player` imports the generated player overlay, its state and item struct.
 // Why: the test draws the exact Kotlin the generator wrote from the player's `overlays.slint`.
 //
@@ -48,7 +72,9 @@ import dev.monochromatic.composeslints.player.support.SlintMotionRuntime
 // ```ts
 // // JUnit 4 with Robolectric
 // ```
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,8 +91,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h891dp-xxhdpi")
 class GeneratedFeedbackOverlayTest {
-    // What: `rule` hosts one generated overlay with a manual frame clock.
-    // Why: advancing the clock makes the fade settle without waiting for real time.
+    // What: `rule` hosts one generated overlay with its frame clock and input.
+    // Why: advancing the clock makes the fade settle and real input drives the controls.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -102,6 +128,33 @@ class GeneratedFeedbackOverlayTest {
         return state
     }
 
+    // What: `showOverlay` draws the generated overlay and waits for its first composition.
+    // Why: each listener step starts from a settled drawn overlay.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function showOverlay(rule, state) { rule.setContent(() => <MaterialTheme><FeedbackOverlay state={state} /></MaterialTheme>); rule.waitForIdle(); }
+    // ```
+    private fun showOverlay(
+        // The generated state with the invented message.
+        state: FeedbackOverlayState,
+        // Whether the test drives the frame clock by hand.
+        manualClock: Boolean = false,
+    ) {
+        // Turn automatic frames off when the test advances the fade itself.
+        if (manualClock) {
+            rule.mainClock.autoAdvance = false
+        }
+        // Draw the generated overlay inside the app's Material theme.
+        rule.setContent {
+            MaterialTheme {
+                FeedbackOverlay(state)
+            }
+        }
+        // Let the first composition and layout settle.
+        rule.waitForIdle()
+    }
+
     // What: `feedbackOverlayWithItsEnterFadeIsIdleAfterTheMessageAppears` checks the fade finishes and frames stop.
     // Why: the bench's wait and a phone's battery both need the overlay to come to rest.
     //
@@ -113,16 +166,10 @@ class GeneratedFeedbackOverlayTest {
     fun feedbackOverlayWithItsEnterFadeIsIdleAfterTheMessageAppears() {
         // The generated state with the default enter fade on.
         val state = overlayState()
-        // Drive frames by hand so a stuck loop does not hang the test rule's wait.
-        rule.mainClock.autoAdvance = false
-        // Draw the generated overlay inside the app's Material theme.
-        rule.setContent {
-            MaterialTheme {
-                FeedbackOverlay(state)
-            }
-        }
-        // Let the first composition and layout settle.
-        rule.waitForIdle()
+        // Draw the overlay and wait for its first composition.
+        showOverlay(state, manualClock = true)
+        // The fade in needs frames while it runs.
+        assertTrue("the overlay did not start its fade", SlintMotionRuntime.active)
         // Advance past the overlay's 120 ms fade in small frames.
         var elapsedMs = 0
         while (elapsedMs < 200) {
@@ -133,7 +180,96 @@ class GeneratedFeedbackOverlayTest {
             // Count the advanced frame.
             elapsedMs += 16
         }
+        // The message is drawn with the words the caller gave it.
+        rule.onNodeWithTag("message-text", useUnmergedTree = true)
+            .assertTextEquals("Moved Silver Tide to trash")
         // Once the fade is over, no animation is left to ask for frames.
         assertFalse("the overlay still asks for frames after its fade settles", SlintMotionRuntime.active)
+    }
+
+    // What: `hoveringThePillReportsItsTimeHeldAndReleased` checks the pointer holds and releases a pill's time.
+    // Why: the host stops the countdown while the pointer rests on the pill and resumes it after.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('hover reports the pill in use and free', () => { ... });
+    // ```
+    @Test
+    fun hoveringThePillReportsItsTimeHeldAndReleased() {
+        // The generated state with the invented message.
+        val state = overlayState()
+        // Whether the pill is reported held (true) or free (false) for its id.
+        val reports = ArrayList<Pair<String, Boolean>>()
+        // The host's in-use callback, which pauses and resumes the message's countdown.
+        state.pillInUse.f = { id, inUse -> reports.add(id to inUse) }
+        // Draw the overlay.
+        showOverlay(state)
+        // Move the pointer onto the pill's action button.
+        rule.onNodeWithTag("action-touch", useUnmergedTree = true)
+            .performMouseInput { moveTo(center) }
+        // Let the queued changed callbacks run.
+        rule.waitForIdle()
+        // The pill is held while the pointer rests on it.
+        assertEquals("notice-1" to true, reports.last())
+        // Move the pointer off the card to the empty space below.
+        rule.onRoot().performMouseInput { moveTo(Offset(10f, 500f)) }
+        // Let the queued changed callbacks run.
+        rule.waitForIdle()
+        // Leaving the pill releases its time.
+        assertEquals("notice-1" to false, reports.last())
+    }
+
+    // What: `focusingHoldsTheMessageAndItsControlsRunAndItGoes` checks focus, both controls and removal.
+    // Why: the host keeps a focused message, runs its action or dismiss, and drops it from the screen when gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('focus holds and the controls run', () => { ... });
+    // ```
+    @Test
+    fun focusingHoldsTheMessageAndItsControlsRunAndItGoes() {
+        // The generated state with the invented message.
+        val state = overlayState()
+        // Whether the pill is reported held (true) or free (false) for its id.
+        val reports = ArrayList<Pair<String, Boolean>>()
+        // The host's in-use callback.
+        state.pillInUse.f = { id, inUse -> reports.add(id to inUse) }
+        // The ids whose action ran.
+        val actions = ArrayList<String>()
+        // The host's action callback.
+        state.action.f = { id -> actions.add(id) }
+        // The ids dismissed.
+        val dismissed = ArrayList<String>()
+        // The host's dismiss callback.
+        state.dismiss.f = { id -> dismissed.add(id) }
+        // Draw the overlay.
+        showOverlay(state)
+        // Give the dismiss control keyboard focus.
+        rule.onNodeWithContentDescription("Dismiss", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.RequestFocus)
+        // Let the queued changed callbacks run.
+        rule.waitForIdle()
+        // Keyboard focus inside the message holds its time.
+        assertEquals("notice-1" to true, reports.last())
+        // A real click on the Undo control runs the message's action.
+        rule.onNodeWithContentDescription("Undo", useUnmergedTree = true).performClick()
+        // Let the action settle.
+        rule.waitForIdle()
+        // The action carried the message's id.
+        assertEquals(listOf("notice-1"), actions)
+        // A real click on Dismiss runs the message's dismiss.
+        rule.onNodeWithContentDescription("Dismiss", useUnmergedTree = true).performClick()
+        // Let the dismiss settle.
+        rule.waitForIdle()
+        // The dismiss carried the message's id.
+        assertEquals(listOf("notice-1"), dismissed)
+        // The host drops the dismissed message from the overlay.
+        rule.runOnIdle { state.items.set(emptyList()) }
+        // Let the overlay redraw without the message.
+        rule.waitForIdle()
+        // The message is gone from the screen.
+        rule.onNodeWithContentDescription("Undo", useUnmergedTree = true).assertDoesNotExist()
+        // With no message and no running animation, the screen is idle again.
+        assertFalse("the overlay asks for frames after the message goes", SlintMotionRuntime.active)
     }
 }
