@@ -21,6 +21,7 @@ use music_player::command::{
     PlaybackMode,
     Update,
 };
+#[cfg(not(target_os = "linux"))]
 use slint::ComponentHandle;
 
 use super::{
