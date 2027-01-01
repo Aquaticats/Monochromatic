@@ -40,7 +40,10 @@ use monochromatic_javascript_text::trim_javascript;
 /// import { excerptOfCommandOutput } from './command-output-excerpt.ts';
 /// import { isTokenSeparator } from './mask-provider-identifiers.ts';
 /// ```
-use crate::reading_words_and_printing::masking_addresses_and_identifiers::{excerpt_of_command_output, is_token_separator};
+use crate::reading_words_and_printing::masking_addresses_and_identifiers::{
+    excerpt_of_command_output,
+    is_token_separator,
+};
 
 /// Import the provider-wide token shape checks.
 /// What:
@@ -55,7 +58,10 @@ use crate::reading_words_and_printing::masking_addresses_and_identifiers::{excer
 /// ```ts
 /// import { isOpaqueIdentifierChar, looksMaskedWhole } from './mask-provider-identifiers.ts';
 /// ```
-use crate::reading_words_and_printing::masking_cloud_output::{is_opaque_identifier_char, looks_masked_whole};
+use crate::reading_words_and_printing::masking_cloud_output::{
+    is_opaque_identifier_char,
+    looks_masked_whole,
+};
 
 /// Digits of an Amazon account number.
 ///

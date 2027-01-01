@@ -20,7 +20,10 @@ use clap::ArgMatches;
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the two hand-over checks shared with the other listings.
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the shared provider-record read a listing needs.
 use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir;
@@ -40,15 +43,26 @@ use crate::files_and_records_of_this_computer::reading_provider_records_for_a_li
 
 /// Import the project,
 /// account and auth-setting readers.
-use crate::gcloud::gcloud_configuration::{gcloud_command_is_stand_in, gcloud_project_override, looks_like_project_id, project_id, read_gcloud_core_configuration};
+use crate::gcloud::gcloud_configuration::{
+    gcloud_command_is_stand_in,
+    gcloud_project_override,
+    looks_like_project_id,
+    project_id,
+    read_gcloud_core_configuration,
+};
 
-/// Import the zone-list text parser and clock.
-use crate::gcloud::gcloud_sizes_folders::parse_zone_list;
 /// Import more names from the shared module.
 use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms;
+/// Import the zone-list text parser and clock.
+use crate::gcloud::gcloud_sizes_folders::parse_zone_list;
 
 /// Import the Google Cloud listing requests.
-use crate::gcloud::gcloud_list_requests::{listing_context, read_instances, read_machine_types, read_zones};
+use crate::gcloud::gcloud_list_requests::{
+    listing_context,
+    read_instances,
+    read_machine_types,
+    read_zones,
+};
 
 /// Import the kept-type choice shared with the sizes path.
 /// What:

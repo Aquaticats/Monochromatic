@@ -21,7 +21,13 @@ use std::path::{
 };
 
 /// Import the shared pump for one started child's streams.
-use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::{StartedProgram, StderrSink, StdoutSink, start_streaming_program, stream_started_program};
+use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::{
+    StartedProgram,
+    StderrSink,
+    StdoutSink,
+    start_streaming_program,
+    stream_started_program,
+};
 
 /// Milliseconds without output after ssh exited that end the wait for its pipes.
 const PIPE_QUIET_WAIT_MS: u64 = 300;

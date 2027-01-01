@@ -36,7 +36,11 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// import { runBeam } from './backend/beam/runner.ts';
 /// ```
-use crate::beam::beam_list_command::{BeamCommand, LIST_TIMEOUT_MS, run_with};
+use crate::beam::beam_list_command::{
+    BeamCommand,
+    LIST_TIMEOUT_MS,
+    run_with,
+};
 
 /// Import one Beam call's streams and status.
 /// What:
@@ -65,7 +69,10 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::Program
 /// ```ts
 /// import { machinesFromListAnswer } from './backend/beam/records.ts';
 /// ```
-use crate::beam::beam_list_reading::{ListFailure, machines_from_list_answer};
+use crate::beam::beam_list_reading::{
+    ListFailure,
+    machines_from_list_answer,
+};
 /// Import more names from the shared module.
 use crate::reading_words_and_printing::machine_listing_record::Machine;
 

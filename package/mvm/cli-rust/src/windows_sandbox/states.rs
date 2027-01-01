@@ -34,7 +34,14 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// import type { HostNote } from '../hosts/host-note-json.ts';
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, HostOs, NoteState, StateAnswer, host_root_folder, read_host_text};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    HostOs,
+    NoteState,
+    StateAnswer,
+    host_root_folder,
+    read_host_text,
+};
 
 /// Import the host caller.
 /// What:

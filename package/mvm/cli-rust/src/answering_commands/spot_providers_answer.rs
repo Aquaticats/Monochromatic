@@ -70,7 +70,14 @@ use std::time::{
 /// import { readEndsFrom, newestEndOf, spotMachineLogDir } from './spot-machine-log.ts';
 /// import { spotProviderSummaries } from './spot-provider-summaries.ts';
 /// ```
-use crate::files_and_records_of_this_computer::spot_machine_log::{SPOT_PROVIDER_NAUGHTY_WINDOW_MS, SpotMachineEnd, ends_in_folder, format_iso_millis, newest_end_of, spot_machine_log_dir};
+use crate::files_and_records_of_this_computer::spot_machine_log::{
+    SPOT_PROVIDER_NAUGHTY_WINDOW_MS,
+    SpotMachineEnd,
+    ends_in_folder,
+    format_iso_millis,
+    newest_end_of,
+    spot_machine_log_dir,
+};
 
 /// Environment variable fixing the moment a test judges the log at,
 /// in milliseconds since 1970.

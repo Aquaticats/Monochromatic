@@ -21,22 +21,6 @@
 /// // import type { HostSsh } from './host_call.ts';
 /// ```
 use super::HostSsh;
-/// Import the host caller and its command answer types.
-/// What:
-///     `HostSsh` holds settings and warnings,
-/// `HostCommandAnswer` holds streams and status,
-///     and `HostError` carries today's failure sentence.
-///     Their sibling is today's `runHostPowerShell` and its errors.
-/// Why:
-///     This call hands its words and standard input to the shared host call flow.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { runOnHost } from './ssh-command-run.ts';
-/// ```
-use crate::starting_programs_and_ssh::ssh_host_command_types::{HostCommandAnswer, HostError};
-/// Import more names from the shared module.
-use crate::starting_programs_and_ssh::ssh_to_a_host::host_call::run_on_host;
 /// Import the script encodings and the host caller.
 /// What:
 ///     `base64_encode` and `utf16le_bytes` encode the PowerShell command line,
@@ -53,6 +37,25 @@ use super::settings::{
     base64_encode,
     utf16le_bytes,
 };
+/// Import the host caller and its command answer types.
+/// What:
+///     `HostSsh` holds settings and warnings,
+/// `HostCommandAnswer` holds streams and status,
+///     and `HostError` carries today's failure sentence.
+///     Their sibling is today's `runHostPowerShell` and its errors.
+/// Why:
+///     This call hands its words and standard input to the shared host call flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runOnHost } from './ssh-command-run.ts';
+/// ```
+use crate::starting_programs_and_ssh::ssh_host_command_types::{
+    HostCommandAnswer,
+    HostError,
+};
+/// Import more names from the shared module.
+use crate::starting_programs_and_ssh::ssh_to_a_host::host_call::run_on_host;
 
 /// The bootstrap PowerShell handed on the command line when the real script travels on standard input,
 /// copied from `STDIN_SCRIPT_BOOTSTRAP` in `package/mvm/cli/src/backend/hosts/host-powershell.ts:31`.

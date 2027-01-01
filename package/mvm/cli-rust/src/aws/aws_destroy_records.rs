@@ -95,7 +95,11 @@ use crate::checking_and_wording_a_destroy::destroy_checks::gcloud_name_error;
 /// ```ts
 /// import { removeCloudMachineFolder } from '../cloud-machine-folder.ts';
 /// ```
-use crate::aws::aws_destroy_answer::aws_destroy_text::{local_machine_sentence, say_info, wrong_record_sentence};
+use crate::aws::aws_destroy_answer::aws_destroy_text::{
+    local_machine_sentence,
+    say_info,
+    wrong_record_sentence,
+};
 
 /// File names whose presence makes a folder a local machine's.
 ///

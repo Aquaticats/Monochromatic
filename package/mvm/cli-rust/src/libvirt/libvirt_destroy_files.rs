@@ -89,7 +89,11 @@ use crate::reading_words_and_printing::machine_listing_record::VM_PREFIX;
 /// ```ts
 /// import { virsh } from './virsh.ts';
 /// ```
-use crate::libvirt::running_virsh_for_libvirt::{CallOutcome, failed_call_message, run_virsh};
+use crate::libvirt::running_virsh_for_libvirt::{
+    CallOutcome,
+    failed_call_message,
+    run_virsh,
+};
 
 /// Import the chosen virsh tool's command words.
 /// What:

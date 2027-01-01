@@ -44,7 +44,10 @@ use super::linux_relay::{
 /// ```ts
 /// import { readHostText } from '../hosts/host-files.ts';
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostOs, read_host_text};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostOs,
+    read_host_text,
+};
 
 /// Import the configured command parser and the shared shell quoting.
 /// What:
@@ -61,12 +64,21 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{HostOs, read_host_text};
 /// import { parseToolCommand } from './libvirt-tools.ts';
 /// ```
 use crate::hyper_v::hyper_v_exec_answer::host_upload::hyper_v_data_dir;
+/// Import the shared shell quoting.
+use crate::reading_words_and_printing::shell_line_from_exec_words::{
+    posix_quoted_word,
+    shell_line_from_words,
+};
 /// Import the configured command parser.
 use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::command_from_variable;
 /// Import the shared pump for one started child's streams.
-use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::{StartedProgram, StderrSink, StdoutSink, start_streaming_program, stream_started_program};
-/// Import the shared shell quoting.
-use crate::reading_words_and_printing::shell_line_from_exec_words::{posix_quoted_word, shell_line_from_words};
+use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::{
+    StartedProgram,
+    StderrSink,
+    StdoutSink,
+    start_streaming_program,
+    stream_started_program,
+};
 
 /// Import the host SSH layer and its configured settings.
 /// What:
@@ -82,7 +94,12 @@ use crate::reading_words_and_printing::shell_line_from_exec_words::{posix_quoted
 /// ```ts
 /// import { hostReach } from '../hosts/host-address-that-answers.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostReach, HostSsh, host_reach, no_answer_message};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostReach,
+    HostSsh,
+    host_reach,
+    no_answer_message,
+};
 
 /// Environment variable naming the local guest ssh program,
 /// copied from `HYPER_V_GUEST_SSH_COMMAND_ENV` in `package/mvm/cli/src/backend/hyper-v/operations.ts:77`.

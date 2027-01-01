@@ -78,7 +78,10 @@ use crate::answering_commands::backend_refusal::backend_refusal;
 /// ```ts
 /// import { runBranchScan } from './branch-scan-main.ts';
 /// ```
-use crate::answering_commands::scan_a_branch_answer::{ScanAnswer, answer as scan_a_branch_answer};
+use crate::answering_commands::scan_a_branch_answer::{
+    ScanAnswer,
+    answer as scan_a_branch_answer,
+};
 
 /// Import the spot-providers answer.
 /// What:
@@ -369,7 +372,9 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
             // const conflict = rentalConflictSentence(matches);
             // if (conflict) return { kind: 'backend', sentence: conflict };
             // ```
-            return match crate::reading_words_and_printing::rental_options::rental_conflict_sentence(&matches) {
+            return match crate::reading_words_and_printing::rental_options::rental_conflict_sentence(
+                &matches,
+            ) {
                 Some(sentence) => Answer::Backend {
                     sentence,
                 },

@@ -18,7 +18,10 @@ use super::powershell_scripts::windows_machine_command_body;
 /// Import the PowerShell single-quote helper.
 use crate::starting_programs_and_ssh::notes_on_a_host::power_shell_quote;
 /// Import the UTF-16LE and base64 encoders host scripts travel with.
-use crate::starting_programs_and_ssh::ssh_to_a_host::{base64_encode, utf16le_bytes};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    base64_encode,
+    utf16le_bytes,
+};
 
 /// The local account a Windows Hyper-V guest answers PowerShell Direct as,
 /// copied from `HYPERV_WINDOWS_GUEST_USER` in `package/mvm/cli/src/backend/hyper-v/windows-base-facts.ts:62`.

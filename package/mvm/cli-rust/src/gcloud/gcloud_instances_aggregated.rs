@@ -68,7 +68,10 @@ use crate::gcloud::gcloud_https_pages::MAX_RESULTS_PER_PAGE;
 /// ```
 use crate::gcloud::gcloud_answer::GcloudAnswer;
 /// Import more names from the shared module.
-use crate::gcloud::gcloud_https_client::{HttpOutcome, request_url};
+use crate::gcloud::gcloud_https_client::{
+    HttpOutcome,
+    request_url,
+};
 
 /// Import the read context whose token,
 /// agent and deadline every page shares.

@@ -22,10 +22,21 @@ use crate::checking_and_wording_a_destroy::destroy_text::refused;
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the verbose and host hand-over checks.
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the kept-connection readers and callers.
-use crate::gcloud::gcloud_exec_ssh::{SshAnswer, kept_connection_answers, send_over_kept, socket_folder, socket_path, ssh_command, was_never_sent};
+use crate::gcloud::gcloud_exec_ssh::{
+    SshAnswer,
+    kept_connection_answers,
+    send_over_kept,
+    socket_folder,
+    socket_path,
+    ssh_command,
+    was_never_sent,
+};
 
 /// Import today's masking for a deadline sentence.
 use crate::reading_words_and_printing::masking_cloud_output::mask_gcloud_text;

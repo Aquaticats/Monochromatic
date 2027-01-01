@@ -93,7 +93,11 @@ use crate::answering_host_commands::host_list_answering::refusal;
 /// ```ts
 /// import { hostsForBackend } from './backend/hosts/config.ts';
 /// ```
-use crate::files_and_records_of_this_computer::hosts_file_reading::{HostEntry, HostsSelection, select_hosts};
+use crate::files_and_records_of_this_computer::hosts_file_reading::{
+    HostEntry,
+    HostsSelection,
+    select_hosts,
+};
 
 /// Import the mark of this computer.
 /// What:
@@ -121,7 +125,11 @@ use crate::files_and_records_of_this_computer::reading_provider_records::compute
 /// ```ts
 /// import { hostSocketFolder } from './backend/hosts/socket.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{SocketFolder, SshSettings, socket_folder};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    SocketFolder,
+    SshSettings,
+    socket_folder,
+};
 
 /// What the opening of a host destroy call settled.
 /// What:

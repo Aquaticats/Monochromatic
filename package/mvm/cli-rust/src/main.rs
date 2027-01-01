@@ -104,7 +104,6 @@ mod windows_sandbox;
 #[cfg(unix)]
 mod answering_commands;
 
-
 /// Import the operating-system string that holds one caller argument.
 /// What:
 ///     `OsString` owns one argument as the system gave it.
@@ -206,7 +205,8 @@ fn main() {
             // ```ts
             // try { handOver(); } catch (error) { console.error(error.message); process.exit(1); }
             // ```
-            if let Err(message) = answering_commands::handing_over_to_the_typescript_program::run() {
+            if let Err(message) = answering_commands::handing_over_to_the_typescript_program::run()
+            {
                 // `eprintln!` writes one line to standard error, as `console.error` does.
                 eprintln!("{message}");
                 // `std::process::exit(1)` ends this process with status 1.

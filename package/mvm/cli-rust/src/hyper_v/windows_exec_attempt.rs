@@ -15,11 +15,23 @@ use super::powershell_scripts::host_path_child;
 /// Import the maker identity script helper.
 use super::windows_guest_scripts::maker_identity_first_act_script;
 /// Import the start bound reader.
-use crate::hyper_v::windows_exec_attempt_bounds::{parse_js_whole_number, start_timeout_ms};
+use crate::hyper_v::windows_exec_attempt_bounds::{
+    parse_js_whole_number,
+    start_timeout_ms,
+};
 /// Import the host file removal.
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostOs, remove_host_file};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostOs,
+    remove_host_file,
+};
 /// Import the shared host call and script helpers.
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostError, HostSsh, base64_decode_lenient, run_on_host_lines, unique_token};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostError,
+    HostSsh,
+    base64_decode_lenient,
+    run_on_host_lines,
+    unique_token,
+};
 /// Import JavaScript's own whitespace trim.
 use monochromatic_javascript_text::trim_javascript;
 /// Import the standard output writer trait.
@@ -197,7 +209,10 @@ pub(super) fn run_windows_exec_attempt(
         }
         return false;
     };
-    let streamed: Result<crate::starting_programs_and_ssh::ssh_to_a_host::HostLinesAnswer, HostError> = run_on_host_lines(
+    let streamed: Result<
+        crate::starting_programs_and_ssh::ssh_to_a_host::HostLinesAnswer,
+        HostError,
+    > = run_on_host_lines(
         host,
         alias,
         words.as_slice(),

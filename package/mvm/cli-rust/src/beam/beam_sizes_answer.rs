@@ -65,7 +65,11 @@ use serde_json::Value;
 /// ```ts
 /// import { priceListsDir } from '../price-lists/dated-price-copy.ts';
 /// ```
-use crate::files_and_records_of_this_computer::clock_and_cache_folders::{cache_dir, price_lists_dir, system_clock_ms};
+use crate::files_and_records_of_this_computer::clock_and_cache_folders::{
+    cache_dir,
+    price_lists_dir,
+    system_clock_ms,
+};
 
 /// Import the floor helpers shared with the Google Cloud listing.
 /// What:
@@ -78,7 +82,10 @@ use crate::files_and_records_of_this_computer::clock_and_cache_folders::{cache_d
 /// ```ts
 /// import { describeFloors, floorsInEffect } from '../size-request.ts';
 /// ```
-use crate::prices_and_sizes::size_floors::{describe_floors, floors_in_effect};
+use crate::prices_and_sizes::size_floors::{
+    describe_floors,
+    floors_in_effect,
+};
 
 /// Import the fixed numbers and words the listing reads.
 /// What:
@@ -94,7 +101,13 @@ use crate::prices_and_sizes::size_floors::{describe_floors, floors_in_effect};
 /// ```ts
 /// import { NOT_TAKEN_MARK, TAKEN_MARK } from '../sizes-listing.ts';
 /// ```
-use crate::prices_and_sizes::sizes_settings::{DEFAULT_FLOOR_VCPUS, Floors, MEMORY_GIB_PER_VCPU, NOT_TAKEN_MARK, TAKEN_MARK};
+use crate::prices_and_sizes::sizes_settings::{
+    DEFAULT_FLOOR_VCPUS,
+    Floors,
+    MEMORY_GIB_PER_VCPU,
+    NOT_TAKEN_MARK,
+    TAKEN_MARK,
+};
 
 /// Import the shared dated price-list reader.
 /// What:
@@ -108,7 +121,10 @@ use crate::prices_and_sizes::sizes_settings::{DEFAULT_FLOOR_VCPUS, Floors, MEMOR
 /// ```ts
 /// import { readBeamPriceList } from '../price-lists/beam-price-list.ts';
 /// ```
-use crate::files_and_records_of_this_computer::price_list_file::{dated_price_list_is_fresh, read_dated_price_list};
+use crate::files_and_records_of_this_computer::price_list_file::{
+    dated_price_list_is_fresh,
+    read_dated_price_list,
+};
 
 /// Re-export the answer type for the command line dispatcher.
 /// What:
@@ -472,7 +488,8 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
     // Why:  the refusals, floors and rental come from these.
     let location: Option<String> = matches.get_one::<String>("location").cloned();
     let server_type: Option<String> = matches.get_one::<String>("server-type").cloned();
-    let rental: Option<String> = crate::reading_words_and_printing::rental_options::rental_of_options(matches);
+    let rental: Option<String> =
+        crate::reading_words_and_printing::rental_options::rental_of_options(matches);
     let vcpus_option: Option<u64> = matches.get_one::<u64>("vcpus").copied();
     let memory_option: Option<u64> = matches.get_one::<u64>("memory").copied();
     let disk_option: Option<u64> = matches.get_one::<u64>("disk-gib").copied();

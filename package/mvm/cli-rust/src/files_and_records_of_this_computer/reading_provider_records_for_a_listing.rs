@@ -25,7 +25,14 @@
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records::{ProviderRecord, computer_mark, owner_is_alive, provider_records_dir, records_in, sweep_line_waits_for};
+use crate::files_and_records_of_this_computer::reading_provider_records::{
+    ProviderRecord,
+    computer_mark,
+    owner_is_alive,
+    provider_records_dir,
+    records_in,
+    sweep_line_waits_for,
+};
 
 /// Import the map from machine name to worktree words.
 /// What:

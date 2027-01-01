@@ -22,10 +22,18 @@ use super::windows_guest_scripts::{
     windows_machine_stop_script,
 };
 /// Import the shared host text reader.
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostOs, read_host_text, remove_host_file};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostOs,
+    read_host_text,
+    remove_host_file,
+};
 /// Import the host caller,
 /// command runner and unique name helper.
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostSsh, run_on_host, unique_token};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostSsh,
+    run_on_host,
+    unique_token,
+};
 /// Import JavaScript's own whitespace trim.
 use monochromatic_javascript_text::trim_javascript;
 

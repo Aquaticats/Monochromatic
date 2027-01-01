@@ -65,7 +65,12 @@ use std::path::{
 /// ```ts
 /// import { GCLOUD_ACTIVE_CONFIG_ENV, GCLOUD_CONFIG_ENV, GCLOUD_CORE_PROJECT_ENV, GCLOUD_PROJECT_ENV } from './config.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_settings::{GCLOUD_ACTIVE_CONFIG_ENV, GCLOUD_CONFIG_ENV, GCLOUD_CORE_PROJECT_ENV, GCLOUD_PROJECT_ENV};
+use crate::gcloud::gcloud_sizes_settings::{
+    GCLOUD_ACTIVE_CONFIG_ENV,
+    GCLOUD_CONFIG_ENV,
+    GCLOUD_CORE_PROJECT_ENV,
+    GCLOUD_PROJECT_ENV,
+};
 
 /// Environment variable naming gcloud's core account.
 ///

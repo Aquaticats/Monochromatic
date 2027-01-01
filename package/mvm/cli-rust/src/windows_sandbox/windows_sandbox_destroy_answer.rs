@@ -68,7 +68,10 @@ use crate::answering_host_commands::host_list_answering::refusal;
 /// ```ts
 /// // the opening of destroyWindowsSandbox and sandboxHostOf
 /// ```
-use crate::answering_host_commands::host_destroy_preflight::{DestroyBeginning, begin_destroy};
+use crate::answering_host_commands::host_destroy_preflight::{
+    DestroyBeginning,
+    begin_destroy,
+};
 
 /// Import the shared host notes and helpers.
 /// What:
@@ -85,7 +88,14 @@ use crate::answering_host_commands::host_destroy_preflight::{DestroyBeginning, b
 /// ```ts
 /// import { readHostNotes, removeHostNote } from './backend/hosts/host-note.ts';
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, HostOs, host_root_folder, note_file_path, read_host_notes, remove_host_file};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    HostOs,
+    host_root_folder,
+    note_file_path,
+    read_host_notes,
+    remove_host_file,
+};
 
 /// Import the SSH host caller.
 /// What:

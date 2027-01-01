@@ -11,16 +11,27 @@
 //! ```
 
 /// Import the shared Mac shell quoting helper and note type.
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, posix_quote};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    posix_quote,
+};
 
 /// Import the host caller.
 use crate::starting_programs_and_ssh::ssh_to_a_host::HostSsh;
 /// Import the UTM settings reader.
 use crate::utm::utm_on_a_mac::UtmSettings;
 /// Import the attempt folder and key folder removal helpers.
-use crate::utm::utm_on_a_mac::{assert_attempt_folder, remove_machine_key_folder};
+use crate::utm::utm_on_a_mac::{
+    assert_attempt_folder,
+    remove_machine_key_folder,
+};
 /// Import the process record and folder checks.
-use crate::utm::utm_on_a_mac::{folder_stands, read_mac_starter_process, read_maker_process, recorded_process_alive};
+use crate::utm::utm_on_a_mac::{
+    folder_stands,
+    read_mac_starter_process,
+    read_maker_process,
+    recorded_process_alive,
+};
 
 /// End one starter machine a note names and prove its folder and starter gone.
 /// What:

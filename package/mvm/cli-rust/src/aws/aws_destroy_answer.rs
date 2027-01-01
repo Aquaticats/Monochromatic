@@ -74,7 +74,10 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { hostAliasForKind } from './backend/host-backend-kind.ts';
 /// ```
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the shared destroy checks.
 /// What:
@@ -89,7 +92,11 @@ use crate::reading_words_and_printing::command_argument_flags::{names_host, name
 /// ```ts
 /// import { loggingDiffersFromPlain } from './backend/logger-switches.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_checks::{home_folder, logging_differs_from_plain, machine_folder};
+use crate::checking_and_wording_a_destroy::destroy_checks::{
+    home_folder,
+    logging_differs_from_plain,
+    machine_folder,
+};
 
 /// Import the provider-record folder finder shared with the listing commands.
 /// What:
@@ -118,7 +125,11 @@ use crate::files_and_records_of_this_computer::reading_provider_records::provide
 /// ```ts
 /// import { awsCommand } from './backend/aws/config.ts';
 /// ```
-use crate::aws::aws_requests::aws_credentials::{aws_command_is_stand_in, aws_profile, read_cached_credentials};
+use crate::aws::aws_requests::aws_credentials::{
+    aws_command_is_stand_in,
+    aws_profile,
+    read_cached_credentials,
+};
 /// Import the Amazon HTTP context builder.
 /// What:
 ///     `build_context` builds the shared client,
@@ -157,7 +168,10 @@ use crate::aws::aws_requests::aws_list_reading::AwsInstance;
 /// ```ts
 /// import { searchAwsRegions } from './backend/aws/machines-found.ts';
 /// ```
-use crate::aws::aws_requests::aws_list_requests::{read_regions, search_regions};
+use crate::aws::aws_requests::aws_list_requests::{
+    read_regions,
+    search_regions,
+};
 /// Import the AWS data folder finder.
 /// What:
 ///     `aws_data_dir` answers the `MVM_AWS_DATA_DIR` override or the folder under HOME.
@@ -214,13 +228,29 @@ mod aws_destroy_text;
 /// Import the terminate and wait call.
 use crate::aws::aws_destroy_answer::aws_destroy_machine_reads::terminate_region;
 /// Import the local record reader and removal calls.
-use crate::aws::aws_destroy_answer::aws_destroy_records::{AwsMachineRecord, RecordRead, folder_readable, read_machine_record, remove_cloud_machine_folder, remove_machine_record, remove_provider_record};
+use crate::aws::aws_destroy_answer::aws_destroy_records::{
+    AwsMachineRecord,
+    RecordRead,
+    folder_readable,
+    read_machine_record,
+    remove_cloud_machine_folder,
+    remove_machine_record,
+    remove_provider_record,
+};
 /// Import the schedule removal call.
 use crate::aws::aws_destroy_answer::aws_destroy_schedules::remove_schedules;
 /// Import the launch-template removal call.
 use crate::aws::aws_destroy_answer::aws_destroy_templates::remove_left_templates;
 /// Import the AWS destroy sentences and info line.
-use crate::aws::aws_destroy_answer::aws_destroy_text::{aws_name_error, by_id_refusal, full_machine_name, no_machine_sentence, say_info, terminate_failure_sentence, unread_sentence};
+use crate::aws::aws_destroy_answer::aws_destroy_text::{
+    aws_name_error,
+    by_id_refusal,
+    full_machine_name,
+    no_machine_sentence,
+    say_info,
+    terminate_failure_sentence,
+    unread_sentence,
+};
 /// Import the refusal answer builder.
 /// What:
 ///     `refused` answers exit status one with one `mvm: ` line on standard error.

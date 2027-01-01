@@ -73,7 +73,10 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { hostAliasForKind } from './backend/host-backend-kind.ts';
 /// ```
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the plain-logger check and home and machine-folder path helpers.
 /// What:
@@ -89,7 +92,12 @@ use crate::reading_words_and_printing::command_argument_flags::{names_host, name
 /// ```ts
 /// import { machineFolder } from './vm-folder.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_checks::{folder_stands, home_folder, logging_differs_from_plain, machine_folder};
+use crate::checking_and_wording_a_destroy::destroy_checks::{
+    folder_stands,
+    home_folder,
+    logging_differs_from_plain,
+    machine_folder,
+};
 
 /// Import the today's info line writer and refusal builder.
 /// What:
@@ -103,8 +111,13 @@ use crate::checking_and_wording_a_destroy::destroy_checks::{folder_stands, home_
 /// ```ts
 /// function refused(message) { return { stdout: '', stderr: `mvm: ${message}\n`, status: 1 }; }
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_text::{refused, say_info_line};
+use crate::checking_and_wording_a_destroy::destroy_text::{
+    refused,
+    say_info_line,
+};
 
+/// Import more names from the shared module.
+use crate::checking_and_wording_a_destroy::machine_name_validation::invalid_name_message;
 /// Import the failure sentences and refusal words of a libvirt destroy.
 /// What:
 ///     `invalid_name_message`,
@@ -119,9 +132,16 @@ use crate::checking_and_wording_a_destroy::destroy_text::{refused, say_info_line
 /// ```ts
 /// import { StopFailedError, UndefineFailedError, DestructionUnknownError, StorageLeftError, FolderLeftError } from './destroy-errors.ts';
 /// ```
-use crate::libvirt::libvirt_destroy_texts::{by_id_refusal, destruction_unknown_message, folder_left_message, no_vm_message, stop_failed_message, storage_left_message, template_refusal, undefine_failed_message};
-/// Import more names from the shared module.
-use crate::checking_and_wording_a_destroy::machine_name_validation::invalid_name_message;
+use crate::libvirt::libvirt_destroy_texts::{
+    by_id_refusal,
+    destruction_unknown_message,
+    folder_left_message,
+    no_vm_message,
+    stop_failed_message,
+    storage_left_message,
+    template_refusal,
+    undefine_failed_message,
+};
 
 /// Import the local-file readers and removers a destroy uses.
 /// What:
@@ -137,7 +157,15 @@ use crate::checking_and_wording_a_destroy::machine_name_validation::invalid_name
 /// ```ts
 /// import { machineFolderNames, removeMachineFolder } from './vm-folder.ts';
 /// ```
-use crate::libvirt::libvirt_destroy_files::{ListingFailure, count_shared_files, list_vm_names, remove_backing_links, remove_folder_tree, template_named, templates_folder};
+use crate::libvirt::libvirt_destroy_files::{
+    ListingFailure,
+    count_shared_files,
+    list_vm_names,
+    remove_backing_links,
+    remove_folder_tree,
+    template_named,
+    templates_folder,
+};
 
 /// Import one destroy virsh call's runner and answer kinds.
 /// What:
@@ -155,7 +183,14 @@ use crate::libvirt::libvirt_destroy_files::{ListingFailure, count_shared_files, 
 /// ```ts
 /// import { virshAnswer, destroyVmAnswer } from './virsh.ts';
 /// ```
-use crate::libvirt::running_virsh_for_libvirt::{CallOutcome, DaemonAnswer, FailedStep, ask_daemon, output_or, run_virsh};
+use crate::libvirt::running_virsh_for_libvirt::{
+    CallOutcome,
+    DaemonAnswer,
+    FailedStep,
+    ask_daemon,
+    output_or,
+    run_virsh,
+};
 
 /// Import the resolver of the virsh command.
 /// What:
@@ -184,7 +219,10 @@ use crate::libvirt::libvirt_tool::tool_command;
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::files_and_records_of_this_computer::provider_record_removal::{record_wants_removal, remove_record};
+use crate::files_and_records_of_this_computer::provider_record_removal::{
+    record_wants_removal,
+    remove_record,
+};
 /// Import the provider-record folder finder.
 /// What:
 ///     `provider_records_dir` answers the trimmed `MVM_PROVIDER_RECORDS_DIR` override or the folder under HOME.

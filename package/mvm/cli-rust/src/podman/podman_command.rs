@@ -26,7 +26,12 @@
 /// ```ts
 /// import { runPodman } from './backend/podman/runner.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{ProgramAnswer, command_from_variable, missing_program_sentence, run_program};
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
+    ProgramAnswer,
+    command_from_variable,
+    missing_program_sentence,
+    run_program,
+};
 
 /// Import the shared streaming runner and its plain standard-error reader.
 /// What:
@@ -56,7 +61,10 @@ use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::ru
 /// ```ts
 /// import { spawnPodmanSending } from './backend/podman/exec.ts';
 /// ```
-use crate::starting_programs_and_ssh::streaming_a_programs_output::{StreamingAnswer, stream_stderr_plain};
+use crate::starting_programs_and_ssh::streaming_a_programs_output::{
+    StreamingAnswer,
+    stream_stderr_plain,
+};
 
 /// Import the error kind that names a missing program.
 /// What:

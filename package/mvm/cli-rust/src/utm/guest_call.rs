@@ -38,7 +38,10 @@ use crate::reading_words_and_printing::shell_line_from_exec_words::shell_line_fr
 /// ```ts
 /// import { runCommandKeepingItsOutput } from './backend/running-a-command-keeping-its-output.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{ProgramAnswer, run_program};
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
+    ProgramAnswer,
+    run_program,
+};
 
 /// Account the base image's cloud-init creates in every guest,
 /// copied from `UTM_GUEST_USER` in `package/mvm/cli/src/backend/utm/utm-ssh-keys.ts:27`.

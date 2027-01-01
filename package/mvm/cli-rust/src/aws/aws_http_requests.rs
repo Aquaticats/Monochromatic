@@ -52,13 +52,20 @@ use std::env;
 /// ```
 use jiff::Timestamp;
 
+/// Import one request's method,
+/// protocol and body shape.
+use crate::aws::aws_http_request_shape::{
+    RequestProtocol,
+    RequestSpec,
+};
 /// Import the credential type the requests sign with.
 use crate::aws::aws_requests::aws_credentials::AwsCredentials;
 /// Import the failure shapes and wording.
-use crate::aws::aws_requests::aws_http_failures::{AwsHttpFailure, AwsQueryFailure, configured_deadline_ms};
-/// Import one request's method,
-/// protocol and body shape.
-use crate::aws::aws_http_request_shape::{RequestProtocol, RequestSpec};
+use crate::aws::aws_requests::aws_http_failures::{
+    AwsHttpFailure,
+    AwsQueryFailure,
+    configured_deadline_ms,
+};
 /// Import the system clock.
 use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms;
 

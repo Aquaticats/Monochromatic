@@ -52,7 +52,10 @@ use crate::beam::beam_sizes_answer::answer as beam_sizes_answer;
 /// ```ts
 /// import { gcloudSizes } from './backend/gcloud/sizes.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_answer::{SizesAnswer, answer as gcloud_sizes_answer};
+use crate::gcloud::gcloud_sizes_answer::{
+    SizesAnswer,
+    answer as gcloud_sizes_answer,
+};
 
 /// Import the beam list answer.
 /// What:

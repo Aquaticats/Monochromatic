@@ -40,10 +40,20 @@ use monochromatic_javascript_text::trim_javascript;
 
 /// Import the shared Mac shell quoting helper,
 /// host root folder reader and note type.
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, HostOs, host_root_folder, note_file_path, posix_quote, remove_host_file};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    HostOs,
+    host_root_folder,
+    note_file_path,
+    posix_quote,
+    remove_host_file,
+};
 
 /// Import the host caller.
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostSsh, base64_encode};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostSsh,
+    base64_encode,
+};
 
 /// Import the process record and folder checks.
 use super::mac_process::{

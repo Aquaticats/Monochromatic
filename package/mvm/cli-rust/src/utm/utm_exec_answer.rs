@@ -33,27 +33,44 @@ use clap::ArgMatches;
 /// Import the answer type shared with the command line dispatcher.
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
-/// Import the verbose and logger hand-over checks.
-use crate::reading_words_and_printing::command_argument_flags::names_verbose;
 /// Import the logger destination check.
 use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_plain;
+/// Import the verbose and logger hand-over checks.
+use crate::reading_words_and_printing::command_argument_flags::names_verbose;
 
 /// Import the host selection and its outcomes.
-use crate::files_and_records_of_this_computer::hosts_file_reading::{HostsSelection, select_hosts};
+use crate::files_and_records_of_this_computer::hosts_file_reading::{
+    HostsSelection,
+    select_hosts,
+};
 
 /// Import the refusal builder.
 use crate::answering_host_commands::host_list_answering::refusal;
 /// Import the host caller's socket folder check.
 use crate::starting_programs_and_ssh::ssh_to_a_host::socket_folder;
 /// Import the loaded SSH settings and host caller.
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostSsh, SocketFolder, SshSettings, guest_ssh_command};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostSsh,
+    SocketFolder,
+    SshSettings,
+    guest_ssh_command,
+};
 
 /// Import the shared note read and name lookup.
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, HostOs, noted_machine_by_name, read_host_notes};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    HostOs,
+    noted_machine_by_name,
+    read_host_notes,
+};
 
 /// Import the shared UTM settings,
 /// address question and starter-note check.
-use crate::utm::utm_on_a_mac::{UtmSettings, is_mac_starter_note, utm_ip_address};
+use crate::utm::utm_on_a_mac::{
+    UtmSettings,
+    is_mac_starter_note,
+    utm_ip_address,
+};
 
 /// Import the guest SSH command runner and its answer.
 use guest_call::{

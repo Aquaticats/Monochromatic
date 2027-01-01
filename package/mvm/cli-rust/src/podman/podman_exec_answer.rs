@@ -65,7 +65,10 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { validatePodmanName } from './backend/podman/config.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_checks::{gcloud_name_error, logging_differs_from_plain};
+use crate::checking_and_wording_a_destroy::destroy_checks::{
+    gcloud_name_error,
+    logging_differs_from_plain,
+};
 
 /// Import the refusal answer builder.
 /// What:
@@ -104,7 +107,10 @@ use crate::reading_words_and_printing::machine_listing_record::VM_PREFIX;
 /// ```ts
 /// import { hostAliasForKind } from './backend/host-backend-kind.ts';
 /// ```
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the shared command-output excerpt builder.
 /// What:
@@ -132,7 +138,10 @@ use crate::reading_words_and_printing::masking_addresses_and_identifiers::excerp
 /// ```ts
 /// import { runPodman } from './backend/podman/runner.ts';
 /// ```
-use crate::podman::podman_command::{parse_podman_command, run_streaming_with};
+use crate::podman::podman_command::{
+    parse_podman_command,
+    run_streaming_with,
+};
 
 /// Import the streaming answer type.
 /// What:
@@ -146,7 +155,10 @@ use crate::podman::podman_command::{parse_podman_command, run_streaming_with};
 /// ```ts
 /// import type { PodmanAnswer } from './backend/podman/runner.ts';
 /// ```
-use crate::starting_programs_and_ssh::streaming_a_programs_output::{StreamingAnswer, standard_output_write_message};
+use crate::starting_programs_and_ssh::streaming_a_programs_output::{
+    StreamingAnswer,
+    standard_output_write_message,
+};
 
 /// Import the shell-line builder shared with Beam's exec.
 /// What:

@@ -73,9 +73,16 @@ use serde_json::Value;
 /// ```ts
 /// import { runBeam } from './backend/beam/runner.ts';
 /// ```
-use crate::beam::beam_list_command::{LIST_TIMEOUT_MS, parse_beam_command, run_with};
+use crate::beam::beam_list_command::{
+    LIST_TIMEOUT_MS,
+    parse_beam_command,
+    run_with,
+};
 /// Import more names from the shared module.
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import one Beam call's streams and status.
 /// What:
@@ -106,9 +113,16 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::Program
 /// ```ts
 /// import { machinesFromListAnswer } from './backend/beam/records.ts';
 /// ```
-use crate::beam::beam_list_reading::{ListFailure, beam_json, machines_from_list_answer};
+use crate::beam::beam_list_reading::{
+    ListFailure,
+    beam_json,
+    machines_from_list_answer,
+};
 /// Import more names from the shared module.
-use crate::reading_words_and_printing::machine_listing_record::{Machine, VM_PREFIX};
+use crate::reading_words_and_printing::machine_listing_record::{
+    Machine,
+    VM_PREFIX,
+};
 
 /// Import the checks that decide whether the call is the plain case.
 /// What:
@@ -125,7 +139,14 @@ use crate::reading_words_and_printing::machine_listing_record::{Machine, VM_PREF
 /// ```ts
 /// import { validateBeamName } from './backend/beam/config.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_checks::{folder_stands, home_folder, logging_differs_from_plain, machine_folder, valid_beam_name, valid_record_name};
+use crate::checking_and_wording_a_destroy::destroy_checks::{
+    folder_stands,
+    home_folder,
+    logging_differs_from_plain,
+    machine_folder,
+    valid_beam_name,
+    valid_record_name,
+};
 
 /// Import the provider-record removal today's wrapper runs after a confirmed destroy.
 /// What:
@@ -139,7 +160,10 @@ use crate::checking_and_wording_a_destroy::destroy_checks::{folder_stands, home_
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::files_and_records_of_this_computer::provider_record_removal::{record_wants_removal, remove_record};
+use crate::files_and_records_of_this_computer::provider_record_removal::{
+    record_wants_removal,
+    remove_record,
+};
 
 /// Import the lines,
 /// refusals and sentences today's destroy prints.
@@ -157,7 +181,12 @@ use crate::files_and_records_of_this_computer::provider_record_removal::{record_
 /// ```ts
 /// import { destroyNotConfirmedMessage } from './backend/beam/machine-presence.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_text::{destroy_not_confirmed, refused, rm_failure_reason, say_info_line};
+use crate::checking_and_wording_a_destroy::destroy_text::{
+    destroy_not_confirmed,
+    refused,
+    rm_failure_reason,
+    say_info_line,
+};
 
 /// Import the gone wait that confirms the machine left Beam's listing.
 /// What:

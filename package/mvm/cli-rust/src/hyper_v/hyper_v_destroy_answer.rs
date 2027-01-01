@@ -85,7 +85,10 @@ use crate::answering_host_commands::host_list_answering::refusal;
 /// ```ts
 /// // the opening of destroyHyperVMachine before it reads the hosts' notes
 /// ```
-use crate::answering_host_commands::host_destroy_preflight::{DestroyBeginning, begin_destroy};
+use crate::answering_host_commands::host_destroy_preflight::{
+    DestroyBeginning,
+    begin_destroy,
+};
 
 /// Import the shared host notes and helpers.
 /// What:
@@ -101,7 +104,14 @@ use crate::answering_host_commands::host_destroy_preflight::{DestroyBeginning, b
 /// ```ts
 /// import { readHostNotes, removeHostNote } from './backend/hosts/host-note.ts';
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, HostOs, NoteState, note_file_path, read_host_notes, remove_host_file};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    HostOs,
+    NoteState,
+    note_file_path,
+    read_host_notes,
+    remove_host_file,
+};
 
 /// Import the SSH host caller,
 /// its settings and PowerShell call.
@@ -118,7 +128,11 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, HostOs, NoteSt
 /// ```ts
 /// import { runHostPowerShell } from './backend/hosts/host-powershell.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh, run_on_host_power_shell};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostCommandAnswer,
+    HostSsh,
+    run_on_host_power_shell,
+};
 
 /// Import JavaScript's own whitespace trim.
 /// What:

@@ -145,7 +145,10 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { runGuestCommand } from './guest-exec.ts';
 /// ```
-use crate::libvirt::libvirt_exec_answer::guest_command::{GuestCommandOutcome, run_guest_command};
+use crate::libvirt::libvirt_exec_answer::guest_command::{
+    GuestCommandOutcome,
+    run_guest_command,
+};
 
 /// Import the daemon question shared with the libvirt listing and destroy.
 /// What:
@@ -160,7 +163,10 @@ use crate::libvirt::libvirt_exec_answer::guest_command::{GuestCommandOutcome, ru
 /// ```ts
 /// import { ensureSessionDaemon } from './session-daemon.ts';
 /// ```
-use crate::libvirt::running_virsh_for_libvirt::{ProbeOutcome, probe_daemon};
+use crate::libvirt::running_virsh_for_libvirt::{
+    ProbeOutcome,
+    probe_daemon,
+};
 
 /// Import the chosen virsh command.
 /// What:
@@ -200,7 +206,10 @@ use crate::checking_and_wording_a_destroy::destroy_checks::logging_differs_from_
 /// ```ts
 /// import { hostAliasForKind } from './backend/host-backend-kind.ts';
 /// ```
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the refusal answer builder.
 /// What:

@@ -77,7 +77,10 @@ use crate::answering_host_commands::host_list_answering::answer_host_listing;
 /// ```ts
 /// import type { VmInfo } from './list.ts';
 /// ```
-use crate::reading_words_and_printing::machine_listing_record::{Machine, VM_PREFIX};
+use crate::reading_words_and_printing::machine_listing_record::{
+    Machine,
+    VM_PREFIX,
+};
 
 /// Import the SSH host caller type.
 /// What:
@@ -103,7 +106,12 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::HostSsh;
 /// ```ts
 /// import { readHostNotes } from './backend/hosts/host-note.ts';
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostOs, NoteState, StateAnswer, read_host_notes};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostOs,
+    NoteState,
+    StateAnswer,
+    read_host_notes,
+};
 
 /// Import the state question.
 /// What:

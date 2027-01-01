@@ -52,7 +52,10 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { printListing } from './list-command.ts';
 /// ```
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the libvirt command runner and its answer kinds.
 /// What:
@@ -67,7 +70,10 @@ use crate::reading_words_and_printing::command_argument_flags::{names_host, name
 /// ```ts
 /// import { list } from './list.ts';
 /// ```
-use crate::libvirt::libvirt_list_command::{ListingAnswer, run_listing};
+use crate::libvirt::libvirt_list_command::{
+    ListingAnswer,
+    run_listing,
+};
 
 /// Import libvirt's answer reader.
 /// What:

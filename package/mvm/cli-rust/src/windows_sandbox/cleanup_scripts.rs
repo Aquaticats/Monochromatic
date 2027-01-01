@@ -38,7 +38,10 @@ use serde_json::{
 /// ```ts
 /// import { hostPathJoin, powerShellSingleQuoted } from './power-shell.ts';
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{host_folder_child_path, power_shell_quote};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    host_folder_child_path,
+    power_shell_quote,
+};
 
 /// Import the base64 encoder for the marker payloads.
 /// What:

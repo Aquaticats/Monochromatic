@@ -43,18 +43,6 @@ mod stream_call;
 #[path = "stream_once.rs"]
 mod stream_once;
 
-/// Import the unique name helper shared with host temporary files.
-/// What:
-///     `unique_token` answers one name no other call in this process uses.
-///     Its sibling is today's `randomUUID`.
-/// Why:
-///     A host temporary file and a message file need unique names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { randomUUID } from 'node:crypto';
-/// ```
-pub(crate) use client::unique_token;
 /// Import PowerShell call building and the host call functions.
 /// What:
 ///     `HostCommandAnswer` holds one host command's streams and status,
@@ -72,6 +60,18 @@ pub(crate) use crate::starting_programs_and_ssh::ssh_host_command_types::{
     HostCommandAnswer,
     HostError,
 };
+/// Import the unique name helper shared with host temporary files.
+/// What:
+///     `unique_token` answers one name no other call in this process uses.
+///     Its sibling is today's `randomUUID`.
+/// Why:
+///     A host temporary file and a message file need unique names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { randomUUID } from 'node:crypto';
+/// ```
+pub(crate) use client::unique_token;
 /// Import the host call runner.
 pub(crate) use host_call::run_on_host;
 /// Import the PowerShell call runner for host backends.

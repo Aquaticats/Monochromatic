@@ -38,23 +38,6 @@ use clap::ArgMatches;
 /// ```
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
-/// Import the verbose hand-over check and shared row printer.
-/// What:
-///     `names_verbose` tells whether today's program would print a verbose failure,
-///     and `show_rows` formats today's listing rows and side lines.
-///     Their sibling is this module's refusal printer.
-/// Why:
-///     Verbose failures are handed over before a host is asked and rows keep today's columns.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { showRows } from './list-command.ts';
-/// ```
-use crate::reading_words_and_printing::command_argument_flags::names_verbose;
-/// Import the shared display and machine types.
-use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
-/// Import the machine data the row printer reads.
-use crate::reading_words_and_printing::machine_listing_record::Machine;
 /// Import the shared provider-record read a listing needs.
 /// What:
 ///     `worktrees_for_listing` checks the record folder,
@@ -72,6 +55,23 @@ use crate::reading_words_and_printing::machine_listing_record::Machine;
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
 use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+/// Import the verbose hand-over check and shared row printer.
+/// What:
+///     `names_verbose` tells whether today's program would print a verbose failure,
+///     and `show_rows` formats today's listing rows and side lines.
+///     Their sibling is this module's refusal printer.
+/// Why:
+///     Verbose failures are handed over before a host is asked and rows keep today's columns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showRows } from './list-command.ts';
+/// ```
+use crate::reading_words_and_printing::command_argument_flags::names_verbose;
+/// Import the machine data the row printer reads.
+use crate::reading_words_and_printing::machine_listing_record::Machine;
+/// Import the shared display and machine types.
+use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
 
 /// Import the hosts-file selection and its outcomes.
 /// What:
@@ -85,7 +85,10 @@ use crate::files_and_records_of_this_computer::reading_provider_records_for_a_li
 /// ```ts
 /// import { hostsForBackend } from './backend/hosts/config.ts';
 /// ```
-use crate::files_and_records_of_this_computer::hosts_file_reading::{HostsSelection, select_hosts};
+use crate::files_and_records_of_this_computer::hosts_file_reading::{
+    HostsSelection,
+    select_hosts,
+};
 
 /// Import the SSH host caller and its settings.
 /// What:
@@ -99,7 +102,12 @@ use crate::files_and_records_of_this_computer::hosts_file_reading::{HostsSelecti
 /// ```ts
 /// import { runOnHost } from './backend/hosts/ssh-command-run.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostSsh, SocketFolder, SshSettings, socket_folder};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostSsh,
+    SocketFolder,
+    SshSettings,
+    socket_folder,
+};
 
 /// Whether one word is the `--` boundary between global flags and arguments.
 /// What:

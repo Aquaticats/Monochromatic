@@ -28,9 +28,16 @@ use crate::aws::aws_requests::aws_http_failures::configured_deadline_ms;
 /// Import the request context.
 use crate::aws::aws_requests::aws_http_requests::AwsHttpContext;
 /// Import the merged instance answer and its reader.
-use crate::aws::aws_requests::aws_list_reading::{AwsInstance, InstancesListing, instances_of_listing};
+use crate::aws::aws_requests::aws_list_reading::{
+    AwsInstance,
+    InstancesListing,
+    instances_of_listing,
+};
 /// Import the direct instance read and the Query form builder.
-use crate::aws::aws_requests::aws_list_requests::{query_body, read_instances_direct};
+use crate::aws::aws_requests::aws_list_requests::{
+    query_body,
+    read_instances_direct,
+};
 /// Import the Amazon identifier masking.
 use crate::aws::aws_requests::aws_text_masking::mask_aws_text;
 /// Import the XML root reader.

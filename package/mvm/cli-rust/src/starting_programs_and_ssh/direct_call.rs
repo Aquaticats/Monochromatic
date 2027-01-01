@@ -19,8 +19,6 @@ use super::connection_failures::{
     host_connection_broke,
     no_answer_message,
 };
-/// Import the answer type and error type shared with the host call.
-use crate::starting_programs_and_ssh::ssh_host_command_types::{HostCommandAnswer, HostError};
 /// Import the OpenSSH option builders.
 use super::settings::direct_options;
 /// Import the host caller and its reach probe.
@@ -28,6 +26,11 @@ use super::{
     HostReach,
     HostSsh,
     host_reach,
+};
+/// Import the answer type and error type shared with the host call.
+use crate::starting_programs_and_ssh::ssh_host_command_types::{
+    HostCommandAnswer,
+    HostError,
 };
 /// Import the borrowed path type.
 use std::path::Path;

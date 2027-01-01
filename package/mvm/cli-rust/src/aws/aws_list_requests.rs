@@ -42,13 +42,23 @@ use std::sync::{
 use std::thread;
 
 /// Import the `aws` command fallback readers.
-use crate::aws::aws_requests::aws_fallback_reads::{read_instances_fallback, read_regions_fallback};
+use crate::aws::aws_requests::aws_fallback_reads::{
+    read_instances_fallback,
+    read_regions_fallback,
+};
 /// Import the direct-failure shape.
 use crate::aws::aws_requests::aws_http_failures::AwsQueryFailure;
 /// Import the request context.
 use crate::aws::aws_requests::aws_http_requests::AwsHttpContext;
 /// Import the answer readers and machine records.
-use crate::aws::aws_requests::aws_list_reading::{AwsInstance, InstancesListing, Reservation, instances_of_listing, parse_instances_page, region_names_of};
+use crate::aws::aws_requests::aws_list_reading::{
+    AwsInstance,
+    InstancesListing,
+    Reservation,
+    instances_of_listing,
+    parse_instances_page,
+    region_names_of,
+};
 
 /// Version of the EC2 Query API.
 ///

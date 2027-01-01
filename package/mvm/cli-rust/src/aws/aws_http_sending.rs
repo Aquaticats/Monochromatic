@@ -12,11 +12,29 @@
 //! ```
 
 /// Import the failure wording and retry classification.
-use crate::aws::aws_requests::aws_http_failures::{AwsHttpFailure, deadline_error, is_retryable_answer, json_refusal_words, no_answer_error, refusal_failure};
+use crate::aws::aws_requests::aws_http_failures::{
+    AwsHttpFailure,
+    deadline_error,
+    is_retryable_answer,
+    json_refusal_words,
+    no_answer_error,
+    refusal_failure,
+};
 /// Import the request context and shared constants.
-use crate::aws::aws_requests::aws_http_requests::{AwsHttpContext, JSON_CONTENT_TYPE, MAX_ATTEMPTS, QUERY_CONTENT_TYPE, RETRY_MAX_PAUSE_MS, request_datetime};
+use crate::aws::aws_requests::aws_http_requests::{
+    AwsHttpContext,
+    JSON_CONTENT_TYPE,
+    MAX_ATTEMPTS,
+    QUERY_CONTENT_TYPE,
+    RETRY_MAX_PAUSE_MS,
+    request_datetime,
+};
 /// Import the signer and its sent headers.
-use crate::aws::aws_requests::aws_signature::{SigningInput, headers_to_send, sign_request};
+use crate::aws::aws_requests::aws_signature::{
+    SigningInput,
+    headers_to_send,
+    sign_request,
+};
 /// Import the XML refusal reader.
 use crate::aws::aws_requests::aws_xml_reading::refusal_words;
 /// Import the system clock.
@@ -25,8 +43,6 @@ use crate::files_and_records_of_this_computer::clock_and_cache_folders::system_c
 use std::thread;
 /// Import the clock span type for attempt timeouts.
 use std::time::Duration;
-
-
 
 /// Sends one request and builds its failure answer.
 ///
@@ -315,4 +331,7 @@ impl AwsHttpContext {
 }
 
 /// Import the request shape moved to its own file.
-use crate::aws::aws_http_request_shape::{RequestProtocol, RequestSpec};
+use crate::aws::aws_http_request_shape::{
+    RequestProtocol,
+    RequestSpec,
+};

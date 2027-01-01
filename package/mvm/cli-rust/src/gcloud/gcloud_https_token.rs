@@ -124,7 +124,10 @@ use ureq::config::RedirectAuthHeaders;
 /// ```ts
 /// import { readGcloudCoreConfiguration } from './gcloud-configuration.ts';
 /// ```
-use crate::gcloud::gcloud_configuration::{gcloud_configuration_folder, read_gcloud_core_configuration};
+use crate::gcloud::gcloud_configuration::{
+    gcloud_configuration_folder,
+    read_gcloud_core_configuration,
+};
 
 /// Import the shared bounded program runner.
 /// What:

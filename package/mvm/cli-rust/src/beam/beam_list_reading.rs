@@ -64,7 +64,6 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::Program
 /// ```
 use crate::reading_words_and_printing::masking_addresses_and_identifiers::mask_beam_text;
 
-
 /// Mebibytes in one gibibyte,
 /// the factor between Beam's `spec.memory` and GiB.
 ///
@@ -95,7 +94,6 @@ const INCOMPLETE_PREFIX: &str = "VM listing incomplete. Could not read ";
 /// Closing sentence of today's incomplete-listing summary.
 const INCOMPLETE_SUFFIX: &str =
     ". Additional machines may exist. Retry the listing before relying on a name being free.";
-
 
 /// Why one listing call did not produce a complete machine list.
 /// What:
@@ -410,4 +408,7 @@ pub(crate) fn machines_from_list_answer(
 }
 
 /// Import the displayed machine record and its name prefix.
-use crate::reading_words_and_printing::machine_listing_record::{Machine, VM_PREFIX};
+use crate::reading_words_and_printing::machine_listing_record::{
+    Machine,
+    VM_PREFIX,
+};

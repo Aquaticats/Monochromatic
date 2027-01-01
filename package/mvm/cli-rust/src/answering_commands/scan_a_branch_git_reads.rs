@@ -54,7 +54,10 @@ use monochromatic_machine_traces_in_text::{
 /// ```ts
 /// import { spawn } from './spawn.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_git_with_a_deadline::{run_git, run_git_answer};
+use crate::starting_programs_and_ssh::running_git_with_a_deadline::{
+    run_git,
+    run_git_answer,
+};
 
 /// How long one read of what a branch adds may take.
 /// What:

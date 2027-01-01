@@ -25,7 +25,10 @@
 /// ```ts
 /// import { isTokenSeparator } from './mask-provider-identifiers.ts';
 /// ```
-use crate::reading_words_and_printing::masking_addresses_and_identifiers::{excerpt_of_command_output, is_token_separator};
+use crate::reading_words_and_printing::masking_addresses_and_identifiers::{
+    excerpt_of_command_output,
+    is_token_separator,
+};
 
 /// Prefix of project resource paths whose project segment is rewritten.
 ///

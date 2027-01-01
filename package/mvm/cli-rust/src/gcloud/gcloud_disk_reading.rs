@@ -43,7 +43,11 @@ use crate::gcloud::gcloud_answer::GcloudAnswer;
 /// ```ts
 /// import { askGcloudUntilItAnswers } from './a-gcloud-call-that-got-no-answer.ts';
 /// ```
-use crate::gcloud::gcloud_https_pages::{GcloudReadError, ask_until_answers, list_timeout_ms};
+use crate::gcloud::gcloud_https_pages::{
+    GcloudReadError,
+    ask_until_answers,
+    list_timeout_ms,
+};
 
 /// Import the read context the listing shares.
 use crate::gcloud::gcloud_https_token::GcloudReadContext;
@@ -60,7 +64,10 @@ use crate::gcloud::gcloud_https_token::GcloudReadContext;
 /// ```ts
 /// import { parseGcloudJson } from './gcloud-answer-json.ts';
 /// ```
-use crate::gcloud::gcloud_answer_value::{answer_with_items, value_of_answer};
+use crate::gcloud::gcloud_answer_value::{
+    answer_with_items,
+    value_of_answer,
+};
 
 /// Import the resource-reference basename reader.
 /// What:

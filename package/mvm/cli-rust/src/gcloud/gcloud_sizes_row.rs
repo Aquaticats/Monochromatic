@@ -36,9 +36,15 @@ use crate::gcloud::gcloud_sizes_prices::boot_disk_type_for;
 /// ```ts
 /// import { NOT_TAKEN_MARK, TAKEN_MARK } from '../sizes-listing.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_settings::{Candidate, GRAPHICS_CARDS_PER_MACHINE};
+use crate::gcloud::gcloud_sizes_settings::{
+    Candidate,
+    GRAPHICS_CARDS_PER_MACHINE,
+};
 /// Import more names from the shared module.
-use crate::prices_and_sizes::sizes_settings::{NOT_TAKEN_MARK, TAKEN_MARK};
+use crate::prices_and_sizes::sizes_settings::{
+    NOT_TAKEN_MARK,
+    TAKEN_MARK,
+};
 
 //region Printing
 

@@ -17,7 +17,10 @@ use serde_json::Value;
 /// Import the answer and request types and call of the HTTPS client.
 use crate::gcloud::gcloud_answer::GcloudAnswer;
 /// Import more names from the shared module.
-use crate::gcloud::gcloud_https_client::{HttpOutcome, request_url};
+use crate::gcloud::gcloud_https_client::{
+    HttpOutcome,
+    request_url,
+};
 
 /// Import the read context of one HTTPS read.
 /// What:
@@ -167,10 +170,11 @@ pub(crate) struct GcloudReadError {
 /// function gcloudListTimeoutMs(): number { ... }
 /// ```
 pub(crate) fn list_timeout_ms() -> u64 {
-    return crate::gcloud::gcloud_https_token::positive_milliseconds(LIST_TIMEOUT_ENV, LIST_TIMEOUT_MS);
+    return crate::gcloud::gcloud_https_token::positive_milliseconds(
+        LIST_TIMEOUT_ENV,
+        LIST_TIMEOUT_MS,
+    );
 }
-
-
 
 /// What reading all pages of one list answered.
 /// What:
@@ -439,7 +443,8 @@ where
     // What: wall-clock milliseconds when this wait gives up.
     // Why:  a pause never runs past it.
     let deadline: i64 =
-        crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms() + i64::try_from(wait_ms).unwrap_or(i64::MAX);
+        crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms()
+            + i64::try_from(wait_ms).unwrap_or(i64::MAX);
     // What: pause between two tries, doubled after each one up to the cap.
     // Why:  early recovery is noticed sooner than spending the whole wait in one pause.
     let mut pause_ms: u64 = crate::gcloud::gcloud_https_token::positive_milliseconds(
@@ -451,7 +456,10 @@ where
     let mut last_failure: String = String::new();
     let mut attempt: u64 = 0;
     loop {
-        if attempt > 0 && crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms() >= deadline {
+        if attempt > 0
+            && crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms()
+                >= deadline
+        {
             break;
         }
         match ask() {
@@ -465,7 +473,8 @@ where
         }
         // What: the current wall-clock moment.
         // Why:  the deadline and remaining wait are judged against it.
-        let now: i64 = crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms();
+        let now: i64 =
+            crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms();
         if now >= deadline {
             break;
         }

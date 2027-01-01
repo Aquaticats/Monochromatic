@@ -30,7 +30,11 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 /// Import the shared output reader and types.
-use crate::starting_programs_and_ssh::streaming_a_programs_output::{ReaderProgress, StdoutStream, StreamedStderr};
+use crate::starting_programs_and_ssh::streaming_a_programs_output::{
+    ReaderProgress,
+    StdoutStream,
+    StreamedStderr,
+};
 
 /// Declare the stream pump that reads and waits for one started child.
 #[path = "pumping_a_started_programs_streams.rs"]

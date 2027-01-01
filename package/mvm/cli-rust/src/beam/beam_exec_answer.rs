@@ -69,7 +69,10 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { validateBeamName } from './backend/beam/config.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_checks::{logging_differs_from_plain, valid_beam_name};
+use crate::checking_and_wording_a_destroy::destroy_checks::{
+    logging_differs_from_plain,
+    valid_beam_name,
+};
 
 /// Import the lines today's command line prints for a thrown failure.
 /// What:
@@ -100,9 +103,18 @@ use crate::checking_and_wording_a_destroy::destroy_text::refused;
 /// ```ts
 /// import { listBeamMachines } from './backend/beam/machine-presence.ts';
 /// ```
-use crate::beam::beam_list_command::{BEAM_REMEDY, BeamCommand, LIST_TIMEOUT_MS, parse_beam_command, run_with};
+use crate::beam::beam_list_command::{
+    BEAM_REMEDY,
+    BeamCommand,
+    LIST_TIMEOUT_MS,
+    parse_beam_command,
+    run_with,
+};
 /// Import more names from the shared module.
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the machine listing reader.
 /// What:
@@ -116,9 +128,15 @@ use crate::reading_words_and_printing::command_argument_flags::{names_host, name
 /// ```ts
 /// import { machinesFromListAnswer } from './backend/beam/records.ts';
 /// ```
-use crate::beam::beam_list_reading::{ListFailure, machines_from_list_answer};
+use crate::beam::beam_list_reading::{
+    ListFailure,
+    machines_from_list_answer,
+};
 /// Import more names from the shared module.
-use crate::reading_words_and_printing::machine_listing_record::{Machine, VM_PREFIX};
+use crate::reading_words_and_printing::machine_listing_record::{
+    Machine,
+    VM_PREFIX,
+};
 
 /// Import the masking of provider identifiers and addresses.
 /// What:
@@ -161,7 +179,10 @@ use crate::starting_programs_and_ssh::running_a_program_with_streamed_output::ru
 /// ```ts
 /// import { streamBeamCommand } from './backend/beam/stream-beam-command.ts';
 /// ```
-use crate::starting_programs_and_ssh::streaming_a_programs_output::{StreamingAnswer, standard_output_write_message};
+use crate::starting_programs_and_ssh::streaming_a_programs_output::{
+    StreamingAnswer,
+    standard_output_write_message,
+};
 
 /// Import the shell-line builder shared with Podman's exec.
 /// What:
@@ -190,7 +211,11 @@ use crate::reading_words_and_printing::shell_line_from_exec_words::shell_line_fr
 /// ```ts
 /// import { BEAM_STREAM_END_MARKER, isBeamOutputTooLarge } from './backend/beam/beam-exec-answer.ts';
 /// ```
-use crate::beam::beam_streamed_stderr::{BEAM_STREAM_END_MARKER, is_beam_output_too_large, stream_stderr};
+use crate::beam::beam_streamed_stderr::{
+    BEAM_STREAM_END_MARKER,
+    is_beam_output_too_large,
+    stream_stderr,
+};
 
 /// Import the atomic counter and clock for the guest script's heredoc delimiter.
 /// What:

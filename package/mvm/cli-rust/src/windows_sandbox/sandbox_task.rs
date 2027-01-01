@@ -51,7 +51,12 @@ use serde_json::{
 /// ```ts
 /// import { hostPathJoin, powerShellSingleQuoted } from './power-shell.ts';
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostOs, host_folder_child_path, power_shell_quote, remove_host_file};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostOs,
+    host_folder_child_path,
+    power_shell_quote,
+    remove_host_file,
+};
 
 /// Import the host caller and its PowerShell call builder.
 /// What:
@@ -65,7 +70,14 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{HostOs, host_folder_chil
 /// ```ts
 /// import { runHostPowerShell } from '../hosts/host-powershell.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh, base64_decode_lenient, base64_encode, run_on_host_power_shell, unique_token};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostCommandAnswer,
+    HostSsh,
+    base64_decode_lenient,
+    base64_encode,
+    run_on_host_power_shell,
+    unique_token,
+};
 
 /// Import the task's scripts and their words.
 /// What:

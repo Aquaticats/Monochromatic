@@ -33,7 +33,13 @@ use super::{
 };
 /// Import the shared output reader,
 /// types and byte helper.
-use crate::starting_programs_and_ssh::streaming_a_programs_output::{READ_CHUNK_BYTES, ReaderProgress, read_pipe_chunk, stream_stdout, write_stderr_bytes};
+use crate::starting_programs_and_ssh::streaming_a_programs_output::{
+    READ_CHUNK_BYTES,
+    ReaderProgress,
+    read_pipe_chunk,
+    stream_stdout,
+    write_stderr_bytes,
+};
 
 /// The receivers and shared records the pump polls.
 pub(super) struct StartedReaders {

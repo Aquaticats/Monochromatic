@@ -28,10 +28,16 @@ use crate::gcloud::gcloud_https_token::GcloudReadContext;
 /// ```ts
 /// import { askGcloudUntilItAnswers } from './a-gcloud-call-that-got-no-answer.ts';
 /// ```
-use crate::gcloud::gcloud_https_pages::{GcloudReadError, ask_until_answers};
+use crate::gcloud::gcloud_https_pages::{
+    GcloudReadError,
+    ask_until_answers,
+};
 
 /// Import the delete request and wait step.
-use crate::gcloud::gcloud_https_write_requests::{delete_instance_step, new_request_id};
+use crate::gcloud::gcloud_https_write_requests::{
+    delete_instance_step,
+    new_request_id,
+};
 
 /// Import the instance listing that settles an unanswered delete at its bound.
 use crate::gcloud::gcloud_list_requests::read_instances;

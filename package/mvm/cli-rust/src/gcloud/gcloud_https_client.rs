@@ -47,7 +47,10 @@ use std::time::Duration;
 /// ```ts
 /// import { isRateLimitRefusal, refusalAnswer } from './gcloud-https-refusal.ts';
 /// ```
-use crate::gcloud::gcloud_https_refusal::{is_rate_limit_refusal, refusal_answer};
+use crate::gcloud::gcloud_https_refusal::{
+    is_rate_limit_refusal,
+    refusal_answer,
+};
 
 /// Import the read context whose token and redaction every request shares.
 /// What:
@@ -63,7 +66,6 @@ use crate::gcloud::gcloud_https_refusal::{is_rate_limit_refusal, refusal_answer}
 /// import type { ReadContext } from './gcloud-https-request-context.ts';
 /// ```
 use crate::gcloud::gcloud_https_token::GcloudReadContext;
-
 
 /// What one HTTP request answered.
 /// What:
@@ -272,7 +274,8 @@ fn send_request(
 ) -> Attempt {
     // What: milliseconds left before this read's deadline, at least one.
     // Why:  every request of the read shares the same deadline.
-    let remaining: i64 = context.deadline_at_ms - crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms();
+    let remaining: i64 = context.deadline_at_ms
+        - crate::files_and_records_of_this_computer::clock_and_cache_folders::system_clock_ms();
     let timeout_ms: u64 = u64::try_from(remaining.max(1)).unwrap_or(u64::MAX);
     // What: the absolute URL of this request.
     // Why:  reads, deletes and waits differ only in the method and path handed here.

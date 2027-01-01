@@ -15,7 +15,10 @@
 use serde_json::Value;
 
 /// Import the machine reads' shared change and warning calls.
-use crate::aws::aws_destroy_answer::aws_destroy_machine_reads::{ec2_change, warn_fallback};
+use crate::aws::aws_destroy_answer::aws_destroy_machine_reads::{
+    ec2_change,
+    warn_fallback,
+};
 /// Import the AWS destroy name suffix.
 use crate::aws::aws_destroy_answer::aws_destroy_text::full_machine_name;
 /// Import the `aws` command JSON runner.
@@ -25,9 +28,16 @@ use crate::aws::aws_requests::aws_http_failures::AwsQueryFailure;
 /// Import the request context.
 use crate::aws::aws_requests::aws_http_requests::AwsHttpContext;
 /// Import the EC2 Query form and filter builders.
-use crate::aws::aws_requests::aws_list_requests::{filter_params, query_body};
+use crate::aws::aws_requests::aws_list_requests::{
+    filter_params,
+    query_body,
+};
 /// Import the XML root and child readers.
-use crate::aws::aws_requests::aws_xml_reading::{child_of, not_xml, parse_xml_root};
+use crate::aws::aws_requests::aws_xml_reading::{
+    child_of,
+    not_xml,
+    parse_xml_root,
+};
 
 /// Whether a launch template's name is one a stopped create of this machine left.
 ///

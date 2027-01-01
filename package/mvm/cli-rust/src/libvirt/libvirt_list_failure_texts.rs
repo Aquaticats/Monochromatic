@@ -53,7 +53,11 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::Program
 /// ```ts
 /// import type { ToolCommand } from './libvirt-tools.ts';
 /// ```
-use crate::libvirt::libvirt_tool::{ToolOrigin, VirshTool, tool_json};
+use crate::libvirt::libvirt_tool::{
+    ToolOrigin,
+    VirshTool,
+    tool_json,
+};
 
 /// Import the JavaScript string length helper used to cut long arguments.
 /// What:

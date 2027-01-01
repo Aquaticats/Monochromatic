@@ -49,7 +49,12 @@ use std::time::Duration;
 /// ```
 use crate::gcloud::gcloud_answer::GcloudAnswer;
 /// Import more names from the shared module.
-use crate::gcloud::gcloud_https_client::{HttpMethod, HttpOutcome, request_with_method, timed_out_answer};
+use crate::gcloud::gcloud_https_client::{
+    HttpMethod,
+    HttpOutcome,
+    request_with_method,
+    timed_out_answer,
+};
 
 /// Import the read context of the write.
 use crate::gcloud::gcloud_https_token::GcloudReadContext;

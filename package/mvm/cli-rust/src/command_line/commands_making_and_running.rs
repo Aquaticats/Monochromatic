@@ -44,7 +44,31 @@ use clap::{
 /// ```ts
 /// import { fromOption, imageOption, ... } from './command_options.ts';
 /// ```
-use crate::command_line::command_options::{MINIMUM_COUNT, MINIMUM_QUOTA_WAIT_SECONDS, disk_option, flag_option, from_option, image_option, keep_no_disk_option, location_option, memory_option, needs_vm_option, network_option, no_run_report_option, no_spot_option, quota_wait_seconds_option, ranged_integer_option, rental_option, repeated_argument, required_argument, screen_option, server_type_option, subcommand, value_option, vcpus_option};
+use crate::command_line::command_options::{
+    MINIMUM_COUNT,
+    MINIMUM_QUOTA_WAIT_SECONDS,
+    disk_option,
+    flag_option,
+    from_option,
+    image_option,
+    keep_no_disk_option,
+    location_option,
+    memory_option,
+    needs_vm_option,
+    network_option,
+    no_run_report_option,
+    no_spot_option,
+    quota_wait_seconds_option,
+    ranged_integer_option,
+    rental_option,
+    repeated_argument,
+    required_argument,
+    screen_option,
+    server_type_option,
+    subcommand,
+    value_option,
+    vcpus_option,
+};
 
 /// What:
 ///     `pub(crate) fn create_command() -> Command` builds `create` and its options,

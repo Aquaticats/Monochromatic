@@ -56,7 +56,11 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// import { LibvirtUnresponsiveError } from './libvirt-errors.ts';
 /// ```
-use crate::libvirt::libvirt_list_failure_texts::{command_failed_message, render_command_line, unresponsive_message};
+use crate::libvirt::libvirt_list_failure_texts::{
+    command_failed_message,
+    render_command_line,
+    unresponsive_message,
+};
 
 /// Import the chosen virsh tool.
 /// What:
@@ -86,7 +90,10 @@ use crate::libvirt::libvirt_tool::VirshTool;
 /// ```ts
 /// import { spawn } from './spawn.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{ProgramAnswer, run_program};
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
+    ProgramAnswer,
+    run_program,
+};
 
 /// Connection URI for this user's libvirt session daemon,
 /// copied from `LIBVIRT_URI` in `package/mvm/cli/src/config.ts:179`.

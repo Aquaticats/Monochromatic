@@ -20,7 +20,10 @@ use clap::ArgMatches;
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the hand-over check for verbose and host calls.
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the shared destroy checks.
 /// What:
@@ -37,7 +40,13 @@ use crate::reading_words_and_printing::command_argument_flags::{names_host, name
 /// ```ts
 /// import { validateGcloudName } from './backend/machine-name-rules.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_checks::{folder_stands, gcloud_name_error, home_folder, logging_differs_from_plain, machine_folder};
+use crate::checking_and_wording_a_destroy::destroy_checks::{
+    folder_stands,
+    gcloud_name_error,
+    home_folder,
+    logging_differs_from_plain,
+    machine_folder,
+};
 
 /// Import the provider-record reader and remover today's wrapper runs after a destroy.
 /// What:
@@ -50,7 +59,10 @@ use crate::checking_and_wording_a_destroy::destroy_checks::{folder_stands, gclou
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::files_and_records_of_this_computer::provider_record_removal::{record_wants_removal, remove_record};
+use crate::files_and_records_of_this_computer::provider_record_removal::{
+    record_wants_removal,
+    remove_record,
+};
 
 /// Import the provider-record folder finder.
 use crate::files_and_records_of_this_computer::reading_provider_records::provider_records_dir;
@@ -70,7 +82,13 @@ use crate::files_and_records_of_this_computer::reading_provider_records::provide
 /// ```ts
 /// import { resolveGcloudProject } from './backend/gcloud/runner.ts';
 /// ```
-use crate::gcloud::gcloud_configuration::{gcloud_command_is_stand_in, gcloud_project_override, looks_like_project_id, project_id, read_gcloud_core_configuration};
+use crate::gcloud::gcloud_configuration::{
+    gcloud_command_is_stand_in,
+    gcloud_project_override,
+    looks_like_project_id,
+    project_id,
+    read_gcloud_core_configuration,
+};
 
 /// Import the listing requests and zone reader.
 /// What:
@@ -101,13 +119,20 @@ use crate::gcloud::gcloud_https_token::GcloudReadContext;
 /// ```ts
 /// import { listGcloudMachines } from './backend/gcloud/machine-presence.ts';
 /// ```
-use crate::gcloud::gcloud_list_requests::{listing_context, read_instances, read_zones};
+use crate::gcloud::gcloud_list_requests::{
+    listing_context,
+    read_instances,
+    read_zones,
+};
 
 /// Import the disk listing for the template check.
 use crate::gcloud::gcloud_disk_reading::read_disks;
 
 /// Import the machine record type and its listing wrapper.
-use crate::gcloud::gcloud_list_reading::{GcloudMachine, MachinesRead};
+use crate::gcloud::gcloud_list_reading::{
+    GcloudMachine,
+    MachinesRead,
+};
 
 /// Import the zone selection helpers.
 /// What:
@@ -144,7 +169,12 @@ use crate::gcloud::gcloud_https_writes::delete_instance;
 
 /// Import the gone wait,
 /// the kept-connection check and the two run-commit label names.
-use crate::gcloud::gcloud_destroy_waiting_and_kept_connections::{RUN_COMMIT_RUN_LABEL, RUN_COMMIT_TEMPLATE_LABEL, no_kept_connection_for, wait_until_gone};
+use crate::gcloud::gcloud_destroy_waiting_and_kept_connections::{
+    RUN_COMMIT_RUN_LABEL,
+    RUN_COMMIT_TEMPLATE_LABEL,
+    no_kept_connection_for,
+    wait_until_gone,
+};
 
 /// Import the printer helpers and refusal builder.
 /// What:
@@ -157,10 +187,16 @@ use crate::gcloud::gcloud_destroy_waiting_and_kept_connections::{RUN_COMMIT_RUN_
 /// ```ts
 /// import { tagged } from '@monochromatic-dev/logger-core/ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_text::{refused, say_info_line};
+use crate::checking_and_wording_a_destroy::destroy_text::{
+    refused,
+    say_info_line,
+};
 
 /// Import the gcloud destroy failure sentences.
-use crate::gcloud::gcloud_destroy_text::{delete_failure_of, destroy_not_confirmed};
+use crate::gcloud::gcloud_destroy_text::{
+    delete_failure_of,
+    destroy_not_confirmed,
+};
 
 /// Import the warning formatter for unreadable records beside readable ones.
 use crate::reading_words_and_printing::warning_line_of_logger::warning_line;

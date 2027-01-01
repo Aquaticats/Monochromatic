@@ -120,7 +120,11 @@ use monochromatic_machine_traces_in_text::{
 /// import { gitWhatTheBranchAdds } from './branch-scan-what-a-branch-adds.ts';
 /// import { placesHoldingLiveNames } from './branch-scan-tree.ts';
 /// ```
-use crate::answering_commands::scan_a_branch_git_reads::{folder_git_reads_run_in, git_what_the_branch_adds, places_holding_live_names};
+use crate::answering_commands::scan_a_branch_git_reads::{
+    folder_git_reads_run_in,
+    git_what_the_branch_adds,
+    places_holding_live_names,
+};
 
 /// Import the scan's own parser and usage text.
 /// What:
@@ -135,7 +139,11 @@ use crate::answering_commands::scan_a_branch_git_reads::{folder_git_reads_run_in
 /// ```ts
 /// import { parseBranchScanArguments, USAGE } from './branch-scan-main.ts';
 /// ```
-use crate::answering_commands::scan_a_branch_arguments::{ScanOptions, USAGE, parse};
+use crate::answering_commands::scan_a_branch_arguments::{
+    ScanOptions,
+    USAGE,
+    parse,
+};
 
 /// What a scan exits with when it found nothing of a refusing class.
 /// What:

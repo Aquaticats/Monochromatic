@@ -36,7 +36,10 @@ use crate::starting_programs_and_ssh::notes_on_a_host::HostNote;
 /// ```ts
 /// import { runOnHost } from '../hosts/index.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostCommandAnswer,
+    HostSsh,
+};
 /// Import the shared Mac UTM helpers.
 /// What:
 ///     `assert_attempt_folder`,
@@ -60,7 +63,21 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh
 /// import { utmList } from './utm-list.ts';
 /// import { runUtmctl } from './utmctl.ts';
 /// ```
-use crate::utm::utm_on_a_mac::{MakerProcess, UtmListRow, UtmSettings, assert_attempt_folder, end_maker_process, failure_detail, folder_stands, read_maker_process, remove_attempt_folder, remove_machine_key_folder, remove_machine_launch_agents, run_utmctl, utm_list};
+use crate::utm::utm_on_a_mac::{
+    MakerProcess,
+    UtmListRow,
+    UtmSettings,
+    assert_attempt_folder,
+    end_maker_process,
+    failure_detail,
+    folder_stands,
+    read_maker_process,
+    remove_attempt_folder,
+    remove_machine_key_folder,
+    remove_machine_launch_agents,
+    run_utmctl,
+    utm_list,
+};
 
 /// End one UTM machine a note names and prove nothing remains.
 /// What:

@@ -35,27 +35,54 @@ use clap::ArgMatches;
 /// Import the answer type shared with the command line dispatcher.
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
-/// Import the verbose hand-over check and shared row printer.
-use crate::reading_words_and_printing::command_argument_flags::names_verbose;
-/// Import the shared row printer.
-use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
-/// Import the row printer's machine type and prefix.
-use crate::reading_words_and_printing::machine_listing_record::{Machine, VM_PREFIX};
 /// Import the shared provider-record read a listing needs.
 use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
+/// Import the verbose hand-over check and shared row printer.
+use crate::reading_words_and_printing::command_argument_flags::names_verbose;
+/// Import the row printer's machine type and prefix.
+use crate::reading_words_and_printing::machine_listing_record::{
+    Machine,
+    VM_PREFIX,
+};
+/// Import the shared row printer.
+use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
 
 /// Import the host selection and its outcomes.
-use crate::files_and_records_of_this_computer::hosts_file_reading::{HostsSelection, select_hosts};
+use crate::files_and_records_of_this_computer::hosts_file_reading::{
+    HostsSelection,
+    select_hosts,
+};
 
 /// Import the shared host alias and refusal helpers.
-use crate::answering_host_commands::host_list_answering::{host_alias_of, refusal};
+use crate::answering_host_commands::host_list_answering::{
+    host_alias_of,
+    refusal,
+};
 /// Import the shared host file and note helpers.
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, HostOs, NoteState, StateAnswer, read_host_notes};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    HostOs,
+    NoteState,
+    StateAnswer,
+    read_host_notes,
+};
 /// Import the shared Mac UTM helpers.
-use crate::utm::utm_on_a_mac::{UtmSettings, clear_orphan_machine_key_folders, end_utm_machine, is_mac_starter_note, remove_note_file, utm_list};
+use crate::utm::utm_on_a_mac::{
+    UtmSettings,
+    clear_orphan_machine_key_folders,
+    end_utm_machine,
+    is_mac_starter_note,
+    remove_note_file,
+    utm_list,
+};
 
 /// Import the SSH host caller and its settings.
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostSsh, SocketFolder, SshSettings, socket_folder};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostSsh,
+    SocketFolder,
+    SshSettings,
+    socket_folder,
+};
 
 /// Import the Mac state question and gone-note clearing.
 use mac_states::{

@@ -42,6 +42,8 @@ use clap::ArgMatches;
 /// ```
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
+/// Import more names from the shared module.
+use crate::beam::beam_list_command::run_listing;
 /// Import the hand-over checks and one listing runner.
 /// What:
 ///     `run_listing` runs one Beam call,
@@ -55,9 +57,10 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { listBeamMachines } from './backend/beam/machine-presence.ts';
 /// ```
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
-/// Import more names from the shared module.
-use crate::beam::beam_list_command::run_listing;
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the row printer.
 /// What:
@@ -84,7 +87,10 @@ use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
 /// ```ts
 /// import { machinesFromListAnswer } from './backend/beam/records.ts';
 /// ```
-use crate::beam::beam_list_reading::{ListFailure, machines_from_list_answer};
+use crate::beam::beam_list_reading::{
+    ListFailure,
+    machines_from_list_answer,
+};
 /// Import more names from the shared module.
 use crate::reading_words_and_printing::machine_listing_record::Machine;
 

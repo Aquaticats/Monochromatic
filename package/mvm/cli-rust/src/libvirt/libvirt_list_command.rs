@@ -41,7 +41,13 @@ use crate::libvirt::libvirt_tool::tool_command;
 /// ```ts
 /// import { virsh } from './virsh.ts';
 /// ```
-use crate::libvirt::running_virsh_for_libvirt::{CallOutcome, ProbeOutcome, failed_call_message, probe_daemon, run_virsh};
+use crate::libvirt::running_virsh_for_libvirt::{
+    CallOutcome,
+    ProbeOutcome,
+    failed_call_message,
+    probe_daemon,
+    run_virsh,
+};
 
 /// What running the libvirt listing came to.
 /// What:

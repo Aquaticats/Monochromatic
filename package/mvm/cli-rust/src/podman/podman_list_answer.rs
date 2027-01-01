@@ -63,7 +63,10 @@ use crate::podman::podman_command::run_listing;
 /// ```ts
 /// import { printListing } from './list-command.ts';
 /// ```
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the shared provider-record read a listing needs.
 /// What:

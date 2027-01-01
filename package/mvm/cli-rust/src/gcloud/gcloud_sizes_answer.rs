@@ -86,7 +86,14 @@ use std::collections::BTreeSet;
 /// ```ts
 /// import { byPinnedPrice, candidateOf, namedCandidate, typesByZone } from './sizes-candidates.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_candidates::{candidate_of, compare_candidates, declares_need, group_types_by_zone, machine_types_that_meet_the_needs, named_candidate};
+use crate::gcloud::gcloud_sizes_candidates::{
+    candidate_of,
+    compare_candidates,
+    declares_need,
+    group_types_by_zone,
+    machine_types_that_meet_the_needs,
+    named_candidate,
+};
 
 /// Import the floors helpers.
 /// What:
@@ -101,7 +108,12 @@ use crate::gcloud::gcloud_sizes_candidates::{candidate_of, compare_candidates, d
 /// ```ts
 /// import { describeFloors, describeSizeRequest, floorsInEffect } from '../size-request.ts';
 /// ```
-use crate::prices_and_sizes::size_floors::{describe_floors, describe_size_request, floors_in_effect, meets_floors};
+use crate::prices_and_sizes::size_floors::{
+    describe_floors,
+    describe_size_request,
+    floors_in_effect,
+    meets_floors,
+};
 
 /// Import the folder,
 /// project and zone readers.
@@ -117,7 +129,11 @@ use crate::prices_and_sizes::size_floors::{describe_floors, describe_size_reques
 /// ```ts
 /// import { resolveGcloudProject } from './runner.ts'; import { resolveGcloudZones } from './zones.ts';
 /// ```
-use crate::files_and_records_of_this_computer::clock_and_cache_folders::{cache_dir, price_lists_dir, system_clock_ms};
+use crate::files_and_records_of_this_computer::clock_and_cache_folders::{
+    cache_dir,
+    price_lists_dir,
+    system_clock_ms,
+};
 /// Import more names from the shared module.
 use crate::gcloud::gcloud_sizes_folders::selected_zones;
 
@@ -177,7 +193,15 @@ use crate::gcloud::gcloud_sizes_row::sizes_row;
 /// ```ts
 /// import { LISTED_SIZES } from './config.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_settings::{Candidate, GCLOUD_MACHINE_TYPE_ENV, GCLOUD_PRICE_LIST_NAME, KEPT_MACHINE_TYPES_DIR_NAME, KEPT_SHAPE, LISTED_SIZES, SERVER_TYPE_FLAG};
+use crate::gcloud::gcloud_sizes_settings::{
+    Candidate,
+    GCLOUD_MACHINE_TYPE_ENV,
+    GCLOUD_PRICE_LIST_NAME,
+    KEPT_MACHINE_TYPES_DIR_NAME,
+    KEPT_SHAPE,
+    LISTED_SIZES,
+    SERVER_TYPE_FLAG,
+};
 /// Import more names from the shared module.
 use crate::prices_and_sizes::sizes_settings::Floors;
 
@@ -195,7 +219,12 @@ use crate::prices_and_sizes::sizes_settings::Floors;
 /// ```ts
 /// import { keptMachineTypesDir, keptPath, readKeptZones, isFresh } from './kept-machine-types-file.ts';
 /// ```
-use crate::files_and_records_of_this_computer::kept_machine_types_file::{KeptMachineType, kept_answer_is_fresh, kept_answer_path, read_kept_zones};
+use crate::files_and_records_of_this_computer::kept_machine_types_file::{
+    KeptMachineType,
+    kept_answer_is_fresh,
+    kept_answer_path,
+    read_kept_zones,
+};
 
 /// Import the shared dated price-list reader.
 /// What:
@@ -208,7 +237,10 @@ use crate::files_and_records_of_this_computer::kept_machine_types_file::{KeptMac
 /// ```ts
 /// import { readGcloudPriceList } from '../price-lists/gcloud-price-list.ts';
 /// ```
-use crate::files_and_records_of_this_computer::price_list_file::{dated_price_list_is_fresh, read_dated_price_list};
+use crate::files_and_records_of_this_computer::price_list_file::{
+    dated_price_list_is_fresh,
+    read_dated_price_list,
+};
 
 /// Re-export the answer type for the command line dispatcher.
 /// What:
@@ -258,12 +290,13 @@ pub(crate) fn answer(matches: &ArgMatches) -> SizesAnswer {
         // Without the option the job declared no need.
         None => Vec::new(),
     };
-    let rental: String = match crate::reading_words_and_printing::rental_options::rental_of_options(matches) {
-        // The caller named the rental kind or --no-spot.
-        Some(word) => word,
-        // Omitted keeps today's default of a spot machine.
-        None => String::from("spot"),
-    };
+    let rental: String =
+        match crate::reading_words_and_printing::rental_options::rental_of_options(matches) {
+            // The caller named the rental kind or --no-spot.
+            Some(word) => word,
+            // Omitted keeps today's default of a spot machine.
+            None => String::from("spot"),
+        };
     let vcpus_option: Option<u64> = matches.get_one::<u64>("vcpus").copied();
     let memory_option: Option<u64> = matches.get_one::<u64>("memory").copied();
     let disk_option: Option<u64> = matches.get_one::<u64>("disk-gib").copied();

@@ -55,7 +55,14 @@ use std::process::ChildStderr;
 /// ```ts
 /// import { appendAndKeepTail, writeStderrBytes } from './beam-stream-stderr.ts';
 /// ```
-use crate::starting_programs_and_ssh::streaming_a_programs_output::{READ_CHUNK_BYTES, ReaderProgress, STREAMED_STDERR_TAIL_CHARS, StreamedStderr, append_and_keep_tail, write_stderr_bytes};
+use crate::starting_programs_and_ssh::streaming_a_programs_output::{
+    READ_CHUNK_BYTES,
+    ReaderProgress,
+    STREAMED_STDERR_TAIL_CHARS,
+    StreamedStderr,
+    append_and_keep_tail,
+    write_stderr_bytes,
+};
 
 /// Sentinel the streaming wrapper prints on standard error after the guest script ends,
 /// copied from `BEAM_STREAM_END_MARKER` in `package/mvm/cli/src/backend/beam/beam-client-end.ts:31`.

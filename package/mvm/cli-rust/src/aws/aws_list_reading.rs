@@ -24,7 +24,12 @@
 /// ```ts
 /// import { parseXmlRoot } from './aws-answer-text.ts';
 /// ```
-use crate::aws::aws_requests::aws_xml_reading::{XmlElement, child_of, not_xml, parse_xml_root};
+use crate::aws::aws_requests::aws_xml_reading::{
+    XmlElement,
+    child_of,
+    not_xml,
+    parse_xml_root,
+};
 
 /// Prefix mvm gives every machine name it owns.
 ///

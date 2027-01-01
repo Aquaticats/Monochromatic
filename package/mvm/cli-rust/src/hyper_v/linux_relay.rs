@@ -10,7 +10,13 @@
 
 /// Import the shared PowerShell quote helper.
 /// Import the host SSH layer.
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostReach, HostSsh, host_reach, no_answer_message, run_on_host_power_shell};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostReach,
+    HostSsh,
+    host_reach,
+    no_answer_message,
+    run_on_host_power_shell,
+};
 /// Import JavaScript's own whitespace trim.
 use monochromatic_javascript_text::trim_javascript;
 /// Import the stream reader and writer traits.
@@ -165,8 +171,10 @@ fn relay_script(guest_address: &str) -> String {
             "__IDLE_EXIT__",
             RELAY_IDLE_EXIT_MILLISECONDS.to_string().as_str(),
         );
-    let source_base64: String = crate::starting_programs_and_ssh::ssh_to_a_host::base64_encode(csharp.as_bytes());
-    let quoted_address: String = crate::starting_programs_and_ssh::notes_on_a_host::power_shell_quote(guest_address);
+    let source_base64: String =
+        crate::starting_programs_and_ssh::ssh_to_a_host::base64_encode(csharp.as_bytes());
+    let quoted_address: String =
+        crate::starting_programs_and_ssh::notes_on_a_host::power_shell_quote(guest_address);
     let mut lines: Vec<String> = Vec::new();
     lines.push(String::from("# mvm-relay"));
     lines.push(String::from("$ErrorActionPreference = 'Stop'"));

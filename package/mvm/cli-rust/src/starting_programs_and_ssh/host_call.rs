@@ -97,8 +97,6 @@ use super::{
 /// ```
 use super::client::HostSshAnswer;
 
-
-
 /// Answer a call from what opening the connection answered.
 /// What:
 ///     `fn opened_answer` returns the call's answer when the opener ended the call,
@@ -355,4 +353,7 @@ pub(crate) fn run_on_host(
 }
 
 /// Import the host command answer and error shapes.
-use crate::starting_programs_and_ssh::ssh_host_command_types::{HostCommandAnswer, HostError};
+use crate::starting_programs_and_ssh::ssh_host_command_types::{
+    HostCommandAnswer,
+    HostError,
+};

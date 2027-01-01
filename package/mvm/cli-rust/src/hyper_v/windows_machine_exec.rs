@@ -13,7 +13,10 @@
 //! ```
 
 /// Import the host caller and base64 encoder.
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostSsh, base64_encode};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostSsh,
+    base64_encode,
+};
 
 /// Import the exec script builders.
 use super::windows_guest_scripts::{
@@ -38,7 +41,6 @@ use std::io::Read as _;
 /// Import the clock span type for the retry pause.
 use std::time::Duration;
 
-
 /// Environment variable naming the retry pause in milliseconds,
 /// copied from `WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV` in `package/mvm/cli/src/backend/hyper-v/windows-machine-exec-bounds.ts:20`.
 ///
@@ -47,7 +49,6 @@ use std::time::Duration;
 /// const WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV = 'MVM_WINDOWS_EXEC_RETRY_DELAY_MS';
 /// ```
 const WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV: &str = "MVM_WINDOWS_EXEC_RETRY_DELAY_MS";
-
 
 /// Default pause before the one more try,
 /// copied from `DEFAULT_RETRY_DELAY_MS` in `package/mvm/cli/src/backend/hyper-v/windows-machine-exec-bounds.ts:35`.
@@ -76,13 +77,10 @@ const SIGINT_EXIT_STATUS: i32 = 130;
 /// ```
 const TRANSIENT_SESSION_FAILURE_TEXT: &str = "The Hyper-V socket target process has ended";
 
-
-
 /// Milliseconds between the first session-open failure and the one more try.
 fn retry_delay_ms() -> u64 {
     return positive_number(WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV, DEFAULT_RETRY_DELAY_MS);
 }
-
 
 /// Build today's lost-command sentence.
 fn lost_command_message(
@@ -188,4 +186,7 @@ pub(crate) fn run_windows_command(
 }
 
 /// Import the attempt start bound and number reader.
-use crate::hyper_v::windows_exec_attempt_bounds::{positive_number, start_timeout_ms};
+use crate::hyper_v::windows_exec_attempt_bounds::{
+    positive_number,
+    start_timeout_ms,
+};

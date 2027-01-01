@@ -56,7 +56,11 @@ use crate::starting_programs_and_ssh::notes_on_a_host::HostNote;
 /// ```ts
 /// import { runHostPowerShell } from '../hosts/host-powershell.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh, run_on_host_power_shell};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostCommandAnswer,
+    HostSsh,
+    run_on_host_power_shell,
+};
 
 /// Import the shared sandbox task and identifier helpers.
 /// What:
@@ -76,9 +80,16 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh
 /// ```
 use crate::windows_sandbox::windows_sandbox_list_answer::sandbox_identifiers::list_open_sandboxes;
 /// Import more names from the shared module.
-use crate::windows_sandbox::windows_sandbox_list_answer::sandbox_task::{run_sandbox_task, sandbox_task_name, stop_task};
+use crate::windows_sandbox::windows_sandbox_list_answer::sandbox_task::{
+    run_sandbox_task,
+    sandbox_task_name,
+    stop_task,
+};
 /// Import more names from the shared module.
-use crate::windows_sandbox::windows_sandbox_list_answer::sandbox_task_scripts::{SandboxOperation, TASK_CALL_EXTRA_MS};
+use crate::windows_sandbox::windows_sandbox_list_answer::sandbox_task_scripts::{
+    SandboxOperation,
+    TASK_CALL_EXTRA_MS,
+};
 /// Import more names from the shared module.
 use crate::windows_sandbox::windows_sandbox_list_answer::states::sandbox_id_of_note;
 

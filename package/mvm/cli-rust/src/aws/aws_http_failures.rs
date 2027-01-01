@@ -36,7 +36,10 @@ use std::env;
 /// import { maskAwsText } from './masking.ts';
 /// import { profileWords } from './failure.ts';
 /// ```
-use crate::aws::aws_requests::aws_text_masking::{mask_aws_text, profile_words};
+use crate::aws::aws_requests::aws_text_masking::{
+    mask_aws_text,
+    profile_words,
+};
 
 /// Environment variable overriding one call's whole deadline in milliseconds.
 ///

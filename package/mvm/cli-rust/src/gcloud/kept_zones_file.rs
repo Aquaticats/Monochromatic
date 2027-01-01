@@ -60,7 +60,10 @@ use serde_json::Value;
 /// ```ts
 /// import { KEPT_ZONES_FILE_STEM, KEPT_ZONES_SHAPE } from './gcloud-sizes-settings.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_settings::{KEPT_ZONES_FILE_STEM, KEPT_ZONES_SHAPE};
+use crate::gcloud::gcloud_sizes_settings::{
+    KEPT_ZONES_FILE_STEM,
+    KEPT_ZONES_SHAPE,
+};
 
 /// Import the kept-file path builder and freshness check.
 /// What:
@@ -75,7 +78,10 @@ use crate::gcloud::gcloud_sizes_settings::{KEPT_ZONES_FILE_STEM, KEPT_ZONES_SHAP
 /// ```ts
 /// import { isKeptAnswerFresh, keptAnswerPath } from '../kept-answer-file.ts';
 /// ```
-use crate::files_and_records_of_this_computer::kept_machine_types_file::{kept_answer_is_fresh, kept_answer_path};
+use crate::files_and_records_of_this_computer::kept_machine_types_file::{
+    kept_answer_is_fresh,
+    kept_answer_path,
+};
 
 /// Import the shared RFC 3339 moment reader.
 /// What:

@@ -66,6 +66,8 @@ use clap::ArgMatches;
 /// ```
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
+/// Import the shared refusal answer builder.
+use crate::answering_host_commands::host_list_answering::refusal;
 /// Import the verbose hand-over check and the shared refusal builder.
 /// What:
 ///     `names_verbose` tells whether today's program would print Node's inspected error,
@@ -80,8 +82,6 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// function refused(message) { return { stdout: '', stderr: `mvm: ${message}\n`, status: 1 }; }
 /// ```
 use crate::reading_words_and_printing::command_argument_flags::names_verbose;
-/// Import the shared refusal answer builder.
-use crate::answering_host_commands::host_list_answering::refusal;
 
 /// Import the hosts-file selection and its outcomes.
 /// What:
@@ -95,7 +95,10 @@ use crate::answering_host_commands::host_list_answering::refusal;
 /// ```ts
 /// import { hostsForBackend } from './backend/hosts/config.ts';
 /// ```
-use crate::files_and_records_of_this_computer::hosts_file_reading::{HostsSelection, select_hosts};
+use crate::files_and_records_of_this_computer::hosts_file_reading::{
+    HostsSelection,
+    select_hosts,
+};
 
 /// Import the shared note reader and note types.
 /// What:
@@ -109,7 +112,12 @@ use crate::files_and_records_of_this_computer::hosts_file_reading::{HostsSelecti
 /// ```ts
 /// import { readHostNotes } from './backend/hosts/host-note.ts';
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, HostOs, NoteState, read_host_notes};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    HostOs,
+    NoteState,
+    read_host_notes,
+};
 
 /// Import the shared provider-record check a listing and an exec need before any host is asked.
 /// What:
@@ -142,7 +150,12 @@ use crate::files_and_records_of_this_computer::reading_provider_records_for_a_li
 /// ```ts
 /// import { runOnHost } from './backend/hosts/ssh-command-run.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostSsh, SocketFolder, SshSettings, socket_folder};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostSsh,
+    SocketFolder,
+    SshSettings,
+    socket_folder,
+};
 
 /// Import the upload and Linux command helpers.
 /// What:

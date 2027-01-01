@@ -24,10 +24,19 @@
 use monochromatic_javascript_text::trim_javascript;
 
 /// Import the shared Mac shell quoting helper and text reader.
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostOs, posix_quote, read_host_text};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostOs,
+    posix_quote,
+    read_host_text,
+};
 
 /// Import the host caller and its call answer type.
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh, base64_encode, run_on_host};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostCommandAnswer,
+    HostSsh,
+    base64_encode,
+    run_on_host,
+};
 
 /// One process a Mac attempt folder recorded.
 /// What:

@@ -17,11 +17,19 @@ use serde_json::Value;
 /// Import the HTTPS client answer type.
 use crate::gcloud::gcloud_answer::GcloudAnswer;
 /// Import the read context builder.
-use crate::gcloud::gcloud_https_token::{GcloudReadContext, read_context};
+use crate::gcloud::gcloud_https_token::{
+    GcloudReadContext,
+    read_context,
+};
 
 /// Import the page reader,
 /// JSON parser and retry wait.
-use crate::gcloud::gcloud_https_pages::{Pages, ask_until_answers, list_timeout_ms, read_all_pages};
+use crate::gcloud::gcloud_https_pages::{
+    Pages,
+    ask_until_answers,
+    list_timeout_ms,
+    read_all_pages,
+};
 /// Import more names from the shared module.
 use crate::reading_words_and_printing::encoding_a_url_path_segment::encode_component;
 
@@ -38,7 +46,10 @@ use crate::reading_words_and_printing::encoding_a_url_path_segment::encode_compo
 /// ```ts
 /// import { readAggregatedInstances } from './gcloud-https-listings.ts';
 /// ```
-use crate::gcloud::gcloud_instances_aggregated::{AggregatedFailure, read_aggregated_instances};
+use crate::gcloud::gcloud_instances_aggregated::{
+    AggregatedFailure,
+    read_aggregated_instances,
+};
 
 /// Import the side-by-side per-zone reader.
 /// What:
@@ -54,7 +65,12 @@ use crate::gcloud::gcloud_instances_aggregated::{AggregatedFailure, read_aggrega
 use crate::gcloud::gcloud_zone_requests::read_zoned;
 
 /// Import the record readers.
-use crate::gcloud::gcloud_list_reading::{GcloudMachineType, MachinesRead, machine_types_from_list_answer, machines_from_list_answer};
+use crate::gcloud::gcloud_list_reading::{
+    GcloudMachineType,
+    MachinesRead,
+    machine_types_from_list_answer,
+    machines_from_list_answer,
+};
 
 /// Import the zone record type and reader.
 /// What:
@@ -67,7 +83,10 @@ use crate::gcloud::gcloud_list_reading::{GcloudMachineType, MachinesRead, machin
 /// ```ts
 /// import { zonesFromListAnswer } from './records.ts';
 /// ```
-use crate::gcloud::gcloud_zone_selection::{ZoneRecord, zones_from_list_answer};
+use crate::gcloud::gcloud_zone_selection::{
+    ZoneRecord,
+    zones_from_list_answer,
+};
 
 /// Import the warning formatter and the machine-types warning tag.
 use crate::reading_words_and_printing::warning_line_of_logger::warning_line;
@@ -108,8 +127,6 @@ fn is_type_name(name: &str) -> bool {
     }
     return true;
 }
-
-
 
 /// Read every zone Google Cloud lists.
 /// What:
@@ -346,4 +363,7 @@ pub(crate) fn listing_context() -> Option<GcloudReadContext> {
 }
 
 /// Import the JSON answer readers moved to their own file.
-use crate::gcloud::gcloud_answer_value::{answer_with_items, value_of_answer};
+use crate::gcloud::gcloud_answer_value::{
+    answer_with_items,
+    value_of_answer,
+};

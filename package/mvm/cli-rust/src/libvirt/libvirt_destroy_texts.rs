@@ -53,9 +53,6 @@ use crate::libvirt::running_virsh_for_libvirt::FailedStep;
 /// ```
 use crate::reading_words_and_printing::machine_listing_record::VM_PREFIX;
 
-
-
-
 /// Today's sentence refusing the identifier reading on the libvirt backend,
 /// copied from `destroy.ts:399-401`.
 /// What:

@@ -35,7 +35,10 @@ use crate::gcloud::gcloud_list_reading::GcloudMachineType;
 /// ```ts
 /// import { CACHE_DIR } from '../../config.ts';
 /// ```
-use crate::files_and_records_of_this_computer::clock_and_cache_folders::{cache_dir, system_clock_ms};
+use crate::files_and_records_of_this_computer::clock_and_cache_folders::{
+    cache_dir,
+    system_clock_ms,
+};
 
 /// Import the kept folder and shape names.
 /// What:
@@ -48,7 +51,10 @@ use crate::files_and_records_of_this_computer::clock_and_cache_folders::{cache_d
 /// ```ts
 /// import { KEPT_SHAPE } from './kept-machine-types-file.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_settings::{KEPT_MACHINE_TYPES_DIR_NAME, KEPT_SHAPE};
+use crate::gcloud::gcloud_sizes_settings::{
+    KEPT_MACHINE_TYPES_DIR_NAME,
+    KEPT_SHAPE,
+};
 
 /// Import the kept machine-types file reader.
 /// What:
@@ -63,7 +69,12 @@ use crate::gcloud::gcloud_sizes_settings::{KEPT_MACHINE_TYPES_DIR_NAME, KEPT_SHA
 /// ```ts
 /// import { keptPath, readKeptZones, isFresh } from './kept-machine-types-file.ts';
 /// ```
-use crate::files_and_records_of_this_computer::kept_machine_types_file::{KeptZone, kept_answer_is_fresh, kept_answer_path, read_kept_zones};
+use crate::files_and_records_of_this_computer::kept_machine_types_file::{
+    KeptZone,
+    kept_answer_is_fresh,
+    kept_answer_path,
+    read_kept_zones,
+};
 
 /// Convert one kept machine type record to the listing's type record.
 ///
@@ -71,7 +82,9 @@ use crate::files_and_records_of_this_computer::kept_machine_types_file::{KeptZon
 /// ```ts
 /// const fromKept = (type) => ({ name: type.name, zone: type.zone, vcpus: type.vcpus, memoryGiB: type.memoryGiB });
 /// ```
-fn from_kept_type(kept: &crate::files_and_records_of_this_computer::kept_machine_types_file::KeptMachineType) -> GcloudMachineType {
+fn from_kept_type(
+    kept: &crate::files_and_records_of_this_computer::kept_machine_types_file::KeptMachineType
+) -> GcloudMachineType {
     return GcloudMachineType {
         name: kept.name.clone(),
         zone: kept.zone.clone(),

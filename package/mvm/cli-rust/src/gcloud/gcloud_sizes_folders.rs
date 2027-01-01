@@ -63,12 +63,13 @@ use crate::gcloud::gcloud_sizes_settings::GCLOUD_ZONES_ENV;
 /// ```ts
 /// import { isZoneName, readFreshKeptZones, selectedZones } from './kept-zones-file.ts';
 /// ```
-use crate::gcloud::kept_zones_file::{is_zone_name, read_fresh_kept_zones, selected_zones_from_entries};
+use crate::gcloud::kept_zones_file::{
+    is_zone_name,
+    read_fresh_kept_zones,
+    selected_zones_from_entries,
+};
 
 //region Folders, project and zones
-
-
-
 
 /// Read the zone entries a caller named through `--location` or `MVM_GCLOUD_ZONES`,
 /// and answer the ordered unique zones,

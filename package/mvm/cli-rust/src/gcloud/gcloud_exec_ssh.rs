@@ -75,7 +75,12 @@ use std::path::{
 /// ```ts
 /// import { runSshKeepingItsMessagesApart } from './kept-ssh-connection-client.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{ProgramAnswer, missing_program_sentence, parse_json_command, run_program};
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
+    ProgramAnswer,
+    missing_program_sentence,
+    parse_json_command,
+    run_program,
+};
 /// Import the unique message-file name shared with host calls.
 /// What:
 ///     `unique_token` names one message file no other call in this process uses.

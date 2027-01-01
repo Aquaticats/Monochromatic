@@ -38,7 +38,12 @@ use serde_json::Value;
 /// ```ts
 /// import { GRAPHICS_CARD_BY_SERIES, SERIES_WITH_NESTED_VIRTUALIZATION } from './config.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_settings::{GRAPHICS_CARD_BY_SERIES, HYPERDISK_BOOT_DISK_FAMILIES, RateEntry, SERIES_WITH_NESTED_VIRTUALIZATION};
+use crate::gcloud::gcloud_sizes_settings::{
+    GRAPHICS_CARD_BY_SERIES,
+    HYPERDISK_BOOT_DISK_FAMILIES,
+    RateEntry,
+    SERIES_WITH_NESTED_VIRTUALIZATION,
+};
 
 //region Price list and rates
 

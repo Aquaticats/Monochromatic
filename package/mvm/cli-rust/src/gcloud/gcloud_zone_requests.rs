@@ -62,7 +62,10 @@ use crate::gcloud::gcloud_answer::GcloudAnswer;
 /// ```ts
 /// import { readAllPages } from './gcloud-https-listings.ts';
 /// ```
-use crate::gcloud::gcloud_https_pages::{Pages, read_all_pages};
+use crate::gcloud::gcloud_https_pages::{
+    Pages,
+    read_all_pages,
+};
 /// Import more names from the shared module.
 use crate::reading_words_and_printing::encoding_a_url_path_segment::encode_component;
 

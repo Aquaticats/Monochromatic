@@ -46,7 +46,11 @@ use crate::starting_programs_and_ssh::notes_on_a_host::posix_quote;
 /// ```ts
 /// import { runOnHost } from '../hosts/index.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh, run_on_host};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostCommandAnswer,
+    HostSsh,
+    run_on_host,
+};
 
 /// Import the shared failure text builder.
 use super::failure_detail;

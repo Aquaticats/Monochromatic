@@ -45,7 +45,11 @@ use clap::Command;
 /// ```ts
 /// import { fromOption, imageOption, ... } from './command_options.ts';
 /// ```
-use crate::command_line::command_options::{choice_option, required_argument, subcommand};
+use crate::command_line::command_options::{
+    choice_option,
+    required_argument,
+    subcommand,
+};
 
 /// What:
 ///     `pub(crate) fn push_command() -> Command` builds `push` and its options,

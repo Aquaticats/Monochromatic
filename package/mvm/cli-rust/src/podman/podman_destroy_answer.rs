@@ -71,7 +71,11 @@ use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 /// ```ts
 /// import { runPodman } from './backend/podman/runner.ts';
 /// ```
-use crate::podman::podman_command::{LIST_TIMEOUT_MS, parse_podman_command, run_with};
+use crate::podman::podman_command::{
+    LIST_TIMEOUT_MS,
+    parse_podman_command,
+    run_with,
+};
 
 /// Import one Podman call's streams and status.
 /// What:
@@ -100,7 +104,10 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::Program
 /// ```ts
 /// import { validateGcloudName } from './backend/machine-name-rules.ts';
 /// ```
-use crate::checking_and_wording_a_destroy::destroy_checks::{gcloud_name_error, logging_differs_from_plain};
+use crate::checking_and_wording_a_destroy::destroy_checks::{
+    gcloud_name_error,
+    logging_differs_from_plain,
+};
 
 /// Import the two hand-over checks shared with every backend's listing and destroy.
 /// What:
@@ -113,7 +120,10 @@ use crate::checking_and_wording_a_destroy::destroy_checks::{gcloud_name_error, l
 /// ```ts
 /// import { hostAliasForKind } from './backend/host-backend-kind.ts';
 /// ```
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the provider-record removal today's wrapper runs after a confirmed destroy.
 /// What:
@@ -127,7 +137,10 @@ use crate::reading_words_and_printing::command_argument_flags::{names_host, name
 /// ```ts
 /// import { createProviderRecordStore } from './backend/provider-records.ts';
 /// ```
-use crate::files_and_records_of_this_computer::provider_record_removal::{record_wants_removal, remove_record};
+use crate::files_and_records_of_this_computer::provider_record_removal::{
+    record_wants_removal,
+    remove_record,
+};
 
 /// Import the refusal answer builder.
 /// What:
@@ -156,7 +169,11 @@ use crate::checking_and_wording_a_destroy::destroy_text::refused;
 /// ```ts
 /// import { podmanContainerName } from './backend/podman/config.ts';
 /// ```
-use crate::podman::podman_list_reading::{VM_PREFIX, listed_container_names, podman_output_excerpt};
+use crate::podman::podman_list_reading::{
+    VM_PREFIX,
+    listed_container_names,
+    podman_output_excerpt,
+};
 
 /// Import the provider-record folder finder shared with the listing command.
 /// What:

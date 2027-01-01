@@ -26,7 +26,12 @@
 /// ```ts
 /// import { runBeam } from './backend/beam-command-runner.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{ProgramAnswer, command_from_variable, missing_program_sentence, run_program};
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
+    ProgramAnswer,
+    command_from_variable,
+    missing_program_sentence,
+    run_program,
+};
 
 /// Import the error kind that names a missing program.
 /// What:
@@ -68,9 +73,6 @@ pub(crate) const BEAM_REMEDY: &str = "The beam backend needs the Beam CLI (`beam
 /// const LIST_TIMEOUT_MS = 60_000;
 /// ```
 pub(crate) const LIST_TIMEOUT_MS: u64 = 60_000;
-
-
-
 
 /// The command words one Beam call starts with.
 /// What:

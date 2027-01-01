@@ -48,14 +48,25 @@ use serde_json::Value;
 /// ```ts
 /// import { runProviderCommand } from './run-provider-command.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{missing_program_sentence, run_program};
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
+    missing_program_sentence,
+    run_program,
+};
 
 /// Import the failure wording and deadline reader.
-use crate::aws::aws_requests::aws_http_failures::{aws_failure_of, configured_deadline_ms};
+use crate::aws::aws_requests::aws_http_failures::{
+    aws_failure_of,
+    configured_deadline_ms,
+};
 /// Import the Amazon machine shape,
 /// reservation shape,
 /// merged listing and region-name check.
-use crate::aws::aws_requests::aws_list_reading::{AwsInstance, InstancesListing, Reservation, is_region_name};
+use crate::aws::aws_requests::aws_list_reading::{
+    AwsInstance,
+    InstancesListing,
+    Reservation,
+    is_region_name,
+};
 
 /// Advice shown when the `aws` command cannot be found or started.
 ///

@@ -50,7 +50,12 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// import { runOnHost } from './ssh-command-run.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh, base64_decode_lenient, run_on_host};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostCommandAnswer,
+    HostSsh,
+    base64_decode_lenient,
+    run_on_host,
+};
 
 /// Import the host path and PowerShell helpers.
 /// What:

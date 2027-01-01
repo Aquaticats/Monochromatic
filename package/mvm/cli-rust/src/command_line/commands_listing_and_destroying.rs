@@ -46,7 +46,17 @@ use clap::{
 /// ```ts
 /// import { fromOption, imageOption, ... } from './command_options.ts';
 /// ```
-use crate::command_line::command_options::{all_option, by_option, destroy_prefix_option, flag_option, no_enforce_one_round_option, optional_argument, prefix_option, subcommand, value_option};
+use crate::command_line::command_options::{
+    all_option,
+    by_option,
+    destroy_prefix_option,
+    flag_option,
+    no_enforce_one_round_option,
+    optional_argument,
+    prefix_option,
+    subcommand,
+    value_option,
+};
 
 /// What:
 ///     `pub(crate) fn list_command() -> Command` builds `list` and its options,

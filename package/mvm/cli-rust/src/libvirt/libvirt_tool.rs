@@ -75,7 +75,10 @@ use std::path::Path;
 /// ```ts
 /// import { spawn } from './spawn.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{parse_json_command, run_program};
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
+    parse_json_command,
+    run_program,
+};
 
 /// Environment variable holding the command that runs `virsh`,
 /// copied from `VIRSH_COMMAND_ENV` in `package/mvm/cli/src/libvirt-tools-configuration.ts:29`.

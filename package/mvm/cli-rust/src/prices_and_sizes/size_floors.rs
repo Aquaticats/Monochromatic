@@ -23,7 +23,12 @@
 /// ```ts
 /// import { DEFAULT_FLOOR_VCPUS, DEFAULT_FLOOR_MEMORY_GIB, MEMORY_GIB_PER_VCPU } from './size-request.ts';
 /// ```
-use crate::prices_and_sizes::sizes_settings::{DEFAULT_FLOOR_MEMORY_GIB, DEFAULT_FLOOR_VCPUS, Floors, MEMORY_GIB_PER_VCPU};
+use crate::prices_and_sizes::sizes_settings::{
+    DEFAULT_FLOOR_MEMORY_GIB,
+    DEFAULT_FLOOR_VCPUS,
+    Floors,
+    MEMORY_GIB_PER_VCPU,
+};
 
 /// Import the kept machine type record the floors test.
 /// What:

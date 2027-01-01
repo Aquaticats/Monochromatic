@@ -48,7 +48,10 @@ use std::path::{
 use monochromatic_javascript_text::trim_javascript;
 
 /// Import the shared host folder helper that cuts a path before its last separator.
-use crate::starting_programs_and_ssh::notes_on_a_host::{folder_of, power_shell_quote};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    folder_of,
+    power_shell_quote,
+};
 /// Import the shared host call,
 /// socket and program runner helpers.
 /// What:
@@ -67,9 +70,24 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{folder_of, power_shell_q
 /// ```ts
 /// import { writeHostBinary } from './backend/hyper-v/create-local-files.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{ProgramAnswer, command_from_variable, run_program};
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
+    ProgramAnswer,
+    command_from_variable,
+    run_program,
+};
 /// Import the SSH host caller and its socket and PowerShell helpers.
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostError, HostSsh, SocketFolder, host_connection_stands, kept_only_options, open_host_connection, run_on_host_power_shell, socket_folder, socket_path, unique_token};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostError,
+    HostSsh,
+    SocketFolder,
+    host_connection_stands,
+    kept_only_options,
+    open_host_connection,
+    run_on_host_power_shell,
+    socket_folder,
+    socket_path,
+    unique_token,
+};
 
 /// Environment variable naming the local folder machine keys and uploads are kept in,
 /// copied from `HYPER_V_DATA_DIR_ENV` in `package/mvm/cli/src/backend/hyper-v/operations.ts:71`.
@@ -236,7 +254,10 @@ fn upload_binary(
         "New-Item -ItemType Directory -Force -Path {} | Out-Null",
         power_shell_quote(folder)
     );
-    let made: Result<crate::starting_programs_and_ssh::ssh_to_a_host::HostCommandAnswer, HostError> = run_on_host_power_shell(
+    let made: Result<
+        crate::starting_programs_and_ssh::ssh_to_a_host::HostCommandAnswer,
+        HostError,
+    > = run_on_host_power_shell(
         host,
         alias,
         script.as_str(),

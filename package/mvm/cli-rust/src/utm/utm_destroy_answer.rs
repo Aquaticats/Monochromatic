@@ -85,7 +85,10 @@ use crate::answering_host_commands::host_list_answering::refusal;
 /// ```ts
 /// import { hostsForBackend } from './backend/hosts/config.ts';
 /// ```
-use crate::files_and_records_of_this_computer::hosts_file_reading::{HostsSelection, select_hosts};
+use crate::files_and_records_of_this_computer::hosts_file_reading::{
+    HostsSelection,
+    select_hosts,
+};
 
 /// Import the shared host note reader.
 /// What:
@@ -99,7 +102,11 @@ use crate::files_and_records_of_this_computer::hosts_file_reading::{HostsSelecti
 /// ```ts
 /// import { readHostNotes } from './backend/hosts/host-note.ts';
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, HostOs, read_host_notes};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    HostOs,
+    read_host_notes,
+};
 
 /// Import the SSH host caller,
 /// its settings and the socket folder check.
@@ -114,7 +121,12 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, HostOs, read_h
 /// ```ts
 /// import { runOnHost } from './backend/hosts/ssh-command-run.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostSsh, SocketFolder, SshSettings, socket_folder};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostSsh,
+    SocketFolder,
+    SshSettings,
+    socket_folder,
+};
 
 /// Import the shared Mac UTM helpers.
 /// What:
@@ -129,7 +141,11 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{HostSsh, SocketFolder, Ssh
 /// ```ts
 /// import { utmAliasOf } from './backend/utm/utm-host-lookup.ts';
 /// ```
-use crate::utm::utm_on_a_mac::{UtmSettings, is_mac_starter_note, remove_note_file};
+use crate::utm::utm_on_a_mac::{
+    UtmSettings,
+    is_mac_starter_note,
+    remove_note_file,
+};
 
 /// Import the one-machine ending flow.
 /// What:

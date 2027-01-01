@@ -54,7 +54,14 @@ use std::collections::BTreeMap;
 /// ```ts
 /// import { GRAPHICS_CARDS_PER_MACHINE } from './machine-types-with-nested-virtualization.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_settings::{Candidate, GRAPHICS_CARD_BY_SERIES, GRAPHICS_CARDS_PER_MACHINE, PriceRow, RateEntry, SERIES_WITH_NESTED_VIRTUALIZATION};
+use crate::gcloud::gcloud_sizes_settings::{
+    Candidate,
+    GRAPHICS_CARD_BY_SERIES,
+    GRAPHICS_CARDS_PER_MACHINE,
+    PriceRow,
+    RateEntry,
+    SERIES_WITH_NESTED_VIRTUALIZATION,
+};
 
 /// Import the rate lookups and series checks a candidate is priced with.
 /// What:
@@ -70,7 +77,13 @@ use crate::gcloud::gcloud_sizes_settings::{Candidate, GRAPHICS_CARD_BY_SERIES, G
 /// ```ts
 /// import { gcloudGraphicsCardHourUsd, gcloudMachineHourUsd } from '../price-lists/gcloud-price-list.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_prices::{boot_disk_type_for, graphics_card_for_machine_type, graphics_card_hour_usd, has_nested_virtualization, machine_hour_usd};
+use crate::gcloud::gcloud_sizes_prices::{
+    boot_disk_type_for,
+    graphics_card_for_machine_type,
+    graphics_card_hour_usd,
+    has_nested_virtualization,
+    machine_hour_usd,
+};
 
 /// Import the kept machine type record a candidate is built from.
 /// What:

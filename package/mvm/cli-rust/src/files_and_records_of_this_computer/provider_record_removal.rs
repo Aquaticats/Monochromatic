@@ -37,7 +37,10 @@ use serde_json::Value;
 /// ```ts
 /// import { isProviderRecord } from './backend/provider-record-types.ts';
 /// ```
-use crate::files_and_records_of_this_computer::reading_provider_records::{RecordReading, record_of_value};
+use crate::files_and_records_of_this_computer::reading_provider_records::{
+    RecordReading,
+    record_of_value,
+};
 
 /// Import the filesystem calls that read and remove the record and its temporary files.
 /// What:

@@ -67,7 +67,16 @@ use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 /// ```ts
 /// import { runOnHost } from '../hosts/ssh-command-run.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh, base64_decode_lenient, base64_encode, run_on_host, run_on_host_power_shell, unique_token, utf16le_bytes};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostCommandAnswer,
+    HostSsh,
+    base64_decode_lenient,
+    base64_encode,
+    run_on_host,
+    run_on_host_power_shell,
+    unique_token,
+    utf16le_bytes,
+};
 
 /// Import the provider text masking and excerpt.
 /// What:

@@ -35,7 +35,11 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// import { runHostPowerShell } from '../hosts/host-powershell.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh, run_on_host_power_shell};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostCommandAnswer,
+    HostSsh,
+    run_on_host_power_shell,
+};
 
 /// Import the note type and its states.
 /// What:
@@ -50,7 +54,11 @@ use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh
 /// ```ts
 /// import type { HostNote } from './host-note-json.ts';
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, NoteState, StateAnswer};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    NoteState,
+    StateAnswer,
+};
 
 /// Import the PowerShell string quoting helper.
 /// What:

@@ -85,7 +85,20 @@ use crate::reading_words_and_printing::shell_line_from_exec_words::shell_line_fr
 /// ```ts
 /// import { agentCommand } from './agent-command.ts';
 /// ```
-use crate::libvirt::libvirt_exec_answer::guest_agent_call::{AGENT_CALL_TIMEOUT_SECONDS, AgentAnswer, STATE_UNKNOWN_TO_LIBVIRT, agent_request, agent_return, ascii_json_string, domain_state, exit_code_of, fresh_marker, output_after_marker, stream_of, value_text};
+use crate::libvirt::libvirt_exec_answer::guest_agent_call::{
+    AGENT_CALL_TIMEOUT_SECONDS,
+    AgentAnswer,
+    STATE_UNKNOWN_TO_LIBVIRT,
+    agent_request,
+    agent_return,
+    ascii_json_string,
+    domain_state,
+    exit_code_of,
+    fresh_marker,
+    output_after_marker,
+    stream_of,
+    value_text,
+};
 /// Import the failure sentences and the discarded-result record.
 /// What:
 ///     Each function words one failure of the guest agent run,
@@ -98,7 +111,19 @@ use crate::libvirt::libvirt_exec_answer::guest_agent_call::{AGENT_CALL_TIMEOUT_S
 /// ```ts
 /// import { GuestExecLaunchError } from './guest-exec-errors.ts';
 /// ```
-use crate::libvirt::libvirt_exec_answer::guest_command_texts::{DiscardedResult, attribution_message, launch_refused_message, launch_unconfirmed_message, output_too_large_message, protocol_error_message, reply_error_message, session_unavailable_message, status_unavailable_message, too_large_error_message, unreachable_error_message};
+use crate::libvirt::libvirt_exec_answer::guest_command_texts::{
+    DiscardedResult,
+    attribution_message,
+    launch_refused_message,
+    launch_unconfirmed_message,
+    output_too_large_message,
+    protocol_error_message,
+    reply_error_message,
+    session_unavailable_message,
+    status_unavailable_message,
+    too_large_error_message,
+    unreachable_error_message,
+};
 
 /// Milliseconds between two status requests while the command runs,
 /// copied from `pollIntervalMs` in `package/mvm/cli/src/guest-exec.ts:96`.

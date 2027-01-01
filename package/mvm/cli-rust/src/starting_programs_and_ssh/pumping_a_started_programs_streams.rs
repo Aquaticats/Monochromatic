@@ -42,7 +42,10 @@ use super::{
     status_code_of,
 };
 /// Import the shared stream answer types.
-use crate::starting_programs_and_ssh::streaming_a_programs_output::{StdoutStream, StreamedStderr};
+use crate::starting_programs_and_ssh::streaming_a_programs_output::{
+    StdoutStream,
+    StreamedStderr,
+};
 
 /// Pump one started child's streams to their sinks and answer what it saw.
 pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedProgramAnswer {

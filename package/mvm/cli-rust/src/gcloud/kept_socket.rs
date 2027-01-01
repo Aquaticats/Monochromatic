@@ -87,7 +87,10 @@ use std::path::{
 /// ```ts
 /// import { GCLOUD_PROJECT_ENV, GCLOUD_ZONES_ENV } from './config.ts';
 /// ```
-use crate::gcloud::gcloud_sizes_settings::{GCLOUD_PROJECT_ENV, GCLOUD_ZONES_ENV};
+use crate::gcloud::gcloud_sizes_settings::{
+    GCLOUD_PROJECT_ENV,
+    GCLOUD_ZONES_ENV,
+};
 /// Import the short hash shared with host calls.
 /// What:
 ///     `short_hash` gives twelve hex digits of SHA-256.

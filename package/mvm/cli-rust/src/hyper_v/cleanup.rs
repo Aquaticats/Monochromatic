@@ -47,7 +47,12 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// hostNotePath({ attempt, os: 'windows' });
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostOs, note_file_path, power_shell_quote, remove_host_file};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostOs,
+    note_file_path,
+    power_shell_quote,
+    remove_host_file,
+};
 
 /// Import the host caller,
 /// its PowerShell call and its answer type.
@@ -62,7 +67,11 @@ use crate::starting_programs_and_ssh::notes_on_a_host::{HostOs, note_file_path, 
 /// ```ts
 /// import { runHostPowerShell } from '../hosts/host-powershell.ts';
 /// ```
-use crate::starting_programs_and_ssh::ssh_to_a_host::{HostCommandAnswer, HostSsh, run_on_host_power_shell};
+use crate::starting_programs_and_ssh::ssh_to_a_host::{
+    HostCommandAnswer,
+    HostSsh,
+    run_on_host_power_shell,
+};
 
 /// Import the state answer type and state lookup.
 /// What:
@@ -88,7 +97,10 @@ use crate::starting_programs_and_ssh::notes_on_a_host::StateAnswer;
 /// ```ts
 /// import type { HostNote } from './host-note-json.ts';
 /// ```
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, NoteState};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    NoteState,
+};
 
 /// Milliseconds clean-up waits for the maker process to end by default,
 /// copied from `DEFAULT_MAKER_WAIT_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/cut-off-create.ts:35`.

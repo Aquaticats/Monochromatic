@@ -26,14 +26,27 @@ use std::collections::HashSet;
 /// Import the shared host file operations,
 /// paths,
 /// notes and state answers.
-use crate::starting_programs_and_ssh::notes_on_a_host::{HostNote, NoteState, StateAnswer};
+use crate::starting_programs_and_ssh::notes_on_a_host::{
+    HostNote,
+    NoteState,
+    StateAnswer,
+};
 /// Import the host caller.
 use crate::starting_programs_and_ssh::ssh_to_a_host::HostSsh;
 
 /// Import the starter ending and state checks.
 use super::mac_end::end_mac_machine;
 /// Import the folder and process checks.
-use crate::utm::utm_on_a_mac::{UtmListRow, UtmSettings, folder_stands, is_mac_starter_note, read_mac_starter_process, recorded_process_alive, remove_note_file, utm_list};
+use crate::utm::utm_on_a_mac::{
+    UtmListRow,
+    UtmSettings,
+    folder_stands,
+    is_mac_starter_note,
+    read_mac_starter_process,
+    recorded_process_alive,
+    remove_note_file,
+    utm_list,
+};
 
 /// Map one UTM status word to mvm's state word.
 /// What:

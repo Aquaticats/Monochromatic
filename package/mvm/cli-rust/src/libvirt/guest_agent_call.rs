@@ -56,7 +56,11 @@ use serde_json::Value;
 /// ```ts
 /// import { virshAnswer } from './virsh.ts';
 /// ```
-use crate::libvirt::running_virsh_for_libvirt::{CallOutcome, run_virsh, run_virsh_with_deadline};
+use crate::libvirt::running_virsh_for_libvirt::{
+    CallOutcome,
+    run_virsh,
+    run_virsh_with_deadline,
+};
 
 /// Import the chosen virsh command.
 /// What:

@@ -76,7 +76,10 @@ use std::path::{
 /// ```ts
 /// import { runCommandKeepingItsOutput } from '../running-a-command-keeping-its-output.ts';
 /// ```
-use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{ProgramAnswer, run_program};
+use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::{
+    ProgramAnswer,
+    run_program,
+};
 
 /// Import the SSH settings.
 /// What:

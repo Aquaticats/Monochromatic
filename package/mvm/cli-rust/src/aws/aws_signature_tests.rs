@@ -1,4 +1,8 @@
-use crate::aws::aws_requests::aws_signature::{SignedRequest, SigningInput, sign_request};
+use crate::aws::aws_requests::aws_signature::{
+    SignedRequest,
+    SigningInput,
+    sign_request,
+};
 use std::path::PathBuf;
 use std::process::Command;
 

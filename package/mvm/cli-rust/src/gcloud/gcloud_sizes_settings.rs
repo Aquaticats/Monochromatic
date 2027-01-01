@@ -61,7 +61,6 @@ pub(crate) const GCLOUD_ACTIVE_CONFIG_ENV: &str = "CLOUDSDK_ACTIVE_CONFIG_NAME";
 /// ```
 pub(crate) const GCLOUD_CORE_PROJECT_ENV: &str = "CLOUDSDK_CORE_PROJECT";
 
-
 /// Option the `sizes` command parses to name a machine type outright.
 ///
 /// In TS you'd write (pseudocode):
@@ -77,7 +76,6 @@ pub(crate) const SERVER_TYPE_FLAG: &str = "--server-type";
 /// const KEPT_MACHINE_TYPES_DIR_NAME = 'gcloud-machine-types';
 /// ```
 pub(crate) const KEPT_MACHINE_TYPES_DIR_NAME: &str = "gcloud-machine-types";
-
 
 /// File name stem of the Google Cloud dated price copy.
 ///
@@ -111,9 +109,6 @@ pub(crate) const KEPT_ZONES_SHAPE: u32 = 1;
 /// ```
 pub(crate) const KEPT_ZONES_FILE_STEM: &str = "zones-";
 
-
-
-
 /// How many sizes a listing prints.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,8 +116,6 @@ pub(crate) const KEPT_ZONES_FILE_STEM: &str = "zones-";
 /// const LISTED_SIZES = 4;
 /// ```
 pub(crate) const LISTED_SIZES: usize = 4;
-
-
 
 /// Cards one machine carries when the job needs a graphics card.
 ///
@@ -164,7 +157,6 @@ pub(crate) const HYPERDISK_BOOT_DISK_FAMILIES: [&str; 8] =
 //endregion Constants
 
 //region Value types
-
 
 /// One normalized Compute Engine rate row read from the dated price list.
 /// What:
@@ -274,6 +266,5 @@ pub(crate) struct Candidate {
     /// absent when either part is unpriced.
     pub(crate) total_standard_usd_per_hour: Option<f64>,
 }
-
 
 //endregion Value types

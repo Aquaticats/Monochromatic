@@ -21,21 +21,42 @@ use clap::ArgMatches;
 use crate::reading_words_and_printing::answer_of_a_command::SizesAnswer;
 
 /// Import the two hand-over checks shared with the other listings.
-use crate::reading_words_and_printing::command_argument_flags::{names_host, names_verbose};
+use crate::reading_words_and_printing::command_argument_flags::{
+    names_host,
+    names_verbose,
+};
 
 /// Import the shared provider-record read and worktree lookup.
 use crate::files_and_records_of_this_computer::reading_provider_records_for_a_listing::worktrees_for_listing;
 
 /// Import the Amazon profile and cached role-credential readers.
-use crate::aws::aws_requests::aws_credentials::{aws_command_is_stand_in, aws_profile, read_cached_credentials};
+use crate::aws::aws_requests::aws_credentials::{
+    aws_command_is_stand_in,
+    aws_profile,
+    read_cached_credentials,
+};
 /// Import the Amazon HTTP context builder.
-use crate::aws::aws_requests::aws_http_requests::{AwsHttpContext, build_context};
+use crate::aws::aws_requests::aws_http_requests::{
+    AwsHttpContext,
+    build_context,
+};
 /// Import the Amazon machine shape and XML readers.
 use crate::aws::aws_requests::aws_list_reading::AwsInstance;
 /// Import the region and machine requests.
-use crate::aws::aws_requests::aws_list_requests::{read_regions, search_regions};
+use crate::aws::aws_requests::aws_list_requests::{
+    read_regions,
+    search_regions,
+};
 /// Import the local machine records.
-use crate::aws::aws_requests::aws_local_records::{LocalRecord, read_machine_records};
+use crate::aws::aws_requests::aws_local_records::{
+    LocalRecord,
+    read_machine_records,
+};
+/// Import the shared machine record and its name prefix.
+use crate::reading_words_and_printing::machine_listing_record::{
+    Machine,
+    VM_PREFIX,
+};
 /// Import the shared row printer.
 /// What:
 ///     `show_rows` formats today's listing rows and side lines.
@@ -48,8 +69,6 @@ use crate::aws::aws_requests::aws_local_records::{LocalRecord, read_machine_reco
 /// import { showRows } from './list-command.ts';
 /// ```
 use crate::reading_words_and_printing::printing_machine_listing_rows::show_rows;
-/// Import the shared machine record and its name prefix.
-use crate::reading_words_and_printing::machine_listing_record::{Machine, VM_PREFIX};
 /// Import the map of local records by machine name.
 use std::collections::HashMap;
 

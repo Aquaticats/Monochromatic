@@ -80,7 +80,11 @@ use crate::starting_programs_and_ssh::running_a_program_with_a_deadline::missing
 /// ```ts
 /// import { forwardBeamStderr } from './backend/beam/beam-stream-stderr.ts';
 /// ```
-use crate::starting_programs_and_ssh::streaming_a_programs_output::{ReaderProgress, StreamedStderr, StreamingAnswer};
+use crate::starting_programs_and_ssh::streaming_a_programs_output::{
+    ReaderProgress,
+    StreamedStderr,
+    StreamingAnswer,
+};
 
 /// Start one streaming program call and answer its streams and status.
 /// What:
