@@ -171,25 +171,15 @@ class FirstRunShotsTest {
         if (fold) {
             reportFold(lyingFold())
         }
-        if (loading) {
-            composeTestRule.mainClock.autoAdvance = false
-        }
         mountHost(message = shown, scale = scale, direction = direction)
         for (old in listOf(true, false)) {
-            if (loading) {
-                composeTestRule.mainClock.autoAdvance = false
-            }
             composeTestRule.runOnIdle {
                 firstRunHandWrittenForPictures = old
                 generation += 1
                 mounted = true
             }
             if (loading) {
-                composeTestRule.mainClock.advanceTimeByFrame()
-                composeTestRule.mainClock.advanceTimeByFrame()
                 composeTestRule.mainClock.advanceTimeBy(LOADING_NOTICE_DELAY_MS * 2L)
-                composeTestRule.mainClock.advanceTimeByFrame()
-                composeTestRule.mainClock.autoAdvance = true
             }
             if (fold) {
                 foldReports.value = WindowLayoutInfo(listOf(lyingFold()))

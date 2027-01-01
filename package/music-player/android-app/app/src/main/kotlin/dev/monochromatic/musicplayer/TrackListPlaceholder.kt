@@ -976,6 +976,15 @@ internal fun trackListPlaceholder(
     val loadingLabel: String = if (reading && loadingShown) LOADING_NOTICE_TEXT else ""
     /** Window density and system text scale, which the measured headline uses. */
     val density = LocalDensity.current
+    /** Space above the message that centres the headline's first line on the first track title's line. */
+    val wordsTop: Dp = with(density) {
+        (
+            TITLE_TOP + (
+                MaterialTheme.typography.bodyLarge.lineHeight.toDp() -
+                    MaterialTheme.typography.titleLarge.lineHeight.toDp()
+                ) / 2
+            ).coerceAtLeast(0.dp)
+    }
     /** Compose's measure cache for the balanced headline. */
     val measurer: TextMeasurer = rememberTextMeasurer()
     /** Base size of the headline in the shared pane, which its optical size follows. */
@@ -1003,6 +1012,7 @@ internal fun trackListPlaceholder(
             this.loadingLabel.value = loadingLabel
             this.leftInset.value = leftInset.value
             this.rightInset.value = rightInset.value
+            this.wordsTop.value = wordsTop.value
             this.bottomInset.value = 0f
             primary.f = { message?.onPrimary?.invoke() }
             secondary.f = { message?.onSecondary?.invoke() }
@@ -1038,6 +1048,7 @@ internal fun trackListPlaceholder(
             if (page.loadingLabel.value != loadingLabel) page.loadingLabel.value = loadingLabel
             if (page.leftInset.value != leftInset.value) page.leftInset.value = leftInset.value
             if (page.rightInset.value != rightInset.value) page.rightInset.value = rightInset.value
+            if (page.wordsTop.value != wordsTop.value) page.wordsTop.value = wordsTop.value
             if (page.bottomInset.value != 0f) page.bottomInset.value = 0f
             page.primary.f = { message?.onPrimary?.invoke() }
             page.secondary.f = { message?.onSecondary?.invoke() }
