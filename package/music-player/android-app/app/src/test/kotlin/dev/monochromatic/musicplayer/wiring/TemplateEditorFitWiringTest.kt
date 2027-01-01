@@ -122,7 +122,7 @@ class TemplateEditorFitWiringTest {
             CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = scene.scale.value)) {
                 MaterialTheme {
                     Box(modifier = Modifier.width(scene.width.value.dp).fillMaxHeight()) {
-                        templateEditor(state = scene.state.value, actions = NO_ACTIONS)
+                        templateEditor(state = scene.state.value, actions = NO_ACTIONS, fold = flatCrease())
                     }
                 }
             }

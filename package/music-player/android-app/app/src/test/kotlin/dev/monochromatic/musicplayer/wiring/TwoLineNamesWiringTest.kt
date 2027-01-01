@@ -382,7 +382,7 @@ class TwoLineNamesWiringTest {
         composeTestRule.setContent {
             MaterialTheme {
                 Box(modifier = Modifier.size(411.dp, 800.dp)) {
-                    templateEditor(state = state, actions = actions, embedded = true)
+                    templateEditor(state = state, actions = actions, embedded = true, fold = flatCrease())
                 }
             }
         }

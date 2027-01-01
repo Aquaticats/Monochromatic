@@ -83,6 +83,7 @@ class TemplateEditorAlignmentWiringTest {
                     ),
                     embedded = true,
                     startInset = startInset,
+                    fold = flatCrease(),
                 )
             }
         }

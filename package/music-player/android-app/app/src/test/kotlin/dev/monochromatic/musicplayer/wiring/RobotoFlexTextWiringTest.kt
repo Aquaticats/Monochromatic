@@ -49,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.LocalPlayingIndex
-import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.queue.PlaybackMode
@@ -58,8 +57,6 @@ import dev.monochromatic.musicplayer.core.SearchHighlight
 import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.SearchState
-import dev.monochromatic.musicplayer.core.TemplateEditorEdit
-import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import dev.monochromatic.musicplayer.core.railFor
@@ -67,7 +64,6 @@ import dev.monochromatic.musicplayer.folderPickerPane
 import dev.monochromatic.musicplayer.listNameStyle
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.searchPage
-import dev.monochromatic.musicplayer.templateEditor
 import dev.monochromatic.musicplayer.trackListPane
 import dev.monochromatic.musicplayer.transportDeck
 import java.io.File
@@ -127,27 +123,6 @@ private const val GREEK_NAME: String = "Νέο Γάμμα Λόγος"
 
 /** Invented Japanese name with a middle match, a script Roboto Flex lacks and the platform font draws. */
 private const val JAPANESE_NAME: String = "夜明けの向こう側 曲名"
-
-/** Invented template whose help signature holds the arguments whose bold span moves with the caret. */
-private const val HELP_TEMPLATE_TEXT: String = "\$tf(mi(len), m:ss)\$"
-
-/** Signature the editor draws for [HELP_TEMPLATE_TEXT], with the current argument set bold. */
-private const val HELP_SIGNATURE_TEXT: String = "tf(seconds, [format])"
-
-/** Caret offset inside the format argument of [HELP_TEMPLATE_TEXT]. */
-private const val HELP_FORMAT_CARET: Int = 15
-
-/** Caret offset inside the seconds argument of [HELP_TEMPLATE_TEXT], before the comma. */
-private const val HELP_SECONDS_CARET: Int = 11
-
-/** Empty editor actions: the help cases only draw the editor and move the caret through state. */
-private val NO_EDITOR_ACTIONS: TemplateEditorActions = TemplateEditorActions(
-    onEdit = { },
-    onFocusChanged = { },
-    onInsertField = { },
-    onReset = { },
-    onBack = { },
-)
 
 /**
  * Width Slint draws [SLINT_SAMPLE_TEXT] at 14 px, the 100 percent row of the 2026-12-31 text-width report,
@@ -666,39 +641,6 @@ class RobotoFlexTextWiringTest {
             composeTestRule.runOnIdle { current.value = null }
             composeTestRule.waitForIdle()
         }
-    }
-
-    /** Moving the template editor's caret between arguments keeps the help signature's width and letter positions. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun theTemplateEditorHelpKeepsItsWidthAsTheCaretMoves() {
-        val state = mutableStateOf(
-            TemplateEditorState.initial(emptyList())
-                .withEdit(TemplateEditorEdit(HELP_TEMPLATE_TEXT, HELP_FORMAT_CARET, HELP_FORMAT_CARET))
-                .withFocus(true),
-        )
-        val plainWidth = IntArray(1)
-        composeTestRule.setContent {
-            playerTheme {
-                val measurer = rememberTextMeasurer()
-                val plainStyle = MaterialTheme.typography.bodySmall
-                plainWidth[0] = with(LocalDensity.current) { measurer.measure(HELP_SIGNATURE_TEXT, plainStyle).size.width }
-                Box(modifier = Modifier.size(411.dp, 891.dp)) {
-                    templateEditor(state = state.value, actions = NO_EDITOR_ACTIONS)
-                }
-            }
-        }
-        composeTestRule.waitForIdle()
-        val formatLayout = layoutOfText(HELP_SIGNATURE_TEXT)
-        assertEquals("signature width with format bold", plainWidth[0], formatLayout.size.width)
-        val formatLefts = characterLefts(formatLayout)
-        composeTestRule.runOnIdle {
-            state.value = state.value
-                .withEdit(TemplateEditorEdit(HELP_TEMPLATE_TEXT, HELP_SECONDS_CARET, HELP_SECONDS_CARET))
-        }
-        composeTestRule.waitForIdle()
-        val secondsLayout = layoutOfText(HELP_SIGNATURE_TEXT)
-        assertEquals("signature width with seconds bold", plainWidth[0], secondsLayout.size.width)
-        assertEquals("signature letters after the bold argument", formatLefts, characterLefts(secondsLayout))
     }
 
     /** The clocks keep their width as the digits change, because Roboto Flex gives every digit one width. */

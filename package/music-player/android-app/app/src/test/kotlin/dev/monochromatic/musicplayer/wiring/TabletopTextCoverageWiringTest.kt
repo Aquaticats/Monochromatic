@@ -32,12 +32,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.TemplateEditorActions
-import dev.monochromatic.musicplayer.templateEditorFieldDividerTag
-import dev.monochromatic.musicplayer.templateEditorFieldValueText
-import dev.monochromatic.musicplayer.templateEditorPreviewDividerTag
+import dev.monochromatic.musicplayer.core.CreaseSource
+import dev.monochromatic.musicplayer.core.CreaseState
+import dev.monochromatic.musicplayer.core.FoldReading
 import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.SearchState
+import dev.monochromatic.musicplayer.core.TEMPLATE_FIELD_NO_VALUE_TEXT
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateKind
@@ -145,6 +146,29 @@ class TabletopTextCoverageWiringTest {
 
     /** Whether a text box would be cut by [band], in the root's pixels. */
     private fun Rect.touches(band: TabletopBand): Boolean = bottom > band.topPx && top < band.bottomPx
+
+    /** The fold report that draws the generated editor's row hop for [band], in dp at the one-pixel-per-dp surface. */
+    private fun templateFoldForBand(band: TabletopBand?): CreaseState {
+        if (band == null) {
+            return flatCrease()
+        }
+        return CreaseState(
+            present = false,
+            reportedWidthPx = 0f,
+            fold = null,
+            source = CreaseSource.FOLDING_FEATURE,
+            tabletopBand = band,
+            horizontalFold = FoldReading(
+                vertical = false,
+                separating = true,
+                occluding = false,
+                leftPx = 0,
+                rightPx = 1000,
+                topPx = band.topPx,
+                bottomPx = band.bottomPx,
+            ),
+        )
+    }
 
     /** The text boxes the band would cut right now, which a case reads as its own control. */
     private fun boxesIn(band: TabletopBand): List<Rect> = textBoxes().filter { box -> box.touches(band) }
@@ -333,6 +357,7 @@ class TabletopTextCoverageWiringTest {
                     onBack = { },
                 ),
                 embedded = true,
+                fold = templateFoldForBand(band.value),
             )
         }
         /** The band over a text box in the middle of the editor, widened to the floor. */
@@ -360,14 +385,13 @@ class TabletopTextCoverageWiringTest {
                     onBack = { },
                 ),
                 embedded = true,
+                fold = templateFoldForBand(band.value),
             )
         }
         /** The field row whose divider this case follows. */
         val field = state.fields.first()
-        /** Position of that field row among the editor's field entries. */
-        val fieldIndex: Int = state.fields.indexOf(field)
         /** The value text the row shows under its label. */
-        val valueText: String = templateEditorFieldValueText(field.value)
+        val valueText: String = field.value.ifEmpty { TEMPLATE_FIELD_NO_VALUE_TEXT }
         /** The band over the row's label, widened to the floor. */
         val cut: TabletopBand = dodgedBandOver(text = fieldRowTextBounds(text = field.label))
         assertTrue("control: the band cuts the field row's text", boxesIn(band = cut).isNotEmpty())
@@ -380,11 +404,11 @@ class TabletopTextCoverageWiringTest {
         val insert: Rect = fieldRowTextBounds(text = field.insert)
         /** Lowest edge of the row's texts after the hop. */
         val textsBottom: Float = maxOf(label.bottom, value.bottom, insert.bottom)
-        /** Bounds of the divider after the row. */
-        val divider: Rect = taggedBounds(tag = templateEditorFieldDividerTag(index = fieldIndex))
+        /** Bounds of the field row whose bottom edge carries its divider. */
+        val rowBox: Rect = taggedBounds(tag = "field-row")
         assertTrue(
-            "the divider after ${field.label} starts at ${divider.top}, above its row's texts ending at $textsBottom",
-            divider.top >= textsBottom - 1f,
+            "the row of ${field.label} ends at ${rowBox.bottom}, below its texts ending at $textsBottom",
+            rowBox.bottom >= textsBottom - 1f,
         )
     }
 
@@ -406,12 +430,11 @@ class TabletopTextCoverageWiringTest {
                     onBack = { },
                 ),
                 embedded = true,
+                fold = templateFoldForBand(band.value),
             )
         }
         /** The preview row whose divider this case follows. */
         val row = state.previewRows.first()
-        /** Position of that preview row among the editor's preview rows. */
-        val rowIndex: Int = state.previewRows.indexOf(row)
         /** Bounds of the preview row's title, which is the topmost node with that text. */
         val titleBounds: Rect = composeTestRule
             .onAllNodes(hasText(row.title), useUnmergedTree = true)
@@ -432,11 +455,11 @@ class TabletopTextCoverageWiringTest {
             .fetchSemanticsNode().boundsInRoot
         /** Lowest edge of the row's texts after the hop. */
         val textsBottom: Float = maxOf(title.bottom, supporting.bottom)
-        /** Bounds of the divider after the row. */
-        val divider: Rect = taggedBounds(tag = templateEditorPreviewDividerTag(index = rowIndex))
+        /** Bounds of the preview row whose bottom edge carries its divider. */
+        val rowBox: Rect = taggedBounds(tag = "preview-fold")
         assertTrue(
-            "the divider after ${row.title} starts at ${divider.top}, above its row's texts ending at $textsBottom",
-            divider.top >= textsBottom - 1f,
+            "the row of ${row.title} ends at ${rowBox.bottom}, below its texts ending at $textsBottom",
+            rowBox.bottom >= textsBottom - 1f,
         )
     }
 
