@@ -1,0 +1,138 @@
+// Behavior case: Slint TextInput byte offsets, selection, editing, accepted and read-only / input-type rules.
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export component TextInputBehavior inherits Window {
+    width: 420px;
+    height: 360px;
+    background: white;
+    property <int> edited-count: 0;
+    property <int> accepted-count: 0;
+    property <int> ro-edited: 0;
+    property <int> number-edited: 0;
+    property <int> decimal-edited: 0;
+    property <int> multi-accepted: 0;
+    property <string> last-key: "";
+    property <string> probe-view: "\{field.text}|\{field.cursor-position-byte-offset}|\{field.anchor-position-byte-offset}|\{field.has-focus ? "F" : "-"}|\{field.preedit-text}|\{root.edited-count}|\{root.accepted-count}|\{field.has-selection ? "S" : "-"}";
+
+    field := TextInput {
+        x: 10px; y: 10px; width: 300px; height: 40px;
+        text: "aé花👋b";
+        font-family: "Inter Variable";
+        font-size: 16px;
+        single-line: true;
+        vertical-alignment: center;
+        selection-background-color: #336699;
+        selection-foreground-color: #ffffff;
+        accessible-role: text-input;
+        accessible-label: "Probe field";
+        edited => { root.edited-count += 1; }
+        accepted => { root.accepted-count += 1; }
+        key-pressed(event) => {
+            root.last-key = event.text;
+            if (event.text == Key.Escape) {
+                return accept;
+            }
+            return reject;
+        }
+    }
+    probe := Rectangle {
+        x: 10px; y: 60px; width: 400px; height: 24px;
+        accessible-role: text;
+        accessible-label: root.probe-view;
+    }
+    btn-set1 := Rectangle {
+        x: 10px; y: 90px; width: 52px; height: 30px; background: #cccccc;
+        accessible-role: button; accessible-label: "set1";
+        TouchArea { clicked => { field.set-selection-offsets(1, 1); } }
+    }
+    btn-set2 := Rectangle {
+        x: 70px; y: 90px; width: 52px; height: 30px; background: #cccccc;
+        accessible-role: button; accessible-label: "set2";
+        TouchArea { clicked => { field.set-selection-offsets(2, 2); } }
+    }
+    btn-set4 := Rectangle {
+        x: 130px; y: 90px; width: 52px; height: 30px; background: #cccccc;
+        accessible-role: button; accessible-label: "set4";
+        TouchArea { clicked => { field.set-selection-offsets(4, 4); } }
+    }
+    btn-set7 := Rectangle {
+        x: 190px; y: 90px; width: 52px; height: 30px; background: #cccccc;
+        accessible-role: button; accessible-label: "set7";
+        TouchArea { clicked => { field.set-selection-offsets(7, 7); } }
+    }
+    btn-set10 := Rectangle {
+        x: 250px; y: 90px; width: 52px; height: 30px; background: #cccccc;
+        accessible-role: button; accessible-label: "set10";
+        TouchArea { clicked => { field.set-selection-offsets(10, 10); } }
+    }
+    btn-sethuge := Rectangle {
+        x: 310px; y: 90px; width: 52px; height: 30px; background: #cccccc;
+        accessible-role: button; accessible-label: "sethuge";
+        TouchArea { clicked => { field.set-selection-offsets(100, -5); } }
+    }
+    btn-selall := Rectangle {
+        x: 10px; y: 130px; width: 52px; height: 30px; background: #cccccc;
+        accessible-role: button; accessible-label: "selall";
+        TouchArea { clicked => { field.select-all(); } }
+    }
+    btn-clear := Rectangle {
+        x: 70px; y: 130px; width: 52px; height: 30px; background: #cccccc;
+        accessible-role: button; accessible-label: "clearsel";
+        TouchArea { clicked => { field.clear-selection(); } }
+    }
+    btn-focus := Rectangle {
+        x: 130px; y: 130px; width: 52px; height: 30px; background: #cccccc;
+        accessible-role: button; accessible-label: "focus";
+        TouchArea { clicked => { field.focus(); } }
+    }
+    btn-text := Rectangle {
+        x: 190px; y: 130px; width: 52px; height: 30px; background: #cccccc;
+        accessible-role: button; accessible-label: "settext";
+        TouchArea { clicked => { field.text = "Xé花"; } }
+    }
+    ro := TextInput {
+        x: 10px; y: 180px; width: 120px; height: 30px;
+        text: "abc";
+        read-only: true;
+        font-family: "Inter Variable";
+        font-size: 16px;
+        accessible-role: text-input;
+        accessible-label: "Read only";
+        edited => { root.ro-edited += 1; }
+    }
+    num := TextInput {
+        x: 140px; y: 180px; width: 120px; height: 30px;
+        text: "";
+        input-type: number;
+        font-family: "Inter Variable";
+        font-size: 16px;
+        accessible-role: text-input;
+        accessible-label: "Number";
+        edited => { root.number-edited += 1; }
+    }
+    dec := TextInput {
+        x: 270px; y: 180px; width: 120px; height: 30px;
+        text: "";
+        input-type: decimal;
+        font-family: "Inter Variable";
+        font-size: 16px;
+        accessible-role: text-input;
+        accessible-label: "Decimal";
+        edited => { root.decimal-edited += 1; }
+    }
+    multi := TextInput {
+        x: 10px; y: 220px; width: 300px; height: 80px;
+        text: "a";
+        single-line: false;
+        font-family: "Inter Variable";
+        font-size: 16px;
+        accessible-role: text-input;
+        accessible-label: "Multi";
+        accepted => { root.multi-accepted += 1; }
+    }
+    probe-other := Rectangle {
+        x: 10px; y: 310px; width: 400px; height: 24px;
+        accessible-role: text;
+        accessible-label: "\{ro.text}|\{ro.cursor-position-byte-offset}|\{root.ro-edited}|\{num.text}|\{num.cursor-position-byte-offset}|\{root.number-edited}|\{dec.text}|\{dec.cursor-position-byte-offset}|\{root.decimal-edited}|\{multi.text}|\{root.multi-accepted}|\{multi.cursor-position-byte-offset}|\{root.last-key}";
+    }
+}

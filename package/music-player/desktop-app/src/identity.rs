@@ -364,6 +364,75 @@ pub fn profile_folder() -> Option<PathBuf> {
     return config_dir();
 }
 
+// What:
+//     `CACHE_FOLDER_FOR_TESTS` is this thread's cache folder when a test named one.
+//     Its sibling is the process-wide `FOLDER_FOR_TESTS` that names the configuration folder.
+// Why:
+//     tests run on threads of one process and each needs its own cache file,
+//     while the program itself never fills the slot.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let cacheFolderForTests: string | undefined;
+// ```
+thread_local! {
+    /// The cache folder a test named for this thread.
+    static CACHE_FOLDER_FOR_TESTS: std::cell::RefCell<Option<PathBuf>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// What:
+///      `pub fn keep_cache_in` makes `folder` the cache folder of this thread;
+///      a later call replaces it.
+/// Why:
+///      each window test thread gets a fresh cache folder,
+///      so a test can write a cache file and the next window of the same test reads it,
+///      and no test touches the person's cache.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const keepCacheIn = (folder: string) => { cacheFolderForTests = folder; };
+/// ```
+pub fn keep_cache_in(folder: PathBuf) {
+    // What:     `.set(Some(folder))` stores the owned path in this thread's cell.
+    // Why:      the recording and the next window of the test read the same folder.
+    CACHE_FOLDER_FOR_TESTS.set(Some(folder));
+}
+
+/// What:
+///      `pub fn cache_folder` answers with the folder where records that can be made again stand,
+///      such as the remembered fallback font families.
+///      `Option<PathBuf>` is an owned path or nothing.
+/// Why:
+///      a window test checks the cache file there,
+///      and the program writes only under that folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const cacheFolder = (): string | undefined =>
+///   cacheFolderForTests ?? projectDirs(CONFIG_QUALIFIER, CONFIG_ORGANIZATION, CONFIG_APPLICATION)?.cacheDir;
+/// ```
+pub fn cache_folder() -> Option<PathBuf> {
+    // What:     `.with_borrow(Option::clone)` copies the optional path out of this thread's cell.
+    // Why:      a test names its folder, and the program sees no such name.
+    if let Some(folder) = CACHE_FOLDER_FOR_TESTS.with_borrow(Option::clone) {
+        return Some(folder);
+    }
+    #[cfg(test)]
+    {
+        return config_dir().map(|config| return config.join("cache"));
+    }
+    #[cfg(not(test))]
+    {
+        let dirs = directories::ProjectDirs::from(
+            CONFIG_QUALIFIER,
+            CONFIG_ORGANIZATION,
+            CONFIG_APPLICATION,
+        )?;
+        return Some(dirs.cache_dir().to_path_buf());
+    }
+}
+
 /// What:
 ///     `is_a_test_run` is true once a test of the binary has named its own folder.
 ///     `.is_some()` asks whether the slot is filled.

@@ -114,7 +114,7 @@ export function createReadonlyRuleVisitor({
   readonly category: ReadonlyRuleCategory;
 }>,): VisitorWithHooks {
   return {
-    Program(_node: ForeignBorrowed<ESTree.Program>,): void {
+    Program(node: ForeignBorrowed<ESTree.Program>,): void {
       if (!isEnforcedTypeScriptSource(context.filename,))
         return;
       /**
@@ -144,12 +144,22 @@ export function createReadonlyRuleVisitor({
         }
       }
       catch (error) {
-        rl.warn(
-          semanticEvidenceWarning({
-            fileName: context.filename,
-            error,
-          },),
-        );
+        /**
+         Evidence-loss text naming the file and the bridge failure.
+         */
+        const warning = semanticEvidenceWarning({
+          fileName: context.filename,
+          error,
+        },);
+        if ((error instanceof SemanticBridgeError) && (error.reason === 'project-not-found')) {
+          rl.warn(warning,);
+          return;
+        }
+        rl.error(warning,);
+        context.report({
+          node,
+          message: warning,
+        },);
       }
     },
   };

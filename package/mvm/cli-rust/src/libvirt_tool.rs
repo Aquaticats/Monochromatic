@@ -234,6 +234,7 @@ fn is_flatpak_installed() -> bool {
         &[],
         &["info", "--show-ref", VIRT_MANAGER_FLATPAK],
         &[],
+        Option::None,
         None,
     );
     return match answer {

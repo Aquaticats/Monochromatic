@@ -1,0 +1,115 @@
+// Shows what x and y of a layout's child read: the place the layout gave it, with padding, in nested box and
+// flexbox layouts, for a hidden cell and a hidden layout, and through a sibling binding that places a marker.
+export component LayoutPlaceReads inherits Window {
+    @testable out property <length> col-first-x: col-pad-first.x;
+    @testable out property <length> col-first-y: col-pad-first.y;
+    @testable out property <length> col-nested-x: col-pad-nested.x;
+    @testable out property <length> col-nested-y: col-pad-nested.y;
+    @testable out property <length> col-nested-first-x: col-pad-nested-first.x;
+    @testable out property <length> col-nested-first-y: col-pad-nested-first.y;
+    @testable out property <length> col-nested-tall-x: col-pad-nested-tall.x;
+    @testable out property <length> col-nested-tall-y: col-pad-nested-tall.y;
+    @testable out property <length> col-hidden-x: col-pad-hidden.x;
+    @testable out property <length> col-hidden-y: col-pad-hidden.y;
+    @testable out property <length> col-second-x: col-pad-second.x;
+    @testable out property <length> col-second-y: col-pad-second.y;
+    @testable out property <length> row-first-x: row-pad-first.x;
+    @testable out property <length> row-first-y: row-pad-first.y;
+    @testable out property <length> row-second-x: row-pad-second.x;
+    @testable out property <length> row-second-y: row-pad-second.y;
+    @testable out property <length> flex-first-x: flex-first.x;
+    @testable out property <length> flex-first-y: flex-first.y;
+    @testable out property <length> flex-second-x: flex-second.x;
+    @testable out property <length> flex-second-y: flex-second.y;
+    @testable out property <length> hidden-layout-child-x: hidden-layout-child.x;
+    @testable out property <length> hidden-layout-child-y: hidden-layout-child.y;
+    @testable out property <length> marker-x: place-marker.x;
+    @testable out property <length> marker-y: place-marker.y;
+
+    width: 300px;
+    height: 240px;
+    background: white;
+
+    col-pad := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 300px;
+        height: 120px;
+        padding-left: 10px;
+        padding-right: 20px;
+        padding-top: 12px;
+        padding-bottom: 8px;
+        spacing: 6px;
+        alignment: start;
+        cross-axis-alignment: start;
+        col-pad-first := Rectangle { width: 40px; height: 20px; background: #FF0000; }
+        col-pad-nested := HorizontalLayout {
+            width: 100px;
+            height: 30px;
+            padding-left: 4px;
+            padding-top: 5px;
+            spacing: 3px;
+            alignment: start;
+            cross-axis-alignment: center;
+            col-pad-nested-first := Rectangle { width: 20px; height: 10px; background: #00FF00; }
+            col-pad-nested-tall := Rectangle { width: 20px; height: 24px; background: #0000FF; }
+        }
+        col-pad-hidden := Rectangle {
+            visible: false;
+            width: 40px;
+            height: 20px;
+            background: #0000FF;
+        }
+        col-pad-second := Rectangle { width: 40px; height: 20px; background: #AAAAAA; }
+    }
+
+    row-pad := HorizontalLayout {
+        x: 0px;
+        y: 130px;
+        width: 300px;
+        height: 60px;
+        padding-left: 10px;
+        padding-right: 20px;
+        padding-top: 12px;
+        padding-bottom: 8px;
+        spacing: 6px;
+        alignment: start;
+        cross-axis-alignment: start;
+        row-pad-first := Rectangle { width: 40px; height: 20px; background: #FF0000; }
+        row-pad-second := Rectangle { width: 50px; height: 20px; background: #00FF00; }
+    }
+
+    flex := FlexboxLayout {
+        x: 0px;
+        y: 200px;
+        width: 300px;
+        height: 60px;
+        padding-left: 7px;
+        padding-top: 9px;
+        spacing-horizontal: 5px;
+        spacing-vertical: 3px;
+        alignment: start;
+        cross-axis-alignment: start;
+        flex-first := Rectangle { width: 30px; height: 20px; background: #FF0000; }
+        flex-second := Rectangle { width: 40px; height: 20px; background: #00FF00; }
+    }
+
+    hidden-layout := VerticalLayout {
+        visible: false;
+        x: 200px;
+        y: 0px;
+        width: 50px;
+        height: 50px;
+        hidden-layout-child := Rectangle { width: 20px; height: 20px; background: #123456; }
+    }
+
+    place-marker := Rectangle {
+        x: row-pad-second.x;
+        y: col-pad-second.y;
+        width: 4px;
+        height: 4px;
+        background: #123456;
+        accessible-role: text;
+        accessible-label: "Place marker";
+    }
+}

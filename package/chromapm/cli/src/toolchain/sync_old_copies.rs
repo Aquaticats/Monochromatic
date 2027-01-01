@@ -16,8 +16,10 @@
 
 /// Imports `Context` from `super::context`.
 use super::context::Context;
-/// Imports `retire_old_copies_with_processes` from `super::old_copy_apply`.
-use super::old_copy_apply::retire_old_copies_with_processes;
+/// Imports the plan of the old copies and older managed copies.
+use super::old_copies::plan_old_copies;
+/// Imports the application of an old-copy plan.
+use super::old_copy_apply::apply_old_copies_with_processes;
 /// Imports `SyncReport` from `super::sync`.
 use super::sync::SyncReport;
 /// Imports the running processes of this account that execute or map a copy,
@@ -44,11 +46,22 @@ pub fn retire_after_install(
     ctx: &Context,
     report: &mut SyncReport,
 ) {
-    let processes: ProcessesUsingCopies = ProcessesUsingCopies::read();
+    let plans = plan_old_copies(ctx, &report.failed);
+    let may_remove: bool = plans.plans.iter().any(|plan| return plan.kept.is_none())
+        || plans
+            .losers
+            .iter()
+            .any(|loser| return loser.kept.is_none() && !loser.copies.is_empty())
+        || super::system_packages::a_managed_copy_may_be_removed(ctx, &report.failed);
+    let processes: ProcessesUsingCopies = if may_remove {
+        ProcessesUsingCopies::read()
+    } else {
+        ProcessesUsingCopies::default()
+    };
     if let Some(line) = the_line_about_processes_this_run_cannot_read(&processes) {
         report.warnings.push(line);
     }
-    let retired = retire_old_copies_with_processes(ctx, &report.failed, &processes);
+    let retired = apply_old_copies_with_processes(ctx, &plans, &processes);
     report.old_copies = retired.lines;
     report.warnings.extend(retired.warnings);
     report.failed.extend(retired.failed);

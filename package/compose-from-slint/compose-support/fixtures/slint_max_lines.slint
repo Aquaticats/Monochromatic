@@ -1,0 +1,48 @@
+// Numeric case: Slint text cut to two lines with an ellipsis in Latin, Chinese and with an emoji at the cut.
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export component SlintMaxLines inherits Window {
+    width: 160px;
+    height: 120px;
+    background: white;
+
+    latin := Text {
+        x: 0px;
+        y: 0px;
+        width: 100px;
+        height: 40px;
+        text: "Alder Birch Cedar Dogwood Elm Fir";
+        font-family: "Inter Variable";
+        font-size: 14px;
+        color: #000000;
+        wrap: word-wrap;
+        max-lines: 2;
+        overflow: elide;
+    }
+    chinese := Text {
+        x: 0px;
+        y: 40px;
+        width: 60px;
+        height: 40px;
+        text: "松树桦树雪松柳树云杉冷杉";
+        font-family: "Inter Variable";
+        font-size: 14px;
+        color: #000000;
+        wrap: word-wrap;
+        max-lines: 2;
+        overflow: elide;
+    }
+    emoji := Text {
+        x: 0px;
+        y: 80px;
+        width: 60px;
+        height: 40px;
+        text: "🌲🌳🌿🍃🌱🌵🎄";
+        font-family: "Inter Variable";
+        font-size: 14px;
+        color: #000000;
+        wrap: word-wrap;
+        max-lines: 2;
+        overflow: elide;
+    }
+}

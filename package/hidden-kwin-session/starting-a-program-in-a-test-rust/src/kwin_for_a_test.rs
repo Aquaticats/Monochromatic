@@ -27,17 +27,17 @@
 /// import { askForAToken } from './activation-token.ts';
 /// ```
 use crate::activation_token::ask_for_a_token;
-/// Keys through KWin's fake input protocol.
 /// What:
-///     `send_keysyms` of this crate.
+///     `PointerButton` of the fake input module,
+///     re-exported so tests name the button they click through this module.
 /// Why:
-///     A test types through the compositor without a real keyboard.
+///     `HiddenKwin::click` takes it in its public signature.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { sendKeysyms } from './kwin-fake-input.ts';
+/// export { PointerButton } from './kwin-fake-input.ts';
 /// ```
-use crate::kwin_fake_input::send_keysyms;
+pub use crate::kwin_fake_input::PointerButton;
 /// What:
 ///     `FcitxOptions` of this crate,
 ///     re-exported at its old path.
@@ -254,7 +254,7 @@ pub const STEP_LIMIT: Duration = Duration::from_secs(60);
 pub const KWIN_DRAWS_AT_ONCE_AFTER: Duration = Duration::from_micros(100 * 1_000_000 / 60);
 
 /// The name of the session's display.
-const DISPLAY: &str = "wayland-hidden-kwin";
+pub(crate) const DISPLAY: &str = "wayland-hidden-kwin";
 
 /// What:
 ///     Which of `names` is no file in any folder of `PATH`.
@@ -674,43 +674,6 @@ impl HiddenKwin {
     /// which is also the number of its main thread.
     pub fn process(&self) -> u32 {
         return self.kwin.id();
-    }
-
-    /// What:
-    ///     Types ASCII `text` through KWin's fake input protocol into the focused program.
-    /// Why:
-    ///     A test types Pinyin into a text field without a keyboard or a screen.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// typeText(text: string): void
-    /// ```
-    pub fn type_text(
-        &self,
-        text: &str,
-    ) {
-        let keysyms: Vec<u32> = text
-            .chars()
-            .map(|character| return character as u32)
-            .collect();
-        send_keysyms(&self.runtime().join(DISPLAY), &keysyms);
-    }
-
-    /// What:
-    ///     Presses and releases one X11 keysym in the session,
-    ///     such as `0x20` for space.
-    /// Why:
-    ///     A test commits a candidate or sends a key that is not text.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// pressKeysym(keysym: number): void
-    /// ```
-    pub fn press_keysym(
-        &self,
-        keysym: u32,
-    ) {
-        send_keysyms(&self.runtime().join(DISPLAY), &[keysym]);
     }
 
     /// What:

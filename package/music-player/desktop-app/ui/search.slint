@@ -1,12 +1,15 @@
 // Search page for the folded cover and the right pane of the unfolded inner panel (D47 to D77). The caller
 // places the page and supplies the inset that keeps content clear of the crease, so this component draws only
-// its own header, status block and result rows.
+// its own header, status block and result rows. Its header, rows and status block are placed by layouts (D214),
+// and its header, status text and result rows keep clear of a lying fold's band (E3).
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { ListView } from "std-widgets.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Scrollbar } from "scrollbar.slint";
 import { Tip } from "tip.slint";
+import { Fold } from "fold.slint";
+import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
 
 // One piece of a result line. The Rust side splits every line at each visible query match, so a line is a
 // sequence of plain and emphasized pieces that together read as the full text.
@@ -86,13 +89,13 @@ export component SearchPage inherits Rectangle {
     // Fires with the `index` of a result row when the row is tapped.
     callback open(int);
 
-    // Header height, the full-content Search header from the Android layout. It grows with the body line when the
-    // query field's line plus 24 px is taller.
-    property <length> header-height: max(72px, Theme.body-large * 1.5 + 24px);
-    // Height of one title line and one folder line at the current text scale; a result row is as tall as its own lines
-    // make it, at least 72 px (D207).
+    // Height of one line of a result's title at the current text size: the Material 3 body-large line (D205, D207).
     property <length> title-line-height: Theme.body-large-line;
+    // Height of one line of a result's parent folder at the current text size: 1.5 times body-medium (D205, D207).
     property <length> folder-line-height: Theme.body-medium * 1.5;
+    // Vertical padding above and below the header's 48 px targets and the row's lines: 12 px each side at 100 percent
+    // text, so the header is 72 px and a one-line result row is 72 px (D126, D207).
+    property <length> page-vertical-padding: 12px;
     // Inset between the page's right edge and the Clear target.
     property <length> end-inset: 16px;
     // Nominal glyph size, drawn inside its 48 px target.
@@ -121,14 +124,14 @@ export component SearchPage inherits Rectangle {
     property <length> status-title-gap: 24px;
     // Gap between the headline and the support line: 8 px on the cover and 12 px on the inner panel.
     property <length> status-detail-gap: root.compact ? 8px : 12px;
-    // Height of the status block from the circle's top to the support line's bottom (the line and its gap only when shown).
-    property <length> status-block-height: root.status-circle + root.status-title-gap + root.status-title-height + (root.status-detail != "" ? root.status-detail-gap + root.status-detail-height : 0px);
     // Fill behind an emphasized match (D59), the theme's OKLCH-derived match role (the primary moved toward the neutral
     // end, kept legible under both text roles).
     property <color> match-fill: Theme.match-fill;
 
-    // Top of the region below the header and divider.
-    property <length> body-top: header-height + 1px;
+    // Distance the header row moves down to clear a lying fold's band (E3).
+    property <length> header-shift: header-fold.shift;
+    // Top of the region below the header and its divider, including any lying-fold strip that moved the header.
+    property <length> body-top: header-fold.height + 1px;
 
     // Glyph paths on a 24 by 24 grid, copied from the Android icon set.
     property <string> back-path: "M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z";
@@ -144,457 +147,743 @@ export component SearchPage inherits Rectangle {
     // no keyboard focus, so the query field keeps typing. It is not a control, so it has no hover or pressed layer and
     // keeps the default cursor.
     page-shield := TouchArea {
+        // The shield covers the page's left edge.
         x: 0px;
+        // The shield covers the page's top edge.
         y: 0px;
+        // The shield spans the whole page width.
         width: root.width;
+        // The shield spans the whole page height.
         height: root.height;
         mouse-cursor: default;
     }
 
-    // Header: Back, the query field, and Clear. Back and each result share the same left inset (D58).
-    Rectangle {
+    // The page's own content: the header, its divider and the body below, placed from top to bottom (D214).
+    page-content := VerticalLayout {
+        // The content starts at the page's left edge.
         x: 0px;
+        // The content starts at the page's top edge.
         y: 0px;
+        // The content spans the whole page width.
         width: root.width;
-        height: root.header-height;
-        // The header is the canvas tone, so the status strip above it, the header and the results are one tone (D126).
-        background: Theme.canvas;
+        // The content spans the whole page height.
+        height: root.height;
 
-        // Circular hover and pressed layer, 40 px centered in the 48 px Back target.
-        StateLayer {
-            x: root.content-start-x + 4px;
-            y: (parent.height - Theme.touch-target) / 2 + 4px;
-            width: 40px;
-            height: 40px;
-            radius: 20px;
-            tint: Theme.on-surface;
-            hovered: back-touch.has-hover;
-            pressed: back-touch.pressed;
-        }
-        Path {
-            x: root.content-start-x + (Theme.touch-target - root.icon-size) / 2;
-            y: (parent.height - root.icon-size) / 2;
-            width: root.icon-size;
-            height: root.icon-size;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            commands: root.back-path;
-            fill: Theme.on-surface;
-        }
-        back-touch := TouchArea {
-            x: root.content-start-x;
-            y: (parent.height - Theme.touch-target) / 2;
-            width: Theme.touch-target;
-            height: Theme.touch-target;
-            mouse-cursor: pointer;
-            clicked => {
-                Focus.ring-visible = false;
-                root.back();
-            }
-            Tooltip {
-                Tip {
-                    text: "Back (\{Keys.texts.back})";
-                }
-            }
-        }
-        back-stop := FocusStop {
-            label: "search-back";
-            spoken-name: "Back";
-            x: root.content-start-x;
-            y: (parent.height - Theme.touch-target) / 2;
-            width: Theme.touch-target;
-            height: Theme.touch-target;
-            activated => { root.back(); }
-        }
-        FocusRing {
-            x: root.content-start-x + 4px;
-            y: (parent.height - Theme.touch-target) / 2 + 4px;
-            width: 40px;
-            height: 40px;
-            round: true;
-            active: back-stop.ring;
-        }
+        // Header: Back, the query field, and Clear. Back and each result share the same left inset (D58); the row hops
+        // below a lying fold's band whole (E3).
+        header-fold := RowClearOfLyingFold {
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
+            // The header stands at the page's top edge.
+            row-top: 0px;
+            // The header row's height before any strip.
+            row-height: header-row.preferred-height;
+            // The whole header row is kept off the fold's band, controls included.
+            text-inset: 0px;
+            // The header row's whole height is its text block.
+            text-height: header-row.preferred-height;
 
-        // The query field and the result rows together, so assistive technology can hear the field as a text input
-        // and, while the keyboard stays in the field for typing, hand the focus to the result row that has the ring.
-        // Slint wraps the field's text in this element when the inner TextInput gives up the role (D75's name stays
-        // here), and finds the ringed row among the accessible elements inside it by that row's item index.
-        field-area := Rectangle {
-            x: root.content-start-x + Theme.touch-target;
-            y: (parent.height - Theme.touch-target) / 2;
-            width: root.width - root.content-start-x - Theme.touch-target - Theme.touch-target - root.end-inset;
-            height: Theme.touch-target;
-            accessible-role: text-input;
-            accessible-label: "Search music";
-            accessible-value: field.text;
-            accessible-delegate-focus: root.ring;
-            accessible-item-count: root.rows.length;
-
-            field := TextInput {
-                font-variations: Theme.variations(self.font-size, 0);
-                x: 0px;
-                y: 0px;
+            // The header is the canvas tone, so the status strip above it, the header and the results are one tone (D126).
+            // Its row centers Back, the field and Clear, with the page's content inset and 12 px above and below the targets.
+            header-row := HorizontalLayout {
+                // The header row spans the page from edge to edge.
                 width: parent.width;
-                height: parent.height;
-                // The enclosing element takes the text-input role and describes this input's text.
-                accessible-role: none;
-                font-size: Theme.body-large;
-                color: Theme.on-surface;
-                selection-background-color: Theme.primary;
-                selection-foreground-color: Theme.on-primary;
-                single-line: true;
-                vertical-alignment: center;
-                // Where the keyboard goes back to when a message that holds it goes (see `Focus.before-message`).
-                property <int> number;
-                property <int> asked: Focus.return-tick;
-                changed asked => {
-                    if (Focus.return-to == self.number) {
-                        self.focus();
+                padding-left: root.content-start-x;
+                padding-right: root.end-inset;
+                padding-top: root.page-vertical-padding;
+                padding-bottom: root.page-vertical-padding;
+                cross-axis-alignment: center;
+
+                // Back target: a least 48 by 48 px target with a 12 px padding around its 24 px glyph.
+                back-target := Rectangle {
+                    horizontal-stretch: 0;
+                    min-width: Theme.touch-target;
+                    min-height: Theme.touch-target;
+                    preferred-width: back-content.preferred-width;
+                    preferred-height: back-content.preferred-height;
+
+                    // Circular hover and pressed layer, 40 px centered in the Back target.
+                    StateLayer {
+                        // The 40 px shade is centered in the target's width.
+                        x: (parent.width - self.width) / 2;
+                        // The 40 px shade is centered in the target's height.
+                        y: (parent.height - self.height) / 2;
+                        // The shade is the 40 px circle the Back target draws.
+                        width: 40px;
+                        // The shade is the 40 px circle the Back target draws.
+                        height: 40px;
+                        radius: self.width / 2;
+                        tint: Theme.on-surface;
+                        hovered: back-touch.has-hover;
+                        pressed: back-touch.pressed;
                     }
-                }
-                init => {
-                    Focus.stops-made += 1;
-                    self.number = Focus.stops-made;
-                }
-                // Reports each user edit to the caller.
-                edited => {
-                    root.query-edited(self.text);
-                }
-                // The query field is a text field: it keeps every bare key (zone 7) except the few the Search page takes.
-                changed has-focus => {
-                    if (self.has-focus) {
-                        Focus.before-message = self.number;
-                        Focus.zone = 7;
-                        Focus.label = "search-field";
-                    } else if (Focus.zone == 7) {
-                        Focus.zone = 0;
-                        Focus.label = "";
-                    }
-                }
-            }
-
-            results := ListView {
-                x: -(root.content-start-x + Theme.touch-target);
-                y: root.body-top - (root.header-height - Theme.touch-target) / 2;
-                width: root.width;
-                height: root.height - root.body-top;
-                visible: root.rows.length > 0;
-                accessible-role: none;
-
-                for row[i] in root.rows: result-row := Rectangle {
-                    width: results.width;
-                    // A row measures its own lines: 72 px at the default size for one title line and one folder line,
-                    // and taller for a second line in either, or at a larger text scale (D205, D207).
-                    property <length> title-lines-height: (row.title-second.length > 0 ? 2 : 1) * root.title-line-height;
-                    property <length> folder-lines-height: row.has-parent ? ((row.parent-second.length > 0 ? 2 : 1) * root.folder-line-height) : 0px;
-                    height: max(72px, 24px + self.title-lines-height + self.folder-lines-height);
-
-                    // A row that is not the playing track is flat on the canvas; the playing track carries the track list's soft
-                    // fill (D36). Its rounded shape starts one margin before the content and ends one margin after the end inset,
-                    // and it bounds the fill, the bar, the hover and pressed layer, the keyboard ring and the pointer target
-                    // (D126); its corners cut every one of them. The page's right edge is the window's edge on the folded layout
-                    // and the pane's edge on the unfolded one, and the scrollbar's 4 px track starts where the shape ends.
-                    result-shape := Rectangle {
-                        x: root.content-start-x - root.row-shape-margin;
-                        y: 0px;
-                        width: parent.width - self.x - root.end-inset + root.row-shape-margin;
-                        height: parent.height;
-                        border-radius: root.row-radius;
-                        clip: true;
-                        background: row.current ? Theme.current-row : transparent;
-
-                        // Hover and pressed layer, rounded like the shape so it never leaves it.
-                        StateLayer {
-                            width: parent.width;
-                            height: parent.height;
-                            radius: root.row-radius;
-                            tint: Theme.on-surface;
-                            hovered: row-touch.has-hover;
-                            pressed: row-touch.pressed;
-                        }
-                        // The D117 pair of rings, drawn just inside the shape's own edge and following its corners (D120). No fill goes
-                        // with it.
-                        FocusRing {
-                            inside: true;
-                            radius: root.row-radius;
-                            active: row.index == root.ring && Focus.ring-visible;
-                        }
-                        // Tapping the shape opens the result.
-                        row-touch := TouchArea {
-                            width: parent.width;
-                            height: parent.height;
-                            mouse-cursor: pointer;
-                            // A result is one list item that opens it, announced with its name, kind and parent folder;
-                            // the current track says "Current track, playing" or "Current track, paused" in its
-                            // description, like the Android search row's state description, and no row is a toggle button.
-                            // The pieces of the title and the parent line add no accessibility stop of their own.
-                            accessible-role: list-item;
-                            accessible-label: row.spoken;
-                            accessible-description: row.current ? (row.playing ? "Current track, playing" : "Current track, paused") : "";
-                            accessible-item-index: row.index;
-                            accessible-item-count: root.rows.length;
-                            accessible-item-selectable: row.current;
-                            accessible-item-selected: row.current;
-                            accessible-action-default => { root.open(row.index); }
-                            clicked => { root.open(row.index); }
-                            // The full name only while the name or its folder is cut; the spoken row always carries the
-                            // whole name (D115, D207).
-                            if row.title-cut || row.parent-cut : Tooltip {
-                                Tip {
-                                    text: row.title-cut ? row.title-full : row.parent-full;
-                                }
-                            }
-                        }
-
-                        // Playing-track marker (D36, D115, VD6): a 4 px bar in the primary role on the row's left edge, inside the text
-                        // inset so it takes no title width. The bold title and the soft row fill are the other two channels, but bold
-                        // shows only in the scripts whose font has a bold face and the fill is faint on black, so a title in kana,
-                        // Hangul or Han would otherwise read as nearly plain. Position and color do not depend on the script of the title.
-                        // The bar stands at the left edge of the rounded shape, so the shape's corners cut it like the fill.
-                        if row.current : current-bar := Rectangle {
-                            x: 0px;
-                            y: 0px;
-                            width: 4px;
-                            height: parent.height;
-                            background: Theme.primary;
-                        }
-                    }
-
-                    // Filled circle in the 48 px slot, centered on the same axis as the Back arrow (D58, D126).
-                    row-circle := Rectangle {
-                        x: root.content-start-x + (Theme.touch-target - root.row-circle) / 2;
-                        y: (parent.height - root.row-circle) / 2;
-                        width: root.row-circle;
-                        height: root.row-circle;
-                        border-radius: root.row-circle / 2;
-                        background: Theme.secondary-container;
-
-                        // Glyph, 24 px centered in the circle.
-                        row-glyph := Path {
-                            x: (parent.width - root.icon-size) / 2;
-                            y: (parent.height - root.icon-size) / 2;
+                    back-content := HorizontalLayout {
+                        padding: 12px;
+                        alignment: center;
+                        cross-axis-alignment: center;
+                        Path {
+                            // The 24 px back glyph is drawn on a 24 by 24 grid at every text size.
                             width: root.icon-size;
+                            // The back glyph keeps its 24 px square size on the 24 by 24 grid at every text size.
                             height: root.icon-size;
                             viewbox-width: 24;
                             viewbox-height: 24;
-                            commands: row.kind == 0 ? root.folder-path : root.track-path;
-                            fill: Theme.on-secondary-container;
+                            commands: root.back-path;
+                            fill: Theme.on-surface;
+                        }
+                    }
+                    back-touch := TouchArea {
+                        // The whole target takes the pointer across its width.
+                        width: parent.width;
+                        // The whole target takes the pointer across its height.
+                        height: parent.height;
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Focus.ring-visible = false;
+                            root.back();
+                        }
+                        Tooltip {
+                            Tip {
+                                text: "Back (\{Keys.texts.back})";
+                            }
+                        }
+                    }
+                    back-stop := FocusStop {
+                        label: "search-back";
+                        spoken-name: "Back";
+                        // The stop fills the same target's width.
+                        width: parent.width;
+                        // The stop fills the same target's height.
+                        height: parent.height;
+                        activated => { root.back(); }
+                    }
+                    FocusRing {
+                        // The ring hugs the 40 px circle centered in the target.
+                        x: (parent.width - self.width) / 2;
+                        // The ring hugs the 40 px circle centered in the target.
+                        y: (parent.height - self.height) / 2;
+                        // The ring is 40 px around the 40 px circle.
+                        width: 40px;
+                        // The ring is 40 px around the 40 px circle.
+                        height: 40px;
+                        round: true;
+                        active: back-stop.ring;
+                    }
+                }
+
+                // The query field and the result rows together, so assistive technology can hear the field as a text input
+                // and, while the keyboard stays in the field for typing, hand the focus to the result row that has the ring.
+                // Slint wraps the field's text in this element when the inner TextInput gives up the role (D75's name stays
+                // here), and finds the ringed row among the accessible elements inside it by that row's item index.
+                field-area := Rectangle {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    min-height: Theme.touch-target;
+                    preferred-height: max(Theme.touch-target, field-row.preferred-height);
+                    accessible-role: text-input;
+                    accessible-label: "Search music";
+                    accessible-value: field.text;
+                    accessible-delegate-focus: root.ring;
+                    accessible-item-count: root.rows.length;
+
+                    field-row := HorizontalLayout {
+                        // The input box starts at the field's left edge.
+                        x: 0px;
+                        // The input box starts at the field's top edge.
+                        y: 0px;
+                        // The input box spans the field's width.
+                        width: parent.width;
+                        // The input box spans the field's height, which grows with the query line.
+                        height: parent.height;
+                        cross-axis-alignment: stretch;
+                        field := TextInput {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            horizontal-stretch: 1;
+                            // The enclosing element takes the text-input role and describes this input's text.
+                            accessible-role: none;
+                            font-size: Theme.body-large;
+                            color: Theme.on-surface;
+                            selection-background-color: Theme.primary;
+                            selection-foreground-color: Theme.on-primary;
+                            single-line: true;
+                            vertical-alignment: center;
+                            // Where the keyboard goes back to when a message that holds it goes (see `Focus.before-message`).
+                            property <int> number;
+                            property <int> asked: Focus.return-tick;
+                            changed asked => {
+                                if (Focus.return-to == self.number) {
+                                    self.focus();
+                                }
+                            }
+                            init => {
+                                Focus.stops-made += 1;
+                                self.number = Focus.stops-made;
+                            }
+                            // Reports each user edit to the caller.
+                            edited => {
+                                root.query-edited(self.text);
+                            }
+                            // The query field is a text field: it keeps every bare key (zone 7) except the few the Search page takes.
+                            changed has-focus => {
+                                if (self.has-focus) {
+                                    Focus.before-message = self.number;
+                                    Focus.zone = 7;
+                                    Focus.label = "search-field";
+                                } else if (Focus.zone == 7) {
+                                    Focus.zone = 0;
+                                    Focus.label = "";
+                                }
+                            }
                         }
                     }
 
-                    // Title and optional parent line, starting at the same inset as the query text (D58).
-                    VerticalLayout {
-                        x: root.content-start-x + Theme.touch-target;
-                        width: parent.width - root.content-start-x - Theme.touch-target - root.end-inset;
+                    // Placeholder shown only while the field has neither committed text nor unfinished input-method letters
+                    // (Slint's own LineEdit asks both).
+                    placeholder-row := HorizontalLayout {
+                        // The placeholder lies over the empty field and shares its left edge.
+                        x: 0px;
+                        // The placeholder lies over the empty field and shares its top edge.
+                        y: 0px;
+                        // The placeholder lies over the empty field and shares its width.
+                        width: parent.width;
+                        // The placeholder lies over the empty field and shares its height.
                         height: parent.height;
-                        alignment: center;
+                        cross-axis-alignment: stretch;
+                        placeholder := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            horizontal-stretch: 1;
+                            text: "Search music";
+                            accessible-role: none;
+                            font-size: Theme.body-large;
+                            color: Theme.on-surface-variant;
+                            vertical-alignment: center;
+                            visible: field.text == "" && field.preedit-text == "";
+                        }
+                    }
 
-                        HorizontalLayout {
-                            alignment: stretch;
-                            for segment[position] in row.title-first: Rectangle {
-                                // Only the last piece may shrink: it takes the whole deficit and ends in an ellipsis (OV1), and every
-                                // earlier piece keeps its full width so a highlighted match is never cut in the middle.
-                                preferred-width: title-text.preferred-width;
-                                // The slot has no layout of its own, so it takes its height from the text it holds; without it the line
-                                // collapsed to nothing and the title and the parent line were drawn on top of each other.
-                                preferred-height: title-text.preferred-height;
-                                min-height: title-text.preferred-height;
-                                min-width: position == row.title-first.length - 1 ? 0px : title-text.preferred-width;
-                                horizontal-stretch: position == row.title-first.length - 1 ? 1 : 0;
-                                Rectangle {
-                                    x: 0px;
-                                    width: min(parent.width, title-text.preferred-width);
-                                    background: segment.emphasized ? root.match-fill : transparent;
+                    results := ListView {
+                        // The list lies over the page from its left edge.
+                        x: -(root.content-start-x + Theme.touch-target);
+                        // The list starts at the body top, so it stays below the header while the header moves clear of a fold.
+                        y: root.body-top - root.header-shift - root.page-vertical-padding;
+                        // The list spans the whole page width.
+                        width: root.width;
+                        // The list fills the rest of the page below the header's divider.
+                        height: root.height - root.body-top;
+                        visible: root.rows.length > 0;
+                        accessible-role: none;
+                        // The page draws its own scrollbar (D22), so the ListView's own scrollbar stays off.
+                        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+                        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+
+                        for row[i] in root.rows : fold-row := RowClearOfLyingFold {
+                            // Each row spans the list width.
+                            width: results.width;
+                            band-top: Fold.band-top(root.width, root.height);
+                            band-bottom: Fold.band-bottom(root.width, root.height);
+                            // The row's top in window pixels before its own strip: the list starts at the body top and scrolls by content-y, and self.y is its place in the list content.
+                            row-top: root.body-top + results.content-y + self.y;
+                            // The row's unshifted height, for the fold hop.
+                            row-height: result-row.height;
+                            // The top of the row's text inside its box, for the fold hop.
+                            text-inset: result-row.text-top;
+                            // The height of the row's whole text block, for the fold hop.
+                            text-height: result-row.text-height;
+
+                            result-row := Rectangle {
+                                // The row spans the list width.
+                                width: parent.width;
+                                // Height of the row's text block below its top edge, as the row's content layout places it.
+                                property <length> text-height: row-text.preferred-height;
+                                // Top of the row's text block below its top edge, centered as the row's content layout places it.
+                                property <length> text-top: (self.height - row-text.preferred-height) / 2;
+                                // A row measures its own lines: 72 px at the default size for one title line and one folder line,
+                                // and taller for a second line in either, or at a larger text scale (D205, D207).
+                                property <length> title-lines-height: (row.title-second.length > 0 ? 2 : 1) * root.title-line-height;
+                                property <length> folder-lines-height: row.has-parent ? ((row.parent-second.length > 0 ? 2 : 1) * root.folder-line-height) : 0px;
+                                // The row is at least 72 px tall at 100 percent text and grows with its lines and the system text size (D205, D207).
+                                height: max(72px, 2 * root.page-vertical-padding + self.title-lines-height + self.folder-lines-height);
+
+                                // A row that is not the playing track is flat on the canvas; the playing track carries the track list's soft
+                                // fill (D36). Its rounded shape starts one margin before the content and ends one margin after the end inset,
+                                // and it bounds the fill, the bar, the hover and pressed layer, the keyboard ring and the pointer target
+                                // (D126); its corners cut every one of them. The page's right edge is the window's edge on the folded layout
+                                // and the pane's edge on the unfolded one, and the scrollbar's 4 px track starts where the shape ends.
+                                result-shape := Rectangle {
+                                    // The shape starts one content margin before the content start.
+                                    x: root.content-start-x - root.row-shape-margin;
+                                    // The shape starts at the row's top edge.
+                                    y: 0px;
+                                    // The shape ends one margin after the end inset.
+                                    width: parent.width - self.x - root.end-inset + root.row-shape-margin;
+                                    // The shape spans the row's height.
+                                    height: parent.height;
+                                    border-radius: root.row-radius;
+                                    clip: true;
+                                    background: row.current ? Theme.current-row : transparent;
+
+                                    // Hover and pressed layer, rounded like the shape so it never leaves it.
+                                    StateLayer {
+                                        // The layer covers the shape's width.
+                                        width: parent.width;
+                                        // The layer covers the shape's height.
+                                        height: parent.height;
+                                        radius: root.row-radius;
+                                        tint: Theme.on-surface;
+                                        hovered: row-touch.has-hover;
+                                        pressed: row-touch.pressed;
+                                    }
+                                    // The D117 pair of rings, drawn just inside the shape's own edge and following its corners (D120). No fill goes
+                                    // with it.
+                                    FocusRing {
+                                        inside: true;
+                                        radius: root.row-radius;
+                                        active: row.index == root.ring && Focus.ring-visible;
+                                    }
+                                    // Tapping the shape opens the result.
+                                    row-touch := TouchArea {
+                                        // The target covers the shape's width.
+                                        width: parent.width;
+                                        // The target covers the shape's height.
+                                        height: parent.height;
+                                        mouse-cursor: pointer;
+                                        // A result is one list item that opens it, announced with its name, kind and parent folder;
+                                        // the current track says "Current track, playing" or "Current track, paused" in its
+                                        // description, like the Android search row's state description, and no row is a toggle button.
+                                        // The pieces of the title and the parent line add no accessibility stop of their own.
+                                        accessible-role: list-item;
+                                        accessible-label: row.spoken;
+                                        accessible-description: row.current ? (row.playing ? "Current track, playing" : "Current track, paused") : "";
+                                        accessible-item-index: row.index;
+                                        accessible-item-count: root.rows.length;
+                                        accessible-item-selectable: row.current;
+                                        accessible-item-selected: row.current;
+                                        accessible-action-default => { root.open(row.index); }
+                                        clicked => { root.open(row.index); }
+                                        // The full name only while the name or its folder is cut; the spoken row always carries the
+                                        // whole name (D115, D207).
+                                        if row.title-cut || row.parent-cut : Tooltip {
+                                            Tip {
+                                                text: row.title-cut ? row.title-full : row.parent-full;
+                                            }
+                                        }
+                                    }
+
+                                    // Playing-track marker (D36, D115, VD6): a 4 px bar in the primary role on the row's left edge, inside the text
+                                    // inset so it takes no title width. The bold title and the soft row fill are the other two channels, but bold
+                                    // shows only in the scripts whose font has a bold face and the fill is faint on black, so a title in kana,
+                                    // Hangul or Han would otherwise read as nearly plain. Position and color do not depend on the script of the title.
+                                    // The bar stands at the left edge of the rounded shape, so the shape's corners cut it like the fill.
+                                    if row.current : current-bar := Rectangle {
+                                        // The bar stands at the shape's left edge.
+                                        x: 0px;
+                                        // The bar starts at the shape's top edge.
+                                        y: 0px;
+                                        // The bar is 4 px wide (D115).
+                                        width: 4px;
+                                        // The bar spans the shape's height.
+                                        height: parent.height;
+                                        background: Theme.primary;
+                                    }
                                 }
-                                title-text := Text {
-                                    font-variations: Theme.variations(self.font-size, (row.current || segment.emphasized) ? 150 : 0);
+
+                                // The row's content fills the row's box: the D58 columns start at the page content inset,
+                                // the end inset leaves room for the scrollbar, and 12 px above and below the lines is the row padding.
+                                row-content := HorizontalLayout {
+                                    // The content starts at the row's left edge.
                                     x: 0px;
+                                    // The content starts at the row's top edge.
+                                    y: 0px;
+                                    // The content spans the row's width.
                                     width: parent.width;
-                                    text: segment.text;
-                                    accessible-role: none;
-                                    font-size: Theme.body-large;
-                                    // The playing track's name is graded like the song list's, and a match is graded on its fill.
-                                    font-weight: 400;
-                                    color: Theme.on-surface;
-                                    vertical-alignment: center;
-                                    wrap: no-wrap;
-                                    overflow: elide;
+                                    // The content spans the row's height, which centers its lines vertically.
+                                    height: parent.height;
+                                    padding-left: root.content-start-x;
+                                    padding-right: root.end-inset;
+                                    padding-top: root.page-vertical-padding;
+                                    padding-bottom: root.page-vertical-padding;
+                                    cross-axis-alignment: center;
+                                    alignment: start;
+
+                                    // The glyph slot is the 48 px column beside the title (D58); the 40 px circle is centered in it (D109, D126).
+                                    glyph-slot := HorizontalLayout {
+                                        horizontal-stretch: 0;
+                                        min-width: Theme.touch-target;
+                                        min-height: Theme.touch-target;
+                                        alignment: center;
+                                        cross-axis-alignment: center;
+
+                                        row-circle := Rectangle {
+                                            // The filled circle is 40 px across at every text size.
+                                            width: root.row-circle;
+                                            // The filled circle is 40 px tall at every text size.
+                                            height: root.row-circle;
+                                            border-radius: root.row-circle / 2;
+                                            background: Theme.secondary-container;
+
+                                            // Glyph, 24 px centered in the circle.
+                                            row-glyph := Path {
+                                                // The 24 px glyph is centered in the circle's width.
+                                                x: (parent.width - root.icon-size) / 2;
+                                                // The 24 px glyph is centered in the circle's height.
+                                                y: (parent.height - root.icon-size) / 2;
+                                                // The glyph is drawn on a 24 by 24 grid at every text size.
+                                                width: root.icon-size;
+                                                // The glyph is drawn on a 24 by 24 grid at every text size.
+                                                height: root.icon-size;
+                                                viewbox-width: 24;
+                                                viewbox-height: 24;
+                                                commands: row.kind == 0 ? root.folder-path : root.track-path;
+                                                fill: Theme.on-secondary-container;
+                                            }
+                                        }
+                                    }
+
+                                    // Title and optional parent line, starting at the same inset as the query text (D58).
+                                    row-text := VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        alignment: center;
+
+                                        HorizontalLayout {
+                                            alignment: stretch;
+                                            for segment[position] in row.title-first: Rectangle {
+                                                // Only the last piece may shrink: it takes the whole deficit and ends in an ellipsis (OV1), and every
+                                                // earlier piece keeps its full width so a highlighted match is never cut in the middle.
+                                                preferred-width: title-text.preferred-width;
+                                                // The slot has no layout of its own, so it takes its height from the text it holds; without it the line
+                                                // collapsed to nothing and the title and the parent line were drawn on top of each other.
+                                                preferred-height: title-text.preferred-height;
+                                                min-height: title-text.preferred-height;
+                                                min-width: position == row.title-first.length - 1 ? 0px : title-text.preferred-width;
+                                                horizontal-stretch: position == row.title-first.length - 1 ? 1 : 0;
+                                                Rectangle {
+                                                    // The match fill starts at the piece slot's start.
+                                                    x: 0px;
+                                                    // The match fill covers the drawn text, not the stretched rest of the last slot.
+                                                    width: min(parent.width, title-text.preferred-width);
+                                                    background: segment.emphasized ? root.match-fill : transparent;
+                                                }
+                                                title-text := Text {
+                                                    font-variations: Theme.variations(self.font-size, (row.current || segment.emphasized) ? 150 : 0);
+                                                    // The piece text starts at its slot's start.
+                                                    x: 0px;
+                                                    // The piece text fills its slot so the last piece elides into the room it has.
+                                                    width: parent.width;
+                                                    text: segment.text;
+                                                    accessible-role: none;
+                                                    font-size: Theme.body-large;
+                                                    // The playing track's name is graded like the song list's, and a match is graded on its fill.
+                                                    font-weight: 400;
+                                                    color: Theme.on-surface;
+                                                    vertical-alignment: center;
+                                                    wrap: no-wrap;
+                                                    overflow: elide;
+                                                }
+                                            }
+                                        }
+                                        if row.title-second.length > 0 : HorizontalLayout {
+                                            alignment: stretch;
+                                            for segment[position] in row.title-second: Rectangle {
+                                                preferred-width: title-second-text.preferred-width;
+                                                preferred-height: title-second-text.preferred-height;
+                                                min-height: title-second-text.preferred-height;
+                                                min-width: position == row.title-second.length - 1 ? 0px : title-second-text.preferred-width;
+                                                horizontal-stretch: position == row.title-second.length - 1 ? 1 : 0;
+                                                Rectangle {
+                                                    // The match fill starts at the piece slot's start.
+                                                    x: 0px;
+                                                    // The match fill covers the drawn text, not the stretched rest of the last slot.
+                                                    width: min(parent.width, title-second-text.preferred-width);
+                                                    background: segment.emphasized ? root.match-fill : transparent;
+                                                }
+                                                title-second-text := Text {
+                                                    font-variations: Theme.variations(self.font-size, (row.current || segment.emphasized) ? 150 : 0);
+                                                    // The piece text starts at its slot's start.
+                                                    x: 0px;
+                                                    // The piece text fills its slot so the last piece elides into the room it has.
+                                                    width: parent.width;
+                                                    text: segment.text;
+                                                    accessible-role: none;
+                                                    font-size: Theme.body-large;
+                                                    font-weight: 400;
+                                                    color: Theme.on-surface;
+                                                    vertical-alignment: center;
+                                                    wrap: no-wrap;
+                                                    overflow: elide;
+                                                }
+                                            }
+                                        }
+                                        if row.has-parent : HorizontalLayout {
+                                            alignment: stretch;
+                                            for segment[position] in row.parent-first: Rectangle {
+                                                preferred-width: parent-text.preferred-width;
+                                                preferred-height: parent-text.preferred-height;
+                                                min-height: parent-text.preferred-height;
+                                                min-width: position == row.parent-first.length - 1 ? 0px : parent-text.preferred-width;
+                                                horizontal-stretch: position == row.parent-first.length - 1 ? 1 : 0;
+                                                Rectangle {
+                                                    // The match fill starts at the piece slot's start.
+                                                    x: 0px;
+                                                    // The match fill covers the drawn text, not the stretched rest of the last slot.
+                                                    width: min(parent.width, parent-text.preferred-width);
+                                                    background: segment.emphasized ? root.match-fill : transparent;
+                                                }
+                                                parent-text := Text {
+                                                    font-variations: Theme.variations(self.font-size, segment.emphasized ? 150 : 0);
+                                                    // The piece text starts at its slot's start.
+                                                    x: 0px;
+                                                    // The piece text fills its slot so the last piece elides into the room it has.
+                                                    width: parent.width;
+                                                    text: segment.text;
+                                                    accessible-role: none;
+                                                    font-size: Theme.body-medium;
+                                                    font-weight: 400;
+                                                    color: Theme.on-surface-variant;
+                                                    vertical-alignment: center;
+                                                    wrap: no-wrap;
+                                                    overflow: elide;
+                                                }
+                                            }
+                                        }
+                                        if row.has-parent && row.parent-second.length > 0 : HorizontalLayout {
+                                            alignment: stretch;
+                                            for segment[position] in row.parent-second: Rectangle {
+                                                preferred-width: parent-second-text.preferred-width;
+                                                preferred-height: parent-second-text.preferred-height;
+                                                min-height: parent-second-text.preferred-height;
+                                                min-width: position == row.parent-second.length - 1 ? 0px : parent-second-text.preferred-width;
+                                                horizontal-stretch: position == row.parent-second.length - 1 ? 1 : 0;
+                                                Rectangle {
+                                                    // The match fill starts at the piece slot's start.
+                                                    x: 0px;
+                                                    // The match fill covers the drawn text, not the stretched rest of the last slot.
+                                                    width: min(parent.width, parent-second-text.preferred-width);
+                                                    background: segment.emphasized ? root.match-fill : transparent;
+                                                }
+                                                parent-second-text := Text {
+                                                    font-variations: Theme.variations(self.font-size, segment.emphasized ? 150 : 0);
+                                                    // The piece text starts at its slot's start.
+                                                    x: 0px;
+                                                    // The piece text fills its slot so the last piece elides into the room it has.
+                                                    width: parent.width;
+                                                    text: segment.text;
+                                                    accessible-role: none;
+                                                    font-size: Theme.body-medium;
+                                                    font-weight: 400;
+                                                    color: Theme.on-surface-variant;
+                                                    vertical-alignment: center;
+                                                    wrap: no-wrap;
+                                                    overflow: elide;
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
-                        if row.title-second.length > 0 : HorizontalLayout {
-                            alignment: stretch;
-                            for segment[position] in row.title-second: Rectangle {
-                                preferred-width: title-second-text.preferred-width;
-                                preferred-height: title-second-text.preferred-height;
-                                min-height: title-second-text.preferred-height;
-                                min-width: position == row.title-second.length - 1 ? 0px : title-second-text.preferred-width;
-                                horizontal-stretch: position == row.title-second.length - 1 ? 1 : 0;
-                                Rectangle {
-                                    x: 0px;
-                                    width: min(parent.width, title-second-text.preferred-width);
-                                    background: segment.emphasized ? root.match-fill : transparent;
-                                }
-                                title-second-text := Text {
-                                    font-variations: Theme.variations(self.font-size, (row.current || segment.emphasized) ? 150 : 0);
-                                    x: 0px;
-                                    width: parent.width;
-                                    text: segment.text;
-                                    accessible-role: none;
-                                    font-size: Theme.body-large;
-                                    font-weight: 400;
-                                    color: Theme.on-surface;
-                                    vertical-alignment: center;
-                                    wrap: no-wrap;
-                                    overflow: elide;
-                                }
+                    }
+                }
+
+                // Clear appears only while the field has text (D65 keeps focus where it is).
+                // Clear target: a least 48 by 48 px target with a 12 px padding around its 24 px glyph.
+                clear-target := Rectangle {
+                    horizontal-stretch: 0;
+                    min-width: Theme.touch-target;
+                    min-height: Theme.touch-target;
+                    preferred-width: clear-content.preferred-width;
+                    preferred-height: clear-content.preferred-height;
+
+                    // Circular hover and pressed layer, 40 px centered in the Clear target.
+                    StateLayer {
+                        // The 40 px shade is centered in the target's width.
+                        x: (parent.width - self.width) / 2;
+                        // The 40 px shade is centered in the target's height.
+                        y: (parent.height - self.height) / 2;
+                        // The shade is the 40 px circle the Clear target draws.
+                        width: 40px;
+                        // The shade is the 40 px circle the Clear target draws.
+                        height: 40px;
+                        radius: self.width / 2;
+                        tint: Theme.on-surface;
+                        disabled: field.text == "";
+                        hovered: clear-touch.has-hover;
+                        pressed: clear-touch.pressed;
+                    }
+                    clear-content := HorizontalLayout {
+                        padding: 12px;
+                        alignment: center;
+                        cross-axis-alignment: center;
+                        Path {
+                            // The 24 px clear glyph is drawn on a 24 by 24 grid at every text size.
+                            width: root.icon-size;
+                            // The clear glyph keeps its 24 px square size on the 24 by 24 grid at every text size.
+                            height: root.icon-size;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            commands: root.clear-path;
+                            fill: Theme.on-surface;
+                            visible: field.text != "";
+                        }
+                    }
+                    clear-touch := TouchArea {
+                        // The whole target takes the pointer across its width.
+                        width: parent.width;
+                        // The whole target takes the pointer across its height.
+                        height: parent.height;
+                        visible: field.text != "";
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Focus.ring-visible = false;
+                            field.text = "";
+                            root.clear();
+                        }
+                    }
+                    clear-stop := FocusStop {
+                        label: "search-clear";
+                        spoken-name: "Clear";
+                        // The stop fills the same target's width.
+                        width: parent.width;
+                        // The stop fills the same target's height.
+                        height: parent.height;
+                        enabled: field.text != "";
+                        accessible-enabled: field.text != "";
+                        activated => {
+                            field.text = "";
+                            root.clear();
+                            field.focus();
+                        }
+                    }
+                    FocusRing {
+                        // The ring hugs the 40 px circle centered in the target.
+                        x: (parent.width - self.width) / 2;
+                        // The ring hugs the 40 px circle centered in the target.
+                        y: (parent.height - self.height) / 2;
+                        // The ring is 40 px around the 40 px circle.
+                        width: 40px;
+                        // The ring is 40 px around the 40 px circle.
+                        height: 40px;
+                        round: true;
+                        active: clear-stop.ring;
+                    }
+                }
+            }
+        }
+
+        // Divider under the header, one logical pixel in the outline-variant role (D126).
+        divider := Rectangle {
+            // The divider is one logical pixel high.
+            height: 1px;
+            background: Theme.outline-variant;
+        }
+
+        // Body below the header and its divider, where the status block or the result list lies.
+        body-area := Rectangle {
+            vertical-stretch: 1;
+
+            // Status block for an empty result set (D126). All five states share one block that starts 72 px under the divider on
+            // both layouts: a 72 px circle in the secondary-container role holding the 32 px magnifier, the headline 24 px below it,
+            // and the support line under that. The cover centers the block with 16 px at each side; the inner panel aligns the
+            // circle's left edge to `content-start-x`. Desktop has no on-screen keyboard, so the block scrolls only when the window
+            // is shorter than the block. Its headline and support line hop whole below a lying fold's band (E3).
+            if root.rows.length == 0 && root.status-title != "" : status-scroll := Flickable {
+                // The status region starts at the body's left edge.
+                x: 0px;
+                // The status region starts at the body's top edge.
+                y: 0px;
+                // The status region spans the body's width.
+                width: parent.width;
+                // The status region spans the body's height.
+                height: parent.height;
+                content-width: self.width;
+                content-height: max(self.height, status-block.preferred-height);
+
+                status-block := VerticalLayout {
+                    // The block is as tall as its own content, so the circle, headline and support line stack without stretching in the scrollable area.
+                    height: self.preferred-height;
+                    // The block starts at the scroll content's left edge.
+                    x: 0px;
+                    // The block starts at the scroll content's top edge.
+                    y: 0px;
+                    // The block spans the page width.
+                    width: parent.width;
+                    // The block's inner padding aligns the circle at the content start on the inner panel and centers it on the cover.
+                    padding-left: root.compact ? root.end-inset : root.content-start-x;
+                    padding-right: root.end-inset;
+                    padding-top: root.status-top;
+
+                    HorizontalLayout {
+                        alignment: root.compact ? LayoutAlignment.center : LayoutAlignment.start;
+                        status-circle-box := Rectangle {
+                            // The 72 px status circle keeps its size at every text size (D126).
+                            width: root.status-circle;
+                            // The 72 px status circle keeps its size at every text size (D126).
+                            height: root.status-circle;
+                            border-radius: root.status-circle / 2;
+                            background: Theme.secondary-container;
+                            status-glyph-path := Path {
+                                // The 32 px magnifier is centered in the circle's width.
+                                x: (parent.width - root.status-glyph) / 2;
+                                // The 32 px magnifier is centered in the circle's height.
+                                y: (parent.height - root.status-glyph) / 2;
+                                // The magnifier is drawn 32 px wide on a 24 by 24 grid (D126).
+                                width: root.status-glyph;
+                                // The magnifier is drawn 32 px tall on a 24 by 24 grid (D126).
+                                height: root.status-glyph;
+                                viewbox-width: 24;
+                                viewbox-height: 24;
+                                commands: root.search-path;
+                                fill: Theme.on-secondary-container;
                             }
                         }
-                        if row.has-parent : HorizontalLayout {
-                            alignment: stretch;
-                            for segment[position] in row.parent-first: Rectangle {
-                                preferred-width: parent-text.preferred-width;
-                                preferred-height: parent-text.preferred-height;
-                                min-height: parent-text.preferred-height;
-                                min-width: position == row.parent-first.length - 1 ? 0px : parent-text.preferred-width;
-                                horizontal-stretch: position == row.parent-first.length - 1 ? 1 : 0;
-                                Rectangle {
-                                    x: 0px;
-                                    width: min(parent.width, parent-text.preferred-width);
-                                    background: segment.emphasized ? root.match-fill : transparent;
-                                }
-                                parent-text := Text {
-                                    font-variations: Theme.variations(self.font-size, segment.emphasized ? 150 : 0);
-                                    x: 0px;
-                                    width: parent.width;
-                                    text: segment.text;
-                                    accessible-role: none;
-                                    font-size: Theme.body-medium;
-                                    font-weight: 400;
-                                    color: Theme.on-surface-variant;
-                                    vertical-alignment: center;
-                                    wrap: no-wrap;
-                                    overflow: elide;
-                                }
+                    }
+                    title-fold := RowClearOfLyingFold {
+                        band-top: Fold.band-top(root.width, root.height);
+                        band-bottom: Fold.band-bottom(root.width, root.height);
+                        // The title block's top in window pixels before its strip: the body top, the scroll offset, the status top padding and the circle.
+                        row-top: root.body-top + status-scroll.content-y + root.status-top + root.status-circle;
+                        // The title block's unshifted height, gap included, for the fold hop.
+                        row-height: status-words.preferred-height;
+                        // The top of the headline and support line inside the block, below the gap under the circle.
+                        text-inset: root.status-title-gap;
+                        // The height of the headline and support line together, for the fold hop.
+                        text-height: max(0px, status-words.preferred-height - root.status-title-gap);
+
+                        status-words := VerticalLayout {
+                            padding-top: root.status-title-gap;
+                            status-title-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                text: root.status-title;
+                                min-height: root.status-title-height;
+                                font-size: Theme.title-medium;
+                                font-weight: 500;
+                                letter-spacing: 0.15px;
+                                color: Theme.on-surface;
+                                horizontal-alignment: root.compact ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                // The query field keeps the keyboard, so a screen reader says what became of the search when it comes. The
+                                // invitation of the empty field stays silent: the name of the field has just said the same.
+                                accessible-live-region: field.text == "" ? AccessibleLiveness.off : AccessibleLiveness.polite;
                             }
-                        }
-                        if row.has-parent && row.parent-second.length > 0 : HorizontalLayout {
-                            alignment: stretch;
-                            for segment[position] in row.parent-second: Rectangle {
-                                preferred-width: parent-second-text.preferred-width;
-                                preferred-height: parent-second-text.preferred-height;
-                                min-height: parent-second-text.preferred-height;
-                                min-width: position == row.parent-second.length - 1 ? 0px : parent-second-text.preferred-width;
-                                horizontal-stretch: position == row.parent-second.length - 1 ? 1 : 0;
-                                Rectangle {
-                                    x: 0px;
-                                    width: min(parent.width, parent-second-text.preferred-width);
-                                    background: segment.emphasized ? root.match-fill : transparent;
-                                }
-                                parent-second-text := Text {
-                                    font-variations: Theme.variations(self.font-size, segment.emphasized ? 150 : 0);
-                                    x: 0px;
-                                    width: parent.width;
-                                    text: segment.text;
-                                    accessible-role: none;
-                                    font-size: Theme.body-medium;
-                                    font-weight: 400;
-                                    color: Theme.on-surface-variant;
-                                    vertical-alignment: center;
-                                    wrap: no-wrap;
-                                    overflow: elide;
-                                }
+                            if root.status-detail != "" : Rectangle {
+                                // The gap between the headline and the support line is 8 px on the cover and 12 on the inner panel (D126).
+                                height: root.status-detail-gap;
+                            }
+                            if root.status-detail != "" : status-detail-text := Text {
+                                font-variations: Theme.variations(self.font-size, 0);
+                                text: root.status-detail;
+                                min-height: root.status-detail-height;
+                                font-size: Theme.body-medium;
+                                color: Theme.on-surface-variant;
+                                horizontal-alignment: root.compact ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
+                                vertical-alignment: center;
+                                overflow: elide;
                             }
                         }
                     }
                 }
             }
         }
-        // Placeholder shown only while the field has neither committed text nor unfinished input-method letters
-        // (Slint's own LineEdit asks both).
-        Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            x: root.content-start-x + Theme.touch-target;
-            y: (parent.height - Theme.touch-target) / 2;
-            width: root.width - root.content-start-x - Theme.touch-target - Theme.touch-target - root.end-inset;
-            height: Theme.touch-target;
-            text: "Search music";
-            accessible-role: none;
-            font-size: Theme.body-large;
-            color: Theme.on-surface-variant;
-            vertical-alignment: center;
-            visible: field.text == "" && field.preedit-text == "";
-        }
-
-        // Clear appears only while the field has text (D65 keeps focus where it is).
-        // Circular hover and pressed layer, 40 px centered in the 48 px Clear target.
-        StateLayer {
-            x: root.width - root.end-inset - Theme.touch-target + 4px;
-            y: (parent.height - Theme.touch-target) / 2 + 4px;
-            width: 40px;
-            height: 40px;
-            radius: 20px;
-            tint: Theme.on-surface;
-            disabled: field.text == "";
-            hovered: clear-touch.has-hover;
-            pressed: clear-touch.pressed;
-        }
-        Path {
-            x: root.width - root.end-inset - Theme.touch-target + (Theme.touch-target - root.icon-size) / 2;
-            y: (parent.height - root.icon-size) / 2;
-            width: root.icon-size;
-            height: root.icon-size;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            commands: root.clear-path;
-            fill: Theme.on-surface;
-            visible: field.text != "";
-        }
-        clear-touch := TouchArea {
-            x: root.width - root.end-inset - Theme.touch-target;
-            y: (parent.height - Theme.touch-target) / 2;
-            width: Theme.touch-target;
-            height: Theme.touch-target;
-            visible: field.text != "";
-            mouse-cursor: pointer;
-            clicked => {
-                Focus.ring-visible = false;
-                field.text = "";
-                root.clear();
-            }
-        }
-        clear-stop := FocusStop {
-            label: "search-clear";
-            spoken-name: "Clear";
-            x: root.width - root.end-inset - Theme.touch-target;
-            y: (parent.height - Theme.touch-target) / 2;
-            width: Theme.touch-target;
-            height: Theme.touch-target;
-            enabled: field.text != "";
-            accessible-enabled: field.text != "";
-            activated => {
-                field.text = "";
-                root.clear();
-                field.focus();
-            }
-        }
-        FocusRing {
-            x: root.width - root.end-inset - Theme.touch-target + 4px;
-            y: (parent.height - Theme.touch-target) / 2 + 4px;
-            width: 40px;
-            height: 40px;
-            round: true;
-            active: clear-stop.ring;
-        }
-    }
-
-    // Divider under the header, one logical pixel in the outline-variant role (D126).
-    divider := Rectangle {
-        x: 0px;
-        y: root.header-height;
-        width: root.width;
-        height: 1px;
-        background: Theme.outline-variant;
     }
 
     // Focus the field whenever the page is shown (D63, D75).
@@ -628,83 +917,14 @@ export component SearchPage inherits Rectangle {
         results.content-y = -min(root.anchor-offset, max(0px, results.content-height - results.visible-height));
     }
 
-    // Status block for an empty result set (D126). All five states share one block that starts 72 px under the divider on
-    // both layouts: a 72 px circle in the secondary-container role holding the 32 px magnifier, the headline 24 px below it,
-    // and the support line under that. The cover centers the block with 16 px at each side; the inner panel aligns the
-    // circle's left edge to `content-start-x`. Desktop has no on-screen keyboard, so the block scrolls only when the window
-    // is shorter than the block.
-    if root.rows.length == 0 && root.status-title != "" : status-scroll := Flickable {
-        x: 0px;
-        y: root.body-top;
-        width: root.width;
-        height: root.height - root.body-top;
-        content-width: self.width;
-        content-height: max(self.height, root.status-top + root.status-block-height);
-
-        status-block := VerticalLayout {
-            x: root.compact ? root.end-inset : root.content-start-x;
-            y: root.status-top;
-            width: root.width - self.x - root.end-inset;
-            height: root.status-block-height;
-
-            HorizontalLayout {
-                alignment: root.compact ? LayoutAlignment.center : LayoutAlignment.start;
-                status-circle-box := Rectangle {
-                    width: root.status-circle;
-                    height: root.status-circle;
-                    border-radius: root.status-circle / 2;
-                    background: Theme.secondary-container;
-                    status-glyph-path := Path {
-                        x: (parent.width - root.status-glyph) / 2;
-                        y: (parent.height - root.status-glyph) / 2;
-                        width: root.status-glyph;
-                        height: root.status-glyph;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        commands: root.search-path;
-                        fill: Theme.on-secondary-container;
-                    }
-                }
-            }
-            Rectangle { height: root.status-title-gap; }
-            status-title-text := Text {
-                font-variations: Theme.variations(self.font-size, 0);
-                text: root.status-title;
-                min-height: root.status-title-height;
-                font-size: Theme.title-medium;
-                font-weight: 500;
-                letter-spacing: 0.15px;
-                color: Theme.on-surface;
-                horizontal-alignment: root.compact ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
-                vertical-alignment: center;
-                overflow: elide;
-                // The query field keeps the keyboard, so a screen reader says what became of the search when it comes. The
-                // invitation of the empty field stays silent: the name of the field has just said the same.
-                accessible-live-region: field.text == "" ? AccessibleLiveness.off : AccessibleLiveness.polite;
-            }
-            if root.status-detail != "" : Rectangle { height: root.status-detail-gap; }
-            if root.status-detail != "" : status-detail-text := Text {
-                font-variations: Theme.variations(self.font-size, 0);
-                text: root.status-detail;
-                min-height: root.status-detail-height;
-                font-size: Theme.body-medium;
-                color: Theme.on-surface-variant;
-                horizontal-alignment: root.compact ? TextHorizontalAlignment.center : TextHorizontalAlignment.left;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-        }
-    }
-
-    // Result list below the header. Rows keep the fixed 72 px height, and the list returns to its first row when
-    // the query changes.
-
-    // Scrollbar (D22), the same as the other lists: always visible and draggable for the pointer. The wheel passes through it.
+    // Scrollbar (D22): the same bar as the other lists, drawn only while the results do not fit. The wheel passes through it.
     Scrollbar {
+        // The bar stands at the page's end edge.
         x: root.width - self.width;
+        // The bar starts below the header's divider.
         y: root.body-top;
+        // The bar spans the rest of the page height.
         height: root.height - root.body-top;
-        visible: root.rows.length > 0;
         content-y: results.content-y;
         content-height: results.content-height;
         scroll-to(y) => {

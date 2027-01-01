@@ -1,0 +1,134 @@
+// Shows a root focus scope that hears Ctrl+F in its capture handler and Escape in its normal handler, with invented
+// words. The key names, modifiers and repeat come from the player's app_window.slint and focus.slint.
+
+export component RootKeyScope inherits Window {
+    width: 280px;
+    height: 120px;
+    background: white;
+
+    @testable in-out property <string> log: "";
+    @testable in-out property <string> owner: "";
+    @testable in-out property <int> saves: 0;
+    @testable in-out property <int> releases: 0;
+    @testable in-out property <int> repeats: 0;
+    @testable in-out property <int> escapes: 0;
+    @testable in-out property <bool> child-open: false;
+    callback save(string);
+
+    root-scope := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        focus-gained(reason) => {
+            root.owner = "root";
+            root.log = root.log + "G(root);";
+        }
+        focus-lost(reason) => {
+            root.log = root.log + "L(root);";
+            if (root.owner == "root") { root.owner = ""; }
+        }
+        capture-key-pressed(event) => {
+            if (event.text == "f" && event.modifiers.control) {
+                root.saves += 1;
+                if (event.repeat) { root.repeats += 1; }
+                root.log = root.log + "ctrl-f;";
+                root.save("ctrl-f");
+                return accept;
+            }
+            return reject;
+        }
+        capture-key-released(event) => {
+            if (event.text == "f" && event.modifiers.control) {
+                root.releases += 1;
+                return accept;
+            }
+            return reject;
+        }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.escapes += 1;
+                return accept;
+            }
+            return reject;
+        }
+        key-released(event) => {
+            if (event.text == Key.Escape) {
+                root.log = root.log + "esc-up;";
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    if root.child-open : inner-scope := FocusScope {
+        x: 20px;
+        y: 20px;
+        width: 120px;
+        height: 60px;
+        focus-gained(reason) => {
+            root.owner = "inner";
+            root.log = root.log + "G(inner);";
+        }
+        key-pressed(event) => {
+            if (event.text == "g") {
+                root.log = root.log + "inner-g;";
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    for row[place] in 2 : row-stop := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: 2px;
+        height: 2px;
+        focus-on-tab-navigation: true;
+        accessible-role: groupbox;
+        accessible-label: "Row stop " + place;
+        focus-gained(reason) => {
+            root.owner = "row" + place;
+            root.log = root.log + "G(row" + place + ");";
+        }
+        focus-lost(reason) => {
+            root.log = root.log + "L(row" + place + ");";
+        }
+    }
+
+    open-hit := TouchArea {
+        x: 160px;
+        y: 20px;
+        width: 48px;
+        height: 48px;
+        accessible-role: button;
+        accessible-label: "Open inner scope";
+        clicked => {
+            root.child-open = true;
+        }
+    }
+    release-hit := TouchArea {
+        x: 160px;
+        y: 72px;
+        width: 48px;
+        height: 32px;
+        accessible-role: button;
+        accessible-label: "Clear focus";
+        clicked => { root-scope.clear-focus(); }
+    }
+    focus-root-hit := TouchArea {
+        x: 216px;
+        y: 20px;
+        width: 48px;
+        height: 48px;
+        accessible-role: button;
+        accessible-label: "Focus root";
+        clicked => { root-scope.focus(); }
+    }
+
+    init => {
+        root-scope.focus();
+    }
+}

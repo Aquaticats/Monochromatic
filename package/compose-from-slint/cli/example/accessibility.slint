@@ -1,0 +1,269 @@
+// Shows the accessibility properties and actions the player's screens use, with invented words:
+// a folder trigger, a switch, a folder list, a volume slider, a number stepper, a template field,
+// a playback mode group and live regions. The shapes come from the player's bars, settings,
+// folders, deck, number_stepper, search, first_run and overlays files.
+
+// A component whose root is a layout, as the File details fact cell is.
+export component FactCellSample inherits VerticalLayout {
+    accessible-role: text;
+    accessible-label: "Fact, 42";
+    Text {
+        text: "Format";
+        accessible-role: none;
+    }
+}
+
+export component AccessibilitySample inherits Window {
+    in-out property <bool> play-on-select: false;
+    in-out property <bool> shuffle-all: false;
+    in-out property <bool> folder-open: false;
+    in-out property <bool> enabled: true;
+    in-out property <int> volume: 25;
+    in-out property <int> track-size: 14;
+    in-out property <int> mode-index: 0;
+    callback opened();
+    callback stepped(int);
+    callback value-set(string);
+    callback row-picked(int);
+
+    width: 360px;
+    height: 460px;
+    background: white;
+
+    piece-group := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 360px;
+        height: 48px;
+        accessible-role: groupbox;
+        accessible-label: "Folder controls";
+        accessible-description: "Actions for the chosen folder";
+        // A group inherits a default action from its focus stop; it offers no click to a screen reader.
+        accessible-action-default => { }
+
+        open-button := TouchArea {
+            x: 0px;
+            width: 120px;
+            height: 48px;
+            accessible-role: button;
+            accessible-label: "Open folder";
+            accessible-description: "Shows the chosen folder";
+            accessible-item-index: 0;
+            accessible-item-count: 1;
+            accessible-action-default => { root.opened(); }
+            clicked => { root.opened(); }
+        }
+        trigger-button := TouchArea {
+            x: 120px;
+            width: 120px;
+            height: 48px;
+            accessible-role: button;
+            accessible-label: "Folder: Songs";
+            accessible-expandable: true;
+            accessible-expanded: root.folder-open;
+            accessible-enabled: root.enabled;
+            accessible-action-expand => { root.folder-open = !root.folder-open; }
+            clicked => { root.folder-open = !root.folder-open; }
+        }
+        plain-text := Text {
+            x: 240px;
+            width: 120px;
+            height: 48px;
+            text: "Nothing extra";
+            accessible-role: none;
+            accessible-label: "";
+        }
+    }
+
+    play-switch := TouchArea {
+        x: 0px;
+        y: 48px;
+        width: 360px;
+        height: 48px;
+        accessible-role: switch;
+        accessible-label: "Play on select";
+        accessible-description: "Starts the chosen song";
+        accessible-checkable: true;
+        accessible-checked: root.play-on-select;
+        accessible-item-index: 0;
+        accessible-item-count: 2;
+        accessible-action-default => { root.play-on-select = !root.play-on-select; }
+        clicked => { root.play-on-select = !root.play-on-select; }
+    }
+
+    folder-list := Rectangle {
+        x: 0px;
+        y: 96px;
+        width: 360px;
+        height: 96px;
+        accessible-role: list;
+        accessible-label: "Folders";
+        accessible-delegate-focus: 1;
+        accessible-item-count: 2;
+        // A list inherits a default action from its focus stop; it offers no click to a screen reader.
+        accessible-action-default => { }
+
+        folder-a := TouchArea {
+            x: 0px;
+            y: 0px;
+            width: 180px;
+            height: 48px;
+            accessible-role: list-item;
+            accessible-label: "Alpha";
+            accessible-item-index: 0;
+            accessible-item-count: 2;
+            accessible-item-selectable: true;
+            accessible-item-selected: false;
+            accessible-action-default => { root.row-picked(0); }
+            clicked => { root.row-picked(0); }
+        }
+        folder-b := TouchArea {
+            x: 180px;
+            y: 0px;
+            width: 180px;
+            height: 48px;
+            accessible-role: list-item;
+            accessible-label: "Beta";
+            accessible-description: "Current folder";
+            accessible-item-index: 1;
+            accessible-item-count: 2;
+            accessible-item-selectable: true;
+            accessible-item-selected: true;
+            accessible-action-default => { root.row-picked(1); }
+            clicked => { root.row-picked(1); }
+        }
+    }
+
+    mode-group := Rectangle {
+        x: 0px;
+        y: 192px;
+        width: 360px;
+        height: 48px;
+        accessible-role: radio-group;
+        accessible-label: "Play order";
+        accessible-delegate-focus: root.mode-index;
+        accessible-item-count: 2;
+        // A radio group inherits a default action from its focus stop; it offers no click to a screen reader.
+        accessible-action-default => { }
+
+        repeat-mode := TouchArea {
+            x: 0px;
+            y: 0px;
+            width: 180px;
+            height: 48px;
+            accessible-role: radio-button;
+            accessible-label: "Repeat";
+            accessible-checkable: true;
+            accessible-checked: root.mode-index == 0;
+            accessible-item-index: 0;
+            accessible-item-count: 2;
+            accessible-action-default => { root.mode-index = 0; }
+            clicked => { root.mode-index = 0; }
+        }
+        shuffle-mode := TouchArea {
+            x: 180px;
+            y: 0px;
+            width: 180px;
+            height: 48px;
+            accessible-role: radio-button;
+            accessible-label: "Shuffle all";
+            accessible-checkable: true;
+            accessible-checked: root.mode-index == 1;
+            accessible-item-index: 1;
+            accessible-item-count: 2;
+            accessible-action-default => { root.mode-index = 1; }
+            clicked => { root.mode-index = 1; }
+        }
+    }
+
+    volume-slider := TouchArea {
+        x: 0px;
+        y: 240px;
+        width: 360px;
+        height: 48px;
+        accessible-role: slider;
+        accessible-label: "Volume";
+        accessible-description: "Speaker level";
+        accessible-value: "25";
+        accessible-value-minimum: 0;
+        accessible-value-maximum: 100;
+        accessible-value-step: 5;
+        accessible-item-index: 1;
+        accessible-item-count: 2;
+        // A slider inherits a default action from its focus stop; it offers no click to a screen reader.
+        accessible-action-default => { }
+        accessible-action-set-value(value) => { root.value-set(value); }
+        accessible-action-increment => { root.stepped(1); }
+        accessible-action-decrement => { root.stepped(-1); }
+    }
+
+    size-spinbox := TouchArea {
+        x: 0px;
+        y: 288px;
+        width: 360px;
+        height: 48px;
+        accessible-role: spinbox;
+        accessible-label: "Track size";
+        accessible-value: "14";
+        accessible-value-minimum: 8;
+        accessible-value-maximum: 32;
+        accessible-value-step: 2;
+        accessible-enabled: root.enabled;
+        accessible-read-only: false;
+        accessible-action-default => { root.opened(); }
+        clicked => { root.opened(); }
+        accessible-action-increment => { root.stepped(2); }
+        accessible-action-decrement => { root.stepped(-2); }
+    }
+
+    template-field := Rectangle {
+        x: 0px;
+        y: 336px;
+        width: 360px;
+        height: 48px;
+        accessible-role: text-input;
+        accessible-label: "Template";
+        accessible-value: "Title";
+        accessible-placeholder-text: "Type a template";
+        accessible-read-only: true;
+        // A text field offers no click action of its own.
+        accessible-action-default => { }
+    }
+
+    polite-note := Text {
+        x: 0px;
+        y: 384px;
+        width: 120px;
+        height: 24px;
+        text: "Saved";
+        accessible-role: text;
+        accessible-label: "Saved";
+        accessible-live-region: AccessibleLiveness.polite;
+    }
+    alert-note := Text {
+        x: 120px;
+        y: 384px;
+        width: 120px;
+        height: 24px;
+        text: "Alert";
+        accessible-role: text;
+        accessible-label: "Alert";
+        accessible-live-region: AccessibleLiveness.assertive;
+    }
+    quiet-note := Text {
+        x: 240px;
+        y: 384px;
+        width: 120px;
+        height: 24px;
+        text: "Quiet";
+        accessible-role: text;
+        accessible-label: "Quiet";
+        accessible-live-region: AccessibleLiveness.off;
+    }
+    fact-cell := FactCellSample {
+        x: 0px;
+        y: 408px;
+        width: 360px;
+        height: 40px;
+    }
+}

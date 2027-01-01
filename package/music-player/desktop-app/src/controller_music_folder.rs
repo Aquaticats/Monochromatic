@@ -312,6 +312,9 @@ pub(crate) struct MusicFolderStart {
     /// Whether the warning on screen was raised by a listening write,
     /// so that only such a warning is taken back by the next listening write that works.
     pub(crate) warned_by_listening: bool,
+    /// Nanosecond time when a failed write is tried again;
+    /// None while no write failed since the last working one.
+    pub(crate) retry_writes_due_nanos: Option<u64>,
     /// Shared flag telling measuring threads whether levels belong in the private cache.
     pub(crate) private_levels: Arc<std::sync::atomic::AtomicBool>,
     /// Whether a measurement start waits for the first facts write answer.
@@ -427,6 +430,7 @@ impl MusicFolderStart {
             folder_gone: false,
             folder_writable: None,
             warned_by_listening: false,
+            retry_writes_due_nanos: None,
             private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
             measurement_wanted: false,
             deferred_peak_path: None,
