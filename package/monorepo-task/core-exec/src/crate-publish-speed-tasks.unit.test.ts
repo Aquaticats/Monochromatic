@@ -35,6 +35,16 @@ const RUN_BY_A_RELEASE = TEST_TASKS_RUN_AS_A_PROGRAM.filter(function isOfAReleas
 },);
 
 /**
+ The listed tasks whose text is only a part of a release's own speed step. The finder takes such a task for one that
+ another job runs and leaves it out, so nothing would run it.
+ */
+const NAMES_A_PART_OF_A_RELEASE_STEP = TEST_TASKS_RUN_AS_A_PROGRAM.filter(function namesAPart({ text, },) {
+  return RELEASE_SPEED_STEPS.some(function holdsIt(step,) {
+    return (step !== text) && step.includes(text,);
+  },);
+},);
+
+/**
  One target of a made-up `BUILD` file.
 
  @param name - the target's name
@@ -172,6 +182,12 @@ await describe({
           name: 'has tasks to look for',
           fn: async () => {
             expect(RUN_BY_A_RELEASE.length,).toBeGreaterThan(0,);
+          },
+        },),
+        it({
+          name: 'lists no task with a part of a release speed step, which the finder would leave out',
+          fn: async () => {
+            expect(NAMES_A_PART_OF_A_RELEASE_STEP,).toEqual([],);
           },
         },),
         ...RUN_BY_A_RELEASE.map(function findsIt({ task, },) {

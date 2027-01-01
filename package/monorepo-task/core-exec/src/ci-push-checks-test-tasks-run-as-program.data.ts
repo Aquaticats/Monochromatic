@@ -133,8 +133,8 @@ export const TEST_TASKS_RUN_AS_A_PROGRAM: readonly TestTaskRunAsAProgram[] = [
   },
   {
     task: '//package/browser-selector/desktop-app:test.speed',
-    file: '.github/actions/release-rust-tests/action.yml',
-    text: 'product-release-speed-tasks.ts',
+    file: APP_RELEASE_TESTS,
+    text: SPEED_TASKS_OF_AN_APP,
   },
   {
     task: '//package/ssg/aquati.cat:publish.verify',
