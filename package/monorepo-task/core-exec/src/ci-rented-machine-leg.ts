@@ -325,6 +325,20 @@ async function runLeg(): Promise<void> {
     ],
     cwd: process.cwd(),
   },);
+  // A stopgap: the folder for the system settings of `mvm`'s own Git is missing, and Ubuntu's git-lfs writes there while
+  // it is installed. Goes away when `mvm` makes the folder itself.
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'mkdir',
+      '--parents',
+      join(
+        PREPARED_TOOLS,
+        'git/etc',
+      ),
+    ],
+    cwd: process.cwd(),
+  },);
   // One after another: each step needs what the one before it left on the machine.
   await STEPS.reduce(
     async function afterTheOneBefore(
