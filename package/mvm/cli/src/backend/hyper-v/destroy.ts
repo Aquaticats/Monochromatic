@@ -9,6 +9,7 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { computerMark, } from '../computer-mark.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import {
   hostsForBackend,
@@ -227,6 +228,8 @@ export async function destroyHyperVMachine({
   host,
   word,
 }: DestroyTarget,): Promise<void> {
+  if (by === 'run-name')
+    refuseRunNameReading({ kind: 'hyper-v', },);
   /**
    Hosts the file names for the backend, or the one host the record routed to.
    */

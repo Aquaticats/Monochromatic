@@ -130,7 +130,7 @@ pub(crate) fn value_of_answer(
 /// ```ts
 /// const answerWithItems = (items) => ({ status: 0, stdout: JSON.stringify(items), stderr: '', timedOut: false });
 /// ```
-fn answer_with_items(items: &[Value]) -> GcloudAnswer {
+pub(crate) fn answer_with_items(items: &[Value]) -> GcloudAnswer {
     return GcloudAnswer {
         status: Some(0),
         stdout: serde_json::to_string(&Value::Array(items.to_vec())).unwrap_or_default(),
