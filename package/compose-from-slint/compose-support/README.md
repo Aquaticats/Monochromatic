@@ -802,6 +802,8 @@ and `GeneratedLineHeightTest` holds each drawn bound against them and checks the
 as Slint ceils its line box,
 so a 12 px Roboto Flex notice line is 15 dp high instead of Compose's whole-pixel 14,
 and a 16 px Inter line is 20 dp as measured from Slint.
+Compose still rounds each drawn line to a whole pixel,
+so a wrapped paragraph's drawn height can fall below the ceiled layout height by up to one pixel per line.
 Slint gives an empty `Text` and an empty `TextInput` the width of one space,
 a wrapped minimum of zero and one line's height,
 while an empty `StyledText` is 0 by 0;

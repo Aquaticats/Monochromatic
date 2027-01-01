@@ -441,13 +441,15 @@ fun textInfoV(
         constraints = constraints,
         density = metrics.density,
     )
+    // Compose's whole-pixel height of the laid-out lines.
+    val measuredHeight = measured.size.height.toFloat() / metrics.density.density
     // What: `fractionalHeight` is Slint's unrounded height: the font's natural line height times the laid-out line count.
     // Why: Slint ceils the whole paragraph's fractional line height, while Compose rounds each drawn line to a whole pixel and can differ by one pixel per line.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor) * measured.lineCount;
-    // const height = lineHeightFactor === 0 ? 0 : Math.ceil(fractionalHeight);
+    // const height = lineHeightFactor === 0 ? 0 : (lineHeightFactor === 1 ? Math.max(measuredHeight, Math.ceil(fractionalHeight)) : Math.ceil(fractionalHeight));
     // ```
     val resolvedFactor = if (!lineHeightFactor.isFinite() || lineHeightFactor < 0f) 1f else lineHeightFactor
     val fractionalHeight = metrics.naturalLineHeight(
@@ -457,8 +459,15 @@ fun textInfoV(
         fontFamily,
         resolvedFactor,
     ) * measured.lineCount
-    // The text's height in logical pixels, ceiled as Slint ceils its whole paragraph line box.
-    val height = if (resolvedFactor == 0f) 0f else ceil(fractionalHeight)
+    // The text's height in logical pixels, ceiled as Slint ceils its whole paragraph line box;
+    // natural text also keeps a taller fallback font line drawn by Compose.
+    val height = if (resolvedFactor == 0f) {
+        0f
+    } else if (resolvedFactor == 1f) {
+        maxOf(measuredHeight, ceil(fractionalHeight))
+    } else {
+        ceil(fractionalHeight)
+    }
     return LayoutInfo(
         min = height,
         preferred = height,
