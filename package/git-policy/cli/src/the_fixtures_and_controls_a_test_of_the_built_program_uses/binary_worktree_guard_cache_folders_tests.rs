@@ -47,6 +47,9 @@ fn edited_repository(
     fixture: &Fixture,
     name: &str,
 ) -> PathBuf {
+    let repo_path: PathBuf = fixture.root.join(name);
+    std::fs::create_dir_all(repo_path.parent().expect("repository parent"))
+        .expect("repository parent");
     let repo: PathBuf = repository(fixture, OsStr::new(name));
     std::fs::write(repo.join("tracked.txt"), b"one\n").expect("tracked file");
     git(fixture, repo.as_path(), &["add", "--", "tracked.txt"]);
@@ -64,7 +67,10 @@ fn install_chromapm(
     fixture: &Fixture,
     script: &str,
 ) {
-    executable(fixture.root.join("bin/chromapm").as_path(), script.as_bytes());
+    executable(
+        fixture.root.join("bin/chromapm").as_path(),
+        script.as_bytes(),
+    );
 }
 
 /// The guard exempts only the folders chromapm names,
@@ -84,7 +90,10 @@ fn the_guard_exempts_only_the_folders_chromapm_names() {
     );
     assert_eq!(exempt.code, Some(0), "{}", stderr_of(&exempt));
     let notice: String = stderr_of(&exempt);
-    assert!(notice.contains("exempt from the worktree guard"), "{notice}");
+    assert!(
+        notice.contains("exempt from the worktree guard"),
+        "{notice}"
+    );
     assert!(notice.contains("fixture-tool cache"), "{notice}");
     assert!(
         notice.contains(named.to_str().expect("utf-8 fixture path")),
@@ -129,8 +138,7 @@ fn the_guard_asks_chromapm_only_when_the_answer_decides() {
         "an ordinary read asked chromapm: {:?}",
         chromapm_cache_folder_calls(&fixture)
     );
-    let guarded: Observed =
-        run_wrapped(&fixture, repo.as_path(), &["reset", "--hard", "--quiet"]);
+    let guarded: Observed = run_wrapped(&fixture, repo.as_path(), &["reset", "--hard", "--quiet"]);
     assert_eq!(guarded.code, Some(1), "{}", stderr_of(&guarded));
     let calls: Vec<String> = chromapm_cache_folder_calls(&fixture);
     assert_eq!(calls.len(), 1, "{calls:?}");

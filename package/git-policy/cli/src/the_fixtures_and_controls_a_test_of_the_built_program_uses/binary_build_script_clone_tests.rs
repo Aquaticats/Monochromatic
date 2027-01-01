@@ -355,12 +355,8 @@ fn a_checkout_in_a_clone_under_the_build_directory_is_refused_with_an_empty_answ
     let fixture: Fixture = fixture("build-directory-empty");
     let commit: String = source_repository(&fixture);
     let clone: PathBuf = edited_clone(&fixture, build_script_output_dir(&fixture).as_path());
-    let observed: Observed = checkout_where_chromapm_names(
-        &fixture,
-        clone.as_path(),
-        None,
-        commit.as_str(),
-    );
+    let observed: Observed =
+        checkout_where_chromapm_names(&fixture, clone.as_path(), None, commit.as_str());
     assert!(rejected_by_policy(&observed), "{}", stderr_of(&observed));
     assert_eq!(observed.code, Some(1), "{}", stderr_of(&observed));
     assert_eq!(

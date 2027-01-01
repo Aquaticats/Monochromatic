@@ -1993,7 +1993,10 @@ fn an_interactive_clean_without_the_worktree_policy_does_not_promise_naming_or_l
             .current_dir(work.linked.as_path())
             .args(["clean", "-i", "-f", "-f", "-d", "-X"]);
         if exempt {
-            set_chromapm_cache_folders(&fixture, &[("fixture-tool", "cache", fixture.root.as_path())]);
+            set_chromapm_cache_folders(
+                &fixture,
+                &[("fixture-tool", "cache", fixture.root.as_path())],
+            );
         }
         let quit: Observed = observe(&mut quitting, b"q\n");
         assert_eq!(quit.code, Some(0), "{name}: {}", stderr_of(&quit));
@@ -2029,7 +2032,10 @@ fn an_interactive_clean_without_the_worktree_policy_does_not_promise_naming_or_l
             .current_dir(work.linked.as_path())
             .args(["clean", "-f", "-f", "-d", "-X"]);
         if exempt {
-            set_chromapm_cache_folders(&fixture, &[("fixture-tool", "cache", fixture.root.as_path())]);
+            set_chromapm_cache_folders(
+                &fixture,
+                &[("fixture-tool", "cache", fixture.root.as_path())],
+            );
         }
         let deleted: Observed = observe(&mut deleting, b"");
         assert_eq!(deleted.code, Some(0), "{name}: {}", stderr_of(&deleted));
@@ -2731,7 +2737,10 @@ fn an_exempted_repository_says_which_chromapm_folder_exempted_it() {
     let text: String = std::fs::read_to_string(&audit).expect("audit file");
     let last: &str = text.lines().last().expect("a last line");
     assert!(last.contains("\"outcome\":\"exempt\""), "{last}");
-    assert!(last.contains("\"exemptedBy\":\"fixture-tool cache\""), "{last}");
+    assert!(
+        last.contains("\"exemptedBy\":\"fixture-tool cache\""),
+        "{last}"
+    );
     remove(&fixture);
 }
 

@@ -353,7 +353,8 @@ fn percent_encoded_path(path: &Path) -> String {
 /// const calls = readFileSync(join(fixture.root, 'chromapm-cache-folders-calls'), 'utf8').trim().split('\n');
 /// ```
 pub fn chromapm_cache_folder_calls(fixture: &Fixture) -> Vec<String> {
-    let Ok(text) = std::fs::read_to_string(fixture.root.join("chromapm-cache-folders-calls")) else {
+    let Ok(text) = std::fs::read_to_string(fixture.root.join("chromapm-cache-folders-calls"))
+    else {
         return Vec::new();
     };
     return text
