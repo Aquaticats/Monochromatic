@@ -74,7 +74,15 @@ function stepNameOf(stepText: string,): string {
 }
 
 /**
+ The indentation of a job's `steps:` key.
+ */
+const STEPS_KEY = '    steps:';
+
+/**
  The steps of one job, in workflow order.
+
+ Only lines after the job's `steps:` key count: a `needs:` list writes its items at the same indentation as a step's
+ own line, and each of those was read as a step with no name.
 
  @param jobText - the job's lines from `jobTextOf`
 
@@ -91,10 +99,15 @@ export function stepsOfJob(jobText: string,): readonly JobStep[] {
    */
   const lines = jobText.split('\n',);
   /**
+   Where the job's steps begin, or the end of the job when it declares none.
+   */
+  const stepsAt = lines.indexOf(STEPS_KEY,);
+  if (stepsAt === (-1)) return [];
+  /**
    Where each step begins.
    */
   const starts: number[] = [];
-  for (let at = 0; at < lines.length; at += 1) {
+  for (let at = stepsAt + 1; at < lines.length; at += 1) {
     if ((lines[at] ?? '').startsWith(STEP_LINE_START,)) starts.push(at,);
   }
   /**

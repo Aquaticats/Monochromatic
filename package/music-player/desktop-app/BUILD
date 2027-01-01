@@ -7433,9 +7433,8 @@ adhoc_tool(
 # Check the Flatpak archive builder and the shared notice generator. This Rust crate has no tsconfig.
 adhoc_tool(
     name="lint.types",
-    runnable="//:node",
+    runnable="//:tsrs",
     args=[
-        "../../monorepo-task/core-exec/src/tsrs-filter.ts",
         "--ignoreConfig",
         "--noEmit",
         "--allowImportingTsExtensions",
