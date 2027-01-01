@@ -498,8 +498,8 @@ impl Writer {
                     "VerticalLayout" => "SlintVerticalLayout(state, modifier)",
                     _ => "SlintFlexboxLayout(state, modifier)",
                 };
-                let call = format!("{layout_call} {{\n{body}\n    }}");
-                let call = self.wrap_layout_semantics(&component.root_element, "state", call);
+                let layout_view = format!("{layout_call} {{\n{body}\n    }}");
+                let call = self.wrap_layout_semantics(&component.root_element, "state", layout_view);
                 writeln!(out, "    {call}")
                     .expect("writing into a String cannot fail");
             }
