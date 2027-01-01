@@ -44,6 +44,8 @@ fn make(
             lock_file: PathBuf::from("/dev/null"),
             real: target.to_path_buf(),
             scope: ScopeKind::Repo,
+            source: None,
+            placed: None,
         };
         fs::write(record_path(path), render_record(&record)).expect("write the record");
     }

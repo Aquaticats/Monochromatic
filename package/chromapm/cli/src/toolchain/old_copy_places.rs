@@ -45,6 +45,8 @@ use super::scope::{
     ScopeKind,
     global_scope,
 };
+/// Imports the side-by-side reader that asks other folders together.
+use super::the_reads_of_other_folders_side_by_side::read_side_by_side;
 
 /// Imports the rule a path inside a printed sentence obeys,
 /// which shows every character of it nobody can see.
@@ -134,21 +136,30 @@ fn resolved(path: &Path) -> PathBuf {
     };
 }
 
-/// Adds `kind` places for the `.cache/*-bin` directories of one checkout.
-fn add_checkout_directories(
-    checkout: &Path,
-    places: &mut Places,
-) {
+/// What:
+/// The `.cache/*-bin` directories of one checkout,
+/// sorted,
+/// and why its cache could not be listed.
+/// Why:
+/// Each checkout's cache is read on its own pool job when an old copy asks for the places.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkoutDirectoriesOf(checkout: string): [string[], string | undefined]
+/// ```
+fn checkout_directories_of(checkout: PathBuf) -> (Vec<PathBuf>, Option<String>) {
     let cache: PathBuf = checkout.join(".cache");
     let entries = match fs::read_dir(&cache) {
         Ok(entries) => entries,
-        Err(error) if error.kind() == ErrorKind::NotFound => return,
+        Err(error) if error.kind() == ErrorKind::NotFound => return (Vec::new(), None),
         Err(error) => {
-            places.incomplete.push(format!(
-                "{} cannot be listed: {error}",
-                shown_in_a_sentence(&cache)
-            ));
-            return;
+            return (
+                Vec::new(),
+                Some(format!(
+                    "{} cannot be listed: {error}",
+                    shown_in_a_sentence(&cache)
+                )),
+            );
         }
     };
     let mut directories: Vec<PathBuf> = Vec::new();
@@ -168,12 +179,22 @@ fn add_checkout_directories(
         }
     }
     directories.sort();
-    for directory in directories {
-        places.directories.push(Place {
-            kind: PlaceKind::Checkout,
-            directory,
-        });
-    }
+    return (directories, None);
+}
+
+/// What:
+/// One checkout and its path with symbolic links resolved.
+/// Why:
+/// The parallel reader takes a named function,
+/// and two checkouts spelled two ways must collapse to one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolveCheckoutPair(checkout: string): [string, string] { return [checkout, resolved(checkout)]; }
+/// ```
+fn resolve_checkout_pair(checkout: PathBuf) -> (PathBuf, PathBuf) {
+    let target: PathBuf = resolved(&checkout);
+    return (checkout, target);
 }
 
 /// What:
@@ -217,10 +238,19 @@ fn visible_checkouts(
         }
         Err(error) => places.incomplete.push(error.text()),
     }
+    // What: each checkout's resolved path, read beside the others.
+    // Why: resolving a path on another file system can stall, and the distinct list is all the caller needs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const resolvedPairs = readSideBySide(checkouts, (checkout) => [checkout, resolved(checkout)]);
+    // ```
+    let resolved_pairs: Vec<(PathBuf, PathBuf)> =
+        read_side_by_side(checkouts, resolve_checkout_pair);
     let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
     let mut distinct: Vec<PathBuf> = Vec::new();
-    for checkout in checkouts {
-        if seen.insert(resolved(&checkout)) {
+    for (checkout, target) in resolved_pairs {
+        if seen.insert(target) {
             distinct.push(checkout);
         }
     }
@@ -263,8 +293,26 @@ pub fn known_places(
         }
         Err(error) => places.incomplete.push(error.text()),
     }
-    for checkout in visible_checkouts(scope, runner, &mut places) {
-        add_checkout_directories(&checkout, &mut places);
+    // What: every checkout's cache directories, read beside the others.
+    // Why: one checkout's `.cache` can stall on its file system without holding the next checkout's read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const found = readSideBySide(visibleCheckouts(scope, runner, places), checkoutDirectoriesOf);
+    // ```
+    let checkouts: Vec<PathBuf> = visible_checkouts(scope, runner, &mut places);
+    let found: Vec<(Vec<PathBuf>, Option<String>)> =
+        read_side_by_side(checkouts, checkout_directories_of);
+    for (directories, problem) in found {
+        if let Some(line) = problem {
+            places.incomplete.push(line);
+        }
+        for directory in directories {
+            places.directories.push(Place {
+                kind: PlaceKind::Checkout,
+                directory,
+            });
+        }
     }
     return places;
 }
