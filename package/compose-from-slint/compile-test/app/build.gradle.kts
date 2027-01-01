@@ -184,6 +184,9 @@ abstract class GenerateKotlinTask @Inject constructor(
             "text_input_two_way.slint" to "*",
             "list_view_scroll_two_way.slint" to "*",
             "app_drawn.slint" to "*",
+            "rounded_corners.slint" to "*",
+            "centered_text.slint" to "*",
+            "scrollbar_visibility.slint" to "*",
         )
         for ((name, component) in files) {
             // What: `arguments` holds one generator call for this example.
