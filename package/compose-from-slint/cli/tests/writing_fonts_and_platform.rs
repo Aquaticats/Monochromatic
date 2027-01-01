@@ -233,3 +233,36 @@ fn text_input_writes_font_family_and_variations() {
     );
     assert!(text.contains("fontVariations.bind {"), "text: {text}");
 }
+
+// What: `palette_color_scheme_reads_the_hosts_system_dark_answer` checks Slint's standard Palette global.
+// Why: the player's theme asks the standard Palette global whether the system is dark, and the Compose output
+// needs a host-backed answer and no undefined `Palette` symbol.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// test('writes Palette.color-scheme as the host system dark answer', () => { ... });
+// ```
+#[test]
+fn palette_color_scheme_reads_the_hosts_system_dark_answer() {
+    // A disposable folder for one fixture.
+    let folder = fixture_folder();
+    // A fixture that reads the standard Palette global's color scheme.
+    let fixture = folder.path().join("palette_probe.slint");
+    // The standard import and the scheme comparison.
+    let source = "import { Palette } from \"std-widgets.slint\";\nexport component PaletteProbe inherits Window {\n    width: 120px;\n    height: 40px;\n    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Generate the window.
+    let files = match window_to_kotlin(&options_for(fixture)) {
+        // Success: the produced files.
+        Ok(files) => files,
+        // Failure: the refusal names the missing piece.
+        Err(refusal) => panic!("Palette.color-scheme was refused:\n{refusal}"),
+    };
+    // The generated binding reads the host's system dark answer and its generated enum constants.
+    let text = &files[0].1;
+    assert!(text.contains("SlintPlatform.systemDark"), "text: {text}");
+    assert!(text.contains("E_ColorScheme.Dark"), "text: {text}");
+    // No undefined Palette object is named.
+    assert!(!text.contains("Palette.colorScheme"), "text: {text}");
+}
