@@ -18,6 +18,8 @@ path = "src/main.rs"
 clap = { workspace = true, features = ["wrap_help"] }
 # Reads and writes the RFC 3339 moments the spot-machine log holds, printed as UTC with milliseconds.
 jiff = { workspace = true, default-features = false, features = ["std"] }
+# Reads the terminal width today's listing uses when standard output is a terminal.
+libc = { workspace = true }
 # Finds the traces a branch may not publish, so the scan answers without starting Node.
 monochromatic-machine-traces-in-text = { path = "../../machine-traces-in-text/core-rust", version = "=0.1.0-alpha.1" }
 # Parses the JSON lines of the spot-machine log.
@@ -30,8 +32,6 @@ sha2 = { workspace = true }
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Takes turns of the handed-over call and the same call without the hand-over and judges their ratio.
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
-# Sends one signal to the child started by a test.
-libc = { workspace = true }
 # Disposable folders for fake checkouts, stand-in programs and working folders.
 tempfile = { workspace = true }
 

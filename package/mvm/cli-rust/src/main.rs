@@ -105,6 +105,18 @@ mod spot_machine_log;
 mod beam_sizes_answer;
 
 /// What:
+///     Answers `mvm --backend beam list` from one Beam listing call.
+/// Why:
+///     The listing prints today's rows without starting Node while no provider record stands in its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod beam_list_answer;
+
+/// What:
 ///     Answers `mvm --backend gcloud sizes` from the kept zone list,
 ///     machine types and price list.
 /// Why:
