@@ -221,6 +221,5 @@ fn image_row_with_a_readable_source_is_written() {
     // The generated window binds the picture with its file's 32 by 16 natural size.
     let text = &files[0].1;
     assert!(text.contains("Img("), "text: {text}");
-    assert!(text.contains("32f"), "text: {text}");
-    assert!(text.contains("16f"), "text: {text}");
+    assert!(text.contains(", 32f, 16f)"), "text: {text}");
 }

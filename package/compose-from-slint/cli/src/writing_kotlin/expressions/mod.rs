@@ -475,7 +475,7 @@ impl Writer {
                     _ => String::new(),
                 };
                 return format!(
-                    "Img({}, {}f, {}f)",
+                    "Img({}, {}, {})",
                     kotlin_string(&name),
                     float_literal(width as f64),
                     float_literal(height as f64)
