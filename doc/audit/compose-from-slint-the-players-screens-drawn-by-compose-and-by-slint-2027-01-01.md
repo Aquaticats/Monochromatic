@@ -1318,7 +1318,82 @@ with `HeaderActions` passing all four of its variants.
     a real press at opacity 0 and 0 screen compositions on an opacity change;
     the test failed before the mend and passes after it.
 
-## What was not done
+## The generated messages against the old Android messages, 2027-01-01
+
+Unapproved and non-final.
+Written by Pi (model Writer) on 2027-01-01.
+The twenty conditions were drawn from `76d5811c479` for the generated overlay and from `3a8bb55a6b7`
+with only the capture test added for the hand-written overlay:
+light and dark,
+100 and 200 percent text,
+phone (411 dp),
+narrow (320 dp),
+wide (851 dp),
+right to left,
+with one and with two messages (Undo and the folder error,
+invented name `Track 03.mp3`).
+The old pictures were compared with the new ones pair by pair.
+
+Mended:
+the generated two-line error card was 3 dp short (53 against 56 dp),
+the Undo card was 16.7 dp wide (327.33 against 310.67 dp) and moved the Undo and dismiss controls 8 and 16 dp right,
+the narrow Undo message moved `to` to its second line,
+a right-to-left card stood 16 dp from the left instead of the right edge,
+the 8 dp inset lifted the one-line card to 51 dp,
+and the tight control row pulled the warning glyph 12 dp into the text so the wide error wrapped a word late.
+The Android wrapper now passes the old hand-written Material geometry to the shared overlay
+(8 dp text inset,
+no two-and-a-half-line floor,
+no gap between the message controls,
+12 dp action side padding),
+the warning glyph keeps its own 12 dp gap,
+and a fixed-width child of a stretching column starts at the inner start edge in right to left.
+After the mends the cards match in place and size within 0.33 dp of pixel rounding
+(one-line 48 dp,
+two-line 56 dp,
+Undo 310.67 dp,
+narrow line break after `to`,
+wide error line break after `it`,
+right-to-left card at x 84 dp),
+with the two differences left for the owner below.
+
+Left for the owner,
+because they come from the shared file's own look:
+
+- The missing shadow,
+  in all twenty conditions.
+  The old hand-written card drew a 3 dp elevation shadow around and below it;
+  the shared card draws none.
+  Picture (old left,
+  new right):
+  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/messages-old-left-new-right-shadow.webp`.
+- More than two lines of text,
+  on a narrow phone and at 200 percent text.
+  The old hand-written card cut most messages at two lines with an ellipsis;
+  the shared card draws every line.
+  On the 320 dp narrow phone the error card is 76 dp high over three lines against the old 56 dp over two cut lines,
+  and at 200 percent text on the phone it is 128 dp over four lines against the old 90.67 dp over two cut lines,
+  moving the Undo card stacked above it up by the same 20 or 37.33 dp.
+  Picture (old left,
+  new right):
+  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/messages-old-left-new-right-more-than-two-lines.webp`.
+- Colors:
+  no difference was measured in the twenty conditions in either scheme;
+  the pill and error container,
+  content and action pixels matched.
+
+Timing from a message's cause until its card stood,
+old and new in eight alternating turns on one rented machine,
+eight messages per process:
+the first message of a process took a median 271.29 ms new against 47.62 ms old (ratio 5.65,
+range 4.95 to 6.69),
+and later messages took 80.34 ms against 21.73 ms (ratio 3.54,
+range 3.35 to 4.15).
+The generated overlay's classes load on the first message (`FeedbackOverlayFirstMessageWiringTest`)
+and its Compose tree costs more to build on every message;
+no timing change was made in this run.
+
+
 
 - No screen was checked with TalkBack,
   a keyboard,

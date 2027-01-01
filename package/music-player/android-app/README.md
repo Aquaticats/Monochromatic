@@ -2303,7 +2303,7 @@ Every message grows with its text and is never cut off:
 the shared file wraps it to as many lines as it needs,
 without an ellipsis,
 where the old hand-written card capped most messages at two lines.
-At 100 percent a one-line or a two-line message is the same 48 dp card,
+At 100 percent a one-line message is a 48 dp card,
 and each further line makes the card one line taller;
 controls that would squeeze the text below ten body text sizes move below it together (D214).
 A new message fades in over `Theme.motion-enter` (120 ms);
