@@ -49,7 +49,6 @@ use std::path::{
 use std::process::{
     Command,
     Output,
-    Stdio,
 };
 
 /// Import the wall clock for the kept price list's moment.
@@ -448,14 +447,7 @@ fn plain_create_answers_alike() {
 fn vcpus_and_memory_options_answer_alike() {
     check_both(
         "vcpus and memory create",
-        &[
-            "create",
-            "--vcpus",
-            "2",
-            "--memory",
-            "4",
-            "dev-01",
-        ],
+        &["create", "--vcpus", "2", "--memory", "4", "dev-01"],
         world(Vec::new()),
     );
 }
@@ -521,10 +513,9 @@ fn unreadable_answer_answers_alike() {
 /// An error-state machine is reported and removed alike.
 #[test]
 fn error_state_machine_answers_alike() {
-    let ends_in_error = serde_json::json!({
-        "exitStatus": 0,
-        "message": "VM failed to start",
-    });
+    let ends_in_error: Value =
+        serde_json::from_str("{\"exitStatus\": 0, \"message\": \"VM failed to start\"}")
+            .expect("the scenario JSON must parse");
     check_both(
         "error state answer",
         &["create", "dev-01"],
@@ -549,11 +540,7 @@ fn quota_wait_answers_alike() {
     check_both(
         "quota wait",
         &["create", "--quota-wait-seconds", "30", "dev-01"],
-        with_field(
-            world(Vec::new()),
-            "quotaRefusalsBeforeRoom",
-            Value::from(1),
-        ),
+        with_field(world(Vec::new()), "quotaRefusalsBeforeRoom", Value::from(1)),
     );
 }
 
@@ -571,16 +558,14 @@ fn hands_over_other_forms_before_beam() {
     ];
     for args in forms {
         let sandbox: Sandbox = make_sandbox("mvm-beam-create-handover-", world(Vec::new()));
-        let output: Output = program_command(
-            Path::new(BIN),
-            &[],
-            args,
-            &sandbox,
-            node.as_path(),
-        )
-        .output()
-        .expect("the Rust program must start");
-        assert_eq!(output.status.code(), Some(TRAP_NODE_STATUS), "must hand over {args:?}");
+        let output: Output = program_command(Path::new(BIN), &[], args, &sandbox, node.as_path())
+            .output()
+            .expect("the Rust program must start");
+        assert_eq!(
+            output.status.code(),
+            Some(TRAP_NODE_STATUS),
+            "must hand over {args:?}"
+        );
         assert!(sandbox.node_marker.exists(), "must start Node for {args:?}");
         assert!(
             !sandbox.state.join("calls.jsonl").exists(),
