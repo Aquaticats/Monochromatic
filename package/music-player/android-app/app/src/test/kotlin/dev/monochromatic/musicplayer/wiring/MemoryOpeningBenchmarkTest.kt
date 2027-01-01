@@ -136,6 +136,8 @@ class MemoryOpeningBenchmarkTest {
         if (linkRows.isNotEmpty()) {
             composeTestRule.onAllNodes(hasText(BENCHMARK_TITLE) and hasClickAction())[0]
                 .performScrollTo().performClick()
+        } else {
+            composeTestRule.onAllNodes(hasText(BENCHMARK_TITLE))[0].performScrollTo()
         }
         composeTestRule.waitUntil(timeoutMillis = 60_000) {
             composeTestRule.onAllNodes(
