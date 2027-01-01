@@ -1425,8 +1425,13 @@ Every style adds no letter spacing,
 and letters take fractional positions,
 so the same words at the same optical size are as wide as the desktop's.
 A chosen folder,
-a chosen Settings row and the playing song's title in the list or Search take the font's grade 150,
-which reads as bold and changes no letter's width or line break,
+a chosen Settings row,
+the playing song's title in the list or Search,
+the matched letters in Search,
+the current argument in the template editor help and
+the chosen letter rail cell take the font's grade 150 at weight 400,
+which reads as bold and changes no letter's width or line break.
+All letter rail labels draw at weight 400 so the chosen cell keeps their width,
 and every digit has one width so the clocks keep their width as they run.
 Text outside Compose (notifications and media controls) keeps the phone's font,
 as do glyphs of scripts Roboto Flex lacks,

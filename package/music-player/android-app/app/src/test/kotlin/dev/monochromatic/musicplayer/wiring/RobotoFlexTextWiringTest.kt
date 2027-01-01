@@ -34,8 +34,10 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -47,12 +49,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.LocalPlayingIndex
+import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.queue.PlaybackMode
+import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
+import dev.monochromatic.musicplayer.core.SearchHighlight
 import dev.monochromatic.musicplayer.core.SearchResult
 import dev.monochromatic.musicplayer.core.SearchResultKind
 import dev.monochromatic.musicplayer.core.SearchState
+import dev.monochromatic.musicplayer.core.TemplateEditorEdit
+import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import dev.monochromatic.musicplayer.core.railFor
@@ -60,6 +67,7 @@ import dev.monochromatic.musicplayer.folderPickerPane
 import dev.monochromatic.musicplayer.listNameStyle
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.searchPage
+import dev.monochromatic.musicplayer.templateEditor
 import dev.monochromatic.musicplayer.trackListPane
 import dev.monochromatic.musicplayer.transportDeck
 import java.io.File
@@ -107,6 +115,39 @@ private const val LATIN_ROW_TITLE: String = "Invoiced 89 song"
 
 /** Invented body text whose Slint width was measured at the default text size. */
 private const val SLINT_SAMPLE_TEXT: String = "42% done"
+
+/** Invented Latin name with an accented middle match, so the letters after the match and their width are tested. */
+private const val LATIN_ACCENTED_NAME: String = "Clé Émilie Chanson"
+
+/** Invented Cyrillic name with a middle match, so a script Roboto Flex carries is checked beside Latin. */
+private const val CYRILLIC_NAME: String = "Мой Иван Жар"
+
+/** Invented Greek name with a middle match, so a third Roboto Flex script is checked. */
+private const val GREEK_NAME: String = "Νέο Γάμμα Λόγος"
+
+/** Invented Japanese name with a middle match, a script Roboto Flex lacks and the platform font draws. */
+private const val JAPANESE_NAME: String = "夜明けの向こう側 曲名"
+
+/** Invented template whose help signature holds the arguments whose bold span moves with the caret. */
+private const val HELP_TEMPLATE_TEXT: String = "\$tf(mi(len), m:ss)\$"
+
+/** Signature the editor draws for [HELP_TEMPLATE_TEXT], with the current argument set bold. */
+private const val HELP_SIGNATURE_TEXT: String = "tf(seconds, [format])"
+
+/** Caret offset inside the format argument of [HELP_TEMPLATE_TEXT]. */
+private const val HELP_FORMAT_CARET: Int = 15
+
+/** Caret offset inside the seconds argument of [HELP_TEMPLATE_TEXT], before the comma. */
+private const val HELP_SECONDS_CARET: Int = 11
+
+/** Empty editor actions: the help cases only draw the editor and move the caret through state. */
+private val NO_EDITOR_ACTIONS: TemplateEditorActions = TemplateEditorActions(
+    onEdit = { },
+    onFocusChanged = { },
+    onInsertField = { },
+    onReset = { },
+    onBack = { },
+)
 
 /**
  * Width Slint draws [SLINT_SAMPLE_TEXT] at 14 px, the 100 percent row of the 2026-12-31 text-width report,
@@ -222,6 +263,38 @@ private fun layoutOfNode(node: SemanticsNode): TextLayoutResult {
 /** Returns the line end offsets, which are the line breaks of the drawn paragraph. */
 private fun lineEnds(layout: TextLayoutResult): List<Int> =
     (0 until layout.lineCount).map { line -> layout.getLineEnd(line) }
+
+/** Returns the left edge of every character's drawn box, so a width change in one span moves later characters. */
+private fun characterLefts(layout: TextLayoutResult): List<Float> =
+    (0 until layout.layoutInput.text.length).map { offset -> layout.getBoundingBox(offset).left }
+
+/** Returns the context line that holds the same match as the title of [name]. */
+private fun searchContextFor(name: String): String = "P$name"
+
+/** Returns the highlight range of [query] inside [text], or an empty list when it does not match. */
+private fun highlightsFor(text: String, query: String): List<SearchHighlight> {
+    val start = text.indexOf(query, ignoreCase = true)
+    return if (query.isNotEmpty() && start >= 0) {
+        listOf(SearchHighlight(start, start + query.length))
+    } else {
+        emptyList()
+    }
+}
+
+/** Returns the one invented result for [query] in [name] and its context, with each middle match highlighted. */
+private fun searchResultFor(name: String, query: String, index: Int): SearchResult {
+    val context = searchContextFor(name)
+    return SearchResult(
+        kind = SearchResultKind.TRACK,
+        name = name,
+        parentContext = context,
+        indexInLibrary = index,
+        folderName = null,
+        tier = 0,
+        nameHighlights = highlightsFor(name, query),
+        parentHighlights = highlightsFor(context, query),
+    )
+}
 
 /** Counts dark pixels of the drawn node, which shows how heavy its letters are. */
 private fun inkPixels(node: SemanticsNodeInteraction): Int {
@@ -460,6 +533,172 @@ class RobotoFlexTextWiringTest {
             assertEquals("$title height when its song plays", original.first.size.height, after.size.height)
             assertEquals("$title line breaks when its song plays", original.second, lineEnds(after))
         }
+    }
+
+    /** Returns the layout of the one rail cell label [label], found left of the names list's own heading. */
+    private fun railLabelLayout(label: String): TextLayoutResult {
+        val nodes = composeTestRule.onAllNodes(hasText(label), useUnmergedTree = true).fetchSemanticsNodes()
+        val railNode = nodes.minBy { node -> node.boundsInRoot.left }
+        return layoutOfNode(railNode)
+    }
+
+    /** Types [query] into the Search field one character at a time, checking plain widths and steady letters. */
+    private fun assertSearchMatchKeepsWidthAndSuffix(name: String, query: String) {
+        val context = searchContextFor(name)
+        val keptQuery = mutableStateOf("")
+        val state = mutableStateOf<SearchState>(SearchState.EmptyQuery)
+        val plainTitleWidth = IntArray(1)
+        val plainContextWidth = IntArray(1)
+        composeTestRule.setContent {
+            playerTheme {
+                val measurer = rememberTextMeasurer()
+                val plainTitleStyle = listNameStyle(emphasised = false)
+                val plainContextStyle = MaterialTheme.typography.bodyMedium
+                plainTitleWidth[0] = with(LocalDensity.current) { measurer.measure(name, plainTitleStyle).size.width }
+                plainContextWidth[0] = with(LocalDensity.current) {
+                    measurer.measure(context, plainContextStyle).size.width
+                }
+                searchPage(
+                    creaseWidthPx = null,
+                    state = state.value,
+                    query = keptQuery.value,
+                    onQueryChange = { text ->
+                        keptQuery.value = text
+                        state.value = if (text.isEmpty()) {
+                            SearchState.EmptyQuery
+                        } else {
+                            SearchState.Results(items = listOf(searchResultFor(name, text, 1000)), truncated = false)
+                        }
+                    },
+                    onBack = { },
+                    onClear = { },
+                    onOpenResult = { },
+                    currentTrackIndex = null,
+                    deck = { Box(modifier = Modifier) },
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+        var previousTitleLefts: List<Float>? = null
+        var previousContextLefts: List<Float>? = null
+        for (end in 1..query.length) {
+            composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL)
+                .performTextInput(query.substring(end - 1, end))
+            composeTestRule.waitForIdle()
+            val step = query.substring(0, end)
+            val titleLayout = layoutOfText(name)
+            val contextLayout = layoutOfText(context)
+            assertEquals("$name width with match \"$step\"", plainTitleWidth[0], titleLayout.size.width)
+            assertEquals(
+                "$context context width with match \"$step\"",
+                plainContextWidth[0],
+                contextLayout.size.width,
+            )
+            val titleLefts = characterLefts(titleLayout)
+            val contextLefts = characterLefts(contextLayout)
+            previousTitleLefts?.let { before ->
+                assertEquals("$name letters after the match at \"$step\"", before, titleLefts)
+            }
+            previousContextLefts?.let { before ->
+                assertEquals("$context context letters after the match at \"$step\"", before, contextLefts)
+            }
+            previousTitleLefts = titleLefts
+            previousContextLefts = contextLefts
+        }
+    }
+
+    /** A match in a Latin accented name keeps the plain width and the letters after it as one types. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aSearchMatchInALatinAccentedNameKeepsItsWidth() {
+        assertSearchMatchKeepsWidthAndSuffix(LATIN_ACCENTED_NAME, "Émi")
+    }
+
+    /** A match in a Cyrillic name keeps the plain width and the letters after it as one types. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aSearchMatchInACyrillicNameKeepsItsWidth() {
+        assertSearchMatchKeepsWidthAndSuffix(CYRILLIC_NAME, "Ива")
+    }
+
+    /** A match in a Greek name keeps the plain width and the letters after it as one types. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aSearchMatchInAGreekNameKeepsItsWidth() {
+        assertSearchMatchKeepsWidthAndSuffix(GREEK_NAME, "Γάμ")
+    }
+
+    /** A match in a Japanese name keeps the plain width where the platform fallback draws it. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aSearchMatchInAJapaneseNameKeepsItsWidth() {
+        assertSearchMatchKeepsWidthAndSuffix(JAPANESE_NAME, "向こ")
+    }
+
+    /** Making a rail cell current turns its label bold by grade without moving its letters in any script. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aChosenRailCellTurnsBoldWithoutChangingItsWidth() {
+        val names = listOf("Øystein", "нан", "Γάμμα")
+        val labels = listOf("Ø", "Н", "Γ")
+        val current = mutableStateOf<String?>(null)
+        composeTestRule.setContent {
+            playerTheme {
+                Box(modifier = Modifier.size(411.dp, 891.dp)) {
+                    folderPickerPane(
+                        sections = railFor(names),
+                        currentFolder = current.value,
+                        onSelectFolder = { },
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        for ((name, label) in names.zip(labels)) {
+            val plain = railLabelLayout(label)
+            val plainLefts = characterLefts(plain)
+            assertEquals("$label plain rail label keeps weight 400", FontWeight.Normal, plain.layoutInput.style.fontWeight)
+            composeTestRule.runOnIdle { current.value = name }
+            composeTestRule.waitForIdle()
+            val chosen = railLabelLayout(label)
+            assertEquals("$label chosen rail label width", plain.size.width, chosen.size.width)
+            assertEquals("$label chosen rail label letters", plainLefts, characterLefts(chosen))
+            assertEquals("$label chosen rail label keeps weight 400", FontWeight.Normal, chosen.layoutInput.style.fontWeight)
+            assertTrue(
+                "$label chosen rail label takes the graded family",
+                plain.layoutInput.style.fontFamily != chosen.layoutInput.style.fontFamily,
+            )
+            composeTestRule.runOnIdle { current.value = null }
+            composeTestRule.waitForIdle()
+        }
+    }
+
+    /** Moving the template editor's caret between arguments keeps the help signature's width and letter positions. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theTemplateEditorHelpKeepsItsWidthAsTheCaretMoves() {
+        val state = mutableStateOf(
+            TemplateEditorState.initial(emptyList())
+                .withEdit(TemplateEditorEdit(HELP_TEMPLATE_TEXT, HELP_FORMAT_CARET, HELP_FORMAT_CARET))
+                .withFocus(true),
+        )
+        val plainWidth = IntArray(1)
+        composeTestRule.setContent {
+            playerTheme {
+                val measurer = rememberTextMeasurer()
+                val plainStyle = MaterialTheme.typography.bodySmall
+                plainWidth[0] = with(LocalDensity.current) { measurer.measure(HELP_SIGNATURE_TEXT, plainStyle).size.width }
+                Box(modifier = Modifier.size(411.dp, 891.dp)) {
+                    templateEditor(state = state.value, actions = NO_EDITOR_ACTIONS)
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        val formatLayout = layoutOfText(HELP_SIGNATURE_TEXT)
+        assertEquals("signature width with format bold", plainWidth[0], formatLayout.size.width)
+        val formatLefts = characterLefts(formatLayout)
+        composeTestRule.runOnIdle {
+            state.value = state.value
+                .withEdit(TemplateEditorEdit(HELP_TEMPLATE_TEXT, HELP_SECONDS_CARET, HELP_SECONDS_CARET))
+        }
+        composeTestRule.waitForIdle()
+        val secondsLayout = layoutOfText(HELP_SIGNATURE_TEXT)
+        assertEquals("signature width with seconds bold", plainWidth[0], secondsLayout.size.width)
+        assertEquals("signature letters after the bold argument", formatLefts, characterLefts(secondsLayout))
     }
 
     /** The clocks keep their width as the digits change, because Roboto Flex gives every digit one width. */
