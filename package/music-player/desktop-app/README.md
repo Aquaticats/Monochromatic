@@ -2304,8 +2304,9 @@ and Back on the editor page returns to the list.
 From 600 px Settings is two panes.
 The list pane takes the default split ratio 0.3636 of the window width,
 rounded to a pixel,
-and the editor pane takes the rest,
-with only the ordinary 16 px insets when no upright fold crosses the window.
+and the editor pane takes the rest;
+the page title and the page's own rows share one text start (24 px,
+or the template editor's 16 px inset) when no upright fold crosses the window.
 When an upright fold crosses the window,
 the split goes to the fold's centre,
 and each pane's text and buttons keep the clearance Android keeps from the fold (E2,

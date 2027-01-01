@@ -1085,6 +1085,46 @@ fn page_text_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
         .collect();
 }
 
+/// In the wide form the Licenses page's Notices heading and first notice title start at its heading's edge at both text sizes.
+#[test]
+fn the_wide_licenses_page_starts_on_the_heading_edge() {
+    for scale in PAGE_SCALES {
+        let app = licenses_page_at(PAGE_WIDTHS[2], PAGE_HEIGHT, scale);
+        let page = only_page(&app);
+        let headings: Vec<ElementHandle> = page
+            .query_descendants()
+            .match_inherits("HeadingText")
+            .find_all()
+            .into_iter()
+            .collect();
+        let labelled_heading = |label: &str| -> f32 {
+            let found: Vec<&ElementHandle> = headings
+                .iter()
+                .filter(|element| return element.accessible_label().as_deref() == Some(label))
+                .collect();
+            assert_eq!(found.len(), 1, "exactly one {label} heading");
+            return box_of(found[0]).0;
+        };
+        let heading_x = labelled_heading("Licenses");
+        let notices_x = labelled_heading("Notices");
+        let first_block = ElementHandle::find_by_element_id(&app, "LicensesPage::section-heading")
+            .next()
+            .or_else(|| {
+                return ElementHandle::find_by_element_id(&app, "LicensesPage::lines-text").next();
+            })
+            .expect("the first notice block text");
+        for (name, x) in [
+            ("Notices heading", notices_x),
+            ("first notice text", box_of(&first_block).0),
+        ] {
+            assert!(
+                (x - heading_x).abs() <= 0.5,
+                "at {scale} scale the {name} starts at {x}, not at the heading edge {heading_x}"
+            );
+        }
+    }
+}
+
 /// Gives the one page text whose accessible label is `label`.
 fn page_text_labelled(
     app: &AppWindow,

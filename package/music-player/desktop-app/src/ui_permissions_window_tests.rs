@@ -677,6 +677,31 @@ fn a_lying_fold_moves_the_notification_row_off_its_band_at_every_width_and_text_
     }
 }
 
+/// In the wide form the Permissions page's icon discs start at its heading's edge at both text sizes.
+#[test]
+fn the_wide_permissions_page_starts_on_the_heading_edge() {
+    for scale in [1.0_f32, 2.0_f32] {
+        let app = permissions_with_rows_at(WIDE_WIDTH, WINDOW_HEIGHT, scale);
+        let page = only_page(&app);
+        let heading = page
+            .query_descendants()
+            .match_inherits("HeadingText")
+            .find_all()
+            .into_iter()
+            .next()
+            .expect("the page title");
+        let heading_x = heading.absolute_position().x;
+        for id in ["PermissionsPage::music-disc", "PermissionsPage::bell-disc"] {
+            let disc = only(&app, id);
+            let x = box_of(&disc).0;
+            assert!(
+                (x - heading_x).abs() <= 0.5,
+                "at {scale} scale {id} starts at {x}, not at the heading edge {heading_x}"
+            );
+        }
+    }
+}
+
 /// A made-up upright fold of `width` logical pixels centred at `centre_x`,
 /// running the whole window height.
 fn upright_fold(

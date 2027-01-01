@@ -188,6 +188,7 @@ class LicensesWiringTest {
     private fun showHost(
         notices: suspend () -> String = { FIXTURE_NOTICES },
         direction: LayoutDirection = LayoutDirection.Ltr,
+        directionState: State<LayoutDirection> = mutableStateOf(direction),
         fontScale: State<Float> = mutableStateOf(1f),
     ) {
         composeTestRule.setContent {
@@ -195,7 +196,7 @@ class LicensesWiringTest {
             val inherited = LocalDensity.current
             CompositionLocalProvider(
                 LocalDensity provides Density(inherited.density, fontScale.value),
-                LocalLayoutDirection provides direction,
+                LocalLayoutDirection provides directionState.value,
             ) {
                 playerTheme {
                     playerHost(
@@ -591,6 +592,49 @@ class LicensesWiringTest {
                 "a notice block starts at ${lineBounds.left}, inside the crease clearance ${centrePx + clearancePx}",
                 lineBounds.left >= centrePx + clearancePx - 1f,
             )
+        }
+    }
+
+    /** In the wide layout the page title, the Notices heading and the first notice text start at one edge. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = INNER_PANEL)
+    fun theWidePageTextStartsAtItsHeadingEdgeAtBothTextSizesAndDirections() {
+        /** Reading direction of the host, changed by each corner of the matrix. */
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        /** System text scale of the host, changed by each corner of the matrix. */
+        val scale = mutableStateOf(1f)
+        showHost(directionState = direction, fontScale = scale)
+        composeTestRule.openSettings()
+        openLicenses()
+        waitForNotices()
+        for (nextDirection in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            for (nextScale in listOf(1f, 2f)) {
+                direction.value = nextDirection
+                scale.value = nextScale
+                composeTestRule.waitForIdle()
+                /** Bounds in dp of the page title. */
+                val heading = composeTestRule.onAllNodes(
+                    hasText(LICENSES_TITLE) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+                    useUnmergedTree = true,
+                )[0].getUnclippedBoundsInRoot()
+                /** Start edge in dp of the page title. */
+                val headingStart = startEdge(heading, nextDirection)
+                /** Bounds in dp of the Notices heading. */
+                val notices = composeTestRule.onNodeWithTag(HEADING_TAG, useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot()
+                /** Bounds in dp of the first notice block's text. */
+                val noticeText = composeTestRule
+                    .onNodeWithText(KNOWN_LIBRARY, substring = true, useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot()
+                for ((name, bounds) in listOf("Notices heading" to notices, "notice text" to noticeText)) {
+                    assertEquals(
+                        "$name at $nextDirection and $nextScale scale",
+                        headingStart,
+                        startEdge(bounds, nextDirection),
+                        PAGE_EDGE_SLACK_DP,
+                    )
+                }
+            }
         }
     }
 
