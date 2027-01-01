@@ -137,8 +137,8 @@ export component SeekRow inherits HorizontalLayout {
     min-width: 0px;
     min-height: root.row-height;
     cross-axis-alignment: stretch;
-    // The fixed clocks keep their widths and the bar takes the width left between them; the gaps are the shared gap.
-    alignment: start;
+    // Stretch hands the spare width to the bar, the fixed clocks keep their widths, and the gaps are the shared gap.
+    alignment: stretch;
     spacing: root.control-gap;
 
     // Elapsed clock cell. Its fixed width keeps the bar still while the seconds run, and the fixed cell with an explicitly
