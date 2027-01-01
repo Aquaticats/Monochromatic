@@ -1,0 +1,281 @@
+// Checks that every field row of the standing template page keeps the height it has when the page is drawn fresh.
+package dev.monochromatic.composeslints
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.monochromatic.composeslints.player.S_EditorFieldRow
+import dev.monochromatic.composeslints.player.S_EditorPreviewRow
+import dev.monochromatic.composeslints.player.Sp
+import dev.monochromatic.composeslints.player.TemplateEditor
+import dev.monochromatic.composeslints.player.TemplateEditorState
+import dev.monochromatic.composeslints.player.support.LocalSlintContext
+import dev.monochromatic.composeslints.player.support.LocalSlintFontHost
+import dev.monochromatic.composeslints.player.support.SlintContext
+import dev.monochromatic.composeslints.player.support.SlintFontHost
+import dev.monochromatic.composeslints.player.support.SlintTextScaleArea
+import dev.monochromatic.composeslints.player.support.slintSpAt
+import java.io.File
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private const val PAGE_WIDTH_DP: Float = 411f
+private const val PAGE_HEIGHT_DP: Float = 1400f
+
+@Composable
+private fun SlintTextScaleAreaAfterComposition(
+    table: List<Float>,
+    content: @Composable () -> Unit,
+) {
+    SideEffect { Sp.to.value = table }
+    content()
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h1400dp-mdpi")
+class GeneratedTemplateEditorRowHeightTest {
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val tableBefore: List<Float> = Sp.to.value
+
+    @After
+    fun putTheTableBack() {
+        Sp.to.value = tableBefore
+    }
+
+    private fun baseTable(): List<Float> = Sp.from.value
+
+    private fun largeTable(): List<Float> = baseTable().map { size -> size * 1.6f }
+
+    private fun benchRobotoFlex(axes: List<Pair<String, Float>>): FontFamily {
+        val file = File(
+            System.getProperty("composeFromSlint.repoRoot") ?: error("composeFromSlint.repoRoot is unset"),
+            "package/font/roboto-flex/android-res/font/roboto_flex.ttf",
+        )
+        val weights = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold)
+        return FontFamily(
+            weights.map { weight ->
+                val settings = ArrayList<FontVariation.Setting>()
+                if (axes.none { axis -> axis.first.equals("wght", ignoreCase = true) }) {
+                    settings.add(FontVariation.weight(weight.weight))
+                }
+                for (axis in axes) {
+                    when (axis.first.lowercase()) {
+                        "opsz" -> settings.add(FontVariation.Setting("opsz", axis.second))
+                        "grad" -> settings.add(FontVariation.grade(axis.second.toInt()))
+                        "wght" -> settings.add(FontVariation.weight(axis.second.toInt()))
+                        else -> settings.add(FontVariation.Setting(axis.first, axis.second))
+                    }
+                }
+                Font(
+                    file = file,
+                    weight = weight,
+                    style = FontStyle.Normal,
+                    variationSettings = FontVariation.Settings(*settings.toTypedArray()),
+                )
+            },
+        )
+    }
+
+    private fun newState(): TemplateEditorState = TemplateEditorState().apply {
+        title.set("Track rows")
+        text.set("mi(len) mi(peak)")
+        previewRows.set(
+            listOf(
+                S_EditorPreviewRow(title = "Bright Tide", supporting = "3:20 -1.0 dBTP"),
+                S_EditorPreviewRow(title = "Paper Lantern", supporting = "2:48 -1.3 dBTP"),
+            ),
+        )
+        notes.set(listOf("From your library."))
+        fields.set(
+            listOf(
+                S_EditorFieldRow(label = "Title", insert = "mi(title)", value = "Bright Tide"),
+                S_EditorFieldRow(label = "File name", insert = "mi(file)", value = "Bright Tide.flac"),
+                S_EditorFieldRow(label = "Extension", insert = "mi(ext)", value = "flac"),
+                S_EditorFieldRow(label = "Folder", insert = "mi(folder)", value = "Lantern Harbour"),
+                S_EditorFieldRow(
+                    label = "Path",
+                    insert = "mi(path)",
+                    value = "Lantern Harbour/Bright Tide.flac",
+                ),
+                S_EditorFieldRow(label = "Duration", insert = "mi(len)", value = "215"),
+                S_EditorFieldRow(label = "True peak", insert = "mi(peak)", value = "-1.0 dBTP"),
+            ),
+        )
+        canReset.set(false)
+    }
+
+    private var shown = mutableStateOf<TemplateEditorState?>(null)
+    private var pageWidth = mutableStateOf(PAGE_WIDTH_DP)
+    private var table = mutableStateOf(baseTable())
+    private var oldTable = mutableStateOf(baseTable())
+
+    private fun startPage() {
+        shown = mutableStateOf(null)
+        pageWidth = mutableStateOf(PAGE_WIDTH_DP)
+        table = mutableStateOf(baseTable())
+        rule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalTextStyle provides TextStyle(
+                        fontFamily = benchRobotoFlex(listOf("opsz" to 14f, "GRAD" to 0f)),
+                        letterSpacing = 0.sp,
+                        lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified,
+                        textMotion = TextMotion.Animated,
+                    ),
+                ) {
+                    CompositionLocalProvider(
+                        LocalSlintFontHost provides SlintFontHost { request ->
+                            benchRobotoFlex(request.axes.map { it.tag to it.value })
+                        },
+                    ) {
+                        CompositionLocalProvider(LocalSlintContext provides SlintContext()) {
+                            val density = LocalDensity.current
+                            SlintTextScaleArea(
+                                density = density,
+                                table = table.value,
+                                applyTable = { given -> Sp.to.value = given },
+                            ) {
+                                Box(Modifier.requiredSize(pageWidth.value.dp, PAGE_HEIGHT_DP.dp)) {
+                                    shown.value?.let { state -> key(state) { TemplateEditor(state) } }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    private fun rowHeights(): List<Float> = rule.onAllNodesWithTag("field-row", useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .map { node -> node.boundsInRoot.height / rule.density.density }
+
+    private fun freshHeights(): List<Float> {
+        rule.runOnIdle { shown.value = newState() }
+        rule.waitForIdle()
+        return rowHeights()
+    }
+
+    @Test
+    fun aStandingPageKeepsTheHeightsItHasWhenDrawnFresh() {
+        Sp.to.value = baseTable()
+        startPage()
+        val freshAtBase = freshHeights()
+        println("HEIGHTS fresh base $freshAtBase")
+
+        rule.runOnIdle { table.value = largeTable() }
+        rule.waitForIdle()
+        println("HEIGHTS standing large ${rowHeights()}")
+
+        rule.runOnIdle { table.value = baseTable() }
+        rule.waitForIdle()
+        val afterLarge = rowHeights()
+        println("HEIGHTS standing back to base $afterLarge")
+        assertEquals("rows after the text sizes returned", freshAtBase, afterLarge)
+
+        rule.runOnIdle { Sp.to.value = baseTable().toList() }
+        rule.waitForIdle()
+        val afterEqual = rowHeights()
+        println("HEIGHTS standing equal list $afterEqual")
+        assertEquals("rows after an equal text-size list", freshAtBase, afterEqual)
+
+        for (width in listOf(360f, 320f, 280f, 240f)) {
+            rule.runOnIdle { pageWidth.value = width }
+            rule.waitForIdle()
+            val standing = rowHeights()
+            val fresh = freshHeights()
+            println("HEIGHTS standing width $width $standing fresh $fresh")
+            assertEquals("rows after the window narrowed to $width", fresh, standing)
+        }
+
+        rule.runOnIdle {
+            pageWidth.value = 300f
+            table.value = largeTable()
+        }
+        rule.waitForIdle()
+        val standingNarrowLarge = rowHeights()
+        val freshNarrowLarge = freshHeights()
+        println("HEIGHTS standing narrow large $standingNarrowLarge fresh $freshNarrowLarge")
+        assertEquals("rows after the window narrowed at large text", freshNarrowLarge, standingNarrowLarge)
+    }
+
+    @Test
+    fun aTableWrittenAfterTheFirstCompositionLeavesTheRowsAsFresh() {
+        oldTable = mutableStateOf(baseTable())
+        shown = mutableStateOf(newState())
+        pageWidth = mutableStateOf(PAGE_WIDTH_DP)
+        rule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalTextStyle provides TextStyle(
+                        fontFamily = benchRobotoFlex(listOf("opsz" to 14f, "GRAD" to 0f)),
+                        letterSpacing = 0.sp,
+                        lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified,
+                        textMotion = TextMotion.Animated,
+                    ),
+                ) {
+                    CompositionLocalProvider(
+                        LocalSlintFontHost provides SlintFontHost { request ->
+                            benchRobotoFlex(request.axes.map { it.tag to it.value })
+                        },
+                    ) {
+                        CompositionLocalProvider(LocalSlintContext provides SlintContext()) {
+                            val density = LocalDensity.current
+                            SlintTextScaleAreaAfterComposition(table = oldTable.value) {
+                                CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
+                                    Box(Modifier.requiredSize(pageWidth.value.dp, PAGE_HEIGHT_DP.dp)) {
+                                        shown.value?.let { state -> key(state) { TemplateEditor(state) } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val freshBase = rowHeights()
+        println("HEIGHTS old host fresh base $freshBase")
+        rule.runOnIdle { oldTable.value = largeTable() }
+        rule.waitForIdle()
+        println("HEIGHTS old host standing large ${rowHeights()}")
+        rule.runOnIdle { oldTable.value = baseTable() }
+        rule.waitForIdle()
+        val standing = rowHeights()
+        val fresh = freshHeights()
+        println("HEIGHTS old host back standing $standing fresh $fresh")
+        assertEquals("rows after the table returned under the old host", fresh, standing)
+    }
+}
