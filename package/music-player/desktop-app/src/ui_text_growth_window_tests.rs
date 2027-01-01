@@ -500,8 +500,7 @@ fn layout_preferred_heights(
         if size.width <= 0.0 || size.height <= 0.0 {
             continue;
         }
-        let Some(value) = element.element_testable_property_value("content-preferred-height")
-        else {
+        let Some(value) = element.testable_property_value("content-preferred-height") else {
             continue;
         };
         let Ok(preferred) = value.as_str().trim().parse::<f32>() else {
