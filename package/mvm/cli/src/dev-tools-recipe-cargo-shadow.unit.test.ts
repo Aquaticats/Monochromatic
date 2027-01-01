@@ -516,7 +516,113 @@ await describe({
       },
     },),
     it({
-      name: 'keeps the released cargo-shadow and prints one line when the main build fails',
+      name: 'builds cargo-shadow from main from a fetched practice repository with the recipe toolchain on PATH',
+      fn: async () => {
+        const { home, } = await homeWithStandInCurl();
+        const practice = join(home, 'practice',);
+        const packageFolder = join(practice, 'package', 'cargo-shadow', 'cli',);
+        await mkdir(packageFolder, { recursive: true, },);
+        await writeFile(join(packageFolder, 'Cargo.toml',), '[package]\nname = "practice"\n',);
+        await writeFile(join(packageFolder, 'Cargo.lock',), '# practice lock\n',);
+        const gitEnvironment = {
+          ...fixtureGitEnvironment(),
+          GIT_CONFIG_GLOBAL: '/dev/null',
+          GIT_CONFIG_NOSYSTEM: '1',
+          HOME: home,
+        };
+        function git(args: readonly string[],): string {
+          const answer = spawnSync(standingGitProgram, args, { encoding: 'utf8', env: gitEnvironment, },);
+          expect(answer.status,).toBe(0,);
+          return answer.stdout.trim();
+        }
+        git(['init', '--quiet', '--initial-branch=main', practice,],);
+        git(['-C', practice, 'config', 'user.email', 'test@example.invalid',],);
+        git(['-C', practice, 'config', 'user.name', 'Test',],);
+        git([
+          '-C',
+          practice,
+          'add',
+          '--',
+          'package/cargo-shadow/cli/Cargo.toml',
+          'package/cargo-shadow/cli/Cargo.lock',
+        ],);
+        git(['-C', practice, 'commit', '--quiet', '--message', 'practice', '--', 'package/cargo-shadow',],);
+        const commit = git(['-C', practice, 'rev-parse', 'HEAD',],);
+        const gitConfig = join(home, 'gitconfig',);
+        await writeFile(
+          gitConfig,
+          [
+            `[url "file://${practice}"]`,
+            '\tinsteadOf = https://github.com/Aquaticats/Monochromatic.git',
+            '[protocol "file"]',
+            '\tallow = always',
+            '',
+          ].join('\n',),
+        );
+        await symlink(standingGitProgram, join(home, 'bin', 'git',),);
+        const toolchainBin = join(
+          home,
+          'opt',
+          'rustup',
+          'toolchains',
+          `${TEST_RUST_RELEASE}-${TEST_RUST_TARGET}`,
+          'bin',
+        );
+        await mkdir(toolchainBin, { recursive: true, },);
+        await writeFile(join(toolchainBin, 'rustc',), '#!/bin/sh\nexit 0\n', { mode: 0o755, },);
+        await writeFile(
+          join(toolchainBin, 'cargo',),
+          [
+            '#!/bin/sh',
+            'rustc_found="$(command -v rustc || true)"',
+            'if test "$rustc_found" != "$(dirname "$0")/rustc"; then',
+            '  echo "error: could not execute process `rustc -vV` (never executed)" >&2',
+            '  echo "Caused by:" >&2',
+            '  echo "  No such file or directory (os error 2)" >&2',
+            '  exit 101',
+            'fi',
+            'mkdir --parents "$CARGO_TARGET_DIR/release"',
+            `printf '%s\\n' '#!/bin/sh' 'echo from main' > "$CARGO_TARGET_DIR/release/cargo-shadow"`,
+            'chmod 0755 "$CARGO_TARGET_DIR/release/cargo-shadow"',
+            '',
+          ].join('\n',),
+          { mode: 0o755, },
+        );
+        const release = {
+          release: '0.1.5-alpha.66',
+          sha256: 'a'.repeat(64,),
+          url: 'https://example.invalid/cargo-shadow.tar.gz',
+        };
+        const run = runLines({
+          environment: {
+            GIT_CONFIG_GLOBAL: gitConfig,
+            GIT_CONFIG_NOSYSTEM: '1',
+            HOME: home,
+            PATH: `${join(home, 'bin',)}:${process.env.PATH ?? ''}`,
+          },
+          home,
+          lines: [
+            ...cargoShadowBuildFromMainLinesOf({
+              commit,
+              release,
+              rustRelease: TEST_RUST_RELEASE,
+              rustTarget: TEST_RUST_TARGET,
+            },),
+            ...cargoShadowUseMainLinesOf(),
+          ],
+        });
+        expect(run.status,).toBe(0,);
+        expect(run.stderr,).toBe('',);
+        expect(
+          await readFile(join(home, 'opt', 'cargo-shadow-main', 'main-commit',), 'utf8',),
+        ).toBe(`${commit}\n`,);
+        expect(
+          await readFile(join(home, 'opt', 'cargo-shadow-main', 'cargo-shadow',), 'utf8',),
+        ).toContain('echo from main',);
+      },
+    },),
+    it({
+      name: 'keeps the released cargo-shadow and names the reason when the main build fails',
       fn: async () => {
         await Promise.all(['FAKE_GIT_FAIL', 'FAKE_CARGO_FAIL',].map(async function failingArm(failing,) {
           const { home, } = await homeWithStandInCurl();
@@ -549,9 +655,16 @@ await describe({
             ],
           });
           expect(run.status,).toBe(0,);
-          expect(run.stderr.trim().split('\n',),).toHaveLength(1,);
-          expect(run.stderr,).toContain('cargo-shadow from main could not be built',);
-          expect(run.stderr,).toContain('released 0.1.5-alpha.66',);
+          const reason = (failing === 'FAKE_GIT_FAIL')
+            ? 'fatal: fetch failed'
+            : 'error: cargo build failed';
+          const fallbackLine = run.stderr
+            .split('\n',)
+            .find((line) => line.includes('cargo-shadow from main could not be built',),);
+          expect(fallbackLine,).toBeDefined();
+          expect(fallbackLine,).toContain('released 0.1.5-alpha.66',);
+          expect(fallbackLine,).toContain(reason,);
+          expect(run.stderr,).toContain(reason,);
           expect(
             await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),
           ).toBe(released,);
