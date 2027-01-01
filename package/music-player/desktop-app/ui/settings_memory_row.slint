@@ -74,7 +74,6 @@ export component SettingsMemoryRow inherits Rectangle {
     property <length> text-bottom: row-content.y + row-text-column.y + reset-button.y + reset-button.height;
     out property <length> text-height: root.text-bottom - root.text-top;
     // The row is at least the stock 72 px row and grows with its lines, stepper and reset.
-    width: parent.width;
     height: max(root.least-height, row-content.preferred-height);
 
     // The row content: the icon circle at the start and the text column that holds the title, line, stepper and reset.
