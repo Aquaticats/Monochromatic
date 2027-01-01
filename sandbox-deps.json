@@ -3274,6 +3274,20 @@
         "version": "26.6.12"
       }
     },
+    "package/github-actions-step/test-fixture": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/gradle/switch-library-sites": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
@@ -4010,6 +4024,10 @@
       "@monochromatic-dev/github-actions-step-core": {
         "kind": "workspace",
         "path": "package/github-actions-step/core"
+      },
+      "@monochromatic-dev/github-actions-step-test-fixture": {
+        "kind": "workspace",
+        "path": "package/github-actions-step/test-fixture"
       },
       "@monochromatic-dev/installing-a-user-unit-core-ts": {
         "kind": "workspace",

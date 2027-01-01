@@ -774,6 +774,80 @@ function recordOf(value: ProviderRecord | typeof NO_PROVIDER_RECORD,): ProviderR
   return value;
 }
 
+//region A rental asks only places that rent
+
+await describe({
+  name: 'auto and a rental ask only places that rent',
+  concurrency: 1,
+  children: [
+    it({
+      name: 'does not choose this workstation for create with --rental on-demand',
+      fn: async () => {
+        await using world = await buildWorld({ containerToolchain: usableContainerToolchain(), },);
+        /**
+         What the create answered.
+         */
+        const made = await world.backend.create({ name: 'dev-01', rental: 'on-demand', },);
+        expect(world.podman.calls.create.length,).toBe(0,);
+        expect(world.local.calls.create.length,).toBe(0,);
+        expect(made.provider,).not.toBe('podman',);
+        expect(made.provider,).not.toBe('libvirt',);
+      },
+    },),
+    it({
+      name: 'does not choose this workstation for create with --rental spot',
+      fn: async () => {
+        await using world = await buildWorld({ containerToolchain: usableContainerToolchain(), },);
+        await world.backend.create({ name: 'dev-01', rental: 'spot', },);
+        expect(world.podman.calls.create.length,).toBe(0,);
+        expect(world.local.calls.create.length,).toBe(0,);
+      },
+    },),
+    it({
+      name: 'does not choose this workstation for run with a rental kind',
+      fn: async () => {
+        await using world = await buildWorld({ containerToolchain: usableContainerToolchain(), },);
+        /**
+         What the ephemeral run answered.
+         */
+        const outcome = await world.backend.run({ rental: 'on-demand', words: ['true',], },);
+        expect(world.podman.calls.create.length,).toBe(0,);
+        expect(world.local.calls.create.length,).toBe(0,);
+        expect(outcome.created.provider,).not.toBe('podman',);
+        expect(outcome.created.provider,).not.toBe('libvirt',);
+      },
+    },),
+    it({
+      name: 'does not list this workstation sizes when a rental kind is asked',
+      fn: async () => {
+        await using world = await buildWorld({ containerToolchain: usableContainerToolchain(), },);
+        /**
+         What the listing answered.
+         */
+        const answer = await world.backend.sizes({ rental: 'on-demand', },);
+        expect(answer.lines.join(' ',),).not.toContain('podman sizes',);
+        expect(answer.lines.join(' ',),).not.toContain('libvirt sizes',);
+      },
+    },),
+    it({
+      name: 'refuses a local-only create with a rental kind, naming the way without the option',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        /**
+         What the create refused with.
+         */
+        const said = await thrownBy(() => world.backend.create({ name: 'dev-01', rental: 'on-demand', screen: 'on', },),);
+        expect(said,).toContain('no rented place is left',);
+        expect(said,).toContain('--no-spot',);
+        expect(said,).toContain('--rental on-demand',);
+        expect(world.local.calls.create.length,).toBe(0,);
+      },
+    },),
+  ],
+},);
+
+//endregion A rental asks only places that rent
+
 //region Record crash boundaries and adoption
 
 await describe({
