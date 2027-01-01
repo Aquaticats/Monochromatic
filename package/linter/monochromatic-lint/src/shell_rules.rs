@@ -112,6 +112,25 @@ fn finding(
     );
 }
 
+/// What every finding of a shell step asks before it names a program as the way out.
+/// What:
+///     `const ... : &str` is a text that is part of the built program,
+///     borrowed by whoever prints it.
+///     Its sibling `String` would be a new copy on the heap for each finding.
+/// Why:
+///     The messages used to say only how to get rid of the shell,
+///     "move longer logic into a TypeScript program",
+///     and in December 2026 one commit followed them
+///     and made 8,254 lines of programs and tests out of 1,298 lines of workflow.
+///     Nobody was asked whether the steps were needed,
+///     and the finding is the one moment when somebody reads what to do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ASK_BEFORE_WRITING_A_PROGRAM = 'First ask what a user loses without this step. …';
+/// ```
+const ASK_BEFORE_WRITING_A_PROGRAM: &str = "First ask what a user loses without this step: if nothing, delete it. Then ask whether one command of a tool we already have does it (`cargo`, `gh`, a Pants task), and run that. Only what is left becomes a TypeScript program, run by a `shell: node {0}` step or a repository task.";
+
 /// Report a body whose code lines exceed the budget,
 ///  once,
 ///  at the first line over the limit.
@@ -127,9 +146,10 @@ fn check_lines(
     }
     let first_over: &CodeLine = &lines[budget.max];
     let message: String = format!(
-        "This shell step has {} code lines, and the limit is {}. Keep a step to one command; move longer logic into a TypeScript program run by a `shell: node {{0}}` step or a repository task.",
+        "This shell step has {} code lines, and the limit is {}. {}",
         lines.len(),
-        budget.max
+        budget.max,
+        ASK_BEFORE_WRITING_A_PROGRAM
     );
     return Some(finding(
         "shell/max-lines",
@@ -159,10 +179,11 @@ fn check_construct(
     }
     for hit in &found[budget.max..] {
         let message: String = format!(
-            "`{}` composes commands in a shell step ({} in this step, limit {}). Run one command per step and move the logic into a TypeScript program run by a `shell: node {{0}}` step or a repository task.",
+            "`{}` composes commands in a shell step ({} in this step, limit {}). {}",
             construct.token(),
             found.len(),
-            budget.max
+            budget.max,
+            ASK_BEFORE_WRITING_A_PROGRAM
         );
         reports.push(finding(
             construct.rule_id(),
