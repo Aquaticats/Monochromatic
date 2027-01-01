@@ -33,11 +33,15 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import dev.monochromatic.musicplayer.LocalPlayingIndex
 import dev.monochromatic.musicplayer.LocalThemePalette
@@ -213,6 +217,15 @@ class RowAlignmentWiringTest {
             }
         }
         composeTestRule.waitForIdle()
+    }
+
+    /** Layout result the drawn text node for [text] reports, for a failure message. */
+    private fun layoutOf(text: String): TextLayoutResult {
+        val node = composeTestRule.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes()
+            .first { candidate -> candidate.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true && candidate.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null }
+        val results: MutableList<TextLayoutResult> = mutableListOf()
+        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+        return results.single()
     }
 
     /** Bounds in the root of the text node with exactly [text], read from the unmerged tree. */
@@ -535,7 +548,7 @@ class RowAlignmentWiringTest {
         /** Bounds of the taller playing row in the root. */
         val bounds: DpRect = rowBox(titleOf(1)).getUnclippedBoundsInRoot()
         assertTrue(
-            "row grows at 200% text: height ${bounds.bottom.value - bounds.top.value}, title ${textBounds(titleOf(1)).bottom.value - textBounds(titleOf(1)).top.value}",
+            "row grows at 200% text: height ${bounds.bottom.value - bounds.top.value}, title ${textBounds(titleOf(1)).bottom.value - textBounds(titleOf(1)).top.value}, style ${layoutOf(titleOf(1)).layoutInput.style}, size ${layoutOf(titleOf(1)).size}, lines ${layoutOf(titleOf(1)).lineCount}",
             bounds.bottom.value - bounds.top.value > ROW_HEIGHT_DP_FOR_GROWTH,
         )
         assertEquals(

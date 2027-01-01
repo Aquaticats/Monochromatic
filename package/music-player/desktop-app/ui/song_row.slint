@@ -226,6 +226,7 @@ export component SongRow inherits Rectangle {
                 font-variations: Theme.variations(self.font-size, root.playing ? 150 : 0);
                 text: root.title;
                 horizontal-alignment: start;
+                min-width: 0px;
                 accessible-role: root.structured-speech ? text : none;
                 // 24 px at the default size, and a line that grows with a larger title size (Text size setting).
                 min-height: root.title-line;
@@ -247,6 +248,7 @@ export component SongRow inherits Rectangle {
                 font-variations: Theme.variations(self.font-size, 0);
                 text: root.supporting;
                 horizontal-alignment: start;
+                min-width: 0px;
                 accessible-role: root.structured-speech ? text : none;
                 // The supporting line's own line height, so a taller line grows the row.
                 min-height: root.small-line;
