@@ -14,10 +14,13 @@ import {
   decisionsOnARentedMachine,
   googleSignInConfigurationOf,
   isSafeInACommandLine,
+  LARGE_MACHINE,
+  machineFor,
   PREPARATION_FAILED_STATUS,
   RENTED_CHECK_ID,
   RENTED_MATRIX,
   rentedLineOf,
+  SMALL_MACHINE,
   valuesOfRunnerFile,
   withoutAResult,
 } from '../dist/final/node/ci-rented-machine-testing.mjs';
@@ -172,6 +175,23 @@ await describe({
               },
             },);
           },),
+      ],
+    },),
+    describe({
+      name: machineFor.name,
+      children: [
+        it({
+          name: 'takes the small machine for one crate and the large one for as many crates as that has processors',
+          fn: async () => {
+            /**
+             More crates than either machine tests at once.
+             */
+            const many = Number(LARGE_MACHINE.processors,);
+            expect(machineFor(1,),).toEqual(SMALL_MACHINE,);
+            expect(machineFor(many,),).toEqual(LARGE_MACHINE,);
+            expect(Number(LARGE_MACHINE.processors,),).toBeGreaterThan(Number(SMALL_MACHINE.processors,),);
+          },
+        },),
       ],
     },),
     describe({

@@ -7,7 +7,10 @@
 export { googleSignInConfigurationOf, } from './ci-google-sign-in-configuration.ts';
 export {
   isSafeInACommandLine,
+  LARGE_MACHINE,
+  machineFor,
   PREPARATION_FAILED_STATUS,
+  SMALL_MACHINE,
   valuesOfRunnerFile,
   withoutAResult,
 } from './ci-rented-machine-rules.ts';

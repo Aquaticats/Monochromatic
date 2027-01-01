@@ -20,6 +20,7 @@ import { join, } from 'node:path';
 
 import {
   isSafeInACommandLine,
+  machineFor,
   valuesOfRunnerFile,
   withoutAResult,
 } from './ci-rented-machine-rules.ts';
@@ -44,11 +45,6 @@ const MVM = 'package/mvm/cli/src/cli.ts';
  folder it was called in.
  */
 const OUTPUTS_ON_THE_MACHINE = '.cache/ci-runner-temp/GITHUB_OUTPUT';
-
-/**
- The memory of the machine. All 107 crates together, six at once, used at most 44 GiB on 2027-01-01.
- */
-const MEMORY_GIBIBYTES = '64';
 
 /**
  The disk of the machine, as large as the volume this check has on Namespace. All 107 crates together used 61 GB on
@@ -142,10 +138,23 @@ async function testOnARentedMachine(): Promise<void> {
     '-of-',
     );
   /**
+   The crates to test, with a blank between them.
+   */
+  const packages = wordsOf('PACKAGES',);
+  /**
+   The machine that fits them.
+   */
+  const {
+    processors,
+    memory,
+  } = machineFor(packages
+    .split(' ',)
+    .length,);
+  /**
    What the machine runs in its checkout.
    */
   const command = [
-    `PACKAGES='${wordsOf('PACKAGES',)}'`,
+    `PACKAGES='${packages}'`,
     `SHARD='${wordsOf('SHARD',)}'`,
     `GITHUB_EVENT_NAME='${wordsOf('GITHUB_EVENT_NAME',)}'`,
     'node package/monorepo-task/core-exec/src/ci-rented-machine-leg.ts',
@@ -168,9 +177,9 @@ async function testOnARentedMachine(): Promise<void> {
       // No later run knows this one's name, so a disk kept of it would only cost money.
       '--keep-no-disk',
       '--vcpus',
-      '16',
+      processors,
       '--memory',
-      MEMORY_GIBIBYTES,
+      memory,
       '--disk-gib',
       DISK_GIBIBYTES,
       '--quota-wait-seconds',

@@ -1,10 +1,12 @@
 /**
  What the steps on and around a rented machine decide, apart from the machine itself (doc/decision/ci-provider.md).
 
- Imports nothing, because both steps run with a Node that has no package installed yet.
+ Imports only sibling files that need no package, because both steps run with a Node that has none installed yet.
 
  @module
  */
+
+import { cratesAtOnceOf, } from './ci-push-checks-rust-crates-at-once.ts';
 
 /**
  What the machine's program ends with when a step before the tests failed there. Another machine would fail the same way.
@@ -39,6 +41,61 @@ export function isSafeInACommandLine(value: string,): boolean {
     if (!SAFE_CHARACTERS.has(character,)) return false;
   }
   return value !== '';
+}
+
+/**
+ A machine as `mvm` takes it: processors, and GiB of memory.
+ */
+export type MachineSize = {
+  readonly processors: string;
+  readonly memory: string;
+};
+
+/**
+ The machine for a few crates. Its 16 processors used at most 44 GiB when all 107 crates ran on it, six at once, on
+ 2027-01-01.
+ */
+export const SMALL_MACHINE: MachineSize = {
+  processors: '16',
+  memory: '64',
+};
+
+/**
+ The machine for more crates than the small one tests at once. Each hour costs twice as much and a long run takes about
+ half as many, while an agent waits for its end: all 107 crates took 40 minutes on the small one. A still larger one
+ would leave too little of the 128 processors Google lets us rent at once to other runs.
+ */
+export const LARGE_MACHINE: MachineSize = {
+  processors: '32',
+  memory: '128',
+};
+
+/**
+ The bytes of one GiB.
+ */
+const GIBIBYTE = 1_073_741_824;
+
+/**
+ The size of the machine for a leg.
+
+ @param crates - how many crates the leg tests
+
+ @returns the small machine as long as it tests all of them at once
+
+ @example
+ ```ts
+ machineFor(1); // SMALL_MACHINE
+ ```
+ */
+export function machineFor(crates: number,): MachineSize {
+  /**
+   How many crates the pool runs at once on the small machine.
+   */
+  const atOnce = cratesAtOnceOf({
+    processors: Number(SMALL_MACHINE.processors,),
+    totalMemoryBytes: Number(SMALL_MACHINE.memory,) * GIBIBYTE,
+  },);
+  return crates > atOnce ? LARGE_MACHINE : SMALL_MACHINE;
 }
 
 /**
