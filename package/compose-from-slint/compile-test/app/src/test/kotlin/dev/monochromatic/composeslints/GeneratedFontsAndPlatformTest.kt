@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 // What: `androidx.compose.ui.text.TextLayoutResult` is the measured text layout with its width in pixels.
@@ -360,7 +361,7 @@ class GeneratedFontsAndPlatformTest {
         val before = familiesMade
         assertTrue("the first draw made the font families", before > 0)
         // Scroll the list as a finger does.
-        composeTestRule.onNodeWithTag("results", useUnmergedTree = true).performTouchInput { swipeUp() }
+        composeTestRule.onRoot().performTouchInput { swipeUp() }
         composeTestRule.waitForIdle()
         // The scroll created no family again.
         assertEquals("families after a scroll", before, familiesMade)
