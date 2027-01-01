@@ -873,6 +873,17 @@ mod gcloud_zone_selection;
 mod gcloud_kept_types_choice;
 
 /// What:
+///     Reads one project-wide aggregated instances listing and keeps the selected zones' records in zone order.
+/// Why:
+///     A default listing asks every zone's instances in one request on the shared connection pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readAggregatedInstances } from './backend/gcloud/gcloud-https-listings.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_instances_aggregated;
+/// What:
 ///     Reads the zones,
 ///     instances and machine types of a Google Cloud listing over HTTPS.
 /// Why:
