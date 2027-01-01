@@ -128,7 +128,8 @@ fn shown_rendered(
             },
         ),
     }
-    rendered.wait(FRAME_MS);
+    // Let the first restore timer finish before a test moves the list.
+    rendered.wait(80);
     let _initial: Frame = rendered.frame_image_after(FRAME_MS);
     return rendered;
 }
@@ -354,7 +355,7 @@ fn no_first_frame_after_a_key_or_scrollbar_jump_shows_an_empty_or_wrong_row() {
     press(&rendered.app, ShortcutAction::FocusTracks);
     rendered.wait(32);
     let _focused: Frame = rendered.frame_image_after(FRAME_MS);
-    for key in ["End", "PageUp", "Home", "PageDown", "End"] {
+    for key in ["End", "PageUp", "Home", "PageDown", "End", "Home"] {
         let before: f32 = rendered.app.global::<TrackLayout>().get_scroll_y();
         tap(&rendered.app, key);
         let frame: Frame = rendered.frame_image_after(FRAME_MS);
