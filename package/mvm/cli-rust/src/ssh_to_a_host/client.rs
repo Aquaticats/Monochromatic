@@ -63,60 +63,23 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the standard input kind for a run with no input.
+/// Import the shared program runner and its answer type.
 /// What:
-///     `Stdio::null` gives the child an empty standard input,
-///     and `Stdio::piped` opens a pipe.
-///     Their sibling `Stdio::inherit` shares this process's input.
+///     `run_program` starts one program with its words and deadline,
+/// writing optional standard input,
+///     and `ProgramAnswer` holds its status and streams.
+///     Their sibling is today's `runCommandKeepingItsOutput`.
 /// Why:
-///     A host call with input writes that text to a pipe,
-///     and one without input gets an empty one.
+///     The reach probe and every ssh call use the one runner with input and process-tree stop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: stdio: ['ignore' | 'pipe', 'pipe', 'pipe'].
+/// import { runCommandKeepingItsOutput } from '../running-a-command-keeping-its-output.ts';
 /// ```
-use std::process::Stdio;
-
-/// Import the deadline span type.
-/// What:
-///     `Duration` is a length of time.
-///     Its sibling `Instant` is a moment on the clock.
-/// Why:
-///     Each ssh call waits at most its deadline.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: timeoutMs.
-/// ```
-use std::time::Duration;
-
-/// Import the async writer for standard input.
-/// What:
-///     `AsyncWriteExt::write_all` writes every byte of the input before closing the pipe.
-///     Its sibling `write` may write only part.
-/// Why:
-///     A PowerShell script on standard input must arrive whole.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// child.stdin.write(input);
-/// child.stdin.end();
-/// ```
-use tokio::io::AsyncWriteExt as _;
-/// Import the async process builder.
-/// What:
-///     tokio's `Command` starts a program whose output is awaited,
-///     and its `Child` can be killed when its future is dropped.
-///     Their sibling `std::process::Command` blocks until the program ends and knows no deadline.
-/// Why:
-///     Every ssh call has a deadline and is killed at it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawn } from 'node:child_process';
-/// ```
-use tokio::process::Command;
+use crate::running_a_program_with_a_deadline::{
+    ProgramAnswer,
+    run_program,
+};
 
 /// Import the SSH settings.
 /// What:
@@ -130,30 +93,6 @@ use tokio::process::Command;
 /// import type { SshSettings } from './settings.ts';
 /// ```
 use super::settings::SshSettings;
-
-/// What one program run answered.
-/// What:
-///     `CommandAnswer` holds exit status,
-/// both streams and whether the deadline ended the program.
-///     Its sibling is today's `CommandRunAnswer`.
-/// Why:
-///     The reach probe and ssh calls read these fields.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type CommandRunAnswer = { status?: number; stdout: string; stderr: string; timedOut: boolean };
-/// ```
-pub(super) struct CommandAnswer {
-    /// Exit status,
-    /// or nothing when a signal or the deadline ended the program.
-    pub(super) status: Option<i32>,
-    /// Everything the program wrote on standard output.
-    pub(super) stdout: String,
-    /// Everything the program wrote on standard error.
-    pub(super) stderr: String,
-    /// Whether this call's deadline ended the program.
-    pub(super) timed_out: bool,
-}
 
 /// What one `ssh` call answered.
 /// What:
@@ -207,86 +146,6 @@ pub(crate) fn unique_token() -> String {
     return format!("{:x}-{:x}-{:x}", process::id(), count, nanos);
 }
 
-/// Run one configured program without `-E`,
-/// keeping its streams and deadline.
-/// What:
-///     `pub(super) fn run_program_keeping_output` starts the executable with its leading and own words,
-///     writes optional input to its standard input,
-///     waits up to the deadline and answers its status and streams.
-///     Its sibling is today's `runCommandKeepingItsOutput`.
-/// Why:
-///     The reach probe asks `ssh -G` this way and every ssh call uses the same reader.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function runProgramKeepingOutput(executable, leading, args, input, deadlineMs) { ... }
-/// ```
-pub(super) fn run_program_keeping_output(
-    executable: &str,
-    leading: &[String],
-    args: &[String],
-    input: Option<&str>,
-    deadline_ms: u64,
-) -> Result<CommandAnswer, std::io::Error> {
-    // What: the process builder for this one program.
-    // Why:  leading words and the caller's words are added in order.
-    let mut command: Command = Command::new(executable);
-    command.args(leading);
-    command.args(args);
-    command.kill_on_drop(true);
-    if input.is_some() {
-        command.stdin(Stdio::piped());
-    } else {
-        command.stdin(Stdio::null());
-    }
-    command.stdout(Stdio::piped());
-    command.stderr(Stdio::piped());
-    // What: the loop that waits for the program and the deadline on one thread.
-    // Why:  the caller is synchronous and needs no second thread.
-    let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()?;
-    // What: the answer of this run.
-    // Why:  the runtime block returns it to the caller.
-    let answer = runtime.block_on(async {
-        // What: the started child.
-        // Why:  its standard input is taken before waiting for its output.
-        let mut child = command.spawn()?;
-        // What: the pipe for standard input, or none when the call has no input.
-        // Why:  the writer needs the handle separated from the child.
-        let stdin_handle = child.stdin.take();
-        // What: the input bytes owned by the wait task.
-        // Why:  writing may finish after the borrow of the caller's text ends.
-        let input_bytes: Vec<u8> = input.unwrap_or("").as_bytes().to_vec();
-        // What: the wait for the child and the clock.
-        // Why:  a program still running at the deadline is killed when its child is dropped.
-        let waited = tokio::time::timeout(Duration::from_millis(deadline_ms), async move {
-            if let Some(mut handle) = stdin_handle {
-                let _ = handle.write_all(input_bytes.as_slice()).await;
-                let _ = handle.shutdown().await;
-            }
-            return child.wait_with_output().await;
-        })
-        .await;
-        return match waited {
-            Ok(Ok(output)) => Ok(CommandAnswer {
-                status: output.status.code(),
-                stdout: String::from_utf8_lossy(output.stdout.as_slice()).into_owned(),
-                stderr: String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
-                timed_out: false,
-            }),
-            Ok(Err(start_error)) => Err(start_error),
-            Err(_deadline) => Ok(CommandAnswer {
-                status: Option::None,
-                stdout: String::new(),
-                stderr: String::new(),
-                timed_out: true,
-            }),
-        };
-    });
-    return answer;
-}
-
 /// Run `ssh` once with its configured words and a message file of its own.
 /// What:
 ///     `pub(super) fn run_ssh` prepends the configured leading words and `-E <log>`,
@@ -321,12 +180,14 @@ pub(super) fn run_ssh(
     // What: when this call started.
     // Why:  today's program also treats a call that ended within a hundred milliseconds of its deadline as timed out.
     let started_at: Instant = Instant::now();
-    let answer = run_program_keeping_output(
+    let tail_texts: Vec<&str> = tail.iter().map(|word| return word.as_str()).collect();
+    let answer: Result<ProgramAnswer, std::io::Error> = run_program(
         settings.executable.as_str(),
         settings.leading.as_slice(),
-        tail.as_slice(),
+        tail_texts.as_slice(),
+        &[],
         input,
-        deadline_ms,
+        Some(deadline_ms),
     );
     // What: the client messages left in the file, empty when ssh wrote none.
     // Why:  both success and failure read them before the file goes.

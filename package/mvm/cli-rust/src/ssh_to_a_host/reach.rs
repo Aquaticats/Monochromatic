@@ -60,9 +60,9 @@ use std::sync::mpsc;
 /// Import the thread spawner and the short sleep between retries.
 use std::thread;
 
-/// Import the program runner for the `ssh -G` question.
+/// Import the shared program runner for the `ssh -G` question.
 /// What:
-///     `run_program_keeping_output` runs one configured program with a deadline.
+///     `run_program` runs one configured program with a deadline and optional standard input.
 ///     Its sibling is the ssh call that uses a message file.
 /// Why:
 ///     Reading the alias configuration is one bounded program run.
@@ -71,7 +71,7 @@ use std::thread;
 /// ```ts
 /// import { runCommandKeepingItsOutput } from '../running-a-command-keeping-its-output.ts';
 /// ```
-use super::client::run_program_keeping_output;
+use crate::running_a_program_with_a_deadline::run_program;
 
 /// Import the plan type.
 /// What:
@@ -218,12 +218,14 @@ fn plan_for_alias(
     // What: the words after the executable for `ssh -G`.
     // Why:  the configured leading words stay before `-G` and the alias.
     let args: Vec<String> = vec![String::from("-G"), alias.to_owned()];
-    let answer = run_program_keeping_output(
+    let arg_texts: Vec<&str> = args.iter().map(|word| return word.as_str()).collect();
+    let answer = run_program(
         host.settings.executable.as_str(),
         host.settings.leading.as_slice(),
-        args.as_slice(),
+        arg_texts.as_slice(),
+        &[],
         Option::None,
-        deadline_ms,
+        Some(deadline_ms),
     );
     let learned: Option<HostPlan> = match answer {
         Ok(finished) => {

@@ -112,9 +112,20 @@ use std::time::{
 /// ```
 use super::client::{
     HostSshAnswer,
-    run_program_keeping_output,
     unique_token,
 };
+/// Import the shared program runner for the scope question.
+/// What:
+///     `run_program` runs one configured program with a deadline and optional standard input.
+///     Its sibling is the ssh call that uses a message file.
+/// Why:
+///     Asking whether a scope can be made is one bounded program run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
+use crate::running_a_program_with_a_deadline::run_program;
 
 /// Import the OpenSSH kept options builder.
 /// What:
@@ -221,12 +232,14 @@ fn own_scope_words(
             }
             words.push(String::from("--"));
             words.push(String::from("true"));
-            let question = run_program_keeping_output(
+            let word_texts: Vec<&str> = words.iter().map(|word| return word.as_str()).collect();
+            let question = run_program(
                 "systemd-run",
                 &[],
-                words.as_slice(),
+                word_texts.as_slice(),
+                &[],
                 Option::None,
-                SCOPE_QUESTION_TIMEOUT_MS,
+                Some(SCOPE_QUESTION_TIMEOUT_MS),
             );
             let made: bool = match question {
                 Ok(finished) => !finished.timed_out && finished.status == Some(0),
@@ -266,7 +279,7 @@ pub(crate) fn host_connection_stands(socket: &Path) -> bool {
 
 /// End every process of one process group.
 /// What:
-///     `fn end_group(pid: u32)` sends SIGKILL to the negative process number.
+///     `fn end_group(pid: u32)` sends SIGKILL to the whole process group through rustix's safe call.
 ///     Its sibling is Node's `process.kill(-child.pid, 'SIGKILL')`.
 /// Why:
 ///     A timed-out opener takes its child ssh processes with it.
@@ -276,12 +289,13 @@ pub(crate) fn host_connection_stands(socket: &Path) -> bool {
 /// function endSession(child) { if (child.pid !== undefined) process.kill(-child.pid, 'SIGKILL'); }
 /// ```
 fn end_group(pid: u32) {
-    let group: libc::pid_t = -(pid as libc::pid_t);
-    // What: the raw signal call with the process group number.
-    // Why:  the standard library has no call that signals a process group.
-    unsafe {
-        libc::kill(group, libc::SIGKILL);
-    }
+    let Ok(number) = i32::try_from(pid) else {
+        return;
+    };
+    let Some(group) = rustix::process::Pid::from_raw(number) else {
+        return;
+    };
+    let _ = rustix::process::kill_process_group(group, rustix::process::Signal::KILL);
 }
 
 /// Run the ssh that opens a kept host connection,

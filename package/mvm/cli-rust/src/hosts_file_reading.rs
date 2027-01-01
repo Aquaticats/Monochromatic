@@ -67,6 +67,20 @@ use std::path::{
     PathBuf,
 };
 
+/// Import the repository's JSONC reader.
+/// What:
+///     `parse_jsonc_as` parses JSON with comments into a serde type.
+///     Its sibling `parse_jsonc` builds the crate's own comment-bearing value.
+/// Why:
+///     Today's hosts file is JSON with comments,
+/// which strict JSON parsing refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const parsed = JSON.parse(withoutComments(text));
+/// ```
+use monochromatic_jsonc_edit::parse_jsonc_as;
+
 /// Import JavaScript's own whitespace trim.
 /// What:
 ///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
@@ -169,91 +183,6 @@ pub(crate) enum HostsSelection {
     },
     /// This program does not word this damaged file itself.
     HandOver,
-}
-
-/// Remove JSON comments while keeping strings intact.
-/// What:
-///     `fn without_comments(text: &str) -> String` copies the file text and drops `//` and `/* */` comments outside strings.
-///     Its sibling is JavaScript's JSONC comment stripper.
-/// Why:
-///     Today's hosts file is JSON with comments,
-/// which strict JSON parsing refuses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function withoutComments(text) { let out = ''; let inString = false; let escaped = false; ... }
-/// ```
-fn without_comments(text: &str) -> String {
-    // What: characters of the output collected in order.
-    // Why:  each kept character is appended once.
-    let mut out: String = String::new();
-    // What: the file's characters collected once for indexed lookahead.
-    // Why:  comments need the next character and a closing pair.
-    let characters: Vec<char> = text.chars().collect();
-    // What: the scan cursor over the characters.
-    // Why:  every branch moves it forward.
-    let mut index: usize = 0;
-    // What: whether the cursor is inside a quoted string.
-    // Why:  comment markers inside strings stay text.
-    let mut in_string: bool = false;
-    // What: whether the previous string character was a backslash.
-    // Why:  an escaped quote does not end the string.
-    let mut escaped: bool = false;
-    while index < characters.len() {
-        // What: the character at the cursor.
-        // Why:  every branch decides what to keep or skip.
-        let character: char = characters[index];
-        // What: the next character, or NUL at the end.
-        // Why:  comment openers are two characters.
-        let next: char = if index + 1 < characters.len() {
-            characters[index + 1]
-        } else {
-            '\0'
-        };
-        if in_string {
-            out.push(character);
-            if escaped {
-                escaped = false;
-            } else if character == '\\' {
-                escaped = true;
-            } else if character == '"' {
-                in_string = false;
-            }
-            index += 1;
-            continue;
-        }
-        if character == '"' {
-            in_string = true;
-            out.push(character);
-            index += 1;
-            continue;
-        }
-        if character == '/' && next == '/' {
-            while index < characters.len() && characters[index] != '\n' {
-                index += 1;
-            }
-            out.push('\n');
-            continue;
-        }
-        if character == '/' && next == '*' {
-            index += 2;
-            while index < characters.len()
-                && !(characters[index] == '*'
-                    && index + 1 < characters.len()
-                    && characters[index + 1] == '/')
-            {
-                if characters[index] == '\n' {
-                    out.push('\n');
-                }
-                index += 1;
-            }
-            index += 2;
-            continue;
-        }
-        out.push(character);
-        index += 1;
-    }
-    return out;
 }
 
 /// Whether a host alias is usable in the hosts file.
@@ -412,8 +341,7 @@ fn compare_host_aliases(
 /// function parseHostsFile(text) { ... }
 /// ```
 fn parse_hosts_file(text: &str) -> Result<Vec<HostEntry>, HostsSelection> {
-    let stripped: String = without_comments(text);
-    let Ok(parsed) = serde_json::from_str::<Value>(stripped.as_str()) else {
+    let Ok(parsed) = parse_jsonc_as::<Value>(text) else {
         return Err(HostsSelection::HandOver);
     };
     let Some(root) = parsed.as_object() else {

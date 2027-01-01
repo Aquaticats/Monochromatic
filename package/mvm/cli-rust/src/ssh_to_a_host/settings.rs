@@ -45,6 +45,22 @@ use std::os::unix::fs::DirBuilderExt as _;
 /// Import the metadata calls that give a folder's owner and mode.
 use std::os::unix::fs::MetadataExt as _;
 
+/// Import the standard base64 engine that encodes PowerShell script words.
+/// What:
+///     `STANDARD` encodes canonical padded base64 and `Engine` is the trait that gives `encode`.
+///     Their sibling is a hand-written base64 table.
+/// Why:
+///     Node's `Buffer.toString('base64')` is the program's reference for PowerShell script words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Buffer.from(bytes).toString('base64').
+/// ```
+use base64::{
+    Engine as _,
+    engine::general_purpose::STANDARD as BASE64_STANDARD,
+};
+
 /// Import the borrowed and owned path types.
 /// What:
 ///     `Path` borrows a filesystem path and `PathBuf` owns one.
@@ -411,7 +427,7 @@ pub(crate) fn socket_folder() -> SocketFolder {
     let Ok(found) = fs::symlink_metadata(folder.as_path()) else {
         return SocketFolder::HandOver;
     };
-    let own_uid: u32 = unsafe { libc::getuid() };
+    let own_uid: u32 = rustix::process::getuid().as_raw();
     let is_private: bool =
         found.is_dir() && found.uid() == own_uid && ((found.mode() & OTHERS_MODE_BITS) == 0);
     if !is_private {
@@ -586,19 +602,9 @@ pub(crate) fn direct_options() -> Vec<String> {
     return words;
 }
 
-/// The standard base64 alphabet,
-/// copied from RFC 4648 as Node's `Buffer.toString('base64')` uses it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-/// ```
-const BASE64_ALPHABET: &[u8; 64] =
-    b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
 /// Encode bytes as standard base64 text.
 /// What:
-///     `pub(crate) fn base64_encode(bytes: &[u8]) -> String` writes every three bytes as four base64 characters with padding.
+///     `pub(crate) fn base64_encode(bytes: &[u8]) -> String` answers the padded standard base64 text.
 ///     Its sibling is `base64_decode_lenient`.
 /// Why:
 ///     Today's program sends PowerShell scripts and note files as base64.
@@ -608,39 +614,7 @@ const BASE64_ALPHABET: &[u8; 64] =
 /// const encode = (bytes) => Buffer.from(bytes).toString('base64');
 /// ```
 pub(crate) fn base64_encode(bytes: &[u8]) -> String {
-    // What: the base64 text collected.
-    // Why:  each group of three input bytes appends up to four characters.
-    let mut out: String = String::with_capacity(bytes.len().div_ceil(3) * 4);
-    let mut index: usize = 0;
-    while index < bytes.len() {
-        let first: u32 = u32::from(bytes[index]);
-        let second: u32 = if index + 1 < bytes.len() {
-            u32::from(bytes[index + 1])
-        } else {
-            0
-        };
-        let third: u32 = if index + 2 < bytes.len() {
-            u32::from(bytes[index + 2])
-        } else {
-            0
-        };
-        let triple: u32 = (first << 16) | (second << 8) | third;
-        let remaining: usize = bytes.len() - index;
-        out.push(BASE64_ALPHABET[((triple >> 18) & 63) as usize] as char);
-        out.push(BASE64_ALPHABET[((triple >> 12) & 63) as usize] as char);
-        if remaining > 1 {
-            out.push(BASE64_ALPHABET[((triple >> 6) & 63) as usize] as char);
-        } else {
-            out.push('=');
-        }
-        if remaining > 2 {
-            out.push(BASE64_ALPHABET[(triple & 63) as usize] as char);
-        } else {
-            out.push('=');
-        }
-        index += 3;
-    }
-    return out;
+    return BASE64_STANDARD.encode(bytes);
 }
 
 /// Encode text as UTF-16LE bytes.
