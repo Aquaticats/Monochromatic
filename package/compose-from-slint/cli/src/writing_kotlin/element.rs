@@ -786,6 +786,8 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         "VerticalLayout" => return Some("VerticalLayoutState"),
         // Flexbox layouts use the flexbox layout support.
         "FlexboxLayout" => return Some("FlexboxLayoutState"),
+        // Text inputs use the text field support wrapper.
+        "TextInput" => return Some("TextInputState"),
         // Windows are only component roots.
         "Window" | "WindowItem" => return Some("SlintRootState"),
         // Any other builtin was refused by the checker.

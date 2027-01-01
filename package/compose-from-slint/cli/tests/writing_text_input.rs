@@ -94,55 +94,138 @@ fn text_input_writes_the_state_properties_callbacks_and_functions() {
     // Generated window text and support files.
     let (text, support) = generate("text_input.slint");
     // Each written field becomes one text input state under its written id.
-    assert!(text.contains("val numberField = TextInputState()"), "text: {text}");
-    assert!(text.contains("val bodyField = TextInputState()"), "text: {text}");
+    assert!(
+        text.contains("val numberField = TextInputState()"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("val bodyField = TextInputState()"),
+        "text: {text}"
+    );
     // The text binding and the alignment, wrap, spacing and colour properties reach the wrapper.
-    assert!(text.contains("numberField.text.bind { appliedText.value }"), "text: {text}");
-    assert!(text.contains("numberField.fontSize.bind { 16f }"), "text: {text}");
-    assert!(text.contains("numberField.color.bind { SolidColor(Color(0xFF202020)) }"), "text: {text}");
-    assert!(text.contains("numberField.singleLine.bind { true }"), "text: {text}");
-    assert!(text.contains("numberField.horizontalAlignment.bind { HorizontalAlignment.Center }"), "text: {text}");
-    assert!(text.contains("numberField.verticalAlignment.bind { VerticalAlignment.Center }"), "text: {text}");
-    assert!(text.contains("numberField.selectionBackgroundColor.bind { Color(0xFF336699) }"), "text: {text}");
-    assert!(text.contains("numberField.selectionForegroundColor.bind { Color(0xFFFFFFFF) }"), "text: {text}");
-    assert!(text.contains("bodyField.wrap.bind { TextWrap.WordWrap }"), "text: {text}");
-    assert!(text.contains("bodyField.singleLine.bind { false }"), "text: {text}");
+    assert!(
+        text.contains("numberField.text.bind { appliedText.value }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("numberField.fontSize.bind { 16f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("numberField.color.bind { SolidColor(Color(0xFF202020)) }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("numberField.singleLine.bind { true }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("numberField.horizontalAlignment.bind { HorizontalAlignment.Center }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("numberField.verticalAlignment.bind { VerticalAlignment.Center }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("numberField.selectionBackgroundColor.bind { Color(0xFF336699) }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("numberField.selectionForegroundColor.bind { Color(0xFFFFFFFF) }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("bodyField.wrap.bind { TextWrap.WordWrap }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("bodyField.singleLine.bind { false }"),
+        "text: {text}"
+    );
     // Read-only and input-type reach their Slint-facing names.
-    assert!(text.contains("readField.readOnly.bind { true }"), "text: {text}");
-    assert!(text.contains("digitsField.inputType.bind { InputType.Number }"), "text: {text}");
+    assert!(
+        text.contains("readField.readOnly.bind { true }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("digitsField.inputType.bind { InputType.Number }"),
+        "text: {text}"
+    );
     // Accessibility role and label travel on the field state.
-    assert!(text.contains("numberField.accessibleRole.bind { AccessibleRole.TextInput }"), "text: {text}");
-    assert!(text.contains("numberField.accessibleLabel.bind { \"Number field\" }"), "text: {text}");
+    assert!(
+        text.contains("numberField.accessibleRole.bind { AccessibleRole.TextInput }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("numberField.accessibleLabel.bind { \"Number field\" }"),
+        "text: {text}"
+    );
     // Callbacks become handlers on the wrapper, and the key handler reads the key event and answers accept or reject.
     assert!(text.contains("numberField.edited.f = {"), "text: {text}");
     assert!(text.contains("numberField.accepted.f = {"), "text: {text}");
-    assert!(text.contains("numberField.keyPressed.f = { a0 ->"), "text: {text}");
-    assert!(text.contains("a0.text == "), "text: {text}");
-    assert!(text.contains("a0.modifiers.control"), "text: {text}");
+    assert!(
+        text.contains("numberField.keyPressed.f = handler@{ a0 ->"),
+        "text: {text}"
+    );
+    assert!(text.contains("(a0).text == "), "text: {text}");
+    assert!(text.contains("(a0).modifiers"), "text: {text}");
     assert!(text.contains("EventResult.Accept"), "text: {text}");
     assert!(text.contains("EventResult.Reject"), "text: {text}");
     // Selection, focus and offset calls become the wrapper's methods and properties.
     assert!(text.contains("numberField.focus()"), "text: {text}");
     assert!(text.contains("numberField.selectAll()"), "text: {text}");
-    assert!(text.contains("numberField.setSelectionOffsets("), "text: {text}");
+    assert!(
+        text.contains("numberField.setSelectionOffsets("),
+        "text: {text}"
+    );
     assert!(text.contains("bodyField.clearFocus()"), "text: {text}");
     assert!(text.contains("bodyField.clearSelection()"), "text: {text}");
     assert!(text.contains("bodyField.copy()"), "text: {text}");
     assert!(text.contains("bodyField.cut()"), "text: {text}");
     assert!(text.contains("bodyField.paste()"), "text: {text}");
     // Changed callbacks on the read-only properties register on their properties.
-    assert!(text.contains("numberField.hasFocus.onChanged {"), "text: {text}");
-    assert!(text.contains("bodyField.cursorPositionByteOffset.onChanged {"), "text: {text}");
-    assert!(text.contains("bodyField.anchorPositionByteOffset.onChanged {"), "text: {text}");
-    // The read-only offset and preedit properties travel into the generated expressions.
-    assert!(text.contains("bodyField.cursorPositionByteOffset.value"), "text: {text}");
-    assert!(text.contains("bodyField.anchorPositionByteOffset.value"), "text: {text}");
+    assert!(
+        text.contains("numberField.hasFocus.onChanged {"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("bodyField.cursorPositionByteOffset.onChanged {"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("bodyField.anchorPositionByteOffset.onChanged {"),
+        "text: {text}"
+    );
+    // The read-only offset and preedit properties travel into the generated expressions and conditions.
+    assert!(
+        text.contains("bodyField.cursorPositionByteOffset.value"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("bodyField.anchorPositionByteOffset.value"),
+        "text: {text}"
+    );
     assert!(text.contains("bodyField.preeditText.value"), "text: {text}");
-    assert!(text.contains("bodyField.hasSelection.value"), "text: {text}");
+    assert!(
+        text.contains("bodyField.preeditText.value == \"\""),
+        "text: {text}"
+    );
+    assert!(text.contains("emptyHint.visible.bind {"), "text: {text}");
+    assert!(
+        text.contains("bodyField.hasSelection.value"),
+        "text: {text}"
+    );
     // A preferred width and height read the field's pure layout info through the installed metrics.
-    assert!(text.contains("numberField.infoH().preferred"), "text: {text}");
+    assert!(
+        text.contains("numberField.infoH().preferred"),
+        "text: {text}"
+    );
     assert!(text.contains("numberField.infoV("), "text: {text}");
-    assert!(text.contains("state.numberField.metrics = metrics"), "text: {text}");
+    assert!(
+        text.contains("state.numberField.metrics = metrics"),
+        "text: {text}"
+    );
     // The real text field support and the generator's wrapper travel with the output.
     for file in ["SlintTextInput.kt", "TextInputItem.kt"] {
         assert!(
@@ -178,13 +261,15 @@ fn refused_text_input_fixture(
     // Write the fixture.
     std::fs::write(&fixture, source).expect("writing the fixture");
     // Ask the generator for it.
-    let refusal =
-        window_to_kotlin(&options_for(fixture)).expect_err("the fixture must be refused");
+    let refusal = window_to_kotlin(&options_for(fixture)).expect_err("the fixture must be refused");
     // The refusal names the feature and its line.
-    assert!(refusal.contains(expected_name), "refusal: {refusal}");
+    assert!(
+        refusal.contains(expected_name),
+        "fixture {body}: refusal: {refusal}"
+    );
     assert!(
         refusal.contains(&format!("fixture.slint:{expected_line}")),
-        "refusal: {refusal}"
+        "fixture {body}: refusal: {refusal}"
     );
 }
 
@@ -201,7 +286,12 @@ fn text_input_refuses_the_properties_callbacks_and_functions_it_leaves_out() {
         "line-height-factor: 1.5;",
     ] {
         // The property stands on line 6 inside the TextInput.
-        refused_text_input_fixture("", property, property.split(':').next().unwrap_or(property), 6);
+        refused_text_input_fixture(
+            "",
+            property,
+            property.split(':').next().unwrap_or(property),
+            6,
+        );
     }
     // The input method hints struct is parsed before the generator sees it.
     refused_text_input_fixture(
@@ -218,12 +308,12 @@ fn text_input_refuses_the_properties_callbacks_and_functions_it_leaves_out() {
         6,
     );
     // Undo and redo are not written.
-    refused_text_input_fixture("", "undo();", "TextInputUndo", 6);
-    refused_text_input_fixture("", "redo();", "TextInputRedo", 6);
+    refused_text_input_fixture("", "edited => { self.undo(); }", "TextInputUndo", 6);
+    refused_text_input_fixture("", "edited => { self.redo(); }", "TextInputRedo", 6);
     // A read of a left-out property in another binding is refused too.
     refused_text_input_fixture(
         "",
-        "property <length> page: page-height;",
+        "property <length> page: self.page-height;",
         "page-height",
         6,
     );

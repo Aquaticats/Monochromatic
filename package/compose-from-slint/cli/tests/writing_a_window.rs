@@ -107,7 +107,7 @@ fn generate(name: &str) -> (String, Vec<(String, String)>, String) {
 }
 
 // What: a temporary fixture with one element at line 3 is refused naming that element and line.
-// Why: FlexboxLayout, ListView, Timer, TextInput and PopupWindow must stop by name and line.
+// Why: GridLayout, ListView, Timer and PopupWindow must stop by name and line.
 fn refused_fixture(
     element: &str,
     expected_name: &str,
@@ -392,14 +392,13 @@ fn flex_rows_call_the_real_flexbox_support_with_its_cells() {
     assert!(text.contains("Cell(source = "), "text: {text}");
 }
 
-// What: ListView, Timer, TextInput and GridLayout are refused by name and line.
+// What: ListView, Timer, PopupWindow and GridLayout are refused by name and line.
 // Why: those features stay out of this piece and must never be skipped silently.
 #[test]
 fn unsupported_elements_are_refused_by_name_and_line() {
     // Each left-out element names itself at line 3.
     refused_fixture("ListView { }", "ListView");
     refused_fixture("Timer { interval: 100ms; }", "Timer");
-    refused_fixture("TextInput { }", "TextInput");
     refused_fixture("PopupWindow { }", "PopupWindow");
     refused_fixture("GridLayout { Rectangle { } }", "GridLayout");
 }

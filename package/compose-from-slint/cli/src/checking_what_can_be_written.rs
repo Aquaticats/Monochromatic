@@ -51,7 +51,7 @@ use i_slint_compiler::object_tree::Component;
 use std::rc::Rc;
 
 // What: `ALLOWED_ELEMENTS` lists the builtin element kinds the writer has item classes for.
-// Why: any other builtin, including GridLayout, ListView, Timer, TextInput and PopupWindow,
+// Why: any other builtin, including GridLayout, ListView, Timer and PopupWindow,
 // is refused by its own name at its own line.
 //
 // In TS you'd write (pseudocode):
@@ -60,7 +60,7 @@ use std::rc::Rc;
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout TextInput";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -71,7 +71,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.
@@ -145,6 +145,27 @@ const FLEXBOX_PROPERTIES: &str = "x y width height visible opacity accessible-ro
 // const WINDOW_PROPERTIES = COMMON + ' background clip title preferred-width preferred-height default-font-size';
 // ```
 const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order background clip title preferred-width preferred-height default-font-size";
+
+// What: `TEXT_INPUT_PROPERTIES` adds the editable text, font, alignment, selection and focus properties
+// of Slint's `TextInput` to the common item properties.
+// Why: the player's three fields use these, while `page-height`, `input-method-hints` and the other left-out
+// properties stay outside the list and are refused by name and line.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TEXT_INPUT_PROPERTIES = COMMON + ' text font-size font-weight ... input-type ... preedit-text';
+// ```
+const TEXT_INPUT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step layout-order text font-size font-weight font-italic letter-spacing color horizontal-alignment vertical-alignment wrap single-line read-only input-type enabled selection-background-color selection-foreground-color has-focus has-selection cursor-position-byte-offset anchor-position-byte-offset preedit-text";
+
+// What: `UNSUPPORTED_TEXT_INPUT_PROPERTIES` lists the builtin `TextInput` properties the Compose support leaves out.
+// Why: a binding may read one of them from another property, and that read must stop with its file and line too.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const UNSUPPORTED_TEXT_INPUT_PROPERTIES = 'page-height text-cursor-width input-method-hints font-metrics font-family line-height-factor';
+// ```
+pub(crate) const UNSUPPORTED_TEXT_INPUT_PROPERTIES: &str =
+    "page-height text-cursor-width input-method-hints font-metrics font-family line-height-factor";
 
 // What: `use crate::checking_expressions::check_expression;` imports the expression check.
 // Why: check_element sends each binding expression to the sibling module that knows expression shapes.
@@ -290,6 +311,8 @@ fn builtin_properties(class_name: &str) -> Option<&'static str> {
         "HorizontalLayout" | "VerticalLayout" => return Some(LAYOUT_PROPERTIES),
         // Flexbox layouts carry direction, wrap, gaps, padding and alignments.
         "FlexboxLayout" => return Some(FLEXBOX_PROPERTIES),
+        // Text inputs carry the editable text, font, alignment, selection and focus properties.
+        "TextInput" => return Some(TEXT_INPUT_PROPERTIES),
         // Empty placeholders carry only the common item properties.
         "Empty" => return Some(COMMON_PROPERTIES),
         // Anything else has no table.
@@ -331,7 +354,7 @@ fn check_element(
     // Features left out for now are refused by their own written name and line.
     if matches!(
         class_name.as_str(),
-        "GridLayout" | "ListView" | "Flickable" | "Timer" | "TextInput" | "PopupWindow"
+        "GridLayout" | "ListView" | "Flickable" | "Timer" | "PopupWindow"
     ) {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
@@ -431,6 +454,11 @@ fn is_callback_name(
     if class_name == "TouchArea" {
         // Check the three builtin callback names.
         return matches!(name, "clicked" | "pressed" | "released");
+    }
+    // A text input has the edit, accept and key callbacks the Compose field writes.
+    if class_name == "TextInput" {
+        // The cursor-position-changed callback stays refused with the other left-out parts.
+        return matches!(name, "edited" | "accepted" | "key-pressed" | "key-released");
     }
     // Other supported builtins have no builtin callbacks.
     return false;

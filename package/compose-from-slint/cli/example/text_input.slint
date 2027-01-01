@@ -3,7 +3,7 @@
 // a read-only field, a number-only field, and probes for preedit text and selection.
 export component TextInputSample inherits Window {
     width: 420px;
-    height: 380px;
+    height: 420px;
     background: #ffffff;
 
     in-out property <string> applied-text: "42";
@@ -203,6 +203,9 @@ export component TextInputSample inherits Window {
         edited => {
             root.edited-count += 1;
         }
+        accepted => {
+            root.accepted-count += 1;
+        }
     }
 
     preedit-probe := Text {
@@ -260,13 +263,60 @@ export component TextInputSample inherits Window {
         }
     }
 
-    beside-probe := Text {
+    start-button := TouchArea {
+        x: 328px;
+        y: 288px;
+        width: 84px;
+        height: 32px;
+        accessible-role: button;
+        accessible-label: "Start typing";
+        clicked => {
+            root.start-editing();
+        }
+    }
+
+    cut-button := TouchArea {
         x: 16px;
         y: 328px;
+        width: 100px;
+        height: 32px;
+        accessible-role: button;
+        accessible-label: "Cut body";
+        clicked => {
+            body-field.cut();
+        }
+    }
+
+    paste-button := TouchArea {
+        x: 120px;
+        y: 328px;
+        width: 100px;
+        height: 32px;
+        accessible-role: button;
+        accessible-label: "Paste body";
+        clicked => {
+            body-field.paste();
+        }
+    }
+
+    beside-probe := Text {
+        x: 16px;
+        y: 368px;
         width: 360px;
-        height: 24px;
+        height: 20px;
         text: root.beside ? "beside on" : "beside off";
         accessible-role: text;
         accessible-label: root.beside ? "beside on" : "beside off";
+    }
+
+    empty-hint := Text {
+        x: 16px;
+        y: 392px;
+        width: 360px;
+        height: 20px;
+        visible: body-field.text == "" && body-field.preedit-text == "";
+        text: "Nothing typed";
+        accessible-role: text;
+        accessible-label: "Nothing typed";
     }
 }
