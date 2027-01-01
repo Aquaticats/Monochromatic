@@ -5,12 +5,14 @@
  A repository with `chromapm.lock.json` gets the pinned toolchain only when
  the command can use one of its tools; a command that names a package in the
  repository gets the C compiler only when that package holds a `Cargo.toml`,
- and the workspace dependencies only when it holds a `package.json` or the
- command names a JavaScript tool.
+ and the workspace dependencies only when it holds a `package.json`, when one
+ of its tasks runs a program of the workspace, or when the command names a
+ JavaScript tool.
 
  @module
  */
 
+import { readFile, } from 'node:fs/promises';
 import {
   dirname,
   join,
@@ -56,6 +58,18 @@ const JAVASCRIPT_TOOL_WORDS: readonly string[] = [
   'pnpm',
   'rolldown',
   'tsrs',
+];
+
+/**
+ How a package's `BUILD` file names the programs that come from the workspace's JavaScript dependencies. A Rust package
+ may have such tasks too: `package/zfs/request-to-openzfs-kernel-device` has no `package.json` and checks its TypeScript
+ with `tsrs`, and on 2027-01-01 that task found no `tsrs` on a rented machine.
+ */
+const WORKSPACE_PROGRAM_TARGETS: readonly string[] = [
+  '"//:oxlint"',
+  '"//:playwright"',
+  '"//:rolldown"',
+  '"//:tsrs"',
 ];
 
 /**
@@ -270,6 +284,40 @@ function wordTokensOf(text: string,): readonly string[] {
 }
 
 /**
+ Whether one of a package's tasks runs a program of the workspace.
+
+ @param packageFolder - absolute folder of the package
+
+ @returns whether its `BUILD` file names one, false when it has no such file
+
+ @example
+ ```ts
+ await hasTasksOfTheWorkspace('/work/package/zfs/request-to-openzfs-kernel-device'); // true
+ ```
+ */
+async function hasTasksOfTheWorkspace(packageFolder: string,): Promise<boolean> {
+  /**
+   The file that describes the package's tasks.
+   */
+  const buildFile = join(
+    packageFolder,
+    'BUILD',
+  );
+  if (!(await pathExists(buildFile,)))
+    return false;
+  /**
+   Its text.
+   */
+  const text = await readFile(
+    buildFile,
+    'utf8',
+  );
+  return WORKSPACE_PROGRAM_TARGETS.some(function namesProgram(target: string,): boolean {
+    return text.includes(target,);
+  },);
+}
+
+/**
  Whether any token names one of the words, alone or as a path's program.
 
  @param tokens - command line tokens
@@ -402,11 +450,15 @@ export async function runCommitNeedsOf({
     path: string,
   ): Promise<PackageKind> {
     return {
-      javascript: await pathExists(join(
+      javascript: (await pathExists(join(
         lockRoot,
         path,
         'package.json',
-      ),),
+      ),))
+        || (await hasTasksOfTheWorkspace(join(
+          lockRoot,
+          path,
+        ),)),
       rust: await pathExists(join(
         lockRoot,
         path,

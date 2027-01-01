@@ -1777,6 +1777,31 @@ and raising the limit and running the command again is the remedy.
 Where no runtime can be built at all,
 the listing and the proof run one after another on the calling thread and every verdict is the one the runtime gives.
 
+The ZFS route's preflight asks its source with one
+`git --no-optional-locks status --porcelain=v1 -z --untracked-files=normal --no-renames`
+and no separate untracked listing or tracked-file stat walk.
+It reads the index and the tree of `HEAD` in process first for the operation marks,
+the unmerged,
+intent-to-add,
+skip-worktree and assume-unchanged flags,
+a submodule,
+and an index layout the reader does not know;
+those refusals stay as they were.
+The status answers the untracked paths,
+the tracked paths that differ from the index and whether the index differs from `HEAD`,
+and it uses the repository's own untracked cache,
+takes no optional lock and writes no index.
+A directory where the index records a file is asked only of the tracked paths that status named.
+Where status settles a stat difference by content
+(another inode,
+owner or group with equal size and times,
+a racy entry,
+a changed ctime,
+or `core.checkStat` or `core.fileMode` set to something else),
+the source is clean when the bytes agree;
+the clone fill's content walk compares the strict stat fields and settles the file before its reset.
+The removal and conversion cleanliness checks and the ladder's own source checks keep the two halves above.
+
 Snapshot of a main checkout with uncommitted changes:
 a main checkout whose only trouble is an ordinary change (a staged change,
 an edited,

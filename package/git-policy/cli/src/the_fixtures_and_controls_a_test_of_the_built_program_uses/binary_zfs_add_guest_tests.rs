@@ -4982,17 +4982,19 @@ fn a_dirty_checkout_add_counts_the_git_listings_it_starts() {
 const ONE_STATUS_SLOT: &str = "one-status";
 
 /// What:
-///  A clean add of a checkout with an untracked file and an ignored file starts one `git status` on its clone,
-///  one `git ls-files --others` for the stage's untracked list and no `git ls-files --ignored`.
+///  A clean add of a checkout with an untracked file and an ignored file asks the source with one `git status`,
+///  asks the clone with one `git status`,
+///  starts one `git ls-files --others` for the stage's untracked list and one for the proof,
+///  and starts no `git ls-files --ignored`.
 /// Why:
-///  One status run answers the clone's ignored paths and tracked-file question;
+///  One status run answers the source's questions and one answers the clone's ignored paths and tracked-file question;
 ///  a count of the Git programs the add starts shows that saving without a clock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const starts = traceEvents(trace);
 /// expect(counts.status).toBe(2); // the source check and the clone
-/// expect(counts.lsFilesOthers).toBe(3); // the source scan, the stage list and the proof
+/// expect(counts.lsFilesOthers).toBe(2); // the stage list and the proof
 /// expect(counts.lsFilesIgnored).toBe(0);
 /// expect(counts.diffFilesQuiet).toBe(0);
 /// ```
@@ -5041,8 +5043,8 @@ fn a_clean_checkout_add_asks_one_status_for_the_clone_questions() {
     );
     assert_eq!(
         ls_files_others.len(),
-        3,
-        "the source scan, the stage list and the proof list untracked paths once each: {ls_files_others:?}"
+        2,
+        "the stage list and the proof list untracked paths once each: {ls_files_others:?}"
     );
     assert!(
         ignored_listings.is_empty(),

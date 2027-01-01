@@ -52,6 +52,8 @@
 //!   each timed as the work it is:
 //!   the Git configuration and the reasons it rules a source out,
 //!   and the cleanliness of the files.
+//! - `worktree_snapshot_source_by_status.rs`:
+//!   the source check one `git status` answers for the ZFS preflight.
 //! - `worktree_snapshot_source.rs`:
 //!   the snapshot source:
 //!   whether the creating worktree can be snapshotted for a new worktree,
@@ -123,6 +125,10 @@ pub mod worktree_snapshot_source_refusal;
 /// each timed as the work it is.
 #[cfg(target_os = "linux")]
 pub mod worktree_snapshot_source_reads;
+
+/// The source check one `git status` answers for the ZFS preflight.
+#[cfg(target_os = "linux")]
+mod worktree_snapshot_source_by_status;
 
 /// The snapshot source:
 /// whether the creating worktree can be snapshotted for a new worktree,
