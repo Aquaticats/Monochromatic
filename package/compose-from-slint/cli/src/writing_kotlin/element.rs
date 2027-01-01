@@ -374,44 +374,6 @@ impl ComponentCtx {
         }
     }
 
-    // What: `resolve_element_by_location(from_scope, element)` finds an element whose pointer differs from the
-    // early document's field because a snapshot gave the expression another copy.
-    // Why: state conditions can keep a pre-snapshot element reference, while the field table holds the snapshot
-    // element; the written source location is the same.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // resolveElementByLocation(fromScope: number, element: ElementRc): ResolvedElement | undefined { ... }
-    // ```
-    pub(super) fn resolve_element_by_location(
-        &self,
-        from_scope: usize,
-        element: &ElementRc,
-    ) -> Option<ResolvedElement> {
-        // The written source location of the referenced element.
-        let location = crate::checking_what_can_be_written::location_of_element(&element.borrow());
-        // Walk the scope chain looking for a field at the same source location.
-        let mut scope = from_scope;
-        let mut outer_chain: Vec<String> = Vec::new();
-        loop {
-            for field in &self.scopes.get(scope)?.fields {
-                let field_location = crate::checking_what_can_be_written::location_of_element(
-                    &field.element.borrow(),
-                );
-                if field_location == location {
-                    return Some(ResolvedElement {
-                        outer_chain,
-                        field: field.field.clone(),
-                        is_root: field.is_root,
-                    });
-                }
-            }
-            let parent = self.scopes.get(scope)?.parent?;
-            outer_chain.push(self.scopes.get(scope)?.outer_field.clone());
-            scope = parent;
-        }
-    }
-
     // What: `scope_for_repeater_element(element)` finds the scope of a `for` element a model reference names.
     // Why: the compiler's raw snapshot leaves `RepeaterModelReference` and `RepeaterIndexReference`
     // pointing at the pre-snapshot element, so the address lookup fails and the source location identifies it.

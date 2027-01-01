@@ -60,7 +60,7 @@ use std::rc::Rc;
 use std::cell::RefCell;
 
 // What: `ALLOWED_ELEMENTS` lists the builtin element kinds the writer has item classes for.
-// Why: any other builtin, including GridLayout, ListView, Timer, TextInput and PopupWindow,
+// Why: any other builtin, including GridLayout, TextInput and PopupWindow,
 // is refused by its own name at its own line.
 //
 // In TS you'd write (pseudocode):

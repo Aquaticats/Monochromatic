@@ -602,12 +602,6 @@ impl Writer {
             {
                 continue;
             }
-            // The target field prefix: empty for the root or a global, `field.` for a child.
-            let prefix = if field.is_root {
-                String::new()
-            } else {
-                format!("{}.", field.field)
-            };
             // A declared function's body is written as a method, not as a property binding.
             let is_declared_function = {
                 let declared = element.borrow();
