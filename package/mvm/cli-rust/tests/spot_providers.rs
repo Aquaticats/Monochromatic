@@ -151,7 +151,6 @@ fn command_without_root(
     }
     command.uid(UNPRIVILEGED_ACCOUNT);
     command.gid(UNPRIVILEGED_ACCOUNT);
-    command.groups(&[]);
     return Some(UnprivilegedChild {
         _lock: lock,
         restored,
