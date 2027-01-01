@@ -224,6 +224,7 @@ export component SearchPage inherits Rectangle {
                         Path {
                             // The 24 px back glyph is drawn on a 24 by 24 grid at every text size.
                             width: root.icon-size;
+                            // The back glyph keeps its 24 px square size on the 24 by 24 grid at every text size.
                             height: root.icon-size;
                             viewbox-width: 24;
                             viewbox-height: 24;
@@ -232,8 +233,9 @@ export component SearchPage inherits Rectangle {
                         }
                     }
                     back-touch := TouchArea {
-                        // The whole target takes the pointer.
+                        // The whole target takes the pointer across its width.
                         width: parent.width;
+                        // The whole target takes the pointer across its height.
                         height: parent.height;
                         mouse-cursor: pointer;
                         clicked => {
@@ -249,8 +251,9 @@ export component SearchPage inherits Rectangle {
                     back-stop := FocusStop {
                         label: "search-back";
                         spoken-name: "Back";
-                        // The stop fills the same target.
+                        // The stop fills the same target's width.
                         width: parent.width;
+                        // The stop fills the same target's height.
                         height: parent.height;
                         activated => { root.back(); }
                     }
@@ -398,6 +401,7 @@ export component SearchPage inherits Rectangle {
                                 // and taller for a second line in either, or at a larger text scale (D205, D207).
                                 property <length> title-lines-height: (row.title-second.length > 0 ? 2 : 1) * root.title-line-height;
                                 property <length> folder-lines-height: row.has-parent ? ((row.parent-second.length > 0 ? 2 : 1) * root.folder-line-height) : 0px;
+                                // The row is at least 72 px tall at 100 percent text and grows with its lines and the system text size (D205, D207).
                                 height: max(72px, 2 * root.page-vertical-padding + self.title-lines-height + self.folder-lines-height);
 
                                 // A row that is not the playing track is flat on the canvas; the playing track carries the track list's soft
@@ -712,6 +716,7 @@ export component SearchPage inherits Rectangle {
                         Path {
                             // The 24 px clear glyph is drawn on a 24 by 24 grid at every text size.
                             width: root.icon-size;
+                            // The clear glyph keeps its 24 px square size on the 24 by 24 grid at every text size.
                             height: root.icon-size;
                             viewbox-width: 24;
                             viewbox-height: 24;
@@ -721,8 +726,9 @@ export component SearchPage inherits Rectangle {
                         }
                     }
                     clear-touch := TouchArea {
-                        // The whole target takes the pointer.
+                        // The whole target takes the pointer across its width.
                         width: parent.width;
+                        // The whole target takes the pointer across its height.
                         height: parent.height;
                         visible: field.text != "";
                         mouse-cursor: pointer;
@@ -735,8 +741,9 @@ export component SearchPage inherits Rectangle {
                     clear-stop := FocusStop {
                         label: "search-clear";
                         spoken-name: "Clear";
-                        // The stop fills the same target.
+                        // The stop fills the same target's width.
                         width: parent.width;
+                        // The stop fills the same target's height.
                         height: parent.height;
                         enabled: field.text != "";
                         accessible-enabled: field.text != "";
