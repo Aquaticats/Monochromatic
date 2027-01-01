@@ -122,6 +122,29 @@ use now_playing::{
     set_now_playing,
 };
 
+/// The open folder's part of the state,
+/// applied by a file of their own.
+#[path = "ui_screen_update_folder.rs"]
+mod folder;
+/// Import the functions that show the open folder.
+/// What:
+///     Each writes the folder's name,
+///     its state or its write notice to the window.
+/// Why:
+///     `apply_update` hands those messages to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { applyFolderWriteNotice, showFolderAway, showFolderDeniedOrTwoFit, showReading, showSourceRoot } from "./ui_screen_update_folder";
+/// ```
+use folder::{
+    apply_folder_write_notice,
+    show_folder_away,
+    show_folder_denied_or_two_fit,
+    show_reading,
+    show_source_root,
+};
+
 /// What:
 /// `apply_update` applies one engine message to the state and the window.
 /// Why:
@@ -252,14 +275,7 @@ pub(crate) fn apply_update(
             done,
             total,
         } => crate::ui_notification_reason::measuring(app, *done, *total),
-        Update::SourceRoot(name) => {
-            crate::ui_file_details::cancel_pending();
-            {
-                let mut state = write_screen();
-                state.set_source_root_name(name.clone());
-            }
-            project(app);
-        }
+        Update::SourceRoot(name) => show_source_root(app, name),
         Update::OpenedSongs(opened) => {
             write_screen().set_opened_songs(*opened);
         }
@@ -284,16 +300,7 @@ pub(crate) fn apply_update(
         Update::FolderAway {
             name,
             answering,
-        } => {
-            {
-                let mut state = write_screen();
-                state.reading = false;
-                state.set_source_root_name(Some(name.clone()));
-                // `Some(...)` is the present value of an `Option`.
-                state.folder_away = Some(*answering);
-            }
-            project(app);
-        }
+        } => show_folder_away(app, name, *answering),
         // A folder that goes away while the player runs has a file of its own.
         Update::FolderGone {
             ..
@@ -311,30 +318,15 @@ pub(crate) fn apply_update(
         }
         | Update::FolderTwoFit {
             name,
-        } => {
-            {
-                let mut state = write_screen();
-                state.reading = false;
-                state.set_source_root_name(Some(name.clone()));
-                // `matches!` says which of the two arrived.
-                state.folder_two_fit = matches!(update, Update::FolderTwoFit { .. });
-                state.folder_denied = !state.folder_two_fit;
-            }
-            project(app);
-        }
+        } => show_folder_denied_or_two_fit(
+            app,
+            name,
+            // `matches!` says which of the two arrived.
+            matches!(update, Update::FolderTwoFit { .. }),
+        ),
         Update::Reading {
             name,
-        } => {
-            crate::ui_file_details::cancel_pending();
-            tracing::info!(name = %name, "the folder is being read");
-            {
-                let mut state = write_screen();
-                state.walked = false;
-                state.reading = true;
-                state.set_source_root_name(Some(name.clone()));
-            }
-            project(app);
-        }
+        } => show_reading(app, name),
         // The window marks the rows only (D122): the words about these files go to the desktop as a system notification,
         // which main.rs hands to the unplayable notifier on the engine thread, so no message is drawn here.
         Update::Unplayable(paths) => {
@@ -424,20 +416,7 @@ pub(crate) fn apply_update(
             return;
         }
         Update::FolderWriteNotice(view) => {
-            match view {
-                Some(notice) => {
-                    app.set_folder_write_notice_settings_line(slint::SharedString::from(
-                        notice.settings_line.as_str(),
-                    ));
-                    app.set_folder_write_notice_help_url(slint::SharedString::from(
-                        notice.help_url.as_str(),
-                    ));
-                }
-                None => {
-                    app.set_folder_write_notice_settings_line(slint::SharedString::from(""));
-                    app.set_folder_write_notice_help_url(slint::SharedString::from(""));
-                }
-            }
+            apply_folder_write_notice(app, view.as_ref());
             return;
         }
     }
