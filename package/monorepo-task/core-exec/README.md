@@ -4115,8 +4115,7 @@ so not covered:
 - A crate whose `rust-windows-clippy` or `rust-macos-clippy` entry changed.
 - Every path crate a released Mac program reaches,
   read from the crates' `Cargo.toml` paths that hold for the Mac,
-  when
-  the push selects a crate or changes a `Cargo.toml` or `Cargo.lock`.
+  when the push selects a crate or changes a `Cargo.toml` or `Cargo.lock`.
   A crate already selected is linted once.
 - One crate for each way the job treats crates when its own program,
   a composite action it uses,

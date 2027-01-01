@@ -21,6 +21,7 @@ import {
   rustLintCratesOf,
   selectRustLintCrates,
   type ToolLockReader,
+  type ToolLockTextsReader,
 } from './ci-push-checks-rust-lint-check.ts';
 import { RUST_LINT_SHARED_INPUT_PATTERNS, } from './ci-push-checks-rust-lint-inputs.data.ts';
 import {
@@ -91,7 +92,7 @@ export async function decideRustLintCheck({
   readonly cargoFolders: ReadonlySet<string>;
   readonly headCommit: string;
   readonly textAt: ToolLockReader;
-  readonly textsAt?: (request: { readonly commit: string; readonly paths: readonly string[]; },) => Promise<ReadonlyMap<string, string>>;
+  readonly textsAt?: ToolLockTextsReader;
   readonly jobFilesFrom?: JobFilesReader;
   readonly buildTextOf?: (folder: string,) => string;
 },): Promise<PackageDecision> {

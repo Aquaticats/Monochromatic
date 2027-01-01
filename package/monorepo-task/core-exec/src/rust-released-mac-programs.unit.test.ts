@@ -409,7 +409,6 @@ optionalone = { path = "../../optional/core", optional = true }
               [LIBRARY, REACH,],
               [PROGRAM, new Map([[PROGRAM, { program: PROGRAM, way: [PROGRAM,], },],]),],
             ] as const) {
-              // oxlint-disable-next-line eslint/no-await-in-loop -- one case at a time.
               const lints = otherSystemLintsOf({
                 folder,
                 places: [],

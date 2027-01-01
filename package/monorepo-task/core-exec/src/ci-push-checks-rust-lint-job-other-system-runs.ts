@@ -167,11 +167,19 @@ export async function runOtherSystemLints({
       ? ''
       : `code that ${system.triple} compiles and Linux does not (${place.path}:${String(place.line,)} ${place.predicate})`;
     /**
+     The crate folders of the way, when a released program reaches the crate.
+     */
+    const wayParts = reach === undefined ? [] : reach.way;
+    /**
+     The way from the released program to the crate, written with arrows.
+     */
+    const way = wayParts.join(' -> ',);
+    /**
      What shows the crate needs the run: the program that reaches it, its code, or both.
      */
     const shown = reach === undefined
       ? code
-      : `the released program ${reach.program} reaching it through ${reach.way.join(' -> ',)}${code === '' ? '' : `, and ${code}`}`;
+      : `the released program ${reach.program} reaching it through ${way}${code === '' ? '' : `, and ${code}`}`;
     if (lint.kind === 'refused') {
       print(`${folder}: ${lint.problem}`,);
       problems.push(lint.problem,);

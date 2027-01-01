@@ -23,6 +23,7 @@ import {
 import {
   releasedProgramFoldersOf,
   type ReleasedMacReach,
+  type ReleasedMacReachEntry,
 } from './rust-released-mac-programs.ts';
 
 //region Constants
@@ -52,10 +53,26 @@ const TEST_DEPENDENCY_TABLE = 'dev-dependencies';
 
 /**
  The macOS target whose `cfg` facts decide which target table holds.
+
+ @returns its entry in the table of other systems
+
+ @throws Error when the table holds none
  */
-const MACOS_SYSTEM: OtherSystem | undefined = OTHER_SYSTEMS.find(function isMac(system,): boolean {
-  return system.id === 'macos';
-},);
+function macosSystemOf(): OtherSystem {
+  /**
+   The entry of the macOS system.
+   */
+  const macos = OTHER_SYSTEMS.find(function isMac(system,): boolean {
+    return system.id === 'macos';
+  },);
+  if (macos === undefined) throw new Error('the table of other systems holds no macOS',);
+  return macos;
+}
+
+/**
+ The macOS target whose `cfg` facts decide which target table holds.
+ */
+const MACOS_SYSTEM = macosSystemOf();
 
 /**
  Whether one Cargo table name is one Cargo builds for the Mac.
@@ -91,8 +108,7 @@ function isMacDependencyTable(table: string,): boolean {
  ```
  */
 function targetHoldsForMac(condition: string,): boolean {
-  if (!condition.startsWith('cfg(',)) return MACOS_SYSTEM === undefined ? false : condition.includes(MACOS_SYSTEM.tripleMarker,);
-  if (MACOS_SYSTEM === undefined) return false;
+  if (!condition.startsWith('cfg(',)) return condition.includes(MACOS_SYSTEM.tripleMarker,);
   /**
    The predicate's tokens.
    */
@@ -104,11 +120,15 @@ function targetHoldsForMac(condition: string,): boolean {
     return token.text === '(';
   },);
   if (openAt === (-1)) return false;
-  return predicateAt({
+  /**
+   What the predicate holds for the Mac.
+   */
+  const { truths, } = predicateAt({
     tokens,
     at: openAt,
     targets: [MACOS_SYSTEM.facts,],
-  },).truths[0] !== 'no';
+  },);
+  return truths[0] !== 'no';
 }
 
 /**
@@ -132,29 +152,76 @@ function headerHoldsForMac(header: string,): boolean {
   /**
    The first character, which quotes a condition written as a TOML literal.
    */
-  const first = rest.slice(0, 1,);
+  const first = rest.charAt(0,);
+  /**
+   Whether the condition stands in a TOML literal.
+   */
+  const quoted = ((first === '\'')) || ((first === '"'));
   /**
    Where the condition ends and the dot before the table begins.
    */
-  const conditionEnd = (first === '\'' || first === '"') ? rest.indexOf(first, 1) : rest.indexOf('.',);
+  const conditionEnd = quoted
+    ? rest.indexOf(
+      first,
+      1,
+    )
+    : rest.indexOf('.',);
   if (conditionEnd <= 0) return false;
   /**
    The condition.
    */
   const condition = rest.slice(
-    first === '\'' || first === '"' ? 1 : 0,
+    quoted ? 1 : 0,
     conditionEnd,
   );
   /**
    The table after the condition.
    */
   const table = rest.slice(conditionEnd + 2,);
-  return isMacDependencyTable(table,) && targetHoldsForMac(condition,);
+  if (!isMacDependencyTable(table,)) return false;
+  return targetHoldsForMac(condition,);
 }
 
 //endregion Reading one manifest's Mac dependencies
 
 //region Closing the reach over manifests
+
+/**
+ One crate manifest as the closure reads it.
+ */
+type ManifestText = {
+  /**
+   The manifest's path from the checkout root.
+   */
+  readonly path: string;
+  /**
+   The manifest's text.
+   */
+  readonly text: string;
+};
+
+/**
+ Whether one dependency line marks its entry optional.
+
+ @param line - the trimmed line
+
+ @returns whether it says `optional = true`
+
+ @example
+ ```ts
+ isOptionalDependencyLine('a = { path = "../a", optional = true }'); // true
+ ```
+ */
+function isOptionalDependencyLine(line: string,): boolean {
+  /**
+   The line without spaces.
+   */
+  const squashed = line.replaceAll(
+    ' ',
+    '',
+  );
+  return (squashed === 'optional=true') || (squashed.includes(',optional=true',));
+}
 
 /**
  Each path crate the released Mac programs reach from the commit's `Cargo.toml` texts.
@@ -177,7 +244,7 @@ export function releasedMacClosureOfManifests({
   manifests,
 }: {
   readonly registryText: string;
-  readonly manifests: readonly { readonly path: string; readonly text: string }[];
+  readonly manifests: readonly ManifestText[];
 },): ReleasedMacReach {
   /**
    Each crate's manifest text, by crate folder.
@@ -224,12 +291,12 @@ export function releasedMacClosureOfManifests({
             '',
             )
             .trim();
-        active = header !== '' && headerHoldsForMac(header,);
+        active = (header !== '') && headerHoldsForMac(header,);
         continue;
       }
       if (!active) continue;
       // An optional dependency is only reached when a feature turns it on, which a manifest alone does not say.
-      if (trimmed.replaceAll(' ', '') === 'optional=true' || trimmed.replaceAll(' ', '').includes(',optional=true',)) continue;
+      if (isOptionalDependencyLine(trimmed,)) continue;
       /**
        The path this line declares, or an empty string.
        */
@@ -255,13 +322,18 @@ export function releasedMacClosureOfManifests({
   /**
    Each reached crate with its program and way, the first program in order winning.
    */
-  const reach = new Map<string, { readonly program: string; readonly way: readonly string[] }>();
+  const reach = new Map<string, ReleasedMacReachEntry>();
   for (const program of releasedProgramFoldersOf({ text: registryText, },)) {
     if (!textOfFolder.has(program,)) continue;
     /**
      The way to each folder reached from this program, as crate folders.
      */
-    const wayOf = new Map<string, readonly string[]>([[program, [program,],],]);
+    const wayOf = new Map<string, readonly string[]>([
+      [
+        program,
+        [program,],
+      ],
+    ],);
     /**
      The folders still to follow.
      */
@@ -278,7 +350,13 @@ export function releasedMacClosureOfManifests({
       const way = wayOf.get(current,) ?? [];
       for (const next of declares.get(current,) ?? []) {
         if (wayOf.has(next,)) continue;
-        wayOf.set(next, [...way, next,],);
+        wayOf.set(
+          next,
+          [
+            ...way,
+            next,
+          ],
+        );
         pending.push(next,);
       }
     }

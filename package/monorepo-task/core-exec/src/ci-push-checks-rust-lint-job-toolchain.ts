@@ -26,10 +26,8 @@ import {
   parallelFrontendBuildLinesOf,
 } from './ci-push-checks-cargo-runner-settings.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
-import {
-  otherSystemLintsOfCrate,
-  readReleasedMacReachOfCheckout,
-} from './ci-push-checks-rust-lint-job-other-systems.ts';
+import { otherSystemLintsOfCrate, } from './ci-push-checks-rust-lint-job-other-systems.ts';
+import { readReleasedMacReachOfCheckout, } from './rust-released-mac-checkout.ts';
 import {
   crateBuildText,
   crateLintTargetsOf,

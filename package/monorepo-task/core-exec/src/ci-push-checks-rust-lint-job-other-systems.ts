@@ -33,12 +33,11 @@ import {
 } from './rust-code-for-other-systems.ts';
 import {
   excuseKeepsMacReach,
-  RELEASE_REGISTRY_PATH,
-  releasedMacReachOf,
-  releasedProgramFoldersOf,
+  macRefusalOf,
   type ReleasedMacReach,
   type ReleasedMacReachEntry,
 } from './rust-released-mac-programs.ts';
+import { readReleasedMacReachOfCheckout, } from './rust-released-mac-checkout.ts';
 
 //region What a crate needs beside its own targets
 
@@ -108,38 +107,6 @@ export type OtherSystemLint =
         readonly problem: string;
       }
     );
-
-/**
- Why a reached crate's excuse is refused, naming the program, the way to the crate and both ways out.
-
- @param folder - the reached crate's folder
-
- @param system - the system
-
- @param reach - the released program that reaches it and the way
-
- @param why - the excuse's words
-
- @returns the refusal
-
- @example
- ```ts
- refusalOf({ folder: 'package/a/core', system: OTHER_SYSTEMS[1]!, reach: { program: 'package/b/cli', way: ['package/b/cli', 'package/a/core'] }, why: 'no program for macOS uses it' });
- ```
- */
-function refusalOf({
-  folder,
-  system,
-  reach,
-  why,
-}: {
-  readonly folder: string;
-  readonly system: OtherSystem;
-  readonly reach: ReleasedMacReachEntry;
-  readonly why: string;
-},): string {
-  return `${folder} is reached for macOS by the released program ${reach.program} through ${reach.way.join(' -> ',)}, so its ${system.excuseKind} excuse "${why}" does not hold; move the dependency under [target.'cfg(target_os = "linux")'.dependencies] or make the crate compile for the Mac`;
-}
 
 /**
  The command run for a crate whose Clippy target names no cargo command, as one that starts cargo through a script.
@@ -325,18 +292,26 @@ export function otherSystemLintsOf({
     const excuse = excuses.find(function leavesOut(one,): boolean {
       return (one.folder === folder) && (one.kind === system.excuseKind);
     },);
-    if ((reach !== undefined) && (excuse !== undefined) && !excuseKeepsMacReach({ why: excuse.why, },)) {
-      return [{
-        kind: 'refused',
-        system,
-        ...shown,
-        problem: refusalOf({
+    if ((reach !== undefined) && (excuse !== undefined)) {
+      /**
+       The refusal of the crate's excuse, or an empty string.
+       */
+      const refusal = excuseKeepsMacReach({ why: excuse.why, },)
+        ? ''
+        : macRefusalOf({
           folder,
-          system,
+          excuseKind: system.excuseKind,
           reach,
           why: excuse.why,
-        },),
-      },];
+        },);
+      if (refusal !== '') {
+        return [{
+          kind: 'refused',
+          system,
+          ...shown,
+          problem: refusal,
+        },];
+      }
     }
     if (declared) return [{
       kind: 'declared',
@@ -374,80 +349,6 @@ export type CrateOtherSystemReader = (request: {
   readonly targets: CrateLintTargets;
   readonly macReach: ReleasedMacReach;
 },) => Promise<readonly OtherSystemLint[]>;
-
-/**
- Each path crate the released Mac programs reach, read from the checkout's registry and one `cargo metadata` call a
- program.
-
- @param cwd - the checkout root
-
- @returns each reached crate's folder, with its first program and way
-
- @throws Error when the registry is not JSON, a released program has no lock, or Cargo cannot read one program
-
- @example
- ```ts
- await readReleasedMacReachOfCheckout({ cwd: process.cwd() });
- ```
- */
-export async function readReleasedMacReachOfCheckout({ cwd, }: { readonly cwd: string; },): Promise<ReleasedMacReach> {
-  /**
-   The release registry's text, empty when the checkout holds none.
-   */
-  const registryText = await readTextIfPresent(join(
-    cwd,
-    RELEASE_REGISTRY_PATH,
-  ),);
-  /**
-   The programs the registry lists for the Mac.
-   */
-  const programs = releasedProgramFoldersOf({ text: registryText, },);
-  if (programs.length === 0) return new Map();
-  /**
-   The macOS compiler target the metadata is filtered to.
-   */
-  const macos = OTHER_SYSTEMS.find(function isMac(system,): boolean {
-    return system.id === 'macos';
-  },);
-  if (macos === undefined) return new Map();
-  /**
-   Each program's metadata answer.
-   */
-  const answers = await Promise.all(programs.map(async function metadataOfProgram(program: string,): Promise<readonly [string, unknown]> {
-    /**
-     What Cargo printed.
-     */
-    const answer = await runProgram({
-      file: 'cargo',
-      args: [
-        'metadata',
-        '--format-version',
-        '1',
-        '--locked',
-        '--offline',
-        '--filter-platform',
-        macos.triple,
-        '--manifest-path',
-        join(
-          program,
-          'Cargo.toml',
-        ),
-      ],
-      cwd,
-      captureStdout: true,
-      captureStderr: true,
-    },);
-    if (answer.status !== 0) {
-      throw new Error(`cargo metadata for ${program} ended with exit status ${String(answer.status,)}: ${answer.stderr.trim()}`,);
-    }
-    return [program, JSON.parse(answer.stdout,) as unknown,];
-  },),);
-  return releasedMacReachOf({
-    registryText,
-    metadataByProgram: new Map(answers,),
-    repoRoot: cwd,
-  },);
-}
 
 /**
  The places of one crate's tracked sources that hold code for another system.

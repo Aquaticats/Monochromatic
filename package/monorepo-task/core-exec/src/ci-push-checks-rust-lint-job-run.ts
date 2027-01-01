@@ -34,9 +34,9 @@ import {
 } from './ci-push-checks-rust-lint-one-crate.ts';
 import {
   otherSystemLintsOfCrate,
-  readReleasedMacReachOfCheckout,
   type CrateOtherSystemReader,
 } from './ci-push-checks-rust-lint-job-other-systems.ts';
+import { readReleasedMacReachOfCheckout, } from './rust-released-mac-checkout.ts';
 import {
   runCrateCargo,
   type CrateCargoRunner,

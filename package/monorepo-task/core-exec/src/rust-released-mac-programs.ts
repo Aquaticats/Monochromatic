@@ -77,7 +77,8 @@ export type ReleasedMacReach = ReadonlyMap<string, ReleasedMacReachEntry>;
  ```
  */
 function isFields(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
+  return ((typeof value) === 'object') && (value !== null)
+    && (!Array.isArray(value,));
 }
 
 /**
@@ -106,12 +107,12 @@ export function releasedProgramFoldersOf({ text, }: { readonly text: string; },)
    */
   const folders = new Set<string>();
   for (const entry of Object.values(registry,)) {
-    if (!isFields(entry,) || ((typeof entry.crateDir) !== 'string')) continue;
+    if ((!isFields(entry,)) || (((typeof entry.crateDir) !== 'string'))) continue;
     /**
      The release's builds, when the registry lists any.
      */
     const release = entry.githubRelease;
-    if (!isFields(release,) || !isFields(release.builds)) continue;
+    if ((!isFields(release,)) || (!isFields(release.builds))) continue;
     if (!Object.keys(release.builds,)
       .some(function isMac(target: string,): boolean {
         return target.includes(MAC_TARGET_MARKER,);
@@ -202,8 +203,14 @@ function localPackagesOf({
       repoRoot,
     },);
     if (folder === '') continue;
-    folderOfId.set(entry.id, folder,);
-    idOfFolder.set(folder, entry.id,);
+    folderOfId.set(
+      entry.id,
+      folder,
+    );
+    idOfFolder.set(
+      folder,
+      entry.id,
+    );
   }
   return {
     folderOfId,
@@ -243,7 +250,7 @@ function reachedFromPackageIn({
    The resolve graph.
    */
   const resolveGraph = metadata.resolve;
-  if (!isFields(resolveGraph,) || !Array.isArray(resolveGraph.nodes,)) {
+  if ((!isFields(resolveGraph,)) || (!Array.isArray(resolveGraph.nodes,))) {
     throw new Error('cargo metadata printed no resolve graph',);
   }
   /**
@@ -251,14 +258,14 @@ function reachedFromPackageIn({
    */
   const edgesOf = new Map<string, readonly string[]>();
   for (const node of resolveGraph.nodes) {
-    if (!isFields(node,) || ((typeof node.id) !== 'string')) continue;
+    if ((!isFields(node,)) || (((typeof node.id) !== 'string'))) continue;
     /**
      The dependencies this node reaches through an edge that is not only tests.
      */
     const edges: string[] = [];
     if (Array.isArray(node.deps,)) {
       for (const dep of node.deps) {
-        if (!isFields(dep,) || ((typeof dep.pkg) !== 'string')) continue;
+        if ((!isFields(dep,)) || (((typeof dep.pkg) !== 'string'))) continue;
         /**
          The dependency kinds of this edge.
          */
@@ -269,12 +276,20 @@ function reachedFromPackageIn({
         edges.push(dep.pkg,);
       }
     }
-    edgesOf.set(node.id, edges.toSorted(),);
+    edgesOf.set(
+      node.id,
+      edges.toSorted(),
+    );
   }
   /**
    The way to each reached identifier, kept as the chain of identifiers from the start.
    */
-  const wayOf = new Map<string, readonly string[]>([[startId, [startId,],],],);
+  const wayOf = new Map<string, readonly string[]>([
+    [
+      startId,
+      [startId,],
+    ],
+  ],);
   /**
    The identifiers still to follow.
    */
@@ -291,7 +306,13 @@ function reachedFromPackageIn({
     const way = wayOf.get(current,) ?? [];
     for (const next of edgesOf.get(current,) ?? []) {
       if (wayOf.has(next,)) continue;
-      wayOf.set(next, [...way, next,],);
+      wayOf.set(
+        next,
+        [
+          ...way,
+          next,
+        ],
+      );
       pending.push(next,);
     }
   }
@@ -361,7 +382,10 @@ export function releasedMacReachOf({
     /**
      The local packages of its metadata.
      */
-    const { folderOfId, idOfFolder, } = localPackagesOf({
+    const {
+      folderOfId,
+      idOfFolder,
+    } = localPackagesOf({
       metadata,
       repoRoot,
     },);
@@ -406,8 +430,49 @@ export function excuseKeepsMacReach({ why, }: { readonly why: string; },): boole
    The excuse in lower case, so the words' case does not decide.
    */
   const words = why.toLowerCase();
-  return words.includes('compiles c',)
-    || (words.includes('c library',) && (words.includes('cannot be built',) || words.includes('cannot build',)));
+  if (words.includes('compiles c',)) return true;
+  if (!words.includes('c library',)) return false;
+  return (words.includes('cannot be built',)) || (words.includes('cannot build',));
+}
+
+/**
+ Why a reached crate's excuse is refused, naming the program, the way to the crate and both ways out.
+
+ @param folder - the reached crate's folder
+
+ @param excuseKind - the excuse list's kind for the system
+
+ @param reach - the released program that reaches it and the way
+
+ @param why - the excuse's words
+
+ @returns the refusal
+
+ @example
+ ```ts
+ macRefusalOf({ folder: 'package/a/core', excuseKind: 'rust-macos-clippy', reach: { program: 'package/b/cli', way: ['package/b/cli', 'package/a/core'] }, why: 'no program for macOS uses it' });
+ ```
+ */
+export function macRefusalOf({
+  folder,
+  excuseKind,
+  reach,
+  why,
+}: {
+  readonly folder: string;
+  readonly excuseKind: string;
+  readonly reach: ReleasedMacReachEntry;
+  readonly why: string;
+},): string {
+  /**
+   The crate folders of the way.
+   */
+  const wayParts = reach.way;
+  /**
+   The way written with arrows.
+   */
+  const way = wayParts.join(' -> ',);
+  return `${folder} is reached for macOS by the released program ${reach.program} through ${way}, so its ${excuseKind} excuse "${why}" does not hold; move the dependency under [target.'cfg(target_os = "linux")'.dependencies] or make the crate compile for the Mac`;
 }
 
 //endregion What the registry and the metadata say
