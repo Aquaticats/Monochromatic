@@ -113,6 +113,12 @@
 //!  and the open question stands in `doc/handover/questions-for-the-owner.md`
 //!  under the heading `Veto open: a printed command is read the same by bash, zsh, ksh and fish`.
 //!
+//! A caller whose printed line must stay one line of printable characters
+//! calls `shell_quote_on_one_line` instead:
+//! it uses the same rules except that a line break or a tab takes the `printf` run
+//! used for a carriage return,
+//! an escape or a byte outside UTF-8.
+//!
 //! The same rules as `package/wg/cli-quicker/src/shell-quote.ts`.
 //! The last operand of a command takes one of two builders below,
 //! because quoting settles which words reach the program and not what the program does with one
@@ -239,7 +245,8 @@ fn reads_as_bare(value: &[u8]) -> bool {
 ///  The single-quoted spelling of a value when bash,
 ///  zsh,
 ///  ksh,
-///  fish and pwsh 7+ all read it to the value's own bytes.
+///  fish and pwsh 7+ all read it to the value's own bytes,
+///  or no spelling when `on_one_line` is true and the value holds a line break or a tab.
 /// Why:
 ///   Single quotes are literal in all five shells,
 ///  except that fish reads a backslash before a backslash,
@@ -250,18 +257,22 @@ fn reads_as_bare(value: &[u8]) -> bool {
 ///  can therefore be one pair of single quotes everywhere,
 ///  including a literal tab or line break and a typographic double quote,
 ///  so a name with an ordinary backslash needs no shell-specific sentence.
+///  A caller whose line must stay one printable line asks for no line break or tab in the spelling.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const singleQuotedReadByAll = (value: Buffer): string | undefined => {
+/// const singleQuotedReadByAll = (value: Buffer, onOneLine: boolean): string | undefined => {
 ///   const text = decodeUtf8(value); if (text === undefined) return undefined;
 ///   if ([...text].some((c) => isPwshSingleQuote(c))) return undefined;
-///   if ([...text].some((c) => c !== '\n' && c !== '\t' && isControl(c))) return undefined;
+///   if ([...text].some((c) => (c === '\n' || c === '\t') ? onOneLine : isControl(c))) return undefined;
 ///   for (let i = 0; i < text.length; i++) if (text[i] === '\\' && (i + 1 === text.length || "\\'\n\t".includes(text[i + 1]))) return undefined;
 ///   return `'${text}'`;
 /// };
 /// ```
-fn single_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
+fn single_quoted_word_read_by_all(
+    value: &[u8],
+    on_one_line: bool,
+) -> Option<String> {
     // What: the value as UTF-8 text, or nothing when a byte is not UTF-8 and must be written by printf.
     // Why:  a single-quoted pwsh string is text and cannot carry a byte outside UTF-8.
     //
@@ -286,15 +297,20 @@ fn single_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
             return None;
         }
     }
-    // What: every character that is a control other than a tab or a line break fails the form.
-    // Why:  an ESC or carriage return printed raw drives the terminal that prints the command.
+    // What: every character that is a control other than a tab or a line break fails the form,
+    // and so does a tab or a line break when the caller needs the word on one line.
+    // Why:  an ESC or carriage return printed raw drives the terminal that prints the command,
+    // and a literal line break or tab is what a one-line caller cannot print.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const character of text) if (character !== '\n' && character !== '\t' && isControl(character)) return undefined;
+    // for (const character of text) { if (character === '\n' || character === '\t') { if (onOneLine) return undefined; continue; } if (isControl(character)) return undefined; }
     // ```
     for character in text.chars() {
         if character == '\n' || character == '\t' {
+            if on_one_line {
+                return None;
+            }
             continue;
         }
         if is_control(character) {
@@ -343,7 +359,8 @@ fn single_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
 ///  The double-quoted spelling of a value when bash,
 ///  zsh,
 ///  ksh,
-///  fish and pwsh 7+ all read it to the value's own bytes.
+///  fish and pwsh 7+ all read it to the value's own bytes,
+///  or no spelling when `on_one_line` is true and the value holds a line break or a tab.
 /// Why:
 ///  A value with an apostrophe or a typographic single quote cannot be one single-quoted run in pwsh,
 ///  and a double-quoted run holds those literally in all five shells.
@@ -354,17 +371,21 @@ fn single_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
 ///  backquote,
 ///  backslash,
 ///  and `!` where bash and zsh expand history in an interactive shell)
-///  and a control other than a tab or a line break keep this form away.
+///  and a control other than a tab or a line break keep this form away,
+///  and so do a tab or a line break when the caller needs the word on one line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const doubleQuotedReadByAll = (value: Buffer): string | undefined => {
+/// const doubleQuotedReadByAll = (value: Buffer, onOneLine: boolean): string | undefined => {
 ///   const text = decodeUtf8(value); if (text === undefined) return undefined;
-///   for (const c of text) { if (isPwshDoubleQuote(c) || '$`\\!'.includes(c)) return undefined; if (c !== '\n' && c !== '\t' && isControl(c)) return undefined; }
+///   for (const c of text) { if (isPwshDoubleQuote(c) || '$`\\!'.includes(c)) return undefined; if (c === '\n' || c === '\t') { if (onOneLine) return undefined; continue; } if (isControl(c)) return undefined; }
 ///   return `"${text}"`;
 /// };
 /// ```
-fn double_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
+fn double_quoted_word_read_by_all(
+    value: &[u8],
+    on_one_line: bool,
+) -> Option<String> {
     // What: the value as UTF-8 text, or nothing when a byte is not UTF-8.
     // Why:  a double-quoted pwsh string is text and cannot hold a byte outside UTF-8.
     //
@@ -388,6 +409,9 @@ fn double_quoted_word_read_by_all(value: &[u8]) -> Option<String> {
             return None;
         }
         if character == '\n' || character == '\t' {
+            if on_one_line {
+                return None;
+            }
             continue;
         }
         if is_control(character) {
@@ -421,8 +445,8 @@ pub fn printed_word_is_for_pwsh(value: &[u8]) -> bool {
     if value == b"--%" {
         return false;
     }
-    return single_quoted_word_read_by_all(value).is_some()
-        || double_quoted_word_read_by_all(value).is_some();
+    return single_quoted_word_read_by_all(value, false).is_some()
+        || double_quoted_word_read_by_all(value, false).is_some();
 }
 
 /// What:
@@ -631,7 +655,8 @@ impl SpelledWord {
 /// What:
 ///  Quote bytes so bash,
 ///  zsh,
-///  ksh and fish read them back as one word with the same bytes.
+///  ksh and fish read them back as one word with the same bytes,
+///  or with every line break and tab written as a `printf` run when `on_one_line` is true.
 ///  `&[u8]` is a borrowed byte view;
 /// a path's bytes come from `OsStrExt::as_bytes`.
 /// Why:
@@ -639,9 +664,12 @@ impl SpelledWord {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// shellQuote({ value: bytes });
+/// shellQuoteWith({ value: bytes, onOneLine });
 /// ```
-pub fn shell_quote(value: &[u8]) -> String {
+fn shell_quote_with(
+    value: &[u8],
+    on_one_line: bool,
+) -> String {
     if value.is_empty() {
         // What: two single quotes, which every shell of the five reads as one empty word.
         // Why:  an empty word must reach the program as an argument, not disappear.
@@ -671,7 +699,7 @@ pub fn shell_quote(value: &[u8]) -> String {
     // ```
     let not_stop_parsing_token: bool = value != b"--%";
     if not_stop_parsing_token {
-        if let Some(word) = single_quoted_word_read_by_all(value) {
+        if let Some(word) = single_quoted_word_read_by_all(value, on_one_line) {
             // What: the whole value inside one pair of single quotes, which all five shells read the same.
             // Why:  a plain printable name keeps the spelling the old form gave it.
             //
@@ -681,7 +709,7 @@ pub fn shell_quote(value: &[u8]) -> String {
             // ```
             return word;
         }
-        if let Some(word) = double_quoted_word_read_by_all(value) {
+        if let Some(word) = double_quoted_word_read_by_all(value, on_one_line) {
             // What: the whole value inside one pair of double quotes, which all five shells read the same.
             // Why:  a name with an apostrophe can reach pwsh this way without an escape it does not read.
             //
@@ -711,8 +739,9 @@ pub fn shell_quote(value: &[u8]) -> String {
                 continue;
             }
             // What: the character's own UTF-8 bytes, in a buffer of four (the most one character takes).
-            // Why:  a character that is not the line break and is a control character must be escaped,
-            //       and one that is text goes into the literal run as its own bytes.
+            // Why:  a control character must be escaped,
+            //       and so does a line break when the caller needs the word on one line;
+            //       one that is text goes into the literal run as its own bytes.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -720,7 +749,7 @@ pub fn shell_quote(value: &[u8]) -> String {
             // ```
             let mut buffer: [u8; 4] = [0; 4];
             let text: &str = character.encode_utf8(&mut buffer);
-            if character != '\n' && is_control(character) {
+            if is_control(character) && (on_one_line || character != '\n') {
                 for byte in text.as_bytes() {
                     spelled.escaped_byte(*byte);
                 }
@@ -742,6 +771,44 @@ pub fn shell_quote(value: &[u8]) -> String {
     let fallback: String = spelled.finish();
     remember_fallback(value, fallback.as_str());
     return fallback;
+}
+
+/// What:
+///  Quote bytes so bash,
+///  zsh,
+///  ksh,
+///  fish and pwsh 7+ read them back as one word with the same bytes.
+///  `&[u8]` is a borrowed byte view;
+/// a path's bytes come from `OsStrExt::as_bytes`.
+/// Why:
+///   See the module description.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// shellQuote({ value: bytes });
+/// ```
+pub fn shell_quote(value: &[u8]) -> String {
+    return shell_quote_with(value, false);
+}
+
+/// What:
+///  Quote bytes so bash,
+///  zsh,
+///  ksh,
+///  fish and pwsh 7+ read them back as one word with the same bytes,
+///  on one line of printable characters:
+///  a line break or a tab takes the `printf` run `shell_quote` gives a carriage return and a byte outside UTF-8.
+/// Why:
+///   A caller whose line must stay one printable line of text,
+///  such as chromapm's sentences with commands in them,
+///  cannot carry the literal tab or line break `shell_quote` prints.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// shellQuoteOnOneLine({ value: bytes });
+/// ```
+pub fn shell_quote_on_one_line(value: &[u8]) -> String {
+    return shell_quote_with(value, true);
 }
 
 /// What:
