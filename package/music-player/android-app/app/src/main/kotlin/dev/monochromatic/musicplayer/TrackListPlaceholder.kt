@@ -7,23 +7,6 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     `import androidx.compose.foundation.layout.Arrangement` brings in how a row or column spaces its children.
-// Why:      The two buttons keep a fixed gap, side by side or wrapped.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const gap = 'column-gap';
-// ```
-import androidx.compose.foundation.layout.Arrangement
-// What:     `import androidx.compose.foundation.layout.Box` brings in a container that stacks children; here each
-//           holds one block that may hop the hinge.
-// Why:      A hop moves one whole block.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// <div />
-// ```
-import androidx.compose.foundation.layout.Box
 // What:     `import androidx.compose.foundation.layout.BoxWithConstraints` brings in a box whose content can read the
 //           room it was given.
 // Why:      An area too short for pinned buttons scrolls as a whole.
@@ -33,41 +16,6 @@ import androidx.compose.foundation.layout.Box
 // const { height } = useElementSize(ref);
 // ```
 import androidx.compose.foundation.layout.BoxWithConstraints
-// What:     `import androidx.compose.foundation.layout.Column` brings in a container that lays children out top to
-//           bottom, a flexbox column.
-// Why:      Words above, buttons below.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// <div style={{ flexDirection: 'column' }} />
-// ```
-import androidx.compose.foundation.layout.Column
-// What:     `import androidx.compose.foundation.layout.ExperimentalLayoutApi` brings in the marker a caller opts
-//           into for layout composables that may still change.
-// Why:      `FlowRow` carries it in this Compose version.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // no equivalent
-// ```
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-// What:     `import androidx.compose.foundation.layout.FlowRow` brings in a row that wraps to the next line when
-//           its children do not fit, `flex-wrap: wrap`.
-// Why:      The buttons stand beside each other and wrap at large text.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// <div style={{ flexWrap: 'wrap' }} />
-// ```
-import androidx.compose.foundation.layout.FlowRow
-// What:     `import androidx.compose.foundation.layout.Row` brings in a container that lays children out side by side.
-// Why:      The loading spinner stands beside its words.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// <div style={{ display: 'flex' }} />
-// ```
-import androidx.compose.foundation.layout.Row
 // What:     `import androidx.compose.foundation.layout.WindowInsets` brings in the strips of the window that the
 //           system draws over.
 // Why:      The unfolded pane reaches the navigation bar.
@@ -86,15 +34,6 @@ import androidx.compose.foundation.layout.WindowInsets
 // const style = { width: '100%', height: '100%' };
 // ```
 import androidx.compose.foundation.layout.fillMaxSize
-// What:     `import androidx.compose.foundation.layout.heightIn` brings in the modifier that bounds a height from
-//           below or above.
-// Why:      A button keeps at least the touch target.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const style = { minHeight: 48 };
-// ```
-import androidx.compose.foundation.layout.heightIn
 // What:     `import androidx.compose.foundation.layout.navigationBars` brings in the inset of the system navigation
 //           bar.
 // Why:      Only the pane that reaches the screen edge pads it.
@@ -112,14 +51,6 @@ import androidx.compose.foundation.layout.navigationBars
 // const style = { padding: 16 };
 // ```
 import androidx.compose.foundation.layout.padding
-// What:     `import androidx.compose.foundation.layout.size` brings in the modifier that fixes width and height.
-// Why:      The spinner is small.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const style = { width: 20, height: 20 };
-// ```
-import androidx.compose.foundation.layout.size
 // What:     `import androidx.compose.foundation.layout.windowInsetsPadding` brings in the modifier that pads by a
 //           system inset.
 // Why:      Used with the navigation bar inset.
@@ -129,47 +60,6 @@ import androidx.compose.foundation.layout.size
 // const style = { paddingBottom: insets };
 // ```
 import androidx.compose.foundation.layout.windowInsetsPadding
-// What:     `import androidx.compose.foundation.rememberScrollState` brings in the holder of a scroll position that
-//           survives redraws.
-// Why:      The message scrolls when the text is large and the pane is short.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const ref = useRef(0);
-// ```
-import androidx.compose.foundation.rememberScrollState
-// What:     `import androidx.compose.foundation.shape.CircleShape` brings in the fully rounded outline.
-// Why:      The focus ring follows the pill of a button.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const radius = '9999px';
-// ```
-import androidx.compose.foundation.shape.CircleShape
-// What:     `import androidx.compose.foundation.verticalScroll` brings in the modifier that lets a column scroll.
-// Why:      Nothing is out of reach at large text.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const style = { overflowY: 'auto' };
-// ```
-import androidx.compose.foundation.verticalScroll
-// What:     `import androidx.compose.material3.Button` brings in the filled Material button.
-// Why:      It is the action that leads on.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// <button />
-// ```
-import androidx.compose.material3.Button
-// What:     `import androidx.compose.material3.CircularProgressIndicator` brings in the spinning progress ring.
-// Why:      It shows that the library is being read.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// <progress />
-// ```
-import androidx.compose.material3.CircularProgressIndicator
 // What:     `import androidx.compose.material3.MaterialTheme` brings in the reader of the active theme.
 // Why:      The words take the player's own text sizes and inks.
 //
@@ -178,22 +68,6 @@ import androidx.compose.material3.CircularProgressIndicator
 // const theme = useTheme();
 // ```
 import androidx.compose.material3.MaterialTheme
-// What:     `import androidx.compose.material3.OutlinedButton` brings in the outlined Material button.
-// Why:      It is the second way on.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// <button className="outlined" />
-// ```
-import androidx.compose.material3.OutlinedButton
-// What:     `import androidx.compose.material3.Text` brings in the text element.
-// Why:      It draws the words.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// <span />
-// ```
-import androidx.compose.material3.Text
 // What:     `import androidx.compose.runtime.Composable` brings in the marker of a function that draws UI.
 // Why:      Every drawing function carries it.
 //
@@ -218,15 +92,6 @@ import androidx.compose.runtime.LaunchedEffect
 // useEffect(() => {});
 // ```
 import androidx.compose.runtime.SideEffect
-// What:     `import androidx.compose.runtime.derivedStateOf` brings in a value computed from other state that
-//           redraws only when the result changes.
-// Why:      The hinge strip changes rarely.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const v = useMemo(compute, [deps]);
-// ```
-import androidx.compose.runtime.derivedStateOf
 // What:     `import androidx.compose.runtime.getValue` brings in the operator that lets `by` read a state holder as
 //           a plain value.
 // Why:      The `by` declarations below need it.
@@ -285,49 +150,6 @@ import androidx.compose.ui.platform.LocalDensity
 // <div data-testid="x" />
 // ```
 import androidx.compose.ui.platform.testTag
-// What:     `import androidx.compose.ui.semantics.LiveRegionMode` brings in how urgently a screen reader speaks a
-//           change: `Polite` waits for a pause.
-// Why:      The message must not cut off other speech.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// 'polite'
-// ```
-import androidx.compose.ui.semantics.LiveRegionMode
-// What:     `import androidx.compose.ui.semantics.clearAndSetSemantics` brings in the modifier that replaces what a
-//           screen reader learns from a subtree.
-// Why:      The headline and sentence are one thing to TalkBack.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// <div aria-label="x"><span aria-hidden /></div>
-// ```
-import androidx.compose.ui.semantics.clearAndSetSemantics
-// What:     `import androidx.compose.ui.semantics.contentDescription` brings in the spoken name of an element.
-// Why:      It holds the whole message.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// ariaLabel
-// ```
-import androidx.compose.ui.semantics.contentDescription
-// What:     `import androidx.compose.ui.semantics.heading` brings in the mark of a heading.
-// Why:      TalkBack can jump to the message.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// <h2 />
-// ```
-import androidx.compose.ui.semantics.heading
-// What:     `import androidx.compose.ui.semantics.liveRegion` brings in the mark of an element whose changes are
-//           spoken.
-// Why:      The message is read when it comes.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// ariaLive
-// ```
-import androidx.compose.ui.semantics.liveRegion
 // What:     `import androidx.compose.ui.text.TextMeasurer` names Compose's measure cache for laying out text without
 //           drawing it.
 // Why:      The shared headline's Rust shaping is not present on Android, so the pane balances its lines here.
@@ -467,24 +289,6 @@ import dev.monochromatic.musicplayer.core.FirstRunCopy
 // import type { FirstRunState } from './core/FirstRunState';
 // ```
 import dev.monochromatic.musicplayer.core.FirstRunState
-// What:     `import dev.monochromatic.musicplayer.core.TabletopBand` brings in the strip the hinge covers in
-//           tabletop posture.
-// Why:      No text may stand in it (E3).
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { TabletopBand } from './core/TabletopRowHop';
-// ```
-import dev.monochromatic.musicplayer.core.TabletopBand
-// What:     `import dev.monochromatic.musicplayer.core.TabletopRowHop` brings in the shift that carries a block
-//           past the hinge.
-// Why:      The blocks of the message hop whole.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { TabletopRowHop } from './core/TabletopRowHop';
-// ```
-import dev.monochromatic.musicplayer.core.TabletopRowHop
 // What:     `import dev.monochromatic.musicplayer.core.firstRunCopy` brings in the function that returns the words
 //           of a state.
 // Why:      The words have one source.
@@ -528,8 +332,6 @@ internal const val LOADING_NOTICE_TEXT: String = "Loading your library…"
  */
 internal const val LOADING_NOTICE_DELAY_MS: Long = 500L
 
-/** Smallest width and height of each button's hit area. */
-private val MIN_TARGET: Dp = 48.dp
 
 /** Inset of a track title from its pane's edge, which the words and buttons share. */
 private val TITLE_INSET: Dp = 16.dp
@@ -537,17 +339,9 @@ private val TITLE_INSET: Dp = 16.dp
 /** Space above a track row's title inside its row. */
 private val TITLE_TOP: Dp = 12.dp
 
-/** Gap between the headline and the sentence under it. */
-private val WORDS_GAP: Dp = 12.dp
 
-/** Gap above the buttons, twice the gap between the headline and the sentence. */
-private val BUTTONS_GAP: Dp = 24.dp
 
-/** Space under the buttons, which also holds their focus rings. */
-private val BOTTOM_GAP: Dp = 8.dp
 
-/** Gap between two buttons, side by side or wrapped. */
-private val BUTTON_SPACING: Dp = 8.dp
 
 // What:     `data class TrackListMessage(...)` is one message with the actions of its buttons; `() -> Unit` is a
 //           callback that returns nothing and `?` allows null.
@@ -662,250 +456,6 @@ private fun balancedHeadline(
     return lines.joinToString(separator = "\n")
 }
 
-// What:     `@OptIn(...) @Composable fun trackListPlaceholder(...)` draws the area; `@OptIn` accepts that
-//           `FlowRow` may still change.
-// Why:      It stands where the track list stands, so the header and the controls keep their places.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function TrackListPlaceholderArea(props: { placeholder; reachesScreenEdge: boolean }): UIElement
-// ```
-/**
- * Draws the list area of a player without tracks: the message and its buttons, or the loading notice.
- *
- * The headline starts where the first track's title would.
- * The words scroll above the buttons when the area is too short for
- * them; in an area too short even for that, words and buttons scroll together, the headline first.
- *
- * @param placeholder message and load state to draw
- * @param reachesScreenEdge true when the area ends at the window's bottom edge, whose navigation bar it then clears
- * @param modifier places the area where the track list would stand
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun trackListPlaceholderHandWritten(
-    placeholder: TrackListPlaceholder,
-    reachesScreenEdge: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    /** Message to draw, or null. */
-    val message: TrackListMessage? = placeholder.message
-    // What:     `var spoken by remember { mutableStateOf("") }` is state that starts empty;
-    //           `LaunchedEffect(words)` fills it after the first drawing.
-    // Why:      A screen reader speaks a live region when its words change, so they arrive one step after the
-    //           element; the same words are never set twice.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const [spoken, setSpoken] = useState('');
-    // useEffect(() => setSpoken(words), [words]);
-    // ```
-    /** Words the element holds, filled one step after it is drawn. */
-    var spoken: String by remember { mutableStateOf("") }
-    /** Words a screen reader should hear now. */
-    val words: String = if (message == null) "" else spokenMessage(message.copy)
-    LaunchedEffect(words) { spoken = words }
-    /** True while nothing but the running load can be said. */
-    val reading: Boolean = message == null && placeholder.loading
-    /** Whether the load has lasted long enough to be worth naming. */
-    var loadingShown: Boolean by remember { mutableStateOf(false) }
-    LaunchedEffect(reading) {
-        loadingShown = false
-        if (reading) {
-            delay(LOADING_NOTICE_DELAY_MS)
-            loadingShown = true
-        }
-    }
-    /** Hinge band of tabletop posture in window pixels, or null when the window is not half-opened (E3). */
-    val band: TabletopBand? = LocalTabletopBand.current
-    /** Where the blocks laid out, from which the strip at the hinge follows. */
-    val textHop = remember { TabletopChildHop() }
-    /** The strip opened at the hinge. */
-    val hop: TabletopRowHop by remember(textHop, band) { derivedStateOf { textHop.hop(band = band) } }
-    SideEffect {
-        textHop.retain(children = if (message == null) emptySet() else setOf(TITLE_BLOCK, BODY_BLOCK, BUTTON_BLOCK))
-    }
-    // What:     `with(LocalDensity.current) { ... }` runs the block with the density in scope, which `toDp()`
-    //           needs to turn a text size into a length.
-    // Why:      The first line of the headline is centred on the line of the first track title, at every text
-    //           size.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const top = Math.max(0, titleTop + (bodyLineHeight - headlineLineHeight) / 2);
-    // ```
-    /** Space above the headline that centres its first line on the line of a first track title. */
-    val top: Dp = with(LocalDensity.current) {
-        (
-            TITLE_TOP + (
-                MaterialTheme.typography.bodyLarge.lineHeight.toDp() -
-                    MaterialTheme.typography.titleLarge.lineHeight.toDp()
-                ) / 2
-            ).coerceAtLeast(0.dp)
-    }
-    /** Room the round button takes at the window's bottom, or nothing where it does not stand. */
-    val clearance: Dp = deckButtonClearance()
-    /** Padding that keeps the area clear of the button or the navigation bar. */
-    val edge: Modifier = if (clearance > 0.dp) {
-        // The round button floats over the window's bottom, and its clearance holds the system bar's height too.
-        Modifier.padding(bottom = clearance)
-    } else if (reachesScreenEdge) {
-        Modifier.windowInsetsPadding(WindowInsets.navigationBars)
-    } else {
-        Modifier
-    }
-    /** Least height that leaves the headline its two lines above buttons that may wrap into two rows. */
-    val leastPinned: Dp = with(LocalDensity.current) {
-        /** Height of one button, which grows with its label at large text sizes. */
-        val button: Dp = maxOf(
-            MIN_TARGET,
-            MaterialTheme.typography.labelLarge.lineHeight.toDp() + BUTTON_SPACING + BUTTON_SPACING,
-        )
-        MaterialTheme.typography.titleLarge.lineHeight.toDp() * 2 + BUTTONS_GAP + button * 2 + BUTTON_SPACING
-    }
-    BoxWithConstraints(
-        modifier = modifier
-            .testTag(TRACK_LIST_PLACEHOLDER_TAG)
-            .fillMaxSize()
-            .then(edge)
-            .padding(start = paneStartInset(TITLE_INSET), end = paneEndInset(TITLE_INSET)),
-    ) {
-        /** Whether the buttons stay in view under scrolling words; a shorter area scrolls as a whole instead. */
-        // In tabletop posture the area always scrolls as a whole: a block that hops moves past its own place, and a
-        // scrolling box of the words alone would cut it off.
-        val pinned: Boolean = band == null && maxHeight >= leastPinned
-        /** Room under the last block for the strip the hop opens. */
-        val hopRoom: Dp = with(LocalDensity.current) { hop.heightPx.toDp() }
-        /** The column that scrolls as a whole, or stands still while the words scroll by themselves. */
-        val whole: Modifier = if (pinned) {
-            Modifier
-        } else {
-            Modifier.verticalScroll(rememberScrollState()).padding(bottom = hopRoom)
-        }
-        Column(modifier = whole) {
-            // What:     `weight(1f, fill = false)` lets the words take up to the room the buttons leave, and no more
-            //           than they need.
-            // Why:      Short words keep the buttons right under them; long words scroll above buttons that stay in
-            //           view.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const style = { flex: '0 1 auto', overflowY: 'auto' };
-            // ```
-            /** Where the words stand: scrolling above pinned buttons, or as part of the area that scrolls. */
-            val wordsPlace: Modifier = if (pinned) {
-                Modifier.weight(weight = 1f, fill = false).verticalScroll(rememberScrollState())
-            } else {
-                Modifier
-            }
-            Column(modifier = wordsPlace.padding(top = top)) {
-                // What:     `clearAndSetSemantics { ... }` replaces what a screen reader learns from this subtree
-                //           with the block's own words.
-                // Why:      The headline and the sentence are read once, as one thing.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // <div aria-live="polite" aria-label={spoken}><h2 aria-hidden />...</div>
-                // ```
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(WORDS_GAP),
-                    modifier = Modifier.clearAndSetSemantics {
-                        liveRegion = LiveRegionMode.Polite
-                        if (spoken.isNotEmpty()) {
-                            contentDescription = spoken
-                            heading()
-                        }
-                    },
-                ) {
-                    if (message != null) {
-                        Box(modifier = Modifier.tabletopRowOffset(child = TITLE_BLOCK, hop = hop)) {
-                            Text(
-                                text = tieShortWords(message.copy.title),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading),
-                                modifier = Modifier.tabletopChildBounds(TITLE_BLOCK, textHop, drawnUnder = hop),
-                            )
-                        }
-                        Box(modifier = Modifier.tabletopRowOffset(child = BODY_BLOCK, hop = hop)) {
-                            Text(
-                                text = tieShortWords(message.copy.body),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.tabletopChildBounds(BODY_BLOCK, textHop, drawnUnder = hop),
-                            )
-                        }
-                    }
-                }
-                if (loadingShown && reading) {
-                    loadingNotice()
-                }
-            }
-            if (message != null) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(BUTTON_SPACING),
-                    verticalArrangement = Arrangement.spacedBy(BUTTON_SPACING),
-                    modifier = Modifier
-                        .tabletopRowOffset(child = BUTTON_BLOCK, hop = hop)
-                        .padding(top = BUTTONS_GAP, bottom = BOTTOM_GAP)
-                        .tabletopChildBounds(BUTTON_BLOCK, textHop, drawnUnder = hop),
-                ) {
-                    Button(
-                        onClick = message.onPrimary,
-                        modifier = Modifier.heightIn(min = MIN_TARGET).focusRing(CircleShape),
-                    ) {
-                        Text(message.copy.primaryAction)
-                    }
-                    // What:     `val second = ...; if (label != null && second != null)` copies the two nullable
-                    //           values into locals, which Kotlin then treats as non-null inside the branch.
-                    // Why:      Only the states without access have a second button.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // if (label !== null && second !== null) { ... }
-                    // ```
-                    /** Label of the second button, or null. */
-                    val label: String? = message.copy.secondaryAction
-                    /** Action of the second button, or null. */
-                    val second: (() -> Unit)? = message.onSecondary
-                    if (label != null && second != null) {
-                        OutlinedButton(
-                            onClick = second,
-                            modifier = Modifier.heightIn(min = MIN_TARGET).focusRing(CircleShape),
-                        ) {
-                            Text(label)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Place of the headline among the blocks that may hop the hinge. */
-private const val TITLE_BLOCK: Int = 0
-
-/** Place of the sentence, which follows the headline. */
-private const val BODY_BLOCK: Int = 1
-
-/** Place of the buttons, which follow the sentence. */
-private const val BUTTON_BLOCK: Int = 2
-
-/**
- * Temporary switch that draws the hand-written pane for the comparison pictures and the opening timing.
- *
- * It is removed with the hand-written drawing once the pictures and the timing are taken.
- */
-internal var firstRunHandWrittenForPictures: Boolean = false
-
-/** Draws the spinner and the loading line. */
-@Composable
-private fun loadingNotice() {
-    Row(horizontalArrangement = Arrangement.spacedBy(WORDS_GAP)) {
-        CircularProgressIndicator(modifier = Modifier.size(20.dp))
-        Text(text = LOADING_NOTICE_TEXT, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
 /**
  * Draws the list area of a player without tracks through the generated FirstRunPane.
  *
@@ -921,14 +471,6 @@ internal fun trackListPlaceholder(
     reachesScreenEdge: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    if (firstRunHandWrittenForPictures) {
-        trackListPlaceholderHandWritten(
-            placeholder = placeholder,
-            reachesScreenEdge = reachesScreenEdge,
-            modifier = modifier,
-        )
-        return
-    }
     /** Message to draw, or null. */
     val message: TrackListMessage? = placeholder.message
     /** True while nothing but the running load can be said. */
