@@ -16,6 +16,7 @@
 use super::{
     exit,
     plan,
+    plan_in,
     with_git,
 };
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::CONFIG_FILE_NAME;
@@ -26,10 +27,40 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::control_words_for_the_wrapper::no_controls;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
+
+/// A stand-in `chromapm` that wants the manifest alone and answers with the finding chromapm itself recorded for it.
+/// It repeats no rule of chromapm.
+const RECORDED_CHROMAPM: &str = r#"#!/bin/sh
+cat > /dev/null
+case " $* " in
+    *" --which "*) printf 'package.json\0' ;;
+    *) cat "${0%/*}/findings" ;;
+esac
+"#;
+
+/// What:
+///  An environment whose search path names the stand-in `chromapm` first.
+/// Why:
+///  The policy asks the `chromapm` it finds,
+///  so a control without one of its own would pass or fail by what the machine has installed.
+fn environment_with_a_recorded_chromapm(root: &Path) -> Vec<(OsString, OsString)> {
+    let bin: PathBuf = root.join("chromapm-bin");
+    std::fs::create_dir_all(bin.as_path()).expect("stand-in folder");
+    let recorded: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../chromapm/cli/tests/what_other_programs_read")
+        .join("one-manifest-with-a-literal-version/findings");
+    std::fs::copy(recorded.as_path(), bin.join("findings")).expect("the recorded finding");
+    executable(bin.join("chromapm").as_path(), RECORDED_CHROMAPM.as_bytes());
+    let path: OsString = OsString::from(format!("{}:/usr/bin:/bin", bin.display()));
+    return vec![(OsString::from("PATH"), path)];
+}
 
 /// The `config-invalid` event a refusal prints,
 /// for the sentence `message` (already JSON text).
@@ -175,7 +206,15 @@ fn a_selected_policy_that_runs_reports_at_its_own_severity() {
     );
     let inputs: ResolutionInputs = with_git(root.as_path());
     let arguments: [&str; 4] = ["check", "--all", "--policy", "mono/catalog-specifiers"];
-    let (code, stdout, stderr) = parts(plan(&arguments, repo.as_path(), &inputs));
+    let environment: Vec<(OsString, OsString)> =
+        environment_with_a_recorded_chromapm(root.as_path());
+    let (code, stdout, stderr) = parts(plan_in(
+        &arguments,
+        repo.as_path(),
+        &no_controls(),
+        environment.as_slice(),
+        &inputs,
+    ));
     assert_eq!((code, stderr.as_str()), (0, ""));
     let lines: Vec<&str> = stdout.lines().collect();
     assert_eq!(lines.len(), 2, "{stdout}");
@@ -194,7 +233,13 @@ fn a_selected_policy_that_runs_reports_at_its_own_severity() {
         r#"{ "policies": { "mono/catalog-specifiers": "error" } }"#,
     )
     .expect("error");
-    let (blocked, error_stdout, error_stderr) = parts(plan(&arguments, repo.as_path(), &inputs));
+    let (blocked, error_stdout, error_stderr) = parts(plan_in(
+        &arguments,
+        repo.as_path(),
+        &no_controls(),
+        environment.as_slice(),
+        &inputs,
+    ));
     assert_eq!((blocked, error_stderr.as_str()), (1, ""));
     assert!(
         error_stdout.contains(

@@ -50,7 +50,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 // ```ts
 // import { shellQuote } from 'fix-packages/quoting';
 // ```
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
 
 const GUIDE_DIGITS_PLACEHOLDER: &str = "<the last four decimal digits of cloneGuid=>";
 

@@ -137,7 +137,7 @@ function containerfileAskedAt(askedAtMs: number,): string {
 
  @example
  ```ts
- const text = buildBaseContainerfileAskedAt('docker.io/library/ubuntu:24.04', Date.now());
+ const text = buildBaseContainerfileAskedAt('docker.io/library/ubuntu:26.04', Date.now());
  ```
  */
 function buildBaseContainerfileAskedAt({
@@ -480,7 +480,7 @@ export async function beamCachyosPlainImageId(): Promise<string> {
 
  @example
  ```ts
- const imageId = await beamBaseImageId({ baseImage: 'docker.io/library/ubuntu:24.04' });
+ const imageId = await beamBaseImageId({ baseImage: 'docker.io/library/ubuntu:26.04' });
  ```
  */
 export async function beamBaseImageId({

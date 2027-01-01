@@ -68,6 +68,7 @@ export type HostRunCommitOperations = {
    Creates one fresh machine of the named shape.
    */
   readonly createMachine: (request: {
+    readonly diskGiB?: number;
     readonly name: string;
     readonly memoryGiB?: number;
     readonly vcpus?: number;
@@ -217,6 +218,7 @@ export function createHostRunCommitPort({
          What the create answered.
          */
         const created = await operations.createMachine({
+          ...(request.diskGiB === undefined ? {} : { diskGiB: request.diskGiB, }),
           ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
           name: request.name,
           ...(request.vcpus === undefined ? {} : { vcpus: request.vcpus, }),

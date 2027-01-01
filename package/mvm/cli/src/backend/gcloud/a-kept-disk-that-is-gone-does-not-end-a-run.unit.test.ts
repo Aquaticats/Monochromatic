@@ -23,6 +23,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  GCLOUD_DEFAULT_IMAGE_FAMILY,
   RUN_COMMIT_SETUP_MARKER,
 } from '../../../dist/final/node/index.mjs';
 import { createSandbox, } from '../../fixture.cli-harness.ts';
@@ -98,6 +99,7 @@ function devToolsImage(): WorldImage {
     labels: {
       mvm: 'true',
       'mvm-image-made-at': String(Date.now() - 3_600_000,),
+      'mvm-image-base': GCLOUD_DEFAULT_IMAGE_FAMILY,
       'mvm-image-digest': IMAGE_DIGEST,
     },
     name: STORED_IMAGE,

@@ -909,9 +909,10 @@ await describe({
           bundle: '/Volumes/MacData/mvm/base/mvm-base.utm',
           efiSourceSha256: 'efi-source',
           folder: '/Volumes/MacData/mvm/base',
-          imageName: 'noble-server-cloudimg-arm64.img',
+          imageName: 'resolute-server-cloudimg-arm64.img',
           qemuImgSourceSha256: 'qimg-source',
         },);
+        expect(script,).toContain('https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-arm64.img',);
         expect(script,).toContain(`clang -o qimg qemu-img-helper.c -Wl,-rpath,${UTM_QEMU_IMG_HELPER_RPATH}`,);
         expect(script,).toContain('truncate -s "$wanted_bytes" "$disk"',);
         expect(UTM_QEMU_IMG_HELPER_RPATH,).toBe('/Applications/UTM.app/Contents/Frameworks',);

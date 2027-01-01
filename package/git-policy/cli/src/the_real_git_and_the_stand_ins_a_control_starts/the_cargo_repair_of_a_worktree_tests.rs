@@ -7,7 +7,7 @@
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_build_state_plan::BuildStatePlan;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_build_state_plan::StateFacts;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_build_state_plan::plan_build_state;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_clean_arguments::clean_arguments;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::clean_arguments::clean_arguments;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_one_workspace::CargoTool;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_one_workspace::Done;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_one_workspace::repair_workspace_awaiting;
@@ -17,7 +17,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
     parse_metadata,
     read_workspace,
 };
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolLimits;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolLimits;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_step_times::StepTimesMeasured;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair::repair_copied_folder;
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
@@ -783,7 +783,7 @@ fn package_repair_a_workspace_with_a_copied_build_folder_inside_is_settled_befor
         look_calls.is_empty(),
         "the inside workspace is not handed to a later look"
     );
-    let staging: PathBuf = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::staging_of(destination.join("target").as_path());
+    let staging: PathBuf = monochromatic_cargo_build_folder_copy::copying_a_build_folder::the_names_a_filling_works_in::staging_of(destination.join("target").as_path());
     assert!(
         !destination.join("target").exists(),
         "the copied build folder is moved aside before the answer"

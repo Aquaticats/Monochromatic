@@ -178,13 +178,13 @@ pub(crate) fn changeover_commands_sentence(
     checkout: &Path,
     executable: Option<&Path>,
 ) -> String {
-    let checkout_operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_under_a_dot_slash(checkout.as_os_str().as_encoded_bytes());
+    let checkout_operand: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_under_a_dot_slash(checkout.as_os_str().as_encoded_bytes());
     let source_operand: String = match executable {
-        Some(path) => monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_under_a_dot_slash(path.as_os_str().as_encoded_bytes()),
-        None => monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_under_a_dot_slash(b"/path/to/this/release-executable"),
+        Some(path) => monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_under_a_dot_slash(path.as_os_str().as_encoded_bytes()),
+        None => monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_under_a_dot_slash(b"/path/to/this/release-executable"),
     };
-    let destination_operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_under_a_dot_slash(ROOT_COPY_PATH.as_bytes());
-    let handler_operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_under_a_dot_slash(ROOT_COPY_PATH.as_bytes());
+    let destination_operand: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_under_a_dot_slash(ROOT_COPY_PATH.as_bytes());
+    let handler_operand: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_under_a_dot_slash(ROOT_COPY_PATH.as_bytes());
     return format!(
         "first `sudo --non-interactive install --mode=0755 --owner=root --group=root -- {source_operand} {destination_operand}`, then `sudo --non-interactive {handler_operand} monochromatic-git-policy-cli zfs-root write-boot-units --checkout {checkout_operand} --replace` and reload the manager, then `sudo --non-interactive mount --make-rshared {checkout_operand}`"
     );
