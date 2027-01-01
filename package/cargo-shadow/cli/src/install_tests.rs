@@ -696,6 +696,50 @@ fn the_lock_check_may_fetch_while_the_update_stays_offline() {
     );
 }
 
+/// What:
+/// A satisfied lockfile with a full cache costs the same two cargo calls as before:
+/// one lockfile check and one metadata call.
+/// Why:
+/// Fetching missing sources through the check must not add a cargo invocation to a warm build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a satisfied lockfile costs one check and one metadata call', () => { ... })
+/// ```
+#[test]
+fn a_satisfied_lockfile_costs_one_check_and_one_metadata_call() {
+    let (root, dirs) = repository(&[("package/a/one", SATISFIED)]);
+    let cargo: FakeCargo = cargo_that_writes(SATISFIED);
+    let catalog_settings: Settings = settings();
+    let registry: FakeRegistry = empty_registry();
+
+    let report = install_rust_lockfiles(&InstallRequest {
+        root: root.path(),
+        crate_dirs: &dirs,
+        frozen: false,
+        offline: true,
+        check_offline: false,
+        dry_run: false,
+        now: 0,
+        settings: &catalog_settings,
+        runner: &cargo,
+        registry: &registry,
+        lock_base: None,
+        trust_base: "HEAD",
+        known_consistent: false,
+    })
+    .expect("passes");
+
+    assert!(report.stale.is_empty());
+    assert_eq!(
+        *cargo.commands.borrow(),
+        vec![
+            "one :: update --workspace --locked".to_string(),
+            "one :: metadata --locked --offline --format-version 1".to_string(),
+        ]
+    );
+}
+
 /// What the other writer publishes:
 /// a lockfile that still holds the refused release,
 /// so the checks still refuse it.

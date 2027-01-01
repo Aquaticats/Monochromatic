@@ -450,6 +450,30 @@ fn a_locked_build_fetches_a_git_dependency_an_empty_cargo_home_lacks() {
 }
 
 /// What:
+/// A locked check of a satisfied lockfile with an empty Cargo home also fetches the Git dependency and reports no false
+/// failure.
+/// Why:
+/// `cargo check` is another install-step command,
+/// and the brief's fresh machine also met the same failure with `cargo clippy`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a locked check fetches a git dependency an empty cargo home lacks', () => { ... })
+/// ```
+#[test]
+fn a_locked_check_fetches_a_git_dependency_an_empty_cargo_home_lacks() {
+    let world: World = World::new();
+    let before: String = world.lock();
+
+    let checked: Output = world.run_shadow(&["check", "--locked"]);
+    let text: String = said(&checked);
+
+    assert!(checked.status.success(), "{text}");
+    assert!(!text.contains("Frozen install failed"), "{text}");
+    assert_eq!(world.lock(), before, "the lockfile changed:\n{text}");
+}
+
+/// What:
 /// A build of a satisfied lockfile with a cold cache runs as typed:
 /// the check fetches the missing dependency instead of calling the lockfile stale and printing a failure.
 /// Why:
