@@ -1097,20 +1097,22 @@ a crash or lost evidence in an earlier pass that the final pass does not repeat 
 ## Starting a program from a workflow step
 
 Every step that `.github/workflows` and `.github/actions` run as one `node` command is a program in `src/`,
-and each one starts the programs it needs through `src/github-actions-step-support.ts`.
+and each one starts the programs it needs through `src/github-actions-step-support.ts`,
+which passes on the exports of `@monochromatic-dev/github-actions-step-core` in `package/github-actions-step/core`.
 `runProgram` passes a program on a POSIX host straight to `spawn`,
 as the shell steps it replaced did.
 On Windows,
 `spawn` without `shell` starts only a `.exe` or `.com` image,
 so a `.cmd` or `.bat` shim on `PATH` such as `pnpm.cmd` ended the step with `spawn <program> ENOENT`
 (`doc/troubleshooting/node-spawn-cannot-start-a-windows-cmd-shim.md`).
-`src/github-actions-step-support-windows-program.ts` therefore resolves the program along `PATH` and `PATHEXT`,
+`package/github-actions-step/core/src/github-actions-step-support-windows-program.ts` therefore resolves the program
+along `PATH` and `PATHEXT`,
 starts a native image directly,
 and starts a batch shim through `cmd.exe` with the batch-file quoting
-`src/github-actions-step-support-windows-quoting.ts` holds.
+`package/github-actions-step/core/src/github-actions-step-support-windows-quoting.ts` holds.
 The quoting and the lookup take the platform as an argument,
-so `src/github-actions-step-support-windows-program.unit.test.ts` exercises the Windows rules,
-it reaches through the built `testing-step-support.mjs` seam,
+so `package/github-actions-step/core/src/github-actions-step-support-windows-program.unit.test.ts` exercises the Windows
+rules,
 on this Linux and macOS host.
 Status:
 unapproved and non-final,
@@ -1768,8 +1770,14 @@ and waits,
 bounded,
 until `origin/main` holds the head of the branch,
 reporting the merge commit on `origin/main` that brought it.
+At the end it deletes the branch at the origin,
+after the lock is free and only while the origin still stands on the commit that landed;
+the worktree and its local branch stay,
+and a later push makes the branch at the origin anew.
 Each step prints one line;
 the last line is `landed <commit>` or a line starting `not landed: ` beside a nonzero exit status.
+Only when the branch stays at the origin does a line with the reason follow `landed <commit>`,
+and the exit status is zero all the same.
 The quick checks and `--before-landing` keep their whole output under `<worktree>/.cache/land-a-branch-on-main/`.
 When the quick checks are red,
 `src/land-a-branch-running-the-checks.ts` reads each red check's block as it comes,

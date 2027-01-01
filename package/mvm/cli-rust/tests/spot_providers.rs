@@ -19,7 +19,7 @@ use monochromatic_empty_home as _;
 
 /// Import the filesystem calls that build the log folders and the trap.
 use std::fs;
-/// Import `PermissionsExt` to make the trap and the unreadable folder's mode.
+/// Import `PermissionsExt` to make the trap executable.
 use std::os::unix::fs::PermissionsExt as _;
 /// Import the borrowed and owned path types.
 use std::path::{
@@ -167,11 +167,12 @@ fn broken_lines(dir: &Path) {
     fs::write(dir.join(LOG_FILE_NAME), lines.join("\n")).expect("the log file must be writable");
 }
 
-/// The unreadable-folder case writes a valid log and denies reading the folder.
-fn unreadable_folder(dir: &Path) {
-    write_log_file(dir, LOG_FILE_NAME, &[kept_line("beam", THREE_HOURS_AGO)]);
-    fs::set_permissions(dir, fs::Permissions::from_mode(0o000))
-        .expect("the log folder must become unreadable");
+/// The unreadable-log case puts a folder where the log file belongs,
+/// because no account reads a folder as a file,
+/// while root reads past every mode.
+fn unreadable_log(dir: &Path) {
+    fs::create_dir_all(dir.join(LOG_FILE_NAME))
+        .expect("the folder in the log's place must be creatable");
 }
 
 /// The six cases both programs answer.
@@ -202,8 +203,8 @@ const SCENARIOS: [Scenario; 6] = [
         expected: "beam: good; last day 1 kept, 0 taken away; all lines 1 kept, 0 taken away; no machine taken away\n",
     },
     Scenario {
-        name: "unreadable folder",
-        prepare: unreadable_folder,
+        name: "unreadable log",
+        prepare: unreadable_log,
         expected: "no spot provider is in the spot-machine log yet\n",
     },
 ];
@@ -306,7 +307,6 @@ fn both_programs_answer_spot_providers_scenarios_word_for_word() {
             &trap,
         );
         let ts_node_started: bool = trap.marker.exists();
-        let _ = fs::set_permissions(dir.as_path(), fs::Permissions::from_mode(0o755));
         assert!(
             !rust_node_started,
             "mvm spot-providers must not start Node for the {} case",

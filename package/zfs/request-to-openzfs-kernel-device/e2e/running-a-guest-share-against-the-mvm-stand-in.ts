@@ -391,15 +391,17 @@ export async function runAOneGuestShareWithStandIn({
     share: {
       name,
       index: 0,
+      module: accountOnly ? 'add-account' : 'add-family',
+      names: [FAKE_TEST_NAME,],
       runsAccount: accountOnly,
       accountOnly,
+      joinedShare: false,
+      libraryShare: false,
     },
     archivePromise: Promise.resolve({
       ok: true,
       errorText: '',
     },),
-    namesPromise: Promise.resolve([FAKE_TEST_NAME,],),
-    guestCount: 1,
   },);
   /**
    What the stand-in logged and still holds after the share.

@@ -15,6 +15,12 @@ import {
 import { join, } from 'node:path';
 
 import {
+  ARCHIVE_MODULE_INFO_PATH,
+  ARCHIVE_MODULE_TAR_PATH,
+  archiveMachineModuleFinishLines,
+  archiveMachineModuleStartLines,
+} from './building-the-openzfs-module-on-the-archive-machine.ts';
+import {
   addSuiteAllListFilterset,
 } from './the-add-suite-selected-modules.ts';
 import {
@@ -40,7 +46,11 @@ import {
   RUN_COMMIT_MACHINE_MAY_STILL_STAND_EXIT_STATUS,
   archiveRunCommitReason,
   runCommitLogSaysMachineMayStillStand,
+  runCommitLogSaysNoMachine,
 } from './reading-the-add-tests-archive-command-result.ts';
+import {
+  NO_MACHINE_TO_RENT_EXIT_STATUS,
+} from './the-suite-could-not-rent-a-machine.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 import {
   runArchiveCommand,
@@ -51,6 +61,33 @@ import {
 } from './the-suite-ends-its-machines-when-stopped.ts';
 
 //region Constants
+
+/**
+ Virtual CPUs the rented archive machine is asked for, a size of its own instead of the guests' `--vcpus`.
+
+ Measured on Google Cloud spot machines on 2027-01-01, each running only the archive part (the same
+ `mvm run-commit` script, including the OpenZFS module built beside it), with one waiting agent at
+ {@link WAITING_AGENT_USD_PER_HOUR}:
+
+ - 16 processors, 32 GiB asked: ran on n2-standard-16 (16 vCPUs, 64 GiB) at 0.07696 USD an hour; setup 93.19 s,
+   command 221.96 s, wall 335 s; machine cost 0.006771 USD and waiting agent 0.4653 USD (0.4721 USD together).
+ - 32 processors, 64 GiB asked: ran on n2-standard-32 (32 vCPUs, 128 GiB) at 0.15392 USD an hour; setup 94.94 s,
+   command 263.95 s, wall 381 s; machine cost 0.0154 USD and waiting agent 0.5292 USD (0.5446 USD together).
+
+ The 32-processor machine was not faster (its command took 42 s longer), and cost more; the smaller size is taken.
+ */
+export const ARCHIVE_MACHINE_VCPUS = '16';
+
+/**
+ GiB of memory the rented archive machine is asked for, paired with {@link ARCHIVE_MACHINE_VCPUS}.
+ */
+export const ARCHIVE_MACHINE_MEMORY_GIB = '32';
+
+/**
+ What one waiting agent costs an hour, from the owner's count in `doc/decision/ci-provider.md` (2026-12-31): an agent
+ that waits for a run counts at 5 USD an hour, so a machine whose build saves an agent's minute must be priced with it.
+ */
+export const WAITING_AGENT_USD_PER_HOUR = 5;
 
 /**
  Milliseconds the rented machine may spend building and listing the archive.
@@ -81,6 +118,7 @@ const NEXTEST_RUNNER_FILE_MODE = 0o755;
 export function rentedAddTestsBuildScript(): string {
   return [
     'set -eu',
+    ...archiveMachineModuleStartLines(),
     'cd package/git-policy/cli',
     'export CARGO_TARGET_DIR=/root/add-tests-target',
     'cargo nextest archive --locked --features test-only-switches --lib --test native_binary --archive-file /root/add-tests.tar.zst',
@@ -88,6 +126,7 @@ export function rentedAddTestsBuildScript(): string {
     'cp "$(command -v cargo-nextest)" /root/add-tests-cargo-nextest',
     'cp Cargo.toml /root/add-tests-Cargo.toml',
     'cp .config/nextest.toml /root/add-tests-nextest.toml',
+    ...archiveMachineModuleFinishLines(),
   ].join('\n',);
 }
 
@@ -134,6 +173,8 @@ export async function buildAddTestsOnRentedMachine({
     `/root/${PULLED_MANIFEST_NAME}`,
     `/root/${PULLED_CONFIG_NAME}`,
     `/root/${PULLED_LIST_JSON}`,
+    ARCHIVE_MODULE_TAR_PATH,
+    ARCHIVE_MODULE_INFO_PATH,
   ];
   /**
    The one move every fetched file out of the checkout root, which the normal way out and a signal both wait for.
@@ -187,9 +228,17 @@ export async function buildAddTestsOnRentedMachine({
         ...options.backend
           .createMachineKindWords,
         '--vcpus',
-        options.vcpus ?? '8',
+        ARCHIVE_MACHINE_VCPUS,
         '--memory',
-        options.memoryGiB ?? '16',
+        ARCHIVE_MACHINE_MEMORY_GIB,
+        ...((options.rental === undefined) ? [] : [
+          '--rental',
+          options.rental,
+        ]),
+        ...((options.quotaWaitSeconds === undefined) ? [] : [
+          '--quota-wait-seconds',
+          options.quotaWaitSeconds,
+        ]),
         ...pulled.flatMap(function pullOne(path: string,): readonly string[] {
           return [
             '--pull',
@@ -250,9 +299,16 @@ export async function buildAddTestsOnRentedMachine({
      The reason line the log gives for the command's failure.
      */
     const reason = archiveRunCommitReason(logText,);
+    /**
+     Whether mvm refused for lack of any machine, which another machine can run instead.
+     */
+    const noMachine = (end.kind === 'exited')
+      && (end.status === NO_MACHINE_TO_RENT_EXIT_STATUS)
+      && runCommitLogSaysNoMachine(logText,);
     throw new AddTestsBuildError({
       message: `mvm run-commit exited ${statusWords}${(reason === '') ? '' : `: ${reason}`}; see zfs-suite-archive.log`,
       ...((mayStillStandMachine === undefined) ? {} : { mayStillStandMachine, }),
+      ...(noMachine ? { noMachine: true, } : {}),
     },);
   }
   try {

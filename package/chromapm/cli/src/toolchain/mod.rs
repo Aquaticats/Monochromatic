@@ -162,6 +162,10 @@ pub mod archive_staging;
 /// The pnpm relink of a copied folder,
 /// which the background worker runs.
 mod background_package_relink;
+/// The repair library's two calls behind that relink,
+/// on the one system the library is written for.
+#[cfg(target_os = "linux")]
+mod background_package_relink_library;
 /// The background fetch record,
 /// its lock and error,
 /// and the worker process.

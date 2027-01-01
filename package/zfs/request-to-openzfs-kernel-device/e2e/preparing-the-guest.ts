@@ -23,15 +23,17 @@ import {
   PREPARE_TOOLCHAIN_TIMEOUT_MS,
   RECORD_TIMEOUT_MS,
 } from './the-guest-and-openzfs-paths.ts';
-import type {
-  GuestCaptureRunner,
-  GuestRunner,
+import {
+  type GuestCaptureRunner,
+  type GuestRunner,
+  shellQuote,
 } from './the-command-a-guest-is-sent.ts';
 import {
   guestRustInstallScript,
   templateRustChecks
 } from './fixture.rust-tools-for-guest-builds.ts';
 import { ubuntuGuestZfsDeviceLines, } from './expose-the-zfs-device-to-the-delegated-account.ts';
+import { DEV_TOOLS_ROOT, } from './dev-tools-marker-for-the-guest.ts';
 import {
   UBUNTU_GUEST_PACKAGES,
   ubuntuGuestInstallLines,
@@ -42,9 +44,33 @@ import {
 } from './prepare-the-ubuntu-guest-build.ts';
 import { loadTheBuiltModuleStep, } from './load-the-built-module-step.ts';
 import { loadTheTemplateModuleStep, } from './load-the-template-module-step.ts';
+import {
+  moduleCacheDirectoryOf,
+} from './preparing-the-module-cache-on-this-machine.ts';
+import {
+  type StoredModuleChoice,
+  chooseStoredModule,
+} from './storing-the-openzfs-module-of-a-rented-guest.ts';
+import {
+  attemptStoredModulePush,
+} from './pushing-a-stored-module-to-a-guest.ts';
+import {
+  storedModuleAttemptLines,
+} from './using-a-stored-openzfs-module-in-a-guest.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 
 //region Preparing the guest
+
+/**
+ Where the image of `mvm` keeps git-lfs, which no usual search path names
+ (`DEV_TOOLS_GIT_LFS_PREFIX` in `package/mvm/cli/src/dev-tools-recipe-paths.ts`).
+ */
+const GIT_LFS_OF_THE_IMAGE: string = `${DEV_TOOLS_ROOT}/git-lfs/git-lfs`;
+
+/**
+ Where a machine of GitHub has git-lfs, and so where the tests of large files find it.
+ */
+const GIT_LFS_OF_A_GITHUB_MACHINE = '/usr/bin/git-lfs';
 
 /**
  Assert what a custom template must already carry, instead of installing it.
@@ -181,6 +207,9 @@ async function kernelReleaseOf({
 
  @param guestCapture - the guest capture the kernel release is read with
 
+ @param storedModuleDirectories - folders to try for a stored OpenZFS module before compiling in the guest, or
+   undefined to try only the folder named in `ZFS_MODULE_CACHE_DIR`
+
  @throws Error when preparing the guest or checking the installed components fails
 
  @example
@@ -192,24 +221,46 @@ export async function prepare({
   options,
   guest,
   guestCapture,
+  storedModuleDirectories,
 }: {
   readonly options: Options;
   readonly guest: GuestRunner;
   readonly guestCapture: GuestCaptureRunner;
+  readonly storedModuleDirectories?: readonly string[];
 },): Promise<void> {
-  await ((options.image !== undefined)
-    ? prepareFromTemplate({
+  if (options.image !== undefined) {
+    await prepareFromTemplate({
       options,
       guest,
-    },)
-    : prepareUbuntu({
+    },);
+  }
+  else {
+    /**
+     The release the guest boots, read before any stored module is chosen for it.
+     */
+    const kernelRelease = await kernelReleaseOf({
       options,
-      kernelRelease: await kernelReleaseOf({
-        options,
-        guestCapture,
+      guestCapture,
+    },);
+    /**
+     The cache folder the caller named, or empty text when it named none.
+     */
+    const namedCache = moduleCacheDirectoryOf();
+    /**
+     The folders whose stored modules may serve this guest, in the order they are tried.
+     */
+    const folders = storedModuleDirectories
+      ?? ((namedCache === '') ? [] : [namedCache,]);
+    await prepareUbuntu({
+      options,
+      kernelRelease,
+      guest,
+      storedModule: await chooseStoredModule({
+        folders,
+        kernelRelease,
       },),
-      guest,
-    },));
+    },);
+  }
   if (options.step === PREPARE_FOR_PREBUILT_TESTS)
     return;
   await guest({
@@ -232,6 +283,8 @@ export async function prepare({
 
  @param guest - the guest runner the install and build scripts are sent through
 
+ @param storedModule - the stored module chosen for this guest, or why none could serve it
+
  @throws Error when either script fails in the guest
 
  @example
@@ -243,10 +296,12 @@ async function prepareUbuntu({
   options,
   kernelRelease,
   guest,
+  storedModule,
 }: {
   readonly options: Options;
   readonly kernelRelease: string;
   readonly guest: GuestRunner;
+  readonly storedModule?: StoredModuleChoice;
 },): Promise<void> {
   /**
    The script lines that install the guest's packages and OpenZFS 2.4.4.
@@ -267,14 +322,24 @@ async function prepareUbuntu({
   },);
   await guest({
     options,
-    script: install.join('\n',),
+    script: [
+      ...install,
+      `if ! test -e ${GIT_LFS_OF_A_GITHUB_MACHINE}; then`,
+      `  if test -x ${GIT_LFS_OF_THE_IMAGE}; then`,
+      `    ln --symbolic ${GIT_LFS_OF_THE_IMAGE} ${GIT_LFS_OF_A_GITHUB_MACHINE}`,
+      '  else',
+      '    apt-get --option Acquire::Retries=2 --yes install git-lfs >> /root/zfs-prepare.log 2>&1',
+      '  fi',
+      'fi',
+      `${GIT_LFS_OF_A_GITHUB_MACHINE} version`,
+    ].join('\n',),
     log: 'guest-prepare.log',
     timeout: PREPARE_PACKAGES_TIMEOUT_MS,
   },);
   /**
    The script lines that build and load the OpenZFS module and record its version.
    */
-  const build = [
+  const buildLines = [
     ...ubuntuGuestBuildLines({
       openZfsPrefix: OPENZFS_PREFIX,
       openZfsSource: OPENZFS_SOURCE,
@@ -300,7 +365,32 @@ async function prepareUbuntu({
     `LD_LIBRARY_PATH=${OPENZFS_PREFIX}/lib PATH=${OPENZFS_PATH} zfs version >> /root/zfs-build.log 2>&1`,
     `test "$(cat /sys/module/zfs/version)" = ${OPENZFS_RELEASE}`,
     'tail --lines=20 /root/zfs-build.log',
-  ].join('\n');
+  ];
+  /**
+   What became of pushing the chosen stored module to the guest.
+   */
+  const storedAttempt = await attemptStoredModulePush({
+    options,
+    ...((storedModule === undefined) ? {} : { storedModule, }),
+  },);
+  /**
+   The script lines that build the module in the guest, after the stored attempt when one is tried.
+   */
+  const build = (storedAttempt.kind === 'none')
+    ? [
+      `echo ${shellQuote(`zfs prepare: building OpenZFS ${OPENZFS_RELEASE} in the guest for kernel ${kernelRelease} because ${storedAttempt.reason}`,)}`,
+      ...buildLines,
+    ].join('\n',)
+    : [
+      ...storedModuleAttemptLines({
+        archivePath: storedAttempt.path,
+        openZfsRelease: OPENZFS_RELEASE,
+      },),
+      'if test "$stored_module_used" = no; then',
+      '  echo "zfs prepare: building OpenZFS 2.4.4 in the guest for kernel $KERNEL_RELEASE because $stored_module_problem"',
+      ...buildLines,
+      'fi',
+    ].join('\n',);
   await guest({
     options,
     script: build,

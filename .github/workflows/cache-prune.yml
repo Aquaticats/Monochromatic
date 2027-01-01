@@ -54,7 +54,9 @@ jobs:
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       with:
         persist-credentials: false
-        sparse-checkout: package/monorepo-task/core-exec/src
+        sparse-checkout: |
+          package/monorepo-task/core-exec/src
+          package/github-actions-step/core
     - name: Delete superseded cache entries
       env:
         GH_TOKEN: ${{ github.token }}
