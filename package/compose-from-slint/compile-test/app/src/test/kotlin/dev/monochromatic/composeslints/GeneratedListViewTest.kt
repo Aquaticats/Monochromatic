@@ -81,8 +81,8 @@ class GeneratedListViewTest {
         composeTestRule.waitForIdle()
         // The heading and both songs draw as rows.
         composeTestRule.onNodeWithText("Harbour Songs").assertExists()
-        composeTestRule.onNodeWithText("Paper Harbour").assertExists()
-        composeTestRule.onNodeWithText("Moss and Lantern").assertExists()
+        composeTestRule.onNodeWithContentDescription("Paper Harbour").assertExists()
+        composeTestRule.onNodeWithContentDescription("Moss and Lantern").assertExists()
         // Tapping the playing song's touch area reports its library index.
         composeTestRule.onNodeWithContentDescription("Paper Harbour").performClick()
         composeTestRule.waitForIdle()
@@ -99,8 +99,8 @@ class GeneratedListViewTest {
             ),
         )
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("New Song").assertExists()
-        composeTestRule.onNodeWithText("Paper Harbour").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("New Song").assertExists()
+        composeTestRule.onNodeWithContentDescription("Paper Harbour").assertDoesNotExist()
     }
 
     // What: `aMillionRowListViewDrawsFromACountWithNoSizedRowList` draws a million-row list from a number.

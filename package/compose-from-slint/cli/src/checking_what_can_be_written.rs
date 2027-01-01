@@ -442,7 +442,7 @@ fn check_element(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function listViewDelegate(element: ElementRc): ElementRc | undefined {
+// function listViewDelegate(element: Element): ElementRc | undefined {
 //   return element.children.find(child => child.repeated?.is_listview !== undefined);
 // }
 // ```

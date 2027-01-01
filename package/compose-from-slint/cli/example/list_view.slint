@@ -42,7 +42,15 @@ export component ListViewExample inherits Window {
                 height: parent.height;
                 background: #1B4F8A;
             }
-            Text {
+            if song.kind == 1 : Text {
+                x: 16px;
+                y: 8px;
+                width: parent.width - 32px;
+                text: song.title;
+                font-size: 14px;
+                accessible-role: text;
+            }
+            if song.kind == 0 : Text {
                 x: 16px;
                 y: 8px;
                 width: parent.width - 32px;
