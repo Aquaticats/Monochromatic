@@ -128,8 +128,38 @@ open class ItemState {
     val accessibleDescription = Prop<String?>(null)
     // The current value read aloud.
     val accessibleValue = Prop<String?>(null)
+    // Smallest value the read-aloud value may take.
+    val accessibleValueMinimum = Prop<Float?>(null)
+    // Largest value the read-aloud value may take.
+    val accessibleValueMaximum = Prop<Float?>(null)
+    // Step one increment or decrement moves the value by.
+    val accessibleValueStep = Prop<Float?>(null)
     // Whether a checkable element is checked.
     val accessibleChecked = Prop<Boolean?>(null)
+    // Whether the element can be checked; null when the source did not say.
+    val accessibleCheckable = Prop<Boolean?>(null)
+    // Whether the element accepts input; every element starts enabled.
+    val accessibleEnabled = Prop(true)
+    // Whether an expandable element is open; null when the source did not say.
+    val accessibleExpanded = Prop<Boolean?>(null)
+    // Whether the element has an expand action; null when the source did not say.
+    val accessibleExpandable = Prop<Boolean?>(null)
+    // Place of the element in its list, from zero; null when the source did not say.
+    val accessibleItemIndex = Prop<Int?>(null)
+    // Number of items in the list the element belongs to; null when the source did not say.
+    val accessibleItemCount = Prop<Int?>(null)
+    // Whether a selectable item is selected; null when the source did not say.
+    val accessibleItemSelected = Prop<Boolean?>(null)
+    // Whether an item can be selected; null when the source did not say.
+    val accessibleItemSelectable = Prop<Boolean?>(null)
+    // Item index inside the list that should receive delegated focus.
+    val accessibleDelegateFocus = Prop<Int?>(null)
+    // How urgently a change of this element is announced; null when not a live region.
+    val accessibleLiveRegion = Prop<AccessibleLiveness?>(null)
+    // Whether a text input is read-only; null when the source did not say.
+    val accessibleReadOnly = Prop<Boolean?>(null)
+    // Placeholder text of a text input.
+    val accessiblePlaceholderText = Prop<String?>(null)
     // What the screen reader's default action runs.
     val actionDefault = Cb<() -> Unit>()
     // What raising the value does.
@@ -138,6 +168,8 @@ open class ItemState {
     val actionDecrement = Cb<() -> Unit>()
     // What setting a value does.
     val actionSetValue = Cb<(String) -> Unit>()
+    // What opening an expandable element does.
+    val actionExpand = Cb<() -> Unit>()
     // Width Compose actually assigned to this element, in logical pixels.
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.

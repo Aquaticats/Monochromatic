@@ -435,6 +435,7 @@ impl Writer {
                     "accessible-action-increment" => "actionIncrement",
                     "accessible-action-decrement" => "actionDecrement",
                     "accessible-action-set-value" => "actionSetValue",
+                    "accessible-action-expand" => "actionExpand",
                     other => return_binding_field(other),
                 };
                 let target = format!("{prefix}{target_field}");

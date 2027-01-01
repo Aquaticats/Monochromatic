@@ -133,6 +133,7 @@ impl Writer {
         // Builtin enums keep the names the support Enums.kt declares.
         let support_name = match e.name.as_str() {
             "AccessibleRole" => Some("AccessibleRole"),
+            "AccessibleLiveness" => Some("AccessibleLiveness"),
             "TextHorizontalAlignment" => Some("HorizontalAlignment"),
             "TextVerticalAlignment" => Some("VerticalAlignment"),
             "TextWrap" => Some("TextWrap"),

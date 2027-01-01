@@ -508,15 +508,13 @@ fn accessibility_properties_and_actions_are_written() {
     assert_eq!(name, "AccessibilitySample.kt");
     // The state class and composable keep the written names.
     assert!(text.contains("open class AccessibilitySampleState : SlintRootState()"));
-    assert!(
-        text.contains("fun AccessibilitySample(state: AccessibilitySampleState, modifier: Modifier = Modifier)")
-    );
+    assert!(text.contains(
+        "fun AccessibilitySample(state: AccessibilitySampleState, modifier: Modifier = Modifier)"
+    ));
     // Roles and names.
     assert!(text.contains("openButton.accessibleRole.bind { AccessibleRole.Button }"));
     assert!(text.contains("openButton.accessibleLabel.bind { \"Open folder\" }"));
-    assert!(
-        text.contains("openButton.accessibleDescription.bind { \"Shows the chosen folder\" }")
-    );
+    assert!(text.contains("openButton.accessibleDescription.bind { \"Shows the chosen folder\" }"));
     // Checkable, checked, item place and enabled state.
     assert!(text.contains("playSwitch.accessibleCheckable.bind { true }"));
     assert!(text.contains("playSwitch.accessibleChecked.bind { playOnSelect.value }"));
@@ -538,7 +536,9 @@ fn accessibility_properties_and_actions_are_written() {
     assert!(text.contains("volumeSlider.accessibleValueMinimum.bind { 0f }"));
     assert!(text.contains("volumeSlider.accessibleValueMaximum.bind { 100f }"));
     assert!(text.contains("volumeSlider.accessibleValueStep.bind { 5f }"));
-    assert!(text.contains("volumeSlider.actionSetValue.f = { a0 -> valueSet.f?.invoke(a0); Unit }"));
+    assert!(
+        text.contains("volumeSlider.actionSetValue.f = { a0 -> valueSet.f?.invoke(a0); Unit }")
+    );
     assert!(text.contains("volumeSlider.actionIncrement.f = {"));
     assert!(text.contains("volumeSlider.actionDecrement.f = {"));
     assert!(text.contains("sizeSpinbox.accessibleReadOnly.bind { false }"));
@@ -600,7 +600,9 @@ fn all_accessible_role_values_are_written() {
     // Build one rectangle per role.
     let mut source = String::from("export component Roles inherits Window {\n    width: 100px;\n");
     for (written, _constant) in roles {
-        source.push_str(&format!("    Rectangle {{ accessible-role: {written}; }}\n"));
+        source.push_str(&format!(
+            "    Rectangle {{ accessible-role: {written}; }}\n"
+        ));
     }
     source.push_str("}\n");
     // Write the fixture.
@@ -612,7 +614,9 @@ fn all_accessible_role_values_are_written() {
     // Each written role becomes its Kotlin constant.
     for (_written, constant) in roles {
         assert!(
-            text.contains(&format!("accessibleRole.bind {{ AccessibleRole.{constant} }}")),
+            text.contains(&format!(
+                "accessibleRole.bind {{ AccessibleRole.{constant} }}"
+            )),
             "missing role {constant}: {text}"
         );
     }
@@ -635,7 +639,8 @@ fn refused_property_fixture(
     // Write the fixture.
     std::fs::write(&fixture, source).expect("writing the fixture");
     // Ask the generator for it.
-    let refusal = window_to_kotlin(&options_for(fixture)).expect_err("the property must be refused");
+    let refusal =
+        window_to_kotlin(&options_for(fixture)).expect_err("the property must be refused");
     // The refusal names the property and its line.
     assert!(refusal.contains(expected_name), "refusal: {refusal}");
     assert!(refusal.contains("fixture.slint:4"), "refusal: {refusal}");
@@ -646,7 +651,10 @@ fn refused_property_fixture(
 #[test]
 fn unused_accessibility_properties_stay_refused_by_name_and_line() {
     // A text-orientation property the player never writes.
-    refused_property_fixture("accessible-orientation: Orientation.horizontal;", "accessible-orientation");
+    refused_property_fixture(
+        "accessible-orientation: Orientation.horizontal;",
+        "accessible-orientation",
+    );
     // An element id the player never writes.
     refused_property_fixture("accessible-id: \"node\";", "accessible-id");
     // A selection-offsets action the player never writes.
