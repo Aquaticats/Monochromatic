@@ -1145,7 +1145,11 @@ fn a_page_switched_after_widening_keeps_its_way_back_when_narrowed() {
 //region Layout, fold and text size
 
 /// Opens the Memory page at `width` and `height` with the system text scale at `scale`.
-fn memory_page_at(width: f32, height: f32, scale: f32) -> AppWindow {
+fn memory_page_at(
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> AppWindow {
     let (app, _host) = fresh_window_at(width, height);
     clear_records();
     crate::ui_memory::replace_saver(record_save);
@@ -1185,7 +1189,11 @@ fn memory_page_text_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
 
 /// A made-up lying fold across the whole window width at `centre_y`,
 /// `height` logical pixels tall.
-fn lying_fold(centre_y: f32, height: f32, width: f32) -> music_player::fold::FoldAnswer {
+fn lying_fold(
+    centre_y: f32,
+    height: f32,
+    width: f32,
+) -> music_player::fold::FoldAnswer {
     return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
         bounds: music_player::fold::FoldBounds {
             left: 0.0,
@@ -1351,7 +1359,13 @@ fn every_button_of_the_memory_page_is_at_least_48_by_48() {
                 "MemoryPage::reset-stop",
                 "MemoryPage::reset-touch",
             ] {
-                for element in ElementHandle::find_by_element_id(&app, id) {
+                let found: Vec<ElementHandle> =
+                    ElementHandle::find_by_element_id(&app, id).collect();
+                assert!(
+                    !found.is_empty(),
+                    "the page has {id} at {width} px and {scale} scale"
+                );
+                for element in found {
                     let size = element.size();
                     assert!(
                         size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
@@ -1361,7 +1375,14 @@ fn every_button_of_the_memory_page_is_at_least_48_by_48() {
                     );
                 }
             }
-            for element in ElementHandle::find_by_element_type_name(&app, "NumberStepButton") {
+            let step_buttons: Vec<ElementHandle> =
+                ElementHandle::find_by_element_type_name(&app, "NumberStepButton").collect();
+            assert_eq!(
+                step_buttons.len(),
+                2,
+                "the page has two step buttons at {width} px and {scale} scale"
+            );
+            for element in step_buttons {
                 let size = element.size();
                 assert!(
                     size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
@@ -1375,7 +1396,10 @@ fn every_button_of_the_memory_page_is_at_least_48_by_48() {
                     "SettingsPageHeader::back-touch",
                     "SettingsPageHeader::back-stop",
                 ] {
-                    for element in ElementHandle::find_by_element_id(&app, id) {
+                    let found: Vec<ElementHandle> =
+                        ElementHandle::find_by_element_id(&app, id).collect();
+                    assert!(!found.is_empty(), "the narrow page has {id} at {width} px");
+                    for element in found {
                         let size = element.size();
                         assert!(
                             size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
@@ -1387,7 +1411,8 @@ fn every_button_of_the_memory_page_is_at_least_48_by_48() {
                 }
             } else {
                 assert_eq!(
-                    ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch").count(),
+                    ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch")
+                        .count(),
                     0,
                     "the wide page has no Back control at {width} px and {scale} scale"
                 );
@@ -1489,7 +1514,11 @@ fn a_screen_reader_hears_the_same_at_every_width_and_text_size() {
 
 /// A made-up upright fold of `width` logical pixels centred at `centre_x`,
 /// running the whole window height.
-fn upright_fold(centre_x: f32, width: f32, height: f32) -> music_player::fold::FoldAnswer {
+fn upright_fold(
+    centre_x: f32,
+    width: f32,
+    height: f32,
+) -> music_player::fold::FoldAnswer {
     return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
         bounds: music_player::fold::FoldBounds {
             left: centre_x - width / 2.0,
