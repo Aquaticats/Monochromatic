@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2026-12-31T21:52:16-05:00.
+State of 2026-12-31T22:02:32-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -443,16 +443,20 @@ and the song list while it scrolls
 
 ## To look at once
 
-- The nightly run of 2026-12-27
-  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52099269565))
-  was red for the desktop player in Clippy and in `test.alpine`.
-  Both were mended the same morning (`5059485ed45`,
-  `a7e14f6e7e6`);
-  no nightly run has ended since,
-  so look at the next one.
-- The icon for macOS 27 landed on 2026-12-28 without its own run on Windows and the Mac.
-  The nightly check `music-player-desktop-tests` of `push-checks` runs those tests:
-  look whether it is green.
+- The nightly run of 2026-12-31
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52962732618))
+  was red for the player:
+  `ANDROID_APP_RUST_INPUTS` missed the test sounds,
+  a name was shadowed in `licenses_tests.rs`,
+  and `decode.rs` held avoidable closures.
+  All of it was green again in the push checks of the shared play queue
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/53076699148)).
+  The nightly run of 2027-01-01 is the first one after that:
+  look whether it agrees.
+- Before 2027-01-26 the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` has to become `true`,
+  because the plan at Namespace ends that day.
+  Both workflows of the player already follow it:
+  their Mac jobs then run on GitHub's `macos-15`.
 - The trials of notifications and media keys on a rented Mac are on the branch
   `ci/desktop-notification-tried-on-a-mac-with-a-free-signature`,
   which is not for `main`.
