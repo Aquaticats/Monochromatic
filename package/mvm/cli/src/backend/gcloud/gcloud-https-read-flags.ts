@@ -30,6 +30,11 @@ const NAME_FILTER_PREFIX = 'name=(';
 const LABEL_FILTER_OR = ' OR ';
 
 /**
+ Prefix of the machine-target filter mvm writes for gone-machine operations.
+ */
+const TARGET_LINK_FILTER_PREFIX = 'targetLink:instances/';
+
+/**
  Largest TCP port number an address may name.
  */
 const MAX_PORT_NUMBER = 65_535;
@@ -144,6 +149,41 @@ export function parseLabelFilter(filter: string,): ParsedFilter<readonly (readon
 }
 
 /**
+ Whether a word can stand as a machine name in a targetLink filter.
+
+ @param name - candidate machine name
+
+ @returns whether every character is allowed in a Compute Engine name
+ */
+function isMachineNameInFilter(name: string,): boolean {
+  return (name !== '')
+    && name.split('',)
+      .every(function machineNameChar(c,) {
+        return ((c >= 'a') && (c <= 'z'))
+          || ((c >= '0') && (c <= '9'))
+          || (c === '-');
+      },);
+}
+
+/**
+ Whether a filter asks for one machine's operations by its target link.
+
+ @param filter - filter word value
+
+ @returns whether it is the form mvm writes for a gone machine
+
+ @example
+ ```ts
+ isGoneMachineFilter('targetLink:instances/mvm-dev'); // true
+ ```
+ */
+function isGoneMachineFilter(filter: string,): boolean {
+  if (!filter.startsWith(TARGET_LINK_FILTER_PREFIX,))
+    return false;
+  return isMachineNameInFilter(filter.slice(TARGET_LINK_FILTER_PREFIX.length,),);
+}
+
+/**
  Whether a word can stand as a machine type name in the filter.
 
  @param name - candidate name
@@ -243,6 +283,10 @@ const ALLOWED_FLAGS: Readonly<Record<string, readonly string[]>> = {
     'zones',
     'verbosity'
   ],
+  'operations:list': [
+    'zones',
+    'verbosity'
+  ],
   'regions:describe': [],
   'routers:list': [],
   'zones:list': [],
@@ -330,6 +374,13 @@ export function readArgumentFallback({
         ? parseLabelFilter(value,)
         : parseMachineTypeFilter(value,);
       if (parsed.kind === 'not-understood')
+        return `the ${resource} ${verb} read carries a --filter this HTTPS path does not understand`;
+      continue;
+    }
+    if ((name === 'filter')
+      && (resource === 'operations')
+      && (verb === 'list')) {
+      if (!isGoneMachineFilter(value))
         return `the ${resource} ${verb} read carries a --filter this HTTPS path does not understand`;
       continue;
     }

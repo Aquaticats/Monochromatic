@@ -89,7 +89,7 @@ use std::time::Duration;
 /// ```ts
 /// const MAX_RESULTS_PER_PAGE = '500';
 /// ```
-const MAX_RESULTS_PER_PAGE: &str = "500";
+pub(crate) const MAX_RESULTS_PER_PAGE: &str = "500";
 
 /// Longest the tries of one unanswered call take together,
 /// in milliseconds.
@@ -244,8 +244,7 @@ pub(crate) enum Pages {
 
 /// Read every page of one Compute Engine list.
 /// What:
-///     `pub(crate) fn read_all_pages(context, label, path) -> Pages` asks
-///     `maxResults=500` pages,
+///     `pub(crate) fn read_all_pages(context, label, path) -> Pages` asks `maxResults=500` pages,
 ///     follows `nextPageToken` once per token,
 ///     and returns every item in page order or the answer that ends the read.
 ///     Its sibling is today's `readAllPages`.

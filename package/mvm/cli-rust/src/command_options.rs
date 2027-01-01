@@ -153,6 +153,31 @@ pub(crate) fn rental_option() -> Arg {
 }
 
 /// What:
+///     `fn no_spot_option() -> Arg` builds the `--no-spot` flag shared by `create`,
+///     `run`,
+///     `run-commit` and `sizes`.
+/// Why:
+///     One declaration keeps the help sentence of the four commands the same as today's parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const noSpot = flag('--no-spot', { description: message`...` });
+/// ```
+pub(crate) fn no_spot_option() -> Arg {
+    // What: `flag_option` builds the long flag with its sentence.
+    // Why:  the four commands share one declaration, so their help cannot drift apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return flagOption("no-spot", "Rent a machine the provider keeps ...");
+    // ```
+    return flag_option(
+        "no-spot",
+        "Rent a machine the provider keeps and does not take back, the same as --rental on-demand; refused beside --rental spot, which asks for spare capacity the provider may take back",
+    );
+}
+
+/// What:
 ///     `fn value_option(name: &'static str, value_name: &'static str, help: &'static str) -> Arg` builds a long option that takes one value.
 /// Why:
 ///     Every option without choices,
@@ -409,9 +434,63 @@ pub(crate) fn all_option() -> Arg {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return flag_option("all", "Destroy every managed VM");
+    // return flag_option("all", "Destroy the machines of one round; write --prefix to name that round, or --no-enforce-one-round to end every managed VM");
     // ```
-    return flag_option("all", "Destroy every managed VM");
+    return flag_option(
+        "all",
+        "Destroy the machines of one round; write --prefix to name that round, or --no-enforce-one-round to end every managed VM",
+    );
+}
+
+/// What:
+///     `fn destroy_prefix_option() -> Arg` builds `--prefix` for `destroy` and `rm`,
+///     naming the round an `--all` sweep ends.
+/// Why:
+///     The value name and sentence stay in one function shared by both commands,
+///     and the sentence differs from `list`'s `--prefix` because this one ends machines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const destroy_prefix_option = () => option('--prefix', string({ metavar: 'PREFIX' }), { description: message`...` });
+/// ```
+pub(crate) fn destroy_prefix_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value_option("prefix", "PREFIX", "With --all, end only the machines whose name begins this round's own prefix, as yd-, with or without mvm- in front");
+    // ```
+    return value_option(
+        "prefix",
+        "PREFIX",
+        "With --all, end only the machines whose name begins this round's own prefix, as yd-, with or without mvm- in front",
+    );
+}
+
+/// What:
+///     `fn no_enforce_one_round_option() -> Arg` builds `--no-enforce-one-round`
+///     shared by `destroy` and `rm`.
+/// Why:
+///     The flag lets an `--all` sweep end every machine on purpose,
+///     and one function keeps its sentence the same on both commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const no_enforce_one_round_option = () => flag('--no-enforce-one-round', { description: message`...` });
+/// ```
+pub(crate) fn no_enforce_one_round_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence stays in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return flag_option("no-enforce-one-round", "With --all, end every managed VM even though no prefix names one round");
+    // ```
+    return flag_option(
+        "no-enforce-one-round",
+        "With --all, end every managed VM even though no prefix names one round",
+    );
 }
 
 /// What:

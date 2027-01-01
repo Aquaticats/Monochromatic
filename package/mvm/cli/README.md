@@ -165,6 +165,22 @@ when none stands it says so in one line and succeeds,
 and a machine that could not be ended is named and the command fails.
 Other backends refuse `--by run-name` in one sentence.
 
+`mvm destroy --all` needs `--prefix <words>` to end only the machines whose name begins that round's prefix,
+with or without `mvm-` in front,
+or `--no-enforce-one-round` to end every machine the backend manages.
+A bare `mvm destroy --all` ends nothing:
+it prints the machines that stand as `mvm list` shows them,
+fails,
+and names both ways on.
+When no machine stands,
+a bare `--all` says so and exits 0.
+`--prefix` or `--no-enforce-one-round` without `--all` fails and says both forms to write.
+A sweep goes on past a machine it could not end,
+and past an incomplete listing,
+then fails naming every machine that may still stand and every listing it could not read.
+A prefix that matches nothing still fails when a listing was incomplete.
+`rm` takes the same forms.
+
 `create`,
 `run`,
 `run-commit` and `sizes` take `--rental spot|on-demand` to rent only a machine billed that way:
@@ -173,6 +189,25 @@ and `on-demand` is a machine it keeps.
 Omitted keeps today's order at every place;
 a backend that rents nothing refuses the option when named alone,
 and `sizes` lists and prices only the kind asked for.
+`--no-spot` asks for a machine the provider keeps and does not take back,
+the same as `--rental on-demand`;
+beside `--rental spot` it is refused in one sentence naming both words.
+
+Before a `run-commit` machine is rented,
+`mvm` prints one line on standard error naming in plain words what the machine will carry for the command:
+rust (Rust and a C compiler),
+npm (the repository's npm packages),
+android (the Android SDK and Java) and pinned-tools (the repository's pinned build tools),
+with the word of the command,
+the package folder it names,
+or the `--needs` value that asked for each one.
+When no tool name in the command was recognized,
+the line says so first.
+Add a missing need by name with `--needs rust`,
+`--needs npm`,
+`--needs android`,
+`--needs pinned-tools`
+or `--needs <package folder>`.
 
 `run-commit --as-normal-user` runs the command line as an ordinary account that
 can use `sudo` without a password instead of root.
@@ -212,6 +247,25 @@ or a pull that fails.
 A provider that keeps nothing anyway accepts the option unchanged,
 and `auto` hands it on.
 It carries no number and no name.
+
+`run-commit` keeps a prepared template between runs of the same name on Beam and Google Cloud,
+and keeps none on Amazon,
+Hyper-V,
+UTM or in a container.
+Google Cloud keeps the machine's boot disk as the template and removes it 24 hours after it was made,
+or sooner with `mvm --backend gcloud remove-template <template name>`;
+Beam keeps its template until it is removed with `mvm --backend beam remove-template <template name>`.
+A normal end keeps the template,
+including a failed command;
+a signal,
+a lost connection or a failed setup keeps none,
+and a container-kind job that `auto` runs on a virtual machine keeps no new template when none stood.
+Each run prints one plain line when its machine starts:
+it starts from what was kept for the template on that provider,
+or it starts from nothing and says why.
+It prints one plain line when its machine is gone:
+what it kept for the next run of this name and until when,
+or that it kept nothing and why.
 
 `mvm --backend gcloud run-commit --again-when-taken-away`,
 also available with `--backend auto`,
@@ -255,6 +309,7 @@ mvm spot-providers
 
 The log lives at `~/.local/share/mvm/spot-machine-log.jsonl`,
 beside its older rotated file `~/.local/share/mvm/spot-machine-log.1.jsonl`.
+Each line names the machine it recorded.
 `MVM_SPOT_MACHINE_LOG_DIR` moves both files to another folder.
 A torn or unknown line is skipped.
 For tests,

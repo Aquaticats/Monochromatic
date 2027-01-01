@@ -434,6 +434,21 @@ moved rules keep their codes there.
    which a smaller machine would not shorten,
    while a job that waits for a person idles on any size.
    Time times price of the whole job tells them apart.
+- `NDF`:
+   The owner,
+   2027-01-01,
+   on 127 files that only the music player's release uses:
+   "My impression:
+   Even the music player shouldn't need these scripts.
+   Maybe we are overcomplicating the release process too."
+   And:
+   "How can we prevent this from recurring?"
+   All of them were written in December 2026.
+   A linter rule against shell in workflows named only the way out,
+   a TypeScript program,
+   so one commit made 8,254 lines of programs and tests out of 1,298 lines of workflow.
+   Then an agent was about to move them all into a package of their own,
+   after measuring what they import and not whether anybody needs them.
 - `RNT`:
    The Git wrapper's rented gate leaves its machine up after a run,
    because its images shorten the next one.
@@ -445,7 +460,8 @@ moved rules keep their codes there.
    A machine for a whole task waits between its runs since 2027-01-01,
    and is not a spot machine for that reason
    ([decision](../decision/a-rented-machine-that-stays-for-a-task-is-not-a-spot-machine.md)).
-- `OMT`:
+- `OMT`,
+   `NSP`:
    The owner,
    2027-01-01:
    "Whenever we want some persistent machines to do everything

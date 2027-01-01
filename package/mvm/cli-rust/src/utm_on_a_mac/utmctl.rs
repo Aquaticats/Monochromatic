@@ -14,7 +14,7 @@
 ///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
 ///     Its sibling `str::trim` differs at U+FEFF and U+0085.
 /// Why:
-///     Today's failure sentence trims `utmctl`'s streams the way JavaScript does.
+///     Today's address answer trims the first line the way JavaScript does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,6 +52,8 @@ use crate::ssh_to_a_host::{
     run_on_host,
 };
 
+/// Import the shared failure text builder.
+use super::failure_detail;
 /// Import the UTM settings that name the `utmctl` program.
 use super::utm_settings::UtmSettings;
 
@@ -128,15 +130,7 @@ pub(crate) fn utmctl_or_throw(
 ) -> Result<String, String> {
     let answer: HostCommandAnswer = run_utmctl(host, alias, settings, args)?;
     if answer.status != 0 {
-        let stderr_trimmed: String = trim_javascript(answer.stderr.as_str()).to_owned();
-        let stdout_trimmed: String = trim_javascript(answer.stdout.as_str()).to_owned();
-        let said: String = if !stderr_trimmed.is_empty() {
-            stderr_trimmed
-        } else if !stdout_trimmed.is_empty() {
-            stdout_trimmed
-        } else {
-            String::from("no output")
-        };
+        let said: String = failure_detail(&answer);
         return Err(format!(
             "utmctl {} failed with status {}: {said}",
             args.join(" "),
