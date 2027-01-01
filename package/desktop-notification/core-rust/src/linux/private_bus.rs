@@ -23,6 +23,8 @@ use std::sync::atomic::{
     AtomicU32,
     Ordering,
 };
+/// Imports the channel that carries the daemon's address from its reader thread.
+use std::sync::mpsc;
 /// Imports the duration type of a client's reply wait.
 use std::time::Duration;
 
@@ -65,7 +67,8 @@ impl PrivateBus {
     /// Starts the daemon and reads its address.
     ///
     /// # Panics
-    /// When `dbus-daemon` is not installed or does not print an address,
+    /// When `dbus-daemon` is not installed or does not print an address within
+    /// `PRIVATE_BUS_ADDRESS_WAIT`,
     /// with what the daemon said;
     /// the tests need it and say so.
     pub fn start() -> PrivateBus {
@@ -103,7 +106,7 @@ impl PrivateBus {
     fn start_spawned_in(
         folder: PathBuf,
         mut daemon: Command,
-        _address_wait: Duration,
+        address_wait: Duration,
     ) -> PrivateBus {
         let complaints = folder.join("stderr");
         let mut child = daemon
@@ -112,10 +115,30 @@ impl PrivateBus {
             .spawn()
             .expect("dbus-daemon must be installed to run the notification bus tests");
         let stdout = child.stdout.take().expect("the daemon's stdout is piped");
-        let mut printed = String::new();
-        BufReader::new(stdout)
-            .read_line(&mut printed)
-            .expect("the daemon prints its address");
+        let (sender, receiver) = mpsc::channel();
+        let reader = std::thread::spawn(move || {
+            let mut printed = String::new();
+            let read = BufReader::new(stdout).read_line(&mut printed);
+            let _ = sender.send(read.map(|_| printed));
+        });
+        let printed = match receiver.recv_timeout(address_wait) {
+            Ok(Ok(printed)) => printed,
+            Ok(Err(error)) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = reader.join();
+                let _ = std::fs::remove_dir_all(&folder);
+                panic!("dbus-daemon's address could not be read: {error}");
+            }
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = reader.join();
+                let _ = std::fs::remove_dir_all(&folder);
+                panic!("dbus-daemon printed no address within {address_wait:?}: {error}");
+            }
+        };
+        let _ = reader.join();
         let address = printed.trim().to_string();
         if !address.starts_with("unix:") {
             let said = std::fs::read_to_string(&complaints).unwrap_or_default();

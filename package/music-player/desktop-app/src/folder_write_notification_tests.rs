@@ -30,6 +30,7 @@ use monochromatic_waiting_in_tests::{
     A_HANG,
     returns_while_held,
     returns_within_a_hang,
+    wait_for,
 };
 
 fn identity() -> Identity {
@@ -179,11 +180,13 @@ fn the_history_file_holds_no_readable_folder_name() {
     let notifier = FolderWriteNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
     notifier.notify(&place, &full);
     wait_for_calls(&calls, 1);
-    notifier.shutdown();
     let directory = crate::identity::config_dir().expect("the disposable profile exists");
     assert!(directory.starts_with(crate::test_scratch::scratch_root()));
-    let saved = std::fs::read_to_string(directory.join("folder-write-notices.json"))
-        .expect("the history file is written");
+    let path = directory.join("folder-write-notices.json");
+    // The history write happens before closing waits for the service, so the check waits for the file itself.
+    wait_for("the history file is written", || return path.exists().then_some(()));
+    notifier.shutdown();
+    let saved = std::fs::read_to_string(&path).expect("the history file is written");
     assert!(
         !saved.contains("Secret") && !saved.contains("Album") && !saved.contains("/invented"),
         "the remembered history holds no readable path: {saved}"
