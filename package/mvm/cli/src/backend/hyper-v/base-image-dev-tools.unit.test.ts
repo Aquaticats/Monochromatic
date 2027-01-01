@@ -43,9 +43,9 @@ await describe({
       name: 'names a dev-tools base with its recipe digest and keeps a plain name without one',
       fn: async () => {
         expect(baseFileNameAt({ madeAt: MADE_AT }),)
-          .toBe('ubuntu-24.04-amd64-20260102T030405Z.vhdx',);
+          .toBe('ubuntu-26.04-amd64-20260102T030405Z.vhdx',);
         expect(baseFileNameAt({ digest: DIGEST, madeAt: MADE_AT }),)
-          .toBe('ubuntu-24.04-amd64-20260102T030405Z-0123456789ab.vhdx',);
+          .toBe('ubuntu-26.04-amd64-20260102T030405Z-0123456789ab.vhdx',);
       },
     },),
     it({
@@ -55,7 +55,7 @@ await describe({
          Record of a base made at the fixed moment.
          */
         const record = {
-          fileName: 'ubuntu-24.04-amd64.vhdx',
+          fileName: 'ubuntu-26.04-amd64.vhdx',
           madeAt: MADE_AT.toISOString(),
           sha256: 'abc',
           size: 12,

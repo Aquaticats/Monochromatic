@@ -126,7 +126,7 @@ When no offer can run the job,
 the refusal names every offer tried or passed over and says that
 `--needs-vm` allows a virtual machine when the job needs one.
 On `aws`,
-each run rents a fresh Ubuntu 24.04 machine,
+each run rents a fresh Ubuntu 26.04 machine,
 checks out the pushed commit,
 runs the command line as root,
 streams its output,

@@ -89,10 +89,16 @@ export const AWS_GUEST_ACCOUNT = 'ubuntu';
 export const AWS_UBUNTU_PUBLISHER = '099720109477';
 
 /**
- Names of the Ubuntu 24.04 images, the release a Google Cloud machine boots, as
- `ec2 describe-images` answered them on 2026-12-25.
+ Base image the Ubuntu AMI pattern names: Ubuntu 26.04 LTS amd64, read from
+ Canonical's AWS documentation on 2026-12-31.
  */
-export const AWS_UBUNTU_IMAGE_NAMES = 'ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*';
+export const AWS_UBUNTU_IMAGE_BASE: string = 'ubuntu-resolute-26.04-amd64';
+
+/**
+ Names of the Ubuntu 26.04 images, the release a Google Cloud machine boots, as
+ `ec2 describe-images` answers them.
+ */
+export const AWS_UBUNTU_IMAGE_NAMES: string = `ubuntu/images/hvm-ssd-gp3/${AWS_UBUNTU_IMAGE_BASE}-server-*`;
 
 /**
  Size of a machine's disk, the same as a Google Cloud machine's.

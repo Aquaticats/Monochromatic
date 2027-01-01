@@ -43,7 +43,7 @@ function notBuilt(command: string,): () => Promise<never> {
 }
 
 /**
- Says why the AWS backend cannot boot a named image: it boots Ubuntu 24.04 only
+ Says why the AWS backend cannot boot a named image: it boots Ubuntu 26.04 only
  so far.
 
  @param image - image the caller named
@@ -60,7 +60,7 @@ function awsImageRefusal({ image, }: { readonly image: string; },): string {
     || (image === 'ubuntu')
     || (image === 'default')
     ? ''
-    : `the aws backend boots Ubuntu 24.04 only so far: leave out --image, which named "${image}"`;
+    : `the aws backend boots Ubuntu 26.04 only so far: leave out --image, which named "${image}"`;
 }
 
 /**

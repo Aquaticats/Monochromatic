@@ -3027,7 +3027,7 @@ function imageDescribe(world: StandInWorld,): void {
     return;
   }
   answerJson({
-    name: world.imageName ?? 'ubuntu-2404-noble-amd64-v20261217',
+    name: world.imageName ?? 'ubuntu-2604-resolute-amd64-v20261217',
     status: 'READY',
   },);
 }

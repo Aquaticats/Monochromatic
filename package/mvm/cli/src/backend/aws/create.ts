@@ -94,7 +94,7 @@ function refuseOtherImage(image?: string,): void {
   if ((image !== undefined) && (image !== '')
     && (image !== 'ubuntu')) {
     throw new Error(
-      `the aws backend boots Ubuntu 24.04 only so far: leave out --image, which named "${image}"`,
+      `the aws backend boots Ubuntu 26.04 only so far: leave out --image, which named "${image}"`,
     );
   }
 }

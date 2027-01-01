@@ -331,7 +331,11 @@ export async function beamContainerCreate({
   },);
   /**
    Beam's ID of the image the sandbox starts from, empty for Beam's default
-   image. Built last, so a request refused for another reason builds nothing.
+   image. Beam's container CLI takes no image reference and its default is not
+   Ubuntu 26.04 (the probe on 2026-12-22 read Ubuntu 22.04.5 in
+   doc/what-a-beam-container-run-commit-starts-from.md), so the default stays;
+   read /etc/os-release in a `mvm --backend beam-container create` sandbox to see
+   when it changes. Built last, so a request refused for another reason builds nothing.
    */
   const imageId = (image === PLAIN_CACHYOS_IMAGE_NAME) ? await beamCachyosPlainImageId() : '';
   return await createSandboxFromImageId({

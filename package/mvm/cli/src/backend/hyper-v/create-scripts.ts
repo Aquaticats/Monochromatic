@@ -38,7 +38,7 @@ import { removeDeadlineTaskScript, } from './scheduled-task.ts';
  @example
  ```ts
  const script = createMachineScript({
-   baseDiskPath: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+   baseDiskPath: 'C:\\ProgramData\\mvm\\base\\ubuntu-26.04-amd64.vhdx',
    diskPath: 'C:\\ProgramData\\mvm\\web-1\\disk.vhdx',
    folder: 'C:\\ProgramData\\mvm\\web-1',
    machineName: 'mvm-web-1',
