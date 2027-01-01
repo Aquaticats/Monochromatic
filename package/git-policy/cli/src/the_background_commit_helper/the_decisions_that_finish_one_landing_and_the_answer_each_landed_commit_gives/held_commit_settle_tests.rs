@@ -42,7 +42,10 @@ use crate::the_background_commit_helper::landing_commits::service_journal_file_n
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
@@ -55,6 +58,9 @@ const EDITED: &str = "edited.txt";
 
 /// The file another session changes while the lock stands.
 const OTHER: &str = "other.txt";
+
+/// The file a `git stash pop` conflicts in while the commit is held.
+const CONFLICT: &str = "conflict.txt";
 
 /// The subject of the commit a held batch lands.
 const HELD_SUBJECT: &str = "the held edit";
@@ -214,8 +220,6 @@ fn record_held(
     context: &GitContext,
 ) -> Held {
     let git_dir: PathBuf = repo.join(".git");
-    let journal: PathBuf = root.join("journal");
-    std::fs::create_dir_all(journal.as_path()).expect("the journal");
     let intent: Intent = Intent {
         seq: 1,
         repository: repo.to_path_buf(),
@@ -236,7 +240,22 @@ fn record_held(
         captures: Vec::new(),
         corrections: Vec::new(),
     };
-    write_intent(journal.as_path(), &intent).expect("the intent");
+    let held: Held = hold_intent(root, repo, &intent);
+    let _context = context;
+    return held;
+}
+
+/// The intent,
+/// the start witness and the held record of one commit kept off the branch at its old value.
+fn hold_intent(
+    root: &Path,
+    repo: &Path,
+    intent: &Intent,
+) -> Held {
+    let git_dir: PathBuf = repo.join(".git");
+    let journal: PathBuf = root.join("journal");
+    std::fs::create_dir_all(journal.as_path()).expect("the journal");
+    write_intent(journal.as_path(), intent).expect("the intent");
     // The landing records the index file it saw under its lock before it writes the branch;
     // a settlement replays the index update only over that file.
     write_start(
@@ -253,14 +272,12 @@ fn record_held(
         index: intent.index.as_path(),
         reference: &intent.reference,
         seq: 1,
-        intent: &intent,
+        intent,
         locks: vec![git_dir.join("refs/heads/main.lock")],
         reflog: b"commit: the held edit".as_slice(),
         named_paths: Vec::new(),
     };
-    let held: Held = hold(holding).expect("the held record");
-    let _context = context;
-    return held;
+    return hold(holding).expect("the held record");
 }
 
 /// What:
@@ -1436,4 +1453,128 @@ fn a_settlement_that_finishes_after_the_index_lock_holder_keeps_its_records() {
         );
         remove(root.as_path());
     });
+}
+
+/// A repository whose `git stash pop` leaves `conflict.txt` with three conflict stages,
+/// with a held commit kept off the branch,
+/// changing only `edited.txt`.
+fn held_batch_with_a_stash_pop_conflict(name: &str) -> (PathBuf, PathBuf, GitContext, Held) {
+    let fixture_root: PathBuf = fixture(name);
+    let repo: PathBuf = fixture_root.join("repo");
+    std::fs::create_dir(repo.as_path()).expect("the repository directory");
+    git(
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    std::fs::write(repo.join(CONFLICT), b"base\n").expect("the conflict file");
+    std::fs::write(repo.join("base.txt"), b"base\n").expect("the base file");
+    git(repo.as_path(), &["add", "--", CONFLICT, "base.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    std::fs::write(repo.join(CONFLICT), b"stashed\n").expect("the stashed conflict");
+    git(
+        repo.as_path(),
+        &["stash", "push", "--quiet", "--", CONFLICT],
+    );
+    std::fs::write(repo.join(CONFLICT), b"branch\n").expect("the branch conflict");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=branch"],
+    );
+    let base: String = head_of(repo.as_path());
+    std::fs::write(repo.join(EDITED), b"the edit\n").expect("the edit");
+    git(repo.as_path(), &["add", "--", EDITED]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message", HELD_SUBJECT],
+    );
+    let held_commit: String = head_of(repo.as_path());
+    git(
+        repo.as_path(),
+        &["update-ref", "--no-deref", kept_reference(1).as_str(), held_commit.as_str()],
+    );
+    git(repo.as_path(), &["reset", "--hard", "--quiet", base.as_str()]);
+    std::fs::write(repo.join(EDITED), b"the edit\n").expect("the edit stays in the worktree");
+    let git_dir: PathBuf = repo.join(".git");
+    let intent: Intent = Intent {
+        seq: 1,
+        repository: repo.clone(),
+        common_dir: git_dir.clone(),
+        reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+        old: base,
+        new: held_commit.clone(),
+        ids: vec![String::from("request-1")],
+        commits: vec![held_commit],
+        holders: vec![String::new()],
+        paths: vec![EDITED.as_bytes().to_vec()],
+        derived: false,
+        cleanup: None,
+        index: git_dir.join("index"),
+        git_dir: git_dir.clone(),
+        transports: Vec::new(),
+        staging_index: None,
+        captures: Vec::new(),
+        corrections: Vec::new(),
+    };
+    let held: Held = hold_intent(fixture_root.as_path(), repo.as_path(), &intent);
+    let popped = git_output(repo.as_path(), &["stash", "pop"]);
+    assert_ne!(popped.status.code(), Some(0), "the stash pop conflicts");
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &["ls-files", "--unmerged", "--format=%(stage)", "--", CONFLICT]
+        )
+        .lines()
+        .collect::<Vec<_>>(),
+        vec!["1", "2", "3"],
+        "all three stages stand before the settlement"
+    );
+    let context: GitContext = GitContext {
+        real_git: PathBuf::from("/usr/bin/git"),
+        overlay: Vec::new(),
+        global_prefix: Vec::new(),
+        common_dir: Some(git_dir),
+        step_record: CurrentStepRecord::nothing(),
+    };
+    return (fixture_root, repo, context, held);
+}
+
+/// What:
+///  A held ordinary commit settles without touching a `git stash pop` conflict
+///  on a file it does not change.
+/// Why:
+///   The settlement's paths come from the commit it carries,
+///  so a conflict somebody else made in between keeps all three stages.
+#[test]
+fn a_held_ordinary_commit_leaves_a_stash_pop_conflict_alone() {
+    let (root, repo, context, held) =
+        held_batch_with_a_stash_pop_conflict("held-settle-stash-pop");
+    let settled: Settled = one(&context, &held, Clearing::Never);
+    assert_eq!(
+        settled,
+        Settled::Landed {
+            commit: held.new.clone()
+        },
+        "the held commit lands"
+    );
+    assert_eq!(
+        head_of(repo.as_path()),
+        held.new,
+        "the branch names the held commit"
+    );
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &["ls-files", "--unmerged", "--format=%(stage)", "--", CONFLICT]
+        )
+        .lines()
+        .collect::<Vec<_>>(),
+        vec!["1", "2", "3"],
+        "all three stages of the stash pop's conflict stand"
+    );
+    assert_eq!(
+        git_text(repo.as_path(), &["show", format!("HEAD:{EDITED}").as_str()]),
+        "the edit",
+        "the held commit's path takes its content"
+    );
+    remove(root.as_path());
 }

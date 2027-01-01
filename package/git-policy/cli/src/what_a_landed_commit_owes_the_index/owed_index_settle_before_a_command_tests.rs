@@ -192,3 +192,111 @@ fn an_owed_derived_update_clears_an_unmerged_path_the_landing_left_as_the_old_tr
     );
     remove(root.as_path());
 }
+
+/// A repository whose `git stash pop` leaves `conflict.txt` with three conflict stages,
+/// while a commit changed only `a.txt` from `old` to the current branch tip.
+/// The live index is still the old branch's,
+/// as a landed batch that owes its index update leaves it.
+fn a_repository_with_a_stash_pop_conflict(
+    name: &str
+) -> (PathBuf, PathBuf, String, String) {
+    let root: PathBuf = fixture(name);
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.txt"), "base\n").expect("write a.txt");
+    std::fs::write(repo.join("conflict.txt"), "base\n").expect("write conflict.txt");
+    git(repo.as_path(), &["add", "--", "a.txt", "conflict.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=base"]);
+    std::fs::write(repo.join("conflict.txt"), "stashed\n").expect("write stashed conflict");
+    git(
+        repo.as_path(),
+        &["stash", "push", "--quiet", "--", "conflict.txt"],
+    );
+    std::fs::write(repo.join("conflict.txt"), "branch\n").expect("write branch conflict");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=branch"],
+    );
+    let old: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    std::fs::write(repo.join("a.txt"), "landed\n").expect("write landed a.txt");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=landed"],
+    );
+    let new: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    git(repo.as_path(), &["read-tree", old.as_str()]);
+    let popped = git_output(repo.as_path(), &["stash", "pop"]);
+    assert_ne!(popped.status.code(), Some(0), "the stash pop conflicts");
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &[
+                "ls-files",
+                "--unmerged",
+                "--format=%(stage)",
+                "--",
+                "conflict.txt"
+            ]
+        )
+        .lines()
+        .collect::<Vec<_>>(),
+        vec!["1", "2", "3"],
+        "all three stages stand before the owed update settles"
+    );
+    return (root, repo, old, new);
+}
+
+/// An ordinary commit's owed index update leaves a `git stash pop` conflict
+/// on a file the commit does not touch as it stands.
+#[test]
+fn an_owed_update_of_an_ordinary_commit_leaves_a_stash_pop_conflict_alone() {
+    let (root, repo, old, new) =
+        a_repository_with_a_stash_pop_conflict("settle-owed-ordinary-stash-pop");
+    let git_dir: PathBuf = repo.join(".git");
+    let owed: Owed = Owed {
+        seq: 1,
+        repository: repo.clone(),
+        git_dir: git_dir.clone(),
+        index: git_dir.join("index"),
+        reference: String::from("refs/heads/main"),
+        old,
+        new,
+        paths: Vec::new(),
+        derived: true,
+        corrections: Vec::new(),
+    };
+    assert!(
+        crate::what_a_landed_commit_owes_the_index::owed_index_update::write(&owed).is_some(),
+        "the owed record is written"
+    );
+    let context = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context();
+    let settled: usize = settle_owed_index_updates(
+        &context,
+        repo.as_path(),
+        git_dir.as_path(),
+        git_dir.join("index").as_path(),
+    )
+    .expect("settled");
+    assert_eq!(settled, 1, "the record is settled");
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &[
+                "ls-files",
+                "--unmerged",
+                "--format=%(stage)",
+                "--",
+                "conflict.txt"
+            ]
+        )
+        .lines()
+        .collect::<Vec<_>>(),
+        vec!["1", "2", "3"],
+        "all three stages of the stash pop's conflict stand"
+    );
+    assert_eq!(
+        git_text(repo.as_path(), &["show", ":a.txt"]),
+        "landed",
+        "the commit's own path takes its content"
+    );
+    remove(root.as_path());
+}
