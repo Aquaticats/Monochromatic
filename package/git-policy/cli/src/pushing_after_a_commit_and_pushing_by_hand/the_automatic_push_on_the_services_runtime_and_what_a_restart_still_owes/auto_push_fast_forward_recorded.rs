@@ -3,8 +3,7 @@
 //!  runs the move,
 //!  and settles the record when the branch write failed.
 //! Why:
-//!   The move of the branch after a published merge writes an intent record first and settles
-//!  it after,
+//!   The move of the branch after a published merge writes an intent record first and settles it after,
 //!  so a branch that moved in the instant between Git's checkout and its ref update,
 //!  or a service that died there,
 //!  leaves the checkout as it was or put back to the moved head,
@@ -153,10 +152,11 @@ pub(crate) async fn fast_forward_recorded(
     };
     // The settle reads Git, so it is the awaited face: a task can start no child through the synchronous one,
     //  which registers its step's pipes by entering the runtime.
-    let mut stderr: std::io::Stderr = std::io::stderr();
-    let out: &mut (dyn std::io::Write + Send) = &mut stderr;
+    let mut notices = crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::push_deadline_advice::notices_writer();
     return Ok(
-        match settle_failed_merge_on_a_task(&place, record.as_path(), &intent, out).await {
+        match settle_failed_merge_on_a_task(&place, record.as_path(), &intent, notices.as_mut())
+            .await
+        {
             Ok(MergeRecoveryAction::Completed) => Ok(()),
             Ok(_) => Err(refusal),
             Err(error) => Err(format!("{refusal} ({})", error.error.0)),
