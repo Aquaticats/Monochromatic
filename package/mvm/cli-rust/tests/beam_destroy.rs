@@ -476,7 +476,10 @@ fn check_both(
     // What: the two sandboxes, one per program, with the same world and records.
     // Why:  a destroy removes a machine and maybe a record, so neither program may see the other's work.
     let rust_sandbox: Sandbox = make_sandbox("mvm-beam-destroy-", world_value.clone(), prepare);
-    let ts_sandbox: Sandbox = make_sandbox("mvm-beam-destroy-ts-", world_value, prepare);
+    let mut ts_sandbox: Sandbox = make_sandbox("mvm-beam-destroy-ts-", world_value, prepare);
+    // What: the same HOME path for both programs.
+    // Why:  a refusal names the host folder under HOME, and both answers must hold that same path byte for byte.
+    ts_sandbox.home = rust_sandbox.home.clone();
     // What: the Rust program's answer.
     // Why:  it must answer without starting Node.
     let rust_output: Output =
