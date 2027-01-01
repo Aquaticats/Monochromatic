@@ -12,6 +12,7 @@
 package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
+import android.graphics.Rect as AndroidRect
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,6 +23,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -37,6 +39,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -44,10 +47,20 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.WindowInfoTrackerDecorator
+import androidx.window.layout.WindowLayoutInfo
+import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -214,6 +227,16 @@ class TextSizeWiringTest {
     /** The one editable field while a number is being typed. */
     private fun fieldNode(): SemanticsNodeInteraction =
         composeTestRule.onNode(hasSetTextAction())
+
+    /** Makes the window report [reports] from the platform layout tracker. */
+    private fun reportFolds(reports: MutableStateFlow<WindowLayoutInfo>) {
+        WindowInfoTracker.overrideDecorator(object : WindowInfoTrackerDecorator {
+            override fun decorate(tracker: WindowInfoTracker): WindowInfoTracker = object : WindowInfoTracker {
+                override fun windowLayoutInfo(context: Context): Flow<WindowLayoutInfo> = reports
+                override fun windowLayoutInfo(activity: android.app.Activity): Flow<WindowLayoutInfo> = reports
+            }
+        })
+    }
 
     /** Presses system Back and waits for the frames it causes. */
     private fun pressSystemBack() {
@@ -407,5 +430,113 @@ class TextSizeWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText(TEXT_SIZE_CUSTOM_SUMMARY).assertExists()
         assertFalse(prefs().getInt(KEY_TRACK_TITLE, DEFAULT_TRACK_TITLE_SP) == DEFAULT_TRACK_TITLE_SP)
+    }
+
+    /** A saved track-title size draws the real track rows at that size. */
+    @Test
+    fun aSavedTrackTitleSizeIsDrawnOnATrackRow() {
+        storeSizes(track = 20)
+        controller.openLibrary(alpha(count = 8))
+        showHost()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(titleOf(0)).fetchSemanticsNodes().size == 1
+        }
+        /** Semantics node of the first invented track's title. */
+        val node = composeTestRule.onAllNodesWithText(titleOf(0)).fetchSemanticsNodes().single()
+        /** Layout results returned by the node's semantics action. */
+        val results = mutableListOf<TextLayoutResult>()
+        val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            ?: error("the track title has no text layout result")
+        assertTrue("the track title layout action ran", action.invoke(results))
+        assertEquals(20f, results.single().layoutInput.style.fontSize.value)
+    }
+
+    /** A lying fold moves every row's number target off its band while the page stays open. */
+    @Test
+    fun aLyingFoldMovesEveryRowOffItsBand() {
+        /** Window layout reports this test sends to the host. */
+        val reports = MutableStateFlow(WindowLayoutInfo(emptyList()))
+        reportFolds(reports)
+        openPage()
+        /** Pixels per logical pixel of this window. */
+        val density = composeTestRule.density.density
+        /** Bounds of the first number target before any fold, in root pixels. */
+        val placed = numberNode(PANE_TITLE_LABEL, DEFAULT_PANE_TITLE_SP)
+            .getUnclippedBoundsInRoot()
+        /** Middle of that target in root pixels, where the reported fold crosses it. */
+        val middlePx = ((placed.top + placed.bottom) / 2f).value * density
+        /** Top edge in root pixels of the horizontal fold across the middle of the row. */
+        val foldTopPx = (middlePx - 12f).toInt()
+        /** Bottom edge in root pixels of that fold. */
+        val foldBottomPx = (middlePx + 12f).toInt()
+        /** The horizontal fold the platform reports across the middle of the row. */
+        val fold = object : FoldingFeature {
+            override val bounds: AndroidRect = AndroidRect(0, foldTopPx, 2000, foldBottomPx)
+            override val isSeparating: Boolean = true
+            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.FULL
+            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.HORIZONTAL
+            override val state: FoldingFeature.State = FoldingFeature.State.HALF_OPENED
+        }
+        reports.value = WindowLayoutInfo(listOf(fold))
+        composeTestRule.waitForIdle()
+        /** Middle of the reported fold in logical pixels. */
+        val centreDp = (foldTopPx + foldBottomPx) / 2f / density
+        /** The physical crease floor in logical pixels. */
+        val floorDp = CREASE_FLOOR_WIDTH_PX / density
+        /** Half of the taller of the physical floor and the reported fold band in logical pixels. */
+        val halfDp = maxOf(floorDp, (foldBottomPx - foldTopPx) / density) / 2f
+        /** Top of the widened band in logical pixels, rounded as the Fold global rounds it. */
+        val topDp = floor(centreDp - halfDp)
+        /** Bottom of the widened band in logical pixels. */
+        val bottomDp = ceil(centreDp + halfDp)
+        for (label in listOf(PANE_TITLE_LABEL, GROUP_HEADING_LABEL, FOLDER_NAME_LABEL, TRACK_TITLE_LABEL)) {
+            /** Saved or default value of this row. */
+            val value = if (label == PANE_TITLE_LABEL || label == GROUP_HEADING_LABEL) {
+                DEFAULT_PANE_TITLE_SP
+            } else {
+                DEFAULT_FOLDER_NAME_SP
+            }
+            /** Bounds of one number target after the fold arrived. */
+            val bounds = numberNode(label, value).getUnclippedBoundsInRoot()
+            assertTrue(
+                "$label at $bounds lies on the fold band $topDp..$bottomDp",
+                bounds.bottom.value <= topDp + 0.5f || bounds.top.value >= bottomDp - 0.5f,
+            )
+        }
+    }
+
+    /** An upright fold keeps the embedded page's controls clear of the crease on both sides. */
+    @Test
+    @Config(qualifiers = INNER_PANEL)
+    fun anUprightFoldKeepsThePageClearOfTheCrease() {
+        /** Width of the unfolded inner display in pixels. */
+        val widthPx = (851 * PIXELS_PER_DP).toInt()
+        /** Middle of the unfolded inner display in pixels. */
+        val centrePx = widthPx / 2
+        /** Width of one reported vertical crease in pixels. */
+        val creasePx = 12
+        /** The vertical fold the platform reports at the middle of the window. */
+        val fold = object : FoldingFeature {
+            override val bounds: AndroidRect =
+                AndroidRect(centrePx - creasePx / 2, 0, centrePx + creasePx / 2, 2100)
+            override val isSeparating: Boolean = false
+            override val occlusionType: FoldingFeature.OcclusionType = FoldingFeature.OcclusionType.NONE
+            override val orientation: FoldingFeature.Orientation = FoldingFeature.Orientation.VERTICAL
+            override val state: FoldingFeature.State = FoldingFeature.State.FLAT
+        }
+        /** Window layout reports this test sends to the host. */
+        val reports = MutableStateFlow(WindowLayoutInfo(listOf(fold)))
+        reportFolds(reports)
+        openPage()
+        /** Half the total clearance the crease keeps between the panes' text, in pixels. */
+        val clearancePx = maxOf(CREASE_FLOOR_WIDTH_PX, creasePx.toFloat()) / 2f
+        /** Left edge of every row's number target, in root pixels. */
+        val leftmost = listOf(PANE_TITLE_LABEL to DEFAULT_PANE_TITLE_SP, GROUP_HEADING_LABEL to DEFAULT_GROUP_HEADING_SP,
+            FOLDER_NAME_LABEL to DEFAULT_FOLDER_NAME_SP, TRACK_TITLE_LABEL to DEFAULT_TRACK_TITLE_SP)
+            .minOf { (label, value) -> numberNode(label, value).fetchSemanticsNode().boundsInRoot.left }
+        assertTrue(
+            "the page starts at $leftmost, inside the crease clearance ${centrePx + clearancePx}",
+            leftmost >= centrePx + clearancePx - 1f,
+        )
     }
 }
