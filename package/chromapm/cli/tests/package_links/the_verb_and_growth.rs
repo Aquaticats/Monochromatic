@@ -57,9 +57,11 @@ fn the_help_names_the_verb_and_says_in_two_lines_what_it_is_for() {
 /// Runs one fixture with `packages` package folders and answers its destination entries and strace lines.
 fn copied_with_packages(packages: usize) -> (usize, usize) {
     let fixture: Fixture = Fixture::new();
-    fixture.workspace(&["apps/*"]);
+    fixture.workspace(&["package-*"]);
     for index in 0..packages {
-        let relative: String = format!("apps/package-{index}/node_modules/entry.txt");
+        let manifest: String = format!("package-{index}/package.json");
+        fixture.write_source(manifest.as_str(), b"{}\n");
+        let relative: String = format!("package-{index}/node_modules/entry.txt");
         fixture.write_source(relative.as_str(), b"entry\n");
     }
     let log: PathBuf = fixture.directory.path().join("strace.log");

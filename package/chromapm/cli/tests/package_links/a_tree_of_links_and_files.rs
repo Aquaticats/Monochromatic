@@ -125,9 +125,13 @@ fn workspace_packages_are_read_from_the_workspace_file_at_any_depth() {
     let fixture: Fixture = Fixture::new();
     fixture.workspace(&["apps/**", "extra/deep/nested/package", "!apps/excluded"]);
     fixture.write_source("node_modules/root.txt", b"root\n");
+    fixture.write_source("apps/group/one/package.json", b"{}\n");
     fixture.write_source("apps/group/one/node_modules/deep.txt", b"deep\n");
+    fixture.write_source("extra/deep/nested/package/package.json", b"{}\n");
     fixture.write_source("extra/deep/nested/package/node_modules/explicit.txt", b"explicit\n");
+    fixture.write_source("apps/excluded/package.json", b"{}\n");
     fixture.write_source("apps/excluded/node_modules/excluded.txt", b"excluded\n");
+    fixture.write_source("outside/package.json", b"{}\n");
     fixture.write_source("outside/node_modules/outside.txt", b"outside\n");
 
     let output: Output = fixture.run(&[]);
@@ -153,6 +157,7 @@ fn workspace_packages_are_read_from_the_workspace_file_at_any_depth() {
 fn without_a_workspace_file_only_the_root_dependencies_are_copied() {
     let fixture: Fixture = Fixture::new();
     fixture.write_source("node_modules/root.txt", b"root\n");
+    fixture.write_source("apps/one/package.json", b"{}\n");
     fixture.write_source("apps/one/node_modules/not-root.txt", b"not root\n");
 
     let output: Output = fixture.run(&[]);

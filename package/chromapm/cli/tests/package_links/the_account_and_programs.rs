@@ -28,7 +28,7 @@ use std::process::{
 fn the_whole_account_folder_is_unchanged() {
     let fixture: Fixture = Fixture::new();
     fixture.workspace(&["apps/*"]);
-    fixture.mkdir_source("apps/one");
+    fixture.write_source("apps/one/package.json", b"{}\n");
     fixture.write_source("node_modules/root.txt", b"root\n");
     fixture.symlink_source("node_modules/workspace-link", "../apps/one");
     fixture.write_source("apps/one/node_modules/entry.txt", b"entry\n");

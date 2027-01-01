@@ -43,7 +43,7 @@ fn refusal_line(output: &Output) -> String {
 fn caches_named_by_leaves_out_are_left_out() {
     let fixture: Fixture = Fixture::new();
     fixture.workspace(&["apps/*"]);
-    fixture.mkdir_source("apps/one");
+    fixture.write_source("apps/one/package.json", b"{}\n");
     for path in [
         "node_modules/.pnpm-store/x",
         "node_modules/.gradle/x",
@@ -90,7 +90,7 @@ fn caches_named_by_leaves_out_are_left_out() {
 fn every_leave_out_path_is_left_out() {
     let fixture: Fixture = Fixture::new();
     fixture.workspace(&["apps/*"]);
-    fixture.mkdir_source("apps/one");
+    fixture.write_source("apps/one/package.json", b"{}\n");
     fixture.write_source("node_modules/.monochromatic/log", b"log\n");
     fixture.write_source("node_modules/drop/file", b"drop\n");
     fixture.write_source("apps/one/node_modules/skip/file", b"skip\n");
@@ -183,7 +183,7 @@ fn a_destination_holding_node_modules_is_refused_untouched() {
 fn a_symlink_in_the_destination_is_not_followed_and_a_failure_names_what_it_wrote() {
     let fixture: Fixture = Fixture::new();
     fixture.workspace(&["apps/*"]);
-    fixture.mkdir_source("apps/one");
+    fixture.write_source("apps/one/package.json", b"{}\n");
     fixture.write_source("node_modules/first.txt", b"one\n");
     fixture.write_source("apps/one/node_modules/copied.txt", b"copied\n");
     let outside: PathBuf = fixture.directory.path().join("outside");
