@@ -14,15 +14,8 @@
 
 /// Declare ending a starter machine whose note is gone.
 mod mac_end;
-/// Declare process records,
-/// folder checks and state questions on the Mac.
-mod mac_process;
 /// Declare the Mac machine states and gone-note clearing.
 mod mac_states;
-/// Declare ending a Linux machine UTM no longer lists.
-mod utm_end;
-/// Declare the UTM list call and its row parser.
-mod utm_list;
 
 /// Import clap's parsed option values of the `list` command.
 /// What:
@@ -71,8 +64,15 @@ use crate::notes_on_a_host::{
     StateAnswer,
     read_host_notes,
 };
-/// Import the note file removal on the Mac.
-use mac_states::remove_note_file;
+/// Import the shared Mac UTM helpers.
+use crate::utm_on_a_mac::{
+    UtmSettings,
+    clear_orphan_machine_key_folders,
+    end_utm_machine,
+    is_mac_starter_note,
+    remove_note_file,
+    utm_list,
+};
 
 /// Import the SSH host caller and its settings.
 use crate::ssh_to_a_host::{
@@ -82,23 +82,11 @@ use crate::ssh_to_a_host::{
     socket_folder,
 };
 
-/// Import the shared UTM settings reader and starter-note check.
-use crate::utm_on_a_mac::{
-    UtmSettings,
-    is_mac_starter_note,
-};
 /// Import the Mac state question and gone-note clearing.
 use mac_states::{
     ask_utm_and_mac_machine_states,
     clear_gone_mac_notes,
 };
-/// Import the UTM list call and machine ending.
-use utm_end::{
-    clear_orphan_machine_key_folders,
-    end_utm_machine,
-};
-/// Import the UTM machine list call.
-use utm_list::utm_list;
 
 /// Provider word this listing's sweep belongs to,
 /// the backend kind word `utm` in `package/mvm/cli/src/backend/background-sweeps-for-a-command.ts:117`.

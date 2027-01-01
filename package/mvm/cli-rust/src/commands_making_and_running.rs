@@ -57,6 +57,7 @@ use crate::command_options::{
     needs_vm_option,
     network_option,
     no_run_report_option,
+    no_spot_option,
     quota_wait_seconds_option,
     ranged_integer_option,
     rental_option,
@@ -99,6 +100,7 @@ pub(crate) fn create_command() -> Command {
         .arg(network_option())
         .arg(quota_wait_seconds_option())
         .arg(rental_option())
+        .arg(no_spot_option())
         .arg(screen_option())
         .arg(vcpus_option())
         .arg(memory_option())
@@ -132,6 +134,7 @@ pub(crate) fn sizes_command() -> Command {
         .arg(location_option())
         .arg(needs_vm_option())
         .arg(rental_option())
+        .arg(no_spot_option())
         .arg(vcpus_option())
         .arg(memory_option())
         .arg(disk_option())
@@ -213,6 +216,7 @@ pub(crate) fn run_command() -> Command {
         .arg(network_option())
         .arg(quota_wait_seconds_option())
         .arg(rental_option())
+        .arg(no_spot_option())
         .arg(screen_option())
         .arg(vcpus_option())
         .arg(memory_option())
@@ -248,9 +252,11 @@ pub(crate) fn run_commit_command() -> Command {
         .arg(value_option("name", "NAME", "Name the persistent template (the local libvirt qcow2 file, Beam's template or Google Cloud's kept boot disk) and the machine's words (unless --prefix also names them): the machine takes the words of --name cut to each place's limit with random digits, and a name too long for a place is shortened there from whole words and a digest of the full name, with one line saying the name it is kept under; omitted derives a stable name from the worktree's folder or branch words and canonical path"))
         .arg(value_option("location", "REGIONS", "Regions the aws backend's run-commit machine may be made in, separated by commas; omitted searches every enabled region"))
         .arg(value_option("prefix", "WORDS", "Words naming the ephemeral machine, and the derived template when --name is absent, such as fix-lint; it wins the machine's words over --name, a round's two letters such as qd still work, and omitted uses --name's words or the worktree's folder or branch words; words with no letter or digit are refused"))
+        .arg(value_option("needs", "NEED", "What the machine must carry beyond what the command's words show: rust (Rust and a C compiler), npm (the repository's npm packages), android (the Android SDK and Java), pinned-tools (the repository's pinned build tools), or a package folder such as package/music-player/android-app; repeat for more, what is named is added to what the command's words ask for, and an unknown name is refused with the list").action(Append))
         .arg(needs_vm_option())
         .arg(ranged_integer_option("quota-wait-seconds", "SECONDS", "Longest a Beam or Google Cloud create refused by the account's processor quota waits for room before failing, in seconds; omitted waits until the provider accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal", MINIMUM_QUOTA_WAIT_SECONDS))
         .arg(rental_option())
+        .arg(no_spot_option())
         .arg(ranged_integer_option("vcpus", "COUNT", "Fewest virtual CPUs a fresh machine may have", MINIMUM_COUNT))
         .arg(ranged_integer_option("memory", "GIB", "Least memory a fresh machine may have, in gibibytes", MINIMUM_COUNT))
         .arg(ranged_integer_option("disk-gib", "GIB", "Least disk a fresh machine may have, in gibibytes", MINIMUM_COUNT))

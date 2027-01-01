@@ -3163,6 +3163,19 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
+  package/github-actions-step/test-fixture:
+    dependencies:
+      '@monochromatic-dev/test-harness-core':
+        specifier: workspace:*
+        version: link:../../test-harness/core
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+
   package/gradle/switch-library-sites:
     devDependencies:
       '@monochromatic-dev/config-typescript':
@@ -3757,6 +3770,9 @@ importers:
       '@monochromatic-dev/github-actions-step-core':
         specifier: workspace:*
         version: link:../../github-actions-step/core
+      '@monochromatic-dev/github-actions-step-test-fixture':
+        specifier: workspace:*
+        version: link:../../github-actions-step/test-fixture
       '@monochromatic-dev/installing-a-user-unit-core-ts':
         specifier: workspace:*
         version: link:../../installing-a-user-unit/core-ts
