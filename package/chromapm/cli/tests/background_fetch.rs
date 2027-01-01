@@ -1512,7 +1512,21 @@ fn ctrl_c_while_waiting_ends_the_call_and_leaves_the_download_going() {
     let launcher = fixture.make_launcher();
     let (mut child, _out, err, stdin) = fixture.spawn_launcher(&launcher, &[], &[]);
     drop(stdin);
-    fixture.wait_for_launcher_error(&mut child, &err, "1.0.0", Duration::from_secs(5));
+    let waiting =
+        fixture.wait_for_launcher_error(&mut child, &err, "1.0.0", Duration::from_secs(5));
+    assert_eq!(
+        waiting.lines().count(),
+        1,
+        "one line while the download runs: {waiting}"
+    );
+    assert!(
+        !waiting.contains("not starting"),
+        "the launcher waits instead of reporting the program missing: {waiting}"
+    );
+    assert!(
+        child.try_wait().expect("poll launcher").is_none(),
+        "the launcher waits for the download"
+    );
     kill_process(Pid::from_raw(child.id() as i32).expect("pid"), Signal::INT)
         .expect("send Ctrl-C to the launcher");
     let started = Instant::now();
