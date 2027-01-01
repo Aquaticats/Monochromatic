@@ -157,6 +157,15 @@ class FileDetailsWiringTest {
         openDetails()
     }
 
+    /** Lets composition, layout and effects run for a few frames. */
+    private fun settleFrames() {
+        repeat(times = 5) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            Thread.sleep(10L)
+            composeTestRule.waitForIdle()
+        }
+    }
+
     private fun cardNode() = composeTestRule.onNodeWithTag(CARD_TAG, useUnmergedTree = true).fetchSemanticsNode()
     private fun closeNode() = composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true).fetchSemanticsNode()
 
@@ -201,6 +210,7 @@ class FileDetailsWiringTest {
     @Config(qualifiers = "w411dp-h240dp-xxhdpi")
     fun keyboardScrollsFactsAndClosesWithEscapeReturnAndSpace() {
         openThroughRoute()
+        settleFrames()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot.height > 0f
@@ -209,7 +219,7 @@ class FileDetailsWiringTest {
             .fetchSemanticsNode().boundsInRoot.top
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
             .performKeyInput { pressKey(Key.PageDown) }
-        composeTestRule.waitForIdle()
+        settleFrames()
         val afterPage = composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.top
         assertTrue("PageDown moves the rows up: $firstTop -> $afterPage", afterPage < firstTop)
