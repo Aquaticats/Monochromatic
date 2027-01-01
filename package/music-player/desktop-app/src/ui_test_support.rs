@@ -16,6 +16,33 @@ use std::cell::{
 };
 /// Imports the shared ownership type that shares the log with the test.
 use std::rc::Rc;
+/// Imports the atomic counter that numbers each test thread's cache folder.
+/// What:
+/// `AtomicUsize` is an integer two threads may change without a lock (sibling `Cell` is one thread only);
+/// `Ordering` names the memory order its operations take.
+/// Why:
+/// two window-test threads running at once need different cache folder names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let nextCacheFolder = 0; // the event loop is single-threaded; this is `++nextCacheFolder`
+/// ```
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
+/// Imports the thread-local storage that gives each test thread one cache folder.
+/// What:
+/// `thread_local!` declares a variable each thread has its own copy of (sibling:
+/// a `static` is shared by every thread).
+/// Why:
+/// a test's next window must find the cache file its earlier window wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // each test runs in its own process under nextest; a module-level `let` is already per test
+/// ```
+use std::cell::RefCell as ThreadCacheCell;
 
 /// Imports the command that the recording host logs.
 use music_player::command::Command;
@@ -208,6 +235,27 @@ pub(crate) fn keep_records_in_scratch() {
     let folder = crate::test_scratch::scratch_root()
         .join(format!("player-config-window-{}", std::process::id()));
     music_player::identity::keep_records_in(folder);
+    // What:     `cache_folder` is this thread's cache folder, numbered when first read.
+    // Why:      the cache file of one test must not be another test's.
+    let cache_folder = CACHE_FOLDER.with(|folder| return folder.borrow().clone());
+    music_player::identity::keep_cache_in(cache_folder);
+}
+
+thread_local! {
+    /// What:
+    /// the cache folder of one test thread,
+    /// made under the build directory when first read.
+    /// Why:
+    /// a test that builds two windows reads and writes the same cache file in both.
+    static CACHE_FOLDER: ThreadCacheCell<std::path::PathBuf> = ThreadCacheCell::new({
+        /// Numbers this thread's cache folder among all test threads of the process.
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let number = NEXT.fetch_add(1, Ordering::Relaxed);
+        crate::test_scratch::scratch_root().join(format!(
+            "player-cache-window-{}-{number}",
+            std::process::id()
+        ))
+    });
 }
 
 /// What:
