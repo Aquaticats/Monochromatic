@@ -23,14 +23,7 @@ use crate::linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_fold
 // import { btrfsFixture } from '../fs_btrfs_test_support';
 // ```
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
-// What:     `use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{
-    REAL_GIT,
-    fixture,
-    git,
-    isolated_overlay,
-    remove,
-    repository,
-};`
+// What:     `use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::{ REAL_GIT, fixture, git, isolated_overlay, remove, repository };`
 //           imports the fixture maker and the helpers that start real Git hermetically.
 // Why:      The route is served through real Git, so the control makes the repository,
 //           its worktree and its endings the way every other control of this folder does.
