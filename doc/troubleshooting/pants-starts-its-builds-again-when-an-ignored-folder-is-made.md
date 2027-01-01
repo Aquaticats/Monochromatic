@@ -1,4 +1,4 @@
-# Pants 2.34.0 starts its running builds again when an ignored folder is made, and never ends when a build makes one each time it starts
+# Pants 2.34.0 starts its running builds again when an ignored folder is made, and a large group of builds never ended
 
 **Written by Claude** on 2027-01-01.
 The owner has not accepted or rejected it.
@@ -24,10 +24,8 @@ Between the two stands
   each package's first `dist` or `target` folder restarts whatever runs at that moment.
   The command ends,
   later than it has to.
-- When one of the builds makes such a folder each time it starts,
-  the command never ends.
-  `package/ssg/aquati.cat:build` does,
-  and so the command in the log started builds 27,939 times in an hour,
+- A group of 166 packages that held `package/ssg/aquati.cat:build` never ended.
+  The command in the log started builds 27,939 times in an hour,
   finished 350,
   and was ended by hand.
   The root task `//:build` holds that build too.
@@ -85,13 +83,24 @@ What is written inside an ignored folder does no harm,
 because the patterns are also asked about the folders above a path,
 and those are taken for folders.
 
+### The group that never ended
+
 The website's build collects its files in `.dist.building-<process>-<random>`,
 beside `dist` in the package's own folder,
 and makes a new one each time it starts
 (`package/config/rolldown/src/build-beside-and-move-in.ts`).
 The builds of the other packages make theirs inside `dist/final`,
 which is ignored.
+A pattern for that folder is what ends the group reliably,
+see "Verification".
 In four seconds of the endless run the only thing that changed outside ignored folders was the folder `package/ssg/aquati.cat` itself.
+
+Which event on the disk keeps the group going is not known.
+Making that folder is not enough:
+the website with two other builds ended after one start with the old patterns,
+in six trials,
+two of them with a folder left behind by an ended build,
+which the next one removes.
 
 [watch-ignore]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/watch/src/lib.rs#L206-L220
 [watch-parent]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/watch/src/lib.rs#L225-L236
@@ -110,7 +119,70 @@ tag `release_2.34.0`,
 commit `a174b8e950d2ca828c353f5353a6dd75129815de`,
 on rented Google Cloud machines with Ubuntu 24.04.
 
-@PROOF@
+### 164 packages without the website, on a machine where nothing is built
+
+Three rounds in turns on 16 processors,
+each with an empty store of Pants and without any `dist` or `target` folder:
+
+- With `dist/`,
+  `target/` and `node_modules/`:
+  60.2,
+  59.5 and 59.3 seconds,
+  34,
+  44 and 53 builds ended and started again.
+- With `dist`,
+  `target`,
+  `node_modules` and `.*.building-*`:
+  51.1,
+  50.0 and 49.8 seconds,
+  1,
+  2 and 2 builds.
+
+### 166 packages with the website
+
+The same machine size,
+ended from outside when the time in brackets was over:
+
+- Old patterns:
+  never ended,
+  102 restarts of the whole command in 110 seconds,
+  67 in 70.
+- Only `target` without its `/`:
+  never ended (80 seconds),
+  71 restarts.
+- Only `node_modules`:
+  never ended (80 seconds),
+  67 restarts.
+- `dist`,
+  `target` and `node_modules`:
+  never ended (80 seconds),
+  74 restarts.
+- Only `dist`:
+  ended after 54 seconds,
+  1 restart.
+- Only `.*.building-*` added:
+  ended after 57 seconds,
+  4 restarts.
+- All four:
+  ended after 48 seconds,
+  no restart.
+
+That `dist` alone ended and `dist` with two others did not shows that chance has a part in it without the last pattern.
+
+### How to repeat it
+
+```sh
+# on a fresh machine, from the repository root, once with the patterns of pants.toml and once with a / at the end of each
+git ls-files 'package/**/BUILD' | xargs grep --files-with-matches '^    name="build",' | sed 's#\(.*\)/BUILD#//\1:build#' > targets
+timeout 120 xargs pants --no-pantsd export-codegen < targets > pants.log 2>&1
+grep --count 'Filesystem changed during run: retrying' pants.log
+```
+
+Leave out the Rust packages,
+which need their own tools.
+In all these runs the website's build ended red,
+because the machine was not signed in at GitHub,
+where it asks for dates.
 
 ## Verified workarounds
 
