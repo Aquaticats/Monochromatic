@@ -8,7 +8,7 @@
 //! and reads the boxes of the field,
 //! the supporting text and the field list.
 //! Why:
-//! the package ships only Inter Variable,
+//! the package ships only Roboto Flex,
 //! so a font-family literal naming another family makes the editor draw another machine's fallback;
 //! D143 makes the field,
 //! the help signature and the insert column take the window's own font,
@@ -256,14 +256,14 @@ fn the_app_names_only_the_bundled_font_family() {
     }
     for (path, family) in named {
         assert!(
-            family == "Inter Variable" || family.is_empty(),
+            family == "Roboto Flex" || family.is_empty(),
             "{path} asks for the family {family:?}, which this package does not bring"
         );
     }
     let window = read_ui("app_window.slint");
     assert!(
-        window.contains("default-font-family: \"Inter Variable\";"),
-        "the window sets its default family to the bundled Inter Variable"
+        window.contains("default-font-family: \"Roboto Flex\";"),
+        "the window sets its default family to the shared Roboto Flex"
     );
 }
 

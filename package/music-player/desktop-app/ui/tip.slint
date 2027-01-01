@@ -25,6 +25,7 @@ export component Tip inherits Rectangle {
     border-width: 0px;
 
     label := Text {
+        font-variations: Theme.variations(self.font-size, 0);
         x: root.pad;
         y: root.pad;
         width: root.width - 2 * root.pad;

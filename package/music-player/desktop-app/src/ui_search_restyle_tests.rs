@@ -28,6 +28,12 @@ use i_slint_backend_testing::{
     AccessibleRole,
     ElementHandle,
 };
+// `InternalKeyEvent` with `KeyEventType::UpdateComposition` is the event Slint's winit backend
+// dispatches when an input method reports unfinished letters.
+use i_slint_core::input::{
+    InternalKeyEvent,
+    KeyEventType,
+};
 use search_core::search_results::SearchState;
 use slint::platform::WindowEvent;
 use slint::{
@@ -65,6 +71,8 @@ const CURRENT_BAR_WIDTH: f32 = 4.0;
 const INK_CHANNEL_SPAN: f64 = 20.0;
 /// How much more ink a bold title must draw than a regular one of the same words.
 const BOLD_INK_RATIO: f64 = 1.05;
+/// Largest channel sum by which a pixel may differ from a theme role and still count as its ink.
+const ROLE_COLOR_TOLERANCE: i32 = 12;
 
 /// What:
 /// `Colors` holds the roles of one scheme that these tests compare pixels with,
@@ -80,6 +88,7 @@ struct Colors {
     primary: [u8; 3],
     on_primary: [u8; 3],
     on_surface: [u8; 3],
+    on_surface_variant: [u8; 3],
     match_fill: [u8; 3],
 }
 
@@ -104,6 +113,7 @@ fn colors_of(rendered: &Rendered) -> Colors {
         primary: rgb(theme.get_primary()),
         on_primary: rgb(theme.get_on_primary()),
         on_surface: rgb(theme.get_on_surface()),
+        on_surface_variant: rgb(theme.get_on_surface_variant()),
         match_fill: rgb(theme.get_match_fill()),
     };
 }
@@ -1309,4 +1319,175 @@ fn a_result_row_adds_no_second_label_for_its_title_pieces() {
             .all(|label| return label.matches("Lantern").count() == 1),
         "the name is spoken once: {titled:?}"
     );
+}
+
+// ---- Search placeholder while an input method composes ----
+
+/// What:
+/// `report_composition` hands the focused text field the unfinished letters an input method
+/// reports through Slint's winit backend as an `UpdateComposition` event.
+/// Why:
+/// those letters stand in `TextInput.preedit-text` and not in `text`,
+/// so a placeholder that
+/// looks only at `text` stays drawn under them.
+fn report_composition(
+    rendered: &Rendered,
+    unfinished: &str,
+) {
+    // What:     `InternalKeyEvent` is the runtime's key-event record, and `UpdateComposition`
+    //           carries the unfinished text in `preedit_text` without editing `text`.
+    // Why:      the winit backend builds exactly this record for a Wayland preedit update.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const event = { kind: "UpdateComposition", preeditText: unfinished };
+    // rendered.app.window.dispatchEvent(event);
+    // ```
+    let event = InternalKeyEvent {
+        event_type: KeyEventType::UpdateComposition,
+        preedit_text: unfinished.into(),
+        ..Default::default()
+    };
+    // What:     `WindowEvent::internal` wraps an event the runtime uses for input-method composition.
+    // Why:      Slint's public window-event enum has no composition variant, so this hidden path is
+    //           the one its own backend dispatches.
+    rendered
+        .app
+        .window()
+        .dispatch_event(WindowEvent::internal(event));
+    rendered.wait(50);
+}
+
+/// What:
+/// `placeholder_ink` counts the pixels inside `area` painted in the placeholder's
+/// `on-surface-variant` role.
+/// Why:
+/// the placeholder text is the only element in the Search field box drawn in that role when the
+/// field is empty;
+/// committed text uses `on-surface` and selection colours use the accent pair.
+fn placeholder_ink(
+    frame: &Frame,
+    area: (f32, f32, f32, f32),
+    placeholder: [u8; 3],
+) -> usize {
+    // What:     The integer rectangle floors the top-left and ceilings the bottom-right so every
+    //           touched pixel is inspected.
+    // Why:      The element box is in fractional logical pixels while the frame buffer is whole pixels.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const left = Math.floor(area.x); const top = Math.floor(area.y);
+    // const right = Math.ceil(area.x + area.width); const bottom = Math.ceil(area.y + area.height);
+    // ```
+    let left = area.0.floor() as usize;
+    let top = area.1.floor() as usize;
+    let right = (area.0 + area.2).ceil() as usize;
+    let bottom = (area.1 + area.3).ceil() as usize;
+    // What:     The loop walks every pixel in the box and keeps those within the role's tolerance.
+    // Why:      Glyph edges blend with the background; full-coverage strokes match the flat role.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let count = 0;
+    // for (let y = top; y < bottom; y++) for (let x = left; x < right; x++)
+    //   if (distance(pixel(frame, x, y), placeholder) <= ROLE_COLOR_TOLERANCE) count++;
+    // return count;
+    // ```
+    let mut count: usize = 0;
+    for y in top..bottom {
+        for x in left..right {
+            // What:     `pixel` reads the frame at a logical point.
+            // Why:      Each painted pixel is compared with the placeholder role.
+            if distance(pixel(frame, x as f32, y as f32), placeholder) <= ROLE_COLOR_TOLERANCE {
+                count += 1;
+            }
+        }
+    }
+    return count;
+}
+
+/// What:
+/// `last_half_of_ink` is the right half of the strip in `area` that holds the placeholder's ink.
+/// Why:
+/// the smoothed edges of unfinished letters can have the placeholder's very color,
+/// so the placeholder is looked for where no unfinished letter reaches.
+fn last_half_of_ink(
+    frame: &Frame,
+    area: (f32, f32, f32, f32),
+    placeholder: [u8; 3],
+) -> (f32, f32, f32, f32) {
+    // A strip one pixel wide at each column tells whether the placeholder has ink there; `max` keeps the last such column.
+    let end = (0..area.2.ceil() as usize)
+        .map(|offset| return area.0 + offset as f32)
+        .filter(|column| {
+            return placeholder_ink(frame, (*column, area.1, 1.0, area.3), placeholder) > 0;
+        })
+        .fold(area.0, f32::max);
+    let middle = f32::midpoint(area.0, end);
+    return (middle, area.1, end - middle, area.3);
+}
+
+/// What:
+/// `the_search_placeholder_disappears_while_unfinished_letters_stand` opens Search in both
+/// schemes and reports an input-method composition into its field.
+/// Why:
+/// the placeholder stood behind the unfinished letters because it tested only `field.text`.
+#[test]
+fn the_search_placeholder_disappears_while_unfinished_letters_stand() {
+    let rendered = Rendered::new(443, 900);
+    open_search(&rendered);
+    // What:     The Search field's box is the area the placeholder and the unfinished text share.
+    // Why:      Reading pixels there finds the placeholder behind the composition.
+    let field = one_box(&rendered, "SearchPage::field");
+    // What:     The element around the field carries the text-input role and its accessible value.
+    // Why:      This is the value a screen reader hears for the query field.
+    let field_area = ElementHandle::find_by_element_id(&rendered.app, "SearchPage::field-area")
+        .next()
+        .expect("the field area has an element");
+    for dark in [false, true] {
+        rendered.set_dark(dark);
+        rendered.wait(150);
+        let scheme = if dark { "dark" } else { "light" };
+        let colors = colors_of(&rendered);
+        // What:     Before composing, the empty field draws the placeholder in its grey role.
+        // Why:      This positive control proves the probe can find placeholder ink when it is drawn.
+        let empty = rendered.frame();
+        let last_half = last_half_of_ink(&empty, field, colors.on_surface_variant);
+        let ink_empty = placeholder_ink(&empty, last_half, colors.on_surface_variant);
+        assert!(
+            ink_empty > 20,
+            "{scheme}: the empty field draws the placeholder, {ink_empty} pixels"
+        );
+        assert_eq!(
+            field_area.accessible_value().as_deref(),
+            Some(""),
+            "{scheme}: the empty field's spoken value is empty"
+        );
+        // What:     The platform reports the unfinished letters as a composition update.
+        // Why:      This is what fcitx sends while typing Pinyin and what the player must not
+        //           confuse with committed text in the drawn field.
+        //           The syllable ends before the placeholder's last half begins.
+        report_composition(&rendered, "ni");
+        let composing = rendered.frame();
+        let ink_composing = placeholder_ink(&composing, last_half, colors.on_surface_variant);
+        assert_eq!(
+            ink_composing, 0,
+            "{scheme}: no placeholder ink is drawn behind unfinished letters, found {ink_composing} pixels"
+        );
+        assert_eq!(
+            field_area.accessible_value().as_deref(),
+            Some(""),
+            "{scheme}: unfinished letters are not the field's spoken value"
+        );
+        // What:     An empty preedit reports that the composition ended without committing text.
+        // Why:      The placeholder must come back once no unfinished letters stand.
+        report_composition(&rendered, "");
+        let ended = rendered.frame();
+        let ink_ended = placeholder_ink(&ended, last_half, colors.on_surface_variant);
+        assert!(
+            ink_ended > 20,
+            "{scheme}: the placeholder returns after the composition ends, {ink_ended} pixels"
+        );
+    }
+    rendered.set_dark(false);
 }

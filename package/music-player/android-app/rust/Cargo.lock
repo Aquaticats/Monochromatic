@@ -929,6 +929,7 @@ dependencies = [
  "paired-text",
  "paranoid-android",
  "play-queue",
+ "play-session",
  "ringbuf",
  "row-templates",
  "search-core",
@@ -1113,6 +1114,17 @@ checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 name = "play-queue"
 version = "0.1.0"
 dependencies = [
+ "uniffi",
+]
+
+[[package]]
+name = "play-session"
+version = "0.1.0"
+dependencies = [
+ "play-queue",
+ "serde",
+ "serde_json",
+ "tracing",
  "uniffi",
 ]
 

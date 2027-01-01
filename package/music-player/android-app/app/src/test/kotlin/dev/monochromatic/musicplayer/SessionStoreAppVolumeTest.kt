@@ -1,4 +1,5 @@
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -78,7 +79,7 @@ class SessionStoreAppVolumeTest {
         SessionStore.openBytes = { _, sealed -> sealed.reversedArray() }
         try {
             SessionStore.saveAppVolumePercent(context, percent = 40)
-            SessionStore.save(context, Session(selected = "content://invented/alpha/1", positionSecs = 3.0))
+            SessionStore.save(context, playSession(selected = "content://invented/alpha/1", positionSecs = 3.0))
             SessionStore.awaitPendingSaves()
             assertEquals(40, SessionStore.loadAppVolumePercent(context))
         } finally {
@@ -96,7 +97,7 @@ class SessionStoreAppVolumeTest {
         SessionStore.openBytes = { _, sealed -> sealed.reversedArray() }
         try {
             SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(title)\$")
-            SessionStore.save(context, Session(selected = "content://invented/alpha/2"))
+            SessionStore.save(context, playSession(selected = "content://invented/alpha/2"))
             SessionStore.awaitPendingSaves()
             SessionStore.saveAppVolumePercent(context, percent = 40)
             assertEquals("\$mi(title)\$", SessionStore.loadTemplate(context, TemplateKind.TRACK_ROWS))

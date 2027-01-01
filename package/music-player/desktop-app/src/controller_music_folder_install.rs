@@ -3,6 +3,8 @@
 /// What:
 /// imports the controller module's names for the install methods.
 use super::*;
+/// Import the stream format record whose duration a restore reads.
+use crate::decode::AudioSpec;
 /// What:
 ///     `PreparedList` is a list with its pages,
 ///     made on the thread that read it.
@@ -70,6 +72,20 @@ fn track_of_the_last_place(
     return AwaitedTrack::Hash(hash.to_owned());
 }
 
+/// What:
+/// Gives one stream spec's duration in seconds.
+/// Why:
+/// `self.audio.spec()` reports the loaded track's format,
+/// and only its duration is needed to decide where a saved position resumes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const durationOfSpec = (spec: AudioSpec): number => spec.durationSecs;
+/// ```
+fn duration_of_spec(spec: AudioSpec) -> f64 {
+    return spec.duration_secs;
+}
+
 /// The methods that restore a saved place.
 impl Controller {
     /// Choose the track and position a restore takes from the music folder or the session.
@@ -125,15 +141,15 @@ impl Controller {
         &self,
         position: f64,
     ) -> f64 {
-        if !position.is_finite() || position <= 0.0 {
-            return 0.0;
-        }
-        if let Some(spec) = self.audio.spec()
-            && position >= spec.duration_secs
-        {
-            return 0.0;
-        }
-        return position;
+        // What:     `duration_secs` is the loaded track's duration when its stream spec is known.
+        // Why:      `resolve_position` starts a saved position past that end from the beginning.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const durationSecs = this.audio.spec()?.durationSecs ?? undefined;
+        // ```
+        let duration_secs: Option<f64> = self.audio.spec().map(duration_of_spec);
+        return play_session::stored::resolve_position(position, duration_secs);
     }
 
     /// Show a cached restore's list and restore its track before any walk.

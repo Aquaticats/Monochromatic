@@ -1,0 +1,112 @@
+// The header shared by the Settings pages: the Back target when the page is not embedded in the right pane and the page
+// title, drawn on the canvas with no band and no divider. Its title line grows the header with the system text size.
+import { Theme } from "theme.slint";
+import { StateLayer } from "state_layer.slint";
+import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
+import { Tip } from "tip.slint";
+
+// One Settings page header. `embedded` leaves out the Back target, and `start-inset` keeps the title clear of an upright
+// fold when the page is beside it (E2).
+export component SettingsPageHeader inherits HorizontalLayout {
+    // The page title, such as Permissions.
+    in property <string> title: "";
+    // True when the page sits in Settings' right pane: no Back target, just the pane title.
+    in property <bool> embedded: false;
+    // Distance the header's content keeps from the page's start edge: the fold clearance when an upright fold crosses here.
+    in property <length> start-inset: 0px;
+    // Name the focus model reports while the Back target holds focus, unique on the window.
+    in property <string> back-label: "";
+    // True so the Back target takes the keyboard when the page appears.
+    in property <bool> back-takes-focus-on-open: false;
+    // Fires when the Back target is tapped or pressed from the keyboard.
+    callback back();
+
+    // Back arrow path on a 24 by 24 grid, the same as the Settings header.
+    property <string> back-path: "M20 11 H7.83 l5.59 -5.59 L12 4 l-8 8 8 8 l1.41 -1.41 L7.83 13 H20 v-2 Z";
+    // Header height from the page's least height and room for its title line.
+    height: max(64px, Theme.title-large-line + 8px);
+    padding-left: max(root.embedded ? 24px : 16px, root.start-inset);
+    padding-right: 16px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    spacing: 26px;
+    cross-axis-alignment: center;
+
+    if !root.embedded : Rectangle {
+        // A least 48 px target: the 24 px glyph and 16 px of padding on each side keep today's 56 px target.
+        horizontal-stretch: 0;
+        min-width: Theme.touch-target;
+        min-height: Theme.touch-target;
+        preferred-width: back-content.preferred-width;
+        preferred-height: back-content.preferred-height;
+
+        // Circular hover and pressed layer over the Back target.
+        StateLayer {
+            width: parent.width;
+            height: parent.height;
+            radius: parent.height / 2;
+            tint: Theme.on-surface;
+            hovered: back-touch.has-hover;
+            pressed: back-touch.pressed;
+        }
+        back-content := HorizontalLayout {
+            padding: 16px;
+            alignment: center;
+            cross-axis-alignment: center;
+            // The arrow is drawn on a 24 by 24 grid and keeps that square size at every text size.
+            Path {
+                width: 24px;
+                height: 24px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.back-path;
+                fill: Theme.on-surface;
+            }
+        }
+        back-touch := TouchArea {
+            // The whole target takes the pointer.
+            width: parent.width;
+            height: parent.height;
+            mouse-cursor: pointer;
+            clicked => {
+                Focus.ring-visible = false;
+                root.back();
+            }
+            Tooltip {
+                Tip {
+                    text: "Back (\{Keys.texts.back})";
+                }
+            }
+        }
+        back-stop := FocusStop {
+            label: root.back-label;
+            spoken-name: "Back";
+            // The stop fills the same target.
+            width: parent.width;
+            height: parent.height;
+            activated => { root.back(); }
+            init => {
+                if (root.back-takes-focus-on-open) {
+                    self.focus();
+                }
+            }
+        }
+        FocusRing {
+            // The ring lies around the target.
+            width: parent.width;
+            height: parent.height;
+            round: true;
+            active: back-stop.ring;
+        }
+    }
+    title := Text {
+        font-variations: Theme.variations(self.font-size, 0);
+        horizontal-stretch: 1;
+        min-height: Theme.title-large-line;
+        text: root.title;
+        font-size: Theme.title-large;
+        color: Theme.on-surface;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}

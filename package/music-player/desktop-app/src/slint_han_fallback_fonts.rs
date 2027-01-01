@@ -21,14 +21,14 @@
 /// `FamilyId` identifies one family inside that collection,
 /// and `Script` identifies the writing system (`Hani` for Han characters).
 /// Why:
-/// the feature `unstable-fontique-012` exposes this exact fontique release from Slint,
+/// the feature `unstable-fontique-013` exposes this exact fontique release from Slint,
 /// so the change reaches the collection Slint draws with.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { Collection, FallbackKey, FamilyId, Script } from "fontique";
 /// ```
-use slint::fontique_012::fontique::{
+use slint::fontique_013::fontique::{
     Collection,
     FallbackKey,
     FamilyId,

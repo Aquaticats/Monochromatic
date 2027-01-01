@@ -9,6 +9,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import android.os.Looper
 import com.google.common.util.concurrent.ListenableFuture
@@ -101,7 +102,7 @@ class SavedSessionResumeLockedTest {
     private val otherTrack: Track = Track(uri = "content://invented/beta/4", displayPath = "Beta/Four.mp3")
 
     /** The saved session's plain values: saved second with no selection yet. */
-    private val plainSession: Session = Session(positionSecs = 7.25)
+    private val plainSession: Session = playSession(positionSecs = 7.25)
 
     /** Plaintext bytes the sealed selection carries. */
     private val openedBytes: ByteArray = "$savedUri\n$savedDisplay".toByteArray(Charsets.UTF_8)
@@ -202,7 +203,7 @@ class SavedSessionResumeLockedTest {
         controller.openLibrary(listOf(savedTrack))
         /** Source whose read holds no sealed selection. */
         val source = ScriptedSavedSessionSource(
-            stored = StoredSessionRead(session = Session(), sealedSelection = null),
+            stored = StoredSessionRead(session = playSession(), sealedSelection = null),
             immediate = listOf(SelectionOpen.Unusable),
         )
         /** Whether the waiting foreground notice was removed. */

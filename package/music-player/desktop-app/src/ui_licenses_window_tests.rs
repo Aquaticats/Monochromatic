@@ -972,7 +972,6 @@ fn the_notice_rule_fits_the_narrowest_licenses_pane() {
         &mut layout_context,
         &rule,
         body_small,
-        "Inter Variable",
         i_slint_core::textlayout::sharedparley::parley::style::FontWeight::NORMAL,
         0.0,
     )

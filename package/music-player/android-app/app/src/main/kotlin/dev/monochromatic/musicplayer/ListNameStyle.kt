@@ -1,6 +1,6 @@
-// One place for the text style of a title that can turn bold in the lists.
-// The song list, Search, the folder names and the Settings rows all ask here, so the font change that turns bold by
-// its grade edits this file alone instead of every list row.
+// One place for the text style of any text that can turn bold and back without moving its letters.
+// The song list, Search, the folder names, the Settings rows, the folder rail and the template help all ask here,
+// so the font change that turns bold by its grade edits this file alone instead of every place that emphasises text.
 
 // What:     `package dev.monochromatic.musicplayer` places this style beside the list composables that use it.
 // Why:      The style is a Compose theme lookup, so it belongs with the player's other Material theme helpers.
@@ -56,15 +56,47 @@ import androidx.compose.ui.text.TextStyle
 // ```
 import androidx.compose.ui.text.font.FontWeight
 
-// What:     `LIST_NAME_GRADE` is the grade the emphasised names use, 150, the highest Roboto Flex has.
+// What:     `EMPHASIS_GRADE` is the grade emphasised text uses, 150, the highest Roboto Flex has.
 // Why:      At weight 400 grade 150 reads as bold and changes no glyph's width (D218).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const LIST_NAME_GRADE = 150;
+// const EMPHASIS_GRADE = 150;
 // ```
 /** Grade that reads as bold without changing any letter's width, from D218. */
-private const val LIST_NAME_GRADE: Int = 150
+private const val EMPHASIS_GRADE: Int = 150
+
+// What:     `emphasisedTextStyle(base)` returns [base] drawn at weight 400 with Roboto Flex's grade 150.
+// Why:      Every place where text turns bold and back uses this one style, so the emphasised text keeps weight 400
+//           and its letters keep their width (D218).
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function emphasisedTextStyle(base: TextStyle): TextStyle {
+//   const family = useMemo(() => robotoFlexFamily(base.fontSize, 150), [base.fontSize]);
+//   return { ...base, fontWeight: 400, fontFamily: family };
+// }
+// ```
+/**
+ * Returns [base] drawn in Roboto Flex at weight 400 and graded 150.
+ *
+ * @param base style whose text size sets the optical size and whose other properties stay
+ */
+@Composable
+internal fun emphasisedTextStyle(base: TextStyle): TextStyle {
+    /** Roboto Flex family of this text size, graded 150 for emphasised text. */
+    val family = remember(base.fontSize) {
+        robotoFlexFamily(fontSize = base.fontSize, grade = EMPHASIS_GRADE)
+    }
+    // What:     Emphasised text keeps weight 400 and takes grade 150 through its family.
+    // Why:      The grade reads as bold without moving a letter's width, so a row's height and line breaks stay put.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { ...base, fontWeight: 400, fontFamily: family };
+    // ```
+    return base.copy(fontWeight = FontWeight.Normal, fontFamily = family)
+}
 
 // What:     `listNameStyle(emphasised)` returns the style a list title draws with, graded at 150 when [emphasised].
 // Why:      The playing song, the Search highlight, the chosen folder and the chosen Settings row share one body large
@@ -75,8 +107,7 @@ private const val LIST_NAME_GRADE: Int = 150
 // function listNameStyle(emphasised: boolean = false): TextStyle {
 //   const plain = MaterialTheme.typography.bodyLarge;
 //   if (!emphasised) return plain;
-//   const family = useMemo(() => robotoFlexFamily(plain.fontSize, 150), [plain.fontSize]);
-//   return { ...plain, fontWeight: 400, fontFamily: family };
+//   return emphasisedTextStyle(plain);
 // }
 // ```
 /**
@@ -98,16 +129,7 @@ internal fun listNameStyle(emphasised: Boolean = false): TextStyle {
     if (!emphasised) {
         return plain
     }
-    /** Roboto Flex family of this name's text size, graded 150 for emphasised names. */
-    val family = remember(plain.fontSize) {
-        robotoFlexFamily(fontSize = plain.fontSize, grade = LIST_NAME_GRADE)
-    }
-    // What:     An emphasised name keeps weight 400 and takes grade 150 through its family.
+    // What:     An emphasised name takes weight 400 and grade 150 through the shared emphasis style.
     // Why:      The grade reads as bold without moving a letter's width, so a row's height and line breaks stay put.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { ...plain, fontWeight: 400, fontFamily: family };
-    // ```
-    return plain.copy(fontWeight = FontWeight.Normal, fontFamily = family)
+    return emphasisedTextStyle(plain)
 }
