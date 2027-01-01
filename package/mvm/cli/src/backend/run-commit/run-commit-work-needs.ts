@@ -12,7 +12,6 @@
  @module
  */
 
-import { readFile, } from 'node:fs/promises';
 import {
   dirname,
   join,
@@ -20,10 +19,26 @@ import {
 } from 'node:path';
 
 import {
-  ANDROID_MARKERS,
   packageNeedsAndroidSdk,
   pathExists,
 } from './run-commit-package-needs.ts';
+import { applyAddedNeeds, } from './run-commit-added-needs.ts';
+import {
+  androidMarkerReasons,
+  isKnownNeedName,
+  packageKindOf,
+  reasonsOfWords,
+  unknownNeedError,
+  type MutableNeedReasons,
+  type PackageKind,
+  type RunCommitNeedReasons,
+} from './run-commit-need-reasons.ts';
+
+export { RUN_COMMIT_NEED_NAMES, } from './run-commit-need-reasons.ts';
+export type {
+  RunCommitNeedName,
+  RunCommitNeedReasons,
+} from './run-commit-need-reasons.ts';
 
 //region Constants
 
@@ -58,18 +73,6 @@ const JAVASCRIPT_TOOL_WORDS: readonly string[] = [
   'pnpm',
   'rolldown',
   'tsrs',
-];
-
-/**
- How a package's `BUILD` file names the programs that come from the workspace's JavaScript dependencies. A Rust package
- may have such tasks too: `package/zfs/request-to-openzfs-kernel-device` has no `package.json` and checks its TypeScript
- with `tsrs`, and on 2027-01-01 that task found no `tsrs` on a rented machine.
- */
-const WORKSPACE_PROGRAM_TARGETS: readonly string[] = [
-  '"//:oxlint"',
-  '"//:playwright"',
-  '"//:rolldown"',
-  '"//:tsrs"',
 ];
 
 /**
@@ -126,14 +129,6 @@ export const NO_LOCK_ROOT: unique symbol = Symbol('NO_LOCK_ROOT: chromapm.lock.j
 //region Shapes
 
 /**
- Whether one named package holds a Rust crate or a JavaScript manifest.
- */
-type PackageKind = {
-  readonly javascript: boolean;
-  readonly rust: boolean;
-};
-
-/**
  What one command needs prepared on its Beam machine.
  */
 export type RunCommitNeeds = {
@@ -158,6 +153,10 @@ export type RunCommitNeeds = {
    Whether any pinned toolchain is needed.
    */
   readonly needsToolchain: boolean;
+  /**
+   What asked for each thing the machine carries.
+   */
+  readonly reasons: RunCommitNeedReasons;
 };
 
 //endregion Shapes
@@ -284,68 +283,6 @@ function wordTokensOf(text: string,): readonly string[] {
 }
 
 /**
- Whether one of a package's tasks runs a program of the workspace.
-
- @param packageFolder - absolute folder of the package
-
- @returns whether its `BUILD` file names one, false when it has no such file
-
- @example
- ```ts
- await hasTasksOfTheWorkspace('/work/package/zfs/request-to-openzfs-kernel-device'); // true
- ```
- */
-async function hasTasksOfTheWorkspace(packageFolder: string,): Promise<boolean> {
-  /**
-   The file that describes the package's tasks.
-   */
-  const buildFile = join(
-    packageFolder,
-    'BUILD',
-  );
-  if (!(await pathExists(buildFile,)))
-    return false;
-  /**
-   Its text.
-   */
-  const text = await readFile(
-    buildFile,
-    'utf8',
-  );
-  return WORKSPACE_PROGRAM_TARGETS.some(function namesProgram(target: string,): boolean {
-    return text.includes(target,);
-  },);
-}
-
-/**
- Whether any token names one of the words, alone or as a path's program.
-
- @param tokens - command line tokens
-
- @param words - tool names to look for
-
- @returns whether one is named
-
- @example
- ```ts
- namesAnyWord(['/usr/bin/cargo', 'test'], ['cargo']); // true
- ```
- */
-function namesAnyWord({
-  tokens,
-  words,
-}: {
-  readonly tokens: readonly string[];
-  readonly words: readonly string[];
-},): boolean {
-  return tokens.some(function tokenNamesWord(token: string,): boolean {
-    return words.some(function wordMatches(word: string,): boolean {
-      return (token === word) || token.endsWith(`/${word}`,);
-    },);
-  },);
-}
-
-/**
  Extracts the package folder paths a command line names.
 
  @param text - the command line joined with spaces
@@ -401,11 +338,15 @@ function packagePathsOf(text: string,): readonly string[] {
  Tells what one command line needs prepared, reading the package folders it
  names against the worktree root that holds the lock.
 
+ @param addedNeeds - things named by `--needs`, each a known name or a package folder
+
  @param root - any folder inside the worktree
 
  @param words - the command line words after `--`
 
- @returns the lock root and what preparation the command needs
+ @returns the lock root, what preparation the command needs and what asked for each thing
+
+ @throws Error when `--needs` names something neither a known need nor a package folder of this repository
 
  @example
  ```ts
@@ -413,9 +354,11 @@ function packagePathsOf(text: string,): readonly string[] {
  ```
  */
 export async function runCommitNeedsOf({
+  addedNeeds = [],
   root,
   words,
 }: {
+  readonly addedNeeds?: readonly string[];
   readonly root: string;
   readonly words: readonly string[];
 },): Promise<RunCommitNeeds> {
@@ -424,11 +367,21 @@ export async function runCommitNeedsOf({
    */
   const lockRoot = await lockRootOf({ root, },);
   if (lockRoot === NO_LOCK_ROOT) {
+    for (const value of addedNeeds) {
+      if (!isKnownNeedName(value,))
+        throw unknownNeedError(value,);
+    }
     return {
       needsAndroidSdk: false,
       needsCCompiler: false,
       needsToolchain: false,
       needsWorkspace: false,
+      reasons: {
+        android: [],
+        npm: [],
+        pinnedTools: [],
+        rust: [],
+      },
     };
   }
   /**
@@ -446,100 +399,152 @@ export async function runCommitNeedsOf({
   /**
    Whether each named package holds a Rust crate or a JavaScript manifest.
    */
-  const packageKinds = await Promise.all(packagePaths.map(async function packageKind(
-    path: string,
-  ): Promise<PackageKind> {
-    return {
-      javascript: (await pathExists(join(
+  const packageKinds = await Promise.all(
+    packagePaths.map(async function packageKind(
+      path: string,
+    ): Promise<PackageKind> {
+      return await packageKindOf({
         lockRoot,
         path,
-        'package.json',
-      ),))
-        || (await hasTasksOfTheWorkspace(join(
-          lockRoot,
-          path,
-        ),)),
-      rust: await pathExists(join(
-        lockRoot,
-        path,
-        'Cargo.toml',
-      ),),
-    };
-  },),);
+      },);
+    },),
+  );
   /**
    Whether each named package runs Gradle or Android work.
    */
-  const packageAndroidNeeds = await Promise.all(packagePaths.map(async function packageAndroid(
-    path: string,
-  ): Promise<boolean> {
-    return await packageNeedsAndroidSdk({
-      packagePath: path,
-      root: lockRoot,
-    },);
-  },),);
+  const packageAndroidNeeds = await Promise.all(
+    packagePaths.map(async function packageAndroid(
+      path: string,
+    ): Promise<boolean> {
+      return await packageNeedsAndroidSdk({
+        packagePath: path,
+        root: lockRoot,
+      },);
+    },),
+  );
   /**
-   Whether a named package holds a Rust crate.
+   Reasons collected for each thing the machine carries.
    */
-  const rustPackage = packageKinds.some(function holdsCargo(kind,) {
-    return kind.rust;
-  },);
-  /**
-   Whether a named package holds a JavaScript manifest.
-   */
-  const javascriptPackage = packageKinds.some(function holdsPackageJson(kind,) {
-    return kind.javascript;
-  },);
-  /**
-   Whether the command names a repository task without naming a package.
-   */
-  const namesTaskRunner = (packagePaths.length === 0)
-    && namesAnyWord({
+  const reasons: MutableNeedReasons = {
+    android: new Set(),
+    npm: new Set(),
+    pinnedTools: new Set(),
+    rust: new Set(),
+  };
+  for (const [index, path,] of packagePaths.entries()) {
+    /**
+     Manifests the named package holds, when it was named.
+     */
+    const kind = packageKinds[index];
+    if ((kind !== undefined) && kind.rust)
+      reasons
+        .rust
+        .add(path,);
+    if ((kind !== undefined) && kind.javascript)
+      reasons
+        .npm
+        .add(path,);
+    if (packageAndroidNeeds[index] === true)
+      reasons
+        .android
+        .add(path,);
+  }
+  for (const reason of reasonsOfWords({
+    tokens,
+    words: C_COMPILER_WORDS,
+  },))
+    reasons
+      .rust
+      .add(reason,);
+  for (const reason of reasonsOfWords({
+    tokens,
+    words: JAVASCRIPT_TOOL_WORDS,
+  },))
+    reasons
+      .npm
+      .add(reason,);
+  for (const reason of reasonsOfWords({
+    tokens,
+    words: ANDROID_TOOL_WORDS,
+  },))
+    reasons
+      .android
+      .add(reason,);
+  for (const reason of reasonsOfWords({
+    tokens,
+    words: TOOLCHAIN_ONLY_WORDS,
+  },))
+    reasons
+      .pinnedTools
+      .add(reason,);
+  for (const reason of androidMarkerReasons({
+    text,
+    tokens,
+  },))
+    reasons
+      .android
+      .add(reason,);
+  if (packagePaths.length === 0) {
+    for (const reason of reasonsOfWords({
       tokens,
       words: TASK_RUNNER_WORDS,
-    },);
+    },))
+      reasons
+        .npm
+        .add(reason,);
+  }
+  await applyAddedNeeds({
+    addedNeeds,
+    lockRoot,
+    reasons,
+  },);
+  /**
+   The reasons read as lists, one per thing the machine carries.
+   */
+  const rustReasons = [...reasons.rust,];
+  /**
+   Reasons the workspace npm packages are needed.
+   */
+  const npmReasons = [...reasons.npm,];
+  /**
+   Reasons the Android SDK and Java are needed.
+   */
+  const androidReasons = [...reasons.android,];
+  /**
+   Reasons the repository pinned tools are needed.
+   */
+  const pinnedToolReasons = [...reasons.pinnedTools,];
   /**
    Whether a C compiler and its headers are needed.
    */
-  const needsCCompiler = rustPackage || namesAnyWord({
-    tokens,
-    words: C_COMPILER_WORDS,
-  },);
+  const needsCCompiler = rustReasons.length > 0;
   /**
    Whether workspace dependencies are needed.
    */
-  const needsWorkspace = javascriptPackage
-    || namesAnyWord({
-      tokens,
-      words: JAVASCRIPT_TOOL_WORDS,
-    },)
-    || namesTaskRunner;
+  const needsWorkspace = npmReasons.length > 0;
   /**
    Whether the command needs the Android SDK and JDK.
    */
-  const needsAndroidSdk = packageAndroidNeeds.some(Boolean,)
-    || namesAnyWord({
-      tokens,
-      words: ANDROID_TOOL_WORDS,
-    },)
-    || ANDROID_MARKERS.some(function textMentionsAndroid(marker: string,): boolean {
-      return text.includes(marker,);
-    },);
+  const needsAndroidSdk = androidReasons.length > 0;
   /**
    Whether any pinned toolchain is needed.
    */
   const needsToolchain = needsAndroidSdk
     || needsCCompiler
     || needsWorkspace
-    || namesAnyWord({
-      tokens,
-      words: TOOLCHAIN_ONLY_WORDS,
-    },);
+    || (pinnedToolReasons.length > 0);
   return {
     lockRoot,
     needsAndroidSdk,
     needsCCompiler,
     needsToolchain,
     needsWorkspace,
+    reasons: {
+      android: androidReasons,
+      npm: npmReasons,
+      pinnedTools: pinnedToolReasons,
+      rust: rustReasons,
+    },
   };
 }
 

@@ -445,7 +445,8 @@ moved rules keep their codes there.
    A machine for a whole task waits between its runs since 2027-01-01,
    and is not a spot machine for that reason
    ([decision](../decision/a-rented-machine-that-stays-for-a-task-is-not-a-spot-machine.md)).
-- `OMT`:
+- `OMT`,
+   `NSP`:
    The owner,
    2027-01-01:
    "Whenever we want some persistent machines to do everything

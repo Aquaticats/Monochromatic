@@ -178,6 +178,7 @@ export type MvmArgs =
     }
     | {
       cmd: 'runCommit';
+      addedNeeds?: readonly string[];
       againWhenTakenAway?: boolean;
       asNormalUser?: boolean;
       commit?: string;
