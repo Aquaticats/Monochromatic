@@ -258,15 +258,22 @@ class WholeWindowWiringTest {
         fun at(words: String): Int = stops.indexOfFirst { stop -> stop.label.contains(words, ignoreCase = true) }
         /** Index of the first song stop. */
         val song: Int = at(titleOf(0))
+        /** Index of the folder picker's folder name stop. */
+        val folder: Int = at("Alpha")
+        /** Index of the Open folder stop of the left header. */
+        val open: Int = at("Open folder")
         /** Index of the next-track stop of the panel. */
         val nextTrack: Int = at("Next track")
         /** Index of the Settings action stop. */
         val settings: Int = at("Settings")
+        assertTrue("the Open folder stop is a TalkBack stop, found stops ${stops.map { it.label }}", open >= 0)
+        assertTrue("the folder name stop is a TalkBack stop, found stops ${stops.map { it.label }}", folder >= 0)
         assertTrue("the first song is a TalkBack stop, found stops ${stops.map { it.label }}", song >= 0)
         assertTrue("the panel's next-track control is a TalkBack stop, found stops ${stops.map { it.label }}", nextTrack >= 0)
-        assertTrue("the Settings action is a TalkBack stop, found stops ${stops.map { it.label }}", settings >= 0)
-        assertTrue("songs come before the panel, found $song before $nextTrack in ${stops.map { it.label }}", song < nextTrack)
-        assertTrue("the panel comes before the actions, found $nextTrack before $settings in ${stops.map { it.label }}", nextTrack < settings)
+        assertTrue("the Settings action is a TalkBack stop, found stops ${stops.map { it.label }}; words=${allWords()}", settings >= 0)
+        assertTrue("the folder area comes before the panel, found $folder before $nextTrack", folder < nextTrack)
+        assertTrue("the panel comes before the tracks, found $nextTrack before $song", nextTrack < song)
+        assertTrue("the actions come last, found $song before $settings", song < settings)
     }
 
     /** Words a screen reader reads for [node], taking its own description or gathering its descendants' words. */
