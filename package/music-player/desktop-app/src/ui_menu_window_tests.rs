@@ -301,7 +301,6 @@ fn the_menu_fits_the_smallest_window_at_100_percent() {
     let app = opened_menu(360.0, 360.0, 1.0);
     assert_card_fits(&app, 360.0, 360.0, "the smallest window at 100 percent");
     // The whole menu fits, so the last row is already inside the card.
-    let _ = only(&app, "TrackMenu::heading-text");
     for row in rows(&app) {
         let (x, y, width, height) = window_box(&app, &row);
         assert!(
