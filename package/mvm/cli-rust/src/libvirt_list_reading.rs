@@ -306,6 +306,9 @@ pub(crate) fn libvirt_list(answer: &ProgramAnswer) -> Vec<Machine> {
             vcpus,
             memory_gib,
             reason: None,
+            provider: None,
+            owner: None,
+            identifier: None,
         });
     }
     return machines;

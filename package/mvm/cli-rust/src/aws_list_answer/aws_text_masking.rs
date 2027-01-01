@@ -45,6 +45,24 @@ use crate::beam_text_masking::{
     is_token_separator,
 };
 
+/// Import the provider-wide token shape checks.
+/// What:
+///     `is_opaque_identifier_char` accepts one identifier character and `looks_masked_whole` spots address,
+/// UUID,
+/// numeric and opaque identifier shapes.
+///     Their sibling is this module's AWS-specific token rewriting.
+/// Why:
+///     The shared checks keep Amazon's masking in step with the other providers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isOpaqueIdentifierChar, looksMaskedWhole } from './mask-provider-identifiers.ts';
+/// ```
+use crate::gcloud_text_masking::{
+    is_opaque_identifier_char,
+    looks_masked_whole,
+};
+
 /// Digits of an Amazon account number.
 ///
 /// In TS you'd write (pseudocode):
@@ -100,182 +118,6 @@ const ENCODED_FAILURE_MARKER: &str = "Encoded authorization failure message:";
 /// const AWS_PROFILE_ENV = 'MVM_AWS_PROFILE';
 /// ```
 const AWS_PROFILE_ENV: &str = "MVM_AWS_PROFILE";
-
-/// Shortest run of hexadecimal digits read as a UUID or digest.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const HEX_IDENTIFIER_LENGTH = 32;
-/// ```
-const HEX_IDENTIFIER_LENGTH: usize = 32;
-
-/// Length of a hyphenated UUID.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const HYPHENATED_UUID_LENGTH = 36;
-/// ```
-const HYPHENATED_UUID_LENGTH: usize = 36;
-
-/// Shortest run of decimal digits read as a numeric identifier.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const NUMERIC_IDENTIFIER_MIN_DIGITS = 10;
-/// ```
-const NUMERIC_IDENTIFIER_MIN_DIGITS: usize = 10;
-
-/// Shortest opaque token read as a provider identifier.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const OPAQUE_TOKEN_MIN_LENGTH = 32;
-/// ```
-const OPAQUE_TOKEN_MIN_LENGTH: usize = 32;
-
-/// Prefix mvm gives its own machine names,
-/// which stay readable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MVM_NAME_PREFIX = 'mvm-';
-/// ```
-const MVM_NAME_PREFIX: &str = "mvm-";
-
-/// Whether one character can appear in an opaque provider token.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isOpaqueIdentifierChar = (c: string) => /[A-Za-z0-9._-]/.test(c);
-/// ```
-fn is_opaque_identifier_char(character: char) -> bool {
-    return character.is_ascii_alphanumeric()
-        || character == '-'
-        || character == '_'
-        || character == '.';
-}
-
-/// Whether a token has the four decimal groups of an IPv4 address.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const looksLikeIpv4 = (token) => token.split('.').length === 4 && token.split('.').every(g => /^\d{1,3}$/.test(g));
-/// ```
-fn looks_like_ipv4(token: &str) -> bool {
-    let groups: Vec<&str> = token.split('.').collect();
-    if groups.len() != 4 {
-        return false;
-    }
-    for group in groups {
-        if group.is_empty() || group.len() > 3 {
-            return false;
-        }
-        for character in group.chars() {
-            if !character.is_ascii_digit() {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
-/// Whether a token has an IPv6 address's characters,
-/// colons and markers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const looksLikeIpv6 = (token) => { ... };
-/// ```
-fn looks_like_ipv6(token: &str) -> bool {
-    for character in token.chars() {
-        let allowed: bool = character.is_ascii_hexdigit() || character == ':' || character == '.';
-        if !allowed {
-            return false;
-        }
-    }
-    let colons: usize = token.matches(':').count();
-    if colons < 2 {
-        return false;
-    }
-    let has_hex_letter: bool = token.chars().any(|character| {
-        return ('a'..='f').contains(&character);
-    });
-    return token.contains("::") || has_hex_letter || colons >= 3;
-}
-
-/// Whether a token is a 32-digit hexadecimal digest or a hyphenated UUID.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const looksLikeUuid = (token) => (token.length === 32 || token.length === 36) && /^[0-9a-fA-F-]+$/.test(token);
-/// ```
-fn looks_like_uuid(token: &str) -> bool {
-    if token.len() != HEX_IDENTIFIER_LENGTH && token.len() != HYPHENATED_UUID_LENGTH {
-        return false;
-    }
-    for character in token.chars() {
-        if !(character.is_ascii_hexdigit() || character == '-') {
-            return false;
-        }
-    }
-    return true;
-}
-
-/// Whether a token is a long run of decimal digits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const looksLikeNumericIdentifier = (token) => token.length >= 10 && /^\d+$/.test(token);
-/// ```
-fn looks_like_numeric_identifier(token: &str) -> bool {
-    if token.len() < NUMERIC_IDENTIFIER_MIN_DIGITS {
-        return false;
-    }
-    return token.chars().all(|character| {
-        return character.is_ascii_digit();
-    });
-}
-
-/// Whether a token is a long opaque identifier with a letter and a digit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const looksLikeOpaqueToken = (token) => { ... };
-/// ```
-fn looks_like_opaque_token(token: &str) -> bool {
-    if token.len() < OPAQUE_TOKEN_MIN_LENGTH || token.starts_with(MVM_NAME_PREFIX) {
-        return false;
-    }
-    let mut has_letter: bool = false;
-    let mut has_digit: bool = false;
-    for character in token.chars() {
-        if !is_opaque_identifier_char(character) {
-            return false;
-        }
-        if character.is_ascii_alphabetic() {
-            has_letter = true;
-        }
-        if character.is_ascii_digit() {
-            has_digit = true;
-        }
-    }
-    return has_letter && has_digit;
-}
-
-/// Whether one token has a shape masked whole.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const looksMaskedWhole = (token) => ...;
-/// ```
-fn looks_masked_whole(token: &str) -> bool {
-    return looks_like_ipv4(token)
-        || looks_like_ipv6(token)
-        || looks_like_uuid(token)
-        || looks_like_numeric_identifier(token)
-        || looks_like_opaque_token(token)
-        || (token.contains('@') && token.contains('.'));
-}
 
 /// Whether a token is an access key id,
 /// long-lived or temporary.

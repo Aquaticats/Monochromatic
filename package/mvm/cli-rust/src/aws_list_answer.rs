@@ -40,11 +40,6 @@ use crate::aws_list_answer::aws_http_requests::{
     AwsHttpContext,
     build_context,
 };
-/// Import the Amazon row display.
-use crate::aws_list_answer::aws_list_display::{
-    AwsRow,
-    show_aws_rows,
-};
 /// Import the Amazon machine shape and XML readers.
 use crate::aws_list_answer::aws_list_reading::AwsInstance;
 /// Import the region and machine requests.
@@ -56,6 +51,23 @@ use crate::aws_list_answer::aws_list_requests::{
 use crate::aws_list_answer::aws_local_records::{
     LocalRecord,
     read_machine_records,
+};
+/// Import the shared row printer.
+/// What:
+///     `show_rows` formats today's listing rows and side lines.
+///     Its sibling is the record the shared printer reads.
+/// Why:
+///     Amazon's rows use the same printer as every other provider.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showRows } from './list-command.ts';
+/// ```
+use crate::beam_list_display::show_rows;
+/// Import the shared machine record and its name prefix.
+use crate::beam_list_reading::{
+    Machine,
+    VM_PREFIX,
 };
 /// Import the map of local records by machine name.
 use std::collections::HashMap;
@@ -69,8 +81,6 @@ mod aws_http_failures;
 /// The signed HTTP requests,
 /// retries and error mapping.
 mod aws_http_requests;
-/// The row printer.
-mod aws_list_display;
 /// The region and instance XML readers and local records.
 mod aws_list_reading;
 /// The region requests and concurrent fan-out.
@@ -110,7 +120,7 @@ fn refusal(message: String) -> SizesAnswer {
 fn row_of(
     machine: &AwsInstance,
     records: &HashMap<String, LocalRecord>,
-) -> AwsRow {
+) -> Machine {
     let memory_gib: Option<f64> = match records.get(machine.name.as_str()) {
         Some(record) => match record.instance_id.as_deref() {
             Some(id) if id == machine.id.as_str() => record.memory_gib,
@@ -123,14 +133,17 @@ fn row_of(
     } else {
         machine.zone.clone()
     };
-    return AwsRow {
-        identifier: machine.id.clone(),
-        name: machine.name.clone(),
-        region,
-        state: machine.state.clone(),
+    return Machine {
+        full_name: format!("{VM_PREFIX}{}", machine.name),
+        status: machine.state.clone(),
+        region: Some(region),
         terminates_at: machine.ends_at.clone(),
         vcpus: machine.vcpus,
         memory_gib,
+        reason: None,
+        provider: None,
+        owner: None,
+        identifier: Some(machine.id.clone()),
     };
 }
 
@@ -170,13 +183,13 @@ pub(crate) fn answer(
         Err(message) => return refusal(message),
     };
     let (found, unread) = search_regions(&context, profile.as_str(), regions.as_slice());
-    let mut rows: Vec<AwsRow> = Vec::with_capacity(found.len());
+    let mut rows: Vec<Machine> = Vec::with_capacity(found.len());
     for machine in found.iter() {
         rows.push(row_of(machine, &records));
     }
     let complete: bool = unread.is_empty();
     let (stdout, rows_stderr) =
-        match show_aws_rows(rows.as_slice(), prefix.as_deref(), complete, &worktrees) {
+        match show_rows(rows.as_slice(), prefix.as_deref(), complete, &worktrees) {
             Ok(printed) => printed,
             Err(message) => return refusal(message),
         };
