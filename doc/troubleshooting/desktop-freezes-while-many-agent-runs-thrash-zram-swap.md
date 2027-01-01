@@ -1142,6 +1142,14 @@ by the owner's answer "Keep 8 GiB (Recommended)",
 as room for one guest to start from free memory,
 not as a fix for the swapping.
 
+On 2027-01-01 the owner chose to try 2 GiB free in its place,
+in turns with the 8 GiB,
+and at the end for ten minutes a floor of 8 GiB for the cache as well.
+The trial stops itself when less than 2 GB are available or swapping jumps,
+and it always puts the old values back.
+Nothing has changed for good:
+the owner decides after seeing the numbers.
+
 Applied at runtime at 2026-11-25T13:24:47-05:00 and read back:
 
 ```sh

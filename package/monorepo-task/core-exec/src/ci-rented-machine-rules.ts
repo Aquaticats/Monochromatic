@@ -68,8 +68,7 @@ export const SMALL_MACHINE: MachineSize = {
 /**
  The machine for more crates than the small one tests at once. All 107 crates took 24.5 minutes of testing on it and 38 on
  the small one, both times six at once, for $0.074 and $0.054 on 2027-01-01. An agent waits for the end, so the time is
- worth more than the difference. A still larger one would leave too little of the 128 processors Google lets us rent at
- once to other runs.
+ worth more than the difference. A still larger one is not measured.
  */
 export const LARGE_MACHINE: MachineSize = {
   processors: '32',
