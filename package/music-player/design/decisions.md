@@ -7935,6 +7935,15 @@ The first option was "Both apps get it".
 - The page is not written a second time in Kotlin:
   Android gets it with the Settings screens that are generated from the desktop's files (D211).
   This half is **written by Claude**.
+- The Android app has it since 2027-01-01T08:53:29-05:00 (`2f300a6e609`),
+  under Appearance in Settings.
+  Its four sizes start where the app's texts stood before,
+  22 for titles and group headings and 16 for folders and songs,
+  so nothing changes for somebody who never opens the page;
+  the desktop starts at 20 and 14.
+  While a number is being typed,
+  the system's Back puts the old one back.
+  This is **written by Claude**.
 
 Rejected:
 the page on the desktop only,
