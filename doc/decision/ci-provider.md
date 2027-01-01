@@ -720,6 +720,21 @@ Clippy over the same crates took 19 minutes on the small machine,
 at most 32 GiB of memory,
 and $0.030.
 
+### How many processors may run at Google at once
+
+512,
+since 2027-01-01.
+The limit had been 128 since 2026-12-25,
+and in the first night of large test runs 112 were in use when another run asked for 32.
+The owner chose 512 from 512,
+256 and staying at 128.
+Google approved it within a minute of the request,
+which it takes from the command line only with a contact address;
+the owner allowed the address of the Google account for that.
+A full limit does not cost anything,
+only what runs does:
+512 spot processors cost about two dollars an hour.
+
 ### How a job signs in to Google
 
 No key is stored at GitHub.
