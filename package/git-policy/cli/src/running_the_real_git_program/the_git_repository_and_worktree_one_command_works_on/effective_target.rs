@@ -20,7 +20,7 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 /// Import where the invocation was started and what it was started with.
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 /// Import the one chromapm cache-folder question and its answer reader.
-use crate::waits_logs_names_and_checksums_used_everywhere::asking_chromapm_for_cache_folders::asking_chromapm_for_cache_folders::{
+use crate::waits_logs_names_and_checksums_used_everywhere::asking_chromapm_for_cache_folders::cache_folder_question::{
     CacheFolder,
     cache_folders,
 };

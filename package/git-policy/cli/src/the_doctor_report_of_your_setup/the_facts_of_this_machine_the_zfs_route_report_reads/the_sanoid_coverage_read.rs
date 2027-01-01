@@ -41,7 +41,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// so the question runs in that directory rather than reading the process's.
 use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
 /// The one chromapm cache-folder question and its answer reader.
-use crate::waits_logs_names_and_checksums_used_everywhere::asking_chromapm_for_cache_folders::asking_chromapm_for_cache_folders::{
+use crate::waits_logs_names_and_checksums_used_everywhere::asking_chromapm_for_cache_folders::cache_folder_question::{
     CacheFolder,
     cache_folders,
 };
