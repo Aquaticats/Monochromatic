@@ -340,6 +340,30 @@ impl Writer {
                 )
                 .expect("writing into a String cannot fail");
             }
+            // A component inheriting a box layout draws through that layout with its written children as cells.
+            ElementType::Builtin(builtin)
+                if matches!(
+                    builtin.name.as_str(),
+                    "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout"
+                ) =>
+            {
+                self.in_composable = true;
+                let attachments = self.scope_attachments(&ctx, 0);
+                let cells = self.render_layout_children(&component.root_element, &ctx, "focusOrder");
+                self.in_composable = false;
+                let body = if attachments.is_empty() {
+                    cells
+                } else {
+                    format!("{attachments}\n{cells}")
+                };
+                let call = match builtin.name.as_str() {
+                    "HorizontalLayout" => "SlintHorizontalLayout(state, modifier)",
+                    "VerticalLayout" => "SlintVerticalLayout(state, modifier)",
+                    _ => "SlintFlexboxLayout(state, modifier)",
+                };
+                writeln!(out, "    {call} {{\n{body}\n    }}")
+                    .expect("writing into a String cannot fail");
+            }
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
                 self.in_composable = true;
@@ -1149,7 +1173,7 @@ impl Writer {
                     "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout"
                 )
         );
-        if is_layout && !field.is_root {
+        if is_layout {
             let children = element.borrow().children.clone();
             let slot_insertion = self
                 .current_slot
@@ -1184,13 +1208,13 @@ impl Writer {
                 if !after.is_empty() {
                     parts.push(format!("listOf({})", after.join(", ")));
                 }
-                writeln!(
-                    out,
-                    "{indent}{}.cells = {{ {} }}",
-                    field.field,
-                    parts.join(" + ")
-                )
-                .expect("writing into a String cannot fail");
+                let target = if field.is_root {
+                    "cells".to_string()
+                } else {
+                    format!("{}.cells", field.field)
+                };
+                writeln!(out, "{indent}{target} = {{ {} }}", parts.join(" + "))
+                    .expect("writing into a String cannot fail");
             } else {
                 let mut cell_infos: Vec<String> = Vec::new();
                 for child in children {
@@ -1203,13 +1227,13 @@ impl Writer {
                         cell_infos.push(layout_cell(&child_field.field, &child_field.element));
                     }
                 }
-                writeln!(
-                    out,
-                    "{indent}{}.cells = {{ listOf({}) }}",
-                    field.field,
-                    cell_infos.join(", ")
-                )
-                .expect("writing into a String cannot fail");
+                let target = if field.is_root {
+                    "cells".to_string()
+                } else {
+                    format!("{}.cells", field.field)
+                };
+                writeln!(out, "{indent}{target} = {{ listOf({}) }}", cell_infos.join(", "))
+                    .expect("writing into a String cannot fail");
             }
         }
     }

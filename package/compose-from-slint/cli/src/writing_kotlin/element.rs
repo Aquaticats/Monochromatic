@@ -252,6 +252,18 @@ impl ComponentCtx {
             ElementType::Builtin(builtin) if builtin.name == "TouchArea" => {
                 "SlintTouchAreaElementState".to_string()
             }
+            // A component inheriting a box layout extends that layout's real state.
+            ElementType::Builtin(builtin) if builtin.name == "HorizontalLayout" => {
+                "HorizontalLayoutState".to_string()
+            }
+            // A component inheriting a vertical layout extends the real column state.
+            ElementType::Builtin(builtin) if builtin.name == "VerticalLayout" => {
+                "VerticalLayoutState".to_string()
+            }
+            // A component inheriting a flexbox extends the real flexbox state.
+            ElementType::Builtin(builtin) if builtin.name == "FlexboxLayout" => {
+                "FlexboxLayoutState".to_string()
+            }
             // Any other component inherits the root state properties.
             _ => "SlintRootState".to_string(),
         };

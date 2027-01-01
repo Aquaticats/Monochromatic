@@ -58,9 +58,7 @@ impl Writer {
             let owner = reference.element().borrow().enclosing_component.upgrade();
             name == "color-scheme"
                 && owner.is_some_and(|component| {
-                    return component.is_global()
-                        && component.from_library.get()
-                        && component.id == "Palette";
+                    return component.is_global() && component.id == "Palette";
                 })
         };
         if palette_scheme {
