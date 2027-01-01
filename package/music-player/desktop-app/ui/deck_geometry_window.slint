@@ -26,20 +26,32 @@ export component DeckGeometryWindow inherits Window {
     in property <length> band-top: 0px;
     in property <length> band-bottom: 0px;
 
-    // The deck under test, at the window's whole width.
-    deck := TransportDeck {
+    // The deck under test stands at the window's top edge, so a fold band in window pixels is the band the deck
+    // sees.
+    Rectangle {
+        // The holder fills the window.
+        x: 0px;
+        // It starts at the window's top edge.
+        y: 0px;
+        // It spans the window's width.
         width: root.width;
-        folder: root.playing-folder;
-        title: root.playing-title;
-        subtitle: "1 of 16";
-        position-seconds: root.elapsed;
-        duration-seconds: root.duration;
-        mode: root.mode;
-        shuffle-folder-label: root.shuffle-folder-label;
-        output-missing: root.output-missing;
-        folder-missing: root.folder-missing;
-        reveal-enabled: root.reveal-enabled;
-        band-top: root.band-top;
-        band-bottom: root.band-bottom;
+        // It spans the window's height.
+        height: root.height;
+        // The deck under test, at the window's whole width, at the holder's top-left corner.
+        deck := TransportDeck {
+            width: root.width;
+            folder: root.playing-folder;
+            title: root.playing-title;
+            subtitle: "1 of 16";
+            position-seconds: root.elapsed;
+            duration-seconds: root.duration;
+            mode: root.mode;
+            shuffle-folder-label: root.shuffle-folder-label;
+            output-missing: root.output-missing;
+            folder-missing: root.folder-missing;
+            reveal-enabled: root.reveal-enabled;
+            band-top: root.band-top;
+            band-bottom: root.band-bottom;
+        }
     }
 }
