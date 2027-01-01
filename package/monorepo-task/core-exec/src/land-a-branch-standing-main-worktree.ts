@@ -5,7 +5,7 @@
  @module
  */
 
-import { stat, } from 'node:fs/promises';
+import { access, } from 'node:fs/promises';
 import {
   join,
   resolve,
@@ -136,7 +136,7 @@ async function standingLockFor({
  */
 async function pathExists(path: string,): Promise<boolean> {
   try {
-    await stat(path,);
+    await access(path,);
     return true;
   }
   catch (error) {
