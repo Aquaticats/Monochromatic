@@ -45,6 +45,7 @@ import {
   StepExitError,
 } from './github-actions-step-support.ts';
 import { keepOnlyUbuntusPrograms, } from './ci-rented-machine-keeps-ubuntus-programs.ts';
+import { takeTheLimitsOfGitHub, } from './ci-rented-machine-takes-the-limits-of-github.ts';
 import { installUbuntuPackages, } from './namespace-machine-setup-machine.ts';
 
 /**
@@ -379,6 +380,7 @@ async function runLeg(): Promise<void> {
     cwd: process.cwd(),
   },);
   await keepOnlyUbuntusPrograms();
+  await takeTheLimitsOfGitHub();
   // What a GitHub machine has on board, as a Namespace machine gets it too.
   await installUbuntuPackages({
     containers: true,
