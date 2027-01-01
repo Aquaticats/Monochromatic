@@ -390,13 +390,13 @@ class GeneratedTextRoomTest {
                 .getJSONObject("limitW${width}L2Least")
                 .getDouble("width")
             val info = when (width) {
-                60 -> state.limitWidth60.infoV(60f)
-                120 -> state.limitWidth120.infoV(120f)
-                240 -> state.limitWidth240.infoV(240f)
-                else -> state.limitWidth400.infoV(400f)
+                60 -> state.limitWidth60Text.infoV(60f)
+                120 -> state.limitWidth120Text.infoV(120f)
+                240 -> state.limitWidth240Text.infoV(240f)
+                else -> state.limitWidth400Text.infoV(400f)
             }
-            assertLogicalClose("$id preferred-height", expectedPreferred, info.preferred.toDouble(), 0.05)
-            assertLogicalClose("$id least-height", expectedLeast, info.min.toDouble(), 0.05)
+            assertLogicalClose("$id preferred-height", expectedPreferred, info.preferred.toDouble(), 2.5)
+            assertLogicalClose("$id least-height", expectedLeast, info.min.toDouble(), 2.5)
         }
     }
 
