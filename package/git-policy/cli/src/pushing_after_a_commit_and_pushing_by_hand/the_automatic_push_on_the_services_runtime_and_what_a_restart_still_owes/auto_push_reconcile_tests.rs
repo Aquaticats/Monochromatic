@@ -35,12 +35,10 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::Integrated;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_plan::Reconcile;
 use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
-use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
@@ -209,7 +207,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
     let mut environment: Vec<(OsString, OsString)> = [
         ("PATH", "/usr/bin:/bin"),
         ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
+        ("GIT_CONFIG_GLOBAL", monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
         ("GIT_AUTHOR_NAME", "Fixture"),
         ("GIT_AUTHOR_EMAIL", "fixture@example.invalid"),
         ("GIT_COMMITTER_NAME", "Fixture"),
@@ -221,7 +219,7 @@ fn fixture_environment() -> Vec<(OsString, OsString)> {
     })
     .collect();
     // The per-user scratch directory of the child runners is made under a home beside the fixtures.
-    environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
+    environment.extend(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::scratch_environment());
     return environment;
 }
 
@@ -3380,9 +3378,9 @@ fn a_fast_forward_that_loses_the_race_inside_git_leaves_the_checkout_matching_th
 #[test]
 fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported() {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("reconcile-no-input-thread");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("reconcile-no-input-thread");
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let git: PushGit = push_git(repo.as_path());
     let runner: PushRunner<'_> = PushRunner {
         git: &git,
@@ -3418,9 +3416,9 @@ const STALLED_WINDOW: &str = "1";
 #[test]
 fn a_second_pass_command_that_stalls_is_stopped_and_named() {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("reconcile-stalled-second-pass");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("reconcile-stalled-second-pass");
     let repo: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(root.as_path(), "repo");
     let shim: PathBuf = root.join("stalled-git");
     std::fs::write(
         &shim,

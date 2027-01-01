@@ -9,11 +9,11 @@
 //!  The service is started by the test at the socket path under the runtime directory the wrapper looks in,
 //! as the operating system's socket activation would leave it;
 //! the wrapper finds the socket and uses it.
-use crate::support_fixture_directories::the_statements_of_the_run::the_run_states_this_control_ran_elsewhere;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this_control_ran_elsewhere;
 /// The name of the control this file asks about,
 /// by its place in the four the statement covers.
 const THE_COMMIT_CONTROL: &str =
-    crate::support_fixture_directories::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::THE_FOUR_PID_NAMESPACE_CONTROLS
         [3];
 
 use super::commit::{

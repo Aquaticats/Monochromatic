@@ -15,7 +15,7 @@
 //! expect(answer.holders[0]).toEqual({ namespace: 'mnt:[4026532001]', task: 777, mountPoint: '/cache/staged-7' });
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 /// The mapping,
 /// the scan it reads,
 /// and the scan's own cause of an incomplete read.

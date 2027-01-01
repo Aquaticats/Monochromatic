@@ -30,9 +30,11 @@ use super::super::error::ToolchainError;
 /// Imports the record read,
 /// path and state words from `super::super::fetch_record`.
 use super::super::fetch_record::{
+    FetchRelink,
     FetchState,
     fetch_record_path,
     read_fetch_record,
+    relink_state_word,
     state_word,
 };
 /// Imports the record lock check from `super::super::fetch_scheduling`.
@@ -77,6 +79,26 @@ fn tool_line(
         );
     }
     return format!("chromapm fetch: {id} {version}: {word}\n");
+}
+
+/// Renders the copied folder relink's status line.
+fn relink_line(
+    relink: &FetchRelink,
+    lock_held: bool,
+) -> String {
+    if matches!(relink.state, FetchState::Waiting | FetchState::Downloading) && !lock_held {
+        return String::from(
+            "chromapm fetch: relinking packages: the worker ended before it was done; the next chromapm install tries again\n",
+        );
+    }
+    let word: &str = relink_state_word(relink.state);
+    if relink.state == FetchState::Failed {
+        return format!(
+            "chromapm fetch: relinking packages: {word}: {}\n",
+            relink.cause.as_deref().unwrap_or("no cause was recorded")
+        );
+    }
+    return format!("chromapm fetch: relinking packages: {word}\n");
 }
 
 /// Takes the worker's inherited record lock from standard input on Unix.
@@ -148,6 +170,9 @@ fn fetch_status_verb(
             tool.cause.as_deref(),
             lock_held,
         ));
+    }
+    if let Some(relink) = &record.relink {
+        text.push_str(&relink_line(relink, lock_held));
     }
     crate::notices::report(&text);
     return 0;

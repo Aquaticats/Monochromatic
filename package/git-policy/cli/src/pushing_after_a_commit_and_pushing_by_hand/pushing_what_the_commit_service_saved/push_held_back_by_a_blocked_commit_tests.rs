@@ -36,18 +36,14 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
     UNRECORDED_REASON,
     named_reason,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
-    git_context,
-    git_text,
-};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use std::path::{
     Path,
     PathBuf,
@@ -66,7 +62,7 @@ use std::process::Command;
 /// const HELD_BACK_FIXTURE_GIT_BOUND = FIXTURE_GIT_BOUND;
 /// ```
 const HELD_BACK_FIXTURE_GIT_BOUND: std::time::Duration =
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// The longest a control here waits for a child it has killed to be reaped.
 /// Why:
@@ -90,7 +86,7 @@ fn fixture_environment() -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
     let mut environment: Vec<(std::ffi::OsString, std::ffi::OsString)> = [
         ("PATH", "/usr/bin:/bin"),
         ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
+        ("GIT_CONFIG_GLOBAL", monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
         ("GIT_AUTHOR_NAME", "Fixture"),
         ("GIT_AUTHOR_EMAIL", "fixture@example.invalid"),
         ("GIT_COMMITTER_NAME", "Fixture"),
@@ -104,7 +100,7 @@ fn fixture_environment() -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
         );
     })
     .collect();
-    environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
+    environment.extend(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::scratch_environment());
     return environment;
 }
 
@@ -113,7 +109,7 @@ fn fixture_environment() -> Vec<(std::ffi::OsString, std::ffi::OsString)> {
 fn queue_git(root: &Path) -> PushGit {
     return PushGit {
         global_prefix: Vec::new(),
-        real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
+        real_git: PathBuf::from(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         cwd: root.to_path_buf(),
         environment: fixture_environment(),
         lfs: false,
@@ -202,7 +198,7 @@ fn remote_has(
     // ```ts
     // const command = new Command(REAL_GIT, { cwd: world.remote, args: ['cat-file', '-e', `${commit}^{commit}`] });
     // ```
-    let mut command: Command = Command::new(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
+    let mut command: Command = Command::new(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT);
     command.current_dir(world.remote.as_path()).args([
         "cat-file",
         "-e",
@@ -1062,7 +1058,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
     let script: String = format!(
         "#!/bin/sh\ncase \"$*\" in\n  *'config'*'--list'*)\n    if [ ! -e '{marker}' ]; then\n      '{real}' -C '{repo}' update-ref refs/heads/main '{racing}'\n      mv '{staged}' '{held}'\n      : > '{marker}'\n    fi\n    ;;\nesac\nexec '{real}' \"$@\"\n",
         marker = marker.display(),
-        real = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+        real = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
         repo = world.repo.display(),
         racing = racing,
         staged = staged.display(),

@@ -213,7 +213,7 @@ fn a_table(
     parents_line: &str,
 ) -> std::path::PathBuf {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name).join("proc");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name).join("proc");
     for (pid, parent, started, command) in [(4100, 4101, 90, "git"), (4101, 1, 80, parents_command)]
     {
         let entry: std::path::PathBuf = root.join(pid.to_string());
