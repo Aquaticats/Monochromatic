@@ -284,10 +284,6 @@ type StandInWorld = {
    */
   readonly templateRmLeaves?: boolean;
   /**
-   Whether `beam vm template rm` never answers, staying longer than the template deadline.
-   */
-  readonly templateRmHangs?: boolean;
-  /**
    Templates `beam vm new --template` refuses as not found.
    */
   readonly refuseTemplates?: readonly string[];
@@ -1235,11 +1231,6 @@ async function vmTemplate({
     }
     if (world.templateRmLeaves === true) {
       answerJson({ value: { name, }, },);
-      return;
-    }
-    if (world.templateRmHangs === true) {
-      // Twice today's five-minute template deadline, so only the caller's kill ends it.
-      await delay(LAST_RESORT_MS * 2,);
       return;
     }
     await editWorld(function removeTemplate(current,) {

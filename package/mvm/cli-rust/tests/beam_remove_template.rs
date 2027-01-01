@@ -50,21 +50,7 @@ use std::path::{
 use std::process::{
     Command,
     Output,
-    Stdio,
 };
-/// Import the clock types that time a hanging removal.
-/// What:
-///     `Instant` is a monotonic moment on this process's clock,
-///     and `Duration` a span of time.
-///     Its sibling `SystemTime` is wall-clock time and can step.
-/// Why:
-///     The hanging case measures how long the Rust program waits before ending Beam.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // performance.now().
-/// ```
-use std::time::Instant;
 /// Import the disposable folder builder.
 use tempfile::{
     Builder,
@@ -99,14 +85,6 @@ const INVALID_TEMPLATE_NAME: &str = "wt_bad";
 
 /// A dev-tools template name mvm refuses as not a run-commit template.
 const DEVTOOLS_TEMPLATE_NAME: &str = "mvm-dt-00000001-01234567";
-
-/// Shortest a removal that never answers may run before the Rust program ends it:
-/// half of today's five-minute template deadline in `package/mvm/cli/src/backend/beam/stored-image-store.ts:77`.
-const LEAST_HANGING_MILLIS: u128 = 150_000;
-
-/// Longest the Rust program may take to end a removal that never answers:
-/// today's five-minute template deadline plus two minutes.
-const MOST_HANGING_MILLIS: u128 = 420_000;
 
 /// One case's disposable folder and its stand-in state.
 struct Sandbox {
@@ -717,96 +695,5 @@ fn refuses_a_machine_name_and_names_destroy() {
         stderr.contains("machine named mvm-dev stands instead")
             && stderr.contains("mvm --backend beam destroy dev"),
         "the refusal must name the standing machine and destroy: {stderr:?}"
-    );
-}
-
-/// A removal that never answers is ended at today's five-minute deadline with today's refusal.
-#[test]
-fn stops_a_removal_that_never_answers_at_the_deadline() {
-    // What: locate Node and the checkout's TypeScript program.
-    // Why:  both programs start the same stuck stand-in and are timed alike.
-    let node: PathBuf = node_on_path();
-    let cli_path: PathBuf =
-        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
-            .expect("the checkout's TypeScript program must resolve");
-    let cli_text: String = cli_path
-        .to_str()
-        .expect("the checkout path must be UTF-8")
-        .to_owned();
-    // What: a world whose template removal never answers.
-    // Why:  each program's five-minute deadline must end it with the same refusal.
-    let world_value: Value = world(
-        Vec::new(),
-        vec!["wt-keep"],
-        vec![("templateRmHangs", Value::from(true))],
-    );
-    let rust_sandbox: Sandbox = make_sandbox("mvm-beam-remove-template-hang-", world_value.clone());
-    let ts_sandbox: Sandbox = make_sandbox("mvm-beam-remove-template-hang-ts-", world_value);
-    // What: start both programs before waiting on either, timing the Rust one.
-    // Why:  their deadlines run at the same time and the test waits one deadline, not two.
-    let rust_started: Instant = Instant::now();
-    let rust_child = program_command(
-        Path::new(BIN),
-        &[],
-        &["remove-template", "wt-keep"],
-        &rust_sandbox,
-        node.as_path(),
-    )
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped())
-    .spawn()
-    .expect("the Rust program must start");
-    let ts_child = program_command(
-        node.as_path(),
-        &[cli_text.as_str()],
-        &["remove-template", "wt-keep"],
-        &ts_sandbox,
-        node.as_path(),
-    )
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped())
-    .spawn()
-    .expect("the TypeScript program must start");
-    // What: the two programs' finished answers.
-    // Why:  both children and their stuck stand-ins end at their deadlines before either wait returns.
-    let rust_output: Output = rust_child
-        .wait_with_output()
-        .expect("the Rust program must finish");
-    // What: how long the Rust program took to end its stuck removal.
-    // Why:  a deadline shortened or widened must turn this case red.
-    let rust_elapsed: u128 = rust_started.elapsed().as_millis();
-    let ts_output: Output = ts_child
-        .wait_with_output()
-        .expect("the TypeScript program must finish");
-    assert!(
-        !rust_sandbox.node_marker.exists(),
-        "the Rust program must answer a stuck removal without starting Node"
-    );
-    assert!(
-        (LEAST_HANGING_MILLIS..=MOST_HANGING_MILLIS).contains(&rust_elapsed),
-        "the Rust program must end a stuck removal at today's deadline, but took {rust_elapsed} ms"
-    );
-    assert_eq!(
-        (
-            rust_output.status.code(),
-            normalized_info_times(String::from_utf8_lossy(rust_output.stdout.as_slice()).as_ref()),
-            String::from_utf8_lossy(rust_output.stderr.as_slice()).into_owned()
-        ),
-        (
-            ts_output.status.code(),
-            normalized_info_times(String::from_utf8_lossy(ts_output.stdout.as_slice()).as_ref()),
-            String::from_utf8_lossy(ts_output.stderr.as_slice()).into_owned()
-        ),
-        "the two programs must answer a stuck removal alike"
-    );
-    assert_eq!(
-        sorted_calls(rust_sandbox.state.as_path()),
-        sorted_calls(ts_sandbox.state.as_path()),
-        "both programs must ask Beam the same questions for a stuck removal"
-    );
-    assert_eq!(
-        world_text(rust_sandbox.state.as_path()),
-        world_text(ts_sandbox.state.as_path()),
-        "both programs must leave the same stand-in world for a stuck removal"
     );
 }

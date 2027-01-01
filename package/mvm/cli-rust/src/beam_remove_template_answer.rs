@@ -585,3 +585,8 @@ pub(crate) fn answer(
         status: 0,
     };
 }
+
+/// Controls for the sentence a removal leaves when Beam never answers.
+#[cfg(test)]
+#[path = "beam_remove_template_answer_tests.rs"]
+mod tests;
