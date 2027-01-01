@@ -76,10 +76,10 @@ use crate::running_virsh_for_libvirt::{
 /// ```
 use crate::libvirt_tool::VirshTool;
 
-/// Import the filesystem call that reads random bytes from the system device.
+/// Import the operating system random bytes of the launch marker.
 /// What:
-///     `std::fs::File::open` opens a path for reading.
-///     Its sibling `std::io::Read::read_exact` fills the marker's bytes.
+///     `sixteen_random_bytes` fills sixteen bytes from the kernel's random source.
+///     Its sibling is today's `randomBytes(16)`.
 /// Why:
 ///     Today's marker is 16 random bytes printed in hexadecimal.
 ///
@@ -87,50 +87,7 @@ use crate::libvirt_tool::VirshTool;
 /// ```ts
 /// import { randomBytes } from 'node:crypto';
 /// ```
-use std::fs::File;
-
-/// Import the byte reader that fills the marker buffer.
-/// What:
-///     `Read::read_exact` fills every byte of a slice.
-///     Its sibling `Read::read` may fill only part of it.
-/// Why:
-///     The marker needs all sixteen random bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const bytes = randomBytes(16);
-/// ```
-use std::io::Read as _;
-
-/// Import the process identifier that the fallback marker mixes in.
-/// What:
-///     `std::process::id` answers this process's number.
-///     Its sibling `std::process::abort` ends the process.
-/// Why:
-///     Two processes at the same instant still get different fallback markers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const pid = process.pid;
-/// ```
-use std::process;
-
-/// Import the call reading the clock that names the fallback marker's bytes.
-/// What:
-///     `SystemTime::now` reads the wall clock and `UNIX_EPOCH` its zero,
-///     used when no device supplies random bytes.
-///     Its sibling `Instant` cannot be compared with a zero moment.
-/// Why:
-///     A host without `/dev/urandom` still needs a marker no earlier launch printed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const now = Date.now();
-/// ```
-use std::time::{
-    SystemTime,
-    UNIX_EPOCH,
-};
+use crate::os_random_bytes::sixteen_random_bytes;
 
 /// Import the protocol failure sentence.
 /// What:
@@ -259,8 +216,7 @@ pub(crate) enum AgentAnswer {
 
 /// Build a marker no earlier launch can have printed.
 /// What:
-///     `fresh_marker` fills 16 bytes from `/dev/urandom`,
-///     or from the clock and this process's number when that device cannot be read,
+///     `fresh_marker` fills 16 random bytes from the operating system's random source
 ///     and prints them as lowercase hexadecimal after the fixed prefix.
 ///     Its sibling is today's `createExecMarker`.
 /// Why:
@@ -271,31 +227,9 @@ pub(crate) enum AgentAnswer {
 /// const marker = `mvm-exec-marker-${randomBytes(16).toString('hex')}`;
 /// ```
 pub(crate) fn fresh_marker() -> String {
-    // What: the sixteen marker bytes, zeros until filled.
-    // Why:  `read_exact` writes every byte of this buffer.
-    let mut bytes: [u8; 16] = [0; 16];
-    // What: whether the system device supplied the bytes.
-    // Why:  a missing or unreadable device falls back to the clock.
-    let mut filled: bool = false;
-    if let Ok(mut source) = File::open("/dev/urandom") {
-        filled = source.read_exact(&mut bytes).is_ok();
-    }
-    if !filled {
-        // What: the clock's nanoseconds mixed with this process's number.
-        // Why:  two processes at the same instant still differ.
-        let mut state: u64 = match SystemTime::now().duration_since(UNIX_EPOCH) {
-            Ok(span) => span.as_nanos() as u64,
-            Err(_before_epoch) => 0,
-        } ^ ((u64::from(process::id())) << 32);
-        for chunk in bytes.chunks_mut(8) {
-            // What: a new state word from the previous one.
-            // Why:  each eight-byte chunk needs different bytes.
-            state = state
-                .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(1_442_695_040_888_963_407);
-            chunk.copy_from_slice(&state.to_le_bytes()[..chunk.len()]);
-        }
-    }
+    // What: the sixteen marker bytes from the operating system.
+    // Why:  both shells take the hex text inside single quotes without escaping.
+    let bytes: [u8; 16] = sixteen_random_bytes();
     // What: the marker text, prefix then each byte as two lowercase hex digits.
     // Why:  both shells take such text inside single quotes without escaping.
     let mut marker: String = String::from(MARKER_PREFIX);

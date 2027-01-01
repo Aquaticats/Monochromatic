@@ -13,12 +13,10 @@
 /// Import the JSON value type an operation or error answer holds.
 use serde_json::Value;
 
-/// Import the digest used to build one request id without a new dependency.
+/// Import the operating system random bytes for one request id.
 /// What:
-///     `Sha256` is a stateful digest and `Digest` is the trait giving `new`,
-/// `update` and `finalize`.
-///     Their sibling is `sha1`,
-/// which is weaker and not in this crate's dependencies.
+///     `sixteen_random_bytes` fills sixteen bytes from the kernel's random source.
+///     Its sibling is today's `randomUUID`.
 /// Why:
 ///     Compute Engine requires a non-zero UUID request id,
 /// unique per wish.
@@ -27,23 +25,10 @@ use serde_json::Value;
 /// ```ts
 /// import { randomUUID } from 'node:crypto';
 /// ```
-use sha2::{
-    Digest,
-    Sha256,
-};
+use crate::os_random_bytes::sixteen_random_bytes;
 
-/// Import the atomic counter and ordering that keep two request ids apart in one process.
-use std::sync::atomic::{
-    AtomicU64,
-    Ordering,
-};
-
-/// Import the clock and span types the request id and operation poll use.
-use std::time::{
-    Duration,
-    SystemTime,
-    UNIX_EPOCH,
-};
+/// Import the span type the operation poll sleeps for.
+use std::time::Duration;
 
 /// Import the HTTPS client answer,
 /// method and request call.
@@ -113,17 +98,13 @@ const INTERNAL_ERROR_STATUS: u16 = 500;
 /// Operation name the HTTPS write path uses for an instance delete.
 const INSTANCE_DELETE_LABEL: &str = "compute.instances.delete";
 
-/// Counter that keeps two request ids of one process apart.
-static REQUEST_SEQUENCE: AtomicU64 = AtomicU64::new(0);
-
 /// Lowercase hexadecimal digits of a request id.
 const HEX_DIGITS: [u8; 16] = *b"0123456789abcdef";
 
 /// Make one fresh request id for one wish to delete a resource.
 /// What:
-///     `pub(crate) fn new_request_id() -> String` hashes the clock,
-/// process id and a counter
-///     and formats the first bytes as a version 4 UUID.
+///     `pub(crate) fn new_request_id() -> String` reads sixteen random bytes
+///     and formats them as a version 4 UUID.
 ///     Its sibling is today's `newWriteRequestId` with `randomUUID`.
 /// Why:
 ///     A retry of the same wish sends the same id,
@@ -134,24 +115,9 @@ const HEX_DIGITS: [u8; 16] = *b"0123456789abcdef";
 /// function newRequestId(): string { return randomUUID(); }
 /// ```
 pub(crate) fn new_request_id() -> String {
-    // What: nanoseconds since the Unix epoch, or zero on a clock before it.
-    // Why:  two wishes started at different moments get different bytes.
-    let nanos: u128 = match SystemTime::now().duration_since(UNIX_EPOCH) {
-        Ok(span) => span.as_nanos(),
-        Err(_) => 0,
-    };
-    // What: this call's number within the process.
-    // Why:  two wishes started in the same nanosecond stay apart.
-    let sequence: u64 = REQUEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let mut digest = Sha256::new();
-    digest.update(nanos.to_le_bytes());
-    digest.update(std::process::id().to_le_bytes());
-    digest.update(sequence.to_le_bytes());
-    let bytes = digest.finalize();
-    // What: the first sixteen digest bytes, changed to version 4 and the RFC variant.
+    // What: sixteen random bytes, changed to version 4 and the RFC variant.
     // Why:  Compute Engine accepts only a UUID and refuses the zero UUID.
-    let mut raw: [u8; 16] = [0; 16];
-    raw.copy_from_slice(&bytes[..16]);
+    let mut raw: [u8; 16] = sixteen_random_bytes();
     raw[6] = (raw[6] & 0x0f) | 0x40;
     raw[8] = (raw[8] & 0x3f) | 0x80;
     // What: the UUID text, with hyphens after bytes four, six, eight and ten.
