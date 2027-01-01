@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -25,6 +26,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import dev.monochromatic.musicplayer.generated.LicensesPage
+import dev.monochromatic.musicplayer.generated.LicensesPageState
+import dev.monochromatic.musicplayer.generatedScreenHost
 import dev.monochromatic.musicplayer.licenseNoticeBlocks
 import dev.monochromatic.musicplayer.licensesRoute
 import dev.monochromatic.musicplayer.core.LICENSES_FAILED_TEXT
@@ -219,6 +225,96 @@ class LicensesNewPageCaptureTest {
     fun darkFailureState() {
         show(dark = true, textScale = 1f, rtl = false, embedded = false, readNotices = { throw IOException("invented failure") }, waitText = LICENSES_FAILED_TEXT)
         capture("new-failure-dark-100")
+    }
+
+    @Test
+    fun openingTimeWithSmallNotices() {
+        var mounted by mutableStateOf(false)
+        var generation by mutableStateOf(0)
+        composeTestRule.setContent {
+            playerTheme {
+                if (mounted) {
+                    key(generation) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            licensesRoute(
+                                readNotices = { PICTURE_NOTICES },
+                                onBack = { },
+                                modifier = Modifier.fillMaxSize(),
+                                fold = flatCrease(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val times = mutableListOf<Long>()
+        repeat(3) {
+            composeTestRule.runOnIdle { mounted = false }
+            composeTestRule.waitForIdle()
+            val started = System.nanoTime()
+            composeTestRule.runOnIdle {
+                generation += 1
+                mounted = true
+            }
+            composeTestRule.waitUntil(timeoutMillis = 60_000) {
+                composeTestRule.onAllNodesWithText("Android libraries (2 artifacts)", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            times.add((System.nanoTime() - started) / 1_000_000)
+        }
+        shotsFolder()?.let { folder ->
+            File(folder, "new-open-small-timing.txt").writeText("new page open ms with ${PICTURE_NOTICES.length} chars: $times\n")
+        }
+    }
+
+    @Test
+    fun openingTimeWithPreloadedBlocks() {
+        val blocks = licenseNoticeBlocks(BIG_NOTICES)
+        var mounted by mutableStateOf(false)
+        var generation by mutableStateOf(0)
+        composeTestRule.setContent {
+            playerTheme {
+                if (mounted) {
+                    key(generation) {
+                        val page = remember {
+                            LicensesPageState().apply {
+                                embedded.value = false
+                                backSpokenName.value = "Back"
+                                header.embeddedStartInset.value = 16f
+                                textInset.value = 16f
+                                showsAboutSlint.value = false
+                                this.blocks.value = blocks
+                                loadingText.value = ""
+                                failureText.value = ""
+                                back.f = { }
+                            }
+                        }
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            generatedScreenHost(fold = flatCrease()) {
+                                LicensesPage(page, Modifier.fillMaxSize())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val times = mutableListOf<Long>()
+        repeat(3) {
+            composeTestRule.runOnIdle { mounted = false }
+            composeTestRule.waitForIdle()
+            val started = System.nanoTime()
+            composeTestRule.runOnIdle {
+                generation += 1
+                mounted = true
+            }
+            composeTestRule.waitUntil(timeoutMillis = 60_000) {
+                composeTestRule.onAllNodesWithText("First entry", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            times.add((System.nanoTime() - started) / 1_000_000)
+        }
+        val textNodes = composeTestRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().size
+        shotsFolder()?.let { folder ->
+            File(folder, "new-preloaded-timing.txt").writeText("new preloaded page open ms with ${BIG_NOTICES.length} chars and ${blocks.size} blocks, text nodes=$textNodes: $times\n")
+        }
     }
 
     /** Measures the shared splitter and page-record mapping time five times on the long notice text. */
