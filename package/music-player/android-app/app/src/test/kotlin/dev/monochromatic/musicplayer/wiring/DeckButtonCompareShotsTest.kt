@@ -67,6 +67,9 @@ private const val WIDE_DARK: String = "w851dp-h411dp-night-mdpi"
 /** Time from a press until the halfway picture, half of the 383 ms travel. */
 private const val HALFWAY_MS: Long = 192L
 
+/** One frame of the test clock. */
+private const val FRAME_MS: Long = 16L
+
 /** Longer than every part of the motion. */
 private const val SETTLED_MS: Long = 1_000L
 
@@ -176,11 +179,11 @@ class DeckButtonCompareShotsTest {
         /** Bounds of the deck when it is on screen. */
         val deck: Rect? = rule.onAllNodes(hasTestTag(TRANSPORT_DECK_TAG)).fetchSemanticsNodes()
             .firstOrNull { node -> node.layoutInfo.isPlaced }?.boundsInRoot
-        println(
-            "MEASURE $prefix-$caseName-$stateName screen=${bitmap.width}x${bitmap.height}" +
-                " button=${button?.let { "${it.left},${it.top},${it.right},${it.bottom}" }}" +
-                " deck=${deck?.let { "${it.left},${it.top},${it.right},${it.bottom}" }}",
-        )
+        val line: String = "MEASURE $prefix-$caseName-$stateName screen=${bitmap.width}x${bitmap.height}" +
+            " button=${button?.let { "${it.left},${it.top},${it.right},${it.bottom}" }}" +
+            " deck=${deck?.let { "${it.left},${it.top},${it.right},${it.bottom}" }}"
+        println(line)
+        File(target, "$prefix-measurements.txt").appendText(line + "\n")
     }
 
     /** Draws the waking states and writes the resting, halfway and opened pictures. */
@@ -196,7 +199,9 @@ class DeckButtonCompareShotsTest {
         if (!open) return
         rule.mainClock.autoAdvance = false
         rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
-        rule.mainClock.advanceTimeBy(HALFWAY_MS)
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(HALFWAY_MS - FRAME_MS)
         rule.waitForIdle()
         capture(caseName, "halfway")
         rule.mainClock.advanceTimeBy(SETTLED_MS)
