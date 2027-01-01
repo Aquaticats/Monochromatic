@@ -85,7 +85,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.getOrElse
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 // What: `androidx.compose.ui.test` drives real key input and reads which node holds focus.
@@ -98,7 +97,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
