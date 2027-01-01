@@ -64,8 +64,8 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.platform.LocalDensity
 
-// What:     `import androidx.compose.ui.test.getUnclippedBoundsInRoot` reads a drawn element's whole box.
-// Why:      a text or row below a scroll viewport still measures its laid-out height.
+// What:     `import androidx.compose.ui.test.getUnclippedBoundsInRoot` and its DpRect read a drawn element's box.
+// Why:      the unclipped bounds report every side in dp, so a row below the fold still measures its full height.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -215,7 +215,9 @@ class GeneratedPagesTextScaleWiringTest {
     /** Returns the height in dp of the one drawn node tagged [tag]. */
     private fun heightOf(tag: String): Float =
         composeTestRule.onNodeWithTag(tag, useUnmergedTree = true)
-            .getUnclippedBoundsInRoot().height.value
+            .getUnclippedBoundsInRoot()
+            .let { it.bottom - it.top }
+            .value
 
     /** Records a mismatch when [actual] differs from [expected] by more than the rounding allowance. */
     private fun expectClose(label: String, expected: Float, actual: Float, failures: MutableList<String>) {
