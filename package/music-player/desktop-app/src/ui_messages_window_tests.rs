@@ -3,6 +3,7 @@
 //! and the folder write line of Settings.
 //! They grow with their text,
 //! keep every button at least 48 by 48,
+//! keep text clear of the card edge and controls below text that would be squeezed,
 //! keep text and controls clear of a fold,
 //! and keep the keyboard order and the screen reader's words at every width and text size.
 
@@ -26,8 +27,11 @@ use music_player::fold::FoldAnswer;
 
 /// The three widths at which the messages are measured.
 const WIDTHS: [f32; 3] = [443.0, 850.0, 1100.0];
-/// The two system text sizes.
-const SCALES: [f32; 2] = [1.0, 2.0];
+/// The three system text sizes at which message room,
+/// wrapping,
+/// folds,
+/// buttons and speech are checked.
+const SCALES: [f32; 3] = [1.0, 1.5, 2.0];
 /// The smallest side a hit area may have.
 const TARGET_SIZE: f32 = 48.0;
 /// An invented folder name long enough to wrap at every width and text size.
@@ -334,6 +338,178 @@ fn a_screen_reader_hears_the_same_feedback_message() {
             assert_eq!(action.accessible_label().as_deref(), Some("Undo"));
             let dismiss = only(&app, "FeedbackOverlay::dismiss-stop");
             assert_eq!(dismiss.accessible_label().as_deref(), Some("Dismiss"));
+        }
+    }
+}
+
+/// Gives the body text size at `scale`,
+/// through the same table the window uses.
+fn body_text_at(scale: f32) -> f32 {
+    let table = music_player::text_scale::table_for_factor(scale);
+    return music_player::text_scale::scaled_px(14.0, &table);
+}
+
+/// Gives the height of one body line at `scale`,
+/// through the same table the window uses.
+fn body_line_at(scale: f32) -> f32 {
+    return body_text_at(scale) * 10.0 / 7.0;
+}
+
+/// The text of a message keeps at least the floor of body-line room above and below its lines at 100,
+/// 150 and 200 percent,
+/// for messages of one to five lines.
+#[test]
+fn a_message_keeps_room_above_and_below_its_lines_from_one_to_five() {
+    for width in WIDTHS {
+        for scale in SCALES {
+            for lines in 1..=5 {
+                // A made-up boundary input with one line per word group, so the line count is exact at every width.
+                let message: String = (1..=lines)
+                    .map(|line| return format!("Message line {line}"))
+                    .collect::<Vec<String>>()
+                    .join("\n");
+                let (app, _host) = fresh_window_at(width, 900.0);
+                load_library(&app);
+                settle();
+                crate::ui_overlays::show_error(&app, &message);
+                crate::ui_text_scale::set_text_scale(&app, scale);
+                settle();
+                advance(200);
+                let card = box_of(&only(&app, "FeedbackOverlay::card"));
+                let text = box_of(&only(&app, "FeedbackOverlay::message-text"));
+                let room_above = text.1 - card.1;
+                let room_below = card.1 + card.3 - (text.1 + text.3);
+                let least = body_line_at(scale) / 4.0;
+                assert!(
+                    room_above + 0.5 >= least,
+                    "at {width} px, {scale} scale and {lines} lines the message text starts {room_above} px below the card top, under the least {least} px"
+                );
+                assert!(
+                    room_below + 0.5 >= least,
+                    "at {width} px, {scale} scale and {lines} lines the message text ends {room_below} px above the card bottom, under the least {least} px"
+                );
+            }
+        }
+    }
+}
+
+/// The folder write line keeps at least ten body text sizes of width beside its button,
+/// and at 850 px and 200 percent the Learn more button stands under the text.
+#[test]
+fn the_folder_line_keeps_its_text_wide_before_the_button_moves_below_it() {
+    for width in WIDTHS {
+        for scale in SCALES {
+            let app = folder_line_app(width, 900.0, scale, None, FOLDER_LINE);
+            let text = box_of(&only(&app, "FolderWriteNoticeSettingsLine::line-text"));
+            let learn = box_of(&only(
+                &app,
+                "FolderWriteNoticeSettingsLine::line-learn-touch",
+            ));
+            let beside = learn.0 >= text.0 + text.2 - 0.5;
+            let below = learn.1 >= text.1 + text.3 - 0.5;
+            let least = 10.0 * body_text_at(scale);
+            assert!(
+                beside || below,
+                "at {width} px and {scale} scale the Learn more button at x {}..{} and text at x {}..{} are neither beside nor below",
+                learn.0,
+                learn.0 + learn.2,
+                text.0,
+                text.0 + text.2
+            );
+            if beside {
+                assert!(
+                    text.2 + 0.5 >= least,
+                    "at {width} px and {scale} scale the folder line text is {} px wide beside the button, under the least {least} px",
+                    text.2
+                );
+            }
+            if below {
+                assert!(
+                    text.2 + 0.5 >= least,
+                    "at {width} px and {scale} scale the folder line text is {} px wide under the button, under the least {least} px",
+                    text.2
+                );
+            }
+            if (scale - 1.0).abs() < 0.01 {
+                assert!(
+                    beside,
+                    "at {width} px and 100 percent the Learn more button stays beside the folder line text"
+                );
+            }
+            if width == 850.0 && (scale - 2.0).abs() < 0.01 {
+                assert!(
+                    below,
+                    "at 850 px and 200 percent the Learn more button stands under the folder line text"
+                );
+            }
+            if below {
+                let text_end = text.0 + text.2;
+                let learn_end = learn.0 + learn.2;
+                assert!(
+                    (text_end - learn_end).abs() <= 1.0,
+                    "at {width} px and {scale} scale the Learn more button under the text ends at x {learn_end}, the line at {text_end}"
+                );
+            }
+        }
+    }
+}
+
+/// The feedback message's controls stay beside its text while the text keeps its least width,
+/// and at 443 px and 200 percent the Undo and dismiss controls stand under a long folder message's text.
+#[test]
+fn the_feedback_controls_move_below_a_message_text_that_would_be_squeezed() {
+    for width in WIDTHS {
+        // How far the cross stays from the end of its card beside the text, which it keeps under the text.
+        let end_gap_beside = {
+            let app = player_with_undo_message(width, 900.0, 1.0);
+            let card = box_of(&only(&app, "FeedbackOverlay::card"));
+            let dismiss = box_of(&only(&app, "FeedbackOverlay::dismiss-target"));
+            card.0 + card.2 - dismiss.0 - dismiss.2
+        };
+        for scale in SCALES {
+            let app = player_with_undo_message(width, 900.0, scale);
+            let card = box_of(&only(&app, "FeedbackOverlay::card"));
+            let cross = box_of(&only(&app, "FeedbackOverlay::dismiss-target"));
+            let end_gap = card.0 + card.2 - cross.0 - cross.2;
+            assert!(
+                (end_gap - end_gap_beside).abs() <= 1.0,
+                "at {width} px and {scale} scale the cross stands {end_gap} px from the end of its card, {end_gap_beside} px at 100 percent"
+            );
+            let text = box_of(&only(&app, "FeedbackOverlay::message-text"));
+            let action = box_of(&only(&app, "FeedbackOverlay::action-target"));
+            let dismiss = box_of(&only(&app, "FeedbackOverlay::dismiss-target"));
+            let least = 10.0 * body_text_at(scale);
+            for (name, control) in [("Undo", action), ("Dismiss", dismiss)] {
+                let beside = control.0 >= text.0 + text.2 - 0.5;
+                let below = control.1 >= text.1 + text.3 - 0.5;
+                assert!(
+                    beside || below,
+                    "at {width} px and {scale} scale the {name} control is neither beside nor below the message text"
+                );
+                if beside {
+                    assert!(
+                        text.2 + 0.5 >= least,
+                        "at {width} px and {scale} scale the message text is {} px wide beside {name}, under the least {least} px",
+                        text.2
+                    );
+                }
+            }
+            if (scale - 1.0).abs() < 0.01 {
+                for (name, control) in [("Undo", action), ("Dismiss", dismiss)] {
+                    assert!(
+                        control.0 >= text.0 + text.2 - 0.5,
+                        "at {width} px and 100 percent the {name} control stays beside the message text"
+                    );
+                }
+            }
+            if width == 443.0 && (scale - 2.0).abs() < 0.01 {
+                for (name, control) in [("Undo", action), ("Dismiss", dismiss)] {
+                    assert!(
+                        control.1 >= text.1 + text.3 - 0.5,
+                        "at 443 px and 200 percent the {name} control stands under the message text"
+                    );
+                }
+            }
         }
     }
 }

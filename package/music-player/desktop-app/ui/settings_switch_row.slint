@@ -1,0 +1,184 @@
+// Playback and Appearance share the same accessible switch row: a 40 px icon circle, the title and the line that
+// states what the current choice does, and the drawn switch. The outer layout never wraps, and the inner flexbox puts
+// the switch under the text once the row is too narrow to hold both. The row is at least the stock 72 px row and grows
+// with its wrapped lines. Its text place and height are outputs, so the page can hop the row clear of a lying fold once
+// it places its rows in one chain (E3).
+import { Theme } from "theme.slint";
+import { FocusRing } from "focus.slint";
+import { RowShape } from "row_shape.slint";
+import { SettingSwitch } from "setting_switch.slint";
+
+// A Settings switch row, such as Auto-play on select or Invert theme.
+export component SettingsSwitchRow inherits Rectangle {
+    in property <string> label;
+    in property <string> supporting;
+    in property <string> icon-path;
+    in property <color> icon-background;
+    in property <color> icon-color;
+    in property <bool> checked;
+    in property <bool> keyboard-focused;
+    // Place of this row among the Settings rows, so assistive technology's delegated focus can pick it by its
+    // item index, and the whole count of rows beside it.
+    in property <int> item-index: 0;
+    in property <int> item-count: 0;
+    // Corner radius at the bottom edge of the row.
+    in property <length> bottom-radius: root.group-radius;
+    // Distance the switch and its text keep from the row's end edge, raised for the fold clearance when one crosses here.
+    in property <length> end-padding: 16px;
+    callback touched();
+    callback toggle();
+    callback reveal();
+    changed keyboard-focused => {
+        if (self.keyboard-focused) { root.reveal(); }
+    }
+    property <string> check-path: "M 9.55 18 L 3.85 12.3 L 5.275 10.875 L 9.55 15.15 L 18.725 5.975 L 20.15 7.4 Z";
+    property <string> close-path: "M 6.4 19 L 5 17.6 L 10.6 12 L 5 6.4 L 6.4 5 L 12 10.6 L 17.6 5 L 19 6.4 L 13.4 12 L 19 17.6 L 17.6 19 L 12 13.4 Z";
+    // Row width under which the switch wraps under the supporting line at 100 percent (D129, Android's 300 dp).
+    property <length> switch-stack-below: 300px;
+    // Gap between the text column and the switch (D129, Material switch rows keep 16 dp there).
+    property <length> switch-gap: 16px;
+    // Diameter of the row's 40 px icon circle, unchanged at every text size.
+    in property <length> icon-circle: 40px;
+    // Distance the icon circle and the row's content stand from the row's start edge.
+    in property <length> icon-x: 16px;
+    // Corner radius at the top edge of the row.
+    in property <length> group-radius: 14px;
+    // Least height of the row: the stock 72 px Settings row.
+    in property <length> least-height: 72px;
+    // Room left for the inner text-and-switch flexbox beside the icon, before the end padding.
+    property <length> text-room: max(0px, root.width - root.icon-x - root.icon-circle
+        - switch-content.spacing - root.end-padding);
+    // Least width of the text column: what the row leaves for it at `switch-stack-below`, so the flexbox puts the
+    // switch under the text when the row is narrower than that; clamped to the room the row actually has.
+    property <length> text-min-width: max(0px, min(root.switch-stack-below - root.icon-x - root.icon-circle
+        - switch-content.spacing - root.end-padding - root.switch-gap - switch-control.track-width, root.text-room));
+    // Top of the title text below the row's top edge and the bottom of the wrapped text block, as the layout placed
+    // them, for the row's lying fold strip (E3).
+    out property <length> text-top: switch-content.y + switch-text.y + switch-text-column.y + switch-title.y;
+    property <length> text-bottom: switch-content.y + switch-text.y + switch-text-column.y + switch-line.y
+        + switch-line.preferred-height;
+    out property <length> text-height: root.text-bottom - root.text-top;
+    // The row is at least the stock 72 px row and grows with the lines its flexbox lays out.
+    height: max(root.least-height, switch-content.preferred-height);
+
+    // Hover and pressed layer over the row, in the group rounding.
+    switch-pill := RowShape {
+        tint: Theme.on-surface;
+        hovered: switch-touch.has-hover;
+        pressed: switch-touch.pressed;
+        radius-top: root.group-radius;
+        radius-bottom: root.bottom-radius;
+    }
+    // The ring follows the row's own corner radii like every other row (D117).
+    FocusRing {
+        active: parent.keyboard-focused;
+        radius-tl: root.group-radius;
+        radius-tr: root.group-radius;
+        radius-bl: root.bottom-radius;
+        radius-br: root.bottom-radius;
+    }
+    // The icon column and the text-and-switch block stand side by side and never wrap; the inner flexbox wraps.
+    switch-content := HorizontalLayout {
+        // The content starts at the row's top left and fills its width.
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        alignment: stretch;
+        cross-axis-alignment: stretch;
+        padding-left: root.icon-x;
+        padding-right: root.end-padding;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 12px;
+
+        // Fixed group colors for the icon circle and glyph (D109), centered on the row.
+        VerticalLayout {
+            alignment: center;
+            switch-icon := Rectangle {
+                // The 40 px icon circle keeps its size at every text size.
+                width: root.icon-circle;
+                height: root.icon-circle;
+                border-radius: root.icon-circle / 2;
+                background: root.icon-background;
+                Path {
+                    // Centred in the 40 px circle and drawn on a 24 by 24 grid.
+                    x: (parent.width - 24px) / 2;
+                    y: (parent.height - 24px) / 2;
+                    width: 24px;
+                    height: 24px;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    commands: root.icon-path;
+                    fill: root.icon-color;
+                }
+            }
+        }
+        // Title and the line that states what the current choice does, then the switch; the flexbox wraps the switch
+        // under the line when the row is too narrow to hold both.
+        switch-text := FlexboxLayout {
+            horizontal-stretch: 1;
+            flex-direction: row;
+            flex-wrap: wrap;
+            alignment: stretch;
+            cross-axis-alignment: center;
+            spacing-horizontal: root.switch-gap;
+            spacing-vertical: 8px;
+            switch-text-column := VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: root.text-min-width;
+                alignment: start;
+                spacing: 0px;
+                // The switch row itself speaks its title and supporting line.
+                switch-title := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
+                    text: root.label;
+                    accessible-role: none;
+                    font-size: Theme.body-large;
+                    color: Theme.on-surface;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+                switch-line := Text {
+                    font-variations: Theme.variations(self.font-size, 0);
+                    text: root.supporting;
+                    accessible-role: none;
+                    font-size: Theme.body-medium;
+                    color: Theme.on-surface-variant;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                switch-control := SettingSwitch {
+                    on: root.checked;
+                    check-path: root.check-path;
+                    close-path: root.close-path;
+                }
+            }
+        }
+    }
+    switch-touch := TouchArea {
+        // The whole row is the switch target from its left edge.
+        x: 0px;
+        // The whole row is the switch target from its top edge.
+        y: 0px;
+        // The target fills the row's width.
+        width: parent.width;
+        // The target fills the row's height, at least the stock 72 px row.
+        height: parent.height;
+        mouse-cursor: pointer;
+        accessible-role: switch;
+        accessible-label: root.label;
+        accessible-description: root.supporting;
+        accessible-checkable: true;
+        accessible-checked: root.checked;
+        accessible-item-index: root.item-index;
+        accessible-item-count: root.item-count;
+        accessible-action-default => { root.toggle(); }
+        clicked => {
+            root.touched();
+            root.toggle();
+        }
+    }
+}

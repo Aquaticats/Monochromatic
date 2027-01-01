@@ -118,6 +118,15 @@ mod ui_licenses_window_tests;
 #[path = "ui_permissions_window_tests.rs"]
 mod ui_permissions_window_tests;
 
+/// Window tests of the Settings list rows:
+/// growth with the text,
+/// 48 by 48 targets,
+/// fold clearance,
+/// keyboard order and the screen reader's words.
+#[cfg(test)]
+#[path = "ui_settings_rows_window_tests.rs"]
+mod ui_settings_rows_window_tests;
+
 /// Window tests of the feedback card and the folder write Settings line:
 /// growth with text,
 /// 48 by 48 buttons,
@@ -225,6 +234,15 @@ mod ui_lists_window_tests;
 #[cfg(test)]
 #[path = "ui_picker_window_tests.rs"]
 mod ui_picker_window_tests;
+
+/// Window tests of the folder list and its strip of letters:
+/// growth with text,
+/// 48 by 48 controls,
+/// fold clearance,
+/// keyboard order and the screen reader's words.
+#[cfg(test)]
+#[path = "ui_folder_list_window_tests.rs"]
+mod ui_folder_list_window_tests;
 
 /// Window tests of the folded folder button:
 /// Return and Space open the folder names with the keyboard in them,
@@ -348,6 +366,16 @@ mod ui_message_fit_window_tests;
 #[cfg(test)]
 #[path = "ui_overlay_colours_tests.rs"]
 mod ui_overlay_colours_tests;
+
+/// Window tests of the deck's mode buttons and the line of states under the track title (D214,
+/// D150):
+/// their growth with the text,
+/// the 48 by 48 targets,
+/// the fold clearance,
+/// the keyboard order and what a screen reader hears.
+#[cfg(test)]
+#[path = "ui_deck_mode_and_state_line_window_tests.rs"]
+mod ui_deck_mode_and_state_line_window_tests;
 
 /// Rendered tests of the colours of every tip and of selected text in Search and the template editor.
 #[cfg(test)]

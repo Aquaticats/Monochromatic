@@ -1,0 +1,187 @@
+// The Volume row's slider: an M3 16 px track with a 4 by 44 px handle inside a least 48 px tall target. The touch area
+// is the slider itself; its first quarter touch target (12 px) counts as 0%, and the percentages are even from there to
+// the right end, so every value can still be reached (D194). A drag reports every change while it moves and commits once
+// when it ends; a wheel turn is left to the page behind it. The row's FocusStop handles Left, Right, Home and End.
+import { Theme } from "theme.slint";
+
+// The slider of the Settings Volume row.
+export component SettingsVolumeSlider inherits Rectangle {
+    // Whole percentage the slider shows and reports.
+    in property <int> percent: 100;
+    // Place of the Volume row among the Settings rows and the whole count of rows, so assistive technology's
+    // delegated focus picks the slider by its item index.
+    in property <int> item-index: 0;
+    in property <int> item-count: 0;
+    // Fires with each whole percentage while a drag moves the slider.
+    callback changed(int);
+    // Fires once with the final whole percentage when a drag ends.
+    callback committed(int);
+    // True while a pointer drag is changing the volume.
+    property <bool> dragging: false;
+    // The value this drag last reported, committed when the pointer lifts.
+    property <int> dragging-value: 0;
+    // The first quarter of a touch target counts as the left end, 12 px.
+    property <length> left-end: Theme.touch-target / 4;
+    // Height of the visual track.
+    property <length> track-height: 16px;
+    // Width of the vertical handle bar.
+    property <length> handle-width: 4px;
+    // Height of the vertical handle bar.
+    property <length> handle-height: 44px;
+    // Gap between the handle and each end of the track pieces.
+    property <length> handle-gap: 6px;
+    // Fill shown under the pointer.
+    out property <bool> hovered: touch.has-hover;
+    // True while the pointer holds the slider.
+    out property <bool> pressed: touch.pressed;
+    // The current percentage as a fraction from 0 to 1.
+    property <float> fraction: max(0, min(1, root.percent * 0.01));
+    // Center of the handle across the track, kept half a handle inside each end.
+    property <length> handle-center: root.handle-width / 2 + (root.width - root.handle-width) * root.fraction;
+    // Left edge of the handle, never past either end of the track.
+    property <length> handle-x: max(0px, min(root.width - root.handle-width, root.handle-center - root.handle-width / 2));
+    // Right edge of the filled part, with the gap beside the handle.
+    property <length> filled-w: max(0px, root.handle-center - root.handle-width / 2 - root.handle-gap);
+    // Left edge of the unfilled part, with the gap beside the handle.
+    property <length> unfilled-x: min(root.width, root.handle-center + root.handle-width / 2 + root.handle-gap);
+    // A touch target is at least 48 px tall; the slider has no text to grow it further.
+    min-height: Theme.touch-target;
+
+    // Converts a pointer x in this touch area into a whole percentage. Within the first 12 px the value is 0%; above
+    // that it runs evenly from 0% at 12 px to 100% at the right end.
+    pure function percent-at(touch-x: length) -> int {
+        let usable = root.width - root.left-end;
+        if (usable <= 0px) {
+            return 0;
+        }
+        let track-x = touch-x - root.left-end;
+        if (track-x <= 0px) {
+            return 0;
+        }
+        if (track-x >= usable) {
+            return 100;
+        }
+        return Math.round(max(0, min(1, track-x / usable)) * 100);
+    }
+
+    // Reports a new whole percentage from the pointer, remembering it for the commit when the drag ends.
+    function show(value: int) {
+        root.dragging-value = value;
+        if (value != root.percent) {
+            root.changed(value);
+        }
+    }
+
+    // Applies one whole percentage from an assistive action, changing and committing it when different.
+    function set-from-action(value: int) {
+        let held = max(0, min(100, value));
+        if (held != root.percent) {
+            root.changed(held);
+            root.committed(held);
+        }
+    }
+
+    // Unfilled part from the gap behind the handle to the right end, square at the gap like the seek bar's.
+    // Nothing of it is left at 100%, so a full volume looks full.
+    unfilled := Rectangle {
+        // Starts at the gap behind the handle and runs to the track's right end.
+        x: root.unfilled-x;
+        // Centred vertically in the slider's height.
+        y: (root.height - root.track-height) / 2;
+        // The part from the gap to the right end, so nothing is left at 100%.
+        width: root.width - root.unfilled-x;
+        // The 16 px track height (D194).
+        height: root.track-height;
+        border-top-right-radius: root.track-height / 2;
+        border-bottom-right-radius: root.track-height / 2;
+        background: Theme.secondary-container;
+    }
+    // Filled part from the left end to the gap before the handle, square at the gap.
+    filled := Rectangle {
+        // Starts at the track's left end.
+        x: 0px;
+        // Centred vertically in the slider's height.
+        y: (root.height - root.track-height) / 2;
+        // The part from the left end to the gap before the handle.
+        width: root.filled-w;
+        // The 16 px track height (D194).
+        height: root.track-height;
+        border-top-left-radius: root.track-height / 2;
+        border-bottom-left-radius: root.track-height / 2;
+        background: Theme.primary;
+    }
+    // Dot at the right end, as on the seek bar and on Android.
+    Rectangle {
+        visible: unfilled.width > 10px;
+        // 10 px in from the track's right end, with the 4 px dot's right edge at the track's end.
+        x: root.width - 10px;
+        // Centred vertically in the slider's height.
+        y: (root.height - self.height) / 2;
+        // 4 px dot, the dot size Android's seek bar uses.
+        width: 4px;
+        // The dot is 4 px tall too.
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.primary;
+    }
+    // Vertical handle bar, widened while hovered like the seek bar.
+    handle := Rectangle {
+        // Left edge of the handle on the track, from the current percentage.
+        x: root.handle-x;
+        // Centred vertically in the slider's height, 44 px tall inside the least 48 px target.
+        y: (root.height - root.handle-height) / 2;
+        // The 4 px bar, widened by 2 px while hovered like the seek bar.
+        width: root.handle-width + (touch.has-hover ? 2px : 0px);
+        // The 44 px handle height (D194).
+        height: root.handle-height;
+        border-radius: self.width / 2;
+        background: Theme.primary;
+        animate width { duration: 100ms; }
+    }
+    // The slider itself is the whole target, and the wheel scrolls the page behind it.
+    touch := TouchArea {
+        // The touch area fills the slider from its left edge.
+        x: 0px;
+        // The touch area fills the slider from its top edge.
+        y: 0px;
+        // The touch area fills the slider's width.
+        width: root.width;
+        // The touch area fills the slider's least 48 px height.
+        height: root.height;
+        mouse-cursor: pointer;
+        accessible-role: slider;
+        accessible-label: "Volume";
+        accessible-value: "\{root.percent}";
+        accessible-value-minimum: 0;
+        accessible-value-maximum: 100;
+        accessible-value-step: 5;
+        accessible-item-index: root.item-index;
+        accessible-item-count: root.item-count;
+        accessible-action-set-value(value) => {
+            if (value.is-float()) {
+                root.set-from-action(Math.round(value.to-float()));
+            }
+        }
+        accessible-action-increment => { root.set-from-action(root.percent + 5); }
+        accessible-action-decrement => { root.set-from-action(root.percent - 5); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                root.dragging = true;
+                root.show(root.percent-at(self.mouse-x));
+            } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                if (root.dragging) {
+                    if (event.kind == PointerEventKind.up) {
+                        root.show(root.percent-at(self.mouse-x));
+                    }
+                    root.dragging = false;
+                    root.committed(root.dragging-value);
+                }
+            }
+        }
+        moved => {
+            if (root.dragging) {
+                root.show(root.percent-at(self.mouse-x));
+            }
+        }
+    }
+}
