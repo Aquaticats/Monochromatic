@@ -186,10 +186,13 @@ fn assert_settings_clears_fold(
         .expect("the Settings editor pane");
     assert_eq!(box_of(&page).2, split_x, "Settings splits at the fold");
     assert_eq!(box_of(&editor).0, split_x, "the editor starts at the fold");
-    for (x, _y, width, _height) in boxes(app, "SettingsPage::row-title") {
+    for (x, _y, width, _height) in boxes(app, "SettingsPage::row-title")
+        .into_iter()
+        .chain(boxes(app, "SettingsPage::row-line"))
+    {
         assert!(
             x + width <= split_x - clearance + 0.5,
-            "a Settings row title ends at {} past the fold clear limit",
+            "a Settings row line ends at {} past the fold clear limit",
             x + width
         );
     }
@@ -435,7 +438,10 @@ fn an_upright_fold_keeps_the_settings_scrollbar_out_of_the_clearance() {
         .filter(|(_x, width)| return *width > 0.0)
         .filter(|(x, _width)| return *x < 550.0)
         .collect();
-    assert!(!bars.is_empty(), "the Settings list scrolls and shows its bar");
+    assert!(
+        !bars.is_empty(),
+        "the Settings list scrolls and shows its bar"
+    );
     for (x, width) in bars {
         assert!(
             x + width <= 550.0 - clearance + 0.5,
