@@ -144,7 +144,13 @@ fn land_one_commit(
     let landed: Observed = run_commit(
         fixture,
         repo,
-        &["commit", "--quiet", "--message=landing", "--", "landing.txt"],
+        &[
+            "commit",
+            "--quiet",
+            "--message=landing",
+            "--",
+            "landing.txt",
+        ],
     );
     assert_eq!(
         landed.code,
