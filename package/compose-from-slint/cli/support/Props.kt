@@ -147,6 +147,42 @@ class Prop<T>(
     // ```
     private var binding: (() -> T)? by mutableStateOf<(() -> T)?>(null)
 
+    // What: `private var changeHandler: (() -> Unit)? = null` holds the handler of a `changed` callback.
+    // Why: Slint queues a property's changed callback for the next event-loop turn and runs it only if the value differs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private changeHandler?: () => void = undefined;
+    // ```
+    private var changeHandler: (() -> Unit)? = null
+
+    // What: `private var lastChangeValue: T = initial` is the value at the last changed callback run.
+    // Why: a value that returns to this value before the callback runs produces no callback, as Slint specifies.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private lastChangeValue: T = initial;
+    // ```
+    private var lastChangeValue: T = initial
+
+    // What: `private var hasChangeBaseline: Boolean = false` says whether a changed callback installed its baseline.
+    // Why: the initial value of a property never triggers its changed callback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private hasChangeBaseline = false;
+    // ```
+    private var hasChangeBaseline: Boolean = false
+
+    // What: `private var changePending: Boolean = false` says whether a queued change check still waits.
+    // Why: several assignments before the queued run collapse into one callback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private changePending = false;
+    // ```
+    private var changePending: Boolean = false
+
     // What: `var value: T` reads the binding or the stored value, and writing it clears the binding.
     // Why: generated expressions read `prop.value`; writing a property in a callback stores the new value.
     //
@@ -164,6 +200,8 @@ class Prop<T>(
             binding = null
             // `stored = newValue` writes the value into Compose state.
             stored = newValue
+            // A written value schedules its changed callback for later.
+            scheduleChangeIfNeeded()
         }
 
     // What: `fun init(initial: T)` installs a constant value written in the `.slint` file.
@@ -204,6 +242,92 @@ class Prop<T>(
         binding = null
         // The new value goes into Compose state.
         stored = newValue
+        // A written value schedules its changed callback for later.
+        scheduleChangeIfNeeded()
+    }
+
+    // What: `fun onChanged(handler: () -> Unit)` installs a written `changed` callback on this property.
+    // Why: the callback runs later, only when the value differs from the value at its last run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // onChanged(handler: () => void) { this.changeHandler = handler; this.lastChangeValue = this.value; this.hasChangeBaseline = true; }
+    // ```
+    fun onChanged(handler: () -> Unit) {
+        // The written handler becomes the property's one changed callback.
+        changeHandler = handler
+        // The initial bound value is the baseline, so installing the callback fires nothing.
+        lastChangeValue = value
+        // The baseline now exists for later comparisons.
+        hasChangeBaseline = true
+    }
+
+    // What: `fun observe()` reads a property with a changed callback so composition tracks its changes.
+    // Why: a changed callback forces eager evaluation; reading it in composition re-evaluates a binding after a change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // observe() { if (!this.hasChangeBaseline) return; if (this.value !== this.lastChangeValue) this.scheduleChange(); }
+    // ```
+    fun observe() {
+        // Without a callback there is nothing to notify.
+        if (!hasChangeBaseline || changeHandler == null) {
+            return
+        }
+        // A value different from the last run value queues the callback.
+        if (value != lastChangeValue) {
+            scheduleChange()
+        }
+    }
+
+    // What: `private fun scheduleChangeIfNeeded()` queues the changed callback when a write differs from its baseline.
+    // Why: a write inside a handler must be seen at once, while the changed callback runs in a later turn.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // scheduleChangeIfNeeded() { if (this.changeHandler !== undefined && this.hasChangeBaseline && this.value !== this.lastChangeValue) this.scheduleChange(); }
+    // ```
+    private fun scheduleChangeIfNeeded() {
+        // Without a handler or baseline there is nothing to queue.
+        if (changeHandler == null || !hasChangeBaseline) {
+            return
+        }
+        // A value equal to the last run value needs no callback.
+        if (value == lastChangeValue) {
+            return
+        }
+        // Queue one check for this property.
+        scheduleChange()
+    }
+
+    // What: `private fun scheduleChange()` queues one later check of this property's changed callback.
+    // Why: multiple writes collapse to one run, and a run compares the latest value with the last run value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // scheduleChange() { if (this.changePending) return; this.changePending = true; SlintChangeQueue.schedule(() => { this.changePending = false; const current = this.value; if (current !== this.lastChangeValue) { this.lastChangeValue = current; this.changeHandler?.(); } }); }
+    // ```
+    private fun scheduleChange() {
+        // A queued check already covers this property.
+        if (changePending) {
+            return
+        }
+        // Mark the property as having one queued check.
+        changePending = true
+        // Give the queue a check that reads the latest value and runs the handler only when it differs.
+        SlintChangeQueue.schedule {
+            // The queued check has now run.
+            changePending = false
+            // Read the property's current value.
+            val current = value
+            // A reverted value produces no callback.
+            if (current != lastChangeValue) {
+                // Remember the value this run saw.
+                lastChangeValue = current
+                // Invoke the written handler.
+                changeHandler?.invoke()
+            }
+        }
     }
 }
 
