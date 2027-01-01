@@ -429,13 +429,18 @@ const ROOT_LINT_CHECKS: readonly QuickCheck[] = CHECK_CATALOGUE.flatMap(function
   title,
   wholeTree,
 },): readonly QuickCheck[] {
-  if ((job !== 'quick') || wholeTree || (task === undefined) || (!task.startsWith(ROOT_LINT_TASK,))) return [];
+  if ((job !== 'quick') || wholeTree) return [];
+  if (!(task?.startsWith(ROOT_LINT_TASK,) ?? false)) return [];
+  /**
+   The words that start the task, by the kind of its target.
+   */
+  const { args, } = pantsTaskInvocationOf({ words: [task ?? '',], },);
   return [{
     name: title,
     calledBy: catalogueReads(id,),
     runs: [[
       PANTS,
-      ...pantsTaskInvocationOf({ words: [task,], },).args,
+      ...args,
     ],],
   },];
 },);
