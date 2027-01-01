@@ -30,6 +30,7 @@ import {
   ACCOUNT_TEST_NAME,
   addSuitePlanOf,
   type AddSuiteShare,
+  includeJoinedModulesOf,
   suiteOnlyWordOf,
 } from './the-add-suite-share-plan.ts';
 import {
@@ -67,17 +68,25 @@ const LOG_TAIL_LINES = 100;
 const LOG_FILE_MODE = 0o600;
 
 /**
- Whether the workflow's schedule, release call or manual joined-modules input asked for the joined modules.
+ Whether the workflow, or the command line's own flag, asked for the joined modules.
+
+ @param options - run options holding the command line's `--include-joined` flag
+
+ @param suiteOnly - the narrowing word, empty for the whole suite
 
  @returns whether this run includes the joined modules outside the add family
  */
-function joinedModulesRequested(): boolean {
-  /**
-   The workflow's joined-module switch as text.
-   */
-  const included = process.env
-    .INCLUDE_JOINED;
-  return included === '1';
+function joinedModulesRequested({
+  options,
+  suiteOnly,
+}: {
+  readonly options: Options;
+  readonly suiteOnly: string;
+},): boolean {
+  return includeJoinedModulesOf({
+    ...((options.includeJoined === undefined) ? {} : { explicit: options.includeJoined, }),
+    suiteOnly,
+  },);
 }
 
 /**
@@ -194,7 +203,10 @@ export async function runThisMachineAddSuitePlan(options: Options,): Promise<voi
    */
   const plan = addSuitePlanOf({
     listJson,
-    includeJoined: joinedModulesRequested(),
+    includeJoined: joinedModulesRequested({
+      options,
+      suiteOnly,
+    },),
     ...((suiteOnly === '') ? {} : { suiteOnly, }),
   },);
   /**
@@ -285,7 +297,10 @@ export async function runThisMachineAddSuiteShare(options: Options,): Promise<vo
    */
   const plan = addSuitePlanOf({
     listJson,
-    includeJoined: joinedModulesRequested(),
+    includeJoined: joinedModulesRequested({
+      options,
+      suiteOnly,
+    },),
     ...((suiteOnly === '') ? {} : { suiteOnly, }),
   },);
   /**
