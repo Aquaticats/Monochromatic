@@ -4,6 +4,8 @@ package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
@@ -81,6 +83,23 @@ class TrackMenuShotsTest {
         File(into, "$name.png").outputStream().use { out ->
             popup[0].captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)
         }
+        val wmgClass = Class.forName("android.view.WindowManagerGlobal")
+        val wmg = wmgClass.getMethod("getInstance").invoke(null)
+        val viewsField = wmgClass.getDeclaredField("mViews").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val views = viewsField.get(wmg) as List<View>
+        val report = StringBuilder()
+        views.forEachIndexed { index, view ->
+            report.append("view $index ${view.javaClass.name} ${view.width}x${view.height}\n")
+            if (view.width > 0 && view.height > 0) {
+                val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                view.draw(Canvas(bitmap))
+                File(into, "$name-view$index.png").outputStream().use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+            }
+        }
+        File(into, "$name-views.txt").writeText(report.toString())
     }
 
     @Test
