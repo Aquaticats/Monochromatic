@@ -60,9 +60,11 @@ fn is_a_font_file(path: &str) -> bool {
     //   || path.includes('/.fonts') || /\.(ttf|otf|ttc|otc|pfb|pcf|pcf\.gz|woff2?)$/i.test(path);
     // ```
     if path.starts_with("/etc/fonts")
-        || path.contains("/fontconfig")
-        || path.contains("/fonts")
-        || path.contains("/.fonts")
+        || path.contains("/fontconfig/")
+        || path.ends_with("/fontconfig")
+        || path.contains("/fonts/")
+        || path.ends_with("/fonts")
+        || path.contains("/.fonts/")
     {
         return true;
     }
