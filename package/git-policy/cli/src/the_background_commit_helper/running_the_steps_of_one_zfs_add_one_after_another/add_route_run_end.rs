@@ -49,6 +49,12 @@ use crate::making_and_mounting_a_worktree_clone::the_state_of_one_zfs_clone_slot
     the_object_the_path_shows,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::end_work;
+#[cfg(target_os = "linux")]
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_new_worktree_hand_over::{
+    NewWorktreePackageAnswer,
+    NewWorktreePackageHandOver,
+    hand_over_new_worktree_packages,
+};
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
 use std::io::Write as _;
 use std::path::Path;
@@ -272,6 +278,9 @@ pub(crate) struct TheAddsRepair {
     /// The repair left a step that still needs running,
     /// named on stderr.
     pub(crate) needs_a_step: bool,
+    /// The new folder holds no chromapm plan,
+    /// so the add said and queued nothing about packages.
+    pub(crate) without_a_package_repair: bool,
 }
 
 /// Queue the new worktree for chromapm while the ZFS timing record is active.
@@ -283,50 +292,36 @@ pub(crate) fn repair_the_worktree(steps: &Steps<'_>) -> TheAddsRepair {
         return TheAddsRepair {
             queued: false,
             needs_a_step: false,
+            without_a_package_repair: true,
         };
     }
-    let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
-        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::the_environment_of_this_process();
-    let search_path: crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd = match environment.search_path.as_ref() {
-        None => crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Unset,
-        Some(path) => crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd::Set(path.clone()),
+    let mut notices: std::io::Stderr = std::io::stderr();
+    let answer: NewWorktreePackageAnswer =
+        hand_over_new_worktree_packages(NewWorktreePackageHandOver {
+            real_git: steps.context.real_git.as_path(),
+            common_dir: steps.route.common_dir.as_path(),
+            destination: steps.route.destination.as_path(),
+            source: steps.route.source_root.as_path(),
+            quiet: steps.quiet,
+            notices: &mut notices,
+        });
+    return match answer {
+        NewWorktreePackageAnswer::NotAChromapmFolder => TheAddsRepair {
+            queued: false,
+            needs_a_step: false,
+            without_a_package_repair: true,
+        },
+        NewWorktreePackageAnswer::Queued => TheAddsRepair {
+            queued: true,
+            needs_a_step: false,
+            without_a_package_repair: false,
+        },
+        NewWorktreePackageAnswer::NeedsAStep => TheAddsRepair {
+            queued: false,
+            needs_a_step: true,
+            without_a_package_repair: false,
+        },
     };
-    match crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink::hand_over_install_to_the_service(
-        steps.context.real_git.as_path(),
-        steps.route.common_dir.as_path(),
-        steps.route.destination.as_path(),
-        steps.route.source_root.as_path(),
-        search_path,
-        &environment.start_directory,
-    ) {
-        Ok(record) => {
-            if !steps.quiet {
-                let _written: std::io::Result<()> = writeln!(
-                    std::io::stderr(),
-                    "monochromatic-git-policy-cli: the package-manager state of {} has work queued: chromapm install will make it right after this command returns; its record {} shows its progress in {}/{{pending,claimed,done,failed}}.",
-                    steps.route.destination.display(),
-                    record.id,
-                    record.work_dir.display()
-                );
-            }
-            return TheAddsRepair {
-                queued: true,
-                needs_a_step: false,
-            };
-        }
-        Err(reason) => {
-            let _written: std::io::Result<()> = writeln!(
-                std::io::stderr(),
-                "monochromatic-git-policy-cli: the worktree {} still needs one step (the package state was not handed to chromapm: {reason}); run {}.",
-                steps.route.destination.display(),
-                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND
-            );
-            return TheAddsRepair {
-                queued: false,
-                needs_a_step: true,
-            };
-        }
-    }
 }
 
 /// What:

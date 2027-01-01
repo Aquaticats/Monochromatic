@@ -36,6 +36,10 @@
 //! - `package_repair_relink_job.rs`:
 //!   Relink the copied package state of a new worktree inside the commit service,
 //!   after the add that.
+//! - `package_repair_relink_new_worktree_hand_over.rs`:
+//!   Hand one new worktree's packages to chromapm once,
+//!   from either way an add finishes,
+//!   and say nothing in a folder without a chromapm plan.
 //! - `worktree_packages_follow_the_lock_a_merge_brought.rs`:
 //!   the relink a merge hands the commit service when it moves `pnpm-lock.yaml`,
 //!   and the stale-packages line when no service can take it.
@@ -90,6 +94,11 @@ pub(crate) mod package_repair_relink_chromapm_install;
 /// run after the add returned.
 #[cfg(target_os = "linux")]
 pub mod package_repair_relink_job;
+
+/// Hand one new worktree's packages to chromapm once,
+/// from either way an add finishes.
+#[cfg(target_os = "linux")]
+pub(crate) mod package_repair_relink_new_worktree_hand_over;
 
 /// What a delayed relink proves about the worktree its record names,
 /// before that record's first tool and before every tool after it.

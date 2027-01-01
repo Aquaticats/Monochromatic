@@ -1235,6 +1235,7 @@ fn the_last_line_names_node_modules_only_when_the_worktree_has_it() {
     let repair: TheAddsRepair = TheAddsRepair {
         queued: false,
         needs_a_step: false,
+        without_a_package_repair: false,
     };
     let line: String = what_the_worktree_has_and_what_comes(&repair, false, has_node_modules);
     assert!(
@@ -1509,15 +1510,13 @@ fn run_fallback_ignored_copy_control(
 ///  this is the ZFS way of an add,
 ///  beside the copy way's control.
 #[test]
-fn a_fallback_add_in_a_folder_with_no_chromapm_plan_queues_nothing_and_says_nothing_about_packages() {
+fn a_fallback_add_in_a_folder_with_no_chromapm_plan_queues_nothing_and_says_nothing_about_packages()
+{
     run_fallback_ignored_copy_control(
         "fallback-no-chromapm-plan",
         &|_repo, slot| {
-            std::fs::write(
-                slot.join("pnpm-lock.yaml"),
-                b"lockfileVersion: '9.0'\n",
-            )
-            .expect("the lockfile");
+            std::fs::write(slot.join("pnpm-lock.yaml"), b"lockfileVersion: '9.0'\n")
+                .expect("the lockfile");
             std::fs::create_dir_all(slot.join("node_modules/dep").as_path())
                 .expect("the copied node_modules");
         },

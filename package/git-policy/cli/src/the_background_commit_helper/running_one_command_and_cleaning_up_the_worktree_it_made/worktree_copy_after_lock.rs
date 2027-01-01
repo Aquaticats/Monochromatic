@@ -25,9 +25,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 #[cfg(all(test, target_os = "linux"))]
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::WhatTheRepairDid;
 #[cfg(target_os = "linux")]
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::the_commands_a_repair_prints::MANUAL_COMMAND;
-#[cfg(target_os = "linux")]
-use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::SearchPathOfTheAdd;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_new_worktree_hand_over::{
+    NewWorktreePackageAnswer,
+    NewWorktreePackageHandOver,
+    hand_over_new_worktree_packages,
+};
 #[cfg(target_os = "linux")]
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::running_the_real_git_program::what_one_ignored_file_copy_is_handed_and_answers::worktree_copy::Invocation;
@@ -97,40 +99,16 @@ fn repair_created(
     let Some(source_root) = after.source_root.as_ref() else {
         return;
     };
-    let environment: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment =
-        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job::the_environment_of_this_process();
-    let search_path: SearchPathOfTheAdd = match environment.search_path.as_ref() {
-        None => SearchPathOfTheAdd::Unset,
-        Some(path) => SearchPathOfTheAdd::Set(path.clone()),
-    };
     for root in &after.created {
-        match crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink::hand_over_install_to_the_service(
-            invocation.context.real_git.as_path(),
-            after.common_dir.as_path(),
-            root.as_path(),
-            source_root.as_path(),
-            search_path.clone(),
-            &environment.start_directory,
-        ) {
-            Ok(record) => {
-                if !invocation.quiet {
-                    let _written = writeln!(
-                        stderr,
-                        "monochromatic-git-policy-cli: the package-manager state of {} has work queued: chromapm install will make it right after this command returns; its record {} shows its progress in {}/{{pending,claimed,done,failed}}.",
-                        root.display(),
-                        record.id,
-                        record.work_dir.display()
-                    );
-                }
-            }
-            Err(reason) => {
-                let _written = writeln!(
-                    stderr,
-                    "monochromatic-git-policy-cli: the worktree {} still needs one step (the package state was not handed to chromapm: {reason}); run {MANUAL_COMMAND}.",
-                    root.display()
-                );
-            }
-        }
+        let _answer: NewWorktreePackageAnswer =
+            hand_over_new_worktree_packages(NewWorktreePackageHandOver {
+                real_git: invocation.context.real_git.as_path(),
+                common_dir: after.common_dir.as_path(),
+                destination: root.as_path(),
+                source: source_root.as_path(),
+                quiet: invocation.quiet,
+                notices: &mut *stderr,
+            });
     }
 }
 

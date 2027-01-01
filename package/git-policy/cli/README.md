@@ -5801,6 +5801,14 @@ and the commit service calls
 `chromapm install --frozen-lockfile --folder <worktree> --same-allowance-as <source> --background`
 for it once;
 the add runs no repair itself.
+The add writes that record and prints its `has work queued` line only when the new worktree holds `chromapm.plan.jsonc` in its own folder:
+chromapm refuses a folder without it with status 2,
+so a repository that does not use chromapm gets no record and no line about packages,
+even when it has a `pnpm-lock.yaml`.
+When chromapm fails with status 2,
+the worktree's notice carries chromapm's own words;
+the sentence that chromapm is too old to answer `install --background` appears only when those words name an unknown option,
+such as clap's `unexpected argument '--folder' found`.
 The Git program starts no Cargo for a worktree it creates;
 the two tools that rewrite link layouts in place are chromapm's work through the commit service:
 

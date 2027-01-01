@@ -238,7 +238,10 @@ fn repository_with_launcher_records(fixture: &Fixture) -> PathBuf {
 /// Why:
 ///  An add in a repository without `chromapm.plan.jsonc` queues nothing and says nothing about packages;
 ///  a control whose subject is the add's chromapm call needs the plan a chromapm repository has.
-fn give_repository_a_chromapm_plan(fixture: &Fixture, repo: &Path) {
+fn give_repository_a_chromapm_plan(
+    fixture: &Fixture,
+    repo: &Path,
+) {
     std::fs::write(
         repo.join("chromapm.plan.jsonc"),
         b"{\"schemaVersion\":1,\"tools\":{}}\n",

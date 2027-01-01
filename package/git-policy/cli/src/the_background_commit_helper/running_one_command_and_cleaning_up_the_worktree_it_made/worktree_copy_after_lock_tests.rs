@@ -282,11 +282,8 @@ fn a_copy_add_in_a_folder_with_no_chromapm_plan_queues_nothing_and_says_nothing(
     std::fs::create_dir_all(source.as_path()).expect("the source folder");
     std::fs::create_dir_all(worktree.join("node_modules/dep").as_path())
         .expect("the copied node_modules");
-    std::fs::write(
-        worktree.join("pnpm-lock.yaml"),
-        b"lockfileVersion: '9.0'\n",
-    )
-    .expect("the lockfile");
+    std::fs::write(worktree.join("pnpm-lock.yaml"), b"lockfileVersion: '9.0'\n")
+        .expect("the lockfile");
     std::fs::create_dir_all(common.as_path()).expect("the common directory");
     let after: AfterLock = AfterLock {
         source_root: Some(source),

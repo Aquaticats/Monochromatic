@@ -96,6 +96,24 @@ fn chromapm_failure_words(output: &Output) -> String {
 }
 
 /// What:
+///  Whether chromapm's words name an option it does not know.
+/// Why:
+///  An old chromapm answers an unknown option with clap's
+///  `error: unexpected argument '--...' found` and status 2
+///  (measured with chromapm 0.3.0-alpha.19 on 2026-12-31);
+///  a plan chromapm refuses also ends with status 2 but says
+///  `$.<field> is not a known field` or `has no chromapm.plan.jsonc`,
+///  which must not be reported as an old version.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesAnUnknownOption = (output: Output) => chromapmFailureWords(output).includes("unexpected argument '--");
+/// ```
+fn names_an_unknown_option(output: &Output) -> bool {
+    return chromapm_failure_words(output).contains("unexpected argument '--");
+}
+
+/// What:
 ///  Run chromapm's one install in the background and answer what it printed.
 /// Why:
 ///  The start is bounded and off the runtime's tasks,
@@ -177,12 +195,13 @@ pub(super) async fn install_new_worktree_with_chromapm(
     if output.status.success() {
         return Verdict::Done;
     }
-    if output.status.code() == Some(2) {
+    let words: String = chromapm_failure_words(&output);
+    if output.status.code() == Some(2) && names_an_unknown_option(&output) {
         return fail_the_install(
             item,
             entry,
-            String::from(
-                "chromapm is too old to answer install --background; update chromapm and run the command again",
+            format!(
+                "chromapm is too old to answer install --background ({words}); update chromapm and run the command again"
             ),
         );
     }
@@ -194,9 +213,8 @@ pub(super) async fn install_new_worktree_with_chromapm(
         item,
         entry,
         format!(
-            "chromapm install --frozen-lockfile --folder {} --background failed ({status}): {}",
-            entry.root.display(),
-            chromapm_failure_words(&output)
+            "chromapm install --frozen-lockfile --folder {} --background failed ({status}): {words}",
+            entry.root.display()
         ),
     );
 }
