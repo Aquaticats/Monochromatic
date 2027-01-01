@@ -795,12 +795,19 @@ While the library loads the empty-library notice stays off the player's frame.
 
 The manifest marks the application `<profileable android:shell="true" />`,
 and
-[`app/src/main/baseline-prof.txt`](app/src/main/baseline-prof.txt) and [`app/src/main/startup-prof.txt`](app/src/main/startup-prof.txt)
-carry the methods one cold start of the release app executed,
-recorded with `am start-activity --start-profiler` and mapped back through the R8 mapping.
+[`app/src/main/baselineProfiles/baseline-prof.txt`](app/src/main/baselineProfiles/baseline-prof.txt) and
+[`app/src/main/baselineProfiles/startup-prof.txt`](app/src/main/baselineProfiles/startup-prof.txt)
+carry the methods a start and the first fling of the folder list,
+the song list and Search executed,
+recorded with `am start-activity --start-profiler` and `am profile start` and mapped back through the R8 mapping.
+Run `pants --no-pantsd run //package/music-player/android-app:profile` on a connected,
+unfolded device that holds an
+indexed library to record them again.
 AGP packs them with the library profiles through `androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
-so an APK installed outside a store is compiled
-as well.
+so the profile reaches a phone that installed the APK outside a store;
+ProfileInstaller writes it on the first launch and Android's background dexopt compiles with it.
+The release build's `verifyReleaseBaselineProfile` task fails when the built profile names no row code of a list,
+through [`bin/verify-built-baseline-profile.ts`](bin/verify-built-baseline-profile.ts).
 
 ## Test
 
