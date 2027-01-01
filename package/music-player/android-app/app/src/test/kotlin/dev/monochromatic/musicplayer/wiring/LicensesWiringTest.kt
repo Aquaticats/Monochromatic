@@ -52,16 +52,16 @@ import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowInfoTrackerDecorator
 import androidx.window.layout.WindowLayoutInfo
 import dev.monochromatic.musicplayer.FeedbackHostState
-import dev.monochromatic.musicplayer.LICENSES_BACK_DESCRIPTION
-import dev.monochromatic.musicplayer.LICENSES_FAILED_TEXT
-import dev.monochromatic.musicplayer.LICENSES_LOADING_TEXT
-import dev.monochromatic.musicplayer.LICENSES_ROW_SUPPORTING_TEXT
-import dev.monochromatic.musicplayer.LICENSES_TITLE
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.core.CREASE_FLOOR_WIDTH_PX
+import dev.monochromatic.musicplayer.core.LICENSES_BACK_DESCRIPTION
+import dev.monochromatic.musicplayer.core.LICENSES_FAILED_TEXT
+import dev.monochromatic.musicplayer.core.LICENSES_LOADING_TEXT
+import dev.monochromatic.musicplayer.core.LICENSES_ROW_SUPPORTING_TEXT
+import dev.monochromatic.musicplayer.core.LICENSES_TITLE
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
@@ -521,8 +521,8 @@ class LicensesWiringTest {
         /** Bottom of the widened band in logical pixels. */
         val bottomDp = ceil(centreDp + halfDp)
         for (bounds in taggedBounds(NOTICE_LINE_TAG) + taggedBounds(HEADING_TAG)) {
-            val top = bounds.top.value / PIXELS_PER_DP
-            val bottom = bounds.bottom.value / PIXELS_PER_DP
+            val top = bounds.top / PIXELS_PER_DP
+            val bottom = bounds.bottom / PIXELS_PER_DP
             assertTrue(
                 "a notice text at $top..$bottom dp lies on the fold band $topDp..$bottomDp",
                 bottom <= topDp + 0.5f || top >= bottomDp - 0.5f,
@@ -618,17 +618,21 @@ class LicensesWiringTest {
         composeTestRule.openSettings()
         openLicenses()
         waitForNotices()
+        /** Heading bounds in dp at 100 percent text. */
+        val headingBoundsAt100 = composeTestRule.onNodeWithTag(HEADING_TAG, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
         /** Heading height in dp at 100 percent text. */
-        val headingAt100 = composeTestRule.onNodeWithTag(HEADING_TAG, useUnmergedTree = true)
-            .getUnclippedBoundsInRoot().height.value
+        val headingAt100 = (headingBoundsAt100.bottom - headingBoundsAt100.top).value
         /** Height in dp of the first visible notice line at 100 percent text. */
         val lineAt100 = taggedBounds(NOTICE_LINE_TAG).sortedBy { rect -> rect.top }.first().height / PIXELS_PER_DP
         assertTrue("the heading is at least its label-large line: $headingAt100", headingAt100 >= HEADING_LABEL_LARGE_DP - 1f)
         composeTestRule.runOnIdle { scale.value = 2f }
         composeTestRule.waitForIdle()
+        /** Heading bounds in dp at 200 percent text. */
+        val headingBoundsAt200 = composeTestRule.onNodeWithTag(HEADING_TAG, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
         /** Heading height in dp at 200 percent text. */
-        val headingAt200 = composeTestRule.onNodeWithTag(HEADING_TAG, useUnmergedTree = true)
-            .getUnclippedBoundsInRoot().height.value
+        val headingAt200 = (headingBoundsAt200.bottom - headingBoundsAt200.top).value
         /** Height in dp of the first visible notice line at 200 percent text. */
         val lineAt200 = taggedBounds(NOTICE_LINE_TAG).sortedBy { rect -> rect.top }.first().height / PIXELS_PER_DP
         assertTrue("the heading grows at 200 percent: $headingAt100 to $headingAt200", headingAt200 > headingAt100 * 1.5f)
