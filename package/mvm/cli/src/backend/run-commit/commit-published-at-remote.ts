@@ -164,14 +164,15 @@ async function remoteFetchesCommitOf({
   if (made.status !== 0)
     throw new Error(`an empty repository to ask the remote for commit ${commit} could not be made: ${gitFailureWordsOf(made,)}`,);
   /**
-   Answer of the fetch of that one commit, depth one, no tags and no file contents.
+   Answer of the fetch of that one commit alone: depth one, no tags, no folder
+   listings and no file contents.
    */
   const fetched = await gitQueryOf({
     args: [
       'fetch',
       '--quiet',
       '--depth=1',
-      '--filter=blob:none',
+      '--filter=tree:0',
       '--no-tags',
       remoteUrl,
       commit,
@@ -180,6 +181,8 @@ async function remoteFetchesCommitOf({
   },);
   if (fetched.status === 0)
     return true;
+  if (fetched.endedAfterMs !== undefined)
+    return REMOTE_UNANSWERED;
   return (await remoteRefsOf({
     remote: remoteUrl,
     root: folder,

@@ -25,7 +25,7 @@ without network.
 When none does,
 it fetches that exact commit at the anonymous URL the machine fetches from,
 in an empty temporary `git init --bare` repository of its own,
-with `git fetch --quiet --depth=1 --filter=blob:none --no-tags <anonymous URL> <commit>`,
+with `git fetch --quiet --depth=1 --filter=tree:0 --no-tags <anonymous URL> <commit>`,
 and removes that repository afterwards.
 That fetch runs in an empty repository because Git answers from this checkout's
 own objects without asking the server when they already hold the commit,

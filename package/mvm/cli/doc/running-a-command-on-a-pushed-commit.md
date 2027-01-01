@@ -119,6 +119,7 @@ reads reachability on this checkout's objects without network,
 and otherwise fetches that one commit into an empty bare repository of its own,
 with depth one,
 no tags,
+no folder listings,
 no file contents,
 and removes that repository afterwards.
 A commit this checkout holds cannot answer for the remote,
