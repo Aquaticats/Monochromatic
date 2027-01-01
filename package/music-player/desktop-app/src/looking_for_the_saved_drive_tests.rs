@@ -711,51 +711,6 @@ fn trial_on_real_mounts() {
     }
 }
 
-/// Counts what one look asks of the system,
-/// for `strace`:
-/// each phase stands between two `stat` calls of a path that does not exist.
-#[cfg(target_os = "linux")]
-#[test]
-#[ignore = "a measurement, run under strace"]
-fn measure_one_start() {
-    let root = scratch("measure");
-    let music = music_on(&root, None);
-    let app = root.join("app");
-    let mark =
-        crate::drive_of_the_folder::ensure_mark(&music.join(CACHE_FOLDER_NAME)).expect("a mark");
-    let phase = |name: &str| {
-        let _ = std::fs::metadata(format!("/PHASE-{name}"));
-    };
-    phase("before-begin");
-    let _ = crate::waiting_for_a_folder::look_at_saved_folder(&music, true);
-    phase("before-end");
-    crate::drive_of_the_folder::remember_beside_the_opening(
-        crate::drive_of_the_folder::number_this_opening(),
-        app.clone(),
-        music.clone(),
-        Some(mark.clone()),
-        crate::drive_of_the_folder::ThisComputer,
-    )
-    .join()
-    .expect("learnt");
-    phase("after-begin");
-    let record = crate::drive_of_the_folder::remembered_for(&app, &music).expect("a record");
-    let mut search = Search::new(record, crate::drive_of_the_folder::ThisComputer);
-    assert_eq!(search.look(), found(&music));
-    phase("after-end");
-    let _ = crate::drive_of_the_folder::ensure_mark(&music.join(CACHE_FOLDER_NAME));
-    crate::drive_of_the_folder::remember_beside_the_opening(
-        crate::drive_of_the_folder::number_this_opening(),
-        app.clone(),
-        music.clone(),
-        Some(mark),
-        crate::drive_of_the_folder::ThisComputer,
-    )
-    .join()
-    .expect("learnt");
-    phase("beside-end");
-}
-
 /// The mark under the saved path is changed behind the search's back:
 /// only something plugged in or out makes it read that drive again.
 #[test]

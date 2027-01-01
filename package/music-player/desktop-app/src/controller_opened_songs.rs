@@ -381,6 +381,8 @@ impl Controller {
                 }
                 None => {
                     let was_playing: bool = self.audio.is_playing();
+                    let stopped_at: f64 = self.place_to_save();
+                    self.note_the_chosen_song_that_left(&selected_song, stopped_at);
                     self.queue.clear_selection();
                     self.unload_track();
                     self.emit_reconciled();
@@ -401,6 +403,7 @@ impl Controller {
             },
             None => self.emit_reconciled(),
         }
+        self.choose_the_songs_brought_back();
         return;
     }
 }

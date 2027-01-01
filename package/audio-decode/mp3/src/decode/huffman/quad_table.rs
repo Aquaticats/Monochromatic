@@ -6,7 +6,8 @@
 //!     For example index 10 is binary `1010` so `(v, w, x, y)` has magnitudes `(1, 0, 1, 0)`.
 //!     One sign bit follows each nonzero value in order.
 //! Why:
-//!     The fast quad table is built from this codebook and tested against this readable reader.
+//!     `fast_decode_matches_reference` and `quad_decode_bits_and_signs` in `huffman_tests.rs`
+//!     test the fast quad table against this readable reader.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -29,14 +30,15 @@ use super::canonical_codebook::HuffBook;
 /// What:
 ///     `BitReader` is the slow MSB-first bit cursor used by the test and fuzz reference reader.
 /// Why:
-///     The production fast table reads a whole quad through `BitCache`;
-///     this reader states the definition one bit at a time.
+///     `quad_decode_bits_and_signs` and `fast_decode_matches_reference` in `huffman_tests.rs` read quads
+///     through this test-only cursor;
+///     the production fast table reads a whole quad through `BitCache`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import { BitReader } from '../bitio.ts';
 /// ```
-#[cfg(any(test, fuzzing))]
+#[cfg(test)]
 use crate::bitio::BitReader;
 
 /// What:
@@ -74,9 +76,11 @@ impl QuadTable {
     ///     `read(&self, r)` decodes one `(v, w, x, y)` quad from `r`.
     ///     It turns the symbol index's four bits into magnitudes of 0 or 1,
     ///     then reads one sign bit for each nonzero value in order.
-    ///     It is compiled only for tests and fuzzing because production uses the flat quad table.
+    ///     It is compiled only for tests because production uses the flat quad table.
     /// Why:
-    ///     This is the definition the production table must match for every codeword and sign pattern.
+    ///     `quad_decode_bits_and_signs` and `fast_decode_matches_reference` in `huffman_tests.rs`
+    ///     check the production table against this definition for every codeword and sign pattern;
+    ///     this reader exists only in test builds.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -87,7 +91,7 @@ impl QuadTable {
     ///   return q;
     /// }
     /// ```
-    #[cfg(any(test, fuzzing))]
+    #[cfg(test)]
     pub(super) fn read(
         &self,
         r: &mut BitReader,

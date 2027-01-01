@@ -11,9 +11,10 @@
  What a branch changed, and why it is read as a two-dot diff of two trees rather than a walk of history, is
  `music-player-release-git.ts` beside this file.
 
- Reads `PLATFORMS` (the dispatch input, empty on a push), `DRY_RUN`, `REF`, `BASE_SHA`, `REPO_URL`, `VERSION` and
- `GITHUB_STEP_SUMMARY` from the environment and appends to `GITHUB_OUTPUT`. Imports only `node:` modules and sibling
- files that do, because the workflow runs it right after checkout, before any dependency is installed.
+ Reads `PLATFORMS` (the dispatch input, empty on a push), `DRY_RUN`, `REF`, `BASE_SHA`, `REPO_URL`, `VERSION`,
+ `PUSH_CHECKS_ON_GITHUB_MACHINES` and `GITHUB_STEP_SUMMARY` from the environment and appends to `GITHUB_OUTPUT`.
+ Imports only `node:` modules and sibling files that do, because the workflow runs it right after checkout, before any
+ dependency is installed.
 
  @example
  ```bash
@@ -373,6 +374,9 @@ async function selectPlatforms(): Promise<void> {
         shouldBuild,
       },),
       version: requiredEnvironment('VERSION',),
+      onGitHubMachines: (process.env
+        .PUSH_CHECKS_ON_GITHUB_MACHINES
+        ?? '') === 'true',
     },);
   },);
   /**

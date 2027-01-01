@@ -231,7 +231,7 @@ async function step4Arms({
     'export PATH=/root/.cargo/bin:$PATH',
     // Two compiling jobs: the guest has four cores, and a linking test binary of this crate needs more than a
     //  gigabyte, so an out-of-memory kill here would look like a compile failure.
-    'cargo build --release --tests --locked --jobs 2 > /root/step4-wrapper-build.log 2>&1',
+    'cargo build --tests --locked --jobs 2 > /root/step4-wrapper-build.log 2>&1',
     'tail --lines=3 /root/step4-wrapper-build.log',
   ].join('\n');
   await guest({
@@ -252,7 +252,7 @@ async function step4Arms({
     'export HOME=/root',
     `export ${STEP4_OPENZFS}`,
     `export ${step4Environment(options)}`,
-    'if cargo nextest run --release --test-threads 1 --no-fail-fast --status-level all --no-capture ' +
+    'if cargo nextest run --test-threads 1 --no-fail-fast --status-level all --no-capture ' +
       '--run-ignored all --lib --filterset "test(attach_arm_)" '
       +
       '> /root/step4-suite.log 2>&1; then status=0; else status=$?; fi',

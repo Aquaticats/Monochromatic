@@ -150,18 +150,3 @@ pub(crate) fn folder_table_heap_bytes(
     }
     return total;
 }
-
-/// Methods of `PathReplacement`.
-impl PathReplacement {
-    /// What:
-    /// `heap_bytes` estimates the memory a prepared replacement holds:
-    /// its new path arena and the folder table those paths imply.
-    /// Why:
-    /// a measurement of the swap while old and new paths coexist adds this to the old index's bytes.
-    #[cfg(test)]
-    pub(crate) fn heap_bytes(&self) -> usize {
-        // Count the new path arena and the new folder table with its slot map.
-        return self.paths.heap_bytes()
-            + folder_table_heap_bytes(&self.folders, &self.folder_slots);
-    }
-}

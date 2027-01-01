@@ -29,6 +29,9 @@ struct RunRemoteTryCommand {
     /// The worktree whose pushed commit is tried.
     #[arg(long = "worktree", value_name = "PATH")]
     worktree: Option<String>,
+    /// The pushed revision to test instead of the worktree HEAD.
+    #[arg(long = "commit", value_name = "REVISION")]
+    commit: Option<String>,
     /// The rented machine's name.
     #[arg(long = "name", value_name = "NAME")]
     name: Option<String>,
@@ -67,6 +70,7 @@ fn run_command_line(raw_args: &[String]) -> Result<i32, String> {
     let log_dir: PathBuf = PathBuf::from(log_dir_word);
     return run_try(
         worktree.as_str(),
+        parsed.commit.as_deref(),
         name.as_str(),
         log_dir.as_path(),
         parsed.words.as_slice(),

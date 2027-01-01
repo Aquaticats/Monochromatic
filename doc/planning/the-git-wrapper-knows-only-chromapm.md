@@ -458,11 +458,8 @@ It downloads missing tools one by one into the existing staging directory,
 publishes them with the existing complete-marker rename,
 and runs the package repair and prewarm.
 It writes the failure and its cause into the record.
-A failed or offline fetch is retried by itself with a growing delay,
-starting at 30 seconds and capped at one hour,
-when a launcher,
-`chromapm install` or `chromapm list` next looks at the record;
-the next attempt does not grow past one attempt at a time.
+A failed or offline fetch is tried again by the next `chromapm install` of any form;
+`fetch status` only tells and starts nothing.
 
 ### The leave-outs
 
@@ -593,11 +590,8 @@ Only a locked version found in none of these places is downloaded.
 - A download that fails or finds the machine offline records the cause,
   such as a refused connection or a name that did not resolve,
   and does not damage a version directory or a launcher.
-  The next look retries automatically under the delay in "The install command".
-  `chromapm fetch status --folder <folder>` prints the last cause,
-  the next attempt time and the retry command `chromapm install --frozen-lockfile --folder <folder>`.
-- `chromapm list --folder <folder>` prints a fetching or failed tool as its own state,
-  not as missing or in sync.
+  The next `chromapm install` tries again.
+  `chromapm fetch status --folder <folder>` prints the last cause.
 
 ### Every `install --frozen-lockfile` when nothing is missing
 
@@ -1030,7 +1024,6 @@ Result:
 `--tracked-paths` and `--background` on `install`,
 `chromapm fetch status`,
 a background worker that downloads only missing versions,
-retries with delay,
 and a pending launcher that prints one line,
 waits with no fixed ceiling for the download,
 then runs,
@@ -1038,7 +1031,7 @@ or ends with the reason when it fails;
 launcher and record publish as a pair.
 Proof:
 a repair with one missing version returns 0 and opens its connection in the worker;
-an offline worker records the cause and retries by itself;
+an offline worker records the cause and the next install tries again;
 a stalled download is ended by chromapm and reported failed;
 a failed install leaves no record naming a missing program;
 old wrapper with new chromapm still installs a fixture.

@@ -1,21 +1,19 @@
 //! The entries Kotlin calls to read the next track ahead,
 //! and to begin it from the bytes held for it.
 
-/// Import the engine.
+/// Import what a next-track load answers.
 /// What:
-///     `Engine` is this crate's playing engine,
+///     `NextLoad` is this crate's outcome of starting the held next track,
 ///     from `engine.rs`.
 /// Why:
-///     Each entry turns the number Kotlin holds back into the engine and calls one method on it.
+///     Each entry looks the handle up in the table of living engines
+///     and maps the engine's outcome to its integer answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Engine } from "./engine";
+/// import { NextLoad } from "./engine";
 /// ```
-use crate::engine::{
-    Engine,
-    NextLoad,
-};
+use crate::engine::NextLoad;
 /// Import the environment handle of a call from Java.
 /// What:
 ///     `jni` is the most used Rust library for calls between Rust and the Java world;
@@ -89,10 +87,27 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     token: jlong,
     fd: jint,
 ) -> jint {
-    if handle == 0 {
+    // What:     `let Some(held) = held_engine(handle) else { return -3; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = engines.get(handle);
+    // if (!held) return -3;
+    // ```
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return -3;
-    }
-    let engine_ref = unsafe { &mut *(handle as *mut Engine) };
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    // Why:      The guard keeps other calls on this engine out until it drops.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = held.lock();
+    // ```
+    let mut engine_ref = held.lock();
     if fd < 0 {
         engine_ref.forget_next();
         return 0;
@@ -122,11 +137,27 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) -> jboolean {
-    if handle == 0 {
+    // What:     `let Some(held) = held_engine(handle) else { return false; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = engines.get(handle);
+    // if (!held) return false;
+    // ```
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return false;
-    }
-    // Only the playing file's state is read, so a read-only borrow is enough.
-    let engine_ref = unsafe { &*(handle as *const Engine) };
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    // Why:      The guard keeps other calls on this engine out until it drops.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = held.lock();
+    // ```
+    let engine_ref = held.lock();
     return engine_ref.playing_is_whole();
 }
 
@@ -141,10 +172,27 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     _class: JClass<'local>,
     handle: jlong,
 ) -> jboolean {
-    if handle == 0 {
+    // What:     `let Some(held) = held_engine(handle) else { return false; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = engines.get(handle);
+    // if (!held) return false;
+    // ```
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return false;
-    }
-    let engine_ref = unsafe { &mut *(handle as *mut Engine) };
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    // Why:      The guard keeps other calls on this engine out until it drops.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = held.lock();
+    // ```
+    let mut engine_ref = held.lock();
     return engine_ref.let_go_of_unfinished_next();
 }
 
@@ -158,11 +206,29 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     handle: jlong,
     token: jlong,
 ) -> jboolean {
-    if handle == 0 || token <= 0 {
+    // What:     `held_engine(handle)` looks the handle up in the table of living engines;
+    //           a zero or released handle finds none, and a bad token is refused after it.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = engines.get(handle);
+    // if (!held || token <= 0) return false;
+    // ```
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
+        return false;
+    };
+    if token <= 0 {
         return false;
     }
-    // Only the token is read, so a read-only borrow is enough.
-    let engine_ref = unsafe { &*(handle as *const Engine) };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    // Why:      The guard keeps other calls on this engine out until it drops.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = held.lock();
+    // ```
+    let engine_ref = held.lock();
     return engine_ref.next_is_whole(token.cast_unsigned());
 }
 
@@ -183,13 +249,30 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     play: jboolean,
     starting_gain: jfloat,
 ) -> jint {
-    if handle == 0 {
+    // What:     `let Some(held) = held_engine(handle) else { return -3; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = engines.get(handle);
+    // if (!held) return -3;
+    // ```
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return -3;
-    }
+    };
     if token <= 0 {
         return -1;
     }
-    let engine_ref = unsafe { &mut *(handle as *mut Engine) };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    // Why:      The guard keeps other calls on this engine out until it drops.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = held.lock();
+    // ```
+    let mut engine_ref = held.lock();
     return match engine_ref.load_next(token.cast_unsigned(), play, starting_gain) {
         NextLoad::Loaded => 0,
         NextLoad::NotHeld => -1,
@@ -213,10 +296,27 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     play: jboolean,
     starting_gain: jfloat,
 ) -> jint {
-    if handle == 0 {
+    // What:     `let Some(held) = held_engine(handle) else { return -3; };`.
+    //           `held_engine` looks the handle up in the table of living engines and
+    //           keeps a share of it for this call; a zero or released handle finds none.
+    // Why:      A released handle must answer its no-engine value, never dereferenced memory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = engines.get(handle);
+    // if (!held) return -3;
+    // ```
+    let Some(held) = crate::engine_handles_by_number::held_engine(handle) else {
         return -3;
-    }
-    let engine_ref = unsafe { &mut *(handle as *mut Engine) };
+    };
+    // What:     `held.lock()` takes the living engine for the length of this call.
+    // Why:      The guard keeps other calls on this engine out until it drops.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engineRef = held.lock();
+    // ```
+    let mut engine_ref = held.lock();
     return match engine_ref.play_again(play, starting_gain) {
         None => -1,
         Some(Ok(())) => 0,

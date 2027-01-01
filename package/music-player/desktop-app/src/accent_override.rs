@@ -13,7 +13,7 @@
 use std::fmt;
 
 /// Imports the 8-bit sRGB color that a valid accent value becomes.
-use crate::oklch::Srgb8;
+use theme_roles::oklch::Srgb8;
 
 /// What:
 ///      `pub const ACCENT_ENV: &str = "MUSIC_PLAYER_ACCENT";`.

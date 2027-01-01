@@ -1,0 +1,27 @@
+[package]
+name = "row-templates"
+version = "0.1.0"
+edition = "2024"
+license = "LGPL-3.0-or-later"
+publish = false
+description = "Parse and fill the music player's row templates from a song's measures, report their mistakes with their places and cache parsed templates."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+[workspace]
+
+[lib]
+name = "row_templates"
+path = "src/lib.rs"
+
+[dev-dependencies]
+# The turns helper compares the cached row fill with parsing the template for every row.
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }

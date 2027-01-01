@@ -145,11 +145,17 @@ impl Scan {
         return (0..rows.row_count())
             .filter_map(|position| return rows.row_data(position))
             .map(|row| {
-                return row
-                    .title_segments
+                let first: String = row
+                    .title_first
                     .iter()
                     .map(|segment| return segment.text.to_string())
-                    .collect::<String>();
+                    .collect();
+                let second: String = row
+                    .title_second
+                    .iter()
+                    .map(|segment| return segment.text.to_string())
+                    .collect();
+                return format!("{first}{second}");
             })
             .collect();
     }

@@ -9,6 +9,8 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+
 // What:     `import dev.monochromatic.musicplayer.TransportDeckModel` brings in the deck snapshot type for assertions.
 // Why:      The deck fields are compared one by one against the builder output.
 //

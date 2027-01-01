@@ -600,6 +600,11 @@ impl Controller {
                 // const wasPlaying: boolean = this.playing;
                 // ```
                 let was_playing: bool = self.audio.is_playing();
+                // The second where the chosen song stopped, for Undo to choose it again there (D209).
+                let stopped_at: f64 = self.place_to_save();
+                if let Some(path) = selected_path.as_ref() {
+                    self.note_the_chosen_song_that_left(path, stopped_at);
+                }
                 // What:     `self.queue.clear_selection();` removes the selection from the queue.
                 // Why:      The selected file is gone, so no track is selected.
                 //
@@ -677,6 +682,7 @@ impl Controller {
                 }
             }
         }
+        self.choose_the_songs_brought_back();
     }
 
     /// What:

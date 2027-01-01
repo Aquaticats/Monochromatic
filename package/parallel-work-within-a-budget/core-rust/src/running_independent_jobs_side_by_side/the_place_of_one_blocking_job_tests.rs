@@ -22,7 +22,7 @@ fn one_place_of_a_bound() -> (Arc<Semaphore>, OwnedSemaphorePermit) {
 #[test]
 fn the_frame_gives_the_place_back_once_and_the_job_finds_nothing() {
     let (bound, place) = one_place_of_a_bound();
-    let held: Arc<ThePlaceOfOneJob> = ThePlaceOfOneJob::holding(place);
+    let held: Arc<ThePlaceOfOneJob> = ThePlaceOfOneJob::holding(vec![place]);
     assert_eq!(bound.available_permits(), 0, "the place is held");
     held.give_it_back();
     assert_eq!(
@@ -43,7 +43,7 @@ fn the_frame_gives_the_place_back_once_and_the_job_finds_nothing() {
 #[test]
 fn the_job_holds_the_place_until_its_work_ends() {
     let (bound, place) = one_place_of_a_bound();
-    let held: Arc<ThePlaceOfOneJob> = ThePlaceOfOneJob::holding(place);
+    let held: Arc<ThePlaceOfOneJob> = ThePlaceOfOneJob::holding(vec![place]);
     {
         let _kept: APlaceGivenBackWhenItEnds =
             APlaceGivenBackWhenItEnds::covering(Arc::clone(&held));
@@ -64,7 +64,7 @@ fn the_job_holds_the_place_until_its_work_ends() {
 #[test]
 fn a_work_that_panics_gives_the_place_back() {
     let (bound, place) = one_place_of_a_bound();
-    let held: Arc<ThePlaceOfOneJob> = ThePlaceOfOneJob::holding(place);
+    let held: Arc<ThePlaceOfOneJob> = ThePlaceOfOneJob::holding(vec![place]);
     let unwound = std::panic::catch_unwind({
         let for_the_panic = Arc::clone(&held);
         move || {

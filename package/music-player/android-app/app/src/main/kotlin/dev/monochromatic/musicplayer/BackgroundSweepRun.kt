@@ -525,6 +525,7 @@ internal class BackgroundSweepRun(
                 writeLedger(context, storedLedger)
                 if (storedLedger.failedCount == 0) {
                     withdrawNotice(context)
+                    AnalysisFailures.forgetAllFailedUris()
                 }
             }
             writeSweepLook(context, folderKey, mark, trackCount = indexed.size)
@@ -593,6 +594,12 @@ internal class BackgroundSweepRun(
         if (ledgerRead != null) {
             writeLedger(context, record.ledger)
         }
+        // A successful measurement clears the row mark, and every decode failure marks its row (D122, D113).
+        AnalysisFailures.keepOnlyFailedUris(listed)
+        AnalysisFailures.forgetFailedUris(marks.measured().namedBy { (uri, _) -> uri })
+        if (!accessTaken(context)) {
+            AnalysisFailures.rememberFailedUris(marks.decodeFailures().namedBy { (uri, _) -> uri })
+        }
         /** Files that were read and could not be decoded, for the first time. */
         val undecodable: List<String> = undecodableOf(record.newFailures, marks, places)
         if (undecodable.isNotEmpty()) {
@@ -604,6 +611,7 @@ internal class BackgroundSweepRun(
             )
         } else if (ledgerRead != null && record.ledger.failedCount == 0) {
             withdrawNotice(context)
+            AnalysisFailures.forgetAllFailedUris()
         }
         viewLookupsDone(context, indexed)
         /** Whether the run visited every planned track and was not stopped by WorkManager. */

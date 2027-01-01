@@ -24,7 +24,7 @@ so GitHub never shows one as the latest release.
 Download the archive for your computer from [the releases](https://github.com/Aquaticats/Monochromatic/releases?q=browser-selector-v&expanded=true):
 `linux-x64` for x86_64 and `linux-arm64` for aarch64.
 It needs Linux on x86_64 or aarch64 with glibc 2.39 or newer,
-a Wayland or X11 desktop,
+a Wayland desktop and not X11,
 a browser registered with it to choose from,
 GIO 2.66 or newer,
 `libsqlite3.so.0`,
@@ -72,8 +72,7 @@ a small client that loads nothing beyond the C library.
 1. The client sends the picker server its arguments,
    its current folder,
    the desktop session
-   and the permission to take the focus (`XDG_ACTIVATION_TOKEN`,
-   else `DESKTOP_STARTUP_ID`).
+   and the permission to take the focus (`XDG_ACTIVATION_TOKEN`).
 2. When no server answers,
    the client starts `monochromatic-browser-selector-server`,
    the program beside its own file,
@@ -83,7 +82,7 @@ a small client that loads nothing beyond the C library.
    When the user chooses,
    it tells the client what to start.
 4. The client starts it with its own environment and folder,
-   without `XDG_ACTIVATION_TOKEN` and `DESKTOP_STARTUP_ID`,
+   without `XDG_ACTIVATION_TOKEN`,
    which the picker's window used up,
    so the browser belongs to the call that opened the link and never to the server:
    a profile row's browser is left running,
@@ -321,6 +320,11 @@ both programs use them through [the crate they share](../shared-by-client-and-se
   which the build script makes from the sources,
   and the desktop session,
   which on Linux is the full path of the Wayland socket.
+  A program started without `WAYLAND_DISPLAY` or `WAYLAND_SOCKET` takes the socket `wayland-0` in
+  `XDG_RUNTIME_DIR` as its display when a socket stands there,
+  as libwayland does,
+  and the picker hands that name to winit before it starts a thread;
+  without such a socket it says that it needs a Wayland desktop.
 - A connection that ends before the first answer means the server left.
 - "done" can arrive after "start",
   when the user cancels while the client is still starting.

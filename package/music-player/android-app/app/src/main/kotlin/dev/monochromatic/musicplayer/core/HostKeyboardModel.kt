@@ -12,6 +12,8 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+
 // What:     `enum class HostKeyRoute` names the four destinations that the shortcut rules tell apart.
 // Why:      The host's full route type lives in the app package, so the pure rules use this smaller copy of its kinds.
 //

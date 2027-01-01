@@ -43,10 +43,6 @@ export const CONTAINER_TEST_EXEMPTIONS: readonly ContainerTestExemption[] = [
     address: '//package/ide/app:test.native.stress',
     reason: 'it repeats the native suite, which draws on a graphics card',
   },
-  {
-    address: '//package/music-player/desktop-app:test.e2e',
-    reason: 'it needs a graphics card, a sound server and a user service manager',
-  },
 ];
 
 //endregion What no run can run

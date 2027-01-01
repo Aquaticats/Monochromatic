@@ -72,8 +72,22 @@ use crate::{
     },
 };
 
-/// Bounds time spent waiting for private bus startup address.
-const PRIVATE_BUS_ADDRESS_TIMEOUT: Duration = Duration::from_secs(2);
+/// How long a private bus may stay alive without printing its address before the wait gives up.
+///
+/// What:
+///      `const PRIVATE_BUS_ADDRESS_HANG_LIMIT: Duration = Duration::from_secs(60);`.
+/// Why:
+///       The wait normally ends when the daemon prints its address or closes its output by exiting;
+///  this limit only ends a daemon that hangs alive and says nothing.
+///  A minute matches the slowest step bound already used for a started session helper
+///  (`STEP_LIMIT` in `package/hidden-kwin-session`),
+///      which leaves a loaded workstation room.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PRIVATE_BUS_ADDRESS_HANG_LIMIT = 60_000;
+/// ```
+const PRIVATE_BUS_ADDRESS_HANG_LIMIT: Duration = Duration::from_secs(60);
 
 /// Produces collision-free paths when tests start more than one private bus.
 static PRIVATE_BUS_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -333,13 +347,19 @@ impl PrivateBus {
                 }
             })
             .context("starting private D-Bus address reader")?;
-        let received = receiver.recv_timeout(PRIVATE_BUS_ADDRESS_TIMEOUT);
+        // What:     `receiver.recv_timeout(PRIVATE_BUS_ADDRESS_HANG_LIMIT)` waits for the reader
+        //           thread's one result: an address line, or the read error/end of output.
+        // Why:      The wait ends as soon as dbus-daemon prints its address or closes its output by
+        //           exiting; the limit only ends a daemon that hangs alive without saying anything.
+        let received = receiver.recv_timeout(PRIVATE_BUS_ADDRESS_HANG_LIMIT);
         if let Err(error) = &received {
             bus.stop();
             if reader.join().is_err() {
                 tracing::warn!("private D-Bus address reader panicked during cleanup");
             }
-            anyhow::bail!("private dbus-daemon did not provide its address in time: {error}")
+            anyhow::bail!(
+                "private dbus-daemon stayed alive without printing its address for {PRIVATE_BUS_ADDRESS_HANG_LIMIT:?}: {error}"
+            )
         }
         let address_result = received.context("receiving private dbus-daemon address")?;
         if reader.join().is_err() {

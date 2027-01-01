@@ -198,16 +198,8 @@ fn set_app_volume_percent(
 impl Session {
     /// Converts permissive input into current state.
     fn from_stored(stored: StoredSession) -> Session {
-        let current_mode = stored.playback_mode.as_deref();
-        let playback_mode = if current_mode == Some("repeat") {
-            PlaybackMode::Repeat
-        } else if current_mode == Some("shuffle_page") {
-            PlaybackMode::ShufflePage
-        } else if current_mode == Some("shuffle_all") {
-            PlaybackMode::ShuffleAll
-        } else {
-            PlaybackMode::InOrder
-        };
+        let current_mode = stored.playback_mode.as_deref().unwrap_or("");
+        let playback_mode = PlaybackMode::from_stored_name(current_mode);
         return Session {
             last_place: stored.last_place,
             source_root: stored.source_root,

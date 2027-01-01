@@ -149,6 +149,9 @@ filter to a letter (no sub-letter segmentation),
 then lay the names out as plain text at their natural width,
 several per line,
 with no chip styling (D17 and D31).
+The picker is one scrolling list of all folders now,
+and a letter scrolls to its names;
+see D125.
 Scrolling a thousand rows is the failure,
 not the demonstration.
 unf-f is the first candidate to get this right.

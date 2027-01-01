@@ -19,6 +19,8 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `install` (alias `i`) and `add` bring the lock's tools to this machine:
   `add` is the spelling that requires at least one request on its command line,
   and `install` given tools does the same work.
+  `install --frozen-lockfile --background` does only local work and starts one worker for the missing locked tools,
+  and `fetch status [--folder <folder>]` reports those workers' tools (see "Background downloads and fetch status").
   `install --folder <folder>` works on that checkout instead of the one the command was started in.
 - `update` (aliases `up` and `upgrade`),
   `outdated`,
@@ -575,7 +577,8 @@ A PowerShell that is not interactive loads no profile;
 a script that needs the hook runs the text with `. (chromapm init pwsh | Out-String)`.
 
 The hook runs no program on an ordinary prompt or `cd`,
-and the package's speed test compares a shell with the hook against one without it in alternating turns.
+and the package's speed tests compare a shell with the hook against one without it in alternating turns,
+and a launcher start and an in-sync install against their controls (`test.speed`).
 
 ## The C library the Linux archive needs
 
@@ -2700,6 +2703,53 @@ The entry the command writes carries the three fields a request and its route se
   `install --lockfile-only --offline` resolves nothing,
   so it adds nothing either.
   Both refuse before the plan is touched and name the switch to drop.
+
+### Background downloads and fetch status
+
+`chromapm install --frozen-lockfile --background` links and reuses every tool that is already on this computer,
+and for each locked tool whose version is nowhere here it starts one background worker that downloads it.
+It requires `--frozen-lockfile` and refuses without it in one line.
+The command returns 0 without opening a connection,
+and prints one line per missing tool:
+
+`chromapm install: fetching <id> <version> in the background; status: chromapm fetch status --folder <folder>`
+
+Without `--background` an install is unchanged and downloads missing tools itself.
+
+The worker keeps one record per folder and lock digest under `<data home>/monochromatic-dev/chromapm/fetches/`,
+with a lock file beside the record and the worker's output in the log file there.
+It downloads missing tools one by one into the existing staging directory,
+publishes each with the existing completion marker and rename,
+and then links what is installed with a local sync.
+A failure records its cause in the record and leaves any existing version directory and links untouched.
+
+`chromapm fetch status [--folder <folder>]` reads that folder's record and prints one line per tracked tool:
+`waiting`,
+`downloading`,
+`done`,
+or `failed` followed by the cause.
+A failed or offline fetch is not retried by a loop that runs on.
+The next `chromapm install` tries again;
+`fetch status` only tells and starts nothing.
+
+The worker starts in a session of its own with `setsid`,
+no standard input,
+and its output in the record's log file,
+so it outlives the command,
+its terminal,
+and a caller that ends its own process group.
+It does not leave the caller's cgroup:
+where a caller kills its whole cgroup and no user service manager exists to give the worker a transient scope,
+the worker is ended with it.
+No unit file is written.
+
+A launcher whose tool is still downloading prints one line on standard error naming the tool and its locked version,
+waits on the record's lock with no deadline of its own,
+and then runs the tool;
+a failed download ends the call with the recorded cause.
+When the record says the tool is unfinished and no worker holds the lock,
+the launcher runs the worker itself in the foreground and then runs the tool.
+Ctrl-C while waiting ends the call and leaves the background worker downloading.
 
 ### Installing a plan that is ahead of the lock
 
@@ -6185,7 +6235,18 @@ pants --no-pantsd export-codegen //package/chromapm/cli:lint
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.types
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.clippy
 pants --no-pantsd export-codegen //package/chromapm/cli:test
+pants --no-pantsd export-codegen //package/chromapm/cli:test.speed
 ```
+
+`test.speed` runs the package's speed tests on an optimized build:
+`tests/how_fast_the_shell_hooks_are.rs`,
+which compares each shell with its hook against one without it,
+and `tests/how_fast_the_launcher_and_an_install_are.rs`,
+which compares a launcher start against the same program started directly
+and an in-sync `install --frozen-lockfile` against the same binary printing its version.
+Each test takes turns with its control and holds the ratio to a bound written beside its measurement,
+so it measures the program rather than a loaded computer.
+The ordinary `test` task excludes the same `binary(/^how_fast_/)` filter that `test.speed` selects.
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
 and `pants --no-pantsd run //package/chromapm/cli:format.rust -- --check` prints every file it would rewrite,

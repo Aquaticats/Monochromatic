@@ -4,7 +4,10 @@
 //!     It keeps pending bits in a 64-bit accumulator and flushes them to a growing byte buffer.
 //! Why:
 //!     The decoder tests build small side-information and scalefactor bitstreams so they can
-//!     test parsing and Huffman decoding against known bytes.
+//!     test parsing and Huffman decoding against known bytes:
+//!     `pack` in `huffman_tests.rs` and `scalefactors_tests.rs`,
+//!     the codeword padding check `lut_matches_linear_for_every_codeword` in `huffman_tests.rs`,
+//!     and the writer oracle `write_matches_bit_loop` in `bitio_tests.rs`.
 //!     The crate ships only the frame decoder,
 //!     so the writer builds only under `#[cfg(test)]` and is absent from release binaries.
 //!
@@ -15,7 +18,6 @@
 //!   private nbits = 0;
 //!   private cur = 0n;
 //!   write(v: number, n: number): void { /* append n bits */ }
-//!   bitLen(): number { return this.bytes.length * 8 + this.nbits; }
 //!   finish(): Uint8Array { /* flush and return */ }
 //! }
 //! ```
@@ -39,8 +41,9 @@
 ///     zero count,
 ///     zero accumulator).
 /// Why:
-///     Tests need to write arbitrary bit fields and compare the decoder's reading against the
-///     exact bytes,
+///     The decoder tests `write_matches_bit_loop`,
+///     `lut_matches_linear_for_every_codeword` and `scalefactors_tests.rs` need to write
+///     arbitrary bit fields and compare the decoder's reading against the exact bytes,
 ///     while a shipped decoder never encodes.
 ///
 /// In TS you'd write (pseudocode):
@@ -135,50 +138,6 @@ impl BitWriter {
         // return new BitWriter();
         // ```
         return Self::default();
-    }
-
-    /// What:
-    ///     `with_capacity(bytes: usize)` builds an empty writer whose byte buffer reserves space
-    ///     for `bytes` output bytes in advance.
-    ///     `bytes: usize` is the reserve count (its siblings `u32` and `u64` would need casts at
-    ///     `Vec::with_capacity`,
-    ///     which takes `usize`).
-    ///     `#[must_use]` warns when the prepared writer is dropped unused.
-    /// Why:
-    ///     Writing byte by byte into an unreserved `Vec` reallocates about ten times per frame;
-    ///     every caller knows its output size from the frame header,
-    ///     so reserving once removes that reallocation traffic.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static withCapacity(bytes: number): BitWriter {
-    ///   const w = new BitWriter();
-    ///   w.bytes = new Array(bytes); // conceptually preallocated
-    ///   return w;
-    /// }
-    /// ```
-    #[must_use]
-    pub fn with_capacity(bytes: usize) -> Self {
-        // What:
-        //     `return Self { bytes: Vec::with_capacity(bytes), nbits: 0, cur: 0 };` builds the
-        //     writer with one allocated byte buffer that has room for `bytes` entries and no
-        //     pending bits.
-        //     `Vec::with_capacity` is the sibling of `Vec::new`: it allocates once up front
-        //     instead of starting empty and growing.
-        //     `Self` means `BitWriter`, and `return` hands the value out.
-        // Why:
-        //     Reserving the expected output size avoids the reallocation and copy traffic that
-        //     a growing buffer would spend inside `Vec`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { bytes: preallocated(bytes), nbits: 0, cur: 0n };
-        // ```
-        return Self {
-            bytes: Vec::with_capacity(bytes),
-            nbits: 0,
-            cur: 0,
-        };
     }
 
     /// What:
@@ -278,37 +237,6 @@ impl BitWriter {
             let full = (self.cur >> self.nbits) as u32;
             self.bytes.extend_from_slice(&full.to_be_bytes());
         }
-    }
-
-    /// What:
-    ///     `bit_len(&self)` returns the number of bits written so far,
-    ///     counting full bytes in the buffer plus pending bits in `cur`.
-    ///     `&self` borrows read-only;
-    ///     `usize` is the length type returned by `Vec::len` and used for bit offsets;
-    ///     `#[must_use]` warns when the count is discarded.
-    /// Why:
-    ///     Tests check that `bit_len` stays exact after every field while comparing the writer
-    ///     against the bit-at-a-time reference.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// bitLen(): number { return this.bytes.length * 8 + this.nbits; }
-    /// ```
-    #[must_use]
-    pub fn bit_len(&self) -> usize {
-        // What:
-        //     `self.bytes.len() * 8 + self.nbits as usize` counts eight bits per full byte,
-        //     widens the pending count from `u32` to `usize` with `as`,
-        //     and returns the sum through the implicit tail expression.
-        // Why:
-        //     The writer always flushes complete bytes,
-        //     so only the pending count needs adding to the byte length.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.bytes.length * 8 + this.nbits;
-        // ```
-        return self.bytes.len() * 8 + self.nbits as usize;
     }
 
     /// What:

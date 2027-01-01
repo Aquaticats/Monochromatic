@@ -107,6 +107,8 @@ use super::what_a_short_report_counts::{
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_doctor_report::doctor_unfinished_adds_report;
 /// What `doctor` says of the copies adds set aside.
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::doctor_set_aside_clones_report;
+/// What `doctor` says about the ignored-state copies interrupted adds still owe.
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_owed_copy::doctor_unfinished_copies_report;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_entries_below_an_unmounted_clone::kept_slot_entries_doctor_report;
 use std::path::{
     Path,
@@ -556,14 +558,17 @@ impl DoctorRead {
             crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_kept_worktree_notice::doctor_kept_worktree_lines(
                 location.common_directory.as_path(),
             );
+        let unfinished_copies: String =
+            doctor_unfinished_copies_report(location.common_directory.as_path());
         let notes: String = format!(
-            "{}{}{}{}{}{}",
+            "{}{}{}{}{}{}{}",
             render_notes(&findings),
             fsmonitor_said,
             (sections.owed_index_records)(&viewpoint),
             (sections.failed_work)(&viewpoint),
             queued_pushes,
-            kept_worktrees
+            kept_worktrees,
+            unfinished_copies
         );
         // A report changes nothing, so the earlier release's names in this directory are read where they are and never moved
         // (`SPEC.md`, section Doctor): moving them is left to the commands that write there.

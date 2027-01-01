@@ -18,7 +18,6 @@ import {
 } from '../src/crate-registry.ts';
 import { assertDependenciesReachCratesIo } from '../src/crates-io-dependency-check.ts';
 import { repositoryVariable, } from '../src/constants.ts';
-import { reportLastChecksForCrate } from '../src/last-checks-runtime.ts';
 import { parseReleaseArguments } from '../src/release-options.ts';
 import { runRelease } from '../src/release-run.ts';
 import type { ReleaseStep } from '../src/release-steps.ts';
@@ -139,6 +138,10 @@ async function execute(argv: readonly string[]): Promise<number> {
      Repository as the runner names it, absent on a machine where gh reads it from the checkout.
      */
     const repo = process.env[repositoryVariable];
+    /**
+     The reporter, loaded only for a crate with release checks.
+     */
+    const { reportLastChecksForCrate } = await import('../src/last-checks-runtime.ts');
     await reportLastChecksForCrate({
       root: options.root,
       ...((repo === undefined) || (repo === '') ? {} : { repo }),

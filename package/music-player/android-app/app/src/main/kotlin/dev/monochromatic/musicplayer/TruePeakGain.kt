@@ -60,6 +60,10 @@ object TruePeakGain {
     @Volatile
     private var viewsRegistered: Boolean = false
 
+    /** Replaces view registration in a host test whose native library has no cache service; null uses the natives. */
+    @Volatile
+    internal var registerViewsForTests: (suspend (Context, List<Track>, Boolean) -> Unit)? = null
+
     /**
      * Returns the shared native true-peak service handle, opening it on first use.
      */
@@ -619,6 +623,12 @@ object TruePeakGain {
         tracks: List<Track>,
         walkFollows: Boolean = false,
     ) {
+        /** Replaced registration a host test put in place, or null when the native one runs. */
+        val replaced: (suspend (Context, List<Track>, Boolean) -> Unit)? = registerViewsForTests
+        if (replaced != null) {
+            replaced(context, tracks, walkFollows)
+            return
+        }
         withContext(Dispatchers.IO) {
             /** Shared native service handle. */
             val h = handle(context)

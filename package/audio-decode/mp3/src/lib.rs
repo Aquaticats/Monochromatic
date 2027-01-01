@@ -539,3 +539,17 @@ fn all_within_output_bound(pcm: &[f32]) -> bool {
     // ```
     return ok;
 }
+
+/// What:
+///     `tests` is the sidecar test module `lib_tests.rs` beside this file.
+///     It checks that `UNSAFE.md` names every function with `unsafe` code and no function without it.
+/// Why:
+///     The safety inventory must follow the unsafe code that is in the package now.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './lib_tests.ts'; // only in the test runner
+/// ```
+#[cfg(test)]
+#[path = "lib_tests.rs"]
+mod tests;

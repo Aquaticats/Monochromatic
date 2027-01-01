@@ -5,10 +5,7 @@
  @module
  */
 
-import {
-  cp,
-  readFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -19,6 +16,7 @@ import {
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
 import { cargoManifestVersion, } from './music-player-release-action-support.ts';
+import { copyOfTheTestSongs, } from './music-player-windows-tests-action-copied-songs.ts';
 import { POWERSHELL_VERSION_SCRIPT, } from './music-player-windows-tests-powershell-version-script.ts';
 
 /**
@@ -239,8 +237,7 @@ export async function runPowerShellVersionChecks(): Promise<void> {
  Runs the missing-standard-handle checks against a real Windows console, the "Run the binary with missing standard
  handles against a real console" step.
 
- The player opens a folder of music there and leaves its cache folder in it, so it gets a copy: the checkout's own
- `fixture` folder is what the tests after this step read.
+ The player opens a copy of the test songs there.
 
  @throws {@link StepExitError} With the failing command's status
 
@@ -261,18 +258,11 @@ export async function runMissingStandardHandlesChecks(): Promise<void> {
   /**
    The copy of the fixture folder the player opens.
    */
-  const music = join(
+  const music = await copyOfTheTestSongs({
+    appFolder: APP_FOLDER,
     runnerTemp,
-    'music-player-fixture-copy',
-  );
-  await cp(
-    join(
-      APP_FOLDER,
-      'fixture',
-    ),
-    music,
-    { recursive: true, },
-  );
+    name: 'music-player-fixture-copy',
+  },);
   await programOrEnd({
     file: 'python',
     args: [

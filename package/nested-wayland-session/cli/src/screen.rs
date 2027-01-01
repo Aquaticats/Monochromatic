@@ -227,6 +227,10 @@ pub fn apply(
         reconfigure_fullscreen(state);
     }
     tell_surfaces_scale(state);
+    // What:     `state.reposition_ime_popup();`. Recompute the candidate location against the
+    //           new screen rectangle and output scale.
+    // Why:      A resize can remove the room below the caret or past its right edge.
+    state.reposition_ime_popup();
 
     // What:     `resize_needs_early_callbacks(recording, changed)` is true while a recording runs
     //           and the size or scale differs from `previous`. Then `send_frame_callbacks`

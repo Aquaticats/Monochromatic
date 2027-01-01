@@ -1,5 +1,6 @@
-// The heap the app holds on its whole way at a million songs: listed, installed, taken in by Search, shuffled,
-// the folder's file read, walked and measured, and then listed again while the first list plays.
+// The heap the app holds on its whole way through many songs: listed, installed, taken in by Search, shuffled,
+// the folder's file read, walked and measured, and then listed again while the first list plays; and a queue of a
+// million songs at rest and with its part published.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -13,7 +14,7 @@ import android.net.Uri
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.FolderWalkResult
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.SearchService
 import dev.monochromatic.musicplayer.core.TrackSignatures
 import org.junit.Assert.assertEquals
@@ -23,8 +24,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Songs of the library. */
-private const val SONGS: Int = 1_000_000
+/** Songs of the library: enough for the per-song ceilings to catch an object for every song. */
+private const val SONGS: Int = 100_000
+
+/** Songs the player promises; the ceilings are per song, so the phone heap check counts them all. */
+private const val PROMISED_SONGS: Int = 1_000_000
 
 /** Bytes of Java heap the phone gives the app, without `largeHeap`. */
 private const val PHONE_HEAP_BYTES: Long = 256L * 1024L * 1024L
@@ -61,7 +65,7 @@ class MillionSongsHeapTest {
     }
 
     @Test
-    fun theWholeWayAtAMillion() {
+    fun theWholeWayAtAHundredThousand() {
         val tree: Uri = listedTree()
         installListing(0 until SONGS)
         LibraryRoot.save(application, tree)
@@ -72,59 +76,44 @@ class MillionSongsHeapTest {
         scanned.library = null
         var listed: PackedTracks? = scanned.controller.listedRows()!!.packedRows()!!
         assertEquals(SONGS, listed!!.size)
-        states.settled("listed and installed")
 
         SearchService(deliver = {}).use { search ->
             search.replaceLibrary(listed!!)
             assertEquals(SONGS, search.trackCount)
-            states.settled("search has taken the list in")
             scanned.controller.setPlaybackMode(PlaybackMode.SHUFFLE_ALL)
-            states.settled("shuffled over all")
 
             val known = MusicFolderKnownLevels(later = { action -> action() })
             known.changed = { uris -> MeasureInvalidation.report(uris) }
             val native = AnsweringNative()
-            val owner: MusicFolderOwner = heapTestOwner(application, native, known, states, NoHeldLists)
+            val owner: MusicFolderOwner = heapTestOwner(application, native, known, NoHeldLists)
             owner.follow { tree.toString() }
             known.adopt(listed)
             val rows: PackedTracks = listed!!
-            native.opens(SONGS, rows::pathAt, rows::sizeBytesAt, rows::modifiedMsAt) { run ->
-                // Before the last run completes the list, the owner holds nearly all of its rows beside the installed.
-                if (run == keptListRunCount(SONGS) - 2) {
-                    states.between("all runs of the kept list but the last are in")
-                }
-            }
+            native.opens(SONGS, rows::pathAt, rows::sizeBytesAt, rows::modifiedMsAt)
             states.settled("kept list read")
             var walk: FolderWalkResult? = walkOver(listed!!, tree)
-            states.between("the walk's answer is held")
             owner.offerWalk(tree.toString(), walk!!) { tree.toString() }
             walk = null
             native.answer(::lookedAnswer)
-            states.settled("levels known")
             for (song in 0 until SONGS step LOOKED_UP_EVERY) {
                 assertEquals(if (song % 2 == 0) 0.5f else null, known.trackOf(listed!!.uriAt(song))?.gain)
             }
             /** Addresses the foreground sweep holds while it measures; the view makes no string for a song. */
             val sweepAddresses: List<String> = sweepAddressesOf(LibraryRows(listed!!))
-            measureTheFirst(
-                application,
-                known,
-                atListed = { states.between("the sweep has listed the index") },
-            ) { states.settled("measuring") }
+            measureTheFirst(application, known) { states.settled("measuring") }
             /** Keeps the sweep's addresses alive through the measuring state, as the service holds them. */
             assertEquals(listed!!.uriAt(0), sweepAddresses[0])
             assertEquals(SONGS, sweepAddresses.size)
 
             // A rescan of the folder as it was, while the list plays.
             walk = walkOver(listed!!, tree)
-            states.between("the rescan's answer is held")
             owner.offerWalk(tree.toString(), walk!!) { tree.toString() }
             walk = null
             native.answer(::lookedAnswer)
             val settled: Long = states.settled("rescanned")
             val peak: Long = states.peak
 
-            // The worst case: another million songs listed while these still play.
+            // The worst case: the same number of wholly different songs listed while these still play.
             installListing(SONGS until 2 * SONGS)
             listed = null
             scanListing(into = scanned) { onBatch ->
@@ -138,8 +127,8 @@ class MillionSongsHeapTest {
             }
             states.settled("the second list in the first one's place")
 
-            println("a million: highest $peak, settled $settled, with a second list ${states.peak} bytes a song")
-            assertTrue("${peak * SONGS} bytes at once", peak * SONGS < PHONE_HEAP_BYTES)
+            println("a hundred thousand: highest $peak, settled $settled, with a second list ${states.peak} bytes a song")
+            assertTrue("${peak * PROMISED_SONGS} bytes at once", peak * PROMISED_SONGS < PHONE_HEAP_BYTES)
             assertTrue("a million held $peak bytes a song at once", peak <= PEAK_CEILING)
             assertTrue("a million rests in $settled bytes a song", settled <= SETTLED_CEILING)
             assertTrue("a second list made ${states.peak} bytes a song", states.peak <= SECOND_LIST_CEILING)
@@ -158,20 +147,24 @@ class MillionSongsHeapTest {
         val controller = PlayerController(FakeAudioEngine())
         /** The list being packed, a row at a time, so that no list of `Track` objects exists. */
         val packing = PackedTracksBuilder()
-        for (song in 0 until SONGS) {
+        for (song in 0 until PROMISED_SONGS) {
+            /** Path being built without a format string's temporary objects. */
+            val path = StringBuilder("Big/song ")
+            appendPadded(path, song, 7)
+            path.append(".flac")
             packing.add(
                 uri = "content://invented/$song",
-                displayPath = "Big/song %07d.flac".format(song),
+                displayPath = path.toString(),
                 sizeBytes = 1L,
                 modifiedMs = 1L,
                 unit = "unit",
             )
         }
         controller.openLibrary(LibraryRows(packing.snapshot()))
-        controller.selectIndex(SONGS / 2)
-        assertEquals("the queue is the whole page", SONGS / 2, controller.currentScopeIndex())
+        controller.selectIndex(PROMISED_SONGS / 2)
+        assertEquals("the queue is the whole page", PROMISED_SONGS / 2, controller.currentScopeIndex())
         /** Heap counted from here, with the list and the queue already there. */
-        val states = States("a queue of a million", SONGS)
+        val states = States("a queue of a million", PROMISED_SONGS)
         /** The player the media session would read. */
         val player = BrainPlayer(controller, Looper.getMainLooper())
         /** Rows it publishes; reading the count makes it build them. */

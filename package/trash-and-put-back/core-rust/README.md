@@ -45,6 +45,11 @@ monochromatic_trash_and_put_back::put_back(&trashed)?;
   (`~/Music`,
   which
   [xdg-desktop-portal 1.20.4 refuses](../../../doc/troubleshooting/xdg-desktop-portal-1-20-4-refuses-to-trash-a-file-a-flatpak-holds-by-a-permission.md)).
+  A folder below the document portal whose file has no such path
+  (xdg-desktop-portal 1.18.4 of Ubuntu 24.04 writes none)
+  is not asked of the trash portal at all:
+  neither way can take it,
+  and `MoveFailure::ChosenFolder` says so before the portal is asked.
   For the second kind the note records the path with no link in it,
   and a file on the sandbox's own file system,
   or below `/app`,

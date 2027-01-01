@@ -38,70 +38,21 @@ use crate::track_measure::TrackMeasure;
 use truepeak_core::KeystoreNoticeEvent;
 
 /// What:
-///      `use serde::{Deserialize, Serialize};` imports two DERIVE MACROS.
-///  A derive macro auto-generates code for a type when you write `#[derive(...)]` above it.
-///  `Serialize` generates "turn this into JSON",
-///           `Deserialize` generates "build this from JSON".
-/// Why:
-///       `PlaybackMode` is saved to the session file on disk,
-///  so it needs both directions of conversion.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Serializable } from "some-json-lib";
-/// ```
-use serde::{
-    Deserialize,
-    Serialize,
-};
-
-// What:     `#[derive(...)]` is an ATTRIBUTE that runs the listed macros to
-//           auto-implement behaviour for the enum below:
-//           - `Clone` / `Copy`: makes the value duplicable. `Copy` means it is cheap
-//             enough to duplicate implicitly on assignment (like a number), not
-//             moved. Sibling: a type WITHOUT `Copy` is "moved" (the old binding
-//             becomes unusable).
-//           - `Debug`: enables `{:?}` formatting for logging.
-//           - `PartialEq` / `Eq`: enables `==` comparison.
-//           - `Serialize` / `Deserialize`: JSON conversion (see import above).
-//           - `Default`: a zero-arg constructor reading the `#[default]` marker below.
-// Why:      We compare playback modes with `==`, copy them around freely, log them,
-//           and persist them; each derive unlocks one of those. `Default` is added
-//           here (instead of a hand-written `impl Default`) and reads the `#[default]`
-//           marker on the `Off` variant; clippy flags a manual `impl` that just
-//           returns one variant.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // nothing — the union below just works with ===, JSON, console.log
-// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case")]
-/// What:
-///      `pub enum PlaybackMode` declares four fieldless variants and derives stable snake-case JSON conversion.
+///      `PlaybackMode` is the shared four-state mode from the `play-queue` crate.
 /// Why:
 ///       One value controls completion,
 ///  ordering,
 ///  scope,
 ///  UI selection,
 ///  and saved state,
-///  replacing independent shuffle and repeat fields.
+///  replacing independent shuffle and repeat fields;
+///  desktop and Android now read the one enum from the shared crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PlaybackMode = "repeat" | "in_order" | "shuffle_page" | "shuffle_all";
+/// export type { PlaybackMode } from 'play-queue';
 /// ```
-pub enum PlaybackMode {
-    /// Replays the current track after natural completion.
-    Repeat,
-    /// Plays the displayed page in order and wraps within it.
-    #[default]
-    InOrder,
-    /// Shuffles the displayed page without replacement in repeated cycles.
-    ShufflePage,
-    /// Shuffles the complete library without replacement in repeated cycles.
-    ShuffleAll,
-}
+pub use play_queue::PlaybackMode;
 
 /// What:
 ///      `pub enum Command { ... }` declares the public set of actions the UI can ask the engine to perform.
@@ -433,6 +384,25 @@ pub enum Command {
         playback_mode: PlaybackMode,
     },
     /// What:
+    ///      `RestoredFromTrash { trashed, restored }` says Undo put a file back,
+    ///      naming the path it had in the trash and the path the file now has.
+    /// Why:
+    ///      The controller remembers where a chosen song stopped when it left,
+    ///      and chooses the restored song again at that second,
+    ///      paused (D209);
+    ///      the restored path lets a platform that puts the file back under another name choose the new row.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "restoredFromTrash"; trashed: string; restored: string }
+    /// ```
+    RestoredFromTrash {
+        /// The path the file had before it was moved to the trash.
+        trashed: PathBuf,
+        /// The path where Undo put the file back.
+        restored: PathBuf,
+    },
+    /// What:
     ///      `Rescan` a fieldless variant.
     /// Why:
     ///       Re-scan the current Source Root and reconcile the queue with disk:
@@ -567,6 +537,19 @@ pub enum Command {
     /// { kind: "windowLostFront" }
     /// ```
     WindowLostFront,
+    /// What:
+    /// `WindowCameFront` says the window took the front again.
+    /// Why:
+    /// when the system refused the folder's watch,
+    /// the player can notice changes made meanwhile
+    /// only by looking at the folder again,
+    /// at most once per floor.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "windowCameFront" }
+    /// ```
+    WindowCameFront,
     /// What:
     ///      `SweepReport(SweepReport)` carries one report from a background sweep or re-analysis.
     /// Why:
@@ -988,6 +971,23 @@ pub enum Update {
     /// { kind: "folderBack" }
     /// ```
     FolderBack,
+    /// What:
+    /// `FolderWatchRefused { name, refused }` says whether the last walk that ended found its watch refused.
+    /// Why:
+    /// the window words one lasting notification (D148) when it was refused,
+    /// and takes it back
+    /// when a later walk finds the watch standing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: "folderWatchRefused"; name: string; refused: boolean }
+    /// ```
+    FolderWatchRefused {
+        /// Display name of the open folder.
+        name: String,
+        /// Whether the watcher of the open folder was refused.
+        refused: bool,
+    },
     /// The person asked for a track that is in the folder that is away.
     ///
     /// In TS you'd write (pseudocode):

@@ -167,12 +167,13 @@ use crate::frame::{
 ///     Its sibling is `hybrid_into`,
 ///     which writes into a caller-owned buffer and shares the silent-top bookkeeping across granules.
 /// Why:
-///     The decode module's tests in `decode/mod.rs` and the sidecar `imdct_tests.rs` call this
+///     `decode_tests.rs` and `imdct_tests.rs` call this
 ///     wrapper because they need a self-contained result with no persistent `Above` state,
 ///     and it gives them that by allocating the output and using a fresh default `Above` with all 32
 ///     subbands marked live.
 ///     The production decoder calls `hybrid_into` from `decode/mod.rs::TransformState::granule_to_pcm`
 ///     instead to reuse its buffers and skipped subbands.
+///     This wrapper exists only in test builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,6 +183,7 @@ use crate::frame::{
 ///   return out;
 /// }
 /// ```
+#[cfg(test)]
 pub fn hybrid(
     gi: &GranuleSideInfo,
     lines: &[f32; GRANULE_LINES],

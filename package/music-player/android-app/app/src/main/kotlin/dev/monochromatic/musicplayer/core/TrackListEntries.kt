@@ -193,90 +193,24 @@ internal fun trackFieldsFor(
     )
 }
 
-// What:     `private fun supportingLineFor(template: String, fields: TrackFields): String?` evaluates the template
-//           for one track and returns its trimmed text, or null when nothing is shown.
-// Why:      A refused template must show no error text, and an unknown field leaves blanks that would otherwise
-//           show as a stray space, so both cases give null and the row has no second line.
+// What:     `private fun rowFor(row: FolderTrackRow, currentIndexInLibrary: Int?)` maps one folder track to its row.
+// Why:      The title and current flag come from the track and playing index; a line is added in one batch later.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function supportingLineFor(template: string, fields: TrackFields): string | null {
-//   const result = evaluateTemplate(template, fields);
-//   if (!result.valid) return null;
-//   return result.text.trim() || null;
-// }
+// function rowFor(row: FolderTrackRow, current: number | null): TrackRowModel { /* ... */ }
 // ```
-/** Trimmed template text for one track, or null when the template is refused or shows only blanks. */
-private fun supportingLineFor(template: ParsedTemplate, fields: TrackFields): String? {
-    /** Outcome of evaluating the template for this track. */
-    val result: TemplateResult = evaluateParsedTemplate(template, fields)
-    if (result !is TemplateResult.Shown) {
-        return null
-    }
-    /** Shown text with the blanks left by unknown fields removed from both ends. */
-    val text: String = result.text.trim()
-    if (text.isEmpty()) {
-        return null
-    }
-    return text
-}
-
-// What:     `private fun rowFor(row: FolderTrackRow, currentIndexInLibrary: Int?, template: String): TrackRowModel`
-//           maps one folder track to its row model.
-// Why:      The title, supporting line, and current flag are all derived from the track and the playing index.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function rowFor(row: FolderTrackRow, current: number | null, template: string, measures: Map<number, TrackMeasure>):
-//   TrackRowModel { /* ... */ }
-// ```
-/** Maps one folder track to a row with its title, supporting line, and current flag. */
-private fun rowFor(
-    row: FolderTrackRow,
-    currentIndexInLibrary: Int?,
-    template: ParsedTemplate,
-    measuresByIndex: Map<Int, TrackMeasure>,
-    withSupportingLines: Boolean,
-): TrackRowModel {
-    /** Display path of the track, which supplies the title and the template fields. */
+/** Maps one folder track to a row with its title and current flag, and no supporting line yet. */
+private fun rowFor(row: FolderTrackRow, currentIndexInLibrary: Int?): TrackRowModel {
+    /** Display path of the track, which supplies the title. */
     val displayPath: String = row.track.displayPath
     return TrackRowModel(
         indexInLibrary = row.indexInLibrary,
         title = trackTitleFor(displayPath),
-        supportingLine = if (withSupportingLines) {
-            supportingLineFor(template, trackFieldsFor(displayPath, measuresByIndex[row.indexInLibrary]))
-        } else {
-            null
-        },
+        supportingLine = null,
         isCurrent = row.indexInLibrary == currentIndexInLibrary,
     )
 }
-
-// What:     `private fun entryFor(item: FolderListItem, currentIndexInLibrary: Int?, template: String): TrackListEntry`
-//           maps one folder list item to a track list entry.
-// Why:      Track items become rows and subfolder headers become headers, in the same position.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function entryFor(item: FolderListItem, current: number | null, template: string): TrackListEntry {
-//   return item.kind === "track" ? { kind: "row", row: rowFor(item.row, current, template) }
-//     : { kind: "header", name: item.name, trackCount: item.trackCount };
-// }
-// ```
-/** Maps one folder list item to a track row or a subfolder header entry. */
-private fun entryFor(
-    item: FolderListItem,
-    currentIndexInLibrary: Int?,
-    template: ParsedTemplate,
-    measuresByIndex: Map<Int, TrackMeasure>,
-    withSupportingLines: Boolean,
-): TrackListEntry =
-    when (item) {
-        is FolderListItem.TrackItem -> TrackListEntry.RowEntry(
-            rowFor(item.row, currentIndexInLibrary, template, measuresByIndex, withSupportingLines),
-        )
-        is FolderListItem.SubfolderHeader -> TrackListEntry.HeaderEntry(item.name, item.trackCount)
-    }
 
 // What:     `fun trackListEntries(...)` maps one folder's flat list to track list entries in the same order.
 // Why:      The pane draws entries in order, so the folder index's own-tracks-first order (D5) and the playback order
@@ -301,12 +235,75 @@ fun trackListEntries(
     measuresByIndex: Map<Int, TrackMeasure> = emptyMap(),
     withSupportingLines: Boolean = true,
 ): List<TrackListEntry> {
-    /** The row template split once for every row of the folder. */
-    val parsed: ParsedTemplate = ParsedTemplateCache.parsedFor(template)
-    return folder.items.map { item ->
-        entryFor(item, currentIndexInLibrary, parsed, measuresByIndex, withSupportingLines)
+    /** Entries built in folder order, before supporting lines are added. */
+    val entries: MutableList<TrackListEntry> = ArrayList(folder.items.size)
+    /** Positions of the row entries in [entries], in row order. */
+    val rowPositions: MutableList<Int> = mutableListOf()
+    /** Inputs of the native row batch, in row order. */
+    val inputs: MutableList<RowLineInput> = mutableListOf()
+    for (item in folder.items) {
+        when (item) {
+            is FolderListItem.TrackItem -> {
+                /** The row model with no line yet. */
+                val row: TrackRowModel = rowFor(item.row, currentIndexInLibrary)
+                if (withSupportingLines) {
+                    /** Display path of the row's track. */
+                    val path: String = item.row.track.displayPath
+                    rowPositions.add(entries.size)
+                    inputs.add(
+                        RowLineInput(
+                            path = path,
+                            folder = folderOf(path),
+                            measure = measuresByIndex[row.indexInLibrary],
+                            unplayable = false,
+                        ),
+                    )
+                }
+                entries.add(TrackListEntry.RowEntry(row))
+            }
+            is FolderListItem.SubfolderHeader -> entries.add(TrackListEntry.HeaderEntry(item.name, item.trackCount))
+        }
     }
+    if (!withSupportingLines) {
+        return entries
+    }
+    /** Lines computed for every row in one batch call. */
+    val lines: List<String?> = rowLineTexts(template, inputs)
+    for (index in rowPositions.indices) {
+        /** Position in the entry list of the row these inputs belong to. */
+        val position: Int = rowPositions[index]
+        /** The row entry at that position. */
+        val entry: TrackListEntry.RowEntry = entries[position] as TrackListEntry.RowEntry
+        entries[position] = TrackListEntry.RowEntry(entry.row.copy(supportingLine = lines[index]))
+    }
+    return entries
 }
+
+// What:     `private fun folderOf(displayPath)` gives the innermost folder name of a path.
+// Why:      the folder field shows the folder directly around the file, not the whole parent path.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const folderOf = (path: string) => path.split("/").slice(0, -1).pop() ?? "";
+// ```
+/** Returns the innermost folder name of a display path, or empty for a root file. */
+internal fun folderOf(displayPath: String): String {
+    /** The path before the file name. */
+    val parent: String = displayPath.substringBeforeLast('/', "")
+    return parent.substringAfterLast('/')
+}
+
+// What:     `internal const val UNPLAYABLE_ROW_TEXT: String = "Can't be played"` is the second line of a track row
+//           whose song could not be played.
+// Why:      D122 gives this wording on the desktop and makes the row mark the only in-window sign of such a file, so
+//           Android's row says the same words in its own second line.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const UNPLAYABLE_ROW_TEXT = "Can't be played";
+// ```
+/** Second line shown for a song that could not be played, as on the desktop (D122). */
+internal const val UNPLAYABLE_ROW_TEXT: String = "Can't be played"
 
 // What:     `fun supportingLineOf(displayPath: String, measure: TrackMeasure?, template: String): String?` gives the
 //           supporting line of one track row.
@@ -321,11 +318,29 @@ fun trackListEntries(
 /**
  * Supporting line of one track row from its display path and measure, or null when the template shows nothing.
  * A non-null [folderOverride] replaces the folder field; an empty text means no folder is known for the song.
+ * An [unplayable] track's line is [UNPLAYABLE_ROW_TEXT] regardless of the template and folder.
  */
 fun supportingLineOf(
     displayPath: String,
     measure: TrackMeasure?,
     template: String,
     folderOverride: String? = null,
-): String? =
-    supportingLineFor(ParsedTemplateCache.parsedFor(template), trackFieldsFor(displayPath, measure, folderOverride))
+    unplayable: Boolean = false,
+): String? {
+    if (unplayable) {
+        return UNPLAYABLE_ROW_TEXT
+    }
+    /** Effective folder name for the template's folder field. */
+    val folder: String = folderOverride ?: folderOf(displayPath)
+    return rowLineTexts(
+        template = template,
+        inputs = listOf(
+            RowLineInput(
+                path = displayPath,
+                folder = folder,
+                measure = measure,
+                unplayable = false,
+            ),
+        ),
+    ).single()
+}
