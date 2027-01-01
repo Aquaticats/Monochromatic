@@ -315,7 +315,10 @@ export async function drawAndCompareExample({
      Reason Compose gave no drawing for this variant.
      */
     const composeError = composeResult.error;
-    if (composeError !== undefined) failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Compose did not draw: ${composeError}`);
+    if (composeError !== undefined) {
+      failures.push(`FAIL ${example.slintDisplayPath} element=window variant=${variant.name}: Compose did not draw: ${composeError
+        .split('\n',)[0]}`);
+    }
     /**
      Comparison of both sides with its failure lines.
      */

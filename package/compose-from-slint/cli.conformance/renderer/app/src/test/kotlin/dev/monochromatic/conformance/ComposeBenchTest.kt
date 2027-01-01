@@ -232,7 +232,7 @@ class ComposeBenchTest {
                 val rootNode = composeTestRule.onNodeWithTag("bench-root", useUnmergedTree = true).fetchSemanticsNode()
                 dumpElements(rootNode, elements, true, rootNode.boundsInRoot)
             } catch (throwable: Throwable) {
-                error = throwable.message ?: throwable.toString()
+                error = throwable.stackTraceToString()
             }
             val elapsedMs = (System.nanoTime() - startedAt) / 1_000_000
             val folder = File(outDir, "${benchCase.example}/${benchCase.variant}")
