@@ -124,6 +124,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
+import dev.monochromatic.musicplayer.core.libraryDisplayName
 import dev.monochromatic.musicplayer.core.railFor
 import dev.monochromatic.musicplayer.folderPickerPane
 import dev.monochromatic.musicplayer.playerHost
@@ -313,7 +314,7 @@ class ChosenTextSizesFollowSystemScaleWiringTest {
         composeTestRule.waitForIdle()
         // The heading at the top of the window carrying the pane title.
         val titleMatcher = SemanticsMatcher("pane title") { node ->
-            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == "Folders" } == true &&
+            node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == libraryDisplayName(null) } == true &&
                 node.config.contains(SemanticsProperties.Heading)
         }
         composeTestRule.waitUntil(timeoutMillis = 5000) {
