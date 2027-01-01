@@ -404,13 +404,7 @@ class PositionSliderFrozenSpeechWiringTest {
         assertEquals("0:10 of 3:20", spokenTime(view))
         /** Events after the track changed. */
         val events: List<AccessibilityEvent> = sliderEvents(mark, node.id)
-        assertEquals(
-            "the new song's time is sent once: " + stateDescriptionChanges(events).joinToString("; ") { event ->
-                "${event.eventType} c=${event.contentDescription} d=${event.contentDescription} t=${event.text} k=${event.contentChangeTypes}"
-            },
-            1,
-            stateDescriptionChanges(events).size,
-        )
+        assertEquals("the new song's time is sent once", 1, stateDescriptionChanges(events).size)
         /** Event mark after the new song's time was shown. */
         val laterMark: Int = eventMark()
         model.value = song(10.2, durationSec = 200.0, trackKey = SECOND_TRACK)

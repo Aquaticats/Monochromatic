@@ -73,7 +73,7 @@ export component SeekRow inherits HorizontalLayout {
     // Length the screen reader's time shows. It moves with spoken-position in a changed callback, so a new song's
     // elapsed time and total time land together and TalkBack hears the new time once instead of an old time with the
     // new length first.
-    property <float> spoken-duration: 0;
+    property <float> spoken-duration: root.duration-seconds;
     // Numeric position the TalkBack slider range exposes; it stays clear of both ends so both steps are offered.
     property <float> range-position: 0;
     // Position before the last change, which tells a jump from a song that plays on.
@@ -351,7 +351,9 @@ export component SeekRow inherits HorizontalLayout {
             accessible-description: root.talkback-steps ? root.spoken-time
                 : (Platform.os == OperatingSystemType.linux && !root.time-withheld ? root.spoken-time : "");
             accessible-value-minimum: 0;
-            accessible-value-maximum: root.duration-seconds;
+            // The maximum follows the spoken duration, so a new song's range end lands with its spoken time and
+            // TalkBack is told once instead of once for the range and once for the time.
+            accessible-value-maximum: root.spoken-duration;
             accessible-action-set-value(value) => {
                 if (root.talkback-steps && value.is-float()) {
                     let asked = value.to-float();
