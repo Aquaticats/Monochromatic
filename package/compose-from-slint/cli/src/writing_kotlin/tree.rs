@@ -114,13 +114,14 @@ impl Writer {
         let parent_field = ctx.lookup(parent).cloned();
         for child in children {
             let child_ptr = element_ptr(&child);
-            let nested = ctx.scopes[self.current_scope]
-                .nested
-                .iter()
-                .copied()
-                .find(|scope_index| {
-                    return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
-                });
+            let nested =
+                ctx.scopes[self.current_scope]
+                    .nested
+                    .iter()
+                    .copied()
+                    .find(|scope_index| {
+                        return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
+                    });
             let mut text = if let Some(scope_index) = nested {
                 self.render_nested_scope(scope_index, ctx, false)
             } else {

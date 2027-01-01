@@ -258,7 +258,9 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     assert!(!text.contains("pill.height = {"));
     // Written layout and visibility become the support calls.
     assert!(text.contains("SlintHorizontalLayout(state.pillRow)"));
-    assert!(text.contains("Cell(source = state.openLabel, visible = state.openLabel.visible.value"));
+    assert!(
+        text.contains("Cell(source = state.openLabel, visible = state.openLabel.visible.value")
+    );
     // Role, name and action come from FocusStop, which PlayerStop inherits, not from the use site.
     assert!(text.contains("accessibleRole.bind { AccessibleRole.Button }"));
     assert!(text.contains("accessibleLabel.bind { spokenName.value }"));
@@ -353,8 +355,14 @@ fn flex_rows_call_the_real_flexbox_support_with_its_cells() {
         );
     }
     // The written layout state and its properties feed the support call.
-    assert!(text.contains("val flex = FlexboxLayoutState()"), "text: {text}");
-    assert!(text.contains("SlintFlexboxLayout(state.flex)"), "text: {text}");
+    assert!(
+        text.contains("val flex = FlexboxLayoutState()"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("SlintFlexboxLayout(state.flex)"),
+        "text: {text}"
+    );
     assert!(
         text.contains("flex.flexDirection.bind { FlexDirection.Row }"),
         "text: {text}"

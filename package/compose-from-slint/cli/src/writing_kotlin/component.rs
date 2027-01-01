@@ -191,18 +191,23 @@ impl Writer {
         )
         .expect("writing into a String cannot fail");
         // Text states measure with the same font and density the composable draws with.
-        let text_fields: Vec<String> = ctx
+        let text_fields: Vec<String> = ctx.scopes[0]
             .fields
             .iter()
-            .skip(1)
             .filter(|field| field.state_class == "TextState")
-            .map(|field| field.field.clone())
+            .map(|field| {
+                if field.is_root {
+                    "state".to_string()
+                } else {
+                    format!("state.{}", field.field)
+                }
+            })
             .collect();
         if !text_fields.is_empty() {
             writeln!(out, "    val metrics = rememberSlintTextMetrics()")
                 .expect("writing into a String cannot fail");
-            for field in text_fields {
-                writeln!(out, "    state.{field}.metrics = metrics")
+            for target in text_fields {
+                writeln!(out, "    {target}.metrics = metrics")
                     .expect("writing into a String cannot fail");
             }
         }
@@ -328,6 +333,27 @@ impl Writer {
             "@Composable\nprivate fun {view_name}(state: {state_class}) {{"
         )
         .expect("writing into a String cannot fail");
+        // Text states in a nested scope also measure with the font and density they draw with.
+        let text_fields: Vec<String> = ctx.scopes[scope_index]
+            .fields
+            .iter()
+            .filter(|field| field.state_class == "TextState")
+            .map(|field| {
+                if field.is_root {
+                    "state".to_string()
+                } else {
+                    format!("state.{}", field.field)
+                }
+            })
+            .collect();
+        if !text_fields.is_empty() {
+            writeln!(out, "    val metrics = rememberSlintTextMetrics()")
+                .expect("writing into a String cannot fail");
+            for target in text_fields {
+                writeln!(out, "    {target}.metrics = metrics")
+                    .expect("writing into a String cannot fail");
+            }
+        }
         self.in_composable = true;
         let root_field = ctx.scopes[scope_index].fields[0].clone();
         let root_view = self.render_view_call(&root_field, ctx);
