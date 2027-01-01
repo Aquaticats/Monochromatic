@@ -125,6 +125,19 @@ The supported subset of this piece:
   and percent `width` and `height` bindings
 - linear subpixel text advances (`TextMotion.Animated`) with zero inherited tracking and the default optical size,
   so a generated text's width matches Slint's to the pixel
+- animations and state overrides:
+  `animate` with `duration`,
+  `delay`,
+  `easing`,
+  `iteration-count` and `direction`,
+  `states` with `when`,
+  `in`,
+  `out` and `in-out` transitions,
+  `Timer` with `interval`,
+  `running`,
+  `triggered` and its `start()`,
+  `stop()` and `restart()` controls,
+  and `animation-tick()`
 - bindings,
   constants,
   conditions,
@@ -187,7 +200,7 @@ Everything else is refused with its file and line,
 never skipped:
 
 - `GridLayout`,
-  `Timer` and `PopupWindow`
+  and `PopupWindow`
 - a `ListView` with no `for` row model,
   one that sets `content-height`,
   `content-width`,
@@ -197,6 +210,10 @@ never skipped:
   transitions and animations
 - two-way bindings through struct fields or into repeated-row model data,
   and callback aliases
+
+- two-way bindings,
+  spring easings,
+  angle interpolation and states that change another element's property
 - popups,
   menus,
   focus scopes,
@@ -306,6 +323,45 @@ Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
 no reviewer from another vendor has read it.
 
+
+## Animations, states and timers
+
+`animate` blocks become `bindAnimated` on the written property with a `SlintAnimationSpec` built from the
+evaluated `duration`,
+`delay`,
+`easing`,
+`iteration-count` and `direction`,
+and every animation is disabled
+while `SlintMotionRuntime.reducedMotion` is true.
+`states` write a `SlintStateSelection` from their `when` conditions and each overridden property keeps one
+binding whose `in`,
+`out` and `in-out` transitions select their animation from the selected and previous state.
+A `Timer` becomes a `TimerState` field and a `TimerEffect` call in the tree,
+and `animation-tick()` reads the
+shared frame clock.
+`ReducedMotion()` reads the host answer (`HostAnswers.reducedMotion` through `LocalSlintContext`) instead of a
+constant.
+The player's files use 21 `animate` blocks (properties `x`,
+`width`,
+`opacity`,
+`background`,
+`content-y`,
+floats and `duration`/`delay`/`easing` with `linear`,
+`ease-out`,
+`ease-in-out` and `cubic-bezier`) and 10
+`Timer` elements with `interval`,
+`running`,
+`triggered`,
+`start()`,
+`stop()` and `restart()`.
+What the player's files do not use is either written and tested (`direction`,
+`iteration-count`,
+`states`,
+`animation-tick()`) or left refused with its line (spring easings,
+angle interpolation,
+cross-element state
+changes).
+
 ## List views
 
 A `ListView` is written as one `SlintListViewElement` call with one row at each place in its model.
@@ -393,9 +449,7 @@ The examples `functions.slint`,
 `handlers.slint`,
 `init_callback.slint`,
 `global_callback.slint` and `element_reference.slint` show each shape.
-`element_reference.slint` still lists the timer and its restart function as refused
-by the timers piece,
-while the element reference itself is no longer refused.
+`element_reference.slint` writes the timer and its restart function as well.
 
 ## Flickable and ScrollView
 

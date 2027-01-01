@@ -92,7 +92,7 @@ impl Writer {
             // A picture reference, the support class Img (sibling: Compose ImageBitmap, which Img wraps).
             Type::Image => return "Img".to_string(),
             // An easing curve.
-            Type::Easing => return "Easing".to_string(),
+            Type::Easing => return "SlintEasing".to_string(),
             // A mouse cursor enum the support file names.
             Type::MouseCursor => return "MouseCursor".to_string(),
             // A named struct becomes a Kotlin data class.
@@ -164,6 +164,7 @@ impl Writer {
             "TextOverflow" => Some("TextOverflow"),
             "ImageFit" => Some("ImageFit"),
             "CrossAxisAlignment" => Some("CrossAxisAlignment"),
+            "AnimationDirection" => Some("AnimationDirection"),
             "LayoutAlignment" => Some("BoxAlignment"),
             "FlexboxLayoutDirection" => Some("FlexDirection"),
             "FlexboxLayoutWrap" => Some("FlexWrap"),
@@ -264,7 +265,7 @@ impl Writer {
             // A picture starts absent.
             Type::Image => return "Img.NONE".to_string(),
             // An easing curve starts linear.
-            Type::Easing => return "Easing(0f, 0f, 1f, 1f)".to_string(),
+            Type::Easing => return "SlintEasing.Linear".to_string(),
             // A mouse cursor starts as the default arrow.
             Type::MouseCursor => return "MouseCursor.Default".to_string(),
             // A list starts empty.

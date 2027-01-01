@@ -191,6 +191,10 @@ open class ItemState : SlintLayoutInfoSource {
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
+    // What: `var stateInfo: SlintStateMachine?` holds this element's state machine when the source wrote `states [ ]`.
+    // Why: the selected state and the previous one choose property overrides and transition animations.
+    // A null field costs one reference and is only allocated for elements that declare states.
+    var stateInfo: SlintStateMachine? = null
 
     // What: `protected open fun baseInfoH(ownHeight)` answers the element kind's untouched horizontal budget.
     // Why: subclasses like text and layouts override this while the common constraints merge in one place.

@@ -202,6 +202,7 @@ impl Writer {
         let outer_field = scope.outer_field.clone();
         let model_field = scope.model_field.clone();
         let index_field = scope.index_field.clone();
+        let deferred = self.deferred_places;
         // The condition or model expression lives on the repeated element record.
         let (is_conditional, model) = {
             let borrowed = owner.borrow();
@@ -221,6 +222,11 @@ impl Writer {
                 );
             }
             if has_place_bindings(&owner) {
+                if deferred {
+                    return format!(
+                        "SlintPlaced({{ {state_var}.x.value }}, {{ {state_var}.y.value }}, {{ {state_var}.width.value }}, {{ {state_var}.height.value }}) {{\n{call}\n}}"
+                    );
+                }
                 return format!(
                     "SlintPlace({state_var}.x.value, {state_var}.y.value, {state_var}.width.value, {state_var}.height.value, widthPercent = {state_var}.widthPercent.value, heightPercent = {state_var}.heightPercent.value) {{\n{call}\n}}"
                 );
@@ -300,10 +306,10 @@ impl Writer {
         }
         // The base type decides whether the element places itself.
         let base_type = field.element.borrow().base_type.clone();
-        // A layout places itself; other placed elements get SlintPlace around them.
+        // A layout places itself and a timer draws nothing; other placed elements get SlintPlace around them.
         let self_placing = matches!(
             base_type,
-            ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout")
+            ElementType::Builtin(ref builtin) if matches!(builtin.name.as_str(), "HorizontalLayout" | "VerticalLayout" | "FlexboxLayout" | "Timer")
         );
         if !self_placing && has_place_bindings(&field.element) {
             return self.wrap_in_place(&field.field, &call);
@@ -404,6 +410,8 @@ impl Writer {
                         let call = format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}");
                         return self.wrap_layout_semantics(&field.element, &receiver, call);
                     }
+                    // A timer draws nothing and runs through its frame-clock effect.
+                    "Timer" => return format!("TimerEffect({receiver})"),
                     // A flexbox layout places its children in cells.
                     "FlexboxLayout" => {
                         let cells = self.render_layout_children(&field.element, ctx);
@@ -555,6 +563,11 @@ impl Writer {
         } else {
             format!("state.{field_name}")
         };
+        if self.deferred_places {
+            return format!(
+                "SlintPlaced({{ {state_path}.x.value }}, {{ {state_path}.y.value }}, {{ {state_path}.width.value }}, {{ {state_path}.height.value }}) {{\n{call}\n}}"
+            );
+        }
         return format!(
             "SlintPlace({state_path}.x.value, {state_path}.y.value, {state_path}.width.value, {state_path}.height.value, widthPercent = {state_path}.widthPercent.value, heightPercent = {state_path}.heightPercent.value) {{\n{call}\n}}"
         );
@@ -613,6 +626,15 @@ impl Writer {
             let Some(found_field) = field else {
                 continue;
             };
+            // A timer is not a layout cell; its effect sits in the layout's content without taking space.
+            let child_base = child.borrow().base_type.clone();
+            if matches!(child_base, ElementType::Builtin(ref builtin) if builtin.name == "Timer") {
+                let effect = self.render_view_call(&found_field, ctx);
+                if !effect.is_empty() {
+                    cells.push(effect);
+                }
+                continue;
+            }
             // The child's view call inside the cell.
             let inner = self.render_item(&found_field, ctx, true);
             // The cell carries its state's layout info, written visibility, order and constraints.

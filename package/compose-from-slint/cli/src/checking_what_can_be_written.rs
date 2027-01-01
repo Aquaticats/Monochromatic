@@ -60,7 +60,7 @@ use std::rc::Rc;
 use std::cell::RefCell;
 
 // What: `ALLOWED_ELEMENTS` lists the builtin element kinds the writer has item classes for.
-// Why: any other builtin, including GridLayout, ListView, Timer and PopupWindow,
+// Why: any other builtin, including GridLayout and PopupWindow,
 // is refused by its own name at its own line.
 //
 // In TS you'd write (pseudocode):
@@ -69,7 +69,7 @@ use std::cell::RefCell;
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText TextInput";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout FlexboxLayout Flickable StyledText TextInput Timer";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -80,7 +80,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct ParseMarkdown SetSelectionOffsets TextInputSelectAll TextInputClearSelection TextInputCopy TextInputCut TextInputPaste HasSelection AnimationTick StartTimer StopTimer RestartTimer";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.
@@ -430,12 +430,25 @@ fn check_element(
         return;
     }
     // Features left out for now are refused by their own written name and line.
-    if matches!(class_name.as_str(), "GridLayout" | "Timer" | "PopupWindow") {
+    if matches!(class_name.as_str(), "GridLayout" | "PopupWindow") {
         refusals.push(format!(
             "{}: `{class_name}` can't be written as Compose yet",
             location_of_element(element)
         ));
         return;
+    }
+    // A timer must name its interval; without one it could never fire.
+    if class_name == "Timer" {
+        let has_interval = element.real_bindings().any(|(name, cell)| {
+            return name.as_str() == "interval" && cell.borrow().from_source;
+        });
+        if !has_interval {
+            refusals.push(format!(
+                "{}: a `Timer` needs an `interval`",
+                location_of_element(element)
+            ));
+            return;
+        }
     }
     // A builtin outside the supported list is refused by its own name and line.
     let builtin = matches!(
@@ -502,13 +515,6 @@ fn check_element(
             ));
             continue;
         }
-        // An animation on a property needs animation support the writer does not have.
-        if binding.animation.is_some() {
-            refusals.push(format!(
-                "{}: animation on `{name_text}` can't be written as Compose yet",
-                location_of_binding(&binding, element)
-            ));
-        }
         // Refuse two-way targets outside a plain property link, naming the feature at its line.
         if !binding.two_way_bindings.is_empty() {
             crate::checking_two_way_bindings::check_two_way_bindings(
@@ -539,21 +545,7 @@ fn check_element(
             component.id
         ));
     }
-    // A repeated or conditional element is written as a scope of its own, so no element refusal applies here.
-    // Transitions on an element are not written yet.
-    for _transition in &element.transitions {
-        refusals.push(format!(
-            "{}: a transition can't be written as Compose yet",
-            location_of_element(element)
-        ));
-    }
-    // States on an element are not written yet.
-    for _state in &element.states {
-        refusals.push(format!(
-            "{}: states can't be written as Compose yet",
-            location_of_element(element)
-        ));
-    }
+    // Transitions and states are written by the animation module; their expressions are checked by the writer.
 }
 
 // What: `list_view_delegate(element)` returns the repeated child whose `repeated.is_listview` marks a ListView delegate.

@@ -273,8 +273,8 @@ fn feature_behind_function(name: &str) -> Option<&'static str> {
         | "ClosePopup" => return Some("popups and menus"),
         // Layout info functions belong to the layout support.
         "ImplicitLayoutInfo" | "ItemAbsolutePosition" => return Some("layouts"),
-        // Timers are not written yet.
-        "RestartTimer" | "UpdateTimers" => return Some("timers"),
+        // The timer update pass is internal to the Slint compiler.
+        "UpdateTimers" => return Some("timers"),
         // Custom fonts are not written yet.
         "RegisterCustomFontByPath" | "RegisterCustomFontByMemory" => return Some("custom fonts"),
         // Opening a URL asks the host app.

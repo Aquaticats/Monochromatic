@@ -107,7 +107,7 @@ fn generate(name: &str) -> (String, Vec<(String, String)>, String) {
 }
 
 // What: a temporary fixture with one element at line 3 is refused naming that element and line.
-// Why: GridLayout, ListView, Timer and PopupWindow must stop by name and line.
+// Why: GridLayout, ListView and PopupWindow must stop by name and line.
 fn refused_fixture(
     element: &str,
     expected_name: &str,
@@ -491,13 +491,12 @@ fn flex_rows_call_the_real_flexbox_support_with_its_cells() {
     assert!(text.contains("Cell(source = "), "text: {text}");
 }
 
-// What: an empty ListView, Timer, PopupWindow and GridLayout are refused by name and line.
+// What: an empty ListView, PopupWindow and GridLayout are refused by name and line.
 // Why: those features stay out of this piece and must never be skipped silently.
 #[test]
 fn unsupported_elements_are_refused_by_name_and_line() {
     // Each left-out element names itself at line 3.
     refused_fixture("ListView { }", "ListView");
-    refused_fixture("Timer { interval: 100ms; }", "Timer");
     refused_fixture("PopupWindow { }", "PopupWindow");
     refused_fixture("GridLayout { Rectangle { } }", "GridLayout");
 }
@@ -680,6 +679,110 @@ fn repeated_rows_are_written_with_row_state_at_their_place() {
     assert!(text.contains(".index.set(rowIndex"), "text: {text}");
 }
 
+// What: an `animate` block writes a `bindAnimated` with its evaluated duration, delay, easing, iteration count and
+// direction, and `animation-tick()` reads the shared frame clock.
+// Why: an animation only runs the same as Slint when the generator copies every written setting.
+#[test]
+fn animations_and_animation_tick_are_written() {
+    // Generated window text.
+    let (text, _support, _name) = generate("motion.slint");
+    // The animated property uses the runtime track rather than a plain binding.
+    assert!(
+        text.contains("r.x.bindAnimated({ SlintAnimationSpec("),
+        "text: {text}"
+    );
+    // Every written setting reaches the spec expression.
+    assert!(text.contains("duration = 250f"), "text: {text}");
+    assert!(text.contains("delay = 50f"), "text: {text}");
+    assert!(
+        text.contains("easing = SlintEasing.cubicBezier(0.4f, 0f, 0.2f, 1f)"),
+        "text: {text}"
+    );
+    assert!(text.contains("iterationCount = 2f"), "text: {text}");
+    assert!(
+        text.contains("direction = AnimationDirection.Alternate"),
+        "text: {text}"
+    );
+    // Slint stops every animation when the system asks for less motion.
+    assert!(
+        text.contains("&& !SlintMotionRuntime.reducedMotion"),
+        "text: {text}"
+    );
+    // The frame clock builtin becomes its runtime read.
+    assert!(
+        text.contains("tick.bind { SlintMotionRuntime.animationTickMs() }"),
+        "text: {text}"
+    );
+}
+
+// What: states write a selection binding and their in/out transitions choose a spec by current and previous state.
+// Why: a state override without the transition settings would snap instead of animating as Slint does.
+#[test]
+fn states_and_transitions_are_written() {
+    // Generated window text.
+    let (text, _support, _name) = generate("states_and_timer.slint");
+    // The state machine is created from the `when` conditions.
+    assert!(
+        text.contains("r.stateInfo = SlintStateSelection { (if (on.value) 1 else 0) }"),
+        "text: {text}"
+    );
+    // The overridden property still binds the state-dependent expression.
+    assert!(text.contains("r.x.bindAnimated({"), "text: {text}");
+    assert!(
+        text.contains("(if (on.value) 100f else 0f)"),
+        "text: {text}"
+    );
+    // The in transition selects by the current state and the out transition by the previous one.
+    assert!(
+        text.contains("SlintStateMachineOf(r.stateInfo).currentState == 1"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("SlintStateMachineOf(r.stateInfo).previousState == 1"),
+        "text: {text}"
+    );
+    assert!(text.contains("duration = 400f"), "text: {text}");
+    assert!(text.contains("duration = 200f"), "text: {text}");
+}
+
+// What: a Timer writes its effect, its triggered callback and the written start, stop and restart calls.
+// Why: a player timer starts, stops and restarts from pointer callbacks and must keep its interval and running state.
+#[test]
+fn timers_and_their_controls_are_written() {
+    // Generated window text.
+    let (text, _support, _name) = generate("states_and_timer.slint");
+    // The timer state holds interval, running and triggered and the tree runs its effect.
+    assert!(text.contains("val t = TimerState()"), "text: {text}");
+    assert!(text.contains("t.interval.bind { 20f }"), "text: {text}");
+    assert!(text.contains("t.running.bind { true }"), "text: {text}");
+    assert!(text.contains("t.triggered.f = {"), "text: {text}");
+    assert!(text.contains("TimerEffect(state.t)"), "text: {text}");
+    // The three written timer methods reach the timer state.
+    assert!(text.contains("t.restart()"), "text: {text}");
+    assert!(text.contains("t.stop()"), "text: {text}");
+    assert!(text.contains("t.start()"), "text: {text}");
+}
+
+// What: a Timer without an interval stops the run naming its line.
+// Why: Slint requires every timer to say how often it fires, and a silent default would never fire or spin.
+#[test]
+fn a_timer_without_an_interval_is_refused() {
+    // A disposable folder for one fixture.
+    let folder = fixture_folder();
+    // The fixture writes a Timer without an interval on line 3.
+    let fixture = folder.path().join("timer.slint");
+    std::fs::write(
+        &fixture,
+        "export component RefusedTimer inherits Window {\n    width: 100px;\n    Timer { running: true; }\n}\n",
+    )
+    .expect("writing the fixture");
+    // Ask the generator for it.
+    let refusal = window_to_kotlin(&options_for(fixture)).expect_err("the timer must be refused");
+    // The refusal names the missing interval and the line.
+    assert!(refusal.contains("interval"), "refusal: {refusal}");
+    assert!(refusal.contains("timer.slint:3"), "refusal: {refusal}");
+}
+
 // What: an `if` inside a `for` and a `for` inside an `if` are both written.
 // Why: nesting must resolve the row item from the enclosing repeated scope and the condition from the right scope.
 #[test]
@@ -733,8 +836,8 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
     // Path of the output folder the listing mode must not create.
     let output = folder.path().join("out");
     // Shared is inherited by both exported screens, so the Path refusal is reached more than once.
-    // Second also carries Timer and a function on a child element that the writer alone refuses.
-    let source = "component Shared inherits Rectangle {\n    Path { }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    Timer { interval: 100ms; }\n    TouchArea {\n        function helper() { }\n        clicked => { self.helper(); }\n    }\n}\n";
+    // Second also carries GridLayout and a function on a child element that the writer alone refuses.
+    let source = "component Shared inherits Rectangle {\n    Path { }\n}\nexport component First inherits Shared {\n    width: 100px;\n}\nexport component Second inherits Shared {\n    width: 100px;\n    GridLayout { Rectangle { } }\n    TouchArea {\n        function helper() { }\n        clicked => { self.helper(); }\n    }\n}\n";
     // Write the fixture.
     std::fs::write(&fixture, source).expect("writing the fixture");
     // Run the real command a person runs, with the listing flag.
@@ -772,11 +875,11 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
         path_lines[0].contains("missing.slint:2"),
         "listing: {listed}"
     );
-    // The Timer element is refused by the checker at its own line.
+    // The GridLayout element is refused by the checker at its own line.
     assert!(
         listed
             .lines()
-            .any(|line| return line.contains("missing.slint:9") && line.contains("`Timer`")),
+            .any(|line| return line.contains("missing.slint:9") && line.contains("`GridLayout`")),
         "listing: {listed}"
     );
     // The writer's own gaps appear even though the checker already refused the file.

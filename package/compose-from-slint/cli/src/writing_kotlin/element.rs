@@ -811,6 +811,8 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         // Box layouts are written by the layout support package.
         "HorizontalLayout" => return Some("HorizontalLayoutState"),
         "VerticalLayout" => return Some("VerticalLayoutState"),
+        // Timers hold interval, running and triggered and run through a frame-clock effect.
+        "Timer" => return Some("TimerState"),
         // A ListView element holds its live list properties over the runtime list state.
         "ListView" => return Some("ListViewElementState"),
         // Flexbox layouts use the flexbox layout support.

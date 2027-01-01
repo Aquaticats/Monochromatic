@@ -160,6 +160,8 @@ impl Writer {
     ) {
         // Collect the component's scopes and element lookup table.
         let ctx = ComponentCtx::new(component);
+        // Animated components read element bounds in layout lambdas rather than recomposing per frame.
+        self.deferred_places = super::animation::component_has_animation(component);
         // Component declarations and the root view use the root scope.
         self.current_scope = 0;
         self.in_composable = false;
@@ -613,6 +615,24 @@ impl Writer {
             return;
         };
         let element = field.element.clone();
+        // The target field prefix: empty for the root or a global, `field.` for a child.
+        let prefix = if field.is_root {
+            String::new()
+        } else {
+            format!("{bold}.", bold = field.field)
+        };
+        // An element with states initializes its state machine before any property binding reads it.
+        if self.has_states_or_transitions(&element) {
+            self.current_location = location_of_element(&element.borrow());
+            self.refuse_foreign_state_changes(&element);
+            let machine_field = self.state_machine_state_path(&element, ctx);
+            let selection = self.state_selection_expression(&element, ctx);
+            writeln!(
+                out,
+                "{indent}{machine_field} = SlintStateSelection {{ {selection} }}"
+            )
+            .expect("writing into a String cannot fail");
+        }
         let bindings: Vec<(String, i_slint_compiler::expression_tree::BindingExpression)> = {
             let borrowed = element.borrow();
             let mut collected = Vec::new();
@@ -624,6 +644,8 @@ impl Writer {
             }
             collected
         };
+        // Remember which properties got a binding from the source so state-only ones are not emitted twice.
+        let mut emitted_properties: Vec<String> = Vec::new();
         // Render each binding in declaration order.
         for (name, binding) in bindings {
             // The refusal location is the binding's own source line.
@@ -634,12 +656,6 @@ impl Writer {
             {
                 continue;
             }
-            // The target field prefix: empty for the root or a global, `field.` for a child.
-            let prefix = if field.is_root {
-                String::new()
-            } else {
-                format!("{}.", field.field)
-            };
             // A declared function's body is written as a method, not as a property binding.
             let is_declared_function = {
                 let declared = element.borrow();
@@ -686,20 +702,36 @@ impl Writer {
                 writeln!(out, "{indent}{target}.f = {lambda}")
                     .expect("writing into a String cannot fail");
             } else {
-                // A percent width or height binds the cell's percent field instead of a fixed length.
-                let property_field = if binding.expression.ty() == Type::Percent && name == "width"
-                {
-                    "widthPercent".to_string()
-                } else if binding.expression.ty() == Type::Percent && name == "height" {
-                    "heightPercent".to_string()
-                } else {
-                    names::property_field(&name)
-                };
-                let target = format!("{prefix}{property_field}");
-                let value = self.ex(&binding.expression, ctx);
-                writeln!(out, "{indent}{target}.bind {{ {value} }}")
-                    .expect("writing into a String cannot fail");
+                emitted_properties.push(name.clone());
+                self.emit_property_binding(
+                    out,
+                    indent,
+                    &prefix,
+                    &element,
+                    &name,
+                    Some(&binding),
+                    ctx,
+                );
             }
+        }
+        // A property changed only by states still needs a binding, with the written default as its base.
+        for name in self.state_property_names(&element) {
+            if emitted_properties.contains(&name) {
+                continue;
+            }
+            let base_binding = element
+                .borrow()
+                .binding(&name)
+                .map(|binding| return binding.clone());
+            self.emit_property_binding(
+                out,
+                indent,
+                &prefix,
+                &element,
+                &name,
+                base_binding.as_ref(),
+                ctx,
+            );
         }
         // A written element id becomes a test tag on the drawn element.
         let written_id = element.borrow().id.to_string();

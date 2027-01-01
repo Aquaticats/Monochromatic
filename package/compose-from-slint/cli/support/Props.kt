@@ -9,6 +9,15 @@ package screensonce.runtime
 // ```
 import androidx.compose.runtime.getValue
 
+// What: `import androidx.compose.runtime.compositionLocalOf` builds the composition local that carries SlintContext.
+// Why: the host answers reach every generated component through one local without changing every composable signature.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { createContext } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.compositionLocalOf
+
 // What: `import androidx.compose.runtime.mutableStateOf` creates a Compose state cell whose reads are tracked.
 // Why: a changed property recomposes only what reads it.
 //
@@ -100,6 +109,15 @@ class SlintContext(
     val host: HostAnswers = object : HostAnswers {},
 )
 
+// What: `val LocalSlintContext` is the composition local carrying the device's answers to generated screens.
+// Why: a test or app provides one `SlintContext` and every generated component reads reduced motion from it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintContext = createContext(new SlintContext());
+// ```
+val LocalSlintContext = compositionLocalOf { SlintContext() }
+
 // What: `class Prop<T>(initial: T)` is one Slint property: either a stored value or a binding recomputed from what it reads.
 // Why: every written property has one Kotlin type, read as a value and bound with `bind`; a write clears the binding,
 // as assigning a bound property does in Slint.
@@ -177,6 +195,25 @@ class Prop<T>(
     // ```
     private var binding: (() -> T)? by mutableStateOf<(() -> T)?>(null)
 
+    // What: `private var animatedTrack: SlintAnimatedProp<T>? by mutableStateOf(null)` holds the running animation
+    // track when the source wrote an `animate` block on this property's binding.
+    // Why: a `Prop` with an animation still holds its written binding in the track; a plain assignment clears it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private animatedTrack = mutableStateOf<SlintAnimatedProp<T> | undefined>(undefined);
+    // ```
+    private var animatedTrack: SlintAnimatedProp<T>? by mutableStateOf<SlintAnimatedProp<T>?>(null)
+
+    // What: `private var animationVersion by mutableStateOf(0)` changes on every binding or write of an animated prop.
+    // Why: a reader of an animated property must recompose once when a new target is assigned, not on each frame.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private animationVersion = mutableStateOf(0);
+    // ```
+    private var animationVersion: Int by mutableStateOf(0)
+
     // What: `private var changeHandler: (() -> Unit)? = null` holds the handler of a `changed` callback.
     // Why: Slint queues a property's changed callback for the next event-loop turn and runs it only if the value differs.
     //
@@ -224,18 +261,40 @@ class Prop<T>(
     var value: T
         // `get()` runs on every read, inside whatever Compose phase is reading.
         get() {
-            // Read through any two-way link to the property that owns the value.
+            // Read through any two-way link to the property that owns the value, its binding and its animation.
             val owner = root()
+            // A read during an animated or state-selection evaluation records the owner as a dependency.
+            SlintPropTracking.recordRead(owner)
+            // An animated binding reads through its track so the value moves at frame times.
+            val animated = owner.animatedTrack
+            if (animated != null) {
+                // Subscribe to target assignments without reading the stored value on each frame.
+                check(owner.animationVersion >= 0)
+                return animated.read()
+            }
             return owner.binding?.invoke() ?: owner.stored
         }
         // `set(newValue)` stores the value and ends any binding, as writing a bound Slint property does.
         set(newValue) {
             // Write through any two-way link to the property that owns the value.
             val owner = root()
+            // An animated property animates to an assigned value with its written animation, as Slint does.
+            val animated = owner.animatedTrack
+            if (animated != null) {
+                owner.stored = newValue
+                owner.animationVersion += 1
+                animated.setConstantValue(newValue)
+                SlintPropTracking.notifyChanged(owner)
+                scheduleChangeIfNeeded()
+                return
+            }
             // `binding = null` removes the recomputing expression.
             owner.binding = null
             // `stored = newValue` writes the value into Compose state.
             owner.stored = newValue
+            owner.animationVersion += 1
+            // Tell animated bindings and state selectors that read this prop that it changed.
+            SlintPropTracking.notifyChanged(owner)
             // A written value schedules its changed callback for later.
             scheduleChangeIfNeeded()
         }
@@ -252,8 +311,13 @@ class Prop<T>(
         val owner = root()
         // A constant replaces any binding.
         owner.binding = null
+        // A constant also replaces any animation track.
+        owner.animatedTrack = null
         // The constant becomes the stored value.
         owner.stored = initial
+        owner.animationVersion += 1
+        // Notify anything that read this prop before the constant was installed.
+        SlintPropTracking.notifyChanged(owner)
     }
 
     // What: `fun bind(compute: () -> T)` installs an expression the property recomputes when read.
@@ -264,8 +328,15 @@ class Prop<T>(
     // bind(compute: () => T) { this.binding = compute; }
     // ```
     fun bind(compute: () -> T) {
-        // The closure becomes the source of this property's value, through any two-way link.
-        root().binding = compute
+        // Install it on the property that owns the value, through any two-way link.
+        val owner = root()
+        // A plain binding replaces any animation track.
+        owner.animatedTrack = null
+        // The closure becomes the source of this property's value.
+        owner.binding = compute
+        owner.animationVersion += 1
+        // A later binding can change what dependents evaluate to.
+        SlintPropTracking.notifyChanged(owner)
     }
 
     // What: `fun linkTwoWay(other: Prop<T>)` makes this property and another one one shared property.
@@ -287,6 +358,33 @@ class Prop<T>(
         }
         // Point the left side at the right side, so every property linked to either shares the right side's state.
         left.delegate = right
+        // Whoever read the left side before reads the right side's value from now on.
+        SlintPropTracking.notifyChanged(left)
+    }
+
+    // What: `fun bindAnimated(spec, compute)` installs a binding whose changes animate between values.
+    // Why: a Slint property with an `animate` block binds an expression and starts an animation when its target changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // bindAnimated(spec: () => SlintAnimationSpec, compute: () => T): void {
+    //   this.binding = undefined;
+    //   this.animatedTrack = new SlintAnimatedProp(compute, spec);
+    // }
+    // ```
+    fun bindAnimated(
+        spec: () -> SlintAnimationSpec,
+        compute: () -> T,
+    ) {
+        // Install it on the property that owns the value, through any two-way link.
+        val owner = root()
+        // Remove the plain binding; the animation track holds the computation now.
+        owner.binding = null
+        // Build the track with the current value as its starting point.
+        owner.animatedTrack = SlintAnimatedProp(compute, spec)
+        owner.animationVersion += 1
+        // Tell anything that read this prop before the binding was installed that it changed.
+        SlintPropTracking.notifyChanged(owner)
     }
 
     // What: `fun set(newValue: T)` writes a property from a callback or a state change.
@@ -299,10 +397,22 @@ class Prop<T>(
     fun set(newValue: T) {
         // Write through any two-way link to the property that owns the value.
         val owner = root()
+        // An animated property animates to an assigned value with its written animation, as Slint does.
+        val animated = owner.animatedTrack
+        if (animated != null) {
+            owner.stored = newValue
+            owner.animationVersion += 1
+            animated.setConstantValue(newValue)
+            SlintPropTracking.notifyChanged(owner)
+            return
+        }
         // Writing ends a binding, as Slint does.
         owner.binding = null
         // The new value goes into Compose state.
         owner.stored = newValue
+        owner.animationVersion += 1
+        // Tell animated bindings and state selectors that read this prop that it changed.
+        SlintPropTracking.notifyChanged(owner)
         // A written value schedules its changed callback for later.
         scheduleChangeIfNeeded()
     }
