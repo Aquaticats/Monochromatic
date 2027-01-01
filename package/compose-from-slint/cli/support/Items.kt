@@ -94,6 +94,39 @@ open class ItemState : SlintLayoutInfoSource {
     val width = Prop(0f)
     // Height in logical pixels.
     val height = Prop(0f)
+    // What: `val minWidth` is the written `min-width` of this element, or NaN when the source wrote none.
+    // Why: a parent layout keeps the cell at least this wide and its own info reports the limit.
+    val minWidth = Prop(Float.NaN)
+    // What: `val maxWidth` is the written `max-width`, or NaN when the source wrote none.
+    // Why: a growing layout stops the cell at this width and shares the rest with its siblings.
+    val maxWidth = Prop(Float.NaN)
+    // What: `val preferredWidth` is the written `preferred-width`, or NaN when the source wrote none.
+    // Why: the cell's own preferred width becomes this value when the source asks for one.
+    val preferredWidth = Prop(Float.NaN)
+    // What: `val minHeight` is the written `min-height`, or NaN when the source wrote none.
+    // Why: a column keeps the cell at least this tall, and a text with no written height grows with it.
+    val minHeight = Prop(Float.NaN)
+    // What: `val maxHeight` is the written `max-height`, or NaN when the source wrote none.
+    // Why: a growing column stops the cell at this height and keeps leftover room free.
+    val maxHeight = Prop(Float.NaN)
+    // What: `val preferredHeight` is the written `preferred-height`, or NaN when the source wrote none.
+    // Why: a cell asks for this height before the layout solves its main axis.
+    val preferredHeight = Prop(Float.NaN)
+    // What: `val horizontalStretch` is the written `horizontal-stretch`, or NaN when the source wrote none.
+    // Why: a row shares spare width by this weight, and an explicit 0 refuses growth.
+    val horizontalStretch = Prop(Float.NaN)
+    // What: `val verticalStretch` is the written `vertical-stretch`, or NaN when the source wrote none.
+    // Why: a column shares spare height by this weight, and an explicit 0 refuses growth.
+    val verticalStretch = Prop(Float.NaN)
+    // What: `val crossAxisSelfAlignment` is the cell's written `cross-axis-self-alignment`, defaulting to auto.
+    // Why: the cell overrides its container's cross placement only when this is not auto.
+    val crossAxisSelfAlignment = Prop(CrossAxisAlignment.Auto)
+    // What: `val widthPercent` is a percent `width` binding like 100%, or NaN when the width is a length or absent.
+    // Why: the layout solver resolves a percent against the parent's finite content width.
+    val widthPercent = Prop(Float.NaN)
+    // What: `val heightPercent` is a percent `height` binding like 100%, or NaN when the height is a length or absent.
+    // Why: the layout solver resolves a percent against the parent's finite content height.
+    val heightPercent = Prop(Float.NaN)
     // What: `val layoutOrder` is the written `layout-order` of this element in a box layout.
     // Why: a box layout sorts cells by it while screen-reader order stays declaration order.
     val layoutOrder = Prop(0)
@@ -158,35 +191,127 @@ open class ItemState : SlintLayoutInfoSource {
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
+    // What: `var stateInfo: SlintStateMachine?` holds this element's state machine when the source wrote `states [ ]`.
+    // Why: the selected state and the previous one choose property overrides and transition animations.
+    // A null field costs one reference and is only allocated for elements that declare states.
+    var stateInfo: SlintStateMachine? = null
 
-    // What: `override fun infoH(ownHeight: Float = Float.NaN): LayoutInfo` reports horizontal constraints.
+    // What: `protected open fun baseInfoH(ownHeight)` answers the element kind's untouched horizontal budget.
+    // Why: subclasses like text and layouts override this while the common constraints merge in one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // baseInfoH(ownHeight = NaN): LayoutInfo { return new LayoutInfo({ min: 0, preferred: 0, max: Infinity, stretch: 1 }); }
+    // ```
+    protected open fun baseInfoH(ownHeight: Float): LayoutInfo =
+        LayoutInfo(min = 0f, preferred = 0f, max = Float.POSITIVE_INFINITY, stretch = 1f)
+
+    // What: `protected open fun baseInfoV(assignedWidth)` answers the element kind's untouched vertical budget.
+    // Why: subclasses like text and layouts override this while the common constraints merge in one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // baseInfoV(assignedWidth: number): LayoutInfo { return new LayoutInfo({ min: 0, preferred: 0, max: Infinity, stretch: 1 }); }
+    // ```
+    protected open fun baseInfoV(assignedWidth: Float): LayoutInfo =
+        LayoutInfo(min = 0f, preferred = 0f, max = Float.POSITIVE_INFINITY, stretch = 1f)
+
+    // What: `override fun infoH(ownHeight)` merges the written horizontal constraints over the element's base info.
     // Why: a parent layout solves widths by asking this pure function, never by measuring Compose.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoH(ownHeight = NaN): LayoutInfo { return { min: this.width.value, preferred: this.width.value, ... }; }
+    // infoH(ownHeight = NaN): LayoutInfo { return withHorizontalConstraints(baseInfoH(ownHeight)); }
     // ```
-    override fun infoH(ownHeight: Float): LayoutInfo {
-        // A written fixed width sets all three absolute bounds.
-        val fixed = width.value
-        if (fixed > 0f) return LayoutInfo(min = fixed, preferred = fixed, max = fixed)
-        // A plain item without a fixed size prefers zero.
-        return LayoutInfo()
-    }
+    override fun infoH(ownHeight: Float): LayoutInfo = withHorizontalConstraints(baseInfoH(ownHeight))
 
-    // What: `override fun infoV(assignedWidth: Float): LayoutInfo` reports vertical constraints at a width.
+    // What: `override fun infoV(assignedWidth)` merges the written vertical constraints over the base info.
     // Why: a parent layout solves heights after widths, through this pure function.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoV(assignedWidth: number): LayoutInfo { return { min: this.height.value, preferred: this.height.value }; }
+    // infoV(assignedWidth: number): LayoutInfo { return withVerticalConstraints(baseInfoV(assignedWidth)); }
     // ```
-    override fun infoV(assignedWidth: Float): LayoutInfo {
+    override fun infoV(assignedWidth: Float): LayoutInfo = withVerticalConstraints(baseInfoV(assignedWidth))
+
+    // What: `private fun withHorizontalConstraints(info)` applies width, min, max, preferred, stretch and percent overrides.
+    // Why: the cell's width limits and share weight belong to the element's horizontal budget.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function withHorizontalConstraints(info: LayoutInfo): LayoutInfo { ... }
+    // ```
+    private fun withHorizontalConstraints(info: LayoutInfo): LayoutInfo {
+        // Start from the untouched info of this element kind.
+        var min = info.min
+        var preferred = info.preferred
+        var max = info.max
+        var minPercent = info.minPercent
+        var maxPercent = info.maxPercent
+        var stretch = info.stretch
+        // A written fixed width sets all three absolute bounds.
+        val fixed = width.value
+        if (fixed > 0f) {
+            min = fixed
+            preferred = fixed
+            max = fixed
+        }
+        // Each explicit constraint overrides its own field when the source wrote one.
+        val explicitMin = minWidth.value
+        if (!explicitMin.isNaN()) min = explicitMin
+        val explicitMax = maxWidth.value
+        if (!explicitMax.isNaN()) max = explicitMax
+        val explicitPreferred = preferredWidth.value
+        if (!explicitPreferred.isNaN()) preferred = explicitPreferred
+        val explicitStretch = horizontalStretch.value
+        if (!explicitStretch.isNaN()) stretch = explicitStretch
+        // A percent width sets both percent bounds and leaves the absolute preferred size alone.
+        val percent = widthPercent.value
+        if (!percent.isNaN()) {
+            minPercent = percent
+            maxPercent = percent
+        }
+        return LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)
+    }
+
+    // What: `private fun withVerticalConstraints(info)` applies height, min, max, preferred, stretch and percent overrides.
+    // Why: the cell's height limits and share weight belong to the element's vertical budget.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function withVerticalConstraints(info: LayoutInfo): LayoutInfo { ... }
+    // ```
+    private fun withVerticalConstraints(info: LayoutInfo): LayoutInfo {
+        // Start from the untouched info of this element kind.
+        var min = info.min
+        var preferred = info.preferred
+        var max = info.max
+        var minPercent = info.minPercent
+        var maxPercent = info.maxPercent
+        var stretch = info.stretch
         // A written fixed height sets all three absolute bounds.
         val fixed = height.value
-        if (fixed > 0f) return LayoutInfo(min = fixed, preferred = fixed, max = fixed)
-        // A plain item without a fixed size prefers zero.
-        return LayoutInfo()
+        if (fixed > 0f) {
+            min = fixed
+            preferred = fixed
+            max = fixed
+        }
+        // Each explicit constraint overrides its own field when the source wrote one.
+        val explicitMin = minHeight.value
+        if (!explicitMin.isNaN()) min = explicitMin
+        val explicitMax = maxHeight.value
+        if (!explicitMax.isNaN()) max = explicitMax
+        val explicitPreferred = preferredHeight.value
+        if (!explicitPreferred.isNaN()) preferred = explicitPreferred
+        val explicitStretch = verticalStretch.value
+        if (!explicitStretch.isNaN()) stretch = explicitStretch
+        // A percent height sets both percent bounds and leaves the absolute preferred size alone.
+        val percent = heightPercent.value
+        if (!percent.isNaN()) {
+            minPercent = percent
+            maxPercent = percent
+        }
+        return LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)
     }
 }
 
@@ -201,10 +326,6 @@ open class ItemState : SlintLayoutInfoSource {
 open class SlintRootState : RectangleState() {
     // The window's title.
     val title = Prop("")
-    // Preferred width the app may use for the window.
-    val preferredWidth = Prop(0f)
-    // Preferred height the app may use for the window.
-    val preferredHeight = Prop(0f)
     // The window's default text size.
     val defaultFontSize = Prop(14f)
 }
@@ -281,14 +402,14 @@ open class TextState : ItemState() {
     // Most lines to show; zero or less shows every line.
     val maxLines = Prop(0)
 
-    // What: `override fun infoH(ownHeight)` measures the text's horizontal preferred width with Compose's measurer.
+    // What: `override fun baseInfoH(ownHeight)` measures the text's horizontal preferred width with Compose's measurer.
     // Why: a parent layout solves the label's width without asking Compose to measure the Text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap); }
+    // baseInfoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap); }
     // ```
-    override fun infoH(ownHeight: Float): LayoutInfo {
+    override fun baseInfoH(ownHeight: Float): LayoutInfo {
         // Fall back to an approximate width when no composable has installed metrics yet.
         val installed = metrics ?: return LayoutInfo(
             min = text.value.length * fontSize.value * 0.6f,
@@ -304,14 +425,14 @@ open class TextState : ItemState() {
         )
     }
 
-    // What: `override fun infoV(assignedWidth)` measures the text's height at the width its parent assigned.
+    // What: `override fun baseInfoV(assignedWidth)` measures the text's height at the width its parent assigned.
     // Why: wrapped text's height changes with width, so a layout asks before measuring the cell once.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // infoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap); }
+    // baseInfoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text, fontSize, assignedWidth, fontWeight, letterSpacing, wrap); }
     // ```
-    override fun infoV(assignedWidth: Float): LayoutInfo {
+    override fun baseInfoV(assignedWidth: Float): LayoutInfo {
         // Fall back to one line when no composable has installed metrics yet.
         val installed = metrics ?: return LayoutInfo(
             min = fontSize.value * lineHeightFactor.value,

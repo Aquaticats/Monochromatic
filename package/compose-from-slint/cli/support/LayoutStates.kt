@@ -3,11 +3,15 @@ package screensonce.runtime
 // What: this file adds the generated-state wrappers around the real box layout support and its pure info functions.
 // Why: generated screens keep their written layout properties and test tags on state objects while the real
 // SlintHorizontalLayout and SlintVerticalLayout solve the cells from the box layout module.
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 // What: `open class SlintBoxLayoutState : ItemState()` holds one generated box layout element's written properties.
@@ -100,7 +104,7 @@ open class SlintBoxLayoutState : ItemState() {
     // ```ts
     // override infoH(ownHeight = NaN): LayoutInfo { return boxInfoH(horizontal, paddingLeftValue(), ..., cells(), ownHeight); }
     // ```
-    override fun infoH(ownHeight: Float): LayoutInfo = boxInfoH(
+    override fun baseInfoH(ownHeight: Float): LayoutInfo = boxInfoH(
         horizontal = horizontal,
         paddingLeft = paddingLeftValue(),
         paddingRight = paddingRightValue(),
@@ -120,7 +124,7 @@ open class SlintBoxLayoutState : ItemState() {
     // ```ts
     // override infoV(assignedWidth): LayoutInfo { return boxInfoV(horizontal, paddingLeftValue(), ..., cells(), assignedWidth); }
     // ```
-    override fun infoV(assignedWidth: Float): LayoutInfo = boxInfoV(
+    override fun baseInfoV(assignedWidth: Float): LayoutInfo = boxInfoV(
         horizontal = horizontal,
         paddingLeft = paddingLeftValue(),
         paddingRight = paddingRightValue(),
@@ -204,7 +208,7 @@ open class FlexboxLayoutState : ItemState() {
         if (spacingVertical.value.isNaN()) spacing.value else spacingVertical.value
 
     // Horizontal budget through the real flexbox info function.
-    override fun infoH(ownHeight: Float): LayoutInfo = flexboxInfoH(
+    override fun baseInfoH(ownHeight: Float): LayoutInfo = flexboxInfoH(
         direction = flexDirection.value,
         wrap = flexWrap.value,
         paddingLeft = paddingLeftValue(),
@@ -221,7 +225,7 @@ open class FlexboxLayoutState : ItemState() {
     )
 
     // Vertical budget at an assigned width through the real flexbox info function.
-    override fun infoV(assignedWidth: Float): LayoutInfo = flexboxInfoV(
+    override fun baseInfoV(assignedWidth: Float): LayoutInfo = flexboxInfoV(
         direction = flexDirection.value,
         wrap = flexWrap.value,
         paddingLeft = paddingLeftValue(),
@@ -238,13 +242,14 @@ open class FlexboxLayoutState : ItemState() {
     )
 }
 
-// What: `private fun layoutModifier(modifier, state)` applies the layout element's written size and test tag.
-// Why: the layout's own width or height binding sizes its Compose node, and an element id names it for tests.
+// What: `@Composable private fun layoutModifier(modifier, state)` applies the layout element's written size and test tag.
+// Why: the layout's own width, height or percent binding sizes its Compose node, and an element id names it for tests.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function layoutModifier(modifier: Modifier, state: ItemState): Modifier { ... }
+// @Composable function layoutModifier(modifier: Modifier, state: ItemState): Modifier { ... }
 // ```
+@Composable
 private fun layoutModifier(
     modifier: Modifier,
     state: ItemState,
@@ -252,14 +257,24 @@ private fun layoutModifier(
     var result = modifier
     val widthValue = state.width.value
     val heightValue = state.height.value
-    if (widthValue > 0f && heightValue > 0f) {
-        result = result.then(Modifier.size(widthValue.dp, heightValue.dp))
-    } else if (widthValue > 0f) {
-        result = result.then(Modifier.width(widthValue.dp))
-    } else if (heightValue > 0f) {
-        result = result.then(Modifier.height(heightValue.dp))
+    val widthPercent = state.widthPercent.value
+    val heightPercent = state.heightPercent.value
+    if (!widthPercent.isNaN()) {
+        result = result.then(Modifier.fillMaxWidth(widthPercent / 100f))
     }
-    return result.slintTestTag(state)
+    if (!heightPercent.isNaN()) {
+        result = result.then(Modifier.fillMaxHeight(heightPercent / 100f))
+    }
+    if (widthPercent.isNaN() && heightPercent.isNaN()) {
+        if (widthValue > 0f && heightValue > 0f) {
+            result = result.then(Modifier.size(widthValue.dp, heightValue.dp))
+        } else if (widthValue > 0f) {
+            result = result.then(Modifier.width(widthValue.dp))
+        } else if (heightValue > 0f) {
+            result = result.then(Modifier.height(heightValue.dp))
+        }
+    }
+    return result.slintAssignedSize(state).slintTestTag(state)
 }
 
 // What: `@Composable fun SlintHorizontalLayout(state, modifier, content)` calls the real row layout from one state.
@@ -285,7 +300,7 @@ fun SlintHorizontalLayout(
         spacing = state.spacing.value,
         alignment = state.alignment.value,
         crossAxisAlignment = state.crossAxisAlignment.value,
-        rightToLeft = false,
+        rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl,
         modifier = layoutModifier(modifier, state),
         content = content,
     )
@@ -312,7 +327,7 @@ fun SlintVerticalLayout(
         spacing = state.spacing.value,
         alignment = state.alignment.value,
         crossAxisAlignment = state.crossAxisAlignment.value,
-        rightToLeft = false,
+        rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl,
         modifier = layoutModifier(modifier, state),
         content = content,
     )
@@ -352,7 +367,7 @@ fun SlintFlexboxLayout(
         alignment = state.alignment.value,
         crossAxisAlignment = state.crossAxisAlignment.value,
         crossAxisLineAlignment = flexLineAlignmentOf(state.crossAxisLineAlignment.value),
-        rightToLeft = false,
+        rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl,
         modifier = layoutModifier(modifier, state),
         content = content,
     )

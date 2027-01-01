@@ -1,0 +1,322 @@
+// Shows the text field shapes the player's three fields use, with invented words:
+// a number field bound to a property, a multi-line body field that reports its selection,
+// a read-only field, a number-only field, and probes for preedit text and selection.
+export component TextInputSample inherits Window {
+    width: 420px;
+    height: 420px;
+    background: #ffffff;
+
+    in-out property <string> applied-text: "42";
+    in-out property <string> body-text: "oak grove";
+    in-out property <bool> editing: true;
+    in-out property <bool> beside: false;
+    out property <string> last-key: "";
+    out property <int> edited-count: 0;
+    out property <int> accepted-count: 0;
+    out property <int> selection-calls: 0;
+    out property <string> reported-text: "";
+    out property <int> reported-start: 0;
+    out property <int> reported-end: 0;
+    callback changed-focus(bool);
+
+    property <string> last-valid: "42";
+
+    pure function only-digits(text: string) -> bool {
+        return text == "1" || text == "2" || text == "3" || text == "4";
+    }
+
+    function report-selection() {
+        root.reported-text = body-field.text;
+        root.reported-start = min(body-field.anchor-position-byte-offset, body-field.cursor-position-byte-offset);
+        root.reported-end = max(body-field.anchor-position-byte-offset, body-field.cursor-position-byte-offset);
+        root.selection-calls += 1;
+    }
+
+    function start-editing-with(start: string, select-old: bool) {
+        root.last-valid = start;
+        number-field.text = start;
+        number-field.focus();
+        if (select-old) {
+            number-field.select-all();
+        } else {
+            number-field.set-selection-offsets(number-field.text.character-count, number-field.text.character-count);
+        }
+    }
+
+    public function start-editing() {
+        root.start-editing-with(root.applied-text, true);
+    }
+
+    public function focus-body() {
+        body-field.focus();
+    }
+
+    public function clear-body-focus() {
+        body-field.clear-focus();
+    }
+
+    public function select-body-all() {
+        body-field.select-all();
+    }
+
+    public function clear-body-selection() {
+        body-field.clear-selection();
+    }
+
+    public function copy-body() {
+        body-field.copy();
+    }
+
+    public function cut-body() {
+        body-field.cut();
+    }
+
+    public function paste-body() {
+        body-field.paste();
+    }
+
+    changed body-text => {
+        if (body-field.text != root.body-text) {
+            body-field.text = root.body-text;
+        }
+    }
+
+    number-field := TextInput {
+        x: 16px;
+        y: 16px;
+        width: 120px;
+        height: 44px;
+        visible: root.editing;
+        enabled: root.editing;
+        text: root.applied-text;
+        font-size: 16px;
+        color: #202020;
+        single-line: true;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        selection-background-color: #336699;
+        selection-foreground-color: #ffffff;
+        accessible-role: text-input;
+        accessible-label: "Number field";
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                return accept;
+            }
+            if (event.text == Key.Return) {
+                return accept;
+            }
+            if (!event.modifiers.control && !event.modifiers.meta && !event.modifiers.alt
+                && event.text.character-count == 1 && !root.only-digits(event.text)
+                && event.text != Key.Backspace && event.text != Key.Delete) {
+                return accept;
+            }
+            return reject;
+        }
+        edited => {
+            root.edited-count += 1;
+            if (root.only-digits(self.text)) {
+                root.last-valid = self.text;
+            } else {
+                self.text = root.last-valid;
+                self.set-selection-offsets(self.text.character-count, self.text.character-count);
+            }
+        }
+        accepted => {
+            root.accepted-count += 1;
+        }
+        changed has-focus => {
+            root.changed-focus(self.has-focus);
+        }
+    }
+
+    measure := Rectangle {
+        x: 160px;
+        y: 16px;
+        width: number-field.preferred-width;
+        height: number-field.preferred-height;
+        visible: false;
+    }
+
+    body-field := TextInput {
+        x: 16px;
+        y: 76px;
+        width: 300px;
+        height: 96px;
+        font-size: 16px;
+        color: #202020;
+        single-line: false;
+        wrap: word-wrap;
+        vertical-alignment: center;
+        selection-background-color: #336699;
+        selection-foreground-color: #ffffff;
+        accessible-role: text-input;
+        accessible-label: "Body field";
+        init => {
+            self.text = root.body-text;
+        }
+        edited => {
+            root.report-selection();
+        }
+        accepted => {
+            root.accepted-count += 1;
+        }
+        key-pressed(event) => {
+            root.last-key = event.text;
+            if (event.text == Key.Escape && !event.modifiers.control) {
+                return accept;
+            }
+            return reject;
+        }
+        changed cursor-position-byte-offset => {
+            root.report-selection();
+        }
+        changed anchor-position-byte-offset => {
+            root.report-selection();
+        }
+        changed has-focus => {
+            root.changed-focus(self.has-focus);
+        }
+    }
+
+    read-field := TextInput {
+        x: 16px;
+        y: 184px;
+        width: 120px;
+        height: 32px;
+        text: "fixed";
+        font-size: 16px;
+        read-only: true;
+        accessible-role: text-input;
+        accessible-label: "Read only field";
+    }
+
+    digits-field := TextInput {
+        x: 144px;
+        y: 184px;
+        width: 120px;
+        height: 32px;
+        text: "";
+        font-size: 16px;
+        input-type: number;
+        accessible-role: text-input;
+        accessible-label: "Number-only field";
+        edited => {
+            root.edited-count += 1;
+        }
+        accepted => {
+            root.accepted-count += 1;
+        }
+    }
+
+    preedit-probe := Text {
+        x: 16px;
+        y: 224px;
+        width: 360px;
+        height: 24px;
+        text: "pre|" + body-field.preedit-text;
+        accessible-role: text;
+        accessible-label: "pre|" + body-field.preedit-text;
+    }
+
+    selection-probe := Rectangle {
+        x: 16px;
+        y: 252px;
+        width: 360px;
+        height: 24px;
+        accessible-role: text;
+        accessible-label: body-field.has-selection ? "selected" : "none";
+    }
+
+    select-button := TouchArea {
+        x: 16px;
+        y: 288px;
+        width: 100px;
+        height: 32px;
+        accessible-role: button;
+        accessible-label: "Select body";
+        clicked => {
+            body-field.select-all();
+        }
+    }
+
+    copy-button := TouchArea {
+        x: 120px;
+        y: 288px;
+        width: 100px;
+        height: 32px;
+        accessible-role: button;
+        accessible-label: "Copy body";
+        clicked => {
+            body-field.copy();
+        }
+    }
+
+    clear-button := TouchArea {
+        x: 224px;
+        y: 288px;
+        width: 100px;
+        height: 32px;
+        accessible-role: button;
+        accessible-label: "Clear selection";
+        clicked => {
+            body-field.clear-selection();
+        }
+    }
+
+    start-button := TouchArea {
+        x: 328px;
+        y: 288px;
+        width: 84px;
+        height: 32px;
+        accessible-role: button;
+        accessible-label: "Start typing";
+        clicked => {
+            root.start-editing();
+        }
+    }
+
+    cut-button := TouchArea {
+        x: 16px;
+        y: 328px;
+        width: 100px;
+        height: 32px;
+        accessible-role: button;
+        accessible-label: "Cut body";
+        clicked => {
+            body-field.cut();
+        }
+    }
+
+    paste-button := TouchArea {
+        x: 120px;
+        y: 328px;
+        width: 100px;
+        height: 32px;
+        accessible-role: button;
+        accessible-label: "Paste body";
+        clicked => {
+            body-field.paste();
+        }
+    }
+
+    beside-probe := Text {
+        x: 16px;
+        y: 368px;
+        width: 360px;
+        height: 20px;
+        text: root.beside ? "beside on" : "beside off";
+        accessible-role: text;
+        accessible-label: root.beside ? "beside on" : "beside off";
+    }
+
+    empty-hint := Text {
+        x: 16px;
+        y: 392px;
+        width: 360px;
+        height: 20px;
+        visible: body-field.text == "" && body-field.preedit-text == "";
+        text: "Nothing typed";
+        accessible-role: text;
+        accessible-label: "Nothing typed";
+    }
+}

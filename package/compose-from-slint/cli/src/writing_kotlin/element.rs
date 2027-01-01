@@ -95,6 +95,15 @@ use super::{
     names,
 };
 
+// What: `use crate::checking_what_can_be_written::list_view_delegate;` imports the ListView delegate lookup.
+// Why: a ListView's repeated child starts a scope of its own and owns the row state.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { listViewDelegate } from '../checking_what_can_be_written';
+// ```
+use crate::checking_what_can_be_written::list_view_delegate;
+
 // What: `pub(super) struct ElementField` is one element's Kotlin state field inside a scope.
 // Why: expressions, bindings and the tree all reach an element through its written name.
 //
@@ -118,7 +127,7 @@ pub(super) struct ElementField {
 
 // What: `pub(super) enum ScopeKind` says why a scope state class exists.
 // Why: a component root scope is always there, while an `if` creates its scope only while true and a
-// `for` creates one scope per keyed row.
+// `for` creates one scope per row place.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -496,18 +505,23 @@ fn add_nested_scope(
     };
     // The base type decides the state class this scope extends.
     let base_type = element.borrow().base_type.clone();
-    let base_class = match &base_type {
-        // A user component instance extends that component's state class.
-        ElementType::Component(component) => component_state_class(component),
-        // A builtin extends its support item state class.
-        ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
-            // A supported builtin has one Kotlin item state class.
-            Some(name) => name.to_string(),
-            // An unknown builtin was refused by the checker; a listing run needs no second noise line here.
-            None => "Any".to_string(),
-        },
-        // Any other base cannot be a repeated or conditional element.
-        _ => "SlintRootState".to_string(),
+    let base_class = if list_view_delegate(&element.borrow()).is_some() {
+        // A ListView element holds its live list properties over the runtime list state.
+        "ListViewElementState".to_string()
+    } else {
+        match &base_type {
+            // A user component instance extends that component's state class.
+            ElementType::Component(component) => component_state_class(component),
+            // A builtin extends its support item state class.
+            ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
+                // A supported builtin has one Kotlin item state class.
+                Some(name) => name.to_string(),
+                // An unknown builtin was refused by the checker; a listing run needs no second noise line here.
+                None => "Any".to_string(),
+            },
+            // Any other base cannot be a repeated or conditional element.
+            _ => "SlintRootState".to_string(),
+        }
     };
     // The written id, or a name derived from the base type, is the readable part of the scope names.
     let written_id = element.borrow().id.to_string();
@@ -653,18 +667,23 @@ fn collect_field(
 ) {
     // Read the base type once and derive the state class.
     let base_type = element.borrow().base_type.clone();
-    let state_class = match &base_type {
-        // A user component instance uses that component's state class.
-        ElementType::Component(component) => component_state_class(component),
-        // A builtin element uses its support item state class.
-        ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
-            // A supported builtin has one Kotlin item state class.
-            Some(name) => name.to_string(),
-            // An unknown builtin was refused by the checker; a listing run needs no second noise line here.
-            None => "Any".to_string(),
-        },
-        // Globals and errors have no field.
-        _ => return,
+    let state_class = if list_view_delegate(&element.borrow()).is_some() {
+        // A ListView element holds its live list properties over the runtime list state.
+        "ListViewElementState".to_string()
+    } else {
+        match &base_type {
+            // A user component instance uses that component's state class.
+            ElementType::Component(component) => component_state_class(component),
+            // A builtin element uses its support item state class.
+            ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
+                // A supported builtin has one Kotlin item state class.
+                Some(name) => name.to_string(),
+                // An unknown builtin was refused by the checker; a listing run needs no second noise line here.
+                None => "Any".to_string(),
+            },
+            // Globals and errors have no field.
+            _ => return,
+        }
     };
     // The written id, or a name derived from the element type.
     let written_id = element.borrow().id.to_string();
@@ -699,9 +718,13 @@ fn collect_field(
         is_root: false,
         depth,
     });
-    // Builtin containers and the mapped ScrollView hold their own children; a user component's children live in its state class.
-    let recurse = matches!(&base_type, ElementType::Builtin(_))
-        || matches!(&base_type, ElementType::Component(component) if component.id == "ScrollView");
+    // Builtin containers hold their own children, as the mapped ScrollView and ListView do,
+    // and children written on a component instance are the slot content the caller supplies,
+    // so all of them are fields of the caller's scope.
+    let recurse = matches!(
+        base_type,
+        ElementType::Builtin(_) | ElementType::Component(_)
+    );
     if recurse {
         let children = element.borrow().children.clone();
         for child in children {
@@ -796,10 +819,16 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         "VerticalLayout" => return Some("VerticalLayoutState"),
         // Paths and their component roots share one support state class.
         "Path" => return Some("PathState"),
+        // Timers hold interval, running and triggered and run through a frame-clock effect.
+        "Timer" => return Some("TimerState"),
+        // A ListView element holds its live list properties over the runtime list state.
+        "ListView" => return Some("ListViewElementState"),
         // Flexbox layouts use the flexbox layout support.
         "FlexboxLayout" => return Some("FlexboxLayoutState"),
         // A Flickable element holds its live scroll properties over the runtime scroll state.
         "Flickable" => return Some("FlickableElementState"),
+        // Text inputs use the text field support wrapper.
+        "TextInput" => return Some("TextInputState"),
         // Windows are only component roots.
         "Window" | "WindowItem" => return Some("SlintRootState"),
         // Any other builtin was refused by the checker.
