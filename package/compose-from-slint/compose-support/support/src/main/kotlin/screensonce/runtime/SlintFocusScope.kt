@@ -224,7 +224,7 @@ class SlintFocusScopeState {
             // The next tab-eligible scope after this one, or null when there is none.
             val next = currentHost.nextTabScopeAfter(this)
             if (next == null) {
-                current?.focusManager?.clearFocus(force = true)
+                currentHost.clearComposeFocus()
                 return
             }
             currentHost.setFocusReason(SlintFocusReason.TabNavigation)
@@ -258,7 +258,7 @@ class SlintFocusScopeState {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // clearFocus(reason) { if (!hasFocus) return; host?.currentReason = reason; focusManager?.clearFocus(force = true); }
+    // clearFocus(reason) { if (!hasFocus) return; host?.currentReason = reason; host?.clearComposeFocus(); }
     // ```
     fun clearFocus(reason: SlintFocusReason) {
         if (!hasFocus) {
@@ -266,7 +266,12 @@ class SlintFocusScopeState {
         }
         host?.setFocusReason(reason)
         pendingReason = reason
-        focusManager?.clearFocus(force = true)
+        val currentHost = host
+        if (currentHost != null) {
+            currentHost.clearComposeFocus()
+        } else {
+            focusManager?.clearFocus(force = true)
+        }
     }
 
     // What: `composeFocusChanged(focused)` updates hasFocus and fires Slint's three focus callbacks.
@@ -285,7 +290,12 @@ class SlintFocusScopeState {
                 return
             }
             if (!enabled) {
-                focusManager?.clearFocus(force = true)
+                val currentHost = host
+                if (currentHost != null) {
+                    currentHost.clearComposeFocus()
+                } else {
+                    focusManager?.clearFocus(force = true)
+                }
                 return
             }
             hasFocus = true
@@ -374,6 +384,9 @@ fun SlintFocusScope(
         LocalSlintFocusParent provides state,
     ) {
         Box(modifier = wrapper) {
+            if (ownsHost) {
+                SlintFocusSink(hostState)
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
