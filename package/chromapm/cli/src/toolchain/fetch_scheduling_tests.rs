@@ -27,6 +27,7 @@ fn a_folder_whose_name_is_no_valid_text_is_refused_and_nothing_is_recorded() {
         &scope,
         "sha256:0",
         &[(String::from("trimly"), String::from("1.0.0"))],
+        false,
     )
     .expect_err("the folder is refused");
     assert!(

@@ -372,6 +372,32 @@ internal val SETTINGS_INVERT_THEME_ICON: ImageVector = settingsIcon(
         "M480 -800a320 320 0 0 1 0 640Z",
 )
 
+// What:     `private const val TEXT_SIZE_PATH: String` holds the Material Symbols `format_size` outline.
+// Why:      The Text size row under Appearance draws the same kind of letter-size glyph the desktop row names `Aa`;
+//           this path is the `format_size` 24 px icon scaled 40 times onto the 960 unit grid and shifted by -960.
+//           Apache 2.0, see `LICENSES/Apache-2.0.txt`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TEXT_SIZE_PATH = "<svg path data>";
+// ```
+/** SVG path data for the `format_size` icon on the 960 unit grid, the Text size row's leading glyph. */
+private const val TEXT_SIZE_PATH: String =
+    "M360 -800v120h200v480h120V-680h200V-800H360Zm-240 320h120v280h120v-280h120V-600H120v120Z"
+
+// What:     `internal val SETTINGS_TEXT_SIZE_ICON: ImageVector` is the icon of the Text size row.
+// Why:      The Text size row sits in the Appearance group and shares its orange circle and brown glyph.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SETTINGS_TEXT_SIZE_ICON = settingsIcon("Settings.TextSize", TEXT_SIZE_PATH);
+// ```
+/** Letter-size glyph of the Text size row. */
+internal val SETTINGS_TEXT_SIZE_ICON: ImageVector = settingsIcon(
+    name = "Settings.TextSize",
+    pathData = TEXT_SIZE_PATH,
+)
+
 // What:     `private const val SHIELD_PATH: String` holds the Material Symbols `shield` outline.
 // Why:      The text is the `d` attribute of
 //           `symbols/web/shield/materialsymbolsoutlined/shield_24px.svg` (weight 400, grade 0, optical size 24,

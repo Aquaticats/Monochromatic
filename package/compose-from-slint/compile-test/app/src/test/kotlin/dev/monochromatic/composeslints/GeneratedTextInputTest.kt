@@ -204,14 +204,14 @@ private class FakeInputMethodSession(
     }
 }
 
-// What: `textInputAllocatedBytes()` reads the test thread's allocation counter.
+// What: `allocatedBytes()` reads the test thread's allocation counter.
 // Why: allocation per edit is one of the numbers parts before this one report.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function allocatedBytes(): number { return ManagementFactory.getThreadMXBean().getThreadAllocatedBytes(threadId); }
 // ```
-private fun textInputAllocatedBytes(): Long {
+private fun allocatedBytes(): Long {
     val bean = ManagementFactory.getThreadMXBean() as ThreadMXBean
     return bean.getThreadAllocatedBytes(Thread.currentThread().threadId())
 }
@@ -501,10 +501,10 @@ class GeneratedTextInputTest {
         composeTestRule.waitForIdle()
         screenCompositions = 0
         measures[0] = 0
-        val beforeTyping = textInputAllocatedBytes()
+        val beforeTyping = allocatedBytes()
         composeTestRule.onNodeWithTag("digits-field").performTextInput("7")
         composeTestRule.waitForIdle()
-        val afterTyping = textInputAllocatedBytes()
+        val afterTyping = allocatedBytes()
         val typedMeasures = measures[0]
         val typedCompositions = screenCompositions
         println(
@@ -519,10 +519,10 @@ class GeneratedTextInputTest {
         // Moving the caret through the generated field must not recompose or remeasure either.
         screenCompositions = 0
         measures[0] = 0
-        val beforeSelect = textInputAllocatedBytes()
+        val beforeSelect = allocatedBytes()
         composeTestRule.runOnIdle { state.bodyField.setSelectionOffsets(0, 0) }
         composeTestRule.waitForIdle()
-        val afterSelect = textInputAllocatedBytes()
+        val afterSelect = allocatedBytes()
         val selectedMeasures = measures[0]
         val selectedCompositions = screenCompositions
         println(

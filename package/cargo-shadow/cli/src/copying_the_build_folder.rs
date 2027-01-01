@@ -1,10 +1,13 @@
 //! What:
-//! The one copy that fills a linked worktree's keyed build folder from the main checkout
-//! before the real Cargo's first build of a package.
+//! The copy that fills a linked worktree's keyed build folder from the main checkout
+//! before the real Cargo's first build of a package,
+//! and the clean that removes the workspace's own crates from a folder a worktree new to its path found.
 //! Why:
 //! A new worktree starts with no copy of Cargo's build folders,
 //! and its first build reuses the dependency builds the main checkout made without compiling them again,
-//! while nothing about the copy may stop Cargo when it cannot happen.
+//! while a path used by an earlier worktree must not reuse that worktree's own crates when its source is older
+//! than the build units,
+//! and nothing about either may stop Cargo when it cannot happen.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -192,7 +195,7 @@ pub(crate) fn fill_from_main_checkout(
         return;
     }
     let mut say = |line: &str| return eprintln!("{line}");
-    let _claim = match claim::hold_claim(destination, &mut say) {
+    let _claim = match claim::hold_claim(destination, "copying", &mut say) {
         Ok(claim) => claim,
         Err(error) => {
             eprintln!(
@@ -259,6 +262,12 @@ pub(crate) fn fill_from_main_checkout(
         }
     }
 }
+
+/// The clean of an existing keyed folder a newer worktree found at its reused path.
+#[path = "copying_the_build_folder_clean.rs"]
+mod clean;
+/// Re-export the one entry point the keyed-folder rule calls before Cargo.
+pub(crate) use clean::prepare_for_a_build;
 
 /// The controls of the line a slow copy prints.
 #[cfg(test)]

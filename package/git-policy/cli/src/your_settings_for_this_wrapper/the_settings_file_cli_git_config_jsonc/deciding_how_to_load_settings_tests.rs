@@ -16,7 +16,7 @@ use super::{
     mutating_long,
 };
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::ffi::OsString;
 
 /// Build one exact argv vector and classify it without side effects.
@@ -126,7 +126,7 @@ fn git(
     command
         .current_dir(directory)
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
+        .env("GIT_CONFIG_GLOBAL", monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
         .args(arguments)
         .stdin(std::process::Stdio::null());
     // What: `output_of_within_bound` runs the command and ends it at `FIXTURE_GIT_BOUND`.
@@ -150,7 +150,7 @@ fn git(
 /// Optional --color does not consume a separated branch name in the selected native release.
 #[test]
 fn native_optional_color_flag_still_creates_a_named_branch() {
-    let directory = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("native-color-classification");
+    let directory = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("native-color-classification");
     git(&directory, &["init", "--initial-branch=main"]);
     git(
         &directory,

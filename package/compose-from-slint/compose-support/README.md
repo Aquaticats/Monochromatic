@@ -274,6 +274,9 @@ pants --no-pantsd export-codegen //package/compose-from-slint/compose-support:te
 pants --no-pantsd export-codegen //package/compose-from-slint/compose-support:lint
 ```
 
+The push check `compose-from-slint-kotlin-tests` runs the `test` task of this package beside that of `compile-test`,
+in the Android app's job.
+
 The module builds with AGP 9.5.3,
 Kotlin 2.5.0,
 Compose BOM 2026.12.00 and Robolectric 4.18.1,

@@ -224,7 +224,7 @@ pub(super) fn copy_file_exclusive(
 /// What:
 /// `pub(super) fn workspace_members` asks Cargo which packages of the workspace are its members.
 /// Why:
-/// The filling cleans exactly the workspace's own crates out of the copy,
+/// The filling and the clean of an existing keyed folder remove exactly the workspace's own crates,
 /// so a dependency the workspace uses alone keeps its compiled unit;
 /// `--no-deps` resolves nothing and leaves the lock alone.
 pub(super) fn workspace_members(
