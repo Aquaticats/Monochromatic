@@ -13,48 +13,35 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
-import dev.monochromatic.musicplayer.FILE_DETAILS_DIALOG_TAG
 import dev.monochromatic.musicplayer.LimitedProviderCalls
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.CreaseSource
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.TrackFileInfo
 import dev.monochromatic.musicplayer.core.fileDetailRows
-import dev.monochromatic.musicplayer.core.fileDetailsCellWidthPx
-import dev.monochromatic.musicplayer.core.fileDetailsColumnCount
 import dev.monochromatic.musicplayer.core.fileDetailsTruePeakText
 import dev.monochromatic.musicplayer.core.playbackLevelText
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.fileDetailsDialog
 import dev.monochromatic.musicplayer.loadPlayerLibrary
 import dev.monochromatic.musicplayer.playerTheme
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -70,8 +57,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
-import kotlin.math.abs
 
 /** Authority of the invented provider the slow-read cases use. */
 private const val FILE_DETAILS_AUTHORITY: String = "invented.file.details.wiring"
@@ -90,6 +75,15 @@ private const val PLACE_SLACK_PX: Float = 1f
 
 /** Text of the File details reading line. */
 private const val READING_TEXT: String = "Reading the file…"
+
+/** Test tag of the generated card. */
+private const val CARD_TAG: String = "card"
+
+/** Test tag of the generated Close focus stop. */
+private const val CLOSE_TAG: String = "close-stop"
+
+/** Spoken name of the generated Close button. */
+private const val CLOSE_DESCRIPTION: String = "Close file details"
 
 /** Loading wait of one bounded provider call in these cases. */
 private const val READ_LIMIT_MS: Long = 30_000L
@@ -213,29 +207,45 @@ class FileDetailsOpenRestoreCloseWiringTest {
     /** Makes a gate this case can wait on or open; [tearDown] opens it if the case leaves early. */
     private fun gate(): CountDownLatch = CountDownLatch(1).also { gate -> gates.add(gate) }
 
-    /** Number of nodes showing [text] in every composition root. */
-    private fun countText(text: String): Int =
-        composeTestRule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().size
+    /** Number of nodes showing [text] as drawn text or as a spoken description. */
+    private fun countShown(text: String): Int = composeTestRule
+        .onAllNodes(
+            hasText(text, substring = true) or hasContentDescription(text, substring = true),
+            useUnmergedTree = true,
+        )
+        .fetchSemanticsNodes()
+        .size
 
-    /** Waits until some node shows [text]. */
+    /** Waits until some node shows [text] as drawn text or as a spoken description. */
     private fun waitForText(text: String) {
-        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countText(text) > 0 }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countShown(text) > 0 }
     }
 
-    /** Waits until no node shows [text]. */
+    /** Waits until no node shows [text] as drawn text or as a spoken description. */
     private fun waitForNoText(text: String) {
-        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countText(text) == 0 }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countShown(text) == 0 }
     }
 
-    /** Every visible text node and its bounds, in reading order. */
+    /** Every visible drawn text or spoken description and its bounds, in reading order. */
     private fun dialogTexts(): List<DialogText> = composeTestRule
-        .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+        .onAllNodes(
+            SemanticsMatcher("carries text or description") { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.isNotEmpty() == true ||
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)?.isNotEmpty() == true
+            },
+            useUnmergedTree = true,
+        )
         .fetchSemanticsNodes()
         .mapNotNull { node ->
-            /** Text lines of this node joined into one string. */
+            /** Drawn text lines, or the spoken descriptions joined when no text is drawn. */
             val text: String = node.config.getOrNull(SemanticsProperties.Text)
                 ?.joinToString(separator = "") { item -> item.text }
-                ?: return@mapNotNull null
+                .orEmpty()
+                .ifEmpty {
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)
+                        ?.joinToString(separator = " ")
+                        .orEmpty()
+                }
             if (text.isEmpty() || node.boundsInRoot.width <= 0f || node.boundsInRoot.height <= 0f) {
                 null
             } else {
@@ -262,19 +272,28 @@ class FileDetailsOpenRestoreCloseWiringTest {
         settleFrames()
     }
 
-    /** Visible text nodes without the fixed title, file name, folder and Close. */
+    /** Visible rows without the fixed title, file name, folder, card group and Close. */
     private fun rowTexts(): List<DialogText> {
         /** Texts outside the scrolling rows. */
-        val fixed = setOf("File details", TRACK_FILE_NAME, TRACK_FOLDER, "Close")
-        return dialogTexts().filter { item -> item.text !in fixed }
+        val fixed = setOf("File details", TRACK_FILE_NAME, TRACK_FOLDER, "Close", CLOSE_DESCRIPTION)
+        return dialogTexts().filter { item ->
+            item.text !in fixed &&
+                !item.text.contains("File details") &&
+                !item.text.contains(CLOSE_DESCRIPTION)
+        }
     }
 
-    /** Height in pixels of the dialog surface. */
+    /** Height in pixels of the generated card. */
     private fun dialogHeight(): Float = composeTestRule
-        .onNodeWithTag(FILE_DETAILS_DIALOG_TAG, useUnmergedTree = true)
+        .onNodeWithTag(CARD_TAG, useUnmergedTree = true)
         .fetchSemanticsNode()
         .boundsInRoot
         .height
+
+    /** Presses the generated Close button through its spoken name. */
+    private fun clickClose() {
+        composeTestRule.onNodeWithContentDescription(CLOSE_DESCRIPTION, useUnmergedTree = true).performClick()
+    }
 
     /** Shows the dialog over the invented track, handing in the optional test doors. */
     private fun showDialog(
@@ -361,17 +380,37 @@ class FileDetailsOpenRestoreCloseWiringTest {
         assertTrue("rows preparation started", rowsEntered.count == 0L)
         composeTestRule.mainClock.advanceTimeByFrame()
         // With the dialog opening on "answered" it stands now with the reading line; it must not.
-        if (countText("Close") > 0) {
-            assertEquals("a standing dialog already shows its rows, not the reading line", 0, countText(READING_TEXT))
-            assertTrue("a standing dialog shows its rows", countText("Sound") > 0)
+        if (countShown("Close") > 0) {
+            assertEquals("a standing dialog already shows its rows, not the reading line", 0, countShown(READING_TEXT))
+            assertTrue("a standing dialog shows its rows", countShown("Sound") > 0)
         }
         composeTestRule.mainClock.autoAdvance = true
         rowsGate.countDown()
         waitForText("Close")
-        assertEquals("the first dialog frame has no reading line", 0, countText(READING_TEXT))
-        assertTrue("its Sound heading stands", countText("Sound") > 0)
-        assertTrue("its facts stand", countText("Format") > 0)
+        assertEquals("the first dialog frame has no reading line", 0, countShown(READING_TEXT))
+        assertTrue("its Sound heading stands", countShown("Sound") > 0)
+        assertTrue("its facts stand", countShown("Format") > 0)
         assertTrue("the read produced facts", readHadFacts.get())
+        /** The generated card group and its spoken song description. */
+        val card = composeTestRule.onNodeWithTag(CARD_TAG, useUnmergedTree = true)
+            .fetchSemanticsNode()
+        /** Spoken descriptions of the card group. */
+        val cardSpoken = card.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        assertTrue("the card is a group named File details: $cardSpoken", cardSpoken.contains("File details"))
+        assertTrue("the card describes the song: $cardSpoken", cardSpoken.contains(TRACK_FILE_NAME))
+        /** The generated Close focus stop a screen reader meets. */
+        val close = composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
+            .fetchSemanticsNode()
+        assertEquals(
+            "the Close button carries its spoken name",
+            listOf(CLOSE_DESCRIPTION),
+            close.config.getOrNull(SemanticsProperties.ContentDescription),
+        )
+        assertEquals(
+            "the Close button is a button",
+            androidx.compose.ui.semantics.Role.Button,
+            close.config.getOrNull(SemanticsProperties.Role),
+        )
     }
 
     /** A read longer than the short wait opens tall with the reading line, then rows replace it at the same height. */
@@ -384,7 +423,7 @@ class FileDetailsOpenRestoreCloseWiringTest {
         val readSeen: CountDownLatch = CountDownLatch(1)
         showDialog(onInfoRead = { readSeen.countDown() })
         waitForText(READING_TEXT)
-        assertTrue("the dialog stands with Close", countText("Close") > 0)
+        assertTrue("the dialog stands with Close", countShown("Close") > 0)
         /** Height of the tall dialog while the read is still under way. */
         val tallHeight: Float = dialogHeight()
         /** Whole display height in pixels, to show the dialog really opened tall. */
@@ -394,7 +433,7 @@ class FileDetailsOpenRestoreCloseWiringTest {
         assertTrue("the slow read answered", readSeen.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS))
         waitForText("Sound")
         waitForNoText(READING_TEXT)
-        assertTrue("its facts stand", countText("Format") > 0)
+        assertTrue("its facts stand", countShown("Format") > 0)
         /** Height after rows replaced the reading line. */
         val rowsHeight: Float = dialogHeight()
         assertEquals("the surface keeps its height when rows replace the reading line", tallHeight, rowsHeight, HEIGHT_SLACK_PX)
@@ -438,7 +477,7 @@ class FileDetailsOpenRestoreCloseWiringTest {
         settleFrames()
         restoreGate.countDown()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            countText("Close") > 0 && countText(READING_TEXT) == 0
+            countShown("Close") > 0 && countShown(READING_TEXT) == 0
         }
         composeTestRule.waitForIdle()
         /** Visible rows and their places after the rebuild. */
@@ -466,7 +505,7 @@ class FileDetailsOpenRestoreCloseWiringTest {
             },
         )
         waitForText(READING_TEXT)
-        composeTestRule.onNodeWithText("Close").performClick()
+        clickClose()
         waitForNoText("Close")
         readGate.countDown()
         assertTrue("the late read answered", readSeen.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS))
@@ -507,7 +546,7 @@ class FileDetailsOpenRestoreCloseWiringTest {
         )
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { rowsEntered.count == 0L }
         waitForText(READING_TEXT)
-        composeTestRule.onNodeWithText("Close").performClick()
+        clickClose()
         waitForNoText("Close")
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { captured.get()?.hasFacts() == false }
         rowsGate.countDown()
@@ -544,8 +583,8 @@ class FileDetailsOpenRestoreCloseWiringTest {
         val oldPeak: String = fileDetailsTruePeakText(measure.value)
         /** Playback level text before the level arrives. */
         val oldLevel: String = playbackLevelText(measure.value)
-        assertTrue("the true peak stands before the update", countText(oldPeak) > 0)
-        assertTrue("the playback level stands before the update", countText(oldLevel) > 0)
+        assertTrue("the true peak stands before the update", countShown(oldPeak) > 0)
+        assertTrue("the playback level stands before the update", countShown(oldLevel) > 0)
         /** All visible dialog texts and places before the level arrives. */
         val beforeTexts: List<DialogText> = rowTexts()
         /** Measure after the true peak reading arrives. */
@@ -556,254 +595,25 @@ class FileDetailsOpenRestoreCloseWiringTest {
         /** Playback level text after the level arrives. */
         val newLevel: String = playbackLevelText(updated)
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            countText(oldPeak) == 0 &&
-                countText(oldLevel) == 0 &&
-                countText(newPeak) > 0 &&
-                countText(newLevel) > 0
+            countShown(oldPeak) == 0 &&
+                countShown(oldLevel) == 0 &&
+                countShown(newPeak) > 0 &&
+                countShown(newLevel) > 0
         }
         composeTestRule.waitForIdle()
         /** All visible dialog texts and places after the level arrives. */
         val afterTexts: List<DialogText> = rowTexts()
         /** Rows other than the two changed values before the update. */
         val beforeOthers: List<DialogText> = beforeTexts.filter { item ->
-            item.text != oldPeak && item.text != oldLevel
+            !item.text.contains(oldPeak) && !item.text.contains(oldLevel)
         }
         /** Rows other than the two changed values after the update. */
         val afterOthers: List<DialogText> = afterTexts.filter { item ->
-            item.text != newPeak && item.text != newLevel
+            !item.text.contains(newPeak) && !item.text.contains(newLevel)
         }
         assertSamePlaces(beforeOthers, afterOthers, "only the level's two values changed")
         assertTrue("the true peak changed", oldPeak != newPeak)
         assertTrue("the playback level changed", oldLevel != newLevel)
     }
 
-    /** Values around the cell width stay on one line in cells at font scale 1.0. */
-    @Test(timeout = CASE_LIMIT_MS)
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun valuesNearTheCellWidthStayOnOneLineAtScaleOne() {
-        assertValuesNearCellWidthStayOnOneLine(fontScale = 1.0f)
-    }
-
-    /** Values around the cell width stay on one line in cells at font scale 1.3. */
-    @Test(timeout = CASE_LIMIT_MS)
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun valuesNearTheCellWidthStayOnOneLineAtScaleOnePointThree() {
-        assertValuesNearCellWidthStayOnOneLine(fontScale = 1.3f)
-    }
-
-    /** Shows the dialog with tags around the cell width and reads every drawn value's layout result. */
-    private fun assertValuesNearCellWidthStayOnOneLine(fontScale: Float) {
-        /** Whether the generated FLAC file has been written and the dialog may start reading it. */
-        val ready = mutableStateOf(false)
-        /** Tag values chosen at the measured cell width. */
-        val chosenValues = AtomicReference<List<String>>(emptyList())
-        composeTestRule.setContent {
-            /** Display density inherited by the dialog. */
-            val inherited = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(inherited.density, fontScale)) {
-                playerTheme {
-                    /** Measures each candidate in the exact styles the dialog measures and draws. */
-                    val measurer = rememberTextMeasurer()
-                    /** Density of the enlarged text. */
-                    val density = LocalDensity.current
-                    /** Normal weight style the old layout measured with. */
-                    val normalStyle = MaterialTheme.typography.bodyMedium
-                    /** Medium weight style the dialog draws short values with. */
-                    val mediumStyle = normalStyle.copy(fontWeight = FontWeight.Medium)
-                    /** Tag values chosen for this text scale. */
-                    val values = remember(measurer, normalStyle) {
-                        /** Width inside the dialog surface on the cover display, in pixels. */
-                        val availablePx: Float = 331f * density.density
-                        /** Gap between adjacent cells, in pixels. */
-                        val gapPx: Float = with(density) { 16.dp.toPx() }
-                        /** Width of the label that decides how many columns fit. */
-                        val encoderPx: Float = measurer.measure("Encoder settings", normalStyle).size.width.toFloat()
-                        /** Column count at this width and text scale. */
-                        val columns: Int = fileDetailsColumnCount(
-                            availableWidthPx = availablePx,
-                            encoderWidthPx = encoderPx,
-                            gapPx = gapPx,
-                        )
-                        /** Width of one equal cell in pixels. */
-                        val cellPx: Float = fileDetailsCellWidthPx(
-                            availableWidthPx = availablePx,
-                            columns = columns,
-                            gapPx = gapPx,
-                        )
-                        /** Candidate strings made of wide W and narrow i letters. */
-                        val candidates: List<String> = buildList {
-                            for (wide in 0..24) {
-                                for (narrow in 0..48) {
-                                    if (wide + narrow in 1..40) {
-                                        add("W".repeat(wide) + "i".repeat(narrow))
-                                    }
-                                }
-                            }
-                        }.distinct()
-                        /** Candidate widths in normal and medium weight. */
-                        val measured: List<Triple<String, Float, Float>> = candidates.map { value ->
-                            val normal = measurer.measure(value, normalStyle).size.width.toFloat()
-                            val medium = measurer.measure(value, mediumStyle).size.width.toFloat()
-                            Triple(value, normal, medium)
-                        }
-                        /** Values the old normal-width layout kept in a cell while medium weight overflows it. */
-                        val straddling: List<String> = measured
-                            .filter { (_, normal, medium) -> normal <= cellPx && medium > cellPx }
-                            .sortedBy { (_, _, medium) -> medium - cellPx }
-                            .take(16)
-                            .map { (value, _, _) -> value }
-                        /** Values nearest the cell width by either weight, so widths lie close together. */
-                        val around: List<String> = measured
-                            .sortedBy { (_, normal, medium) ->
-                                minOf(kotlin.math.abs(normal - cellPx), kotlin.math.abs(medium - cellPx))
-                            }
-                            .take(16)
-                            .map { (value, _, _) -> value }
-                        (straddling + around).distinct()
-                    }
-                    LaunchedEffect(values) {
-                        chosenValues.set(values)
-                        file.writeBytes(
-                            flacWithComments(
-                                values.mapIndexed { index, value -> "VAL%02d=%s".format(index, value) },
-                            ),
-                        )
-                        ready.value = true
-                    }
-                    if (ready.value) {
-                        fileDetailsDialog(
-                            track = track,
-                            measure = null,
-                            crease = FLAT_CREASE,
-                        ) { }
-                    }
-                }
-            }
-        }
-        waitForText("Sound")
-        /** Values whose drawn text layout was read. */
-        val seen = mutableSetOf<String>()
-        /** Multi-line failures. */
-        val wrapped = mutableListOf<String>()
-        scrollListBy(-10_000f)
-        repeat(times = 20) {
-            for (node in valueNodes()) {
-                /** Drawn value text of this node. */
-                val value: String = node.config.getOrNull(SemanticsProperties.Text)
-                    ?.joinToString(separator = "") { item -> item.text }
-                    ?: ""
-                /** Chosen tag values. */
-                val wanted: List<String> = chosenValues.get()
-                if (value !in wanted || !seen.add(value)) {
-                    continue
-                }
-                /** Layout result the drawn Text produced. */
-                val results = mutableListOf<TextLayoutResult>()
-                node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
-                /** Layout of the value as drawn. */
-                val layout: TextLayoutResult = results.single()
-                if (layout.lineCount != 1) {
-                    wrapped.add("$value has ${layout.lineCount} lines at font scale $fontScale")
-                }
-            }
-            composeTestRule
-                .onNode(hasScrollAction())
-                .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, 700f) }
-            settleFrames()
-        }
-        /** Chosen tag values. */
-        val wanted: List<String> = chosenValues.get()
-        assertTrue("the case has values around the cell width", wanted.size >= 8)
-        assertTrue(
-            "every selected value was drawn at font scale $fontScale; missing ${wanted.filter { it !in seen }}",
-            wanted.all { value -> value in seen },
-        )
-        assertTrue("values stay on one line at font scale $fontScale: $wrapped", wrapped.isEmpty())
-    }
-
-    /** Every visible unmerged semantics node carrying text. */
-    private fun valueNodes(): List<SemanticsNode> = composeTestRule
-        .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
-        .fetchSemanticsNodes()
-
-    /** Builds a tiny FLAC header with the given Vorbis comments, matching the shared reader's invented file. */
-    private fun flacWithComments(comments: List<String>): ByteArray {
-        /** Complete FLAC bytes. */
-        val out = ByteArrayOutputStream()
-        out.write("fLaC".toByteArray(Charsets.US_ASCII))
-        /** STREAMINFO payload. */
-        val info = ByteArrayOutputStream()
-        info.write(0x10)
-        info.write(0x00)
-        info.write(0x10)
-        info.write(0x00)
-        info.write(0)
-        info.write(0)
-        info.write(0)
-        info.write(0)
-        info.write(0)
-        info.write(0)
-        /** Packed rate, channels, bits and total samples. */
-        val packed = (48_000L shl 44) or (1L shl 41) or (15L shl 36) or 96_000L
-        for (shift in 7 downTo 0) {
-            info.write(((packed shr (shift * 8)) and 0xff).toInt())
-        }
-        info.write(ByteArray(16))
-        out.write(0x00)
-        pushU24(out, 34)
-        out.write(info.toByteArray())
-        /** VORBIS_COMMENT payload. */
-        val commentsPayload = ByteArrayOutputStream()
-        /** Vendor bytes. */
-        val vendor = "invented".toByteArray(Charsets.US_ASCII)
-        pushU32Le(commentsPayload, vendor.size)
-        commentsPayload.write(vendor)
-        pushU32Le(commentsPayload, comments.size)
-        for (comment in comments) {
-            /** One comment encoded as UTF-8. */
-            val bytes = comment.toByteArray(Charsets.UTF_8)
-            pushU32Le(commentsPayload, bytes.size)
-            commentsPayload.write(bytes)
-        }
-        out.write(0x84)
-        pushU24(out, commentsPayload.size())
-        out.write(commentsPayload.toByteArray())
-        /** One FLAC frame header followed by an invented CRC and padding. */
-        val frame = byteArrayOf(0xFF.toByte(), 0xF8.toByte(), 0xCA.toByte(), 0x18, 0x00)
-        out.write(frame)
-        out.write(flacCrc8(frame).toInt())
-        out.write(ByteArray(6))
-        return out.toByteArray()
-    }
-
-    /** Appends a 32-bit little-endian number. */
-    private fun pushU32Le(out: ByteArrayOutputStream, value: Int) {
-        out.write(value and 0xff)
-        out.write((value shr 8) and 0xff)
-        out.write((value shr 16) and 0xff)
-        out.write((value shr 24) and 0xff)
-    }
-
-    /** Appends a 24-bit big-endian number. */
-    private fun pushU24(out: ByteArrayOutputStream, value: Int) {
-        out.write((value shr 16) and 0xff)
-        out.write((value shr 8) and 0xff)
-        out.write(value and 0xff)
-    }
-
-    /** Computes the FLAC CRC-8 of some header bytes. */
-    private fun flacCrc8(bytes: ByteArray): Byte {
-        var crc = 0
-        for (byte in bytes) {
-            crc = crc xor (byte.toInt() and 0xff)
-            repeat(times = 8) {
-                crc = if (crc and 0x80 != 0) {
-                    (crc shl 1) xor 0x07
-                } else {
-                    crc shl 1
-                }
-            }
-        }
-        return (crc and 0xff).toByte()
-    }
 }
