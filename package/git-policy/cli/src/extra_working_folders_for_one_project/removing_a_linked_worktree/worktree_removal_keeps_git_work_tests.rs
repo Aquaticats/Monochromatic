@@ -24,7 +24,19 @@ use super::{
     the_same_object_name,
     the_worktrees_it_takes,
 };
-use std::path::Path;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  A lock file a killed Git left below `logs` is no reflog.
@@ -210,5 +222,190 @@ fn more_references_than_one_question_names_are_asked_about_in_portions() {
     assert_eq!(
         asked_again, references,
         "every reference is asked about once, in its order"
+    );
+}
+
+/// What:
+///  A repository and a linked worktree whose branch's commit has landed on `main`.
+/// Why:
+///  The proof lets such a worktree go,
+///  and both controls here delete its branch between the reference listing and a Git question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const made = aLandedWorktreeWithItsBranch('ref-gone-reflog-expiry');
+/// ```
+struct ALandedWorktree {
+    /// The fixture root the control removes when it ends.
+    root: PathBuf,
+    /// The repository's common Git directory.
+    common: PathBuf,
+    /// The linked worktree on `feature`.
+    worktree: PathBuf,
+    /// The linked worktree's own Git directory.
+    admin: PathBuf,
+}
+
+/// What:
+///  The repository every control here starts from:
+///  an empty commit on `main`,
+///  a linked worktree on `feature` with one commit,
+///  and `main` fast-forwarded onto that commit.
+/// Why:
+///  The commit is reachable from `main` after the branch is deleted,
+///  so the second round of the proof proves it needs no surviving reference of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aLandedWorktreeWithItsBranch(name: string): ALandedWorktree;
+/// ```
+fn a_landed_worktree_with_its_branch(name: &str) -> ALandedWorktree {
+    let root: PathBuf = fixture(name);
+    let main: PathBuf = repository(root.as_path(), "repo");
+    git(
+        main.as_path(),
+        &["worktree", "add", "--quiet", "-b", "feature", "../linked"],
+    );
+    let worktree: PathBuf =
+        std::fs::canonicalize(root.join("linked")).expect("the linked worktree's path");
+    std::fs::write(worktree.join("feature.txt").as_path(), b"feature\n")
+        .expect("a tracked file in the worktree");
+    git(worktree.as_path(), &["add", "--", "feature.txt"]);
+    git(
+        worktree.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=feature",
+            "--",
+            "feature.txt",
+        ],
+    );
+    git(
+        main.as_path(),
+        &["merge", "--quiet", "--ff-only", "feature"],
+    );
+    let common: PathBuf =
+        std::fs::canonicalize(main.join(".git")).expect("the common Git directory");
+    let admin: PathBuf = common.join("worktrees").join("linked");
+    return ALandedWorktree {
+        root,
+        common,
+        worktree,
+        admin,
+    };
+}
+
+/// What:
+///  A Git context whose program deletes `refs/heads/feature` right before a named Git question runs the real Git,
+///  and records every start.
+/// Why:
+///  The moment a branch disappears between the proof's listing and its question is brought about
+///  with no sleeping and no racing loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const context = aGitDeletingTheBranchBefore(made, 'expire', log, standIn);
+/// ```
+fn a_git_deleting_the_branch_before(
+    made: &ALandedWorktree,
+    question_word: &str,
+    log: &Path,
+    program: &Path,
+) -> GitContext {
+    let script: String = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nfor word in \"$@\"; do\n  if [ \"$word\" = \"{question_word}\" ]; then\n    '{REAL_GIT}' --git-dir '{}' update-ref -d refs/heads/feature\n  fi\ndone\nexec '{REAL_GIT}' \"$@\"\n",
+        log.display(),
+        made.common.display(),
+    );
+    executable(program, script.as_bytes());
+    let mut context: GitContext = git_context();
+    context.real_git = program.to_path_buf();
+    return context;
+}
+
+/// What:
+///  The lines the stand-in Git recorded naming one of the question's words.
+/// Why:
+///  A green control shows the proof listed the references again and asked the failed question a second time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asked = startsNaming(log, 'rev-list'); expect(asked).toBeGreaterThanOrEqual(2);
+/// ```
+fn starts_naming(
+    log: &Path,
+    word: &str,
+) -> usize {
+    let recorded: String = std::fs::read_to_string(log).unwrap_or_default();
+    return recorded
+        .lines()
+        .filter(|line| return line.split_ascii_whitespace().any(|one| return one == word))
+        .count();
+}
+
+/// What:
+///  A branch deleted before `git reflog expire --dry-run` is listed again and asked again,
+///  and the worktree whose branch landed may be removed.
+/// Why:
+///  The reflog expiry question named a reference from the listing before it,
+///  and Git refused the whole question once that reference was gone;
+///  a second listing and question prove the worktree holds nothing unreachable.
+#[test]
+fn a_branch_deleted_before_the_reflog_expiry_question_is_listed_and_asked_again() {
+    let made: ALandedWorktree = a_landed_worktree_with_its_branch("ref-gone-reflog-expiry");
+    let log: PathBuf = made.root.join("git-starts.log");
+    let program: PathBuf = made.root.join("git-deleting-before-expiry");
+    let context: GitContext =
+        a_git_deleting_the_branch_before(&made, "expire", log.as_path(), program.as_path());
+    let said: Option<String> = git_work_it_would_destroy(
+        &context,
+        made.common.as_path(),
+        made.worktree.as_path(),
+        made.admin.as_path(),
+        false,
+    );
+    let asked: usize = starts_naming(log.as_path(), "expire");
+    remove(made.root.as_path());
+    assert_eq!(
+        said, None,
+        "the worktree whose branch disappeared during the proof may go: {said:?}"
+    );
+    assert!(
+        asked >= 2,
+        "the proof asked reflog expiry again after the branch went: {asked}"
+    );
+}
+
+/// What:
+///  A branch deleted before `git rev-list --objects` is listed again and asked again,
+///  and the worktree whose branch landed may be removed.
+/// Why:
+///  The reachability question named a surviving reference from the listing before it,
+///  and Git refused the whole question once that reference was gone;
+///  a second listing and question prove the worktree holds nothing unreachable.
+#[test]
+fn a_branch_deleted_before_the_reachability_question_is_listed_and_asked_again() {
+    let made: ALandedWorktree = a_landed_worktree_with_its_branch("ref-gone-reachability");
+    let log: PathBuf = made.root.join("git-starts.log");
+    let program: PathBuf = made.root.join("git-deleting-before-rev-list");
+    let context: GitContext =
+        a_git_deleting_the_branch_before(&made, "rev-list", log.as_path(), program.as_path());
+    let said: Option<String> = git_work_it_would_destroy(
+        &context,
+        made.common.as_path(),
+        made.worktree.as_path(),
+        made.admin.as_path(),
+        false,
+    );
+    let asked: usize = starts_naming(log.as_path(), "rev-list");
+    remove(made.root.as_path());
+    assert_eq!(
+        said, None,
+        "the worktree whose branch disappeared during the proof may go: {said:?}"
+    );
+    assert!(
+        asked >= 2,
+        "the proof asked reachability again after the branch went: {asked}"
     );
 }
