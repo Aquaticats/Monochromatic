@@ -7,6 +7,8 @@ package screensonce.runtime
 // ```ts
 // // no equivalent: Kotlin property delegation
 // ```
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 
 // What: `import androidx.compose.runtime.mutableStateOf` creates Compose state for assigned sizes.
@@ -248,6 +250,23 @@ open class ItemState : SlintLayoutInfoSource {
     // const layoutInfoCache = new LayoutInfoCache();
     // ```
     private val layoutInfoCache = LayoutInfoCache()
+    // What: `private var derivedLayoutInfoH: State<LayoutInfo>?` caches this element's horizontal layout info.
+    // Why: a reader such as the scroll bar's range asks for it repeatedly with the same inputs, and each answer walked the tree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let derivedLayoutInfoH: State<LayoutInfo> | undefined = undefined;
+    // ```
+    private var derivedLayoutInfoH: State<LayoutInfo>? = null
+    // What: `private var derivedLayoutInfoHHeightBits: Int` names the own height the cached horizontal info was made for.
+    // Why: a different own height needs a new derived computation.
+    private var derivedLayoutInfoHHeightBits: Int = 0
+    // What: `private var derivedLayoutInfoV: State<LayoutInfo>?` caches this element's vertical layout info.
+    // Why: repeated reads of preferred height must not recalculate the nested layout tree when no input changed.
+    private var derivedLayoutInfoV: State<LayoutInfo>? = null
+    // What: `private var derivedLayoutInfoVWidthBits: Int` names the assigned width the cached vertical info was made for.
+    // Why: a different width needs a new derived computation.
+    private var derivedLayoutInfoVWidthBits: Int = 0
 
     // What: `open fun applyTextMetrics` installs the composition's text measurer on this state and everything below it.
     // Why: the generated state classes override it to reach their child states and row states before a layout asks sizes.
@@ -344,20 +363,39 @@ open class ItemState : SlintLayoutInfoSource {
     //   return info;
     // }
     // ```
-    fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo = SlintLayoutPass.run {
-        layoutInfoCache.layoutHorizontal(SlintLayoutPass.currentId, ownHeight) {
-            var info = if (layoutInfoAppliesOwnConstraints) {
-                withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = false)
-            } else {
-                baseInfoH(ownHeight)
-            }
-            for (supplier in layoutChildrenHSuppliers) {
-                for (child in supplier()) {
-                    info = mergeLayoutInfo(info, child.layoutInfoH(ownHeight))
-                }
-            }
-            info
+    fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo {
+        // The height as raw bits lets NaN compare equal to itself.
+        val bits = java.lang.Float.floatToRawIntBits(ownHeight)
+        // Reuse the derived state while it asks about the same own height.
+        var state = derivedLayoutInfoH
+        if (state == null || derivedLayoutInfoHHeightBits != bits) {
+            val requestedHeight = ownHeight
+            state = derivedStateOf { computeLayoutInfoH(requestedHeight) }
+            derivedLayoutInfoH = state
+            derivedLayoutInfoHHeightBits = bits
         }
+        return state.value
+    }
+
+    // What: `private fun computeLayoutInfoH(ownHeight)` calculates one horizontal content budget.
+    // Why: the derived state calls it again only when a property it read has changed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function computeLayoutInfoH(ownHeight: number): LayoutInfo { ... }
+    // ```
+    private fun computeLayoutInfoH(ownHeight: Float): LayoutInfo = SlintLayoutPass.run {
+        var info = if (layoutInfoAppliesOwnConstraints) {
+            withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = false)
+        } else {
+            baseInfoH(ownHeight)
+        }
+        for (supplier in layoutChildrenHSuppliers) {
+            for (child in supplier()) {
+                info = mergeLayoutInfo(info, child.layoutInfoH(ownHeight))
+            }
+        }
+        info
     }
 
     // What: `fun layoutInfoV(assignedWidth)` answers Slint's vertical layout-info value of this element.
@@ -371,20 +409,39 @@ open class ItemState : SlintLayoutInfoSource {
     //   return info;
     // }
     // ```
-    fun layoutInfoV(assignedWidth: Float): LayoutInfo = SlintLayoutPass.run {
-        layoutInfoCache.layoutVertical(SlintLayoutPass.currentId, assignedWidth) {
-            var info = if (layoutInfoAppliesOwnConstraints) {
-                withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = false)
-            } else {
-                baseInfoV(assignedWidth)
-            }
-            for (supplier in layoutChildrenVSuppliers) {
-                for (child in supplier()) {
-                    info = mergeLayoutInfo(info, child.layoutInfoV(assignedWidth))
-                }
-            }
-            info
+    fun layoutInfoV(assignedWidth: Float): LayoutInfo {
+        // The width as raw bits lets NaN compare equal to itself.
+        val bits = java.lang.Float.floatToRawIntBits(assignedWidth)
+        // Reuse the derived state while it asks about the same width.
+        var state = derivedLayoutInfoV
+        if (state == null || derivedLayoutInfoVWidthBits != bits) {
+            val requestedWidth = assignedWidth
+            state = derivedStateOf { computeLayoutInfoV(requestedWidth) }
+            derivedLayoutInfoV = state
+            derivedLayoutInfoVWidthBits = bits
         }
+        return state.value
+    }
+
+    // What: `private fun computeLayoutInfoV(assignedWidth)` calculates one vertical content budget.
+    // Why: the derived state calls it again only when a property it read has changed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function computeLayoutInfoV(assignedWidth: number): LayoutInfo { ... }
+    // ```
+    private fun computeLayoutInfoV(assignedWidth: Float): LayoutInfo = SlintLayoutPass.run {
+        var info = if (layoutInfoAppliesOwnConstraints) {
+            withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = false)
+        } else {
+            baseInfoV(assignedWidth)
+        }
+        for (supplier in layoutChildrenVSuppliers) {
+            for (child in supplier()) {
+                info = mergeLayoutInfo(info, child.layoutInfoV(assignedWidth))
+            }
+        }
+        info
     }
 
     // What: `override fun infoH(ownHeight)` merges the written horizontal constraints over this element's layout info.
