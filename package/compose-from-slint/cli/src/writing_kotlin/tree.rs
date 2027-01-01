@@ -510,12 +510,16 @@ impl Writer {
             (width_bound, height_bound)
         };
         let width_expression = if has_width {
-            format!("if ({content_var} != null) {{ if (!{popup_path}.widthPercent.value.isNaN()) LocalSlintContext.current.host.windowWidth * {popup_path}.widthPercent.value / 100f else {popup_path}.width.value }} else Float.NaN")
+            format!(
+                "if ({content_var} != null) {{ if (!{popup_path}.widthPercent.value.isNaN()) LocalSlintContext.current.host.windowWidth * {popup_path}.widthPercent.value / 100f else {popup_path}.width.value }} else Float.NaN"
+            )
         } else {
             "Float.NaN".to_string()
         };
         let height_expression = if has_height {
-            format!("if ({content_var} != null) {{ if (!{popup_path}.heightPercent.value.isNaN()) LocalSlintContext.current.host.windowHeight * {popup_path}.heightPercent.value / 100f else {popup_path}.height.value }} else Float.NaN")
+            format!(
+                "if ({content_var} != null) {{ if (!{popup_path}.heightPercent.value.isNaN()) LocalSlintContext.current.host.windowHeight * {popup_path}.heightPercent.value / 100f else {popup_path}.height.value }} else Float.NaN"
+            )
         } else {
             "Float.NaN".to_string()
         };
