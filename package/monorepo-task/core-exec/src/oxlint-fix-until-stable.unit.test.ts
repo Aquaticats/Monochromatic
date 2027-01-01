@@ -1,8 +1,19 @@
 import {
+  spawnSync,
+} from 'node:child_process';
+import {
+  chmodSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { join, } from 'node:path';
+
+import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { usingTempDirectorySync, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   fixUntilStable,
@@ -10,6 +21,15 @@ import {
   normalizeForConvergence,
   type OxlintRunResult,
 } from '../dist/final/node/testing.mjs';
+
+/** Package folder holding the built fix program. */
+const PACKAGE_DIRECTORY = join(import.meta.dirname, '..',);
+
+/** Built fix program the format tasks run. */
+const ENTRY = join(PACKAGE_DIRECTORY, 'dist', 'final', 'node', 'oxlint-fix-until-stable.mjs',);
+
+/** Fix passes the stand-in oxlint needs before its plain lint is clean. */
+const REQUIRED_FIX_PASSES = 2;
 
 /**
  Builds a normalized run result; omitted optional fields stay absent.
@@ -572,6 +592,52 @@ await describe({
               .toThrow(RangeError,);
           },
         },),
+        it({
+          name: 'runs the program from the built entry until the plain lint is clean',
+          fn: async () => {
+            using directory = usingTempDirectorySync({ prefix: 'oxlint-fix-until-stable-cli-', },);
+            /** State file counting the fix passes the stand-in oxlint saw. */
+            const statePath = join(directory.path, 'state',);
+            /** Stand-in oxlint that reports dirty until the required fixes ran. */
+            const fake = join(directory.path, 'oxlint',);
+            writeFileSync(
+              fake,
+              [
+                '#!/usr/bin/env node',
+                "const fs = require('node:fs');",
+                `const statePath = ${JSON.stringify(statePath,)};`,
+                "const passed = process.argv.includes('--fix');",
+                "const count = fs.existsSync(statePath) ? Number(fs.readFileSync(statePath, 'utf8')) : 0;",
+                `if (passed) fs.writeFileSync(statePath, String(count + 1));`,
+                `if (count < ${String(REQUIRED_FIX_PASSES,)} && !passed) {`,
+                "  console.log('  x stylistic(fake): remaining');",
+                "  console.log('Found 0 warnings and 1 error.');",
+                '  process.exit(1);',
+                '}',
+                "console.log('Found 0 warnings and 0 errors.');",
+                '',
+              ].join('\n',),
+            );
+            chmodSync(fake, 0o755,);
+            /** Program outcome with the stand-in oxlint first on PATH. */
+            const result = spawnSync(
+              process.execPath,
+              [ENTRY, '--threads', '1',],
+              {
+                cwd: directory.path,
+                env: {
+                  ...process.env,
+                  PATH: `${directory.path}:${process.env.PATH ?? ''}`,
+                },
+                encoding: 'utf8',
+              },
+            );
+            expect(result.status,).toBe(0,);
+            expect(result.stdout,).toContain('Found 0 warnings and 0 errors.',);
+            expect(result.stdout,).not.toContain('x stylistic(fake)',);
+            expect(readFileSync(statePath, 'utf8',),).toBe(String(REQUIRED_FIX_PASSES,),);
+          },
+        }),
       ],
     },),
   ],
