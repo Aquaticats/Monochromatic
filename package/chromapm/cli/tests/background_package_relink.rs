@@ -82,6 +82,8 @@ const RELINKING_LINE: &str = "relinking packages in the background";
 struct Fixture {
     /// The disposable directory holding every path of one control.
     directory: tempfile::TempDir,
+    /// The copy's path below the disposable directory.
+    copy_relative: PathBuf,
 }
 
 impl Fixture {
@@ -95,10 +97,22 @@ impl Fixture {
     /// expect(readLink(fixture.copy + '/node_modules/dep')).toBe(fixture.source + '/node_modules/.pnpm/dep');
     /// ```
     fn new() -> Fixture {
+        return Fixture::with_copy_at(Path::new("copy"));
+    }
+
+    /// Builds the same fixture with the copy at `copy_relative`,
+    /// so a test can put the copy at another depth than the source.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const fixture = Fixture.withCopyAt('kept/copy');
+    /// ```
+    fn with_copy_at(copy_relative: &Path) -> Fixture {
         let directory =
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
         let fixture = Fixture {
             directory,
+            copy_relative: copy_relative.to_path_buf(),
         };
         fs::create_dir_all(fixture.home()).expect("make the home");
         fs::create_dir_all(fixture.bin()).expect("make the stand-in folder");
@@ -119,6 +133,9 @@ impl Fixture {
             fixture.source().join("node_modules/dep"),
         )
         .expect("make the source link");
+        if let Some(parent) = fixture.copy().parent() {
+            fs::create_dir_all(parent).expect("make the copy's parent folder");
+        }
         let status = Command::new("cp")
             .args(["--archive"])
             .arg(fixture.source())
@@ -155,7 +172,7 @@ impl Fixture {
 
     /// The copied folder the install runs in.
     fn copy(&self) -> PathBuf {
-        return self.directory.path().join("copy");
+        return self.directory.path().join(self.copy_relative.as_path());
     }
 
     /// The file the stand-in pnpm appends its argument line to.
@@ -327,6 +344,227 @@ fn relinking_pnpm() -> &'static str {
   rm "$link"
   ln -s ".pnpm/$name" "$link"
 done"#;
+}
+
+/// The virtual store path a fixture source writes in its `.modules.yaml`:
+/// the climb from `<directory>/source/node_modules` to `<directory>/home/.local/share/pnpm/store/v11/links`.
+const STALE_VIRTUAL_STORE_DIR: &str = "../../home/.local/share/pnpm/store/v11/links";
+
+/// The virtual store path the fixture copy one level deeper needs:
+/// the climb from `<directory>/kept/copy/node_modules` to `<directory>/home/.local/share/pnpm/store/v11/links`.
+const RELINKED_VIRTUAL_STORE_DIR: &str = "../../../home/.local/share/pnpm/store/v11/links";
+
+/// Writes the copy's `.modules.yaml` in the pretty JSON shape pnpm 12 writes
+/// (`write_modules_manifest` in `pnpm/crates/modules-yaml/src/lib.rs` at pnpm 12.31.0),
+/// with `virtualStoreDir` the value a source at the shallower place wrote.
+fn write_the_modules_file(fixture: &Fixture, virtual_store_dir: &str) {
+    let store_dir: PathBuf = fixture.home().join(".local/share/pnpm/store/v11");
+    let text: String = format!(
+        "{{\n  \"storeDir\": \"{}\",\n  \"virtualStoreDir\": \"{virtual_store_dir}\",\n  \"virtualStoreDirMaxLength\": 120\n}}\n",
+        store_dir.display()
+    );
+    fs::write(fixture.copy().join("node_modules/.modules.yaml"), text)
+        .expect("write the copied modules file");
+    fs::create_dir_all(fixture.home().join(".local/share/pnpm/store/v11/links"))
+        .expect("make the store links folder");
+}
+
+/// The stand-in pnpm's body:
+/// run `relink` and then write `virtual_store_dir` into `.modules.yaml`,
+/// the way pnpm rewrites the file after a relink.
+fn pnpm_that_writes_the_virtual_store(relink: &str, virtual_store_dir: &str) -> String {
+    return format!(
+        "{relink}\nprintf '{{\"virtualStoreDir\":\"%s\"}}\\n' '{virtual_store_dir}' > node_modules/.modules.yaml\n"
+    );
+}
+
+/// What:
+/// A copy whose direct links point at pnpm's store by absolute paths,
+/// as a file-by-file copy leaves them,
+/// is relinked when its `.modules.yaml` still names the old place's
+/// relative virtual store;
+/// the next install only reads it,
+/// and an unparsable file does not refuse one.
+/// Why:
+/// Such a copy keeps no direct link outside the folder and pnpm's store,
+/// so the direct-link check misses it while `pnpm run` fails with `ERR_PNPM_UNEXPECTED_VIRTUAL_STORE`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fixture = Fixture.withCopyAt('kept/copy');
+/// writeModulesFile(fixture, STALE); fixture.run(install); expect(stdout).toContain(RELINKING_LINE);
+/// fixture.waitForTheWorkerEvent(); const calls = read(callsFile);
+/// const second = fixture.run(install); expect(second.stdout).not.toContain(RELINKING_LINE); expect(read(callsFile)).toBe(calls);
+/// writeFile(modules, 'not a modules file'); const third = fixture.run(install); expect(third.status).toBe(0); expect(third.stdout).not.toContain(RELINKING_LINE);
+/// ```
+#[test]
+fn a_background_install_relinks_a_copy_whose_modules_file_names_an_old_virtual_store() {
+    let fixture = Fixture::with_copy_at(Path::new("kept/copy"));
+    let store_dep: PathBuf = fixture
+        .home()
+        .join(".local/share/pnpm/store/v11/links/dep");
+    fs::create_dir_all(&store_dep).expect("make the store package");
+    fs::write(store_dep.join("index.js"), b"module.exports = 1;\n")
+        .expect("write the store package file");
+    let root_link: PathBuf = fixture.copy().join("node_modules/dep");
+    fs::remove_file(&root_link).expect("remove the copied source link");
+    symlink(&store_dep, &root_link).expect("link the root package into pnpm's store");
+    write_the_modules_file(&fixture, STALE_VIRTUAL_STORE_DIR);
+    assert!(
+        !fixture
+            .copy()
+            .join("node_modules")
+            .join(STALE_VIRTUAL_STORE_DIR)
+            .exists(),
+        "the stale relative virtual store must lead nowhere"
+    );
+    assert!(
+        fixture
+            .copy()
+            .join("node_modules")
+            .join(RELINKED_VIRTUAL_STORE_DIR)
+            .is_dir(),
+        "the relinked relative virtual store must name the store links folder"
+    );
+    let body: String = pnpm_that_writes_the_virtual_store(
+        relinking_pnpm(),
+        RELINKED_VIRTUAL_STORE_DIR,
+    );
+    fixture.write_pnpm(body.as_str());
+    let first = fixture.run(&["install", "--frozen-lockfile", "--background"]);
+    assert_eq!(
+        first.status.code(),
+        Some(0),
+        "{}{}",
+        String::from_utf8_lossy(&first.stdout),
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let first_stdout: String = String::from_utf8_lossy(&first.stdout).into_owned();
+    assert!(first_stdout.contains(RELINKING_LINE), "{first_stdout}");
+    fixture.wait_for_the_worker_event();
+    let modules: String = fs::read_to_string(fixture.copy().join("node_modules/.modules.yaml"))
+        .expect("read the relinked modules file");
+    assert!(
+        modules.contains(RELINKED_VIRTUAL_STORE_DIR),
+        "the relinked modules file did not name the right virtual store: {modules}"
+    );
+    let calls: String = fs::read_to_string(fixture.calls()).expect("read pnpm calls");
+    let second = fixture.run(&["install", "--frozen-lockfile", "--background"]);
+    assert_eq!(
+        second.status.code(),
+        Some(0),
+        "{}{}",
+        String::from_utf8_lossy(&second.stdout),
+        String::from_utf8_lossy(&second.stderr)
+    );
+    let second_stdout: String = String::from_utf8_lossy(&second.stdout).into_owned();
+    assert!(
+        !second_stdout.contains(RELINKING_LINE),
+        "the relinked copy relinked again: {second_stdout}"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.calls()).expect("read pnpm calls after the second call"),
+        calls,
+        "pnpm ran on a copy whose virtual store already resolves right"
+    );
+    fs::write(
+        fixture.copy().join("node_modules/.modules.yaml"),
+        b"not a modules file\n",
+    )
+    .expect("break the modules file");
+    let third = fixture.run(&["install", "--frozen-lockfile", "--background"]);
+    assert_eq!(
+        third.status.code(),
+        Some(0),
+        "{}{}",
+        String::from_utf8_lossy(&third.stdout),
+        String::from_utf8_lossy(&third.stderr)
+    );
+    let third_stdout: String = String::from_utf8_lossy(&third.stdout).into_owned();
+    assert!(
+        !third_stdout.contains(RELINKING_LINE),
+        "an unparsable modules file refused or relinked the install: {third_stdout}"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.calls()).expect("read pnpm calls after the third call"),
+        calls,
+        "pnpm ran on an unparsable modules file"
+    );
+}
+
+/// What:
+/// A copy whose root link points inside itself while a link below the root still leads into the source folder
+/// is relinked when its `.modules.yaml` names the old place's virtual store.
+/// Why:
+/// The direct-link check reads only the entries directly under `node_modules`,
+/// and a copy at another depth leaves links below the root wrong while its root link looks right.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fixture = Fixture.withCopyAt('kept/copy'); fixture.rootDep = '.pnpm/dep';
+/// symlink(sourceDep, 'package/one/node_modules/dep'); writeModulesFile(fixture, STALE);
+/// expect(fixture.run(install).stdout).toContain(RELINKING_LINE);
+/// fixture.waitForTheWorkerEvent(); expect(realpath('package/one/node_modules/dep')).toStartWith(realpath(copy));
+/// ```
+#[test]
+fn a_background_install_relinks_a_copy_whose_links_only_below_the_root_leave_it() {
+    let fixture = Fixture::with_copy_at(Path::new("kept/copy"));
+    let root_link: PathBuf = fixture.copy().join("node_modules/dep");
+    fs::remove_file(&root_link).expect("remove the copied source link");
+    symlink(".pnpm/dep", &root_link).expect("make the root link point inside the copy");
+    let nested_modules: PathBuf = fixture.copy().join("package/one/node_modules");
+    fs::create_dir_all(&nested_modules).expect("make the package's modules folder");
+    let nested_link: PathBuf = nested_modules.join("dep");
+    symlink(fixture.source().join("node_modules/.pnpm/dep"), &nested_link)
+        .expect("make the nested link point into the source folder");
+    write_the_modules_file(&fixture, STALE_VIRTUAL_STORE_DIR);
+    let relink: String = format!(
+        "{}\nrm package/one/node_modules/dep\nln -s ../../../node_modules/.pnpm/dep package/one/node_modules/dep",
+        relinking_pnpm()
+    );
+    let body: String = pnpm_that_writes_the_virtual_store(
+        relink.as_str(),
+        RELINKED_VIRTUAL_STORE_DIR,
+    );
+    fixture.write_pnpm(body.as_str());
+    let first = fixture.run(&["install", "--frozen-lockfile", "--background"]);
+    assert_eq!(
+        first.status.code(),
+        Some(0),
+        "{}{}",
+        String::from_utf8_lossy(&first.stdout),
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let first_stdout: String = String::from_utf8_lossy(&first.stdout).into_owned();
+    assert!(first_stdout.contains(RELINKING_LINE), "{first_stdout}");
+    fixture.wait_for_the_worker_event();
+    let copy: PathBuf = fs::canonicalize(fixture.copy()).expect("resolve copy");
+    let resolved: PathBuf = fs::canonicalize(&nested_link).expect("resolve the nested link");
+    assert!(
+        resolved.starts_with(&copy),
+        "the nested link target {} leaves the copy {}",
+        resolved.display(),
+        copy.display()
+    );
+    let calls: String = fs::read_to_string(fixture.calls()).expect("read pnpm calls");
+    let second = fixture.run(&["install", "--frozen-lockfile", "--background"]);
+    assert_eq!(
+        second.status.code(),
+        Some(0),
+        "{}{}",
+        String::from_utf8_lossy(&second.stdout),
+        String::from_utf8_lossy(&second.stderr)
+    );
+    let second_stdout: String = String::from_utf8_lossy(&second.stdout).into_owned();
+    assert!(
+        !second_stdout.contains(RELINKING_LINE),
+        "the relinked copy relinked again: {second_stdout}"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.calls()).expect("read pnpm calls after the second call"),
+        calls,
+        "pnpm ran on a copy whose links already lead inside it"
+    );
 }
 
 /// What:
