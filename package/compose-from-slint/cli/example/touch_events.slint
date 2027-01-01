@@ -52,6 +52,8 @@ export component TouchEvents inherits Window {
         height: 120px;
         vertical-scrollbar-policy: ScrollBarPolicy.always-off;
         horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+        accessible-role: list;
+        accessible-label: "Wheel rows";
         for row[place] in root.rows : Rectangle {
             width: rows-view.width;
             height: 48px;

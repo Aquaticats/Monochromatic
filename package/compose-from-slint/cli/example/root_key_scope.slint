@@ -81,6 +81,23 @@ export component RootKeyScope inherits Window {
         }
     }
 
+    for row[place] in 2 : row-stop := FocusScope {
+        x: 0px;
+        y: 0px;
+        width: 2px;
+        height: 2px;
+        focus-on-tab-navigation: true;
+        accessible-role: groupbox;
+        accessible-label: "Row stop " + place;
+        focus-gained(reason) => {
+            root.owner = "row" + place;
+            root.log = root.log + "G(row" + place + ");";
+        }
+        focus-lost(reason) => {
+            root.log = root.log + "L(row" + place + ");";
+        }
+    }
+
     open-hit := TouchArea {
         x: 160px;
         y: 20px;

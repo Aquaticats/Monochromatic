@@ -122,7 +122,7 @@ private fun ClicksReader(
     // Count this composition.
     onRead()
     // Read the property so only a click invalidates this composable.
-    state.clicks.value
+    state.probeClicks.value
 }
 
 // What: `class GeneratedFocusAndTouchPerformanceTest` counts compositions and measures for one focus move and one touch press.

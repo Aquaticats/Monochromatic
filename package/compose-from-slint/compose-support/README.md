@@ -414,7 +414,8 @@ All public names live in package `screensonce.runtime`.
 
 Long press is not a `TouchArea` callback in Slint:
 `tracks.slint` starts a `Timer` from `pointer-event` and sets its own `suppress` flag.
-This package does not implement `Timer` (it belongs to the timers and animation part);
+The generated `Timer` comes from the timers piece,
+which runs on `SlintTimerRuntime.kt` here;
 `SlintTouchInputNumericTest` models that wait with a coroutine and checks that a hold opens the menu
 and its release plays no row,
 while a right press opens the menu at once.

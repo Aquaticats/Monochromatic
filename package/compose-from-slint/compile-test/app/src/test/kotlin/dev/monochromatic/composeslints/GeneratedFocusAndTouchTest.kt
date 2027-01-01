@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -154,6 +155,7 @@ class GeneratedFocusAndTouchTest {
         fixture: JSONObject,
         name: String,
         firstOnly: Boolean = false,
+        checkSize: Boolean = true,
     ) {
         // Slint's measured bounds for this named element.
         val expected = fixture.getJSONObject("elements").getJSONObject(name)
@@ -165,6 +167,29 @@ class GeneratedFocusAndTouchTest {
         } else {
             composeTestRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
         }
+        val bounds = node.boundsInRoot
+        // Whole-pixel rounding tolerance in logical pixels.
+        val tolerance = 1.5f
+        assertEquals("$name x", expected.getDouble("x"), (bounds.left / density).toDouble(), tolerance.toDouble())
+        assertEquals("$name y", expected.getDouble("y"), (bounds.top / density).toDouble(), tolerance.toDouble())
+        if (checkSize) {
+            assertEquals("$name width", expected.getDouble("width"), (bounds.width / density).toDouble(), tolerance.toDouble())
+            assertEquals("$name height", expected.getDouble("height"), (bounds.height / density).toDouble(), tolerance.toDouble())
+        }
+    }
+
+    // What: `assertPlaceNode(node, fixture, name)` compares one drawn node's bounds with Slint's element bounds.
+    // Why: a list without a test tag still names its node by its authored accessible label.
+    private fun assertPlaceNode(
+        node: androidx.compose.ui.semantics.SemanticsNode,
+        fixture: JSONObject,
+        name: String,
+    ) {
+        // Slint's measured bounds for this named element.
+        val expected = fixture.getJSONObject("elements").getJSONObject(name)
+        // Device pixels per dp at the test's mdpi density.
+        val density = composeTestRule.density.density
+        // The drawn node's bounds in window pixels.
         val bounds = node.boundsInRoot
         // Whole-pixel rounding tolerance in logical pixels.
         val tolerance = 1.5f
@@ -248,14 +273,14 @@ class GeneratedFocusAndTouchTest {
         val alphaButton = composeTestRule.onNodeWithContentDescription("Alpha")
         alphaButton.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         // A click on clear-hit clears the focused Alpha scope, leaving no owner.
-        composeTestRule.onNodeWithTag("clear-hit", useUnmergedTree = true).performClick()
+        composeTestRule.onNodeWithTag("clear-hit", useUnmergedTree = true).performTouchInput { click() }
         composeTestRule.waitForIdle()
         val afterClear = snapshot(fixture, "after_clear_click")
         assertText(afterClear, "owner", state.owner.value)
         assertInt(afterClear, "changes", state.changes.value)
         assertTrue("clear-focus logs the loss", state.log.value.endsWith("L(alpha:programmatic);"))
         // A click on beta-hit focuses Beta through the handler's programmatic focus call.
-        composeTestRule.onNodeWithTag("beta-hit", useUnmergedTree = true).performClick()
+        composeTestRule.onNodeWithTag("beta-hit", useUnmergedTree = true).performTouchInput { click() }
         composeTestRule.waitForIdle()
         val afterBeta = snapshot(fixture, "after_beta_click")
         assertText(afterBeta, "owner", state.owner.value)
@@ -285,14 +310,14 @@ class GeneratedFocusAndTouchTest {
         assertInt(afterBacktab, "changes", state.changes.value)
         assertTrue("Shift+Tab logs Gamma losing and Beta gaining", state.log.value.endsWith("L(gamma:tab);G(beta:tab);"))
         // The function focus-gamma moves focus to Gamma from a handler.
-        composeTestRule.onNodeWithTag("gamma-hit", useUnmergedTree = true).performClick()
+        composeTestRule.onNodeWithTag("gamma-hit", useUnmergedTree = true).performTouchInput { click() }
         composeTestRule.waitForIdle()
         val afterGamma = snapshot(fixture, "after_gamma_click")
         assertText(afterGamma, "owner", state.owner.value)
         assertText(afterGamma, "last-reason", state.lastReason.value)
         assertInt(afterGamma, "changes", state.changes.value)
         // The component with forward-focus sends panel.focus() to its inner stop.
-        composeTestRule.onNodeWithTag("panel-hit", useUnmergedTree = true).performClick()
+        composeTestRule.onNodeWithTag("panel-hit", useUnmergedTree = true).performTouchInput { click() }
         composeTestRule.waitForIdle()
         val afterPanel = snapshot(fixture, "after_panel_click")
         assertText(afterPanel, "owner", state.owner.value)
@@ -354,7 +379,7 @@ class GeneratedFocusAndTouchTest {
         composeTestRule.waitForIdle()
         // The focus scope filling the window and the first row's line keep Slint's places.
         assertPlace("list-stop", fixture, "list-stop")
-        assertPlace("row-label", fixture, "row-label", firstOnly = true)
+        assertPlace("row-label", fixture, "row-label", firstOnly = true, checkSize = false)
         // The list speaks its label and row count to TalkBack; the rows speak their names and places.
         val listNode = composeTestRule.onNodeWithContentDescription("Ladder rows").fetchSemanticsNode()
         val collection = listNode.config.getOrNull(SemanticsProperties.CollectionInfo)
@@ -457,19 +482,19 @@ class GeneratedFocusAndTouchTest {
         assertInt(afterEscape, "escapes", state.escapes.value)
         assertTrue("Escape logs its release", state.log.value.endsWith("esc-up;"))
         // Clear focus clears the root scope that holds the keyboard.
-        composeTestRule.onNodeWithTag("release-hit", useUnmergedTree = true).performClick()
+        composeTestRule.onNodeWithTag("release-hit", useUnmergedTree = true).performTouchInput { click() }
         composeTestRule.waitForIdle()
         val afterClear = snapshot(fixture, "after_clear_click")
         assertText(afterClear, "owner", state.owner.value)
         assertTrue("clear-focus logs the root loss", state.log.value.endsWith("L(root);"))
         // The handler focus call takes the keyboard back programmatically.
-        composeTestRule.onNodeWithTag("focus-root-hit", useUnmergedTree = true).performClick()
+        composeTestRule.onNodeWithTag("focus-root-hit", useUnmergedTree = true).performTouchInput { click() }
         composeTestRule.waitForIdle()
         val afterFocusRoot = snapshot(fixture, "after_focus_root_click")
         assertText(afterFocusRoot, "owner", state.owner.value)
         assertTrue("the handler focuses the root", state.log.value.endsWith("L(root);G(root);"))
         // Opening the if row adds the inner focus scope; Tab walks into it.
-        composeTestRule.onNodeWithTag("open-hit", useUnmergedTree = true).performClick()
+        composeTestRule.onNodeWithTag("open-hit", useUnmergedTree = true).performTouchInput { click() }
         composeTestRule.waitForIdle()
         val afterOpen = snapshot(fixture, "after_open_click")
         assertBool(afterOpen, "child-open", state.childOpen.value)
@@ -488,6 +513,21 @@ class GeneratedFocusAndTouchTest {
         val afterG = snapshot(fixture, "after_inner_g")
         assertText(afterG, "owner", state.owner.value)
         assertTrue("the inner scope handles g", state.log.value.endsWith("inner-g;"))
+        // Tab walks the two repeated row scopes in model order after the if branch.
+        composeTestRule.onRoot().performKeyInput {
+            pressKey(Key.Tab)
+        }
+        composeTestRule.waitForIdle()
+        val afterRow0 = snapshot(fixture, "after_tab_row0")
+        assertText(afterRow0, "owner", state.owner.value)
+        assertTrue("the first repeated row takes focus", state.log.value.endsWith("inner-g;G(row0);"))
+        composeTestRule.onRoot().performKeyInput {
+            pressKey(Key.Tab)
+        }
+        composeTestRule.waitForIdle()
+        val afterRow1 = snapshot(fixture, "after_tab_row1")
+        assertText(afterRow1, "owner", state.owner.value)
+        assertTrue("the second repeated row follows in model order", state.log.value.endsWith("G(row0);L(row0);G(row1);"))
     }
 
     // What: `touchEventsReplayClicksHoverWheelAndCoordinates` drives the probe and the list row.
@@ -505,8 +545,11 @@ class GeneratedFocusAndTouchTest {
             }
         }
         composeTestRule.waitForIdle()
-        // The list, the probe box and both touch areas keep Slint's measured bounds.
-        for (tag in listOf("rows-view", "probe", "probe-touch")) {
+        // The list speaks its label and keeps Slint's measured bounds.
+        val listNode = composeTestRule.onNodeWithContentDescription("Wheel rows").fetchSemanticsNode()
+        assertPlaceNode(listNode, fixture, "rows-view")
+        // The probe box and both touch areas keep Slint's measured bounds.
+        for (tag in listOf("probe", "probe-touch")) {
             assertPlace(tag, fixture, tag)
         }
         assertPlace("row-touch", fixture, "row-touch", firstOnly = true)

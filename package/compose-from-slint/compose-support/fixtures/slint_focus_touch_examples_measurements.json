@@ -287,6 +287,24 @@
         "releases": 1,
         "repeats": 0,
         "saves": 1
+      },
+      "after_tab_row0": {
+        "child-open": true,
+        "escapes": 1,
+        "log": "G(root);G(root);ctrl-f;esc-up;L(root);G(root);L(root);G(inner);inner-g;G(row0);",
+        "owner": "row0",
+        "releases": 1,
+        "repeats": 0,
+        "saves": 1
+      },
+      "after_tab_row1": {
+        "child-open": true,
+        "escapes": 1,
+        "log": "G(root);G(root);ctrl-f;esc-up;L(root);G(root);L(root);G(inner);inner-g;G(row0);L(row0);G(row1);",
+        "owner": "row1",
+        "releases": 1,
+        "repeats": 0,
+        "saves": 1
       }
     }
   },
