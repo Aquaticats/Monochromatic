@@ -70,6 +70,18 @@ use crate::gcloud_sizes_answer::{
 /// ```
 use crate::beam_list_answer::answer as beam_list_answer;
 
+/// Import the beam leftovers answer.
+/// What:
+///     `answer` answers `mvm --backend beam leftovers` from Beam's listings and this host's folders.
+///     Its sibling is the TypeScript `beamLeftovers` that stays for hand-overs.
+/// Why:
+///     The command answers without Node while no provider record or other read stands in its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamLeftovers } from './backend/beam/destroy-and-list.ts';
+/// ```
+use crate::beam_leftovers_answer::answer as beam_leftovers_answer;
 /// Import the beam remove-template answer.
 /// What:
 ///     `answer` answers `mvm --backend beam remove-template <name>` from Beam's template and machine listings,
@@ -397,6 +409,12 @@ pub(crate) fn answer_of_the_backend(
             gcloud_sizes_answer(matches)
         } else if backend_word == "beam" {
             beam_sizes_answer(matches)
+        } else {
+            return None;
+        }
+    } else if command == "leftovers" {
+        if backend_word == "beam" {
+            beam_leftovers_answer(raw_words)
         } else {
             return None;
         }
