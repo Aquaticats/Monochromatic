@@ -236,8 +236,14 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     // ```ts
     // const text = fs.readFileSync(options.slintFile, 'utf8');
     // ```
+    let profile_started = std::time::Instant::now();
+    let profiling = std::env::var_os("COMPOSE_FROM_SLINT_PROFILE").is_some();
     let text = std::fs::read_to_string(&options.slint_file)
         .map_err(|error| format!("{}: {error}", options.slint_file.display()))?;
+    if profiling {
+        eprintln!("PROFILE read-file {:?} bytes {}", profile_started.elapsed(), text.len());
+    }
+    let profile_started = std::time::Instant::now();
     // What: `SourcePath::new(...)` builds the compiler's path from the option's UTF-8 text.
     // Why: diagnostics and imported files resolve relative to this value.
     //
@@ -266,6 +272,9 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
         configuration,
         true,
     ));
+    if profiling {
+        eprintln!("PROFILE compiler-load-root {:?}", profile_started.elapsed());
+    }
     // What: when diagnostics hold errors, join each error as `file:line:column: message` and return it.
     // Why: a `.slint` file the compiler itself refuses must stop with the same file-and-line shape.
     //
