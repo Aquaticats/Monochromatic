@@ -86,9 +86,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Height in dp of the Settings list pane's header, which the embedded template editor matches. */
-internal val SETTINGS_HEADER_HEIGHT: Dp = 64.dp
-
 // What:     `import dev.monochromatic.musicplayer.core.CreaseState` carries the window's fold report.
 // Why:      the generated page reads the same Fold global the other generated screens read.
 //
@@ -184,6 +181,19 @@ import dev.monochromatic.musicplayer.generated.TemplateEditorState as GeneratedT
 // ```
 import dev.monochromatic.musicplayer.generated.support.utf16IndexToUtf8ByteOffset
 import dev.monochromatic.musicplayer.generated.support.utf8ByteOffsetToUtf16Index
+
+/** Height in dp of the Settings list pane's header, which the embedded template editor matches. */
+internal val SETTINGS_HEADER_HEIGHT: Dp = 64.dp
+
+// What:     `internal val DESTINATION_SIDE_INSET: Dp = 16.dp` is the inset between a detail page edge and its text.
+// Why:      the template page and Licenses stand at the same edge.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const DESTINATION_SIDE_INSET = 16;
+// ```
+/** Inset in dp between a detail page's edge and its text. */
+internal val DESTINATION_SIDE_INSET: Dp = 16.dp
 
 // What:     `data class TemplateEditorActions(...)` holds the callbacks the editor reports to its host.
 // Why:      the host applies each report to its state, so the page stays a drawing of the open editor state.
