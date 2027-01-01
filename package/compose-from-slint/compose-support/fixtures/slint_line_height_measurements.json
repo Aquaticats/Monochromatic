@@ -1,0 +1,45 @@
+{
+  "line_height.slint": {
+    "component": "LineHeight",
+    "width": 240,
+    "height": 300,
+    "elements": {
+      "natural-text": {
+        "x": 8,
+        "y": 8,
+        "width": 224,
+        "height": 39
+      },
+      "natural-probe": {
+        "x": 8,
+        "y": 57,
+        "width": 224,
+        "height": 4
+      },
+      "tall-text": {
+        "x": 8,
+        "y": 71,
+        "width": 224,
+        "height": 59
+      },
+      "tall-probe": {
+        "x": 8,
+        "y": 140,
+        "width": 224,
+        "height": 4
+      },
+      "middle-text": {
+        "x": 8,
+        "y": 154,
+        "width": 224,
+        "height": 49
+      },
+      "middle-probe": {
+        "x": 8,
+        "y": 213,
+        "width": 224,
+        "height": 4
+      }
+    }
+  }
+}

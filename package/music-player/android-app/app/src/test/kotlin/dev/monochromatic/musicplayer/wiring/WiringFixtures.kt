@@ -32,6 +32,8 @@ import dev.monochromatic.musicplayer.core.TrackListEntry
 import dev.monochromatic.musicplayer.core.TrackRowModel
 import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.Assert.assertEquals
+import org.junit.rules.TestRule
+import org.junit.runners.model.Statement
 
 // What:     `internal const val WAIT_LIMIT_MS: Long = 10_000` is the longest wall-clock wait of one condition.
 // Why:      A mutant that stops a scroll or a marker from ever happening must fail the wait, not hang the Gradle run.
@@ -212,6 +214,46 @@ internal fun foldedPage(): List<TrackListEntry> =
         (20 until 40).map { track -> trackEntry(track) } +
         TrackListEntry.HeaderEntry(name = "Beta", trackCount = 20) +
         (40 until 60).map { track -> trackEntry(track) }
+
+// What:     `internal const val HOST_CLEANUP_RULE_ORDER: Int = -2` puts a cleanup rule outside the Compose test rule.
+// Why:      JUnit runs a lower order outside a higher one, and the Compose rule keeps its default order of -1.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const HOST_CLEANUP_RULE_ORDER = -2;
+// ```
+/** JUnit order of a rule whose cleanup runs after the Compose rule has torn its host down. */
+internal const val HOST_CLEANUP_RULE_ORDER: Int = -2
+
+// What:     `internal fun cleanupAfterHostStops(cleanup: () -> Unit): TestRule` wraps a case so [cleanup] runs after
+//           the inner Compose rule has disposed the composition.
+// Why:      A host's background read can outlive the case method, and restoring its stand-ins before the composition
+//           stops lets that read call the native library a host test lacks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const cleanupAfterHostStops = (cleanup: () => void) => (base) => {
+//   try { base(); } finally { cleanup(); }
+// };
+// ```
+internal fun cleanupAfterHostStops(cleanup: () -> Unit): TestRule = TestRule { base, _ ->
+    // What:     `object : Statement() { ... }` is an anonymous statement class whose `evaluate` runs the next statement.
+    // Why:      JUnit rules return a Statement whose evaluation brackets the inner test statement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { evaluate: () => { try { base.evaluate(); } finally { cleanup(); } } };
+    // ```
+    object : Statement() {
+        override fun evaluate() {
+            try {
+                base.evaluate()
+            } finally {
+                cleanup()
+            }
+        }
+    }
+}
 
 // What:     `internal fun pageItemsOf(count: Int, folder: String): List<PageEntry>` builds the page the host draws.
 // Why:      The host builds its rows from the controller's page entries; their names are display paths that start

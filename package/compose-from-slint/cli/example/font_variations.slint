@@ -1,0 +1,62 @@
+// Shows one invented name in Latin and two other scripts, once plain and once with grade 150, through the tied
+// family and the OpenType variation list the desktop files bind at each text.
+import "../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+
+export global FontTheme {
+    // The OpenType variation settings for Roboto Flex at `size` with `grade`, as the player's Theme answers them.
+    public pure function variations(size: length, grade: int) -> [string] {
+        return ["'opsz' \{size / 1px}", "'GRAD' \{grade}"];
+    }
+}
+
+export component FontVariations inherits Window {
+    default-font-family: "Roboto Flex";
+    width: 260px;
+    height: 220px;
+    background: white;
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding: 8px;
+        spacing: 4px;
+        alignment: start;
+
+        latinPlain := Text {
+            text: "Harbour Finch";
+            font-size: 16px;
+            font-variations: FontTheme.variations(self.font-size, 0);
+            color: #000000;
+        }
+        latinGraded := Text {
+            text: "Harbour Finch";
+            font-size: 16px;
+            font-variations: FontTheme.variations(self.font-size, 150);
+            color: #000000;
+        }
+        cyrillicPlain := Text {
+            text: "Тихий маяк";
+            font-size: 16px;
+            font-variations: FontTheme.variations(self.font-size, 0);
+            color: #000000;
+        }
+        cyrillicGraded := Text {
+            text: "Тихий маяк";
+            font-size: 16px;
+            font-variations: FontTheme.variations(self.font-size, 150);
+            color: #000000;
+        }
+        greekPlain := Text {
+            text: "Ήσυχος φάρος";
+            font-size: 16px;
+            font-variations: FontTheme.variations(self.font-size, 0);
+            color: #000000;
+        }
+        greekGraded := Text {
+            text: "Ήσυχος φάρος";
+            font-size: 16px;
+            font-variations: FontTheme.variations(self.font-size, 150);
+            color: #000000;
+        }
+    }
+}

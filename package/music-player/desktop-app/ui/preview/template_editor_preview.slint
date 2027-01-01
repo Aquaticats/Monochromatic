@@ -5,6 +5,8 @@
 // `slint-project.json` names the edition
 // and the bundled font.
 import { Theme } from "../theme.slint";
+import { Fold } from "../fold.slint";
+import { Sp } from "../sp.slint";
 import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "../template_editor.slint";
 
 // Default Track rows editor with the library-free sample values the captures show (D95 note).
@@ -145,4 +147,116 @@ export component EditorHelpCoverLight inherits Window {
         width: parent.width;
         height: parent.height;
     }
+}
+
+// The track rows editor with a made-up lying fold across the template field, so the pictures show which rows a
+// fold in the body moves: every picture uses the same fold band and the sample values above.
+component FoldTrackRowsEditor inherits Window {
+    in property <int> scheme: 1;
+    in property <length> page-width: 443px;
+    in property <bool> large-text: false;
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
+    // The window takes the width of the page it shows so side-by-side pictures keep their logical pixel width.
+    width: root.page-width;
+    // Tall enough to show the whole editor page with the fold in its middle at both text sizes.
+    height: 932px;
+    init => {
+        Theme.scheme-override = root.scheme;
+        if (root.large-text) {
+            Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+        }
+        Fold.known = true;
+        Fold.left = 0px;
+        Fold.right = root.page-width;
+        Fold.top = 280px;
+        Fold.bottom = 320px;
+        Fold.upright = false;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+    DefaultTrackRowsEditor {
+        // The editor fills the window's width.
+        width: parent.width;
+        // The editor fills the window's height.
+        height: parent.height;
+    }
+}
+
+// The fold over the track rows editor at 443 px in light.
+export component FoldEditorCoverLight inherits FoldTrackRowsEditor {
+    page-width: 443px;
+    scheme: 1;
+}
+
+// The fold over the track rows editor at 443 px in dark.
+export component FoldEditorCoverDark inherits FoldTrackRowsEditor {
+    page-width: 443px;
+    scheme: 2;
+}
+
+// The fold over the track rows editor at 850 px in light.
+export component FoldEditorInnerLight inherits FoldTrackRowsEditor {
+    page-width: 850px;
+    scheme: 1;
+}
+
+// The fold over the track rows editor at 850 px in dark.
+export component FoldEditorInnerDark inherits FoldTrackRowsEditor {
+    page-width: 850px;
+    scheme: 2;
+}
+
+// The fold over the track rows editor at 1100 px in light.
+export component FoldEditorWideLight inherits FoldTrackRowsEditor {
+    page-width: 1100px;
+    scheme: 1;
+}
+
+// The fold over the track rows editor at 1100 px in dark.
+export component FoldEditorWideDark inherits FoldTrackRowsEditor {
+    page-width: 1100px;
+    scheme: 2;
+}
+
+// The fold over the track rows editor at 443 px in light at 200 percent text.
+export component FoldEditorCoverLightText200 inherits FoldTrackRowsEditor {
+    page-width: 443px;
+    scheme: 1;
+    large-text: true;
+}
+
+// The fold over the track rows editor at 443 px in dark at 200 percent text.
+export component FoldEditorCoverDarkText200 inherits FoldTrackRowsEditor {
+    page-width: 443px;
+    scheme: 2;
+    large-text: true;
+}
+
+// The fold over the track rows editor at 850 px in light at 200 percent text.
+export component FoldEditorInnerLightText200 inherits FoldTrackRowsEditor {
+    page-width: 850px;
+    scheme: 1;
+    large-text: true;
+}
+
+// The fold over the track rows editor at 850 px in dark at 200 percent text.
+export component FoldEditorInnerDarkText200 inherits FoldTrackRowsEditor {
+    page-width: 850px;
+    scheme: 2;
+    large-text: true;
+}
+
+// The fold over the track rows editor at 1100 px in light at 200 percent text.
+export component FoldEditorWideLightText200 inherits FoldTrackRowsEditor {
+    page-width: 1100px;
+    scheme: 1;
+    large-text: true;
+}
+
+// The fold over the track rows editor at 1100 px in dark at 200 percent text.
+export component FoldEditorWideDarkText200 inherits FoldTrackRowsEditor {
+    page-width: 1100px;
+    scheme: 2;
+    large-text: true;
 }

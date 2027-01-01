@@ -48,7 +48,10 @@ mod the_records_a_run_judges;
 mod the_text_of_the_file;
 
 /// Re-exports the records one run judges.
-pub use self::the_records_a_run_judges::held_records;
+pub use self::the_records_a_run_judges::{
+    held_records,
+    held_records_and_evidence,
+};
 /// Re-exports the text reader and writer,
 /// and the warning an unreadable record earns.
 pub use self::the_text_of_the_file::{

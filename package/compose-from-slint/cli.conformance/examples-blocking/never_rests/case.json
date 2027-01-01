@@ -1,0 +1,12 @@
+{
+  "component": "NeverRestsBench",
+  "width": 200,
+  "height": 100,
+  "rtl": false,
+  "entry": "examples.never_rests.NeverRestsExample",
+  "slint": "never_rests.slint",
+  "generated": true,
+  "variants": [
+    "text-100-light-ltr"
+  ]
+}

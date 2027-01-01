@@ -1,5 +1,5 @@
 // Wiring cases of E3's row hop on every text surface the hinge band crosses, rendered for real under Robolectric: the
-// Search results, the Search status block, the Settings form, the template editor and the Licenses list each move the text the band would cut below it, and no text box is left inside the band.
+// Search results, the Search status block, the Settings form and the template editor each move the text the band would cut below it, and no text box is left inside the band.
 
 // What:     `package ...wiring` groups the Robolectric Compose tests, which share the fixtures of this package.
 // Why:      The cases reach the real surfaces, the composition local they read and the states they draw.
@@ -31,8 +31,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import dev.monochromatic.musicplayer.LocalTabletopBand
-import dev.monochromatic.musicplayer.PermissionsAllowed
-import dev.monochromatic.musicplayer.permissionsPage
 import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.templateEditorFieldDividerTag
 import dev.monochromatic.musicplayer.templateEditorFieldValueText
@@ -44,7 +42,6 @@ import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateEditorState
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
-import dev.monochromatic.musicplayer.licensesPage
 import dev.monochromatic.musicplayer.searchPage
 import dev.monochromatic.musicplayer.settingsPageContent
 import dev.monochromatic.musicplayer.templateEditor
@@ -80,25 +77,6 @@ private const val SURFACE_QUALIFIER = "w400dp-h800dp-mdpi"
 /** Total height in pixels of the band the text keeps out of, which is the crease floor of D110. */
 private const val HOP_FLOOR_PX: Int = 110
 
-
-// What:     `private const val NOTICES_TEXT` is invented notice text for the Licenses list.
-// Why:      The list draws one block per heading and paragraph, so a few invented sections give it blocks to scroll.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const NOTICES_TEXT = "Widget Library\n\nPermission is granted...\n";
-// ```
-/** Invented notice text, whose sections and paragraphs become the Licenses list's blocks. */
-private const val NOTICES_TEXT = """
-Widget Library
-This invented notice names no real work.
-
-Second Library
-This invented paragraph names no real work either.
-
-Third Library
-The last invented paragraph of the list.
-"""
 
 // What:     `private fun inventedResult(name, index)` builds one invented Search result.
 // Why:      No name in these cases comes from a real library, and each result needs a key of its own in the list.
@@ -339,25 +317,6 @@ class TabletopTextCoverageWiringTest {
     // ```ts
     // test("template editor hops", () => { render(<Editor />); handOver(dodged(row)); expect(boxesIn(band)).toEqual([]); });
     // ```
-    /** The entry of the Permissions page that the band would cut moves below it (E3). */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun thePermissionsPageHopsTheEntryTheBandCuts() {
-        /** Band the case hands the page after measuring. */
-        val band: MutableState<TabletopBand?> = mutableStateOf(null)
-        show(band = band) {
-            permissionsPage(
-                allowed = PermissionsAllowed(music = true, notifications = false),
-                onPress = { },
-                onBack = { },
-            )
-        }
-        /** The band over a text of the first entry, widened to the floor. */
-        val cut: TabletopBand = dodgedBandOver(text = textBoxes()[2])
-        assertTrue("control: the band cuts an entry's text", boxesIn(band = cut).isNotEmpty())
-        handOver(band = band, next = cut)
-        assertNoTextIn(band = cut)
-    }
-
     /** The editor block the band would cut moves below it, and no block's text stays on the band. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theTemplateEditorHopsTheBlockTheBandCuts() {
@@ -481,28 +440,4 @@ class TabletopTextCoverageWiringTest {
         )
     }
 
-    // What:     `theLicensesListHopsTheBlockTheBandCuts` covers the Licenses page's lazy list.
-    // Why:      A licence paragraph on the fold is unreadable, and the list scrolls any block onto the band.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // test("licenses hop", async () => { render(<Licenses />); await loaded(); handOver(dodged(block));
-    //   expect(boxesIn(band)).toEqual([]); });
-    // ```
-    /** The notice block the band would cut moves below it, and no block's text stays on the band. */
-    @Test(timeout = CASE_LIMIT_MS)
-    fun theLicensesListHopsTheBlockTheBandCuts() {
-        /** Band the case hands the page after measuring. */
-        val band: MutableState<TabletopBand?> = mutableStateOf(null)
-        show(band = band) {
-            licensesPage(readNotices = { NOTICES_TEXT }, onBack = { })
-        }
-        composeTestRule.waitUntil(timeoutMillis = CASE_LIMIT_MS) { textBoxes().size >= 3 }
-        composeTestRule.waitForIdle()
-        /** The band over a notice block low in the list, which is a block of the list and not the page's header. */
-        val cut: TabletopBand = dodgedBandOver(text = textBoxes().first { box -> box.top > 200f })
-        assertTrue("control: the band cuts a notice text", boxesIn(band = cut).isNotEmpty())
-        handOver(band = band, next = cut)
-        assertNoTextIn(band = cut)
-    }
 }

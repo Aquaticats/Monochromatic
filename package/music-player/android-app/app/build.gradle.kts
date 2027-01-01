@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import groovy.json.JsonSlurper
+import java.io.ByteArrayOutputStream
 import java.util.zip.ZipFile
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
@@ -142,6 +143,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    lint {
+        // Generated Kotlin is output of compose-from-slint, not app source; detekt reads only app/src for the same reason.
+        checkGeneratedSources = false
     }
 
     // One release APK per ABI: arm64-v8a for devices and x86_64 for emulators, each carrying only its own native
@@ -595,7 +601,7 @@ val buildKotlinBindgen: TaskProvider<BuildKotlinBindgenTask> = tasks.register<Bu
     program.set(layout.buildDirectory.file("kotlin-bindgen/musicplayer-kotlin-bindgen$ending"))
 }
 
-// Generates the shared Search, file-facts, theme-roles and folder-rail Kotlin bindings from their UniFFI surfaces. The
+// Generates the shared Search, file-facts, theme-roles, folder-rail and license-notice-blocks Kotlin bindings from their UniFFI surfaces. The
 // generated files are never rewritten; each package's settings come from its uniffi.toml.
 val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.register<GenerateUniffiKotlinTask>("generateUniffiKotlin") {
     dependsOn(buildKotlinBindgen)
@@ -605,6 +611,243 @@ val generateUniffiKotlin: TaskProvider<GenerateUniffiKotlinTask> = tasks.registe
     rustToolchain.set(rustCompiler)
     cargoEnvironment.set(rustEnvironment)
     outputDir.set(layout.buildDirectory.dir("generated/uniffi/kotlin"))
+}
+
+// What:
+// `composeFromSlintDir` is the standalone Cargo workspace holding the Compose generator.
+// Why:
+// The generator embeds its Kotlin support files when it compiles, so its crate and those support files are its source.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const composeFromSlintDir = path.resolve(rootDir, '../../compose-from-slint/cli');
+// ```
+val composeFromSlintDir: Directory = rootProject.layout.projectDirectory.dir("../../compose-from-slint/cli")
+val composeFromSlintSupportDir: Directory = rootProject.layout.projectDirectory.dir("../../compose-from-slint/compose-support/support/src")
+
+// What:
+// `composeFromSlintInputs` holds every file the generator program is built from: its crate, its embedded support code and the checkout's Cargo settings.
+// Why:
+// Gradle rebuilds and re-keys the generator when its code or support changes, and no file of the app belongs in that key.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const generatorInputs = fileTree(repoRoot, { include: ['package/compose-from-slint/cli/**', 'package/compose-from-slint/compose-support/support/src/**', '.cargo/config.toml'] });
+// ```
+val composeFromSlintInputs: FileTree = fileTree(repositoryRoot) {
+    val cliFolder = composeFromSlintDir.asFile.relativeTo(repositoryRoot).invariantSeparatorsPath
+    val supportFolder = composeFromSlintSupportDir.asFile.relativeTo(repositoryRoot).invariantSeparatorsPath
+    include(
+        "$cliFolder/src/**",
+        "$cliFolder/support/**",
+        "$cliFolder/Cargo.toml",
+        "$cliFolder/Cargo.lock",
+        "$supportFolder/**",
+        ".cargo/config.toml",
+    )
+}
+
+// What:
+// `composeFromSlintScreens` names the components of `app_window.slint` the Android build generates into Kotlin.
+// Why:
+// One list names what the build writes, and a screen joins it only after `--list-what-is-missing` shows the generator writes it whole.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const composeFromSlintScreens = ['QuarterMark'];
+// ```
+val composeFromSlintScreens: List<String> = listOf("QuarterMark", "PermissionsPage", "LicensesPage", "TextSizePage", "FileDetailsDialog")
+
+// What:
+// `composeFromSlintWindow` is the desktop window the generator reads, and `composeFromSlintScreenInputs` lists every `.slint` file and embedded picture it can read.
+// Why:
+// Editing the window, any imported component or the embedded icon reruns generation; no other file does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const composeFromSlintWindow = 'package/music-player/desktop-app/ui/app_window.slint';
+// const composeFromSlintScreenInputs = fileTree(repoRoot, { include: ['package/music-player/desktop-app/ui/**/*.slint', 'package/music-player/desktop-app/asset/icon.svg'] });
+// ```
+val composeFromSlintWindow: File = rootProject.layout.projectDirectory.file("../desktop-app/ui/app_window.slint").asFile
+val composeFromSlintScreenInputs: FileTree = fileTree(repositoryRoot) {
+    include(
+        "package/music-player/desktop-app/ui/**/*.slint",
+        "package/music-player/desktop-app/asset/icon.svg",
+    )
+}
+
+/**
+ * Builds the compose-from-slint generator from its standalone crate, like [BuildKotlinBindgenTask] builds UniFFI's.
+ */
+@CacheableTask
+abstract class BuildComposeFromSlintTask @Inject constructor(
+    private val execOperations: ExecOperations,
+) : DefaultTask() {
+    /** The generator's own crate and embedded support code. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    /** Actual compiler banner and active toolchain name. */
+    @get:Input
+    abstract val rustToolchain: Property<String>
+
+    /** Environment variables that change what Cargo and rustc produce. */
+    @get:Input
+    abstract val cargoEnvironment: MapProperty<String, String>
+
+    /** Directory of the generator's crate, where Cargo runs. */
+    @get:Internal
+    abstract val crateDirectory: DirectoryProperty
+
+    /** Cargo's own target folder, kept local and outside the declared output. */
+    @get:LocalState
+    abstract val cargoTargetDirectory: DirectoryProperty
+
+    /** The finished program, copied out of Cargo's target folder. */
+    @get:OutputFile
+    abstract val program: RegularFileProperty
+
+    /** Compiles the generator and copies it to [program]. */
+    @TaskAction
+    fun build() {
+        val targetDirectory = cargoTargetDirectory.get().asFile
+        val finished = program.get().asFile
+        finished.parentFile.mkdirs()
+        finished.delete()
+        // What: `execOperations.exec` builds the locked generator into Cargo's local target folder.
+        // Why: Without `--release`, like the UniFFI bindgen, because it runs briefly; no debug information keeps the cache entry small.
+        // In TS: `execFileSync('cargo', ['build', '--locked', '--config', 'profile.dev.debug=false', '--config', 'profile.dev.strip="symbols"', '--target-dir', targetDirectory.absolutePath], { cwd: crateDirectory })`.
+        execOperations.exec {
+            workingDir = crateDirectory.get().asFile
+            commandLine(
+                "cargo",
+                "build",
+                "--locked",
+                "--config",
+                "profile.dev.debug=false",
+                "--config",
+                "profile.dev.strip=\"symbols\"",
+                "--target-dir",
+                targetDirectory.absolutePath,
+            )
+        }
+        // What: `builtProgram` is Cargo's own copy; `copyTo` writes the declared output, and `setExecutable` marks it as a program.
+        // In TS: `copyFileSync(path.join(targetDirectory, 'debug', finished.name), finished); chmodSync(finished, 0o755)`.
+        val builtProgram = targetDirectory.resolve("debug").resolve(finished.name)
+        if (!builtProgram.isFile) throw GradleException("cargo build produced no generator at $builtProgram")
+        builtProgram.copyTo(finished, overwrite = true)
+        if (!finished.setExecutable(true)) throw GradleException("could not mark $finished as a program")
+    }
+}
+
+/**
+ * Runs compose-from-slint once over `app_window.slint` with every component in `components` and writes one Kotlin file
+ * per reached component, global, enum and struct into [outputDir].
+ */
+@CacheableTask
+abstract class GenerateComposeFromSlintKotlinTask @Inject constructor(
+    private val execOperations: ExecOperations,
+) : DefaultTask() {
+    /** The `.slint` files, embedded pictures and generator sources the output comes from. */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    /** The component names of `app_window.slint` to generate. */
+    @get:Input
+    abstract val components: ListProperty<String>
+
+    /** The Kotlin `package` of the generated files. */
+    @get:Input
+    abstract val kotlinPackage: Property<String>
+
+    /** The generator binary [BuildComposeFromSlintTask] built; its sources are among [sources]. */
+    @get:Internal
+    abstract val generator: RegularFileProperty
+
+    /** The desktop window `.slint` file; its contents are among [sources]. */
+    @get:Internal
+    abstract val slintFile: RegularFileProperty
+
+    /** Actual compiler banner and active toolchain name. */
+    @get:Input
+    abstract val rustToolchain: Property<String>
+
+    /** Environment variables that change what Cargo and rustc produce. */
+    @get:Input
+    abstract val cargoEnvironment: MapProperty<String, String>
+
+    /** Directory that receives the generated Kotlin package. */
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    /** Deletes the previous output and regenerates every selected component in one run. */
+    @TaskAction
+    fun generate() {
+        val output = outputDir.get().asFile
+        output.deleteRecursively()
+        output.mkdirs()
+        val errors = ByteArrayOutputStream()
+        val outputText = ByteArrayOutputStream()
+        // What: `arguments` holds the one generator run over every listed screen.
+        // Why: screens share components and globals, and one run writes each reached component to one file once.
+        val arguments = mutableListOf(
+            generator.get().asFile.absolutePath,
+            "--slint-file",
+            slintFile.get().asFile.absolutePath,
+        )
+        for (component in components.get()) {
+            arguments.add("--component")
+            arguments.add(component)
+        }
+        arguments.add("--kotlin-package")
+        arguments.add(kotlinPackage.get())
+        arguments.add("--output-folder")
+        arguments.add(output.absolutePath)
+        // What: `--heading HeadingText` makes every title wrapped in the shared heading component a TalkBack heading.
+        // Why: Slint has no heading role, so the shared heading component's elements must keep their heading semantics.
+        arguments.add("--heading")
+        arguments.add("HeadingText")
+        // What: `execOperations.exec` runs the generator and captures its streams so a refusal is the failure message itself.
+        // Why: the build prints the file, line and reason exactly as the generator gives them, with no Gradle process noise above them.
+        // In TS: `execFileSync(generator, arguments, { stdio: 'pipe' })`.
+        val result = execOperations.exec {
+            commandLine(arguments)
+            standardOutput = outputText
+            errorOutput = errors
+            isIgnoreExitValue = true
+        }
+        if (result.exitValue != 0) {
+            val refusal = errors.toString().trim()
+            val message = refusal.ifEmpty { outputText.toString().trim() }
+            throw GradleException(message.ifEmpty { "compose-from-slint refused ${components.get()} with status ${result.exitValue}" })
+        }
+    }
+}
+
+val buildComposeFromSlint: TaskProvider<BuildComposeFromSlintTask> = tasks.register<BuildComposeFromSlintTask>("buildComposeFromSlint") {
+    crateDirectory.set(composeFromSlintDir)
+    sources.from(composeFromSlintInputs)
+    rustToolchain.set(rustCompiler)
+    cargoEnvironment.set(rustEnvironment)
+    cargoTargetDirectory.set(layout.buildDirectory.dir("compose-from-slint-cargo"))
+    val ending = if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""
+    program.set(layout.buildDirectory.file("compose-from-slint/compose-from-slint$ending"))
+}
+
+// The generated Kotlin is never committed; one run writes the components named in `composeFromSlintScreens` and every reached declaration into build/generated.
+val generateComposeFromSlintKotlin: TaskProvider<GenerateComposeFromSlintKotlinTask> = tasks.register<GenerateComposeFromSlintKotlinTask>("generateComposeFromSlintKotlin") {
+    dependsOn(buildComposeFromSlint)
+    generator.set(buildComposeFromSlint.flatMap { it.program })
+    slintFile.set(composeFromSlintWindow)
+    sources.from(composeFromSlintScreenInputs)
+    sources.from(composeFromSlintInputs)
+    components.set(composeFromSlintScreens)
+    kotlinPackage.set("dev.monochromatic.musicplayer.generated")
+    rustToolchain.set(rustCompiler)
+    cargoEnvironment.set(rustEnvironment)
+    outputDir.set(layout.buildDirectory.dir("generated/compose-from-slint/kotlin"))
 }
 
 val buildHeadingHost: TaskProvider<BuildHeadingHostTask> = tasks.register<BuildHeadingHostTask>("buildHeadingHost") {
@@ -833,6 +1076,7 @@ val thirdPartyLicensesAsset = tasks.register<ThirdPartyLicensesAssetTask>("third
 androidComponents {
     onVariants { variant ->
         variant.sources.kotlin?.addGeneratedSourceDirectory(generateUniffiKotlin, GenerateUniffiKotlinTask::outputDir)
+        variant.sources.kotlin?.addGeneratedSourceDirectory(generateComposeFromSlintKotlin, GenerateComposeFromSlintKotlinTask::outputDir)
         val release = variant.buildType == "release"
         for (output in variant.outputs) {
             val universal = output.filters.isEmpty()

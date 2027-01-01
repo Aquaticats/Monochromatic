@@ -12,6 +12,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  ANDROID_APP_COMPOSE_FROM_SLINT_MILLISECONDS,
+  ANDROID_APP_COMPOSE_FROM_SLINT_TOOLS,
   ANDROID_APP_LINTER_KOTLIN_MILLISECONDS,
   ANDROID_APP_LINTER_KOTLIN_SHARD_TASK,
   ANDROID_APP_MILLISECONDS,
@@ -48,6 +50,7 @@ type MatrixLeg = {
   readonly shard: number;
   readonly shards: number;
   readonly linter: boolean;
+  readonly composeFromSlint: boolean;
   readonly tools: string;
   readonly savesGradleBuildCache: boolean;
   readonly gradleFamily: string;
@@ -70,13 +73,16 @@ type MatrixLeg = {
 function matrixLegsOf({
   runs,
   linterKotlinRuns,
+  composeFromSlintRuns = false,
 }: {
   readonly runs: boolean;
   readonly linterKotlinRuns: boolean;
+  readonly composeFromSlintRuns?: boolean;
 },): readonly MatrixLeg[] {
   return JSON.parse(androidAppShardMatrixOf({
     runs,
     linterKotlinRuns,
+    composeFromSlintRuns,
   },),) as readonly MatrixLeg[];
 }
 
@@ -317,6 +323,38 @@ await describe({
             expect(toolWordsOf(neither[0]?.tools ?? '',),).toStrictEqual([],);
           },
         },),
+        it({
+          name: 'runs the compose-from-slint Kotlin suites beside the app suite leg, keeps three legs, and gives a run of only that check one leg with the tools it needs',
+          fn: async () => {
+            const withApp = matrixLegsOf({ runs: true, linterKotlinRuns: false, composeFromSlintRuns: true, },);
+            expect(withApp,).toHaveLength(androidAppShardCountOf({ runs: true, linterKotlinRuns: false, },),);
+            const composeLegs = withApp.filter(function runsCompose(leg: MatrixLeg,): boolean {
+              return leg.composeFromSlint;
+            },);
+            expect(composeLegs,).toHaveLength(1,);
+            const [composeLeg] = composeLegs;
+            const composeTasks = androidAppShardTasksOf({ shard: { index: composeLeg?.shard ?? 0, total: composeLeg?.shards ?? 0, }, },);
+            expect(addressesOf(composeTasks,),).toStrictEqual([UNIT_APP_TASK,],);
+            expect(toolWordsOf(composeLeg?.tools ?? '',),).toStrictEqual(androidAppToolsOfTasks({
+              tasks: [UNIT_APP_TASK,],
+              linterKotlin: false,
+              composeFromSlint: true,
+            },),);
+            expect(composeLeg?.savesGradleBuildCache,).toBe(true,);
+            const alone = matrixLegsOf({ runs: false, linterKotlinRuns: false, composeFromSlintRuns: true, },);
+            expect(alone,).toHaveLength(1,);
+            expect(alone[0]?.composeFromSlint,).toBe(true,);
+            expect(alone[0]?.savesGradleBuildCache,).toBe(false,);
+            expect(toolWordsOf(alone[0]?.tools ?? '',),).toStrictEqual(ANDROID_APP_TOOLS.filter(function isComposeTool(tool: string,): boolean {
+              return ANDROID_APP_COMPOSE_FROM_SLINT_TOOLS.includes(tool,);
+            },),);
+            expect(ANDROID_APP_COMPOSE_FROM_SLINT_MILLISECONDS,).toBeGreaterThan(0,);
+            const appOnly = matrixLegsOf({ runs: true, linterKotlinRuns: false, },);
+            expect(appOnly.some(function runsCompose(leg: MatrixLeg,): boolean {
+              return leg.composeFromSlint;
+            },),).toBe(false,);
+          },
+        }),
       ],
     },),
     describe({

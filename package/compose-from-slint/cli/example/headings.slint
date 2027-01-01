@@ -1,0 +1,44 @@
+// Shows headings in an `if`, in a `for` and in a component of their own, with `--heading HeadingText`.
+component HeadingText inherits Text {
+    font-size: 20px;
+}
+
+component HeadingSection inherits VerticalLayout {
+    in property <string> title;
+    HeadingText {
+        text: root.title;
+        accessible-role: text;
+        wrap: word-wrap;
+        max-lines: 2;
+        overflow: elide;
+    }
+    HeadingText {
+        text: "Labelled";
+        accessible-label: "Spoken heading";
+    }
+}
+
+export component HeadingsSample inherits Window {
+    in-out property <bool> show-extra: true;
+    in-out property <[string]> labels: ["Alpha", "Beta"];
+    width: 240px;
+    height: 240px;
+    background: white;
+
+    VerticalLayout {
+        spacing: 4px;
+        if root.show-extra : HeadingText {
+            text: "Conditional";
+        }
+        for label in root.labels : HeadingText {
+            text: label;
+        }
+        HeadingSection {
+            title: "In a component";
+        }
+        Text {
+            text: "Plain text";
+            font-size: 14px;
+        }
+    }
+}

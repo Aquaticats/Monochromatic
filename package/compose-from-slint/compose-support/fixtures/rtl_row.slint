@@ -1,0 +1,18 @@
+// Right-to-left case: a padded row Slint draws physically left to right.
+export component RtlRow inherits Window {
+    width: 200px;
+    height: 60px;
+    background: white;
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 8px;
+        padding-right: 16px;
+        padding-top: 4px;
+        padding-bottom: 6px;
+        spacing: 10px;
+        alignment: start;
+        first := Rectangle { width: 30px; background: #FF0000; }
+        second := Rectangle { width: 50px; background: #00FF00; }
+    }
+}

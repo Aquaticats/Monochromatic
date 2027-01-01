@@ -74,3 +74,40 @@ internal fun rememberBigMotion(): State<Boolean> {
     }
     return on
 }
+
+/**
+ * Returns whether the system's animator animations are switched off, following the scale while composed.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function useAnimatorMotionOff(): boolean
+ * ```
+ */
+@Composable
+internal fun rememberReducedMotion(): State<Boolean> {
+    /** Where the animator scale is read from. */
+    val resolver: ContentResolver = LocalContext.current.contentResolver
+    /** Whether the animator scale is zero as last read. */
+    val off: MutableState<Boolean> = remember(resolver) {
+        mutableStateOf(Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f)
+    }
+    DisposableEffect(resolver) {
+        /** Reads the animator scale again when it changes. */
+        val observer: ContentObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            /** Reads the animator scale again. */
+            override fun onChange(selfChange: Boolean) {
+                off.value = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+                Log.i(BIG_MOTION_LOG_TAG, "the animator motion scale changed, reduced motion=${off.value}")
+            }
+        }
+        resolver.registerContentObserver(
+            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+            false,
+            observer,
+        )
+        // The scale may have changed between the first reading and the registration.
+        off.value = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        onDispose { resolver.unregisterContentObserver(observer) }
+    }
+    return off
+}

@@ -1,0 +1,6 @@
+# UniFFI settings for the generated Kotlin license-notice-block bindings.
+[bindings.kotlin]
+package_name = "dev.monochromatic.musicplayer.notices"
+android = true
+java_8_compatible = true
+loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"

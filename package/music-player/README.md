@@ -443,13 +443,14 @@ Settings shows a preview of each template.
 The list opens with the notice that the player reads Android's media library,
 with its **Learn more** action.
 Playback holds **Auto-play on select** and the **Volume** slider,
-Appearance holds **Invert theme** and Memory holds **Memory for track levels**.
+Appearance holds **Invert theme** and **Text size**,
+and Memory holds **Memory for track levels**.
 The Memory row shows Automatic and its limit in MB,
 with minus,
 the chosen number,
 plus and **Reset to Automatic** in the row itself.
 About holds **Permissions** above **Licenses**.
-Android uses the phone's text size.
+The sizes under **Text size** come on top of the phone's own text size.
 
 Tap **Permissions** under About to see what the app may do.
 Each entry says what the permission is for,
@@ -1411,6 +1412,12 @@ Run `pants --no-pantsd export-codegen //package/music-player/folder-rail:test` t
 accented-letter folding and letter-follow rule.
 The [folder rail library](folder-rail/README.md) explains its public surface.
 
+### The shared license notice blocks
+
+Run `pants --no-pantsd export-codegen //package/music-player/license-notice-blocks:test` to check the notice splitter,
+its block bounds and its linear-time growth test.
+The [license notice blocks library](license-notice-blocks/README.md) explains its public surface.
+
 ### The shared play queue
 
 Run `pants --no-pantsd export-codegen //package/music-player/play-queue:test` to check the playback modes,
@@ -1535,6 +1542,18 @@ The desktop app depends on it by path,
 and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings;
 the Kotlin copies are gone.
 See the [folder rail library](folder-rail/README.md) for its public surface.
+
+### Shared license notice blocks
+
+[`license-notice-blocks`](license-notice-blocks) holds the one splitter that turns the third-party notice text into
+section titles,
+subsection titles,
+wrapped prose and preformatted lines,
+each block bounded in line count.
+The desktop app depends on it by path,
+and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings;
+the Kotlin splitter is gone.
+See the [license notice blocks library](license-notice-blocks/README.md) for its public surface.
 
 ### Shared play queue
 
@@ -1720,6 +1739,9 @@ from `symbols/web/<name>/materialsymbolsoutlined/<name>_24px.svg` at commit `49d
 - `volume_up` and `volume_off`,
   for the Volume row of both apps,
   the second at 0%.
+- `format_size`,
+  for the Android Text size row,
+  scaled onto the same 960 unit grid as the other Android icons.
 - `memory`,
   for the Memory for track levels row of both apps.
 - `license`,

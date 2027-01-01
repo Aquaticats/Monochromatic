@@ -790,3 +790,263 @@ fn the_last_folder_scrolls_clear_of_the_button_in_the_wide_form() {
         "{top} {height} {button_top}"
     );
 }
+
+/// A short window with a library at `width` and `height`,
+/// at system text scale `scale`,
+/// settled.
+fn short_app_at(
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> (AppWindow, std::rc::Rc<RecordingHost>) {
+    let (app, host) = fresh_window_at(width, height);
+    load_library(&app);
+    crate::ui_text_scale::set_text_scale(&app, scale);
+    advance(SETTLED_MS);
+    host.clear();
+    return (app, host);
+}
+
+/// A made-up upright fold of `width` logical pixels centred at `centre_x`,
+/// running the whole window height.
+fn upright_fold(
+    centre_x: f32,
+    width: f32,
+    height: f32,
+) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: centre_x - width / 2.0,
+            top: 0.0,
+            right: centre_x + width / 2.0,
+            bottom: height,
+        },
+        orientation: music_player::fold::FoldOrientation::Upright,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// A made-up lying fold across the whole window width at `centre_y`,
+/// `height` logical pixels tall.
+fn lying_fold(
+    centre_y: f32,
+    height: f32,
+    width: f32,
+) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: 0.0,
+            top: centre_y - height / 2.0,
+            right: width,
+            bottom: centre_y + height / 2.0,
+        },
+        orientation: music_player::fold::FoldOrientation::Lying,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// Gives the one round button face of the window.
+fn round_button_face(app: &AppWindow) -> ElementHandle {
+    return ElementHandle::find_by_element_type_name(app, "RoundButtonFace")
+        .next()
+        .expect("the round button's face is shown");
+}
+
+/// Gives every visible text box of the round button as `(x, y, width, height)`.
+fn round_button_text_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
+    return round_button_face(app)
+        .query_descendants()
+        .match_inherits("Text")
+        .find_all()
+        .into_iter()
+        .filter_map(|element| {
+            let position = element.absolute_position();
+            let size = element.size();
+            if size.width <= 0.0 || size.height <= 0.0 || element.computed_opacity() <= 0.05 {
+                return None;
+            }
+            return Some((position.x, position.y, size.width, size.height));
+        })
+        .collect();
+}
+
+/// The round button grows with the system text size at every width,
+/// keeping its letters inside its face.
+#[test]
+fn the_round_button_grows_with_its_text_at_every_width() {
+    for width in [443.0_f32, 850.0, 1100.0] {
+        let (small, _small_host) = short_app_at(width, SHORT.1, 1.0);
+        let (large, _large_host) = short_app_at(width, SHORT.1, 2.0);
+        let small_face = box_of(&round_button_face(&small));
+        let large_face = box_of(&round_button_face(&large));
+        assert!(
+            large_face.2 > small_face.2 + 1.0 && large_face.3 > small_face.3 + 1.0,
+            "at {width} px the button is {} by {} at 100 percent and {} by {} at 200 percent",
+            small_face.2,
+            small_face.3,
+            large_face.2,
+            large_face.3
+        );
+        for (app, face) in [(&small, small_face), (&large, large_face)] {
+            for (x, y, text_width, text_height) in round_button_text_boxes(app) {
+                assert!(
+                    x >= face.0 - 0.5
+                        && y >= face.1 - 0.5
+                        && x + text_width <= face.0 + face.2 + 0.5
+                        && y + text_height <= face.1 + face.3 + 0.5,
+                    "at {width} px a text box at {x} {y} {text_width} {text_height} lies outside the face {face:?}"
+                );
+            }
+        }
+    }
+}
+
+/// Every button of the closed round deck is at least 48 by 48 at every width and text size.
+#[test]
+fn every_button_of_the_round_deck_is_at_least_48_by_48() {
+    for width in [443.0_f32, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0] {
+            let (app, _host) = short_app_at(width, SHORT.1, scale);
+            for element in [
+                button(&app).expect("the button target is shown"),
+                round_button_face(&app),
+            ] {
+                let size = element.size();
+                assert!(
+                    size.width >= 48.0 && size.height >= 48.0,
+                    "at {width} px and {scale} scale a button is {} by {} px",
+                    size.width,
+                    size.height
+                );
+            }
+        }
+    }
+}
+
+/// The keyboard reaches the button and its open controls in the same order at every width and text size.
+#[test]
+fn the_keyboard_reaches_the_round_button_and_its_controls_in_the_same_order() {
+    for width in [443.0_f32, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0] {
+            let (app, _host) = short_app_at(width, SHORT.1, scale);
+            let mut tabs = 0;
+            while focus_label(&app) != "deck-button" && tabs < 40 {
+                tap(&app, "Tab");
+                tabs += 1;
+            }
+            assert_eq!(
+                focus_label(&app),
+                "deck-button",
+                "at {width} px and {scale} scale the keyboard reaches the button"
+            );
+            tap(&app, "Enter");
+            advance(SETTLED_MS);
+            assert_eq!(
+                focus_label(&app),
+                "play",
+                "at {width} px and {scale} scale Enter opens on Play"
+            );
+            let round: Vec<String> = (0..4)
+                .map(|_| {
+                    tap(&app, "Tab");
+                    return focus_label(&app);
+                })
+                .collect();
+            assert_eq!(
+                round,
+                ["next", "mode-group", "seek", "previous"],
+                "at {width} px and {scale} scale Tab walks the open controls in order"
+            );
+        }
+    }
+}
+
+/// A screen reader hears the same round button at every width and text size.
+#[test]
+fn a_screen_reader_hears_the_same_round_button_at_every_width_and_text_size() {
+    let mut heard: Option<(String, String)> = None;
+    for width in [443.0_f32, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0] {
+            let (app, _host) = short_app_at(width, SHORT.1, scale);
+            let stop = button(&app).expect("the button target is shown");
+            let now = (
+                stop.accessible_label()
+                    .expect("the button's name")
+                    .to_string(),
+                stop.accessible_description()
+                    .expect("the button's description")
+                    .to_string(),
+            );
+            match &heard {
+                None => heard = Some(now),
+                Some(expected) => assert_eq!(
+                    &now, expected,
+                    "at {width} px and {scale} scale the button is heard differently"
+                ),
+            }
+        }
+    }
+}
+
+/// An upright fold leaves the round button's face and its letters entirely clear of the fold's band.
+#[test]
+fn the_round_button_keeps_clear_of_an_upright_fold_at_every_width_and_text_size() {
+    for width in [850.0_f32, 1100.0] {
+        let centre = width / 2.0;
+        let fold = upright_fold(centre, 100.0, SHORT.1);
+        let clearance = 50.0;
+        for scale in [1.0_f32, 2.0] {
+            let (app, _host) = short_app_at(width, SHORT.1, scale);
+            crate::ui_fold::apply_answer(&app, &fold);
+            advance(SETTLED_MS);
+            let face = box_of(&round_button_face(&app));
+            assert!(
+                face.0 + face.2 <= centre - clearance + 0.5,
+                "at {width} px and {scale} scale the face {face:?} reaches the fold band ending at {}",
+                centre - clearance
+            );
+            for (x, _y, text_width, _text_height) in round_button_text_boxes(&app) {
+                assert!(
+                    x + text_width <= centre - clearance + 0.5,
+                    "at {width} px and {scale} scale a letter ends at {} past the fold clear limit",
+                    x + text_width
+                );
+            }
+        }
+    }
+}
+
+/// A lying fold leaves the round button's face and its letters out of the fold's band and inside the window.
+#[test]
+fn the_round_button_keeps_clear_of_a_lying_fold_at_every_width_and_text_size() {
+    for width in [443.0_f32, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0] {
+            let (app, _host) = short_app_at(width, SHORT.1, scale);
+            let resting = box_of(&button(&app).expect("the button target is shown"));
+            let centre = resting.1 + resting.3 / 2.0;
+            let fold = lying_fold(centre, 40.0, width);
+            let band = music_player::fold::lying_band(&fold, width, SHORT.1)
+                .expect("the lying fold crosses the window");
+            crate::ui_fold::apply_answer(&app, &fold);
+            advance(SETTLED_MS);
+            let face = box_of(&round_button_face(&app));
+            assert!(
+                face.1 + face.3 <= band.0 + 0.5 || face.1 >= band.1 - 0.5,
+                "at {width} px and {scale} scale the face {face:?} sits on the lying fold band {band:?}"
+            );
+            assert!(
+                face.1 >= -0.5 && face.1 + face.3 <= SHORT.1 + 0.5,
+                "at {width} px and {scale} scale the face {face:?} left the window"
+            );
+            for (x, y, text_width, text_height) in round_button_text_boxes(&app) {
+                assert!(
+                    y + text_height <= band.0 + 0.5 || y >= band.1 - 0.5,
+                    "at {width} px and {scale} scale a text box at {x} {y}..{} (width {text_width}) sits on the lying fold band",
+                    y + text_height
+                );
+            }
+        }
+    }
+}

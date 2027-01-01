@@ -1,0 +1,45 @@
+// Draws the player's TrackMenu for the conformance bench with invented content, inside a window of 411 by
+// 891 logical pixels.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
+import { TrackMenu, TrackMenuItem } from "../../../../music-player/desktop-app/ui/menu.slint";
+import { Sp } from "../../../../music-player/desktop-app/ui/sp.slint";
+import { BenchText } from "../../shared/bench_text_scale.slint";
+
+export component TrackMenuBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 411px;
+    height: 891px;
+    background: Theme.canvas;
+    init => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+    TrackMenu {
+        x: 0px;
+        y: 0px;
+        title: "Bright Tide";
+        start-inset: 0px;
+        items: [
+            { label: "Play", label-before: "", access: "P", label-after: "lay", icon: 0, destructive: false, divider-before: false, value: "", shortcut: "Enter" },
+            { label: "Start shuffle from here", label-before: "", access: "S", label-after: "tart shuffle from here", icon: 1, destructive: false, divider-before: false, value: "", shortcut: "" },
+            { label: "File details", label-before: "File ", access: "d", label-after: "etails", icon: 2, destructive: false, divider-before: true, value: "-1.0 dBTP", shortcut: "" },
+            { label: "Show in file manager", label-before: "Show in ", access: "f", label-after: "ile manager", icon: 3, destructive: false, divider-before: true, value: "", shortcut: "Ctrl+Shift+E" },
+            { label: "Copy filename", label-before: "", access: "C", label-after: "opy filename", icon: 4, destructive: false, divider-before: false, value: "", shortcut: "Ctrl+Shift+C" },
+            { label: "Move to trash", label-before: "", access: "M", label-after: "ove to trash", icon: 5, destructive: true, divider-before: false, value: "", shortcut: "Delete" },
+        ];
+    }
+    // The viewer loads the bench properties after init, so the handlers apply them too.
+    changed bench-dark => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    changed bench-text-scale => {
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+
+}
