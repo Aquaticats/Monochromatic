@@ -193,25 +193,46 @@ class SlintFocusScopeState {
     }
 
     // What: `focusDirect(reason)` checks Slint's refusals and asks Compose for focus.
-    // Why: disabled scopes refuse every reason, and Tab or pointer reasons honor their own flags.
+    // Why: a refused focus clears the current scope with the requested reason and walks to the next tab-eligible
+    // scope with TabNavigation, as Slint's WindowInner::set_focus_item and move_focus do.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // focusDirect(reason) {
-    //   if (!enabled) return;
-    //   if (reason === TabNavigation && !focusOnTabNavigation) return;
-    //   if (reason === PointerClick && !focusOnClick) return;
+    //   const refuses = !enabled || (reason === TabNavigation && !focusOnTabNavigation) || (reason === PointerClick && !focusOnClick);
+    //   if (refuses) { clear current with reason; focus next tab-eligible with TabNavigation; return; }
     //   host.currentReason = reason; requester.requestFocus();
     // }
     // ```
     internal fun focusDirect(reason: SlintFocusReason) {
-        if (!enabled) {
-            return
-        }
-        if (reason == SlintFocusReason.TabNavigation && !focusOnTabNavigation) {
-            return
-        }
-        if (reason == SlintFocusReason.PointerClick && !focusOnClick) {
+        // Whether this scope refuses the requested focus reason.
+        val refuses = !enabled ||
+            (reason == SlintFocusReason.TabNavigation && !focusOnTabNavigation) ||
+            (reason == SlintFocusReason.PointerClick && !focusOnClick)
+        if (refuses) {
+            // Slint clears the focused scope with the requested reason and walks to the next tab-eligible scope
+            // with TabNavigation when the target refuses focus (WindowInner::set_focus_item and move_focus).
+            val currentHost = host ?: return
+            // The scope that held focus before the refusal.
+            val current = currentHost.focused
+            if (current != null) {
+                currentHost.setFocusReason(reason)
+                current.composeFocusChanged(false)
+            }
+            // The next tab-eligible scope after this one, or null when there is none.
+            val next = currentHost.nextTabScopeAfter(order)
+            if (next == null) {
+                current?.focusManager?.clearFocus()
+                return
+            }
+            currentHost.setFocusReason(SlintFocusReason.TabNavigation)
+            next.pendingReason = SlintFocusReason.TabNavigation
+            if (next === current) {
+                // Compose already focuses the same node, so Slint's lost-then-gained pair is reported directly.
+                next.composeFocusChanged(true)
+            } else {
+                next.requester.requestFocus()
+            }
             return
         }
         host?.setFocusReason(reason)

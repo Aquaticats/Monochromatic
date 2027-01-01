@@ -236,6 +236,33 @@ class SlintFocusHostState {
         return false
     }
 
+    // What: `tabEligibleScopes()` lists the scopes Tab may visit in declaration order.
+    // Why: both Tab walking and the walk after a refused focus visit the same tab-eligible scopes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // tabEligibleScopes() { return this.scopes.filter((s) => s.enabled && s.focusOnTabNavigation && s.forwardFocus == null).sort((a, b) => a.order - b.order); }
+    // ```
+    private fun tabEligibleScopes(): List<SlintFocusScopeState> = scopes
+        .filter { scope -> scope.enabled && scope.focusOnTabNavigation && scope.forwardFocus == null }
+        .sortedBy { scope -> scope.order }
+
+    // What: `nextTabScopeAfter(order)` finds the tab-eligible scope after one declaration-order number, wrapping.
+    // Why: Slint's refused focus clears the current focus and moves to the next focusable scope with TabNavigation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // nextTabScopeAfter(order) { const eligible = tabEligibleScopes(); if (!eligible.length) return null; return eligible.find((s) => s.order > order) ?? eligible[0]; }
+    // ```
+    internal fun nextTabScopeAfter(order: Int): SlintFocusScopeState? {
+        // The scopes Tab may visit, in declaration order.
+        val eligible = tabEligibleScopes()
+        if (eligible.isEmpty()) {
+            return null
+        }
+        return eligible.firstOrNull { scope -> scope.order > order } ?: eligible.first()
+    }
+
     // What: `walkTab(backward)` moves focus to the next or previous tab-eligible scope in declaration order.
     // Why: Slint's Tab traversal skips disabled scopes, scopes refusing Tab focus and forward-focus scopes, and wraps.
     //
@@ -245,9 +272,7 @@ class SlintFocusHostState {
     // ```
     private fun walkTab(backward: Boolean) {
         // The scopes Tab may visit, in declaration order.
-        val eligible = scopes
-            .filter { scope -> scope.enabled && scope.focusOnTabNavigation && scope.forwardFocus == null }
-            .sortedBy { scope -> scope.order }
+        val eligible = tabEligibleScopes()
         if (eligible.isEmpty()) {
             return
         }

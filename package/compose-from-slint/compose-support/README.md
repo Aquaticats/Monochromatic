@@ -360,6 +360,11 @@ while a right press opens the menu at once.
 - `focus()` follows a `forwardFocus` chain;
   a scope with `focusOnTabNavigation: false` stays reachable programmatically;
   `clearFocus()` clears focus only when that scope holds it.
+- A focus request a scope refuses (a disabled scope,
+  or Tab on a scope that refuses Tab) takes focus from the
+  focused scope with the requested reason and then walks to the next tab-eligible scope with `TabNavigation`,
+  as Slint's focus walk does;
+  the refused scope itself gains no focus.
 - Focus reasons are `Programmatic`,
   `TabNavigation`,
   `PointerClick`,
@@ -431,11 +436,6 @@ screen-reader activation,
 `SlintTouchKeysFocusPerformanceTest` counts compositions and measures for one touch press and one focus move.
 `SlintModifierKeysTest` presses real Android modifier keys through a focused scope and checks their Slint text
 and the double Shift sequences.
-On the refused focus of a disabled scope,
-Slint fires `focus-changed-event` twice while no scope gains or loses focus and owner,
-reason and log stay unchanged;
-no player screen binds `focus-changed-event`,
-so the test leaves that count out of that comparison by name.
 
 ## The popup and the tooltip
 

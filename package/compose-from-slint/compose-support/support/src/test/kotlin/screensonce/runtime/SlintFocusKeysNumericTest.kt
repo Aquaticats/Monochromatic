@@ -108,12 +108,7 @@ class SlintFocusKeysNumericTest {
         snapshotName: String,
         fixture: SlintFocusFixture,
         state: FocusKeysScreenState,
-        omittedProperties: Set<String> = emptySet(),
     ) {
-        // Only the measured focus-changes count can be left out by name.
-        if (omittedProperties.any { it != "focus-changes" }) {
-            throw IllegalArgumentException("unknown omitted properties: $omittedProperties")
-        }
         // The expected values of this snapshot.
         val expected = fixture.snapshots.getValue(snapshotName)
         if (state.owner != expected.text("owner")) {
@@ -125,13 +120,11 @@ class SlintFocusKeysNumericTest {
             )
         }
         assertTouchKeysClose("focus $snapshotName.accepted", state.accepted.toFloat(), expected.number("accepted"))
-        if ("focus-changes" !in omittedProperties) {
-            assertTouchKeysClose(
-                "focus $snapshotName.focus-changes",
-                state.focusChanges.toFloat(),
-                expected.number("focus-changes"),
-            )
-        }
+        assertTouchKeysClose(
+            "focus $snapshotName.focus-changes",
+            state.focusChanges.toFloat(),
+            expected.number("focus-changes"),
+        )
         if (state.log != expected.text("log")) {
             throw AssertionError("focus $snapshotName.log:\nSlint:   ${expected.text("log")}\nCompose: ${state.log}")
         }
@@ -291,10 +284,7 @@ class SlintFocusKeysNumericTest {
         assertFocusSnapshot("after_tab_from_skipped", fixture, state)
         clickTag("focus-disabled")
         rule.waitForIdle()
-        // Slint fires focus-changed-event twice when focus() is refused on a disabled scope, while no scope gains or
-        // loses focus and owner, reason and log stay unchanged. No player screen binds focus-changed-event, so a
-        // person or a screen reader never meets those callbacks; the count stays out of this comparison by name.
-        assertFocusSnapshot("after_focus_disabled", fixture, state, omittedProperties = setOf("focus-changes"))
+        assertFocusSnapshot("after_focus_disabled", fixture, state)
 
         // Forwarding focuses the field; a scope accepting Tab keeps it.
         clickTag("focus-forward")
