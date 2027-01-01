@@ -91,6 +91,25 @@ use crate::gcloud_sizes_settings::{
     PRICE_LISTS_DIR_NAME,
 };
 
+/// Import the kept zone list reader and zone selector.
+/// What:
+///     `is_zone_name` tells a zone entry from a region entry,
+///     `read_fresh_kept_zones` answers a fresh kept zone list,
+///     and `selected_zones_from_entries` orders and expands the chosen zones.
+///     Their sibling is the parse of the entry text into separate entries.
+/// Why:
+///     The sizes listing answers regions and the default zone set from the kept zone list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isZoneName, readFreshKeptZones, selectedZones } from './kept-zones-file.ts';
+/// ```
+use crate::kept_zones_file::{
+    is_zone_name,
+    read_fresh_kept_zones,
+    selected_zones_from_entries,
+};
+
 //region Folders, project and zones
 
 /// Read the current wall clock as milliseconds since 1970.
@@ -403,23 +422,30 @@ fn looks_like_project_id(value: &str) -> bool {
 
 /// Read the zone entries a caller named through `--location` or `MVM_GCLOUD_ZONES`,
 /// and answer the ordered unique zones,
-/// or nothing when today's program would ask gcloud for the zone listing.
+/// or nothing when today's program would have to ask gcloud for the zone listing.
 /// What:
-///     `fn selected_zones(location: Option<&str>) -> Option<Vec<String>>` parses the location text first
-///     and the variable when it names nothing,
-///     refuses an empty list and any entry that is not a zone name,
-///     and deduplicates the rest in the order first seen.
-///     Its sibling is today's `resolveGcloudZones`,
-///which expands region entries with a zone listing.
+///     `fn selected_zones(location: Option<&str>, kept_dir: &Path, project: &str, now_ms: i64)`
+///     parses the location text first and the variable when it names nothing,
+///     uses the kept zone list when no entry names any or one names a region,
+///     hands over when that list is missing,
+///     damaged,
+///     of another shape,
+///     from the future or stale,
+///     and otherwise selects the ordered zones or today's refusal.
+///     Its sibling is today's `keptGcloudZones`.
 /// Why:
-///     A region entry or an empty list needs `gcloud compute zones list`,
-/// which is a provider request.
+///     A fresh kept zone list answers a region or the default zone set without a provider request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function resolveGcloudZones({ location }) { ... }
+/// async function keptGcloudZones({ location, project }) { ... }
 /// ```
-pub(crate) fn selected_zones(location: Option<&str>) -> Option<Vec<String>> {
+pub(crate) fn selected_zones(
+    location: Option<&str>,
+    kept_dir: &Path,
+    project: &str,
+    now_ms: i64,
+) -> Result<Option<Vec<String>>, String> {
     let mut entries: Vec<String> = Vec::new();
     if let Some(location_text) = location {
         entries = parse_zone_list(location_text);
@@ -428,36 +454,37 @@ pub(crate) fn selected_zones(location: Option<&str>) -> Option<Vec<String>> {
         let env_zones: String = env::var(GCLOUD_ZONES_ENV).unwrap_or_default();
         entries = parse_zone_list(env_zones.as_str());
     }
-    if entries.is_empty() {
-        return None;
-    }
-    // What: `Vec::new()` starts the ordered unique zone names.
-    // Why:  a repeated entry appears once, where it was first named.
+    // What: whether selecting zones needs the zone list: when no entry names any, or one names a region.
+    // Why:  only zone entries can be kept without the kept zone list.
     //
     // In TS you'd write (pseudocode):
-    // const zones = [];
-    let mut zones: Vec<String> = Vec::new();
-    for entry in entries {
-        // What: the entry's last character, which tells a zone from a region.
-        // Why:  only a zone name can be kept without the zone listing.
-        //
-        // In TS you'd write (pseudocode):
-        // const last = entry.slice(-1);
-        let last: Option<char> = entry.chars().last();
-        let is_zone: bool = match last {
-            // An entry ending in a lowercase letter is a zone name.
-            Some(character) => character.is_ascii_lowercase(),
-            // An empty entry names no zone.
-            None => false,
-        };
-        if !is_zone {
-            return None;
-        }
-        if !zones.contains(&entry) {
-            zones.push(entry);
+    // const needsList = entries.length === 0 || entries.some((entry) => !isZoneName(entry));
+    let mut needs_list: bool = entries.is_empty();
+    for entry in entries.as_slice() {
+        if !is_zone_name(entry.as_str()) {
+            needs_list = true;
         }
     }
-    return Some(zones);
+    if !needs_list {
+        // What: `?` unwraps the selection's success or returns its refusal.
+        // Why:  a zone-only entry list needs no kept file and cannot refuse except when empty.
+        //
+        // In TS you'd write (pseudocode):
+        // return selectedZones({ entries, knownZones: [] });
+        return Ok(Some(selected_zones_from_entries(entries.as_slice(), &[])?));
+    }
+    // What: the fresh kept zones of this project, or nothing when the list is unusable.
+    // Why:  a missing, damaged or stale list makes today's program ask Google Cloud and keep it.
+    //
+    // In TS you'd write (pseudocode):
+    // const keptZones = await readFreshKeptZones({ dir: keptDir, project, now });
+    let Some(kept_zones) = read_fresh_kept_zones(kept_dir, project, now_ms) else {
+        return Ok(None);
+    };
+    return Ok(Some(selected_zones_from_entries(
+        entries.as_slice(),
+        kept_zones.as_slice(),
+    )?));
 }
 
 /// Split one zone-list text into its non-empty entries.

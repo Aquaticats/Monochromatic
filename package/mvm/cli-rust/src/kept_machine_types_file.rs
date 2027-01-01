@@ -151,24 +151,25 @@ pub(crate) struct KeptZone {
 
 /// Build the file path one key's kept answer is named by.
 /// What:
-///     `fn kept_answer_path(dir: &Path, key: &str, shape: u32) -> PathBuf` hashes the key with SHA-256
-///     and joins `<hex>.shape-<shape>.json` onto the folder.
+///     `fn kept_answer_path(dir: &Path, key: &str, shape: u32, stem: &str) -> PathBuf` hashes the key with SHA-256
+///     and joins `<stem><hex>.shape-<shape>.json` onto the folder.
 ///     Its sibling is the reading of that file,
 /// which takes the path this builds.
 /// Why:
 ///     No project id or account is written into the file name,
-/// and a file is told apart by the shape of what it holds.
+/// and a file is told apart by its stem and the shape of what it holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function keptAnswerPath({ dir, key, shape }) {
-///   return join(dir, `${createHash('sha256').update(key).digest('hex')}.shape-${shape}.json`);
+/// function keptAnswerPath({ dir, key, shape, stem = '' }) {
+///   return join(dir, `${stem}${createHash('sha256').update(key).digest('hex')}.shape-${shape}.json`);
 /// }
 /// ```
 pub(crate) fn kept_answer_path(
     dir: &Path,
     key: &str,
     shape: u32,
+    stem: &str,
 ) -> PathBuf {
     // What: `Sha256::new()` starts a digest over the key's bytes.
     // Why:  the digest is the whole file name.
@@ -199,7 +200,7 @@ pub(crate) fn kept_answer_path(
         // hex += byte.toString(16).padStart(2, '0');
         hex.push_str(format!("{byte:02x}").as_str());
     }
-    return dir.join(format!("{hex}.shape-{shape}.json"));
+    return dir.join(format!("{stem}{hex}.shape-{shape}.json"));
 }
 
 /// Read the zones one kept machine-types file holds.
@@ -271,14 +272,14 @@ pub(crate) fn read_kept_zones(path: &Path) -> Option<BTreeMap<String, KeptZone>>
     return Some(zones);
 }
 
-/// Whether a zone's kept answer is young enough to use at one moment.
+/// Whether a kept answer is young enough to use at one moment.
 /// What:
-///     `fn kept_zone_is_fresh(zone: &KeptZone, now_ms: i64) -> bool` answers true when the answer was read
+///     `fn kept_answer_is_fresh(read_at_ms: Option<i64>, now_ms: i64) -> bool` answers true when the answer was read
 ///     after or at `now_ms` less than a day,
 ///     and false for an unreadable time or one in the future.
-///     Its sibling is the reading of the file that holds the zone.
+///     Its sibling is the reading of the file that holds the answer.
 /// Why:
-///     Today's program asks the provider again for an old zone and never uses a future time.
+///     Today's program asks the provider again for an old answer and never uses a future time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -287,16 +288,16 @@ pub(crate) fn read_kept_zones(path: &Path) -> Option<BTreeMap<String, KeptZone>>
 ///   return age >= 0 && age < maxAgeMs;
 /// }
 /// ```
-pub(crate) fn kept_zone_is_fresh(
-    zone: &KeptZone,
+pub(crate) fn kept_answer_is_fresh(
+    read_at_ms: Option<i64>,
     now_ms: i64,
 ) -> bool {
-    // What: `Some(read_at_ms)` is the zone's read moment when its text was readable.
+    // What: `Some(read_at_ms)` is the answer's read moment when its text was readable.
     // Why:  an unreadable time is never fresh.
     //
     // In TS you'd write (pseudocode):
     // const readAtMs = Date.parse(readAt); if (!Number.isFinite(readAtMs)) return false;
-    let Some(read_at_ms) = zone.read_at_ms else {
+    let Some(read_at_ms) = read_at_ms else {
         return false;
     };
     // What: `now_ms - read_at_ms` is the answer's age, negative for a moment in the future.
