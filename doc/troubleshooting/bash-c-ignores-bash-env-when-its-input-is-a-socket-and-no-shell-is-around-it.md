@@ -14,7 +14,8 @@ while the same command under `systemd-run --user -- bash -c` was stopped.
 
 bash takes a shell with a socket as standard input for one that a remote shell daemon started,
 and reads `~/.bashrc` instead.
-The [manual](https://www.gnu.org/software/bash/manual/html_node/Bash-Startup-Files.html#:~:text=Bash%20attempts%20to%20determine%20when%20it%20is%20being%20run%20with%20its%20standard%20input%20connected%20to%20a%20network%20connection) says so for a network connection.
+The manual says so for a network connection (`man bash`,
+section "INVOCATION").
 The check is `getpeername`,
 which also succeeds for a local socket pair:
 
