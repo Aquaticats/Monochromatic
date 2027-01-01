@@ -448,14 +448,10 @@ fun Modifier.slintSemantics(
     state: ItemState,
     fallbackAction: (() -> Unit)? = null,
 ): Modifier {
-    // An explicit none removes the element and its children from the accessibility tree.
+    // An explicit none gives the element no accessibility node of its own, while its children keep theirs, as
+    // Slint's `accessible-role: none` does on a container such as a list or the box around a query field.
     if (state.accessibleRole.value == AccessibleRole.None) {
-        // What: `testId` is the written element id that must stay a test tag.
-        // Why: a cleared semantics node loses a test tag applied after it, so the tag goes inside the clear block.
-        val testId = state.slintTestId.value
-        return this.clearAndSetSemantics {
-            if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
-        }
+        return this
     }
     // Without authored semantics and without a fallback there is nothing to add.
     if (!state.hasAccessibleSemantics() && fallbackAction == null) {
