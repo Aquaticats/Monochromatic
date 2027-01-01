@@ -131,6 +131,9 @@ fn a_command_that_no_rule_matches_runs_as_without_the_hook() {
         vec!["-c", "compgen -v __before_enter; echo \"[$BASH_EXECUTION_STRING]\""],
         vec!["-c", "stand-in --free"],
         vec!["-c", ""],
+        vec!["-c", "\n\n"],
+        vec!["-c", "echo one\n\n\n"],
+        vec!["-c", "echo first\n# a comment without a line end"],
     ] {
         let with: Output = run_bash(&words, true);
         let without: Output = run_bash(&words, false);
