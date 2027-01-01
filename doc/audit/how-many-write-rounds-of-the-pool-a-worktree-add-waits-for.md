@@ -10,8 +10,14 @@ Checked by Claude with the commands,
 source lines and guest count named here.
 Read the worktree of branch `docs/git-policy-cli-how-many-write-rounds-of-the-pool-a-worktree-add-waits-for`
 at commit `20d6dcac3c`.
-No program file of a package was changed;
+No program file of a package was changed by the first round;
 one counting test was added.
+Updated by Claude on 2027-01-01T04:54:00-05:00 on branch
+`perf/git-policy-cli-two-settings-of-a-new-clone-share-one-write-round`:
+the add now writes the clone's slot property and origin snapshot mount request in one `ZFS_IOC_SET_PROP` request,
+the counting test expects three property requests,
+the OpenZFS statements and line numbers below were checked again at tag `zfs-2.4.5`,
+and the stop-point guest tests cover the stops between the clone and the mounted origin snapshot.
 OpenZFS lines are from tag `zfs-2.4.5`,
 the release this host reports as `zfs-2.4.5-1` and `zfs-kmod-2.4.5-1`
 (`zfs version` at 2027-01-01T03:18-05:00).
@@ -25,13 +31,16 @@ that return only when the pool has finished a transaction group.
 The requests are the snapshot,
 the clone,
 the pool sync after the clone,
-and four property writes:
+and three property requests:
 
-- the clone's slot property,
-- the origin snapshot mount request on the clone,
+- one request with the clone's slot property and the origin snapshot mount request on the clone,
 - the clone's mount intent,
 - and the origin snapshot unmount request at the finish.
 
+OpenZFS applies every user property of one `zfs_set_prop_nvlist` list in one `dsl_props_set`
+(`module/zfs/zfs_ioctl.c:2840` to `:2963`,
+`module/zfs/dsl_prop.c:1037` to `:1053`),
+so one request with both properties takes one transaction group.
 Each single-transaction request waits for its own transaction group through `dsl_sync_task`,
 which ends in `txg_wait_synced` (`module/zfs/dsl_synctask.c:101` at tag `zfs-2.4.5`).
 The pool sync calls `txg_wait_synced(spa_get_dsl(spa), 0)`
@@ -40,11 +49,11 @@ which targets the open group plus `TXG_DEFER_SIZE`
 (`module/zfs/txg.c:724`);
 `TXG_DEFER_SIZE` is 2 (`include/sys/txg.h:49`),
 so that request alone waits for the open group and the next two groups to finish.
-The smallest count of finished write rounds an ordinary add waits for is therefore nine:
+The smallest count of finished write rounds an ordinary add waits for is therefore eight:
 one for the snapshot,
 one for the clone,
 three for the pool sync,
-and one for each of the four property writes.
+and one for each of the three property requests.
 
 The reads before and during the add,
 the `fsync` calls on records and the index,
@@ -92,7 +101,7 @@ Its assertions are counts that follow from the source,
 not a wall time:
 the snapshot and clone requests each wait at least one committed group,
 the pool sync waits at least three,
-each of the four property writes waits at least one,
+each of the three property requests waits for one committed transaction group,
 and an ordinary successful add sends no destroy,
 no destroy-snaps,
 no channel program,
@@ -167,8 +176,8 @@ which the account may not send (see the questions below).
 ### The clone and its written-space baseline
 
 `step_clone` calls `clone_the_origin`
-(`add_route_steps_clone.rs:100`),
-which sends `ZFS_IOC_CLONE` with no properties (`add_zfs.rs:257` to `:271`).
+(`add_route_steps_clone.rs:101`),
+which sends `ZFS_IOC_CLONE` with no properties (`add_zfs.rs:257` to `:280`).
 The kernel enters `zfs_ioc_clone` (`module/zfs/zfs_ioctl.c:3848`),
 calls `dsl_dataset_clone` (`module/zfs/dsl_dataset.c:3402`),
 and reaches `dsl_sync_task` at `module/zfs/dsl_dataset.c:3413`.
@@ -182,12 +191,12 @@ it can share a round with the snapshot only in one root-half channel program.
 
 Right after the clone,
 `record_what_the_new_clone_counts_as_written`
-(`add_route_steps_clone.rs:107`,
+(`add_route_steps_clone.rs:108`,
 `add_proof_clone_written_record.rs:250`) calls `written_after_a_sync`
 (`add_proof_clone_written_record.rs:150` to `:166`).
-That calls `sync_pool` (`add_zfs.rs:308`),
-which sends `ZFS_IOC_POOL_SYNC` (`add_zfs.rs:312`),
-and then reads `ZFS_IOC_SPACE_WRITTEN` (`add_zfs.rs:329`).
+That calls `sync_pool` (`add_zfs.rs:337`),
+which sends `ZFS_IOC_POOL_SYNC` (`add_zfs.rs:341`),
+and then reads `ZFS_IOC_SPACE_WRITTEN` (`add_zfs.rs:358`).
 OpenZFS's `zfs_ioc_pool_sync` (`module/zfs/zfs_ioctl.c:7291`) calls `txg_wait_synced(spa_get_dsl(spa), 0)` (`:7312`).
 With `txg` zero,
 `txg_wait_synced_flags` sets the target to `tx_open_txg + TXG_DEFER_SIZE`
@@ -201,37 +210,63 @@ which the ranking below considers;
 it can run beside the property writes that follow the clone,
 which do not need its result.
 
-`step_clone` then sets the slot property with `set_clone_slot`
-(`add_route_steps_clone.rs:126`,
-`add_zfs.rs:288` to `:293`).
-`ZFS_IOC_SET_PROP` enters `zfs_ioc_set_prop` (`module/zfs/zfs_ioctl.c:3083`),
+The clone inventory is read with `ZFS_IOC_SNAPSHOT_LIST_NEXT`,
+and the clone inventory and binding records are published with `fsync`.
+An add that does not ask for the origin snapshot mount
+(an older root half,
+or a request refused and turned back to today's order) writes the slot property in `step_clone` with `set_clone_slot`
+(`add_route_steps_clone.rs:131` to `:135`,
+`add_zfs.rs:288` to `:302`).
+That one `ZFS_IOC_SET_PROP` enters `zfs_ioc_set_prop` (`module/zfs/zfs_ioctl.c:3083`),
 builds a generic property list in `zfs_set_prop_nvlist` (`:2931`),
 and calls `dsl_props_set` (`module/zfs/dsl_prop.c:1037`),
-whose `dsl_sync_task` is at `module/zfs/dsl_prop.c:1053`.
-It waits for one transaction group.
-This property only needs the clone dataset to exist,
+whose `dsl_sync_task` is at `module/zfs/dsl_prop.c:1053`,
+and waits for one transaction group.
+It only needs the clone dataset to exist,
 which the clone request's return already proves,
 so it does not need the pool sync's result and can run beside the pool sync.
 It also can be put in the clone request's `props` list (see the questions below),
 but that list is applied after `dsl_dataset_clone` returns and is still a second transaction group
-(`module/zfs/zfs_ioctl.c:3865` to `:3873`).
-
-The clone inventory is read with `ZFS_IOC_SNAPSHOT_LIST_NEXT`,
-and the clone inventory and binding records are published with `fsync`.
+(`module/zfs/zfs_ioctl.c:3866` to `:3874`).
 
 ### The origin snapshot mount request
 
 `step_origin_snapshot_mount` asks the root half for a read-only mount of the origin snapshot.
-The account writes the clone's local property `org.monochromatic:git-worktree-origin-snapshot-mount-request`
+After the clone's inventory and its record say `cloned`,
+the add writes the clone's local slot property `org.monochromatic:git-worktree-clone-slot`
+and its local origin snapshot request property `org.monochromatic:git-worktree-origin-snapshot-mount-request`
+together in one `ZFS_IOC_SET_PROP` request
 (`add_route_origin_snapshot_mount.rs:137`,
-`add_zfs.rs:389` to `:396`).
-That is another `ZFS_IOC_SET_PROP` and another `dsl_props_set` wait for one group.
+`add_zfs.rs:317` to `:331`).
+`zfs_ioc_set_prop` passes both user properties to `zfs_set_prop_nvlist` (`module/zfs/zfs_ioctl.c:2840` to `:2963`),
+where `zfs_prop_set_special` returns -1 for each user property (`:2640` to `:2644`),
+both join `genericnvl` (`:2920` to `:2931`),
+and `zfs_set_prop_nvlist` hands both to one `dsl_props_set` (`:2963`).
+That is one sync task (`module/zfs/dsl_prop.c:1053`) and one transaction group.
+If that batch fails,
+`zfs_set_prop_nvlist` falls back to setting each property individually
+(`module/zfs/zfs_ioctl.c:2967` to `:3000`).
 It needs the clone dataset and its GUID,
 which the clone request's return holds,
 so it needs neither the pool sync's result nor the written-space read,
 and it can run beside the pool sync.
-The root half then mounts the snapshot read-only through
-`attach_with_attributes` (`origin_snapshot_mount_calls.rs:137`),
+Each property of the list makes its own history event:
+`dsl_props_set_sync_impl` calls `dsl_prop_set_sync_impl` for each property (`module/zfs/dsl_prop.c:983` to `:1019`),
+each call logs a history record (`module/zfs/dsl_prop.c:896` to `:898`),
+and each record calls `spa_history_log_notify` (`module/zfs/spa_history.c:329`)
+and `spa_event_notify` (`module/zfs/spa.c:11826` to `:11829`).
+Both events name the clone dataset below the clone parent,
+so the handler's filter passes both
+(`event_filter_scope.rs`,
+`decide_about_the_event`),
+and each pass reads both properties from the pool.
+The first pass mounts the snapshot and files its done receipt;
+a later pass for the same nonce finds the record and files the same done receipt
+(`origin_snapshot_mount_mount.rs:68` to `:103`),
+and a pass after the add process ended returns on the standing receipt.
+The handler's code is unchanged.
+The root half mounts the snapshot read-only through `attach_with_attributes`
+(`origin_snapshot_mount_calls.rs:137`),
 which uses `fsopen`,
 `fsconfig`,
 `fsmount` and `move_mount` (`attach_the_clone.rs:94` to `:96`,
@@ -320,7 +355,7 @@ so the difference is only how many steps earlier the mount can appear.
 `finish_the_add` (`add_route_run_end.rs:126`) forms the origin snapshot unmount request
 and asks the root half for it beside the package repair (`add_route_run_end.rs:146` to `:156`).
 That request is another `ZFS_IOC_SET_PROP` through
-`request_the_origin_snapshot_mount` (`add_route_origin_snapshot_mount.rs:279`),
+`request_the_origin_snapshot_mount` (`add_route_origin_snapshot_mount.rs:285`),
 so it waits for one transaction group.
 It needs the capture read to be finished,
 and by then it needs nothing from the proof,
@@ -381,7 +416,8 @@ with write times 25.9,
 5.7,
 8.3 and 48.6 s.
 One `dsl_sync_task` request joins the open group and returns when its group is written
-(`module/zfs/dsl_synctask.c:64` and `:101`),
+(`module/zfs/dsl_synctask.c:61`,
+`:64` and `:101`),
 and `TXG_CONCURRENT_STATES` is 3,
 the open,
 quiescing and syncing groups
@@ -393,38 +429,41 @@ What stands in the clone step,
 in order,
 is:
 
-1. `ZFS_IOC_CLONE` through `add_route_steps_clone.rs:100` and `add_zfs.rs:271`,
+1. `ZFS_IOC_CLONE` through `add_route_steps_clone.rs:101` and `add_zfs.rs:271`,
    which ends in `dsl_sync_task` at `module/zfs/dsl_dataset.c:3413`.
    It waits for the group its clone transaction joined.
 2. `ZFS_IOC_POOL_SYNC` through `written_after_a_sync`
-   (`add_proof_clone_written_record.rs:165` and `add_zfs.rs:312`),
+   (`add_proof_clone_written_record.rs:165` and `add_zfs.rs:341`),
    which calls `txg_wait_synced(spa_get_dsl(spa), 0)` at `module/zfs/zfs_ioctl.c:7312`.
    With `txg` zero that target is the open group plus two
    (`module/zfs/txg.c:724` and `include/sys/txg.h:49`),
    so this one request alone accounts for up to three finished groups,
    and more if the pool was already behind.
-3. `ZFS_IOC_SET_PROP` for the slot property through `add_route_steps_clone.rs:126`
-   and `add_zfs.rs:293`,
+3. On the commit measured (`20d6dcac3c`),
+   `ZFS_IOC_SET_PROP` for the slot property through `add_route_steps_clone.rs:126` and `add_zfs.rs:293`,
    which ends in `dsl_props_set` and `dsl_sync_task`
    (`module/zfs/dsl_prop.c:1053`),
    and waits for its own group.
+   The change above moves that slot property out of the clone step for a new-order add into the one request
+   with the origin snapshot mount request;
+   the clone step now holds items 1 and 2 only.
 
-The clone step therefore does hold several waits in a row,
+The measured clone step therefore did hold several waits in a row,
 not one.
 The other two ways the page's question names still stand as alternatives to rule out:
 
 - an internal retry of one request when its sync function returns `EAGAIN`
-  (`module/zfs/dsl_synctask.c:102` to `:105`),
+  (`module/zfs/dsl_synctask.c:103` to `:105`),
   which waits for `dst_txg + TXG_DEFER_SIZE` and loops back to `top`;
 - a wait for something another ZFS command holds,
-  such as `dsl_pool_config_enter` in the check function (`module/zfs/dsl_synctask.c:76` to `:78`),
-  `dmu_tx_assign` in `dsl_sync_task_common` (`:64`),
+  such as `dsl_pool_config_enter` in the check function (`module/zfs/dsl_synctask.c:73` to `:75`),
+  `dmu_tx_assign` in `dsl_sync_task_common` (`:61`),
   or `tc_open_lock` in `txg_quiesce` (`module/zfs/txg.c:398` to `:402`).
 
 How to tell them apart is to trace each request's start and end around the add and read the `txgs` file
 at the same time:
 
-- our guest counting test does exactly this for the three requests above:
+- our guest counting test does exactly this for the requests above:
   each `ioctl` line from `strace --syscall-times` holds its start and duration,
   and each newly committed txg row has its finish time,
   so the test prints the number of finished groups inside each request's interval.
@@ -456,15 +495,17 @@ at the same time:
 - The clone cannot go and needs the snapshot.
   It can share a round with the snapshot only in one channel program.
 - The pool sync can go only with a cheaper written-space proof,
-  and it can run beside the slot property,
-  the origin mount request and the mount intent after the clone returns.
+  and it can run beside the joined slot-and-origin-mount request
+  and the mount intent after the clone returns.
 - The slot property cannot go unless the root half gets the slot by another name,
   and it can run beside the pool sync.
-  It can share a round with another property sent at the same time when both join the open group,
-  which is not guaranteed if the group quiesces between them.
+  It now travels in one `ZFS_IOC_SET_PROP` request with the origin snapshot mount request,
+  so both user properties reach one `dsl_props_set` and wait for one transaction group.
 - The origin snapshot mount request cannot go because the capture is read from that mount.
   It can run beside the pool sync,
-  and it can share a round with the slot property or the mount intent sent at the same time.
+  and it now shares one request and one transaction group with the slot property;
+  two separate property requests sent at the same time share a round only when both join the open group,
+  which is not guaranteed if the group quiesces between them.
 - The mount intent cannot go,
   because the root half mounts from it.
   It can run beside the pool sync and the origin mount request,
@@ -493,20 +534,21 @@ at the same time:
 Yes,
 in one `ZFS_IOC_CHANNEL_PROGRAM` run with `sync=TRUE`.
 Tag `zfs-2.4.5` registers the request at `module/zfs/zfs_ioctl.c:7671` to `:7675`,
-and its synctask library contains `clone` (`module/zfs/zcp_synctask.c:118` to `:130`)
-and `snapshot` (`module/zfs/zcp_synctask.c:282` to `:294`).
+and its synctask library contains `clone` (`module/zfs/zcp_synctask.c:118` to `:131`)
+and `snapshot` (`module/zfs/zcp_synctask.c:282` to `:295`).
 `zcp_eval` runs the whole program inside one `dsl_sync_task_sig`
 (`module/zfs/zcp.c:1161` to `:1162`),
 so one wait covers every change the program makes in that group.
 Both functions run their check and sync functions against the same transaction
-(`module/zfs/zcp_synctask.c:84` to `:110`,
-the callbacks at `:145` and `:328`).
+(`module/zfs/zcp_synctask.c:84` to `:115`,
+the check and sync calls at `:90` and `:102`,
+and the functions' calls to that helper at `:145` and `:328`).
 
 The account the add runs as may not send it.
 `ZFS_IOC_CHANNEL_PROGRAM` is registered with `zfs_secpolicy_config`
 (`module/zfs/zfs_ioctl.c:7672` to `:7675`),
 which calls `secpolicy_sys_config` and refuses with `EPERM` when it fails
-(`module/zfs/zfs_ioctl.c:1160` to `:1166`).
+(`module/zfs/zfs_ioctl.c:1160` to `:1168`).
 Only root,
 or a process with that privilege,
 passes.
@@ -519,20 +561,22 @@ but its documentation says nothing in the repository sends it and it exists for 
 Yes,
 the request accepts them,
 but they are not in the clone's transaction group.
-`zfs_ioc_clone` reads the optional `props` list (`module/zfs/zfs_ioctl.c:3862` to `:3867`),
-calls `dsl_dataset_clone` first (`:3868`),
-and then calls `zfs_set_prop_nvlist` (`:3869` to `:3873`).
-The comment there says it would be nice to do this atomically (`:3865` to `:3867`).
+`zfs_ioc_clone` reads the optional `props` list (`module/zfs/zfs_ioctl.c:3854` to `:3855`),
+calls `dsl_dataset_clone` first (`:3864`),
+and then calls `zfs_set_prop_nvlist` (`:3869` to `:3874`).
+The comment there says it would be nice to do this atomically (`:3866` to `:3868`).
 So a clone with properties still waits for two groups:
-the clone's own `dsl_sync_task` and the property list's `dsl_props_set` wait.
+the clone's own `dsl_sync_task` and the property list's `dsl_props_set` wait;
+all user properties in that list join one `dsl_props_set` (`:2963`),
+so they take one group together.
 For this add,
 a property cannot carry `mountpoint` because that delegation is forbidden to the account
 (`add_zfs.rs:257` to `:270`,
-`SPEC.md:6928` to `:6956`),
+`SPEC.md:6928` to `:6961`),
 and the clone inherits `mountpoint=legacy` from its container.
 The slot property and the mount intent are user properties,
 which the delegation grants on the container's descendants
-(`SPEC.md:7894` to `:7924`);
+(`SPEC.md:7902` to `:7932`);
 they can travel in `props`,
 but they still cost a wait after the clone unless an existing wait covers them.
 
@@ -559,10 +603,10 @@ The requests that need the previous answer are:
 
 The requests that do not need the previous answer are:
 
-- the slot property and the origin snapshot mount request need only the clone's return,
-  so they can run beside the pool sync;
+- the one request carrying the slot property and the origin snapshot mount request needs only the clone's return,
+  so it can run beside the pool sync;
 - the pool sync needs the clone's return and the origin snapshot name,
-  so it can run beside those two properties;
+  so it can run beside that property request and the mount intent;
 - the mount intent needs only the clone's return,
   so it can join that same group of independent property writes;
 - the origin snapshot unmount request needs the capture read to be done,
@@ -575,7 +619,7 @@ The requests that do not need the previous answer are:
 
 The account's process sends the snapshot,
 clone,
-all four property writes,
+all three property requests,
 the reads and the destroys.
 Root's half does the mounts and unmounts:
 the clone attach through `attach_the_clone`
@@ -605,7 +649,7 @@ with one touch of the owner's key
 
 Each waiting request is unchanged in what it checks before it hands the worktree over.
 The add's own checks and evidence are in `package/git-policy/cli/SPEC.md`,
-section "The add that registers a ZFS clone before it fills the slot" (`SPEC.md:6596` to `:7980`):
+section "The add that registers a ZFS clone before it fills the slot" (`SPEC.md:6596` to `:7988`):
 
 - the preflight proves the source clean or restorable,
   the checkout and clone-container dataset,
@@ -615,7 +659,7 @@ section "The add that registers a ZFS clone before it fills the slot" (`SPEC.md:
   the ignored trash path,
   the slot parent identity,
   and refuses a slot parent or source the restore cannot prove (`SPEC.md:6722` to `:6775`,
-  `:7894` to `:7924`).
+  `:7902` to `:7932`).
 - It writes the claim,
   the first binding record before any mutation beyond the claim,
   the slot,
@@ -629,38 +673,44 @@ section "The add that registers a ZFS clone before it fills the slot" (`SPEC.md:
   requires the container's `mountpoint=legacy`,
   reads the clone's GUID and group,
   publishes its inventory,
-  and adopts a clone only when its origin is the recorded snapshot (`SPEC.md:6928` to `:6956`).
-- The root half's read-only origin snapshot mount is proved by a receipt before the capture is read from it (`SPEC.md:6957` to `:7036`).
-- The clone mount request is a local property and is proved by the mount table showing the clone at the slot (`SPEC.md:7037` to `:7043`).
+  and adopts a clone only when its origin is the recorded snapshot (`SPEC.md:6928` to `:6961`).
+- It writes the clone's slot property and origin snapshot mount request in one `ZFS_IOC_SET_PROP` request,
+  or writes the slot property in the clone step when it does not ask for the origin snapshot mount
+  (`SPEC.md:6960` to `:6975`).
+- The root half's read-only origin snapshot mount is proved by a receipt before the capture is read from it
+  (`SPEC.md:6962` to `:7044`).
+- The clone mount request is a local property and is proved by the mount table showing the clone at the slot
+  (`SPEC.md:7045` to `:7051`).
 - The frozen proof compares the copied index byte for byte and every tracked path's kind,
   size,
   times,
   execute bit and link target with the capture,
-  with SHA-256 digests for every path the index stat data cannot vouch for or that is in the racy set (`SPEC.md:7044` to `:7107`).
+  with SHA-256 digests for every path the index stat data cannot vouch for or that is in the racy set
+  (`SPEC.md:7052` to `:7115`).
 - The leave-outs set aside copies of other worktrees,
   other adds' trash and the trash itself,
-  and leave out what the package rule names (`SPEC.md:7262` to `:7293`).
+  and leave out what the package rule names (`SPEC.md:7270` to `:7301`).
 - The fill writes `index.pending`,
   sets aside paths a writer changed since the capture,
   lists untracked and ignored paths,
   runs `git clean --force -d`,
   reads content the index cannot vouch for,
-  and runs `git read-tree --reset -u` only when its conditions require it (`SPEC.md:7264` to `:7334`).
+  and runs `git read-tree --reset -u` only when its conditions require it (`SPEC.md:7272` to `:7342`).
 - The conversion fence reads the source's attributes and writes only the paths Git's rules reach,
   with the LFS leave-alone rules,
-  and checks every path it wrote against the private index (`SPEC.md:7311` to `:7384`).
+  and checks every path it wrote against the private index (`SPEC.md:7319` to `:7392`).
 - It publishes the private index only after the tree is proven,
   exchanges the `.git` entry with the trash manifest,
-  and checks the result against the record (`SPEC.md:7384` to `:7420`).
+  and checks the result against the record (`SPEC.md:7392` to `:7428`).
 - It finishes with the package repair,
   writes the final binding at `filled`,
-  and asks its watches (`SPEC.md:11949` to `:11989`).
+  and asks its watches (`SPEC.md:11957` to `:11997`).
 
 ### Evidence a killed add leaves
 
 A killed or stopped add leaves the state its next run and the commit service settle (`SPEC.md:6777` to `:6894`,
-`:7037` to `:7261`,
-`:7980` to `:8040`):
+`:7045` to `:7269`,
+`:7988` to `:8048`):
 
 - the claim file `<slot>.claim.<n>` and the binding record under `<common>/monochromatic-git-policy-cli/worktree-clones/v1/`,
   rewritten after each phase with its `phase=` word from `claimed`,
@@ -682,10 +732,10 @@ A killed or stopped add leaves the state its next run and the commit service set
   the exchange's pointer entry and manifest,
   and the root half's request receipts
   (`SPEC.md:6864` to `:6888`,
-  `:6957` to `:7036`,
-  `:7262` to `:7334`,
-  `:7384` to `:7420`,
-  `SPEC.md:10632` to `:10700`);
+  `:6962` to `:7044`,
+  `:7270` to `:7342`,
+  `:7392` to `:7428`,
+  `SPEC.md:10640` to `:10708`);
 - on a proof refusal,
   the settle marker `<slot>.settle` with its nonce,
   next step,
@@ -693,11 +743,11 @@ A killed or stopped add leaves the state its next run and the commit service set
   and the binding at `settling` with `settleReason=proof`
   (`add_proof_retry.rs:178` to `:221`,
   `add_proof_settle.rs:173` to `:175`,
-  `SPEC.md:7044` to `:7261`);
+  `SPEC.md:7052` to `:7269`);
 - a clone the settle sets aside has its records copied to the given-up folder,
   its slot property set to that folder's name,
   and a queue record `refs/worktree/cli-git-service/given-up-clone` for the service
-  (`SPEC.md:7980` to `:8040`).
+  (`SPEC.md:7988` to `:8048`).
 - the add timing record line
   (`monochromatic-git-policy-cli-worktree-add-timing.jsonl`) is written once at the end,
   not per phase (`add_timing_record.rs:26` to `:28`,
@@ -717,7 +767,7 @@ and the first change a writer can make in an hour.
 Today `record_what_the_new_clone_counts_as_written` calls `sync_pool`,
 whose `txg_wait_synced(0)` waits for the open group plus two
 (`add_proof_clone_written_record.rs:165`,
-`add_zfs.rs:312`,
+`add_zfs.rs:341`,
 `module/zfs/zfs_ioctl.c:7312`,
 `module/zfs/txg.c:724`).
 The clone request has already waited for the clone's own transaction group
@@ -742,11 +792,11 @@ up to 3.
 
 ### 2. Send the independent property writes beside the pool sync
 
-The slot property (`add_route_steps_clone.rs:126`),
-the origin snapshot mount request (`add_route_origin_snapshot_mount.rs:137`),
+The joined slot-and-origin-mount request (`add_route_origin_snapshot_mount.rs:137`)
 and the mount intent (`add_route_steps.rs:106`) each wait for one transaction group,
-and none needs the pool sync's result:
+and neither needs the pool sync's result:
 they need only the clone's return and its GUID.
+The slot property and origin snapshot mount request already share one request.
 If they run from other threads while the pool sync is waiting,
 their groups fall inside the three groups the pool sync waits for,
 so their separate waits disappear.
@@ -766,8 +816,7 @@ The only change is that the add does not stop its own thread for the property's 
 First change in an hour:
 factor the `set_prop` calls through one `OpenedDevice` opened on a second thread,
 start the property writes after `clone_the_origin` returns,
-send the slot property,
-the origin mount request and the mount intent while the pool sync runs on the calling thread,
+send the joined slot-and-origin-mount request and the mount intent while the pool sync runs on the calling thread,
 join them before reading the written space or the mount receipt,
 and run the add-suite test plus the new counting test in the guest to see the pool-sync interval cover their groups.
 Rounds saved:
@@ -789,7 +838,7 @@ It is safe for the add's checks because it is the same OpenZFS check and sync fu
 (`module/zfs/zcp_synctask.c:145` and `:328`) inside one syncing transaction,
 so all or none of the changes land in that group.
 It is not available to the account:
-`zfs_secpolicy_config` requires `secpolicy_sys_config` (`module/zfs/zfs_ioctl.c:1160` to `:1166`),
+`zfs_secpolicy_config` requires `secpolicy_sys_config` (`module/zfs/zfs_ioctl.c:1160` to `:1168`),
 so it needs a root-half request,
 and changing the root half needs the owner's key touch when the installed root copy changes.
 
@@ -828,18 +877,18 @@ Rounds saved: 1.
 
 ### 5. Send the clone's properties in the clone request
 
-`zfs_ioc_clone` accepts `props` (`module/zfs/zfs_ioctl.c:3862` to `:3867`)
-and applies them with `zfs_set_prop_nvlist` after `dsl_dataset_clone`.
+`zfs_ioc_clone` accepts `props` (`module/zfs/zfs_ioctl.c:3854` to `:3855`)
+and applies them with `zfs_set_prop_nvlist` (`:3869` to `:3874`) after `dsl_dataset_clone` (`:3864`).
 The property still costs a second group,
 so this alone saves no group unless the pool sync or a concurrent request covers it;
-it saves a round trip and one ioctl,
-and removes the slot property's separate request from the clone step.
-The clone still inherits `mountpoint=legacy`;
-the slot user property and the mount intent can ride in `props`.
+it saves a round trip and one ioctl.
+The slot user property already travels with the origin snapshot mount request in one request,
+and the mount intent can ride in `props`.
+The clone still inherits `mountpoint=legacy`.
 It is safe because the property list is validated and set by the same `zfs_set_prop_nvlist` the separate request uses,
 and the add still reads the clone identity and inventory after the call.
 It needs the delegation's `userprop` on the container's descendants,
-which the preflight already checks (`SPEC.md:7894` to `:7924`).
+which the preflight already checks (`SPEC.md:7902` to `:7932`).
 
 First change in an hour:
 build the slot property's `NvList` in `clone_the_origin` and pass it as the third argument
