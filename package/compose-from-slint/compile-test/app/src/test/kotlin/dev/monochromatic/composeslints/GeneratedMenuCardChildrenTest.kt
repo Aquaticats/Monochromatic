@@ -316,8 +316,8 @@ class GeneratedMenuCardChildrenTest {
                 words.add("shortcut" to tagBounds("row-shortcut", rowIndex))
             }
             val rowState = rowStates[rowIndex]
-            val rowReport = "rowCardHeight=${rowState.rowCard.height.value} rowPref=${rowState.row.intrinsicInfoV(Float.NaN).preferred} " +
-                "textColumnPref=${rowState.textColumn.intrinsicInfoV(360f).preferred} labelHeight=${rowState.rowLabel.intrinsicInfoV(Float.NaN).preferred} " +
+            val rowReport = "rowCardHeight=${rowState.rowCard.height.value} rowPref=${rowState.row.intrinsicInfoV(rowState.row.assignedWidth).preferred} " +
+                "textColumnPref=${rowState.textColumn.intrinsicInfoV(rowState.textColumn.assignedWidth).preferred} labelHeight=${rowState.rowLabel.intrinsicInfoV(rowState.rowLabel.assignedWidth).preferred} " +
                 "labelWidth=${rowState.rowLabel.intrinsicInfoH().preferred}"
             for ((name, word) in words) {
                 assertTrue(
