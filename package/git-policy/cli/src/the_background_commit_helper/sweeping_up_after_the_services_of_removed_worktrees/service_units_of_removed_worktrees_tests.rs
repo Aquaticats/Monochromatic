@@ -1380,6 +1380,50 @@ fn the_sweep_leaves_the_service_of_another_repository_that_lives_alone() {
     remove(machine.root.as_path());
 }
 
+/// What:
+///  A stale snapshot whose claimed push names no living process does not keep a gone worktree's service.
+/// Why:
+///  A snapshot of a worktree that was not removed can hold a claimed push whose push arrived long ago,
+///  and the sweep must not read the file alone as a push still running.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeStaleSnapshotClaim(gone); expect(stopUnitsOfAGoneWorktree(gone)).toBe(true);
+/// ```
+#[test]
+fn a_stale_snapshot_claim_does_not_keep_a_gone_worktrees_service() {
+    let machine: Machine = machine("units-stale-snapshot");
+    let gone: PathBuf = machine.linked("gone", false);
+    let instance: String = instance_of(gone.as_path());
+    record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path())
+        .expect("note");
+    machine.a_killed_services_socket_of(instance.as_str());
+    let work: PathBuf = machine
+        .root
+        .join("repository/.git")
+        .join(crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY)
+        .join(instance.as_str())
+        .join("work");
+    std::fs::create_dir_all(work.as_path()).expect("the snapshot's work folder");
+    std::fs::write(
+        work.join("claimed-push-d74238715b9d4239426b900873f7bfbaae9d6111-a37388cab120ba68"),
+        b"{}",
+    )
+    .expect("a stale claimed push copy");
+    let stopped: bool = stop_units_of_a_gone_worktree(&machine.folders(), instance.as_str())
+        .expect("the service of the gone worktree ends");
+    assert!(stopped, "the stale snapshot did not keep the service");
+    assert!(
+        !note_path(machine.runtime.as_path(), instance.as_str()).exists(),
+        "the gone instance's note goes with its service"
+    );
+    assert!(
+        !socket_path(machine.runtime.as_path(), instance.as_str()).exists(),
+        "the gone instance's socket goes with its service"
+    );
+    remove(machine.root.as_path());
+}
+
 /// The service that runs the sweep ends no pass by ending itself:
 /// its own worktree can go while it works,
 /// and it stops by itself then.

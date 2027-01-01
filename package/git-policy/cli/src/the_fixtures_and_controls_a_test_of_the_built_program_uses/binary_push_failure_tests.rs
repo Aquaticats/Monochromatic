@@ -30,8 +30,13 @@ use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::{
     Fixture,
     FixtureService,
+    ServiceEnd,
+    wait_for_the_service_to_end,
 };
-use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_fixture_service_start::{
+    journal_of_a_worktree,
+    start_fixture_service,
+};
 use crate::support_observation::Observed;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
@@ -58,7 +63,12 @@ use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit
     ClientConfig,
 };
 use git_policy_cli::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
+    socket_for,
+    socket_path,
+};
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::note_path;
+use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
 use git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
 use std::ffi::OsStr;
@@ -1504,6 +1514,148 @@ fn the_service_push_survives_removal_while_the_lfs_upload_is_still_held() {
                 && String::from_utf8_lossy(&seen.stdout).trim() == commit.as_str();
         },
     );
+    remove_settled(&setup.fixture);
+}
+
+/// What:
+///  A held service push survives the next command and the sweep without being called lost,
+///  then arrives,
+///  its service ends by itself,
+///  and no file of the removed worktree's service or its snapshot stays behind.
+/// Why:
+///  A snapshot's claimed push is a push in flight only while the process the claim names runs:
+///  the next command must not settle it as lost,
+///  and the sweep must not end the service that runs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// removeWorktree(); nextCommand(); sweep(); releaseUpload(); expect(remoteTip).toBe(commit); await serviceEnd(); expect(filesLeft()).toEqual([]);
+/// ```
+#[test]
+fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_behind() {
+    let setup = setup("remove-during-lfs-next-sweep");
+    let (linked, own, gate, started) = hold_the_linked_upload(&setup);
+    let instance: String = instance_of(own.as_path());
+    let journal: PathBuf = journal_of_a_worktree(&setup.fixture, own.as_path());
+    let commit = commit_through_service_in(&setup, &linked, "second\n");
+    wait_until("the LFS upload started", &|| return started.exists());
+    let removed = run_wrapped(
+        &setup.fixture,
+        &setup.repo,
+        &["worktree", "remove", linked.to_str().expect("UTF-8")],
+    );
+    let removed_said: String = stderr_text(&removed);
+    assert_eq!(removed.code, Some(0), "{removed_said}");
+    assert!(!linked.exists() && !own.exists());
+    let snapshot: PathBuf = setup
+        .repo
+        .join(".git")
+        .join(SNAPSHOT_DIRECTORY)
+        .join(instance.as_str());
+    let next = run_wrapped(&setup.fixture, &setup.repo, &["status", "--short"]);
+    let next_said: String = stderr_text(&next);
+    assert_eq!(next.code, Some(0), "{next_said}");
+    assert!(
+        !next_said.contains("may exist only") && !next_said.contains("had not finished"),
+        "the next command must not call the live push lost: {next_said}"
+    );
+    assert!(
+        snapshot.exists(),
+        "the snapshot stays while the claim's process lives"
+    );
+    let swept = run_wrapped(
+        &setup.fixture,
+        &setup.repo,
+        &[
+            "monochromatic-git-policy-cli",
+            "service",
+            "stop-units-of-removed-worktrees",
+        ],
+    );
+    let swept_said: String = stderr_text(&swept);
+    assert_eq!(swept.code, Some(0), "{swept_said}");
+    let socket: PathBuf = socket_path(&setup.service.runtime, instance.as_str());
+    assert!(
+        socket.exists(),
+        "the sweep left the service still serving its live push: {swept_said}"
+    );
+    assert!(
+        note_path(&setup.service.runtime, instance.as_str()).exists(),
+        "the sweep left the live service's note: {swept_said}"
+    );
+    std::fs::remove_file(&gate).expect("release the LFS helper");
+    wait_until(
+        "Git delivered the same object after the LFS helper exited",
+        &|| {
+            let seen = run_direct(
+                &setup.fixture,
+                &setup.remote,
+                &["rev-parse", "--verify", "refs/heads/feature"],
+            );
+            return seen.code == Some(0)
+                && String::from_utf8_lossy(&seen.stdout).trim() == commit.as_str();
+        },
+    );
+    let ended = wait_for_the_service_to_end(
+        &setup.fixture,
+        own.as_path(),
+        Duration::from_secs(90),
+    );
+    assert!(
+        matches!(ended, ServiceEnd::Ended(_)),
+        "the service of the removed worktree ended by itself once the push arrived"
+    );
+    assert!(
+        !snapshot.exists(),
+        "the snapshot goes once the push arrived"
+    );
+    let after = run_wrapped(&setup.fixture, &setup.repo, &["status", "--short"]);
+    let after_said: String = stderr_text(&after);
+    assert_eq!(after.code, Some(0), "{after_said}");
+    assert!(
+        !after_said.contains("may exist only") && !after_said.contains("had not finished"),
+        "the arrived push is not called lost by the command after it: {after_said}"
+    );
+    let unit_record: PathBuf =
+        git_policy_cli::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::the_earlier_releases_unit_files_and_their_markers::runtime_unit_dir(&setup.service.runtime)
+            .join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::NOTES_FOLDER)
+            .join(format!(
+                "{instance}{}",
+                git_policy_cli::names_kept_from_the_earlier_release::talking_to_the_running_commit_service_and_retiring_the_units_an_earlier_release_left::the_earlier_releases_unit_files_and_their_markers::LOADED_TEXTS_ENDING
+            ));
+    std::fs::create_dir_all(unit_record.parent().expect("unit notes folder"))
+        .expect("unit notes folder");
+    std::fs::write(unit_record.as_path(), b"the unit text record").expect("unit text record");
+    let cleared = run_wrapped(
+        &setup.fixture,
+        &setup.repo,
+        &[
+            "monochromatic-git-policy-cli",
+            "service",
+            "stop-units-of-removed-worktrees",
+        ],
+    );
+    let cleared_said: String = stderr_text(&cleared);
+    assert_eq!(cleared.code, Some(0), "{cleared_said}");
+    let process_note: PathBuf =
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_pid_note_of_an_instance::path(
+            socket.parent().unwrap_or(setup.service.runtime.as_path()),
+            instance.as_str(),
+        );
+    for (what, path) in [
+        ("socket", socket),
+        ("worktree note", note_path(&setup.service.runtime, instance.as_str())),
+        ("process note", process_note),
+        ("journal", journal),
+        ("unit record", unit_record),
+    ] {
+        assert!(
+            !path.exists(),
+            "the {what} of the removed worktree is gone: {}",
+            path.display()
+        );
+    }
+    assert!(!snapshot.exists(), "the snapshot is gone");
     remove_settled(&setup.fixture);
 }
 
