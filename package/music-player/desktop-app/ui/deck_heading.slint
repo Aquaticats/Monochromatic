@@ -9,6 +9,7 @@ import { StateLayer } from "state_layer.slint";
 import { Focus, KeyBadge, Keys } from "focus.slint";
 import { Tip } from "tip.slint";
 import { RowClearOfLyingFold } from "row_clear_of_lying_fold.slint";
+import { StateLine } from "state_line.slint";
 
 // Position the glyph origin separately from the ink rectangle. The two lines
 // have a common visible start even when their first letters have different bearings.
@@ -55,80 +56,6 @@ component HeadingName inherits Rectangle {
         color: root.ink;
         accessible-role: none;
         wrap: no-wrap;
-    }
-}
-
-// What is wrong, as a glyph and words after the track's place in the list, in the line under the title (D150):
-// "No sound output" with a struck-out loudspeaker, or "Folder not there" with a struck-out folder.
-// Words and glyph tell the state, so it does not rest on colour. The parts stand in one wrapping flexbox, so a larger
-// text moves the state's words under the track's place instead of cutting the place to nothing or touching the deck's
-// padding, and the line grows taller with them.
-component StateLine inherits FlexboxLayout {
-    in property <string> words;
-    // The glyph, drawn on a 24 by 24 grid.
-    in property <string> glyph;
-    // The line's usual text, such as the track's place; empty when nothing plays.
-    in property <string> place;
-    in property <length> size;
-    // Gap between the parts of the line.
-    property <length> gap: 6px;
-    // Edge of the state glyph: the line height of the state text, 16 px at the 100 percent text size and growing with it.
-    property <length> glyph-size: root.size * 4 / 3;
-    // The line's least height from its own text, the same rule the title's line under it keeps.
-    property <length> least-height: root.size * 1.33;
-
-    flex-direction: row;
-    flex-wrap: wrap;
-    alignment: center;
-    cross-axis-line-alignment: center;
-    cross-axis-alignment: center;
-    spacing-horizontal: root.gap;
-    // No extra leading between two wrapped lines; each line is already as tall as its text.
-    spacing-vertical: 0px;
-
-    // The track's place, which gives way before the state's words: it keeps its preferred width when the row holds both,
-    // shrinks and elides when it sits alone on a line wider than it, and keeps clear of the box edges.
-    if root.place != "" : Text {
-        font-variations: Theme.variations(self.font-size, 0);
-        text: root.place + "  ·";
-        color: Theme.on-surface-variant;
-        font-size: root.size;
-        vertical-alignment: center;
-        wrap: no-wrap;
-        overflow: elide;
-        min-width: 0px;
-        min-height: root.least-height;
-    }
-    // The state glyph and its words stay together, so the glyph never leaves the words it stands for.
-    state := HorizontalLayout {
-        spacing: root.gap;
-        alignment: center;
-        // The glyph stands on the text line and centers against it when a taller fallback face sets the line height.
-        // Its cell takes the text line's least height, so the line's height follows the text, not the glyph.
-        VerticalLayout {
-            height: root.least-height;
-            alignment: center;
-            state-glyph := Path {
-                // The glyph is drawn on its square grid; its edge follows the text size so it grows with the words.
-                width: root.glyph-size;
-                height: root.glyph-size;
-                viewbox-width: 24;
-                viewbox-height: 24;
-                fill: Theme.on-surface;
-                commands: root.glyph;
-            }
-        }
-        state-words := Text {
-            font-variations: Theme.variations(self.font-size, 0);
-            text: root.words;
-            color: Theme.on-surface;
-            font-size: root.size;
-            font-weight: 500;
-            vertical-alignment: center;
-            wrap: word-wrap;
-            min-width: 0px;
-            min-height: root.least-height;
-        }
     }
 }
 

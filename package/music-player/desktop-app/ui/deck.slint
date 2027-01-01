@@ -7,241 +7,7 @@ import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Tip } from "tip.slint";
 import { DeckHeading } from "deck_heading.slint";
-
-// One connected segment of the mode control. The outline has square inner corners and rounds only
-// the corners the group exposes, so adjacent segments share one hairline.
-component ModeSegment inherits Rectangle {
-    // True when this segment is the playback mode in effect.
-    in property <bool> selected;
-    // Visible text of the segment.
-    in property <string> label;
-    // End of the visible text, drawn right after the label when the label is cut with an ellipsis, so the text reads
-    // "start...end" (D1's middle ellipsis for the Shuffle segment's folder name); empty for no tail.
-    in property <string> label-tail: "";
-    // True when the label carries D1's middle ellipsis, which draws an explicit ellipsis between the label and tail.
-    in property <bool> label-cut: false;
-    // Width the label is laid out in, already capped for the shuffle folder name.
-    in property <length> label-width;
-    // Font size of the label, already multiplied by the text scale.
-    in property <length> label-size;
-    // Top-left outside corner radius; zero when the corner is internal to the group.
-    in property <length> radius-tl: 0px;
-    // Top-right outside corner radius.
-    in property <length> radius-tr: 0px;
-    // Bottom-right outside corner radius.
-    in property <length> radius-br: 0px;
-    // Bottom-left outside corner radius.
-    in property <length> radius-bl: 0px;
-    // Key hint badge text of this segment; empty draws none.
-    in property <string> badge: "";
-    // Tooltip text of this segment, with its shortcut.
-    in property <string> tip: "";
-    // Spoken label for assistive technology, with the full folder name in the shuffle segment.
-    in property <string> spoken;
-    // Index of this order in the mode control, so assistive technology's delegated focus picks the chosen segment.
-    in property <int> mode-index: 0;
-    // Fired when the user presses the segment.
-    callback activated();
-
-    // Path coordinates are unitless, so the outline works in float pixels. Radii are floored at a
-    // hair above zero because a zero-radius arc is undefined in SVG terms.
-    property <float> pw: root.width / 1px;
-    // Segment height in float pixels.
-    property <float> ph: root.height / 1px;
-    // Largest radius the inset outline can hold: half the shorter side less the stroke, so the two arcs on one side never cross.
-    property <float> r-max: (min(root.pw, root.ph) - 1) / 2;
-    // Top-left radius in float pixels, floored and capped at the largest radius the outline holds.
-    property <float> r-tl: min(max(root.radius-tl / 1px, 0.01), root.r-max);
-    // Top-right radius in float pixels, floored and capped.
-    property <float> r-tr: min(max(root.radius-tr / 1px, 0.01), root.r-max);
-    // Bottom-right radius in float pixels, floored and capped.
-    property <float> r-br: min(max(root.radius-br / 1px, 0.01), root.r-max);
-    // Bottom-left radius in float pixels, floored and capped.
-    property <float> r-bl: min(max(root.radius-bl / 1px, 0.01), root.r-max);
-
-    // Measurement always reserves the check and gap, so selecting a mode never changes the cut (D135, D136).
-    in property <length> check-slot;
-    // Horizontal padding on each side of the content, passed from the deck.
-    in property <length> content-pad;
-    // Content color of the segment's surface, which tints the hover and pressed layer of an unselected segment.
-    property <color> layer-tint: Theme.on-surface;
-    // Opacity of the hover or pressed layer of an unselected segment: 8 percent on hover and 12 percent while pressed,
-    // as StateLayer uses. A selected segment steps to the theme's OKLCH-derived hovered and pressed fills instead.
-    property <float> layer-alpha: segment-touch.pressed ? 0.12 : (segment-touch.has-hover ? 0.08 : 0);
-    // Edge length of the check mark glyph.
-    property <length> check-size: 18px;
-    // Center only what is drawn, keeping the check next to even a short folder name in a wide cell.
-    property <length> shown-width: min(root.label-width, root.width - 2 * root.content-pad - root.check-slot);
-    // Animate only the selection. Resizing and switching folders still place the text immediately.
-    property <float> check-progress: root.selected ? 1 : 0;
-    animate check-progress { duration: 150ms; easing: ease-in-out; }
-
-    // Outline, selected fill and hover tint. The tint is part of the fill because a segment's corners differ,
-    // and StateLayer takes one radius. The half-pixel inset keeps the 1px stroke crisp inside the segment bounds.
-    Path {
-        width: root.width;
-        height: root.height;
-        fill: root.selected ? (segment-touch.pressed ? Theme.secondary-container-pressed : (segment-touch.has-hover ? Theme.secondary-container-hovered : Theme.secondary-container)) : root.layer-tint.with-alpha(root.layer-alpha);
-        stroke: Theme.outline;
-        stroke-width: 1px;
-
-        MoveTo {
-            x: 0.5 + root.r-tl;
-            y: 0.5;
-        }
-        LineTo {
-            x: root.pw - 0.5 - root.r-tr;
-            y: 0.5;
-        }
-        ArcTo {
-            x: root.pw - 0.5;
-            y: 0.5 + root.r-tr;
-            radius-x: root.r-tr;
-            radius-y: root.r-tr;
-            sweep: true;
-        }
-        LineTo {
-            x: root.pw - 0.5;
-            y: root.ph - 0.5 - root.r-br;
-        }
-        ArcTo {
-            x: root.pw - 0.5 - root.r-br;
-            y: root.ph - 0.5;
-            radius-x: root.r-br;
-            radius-y: root.r-br;
-            sweep: true;
-        }
-        LineTo {
-            x: 0.5 + root.r-bl;
-            y: root.ph - 0.5;
-        }
-        ArcTo {
-            x: 0.5;
-            y: root.ph - 0.5 - root.r-bl;
-            radius-x: root.r-bl;
-            radius-y: root.r-bl;
-            sweep: true;
-        }
-        LineTo {
-            x: 0.5;
-            y: 0.5 + root.r-tl;
-        }
-        ArcTo {
-            x: 0.5 + root.r-tl;
-            y: 0.5;
-            radius-x: root.r-tl;
-            radius-y: root.r-tl;
-            sweep: true;
-        }
-        Close {}
-    }
-
-    // Move the check alongside the text, keeping it inside the segment throughout the fade.
-    if root.check-progress > 0 : check-mark := Path {
-        opacity: root.check-progress;
-        x: max(0px, root.text-x - root.check-slot);
-        y: (root.height - root.check-size) / 2;
-        width: root.check-size;
-        height: root.check-size;
-        viewbox-width: 24;
-        viewbox-height: 24;
-        commands: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
-        fill: Theme.on-secondary-container;
-    }
-
-    // Width of the tail, on a whole pixel; zero without a tail.
-    property <length> tail-width: root.label-tail == "" ? 0px : ceil(tail-text.preferred-width / 1px) * 1px;
-    // Width of the explicit middle ellipsis, on a whole pixel; zero when the label is whole.
-    property <length> ellipsis-width: root.label-cut ? ceil(ellipsis-text.preferred-width / 1px) * 1px : 0px;
-    // Room for the label text before the ellipsis and the tail.
-    property <length> label-room: max(0px, root.shown-width - root.tail-width - root.ellipsis-width);
-    // Width the label text takes: its own width, or the room when it is cut.
-    property <length> label-drawn: min(ceil(label-text.preferred-width / 1px) * 1px, root.label-room);
-    // The entire name slides as one piece, from centered text to centered check plus text.
-    property <length> text-width: root.label-drawn + root.ellipsis-width + root.tail-width;
-    property <length> text-x: round((root.width - root.text-width + root.check-progress * root.check-slot) / 2 / 1px) * 1px;
-
-    // Visible label, placed after the check slot this segment shows. Long text elides at the end.
-    label-text := Text {
-        font-variations: Theme.variations(self.font-size, 0);
-        x: root.text-x;
-        width: root.label-drawn;
-        height: root.height;
-        text: root.label;
-        font-size: root.label-size;
-        font-weight: 500;
-        color: root.selected ? Theme.on-secondary-container : Theme.on-surface;
-        horizontal-alignment: left;
-        vertical-alignment: center;
-        wrap: no-wrap;
-        overflow: elide;
-        accessible-role: none;
-    }
-    // D1's middle ellipsis, drawn between the label and tail only when the name was shortened.
-    ellipsis-text := Text {
-        font-variations: Theme.variations(self.font-size, 0);
-        visible: root.label-cut;
-        x: root.text-x + root.label-drawn;
-        width: root.ellipsis-width;
-        height: root.height;
-        text: "…";
-        font-size: root.label-size;
-        font-weight: 500;
-        color: root.selected ? Theme.on-secondary-container : Theme.on-surface;
-        horizontal-alignment: left;
-        vertical-alignment: center;
-        wrap: no-wrap;
-        accessible-role: none;
-    }
-    // End of the text after the ellipsis (empty unless the label was shortened).
-    tail-text := Text {
-        font-variations: Theme.variations(self.font-size, 0);
-        visible: root.label-tail != "";
-        x: root.text-x + root.label-drawn + root.ellipsis-width;
-        width: root.tail-width;
-        height: root.height;
-        text: root.label-tail;
-        font-size: root.label-size;
-        font-weight: 500;
-        color: root.selected ? Theme.on-secondary-container : Theme.on-surface;
-        horizontal-alignment: left;
-        vertical-alignment: center;
-        wrap: no-wrap;
-        accessible-role: none;
-    }
-
-    // Keyboard focus draws nothing here: the ring of the selected segment is drawn by the deck in a layer above all four
-    // segments (D117), because a segment drawn later would otherwise paint over the part of the ring that reaches past
-    // this segment's edge into its neighbour.
-
-    // Whole segment is the touch target, never smaller than 48px tall because the parent sets the height.
-    segment-touch := TouchArea {
-        mouse-cursor: pointer;
-        // Every order is its own radio button for assistive technology, with its checked state and default action.
-        accessible-role: radio-button;
-        accessible-label: root.spoken;
-        accessible-checkable: true;
-        accessible-checked: root.selected;
-        accessible-item-index: root.mode-index;
-        accessible-action-default => {
-            root.activated();
-        }
-        clicked => {
-            Focus.ring-visible = false;
-            root.activated();
-        }
-        Tooltip {
-            Tip {
-                text: "\{root.tip}";
-            }
-        }
-    }
-    KeyBadge {
-        x: root.width - self.width;
-        y: 0px;
-        text: root.badge;
-    }
-}
+import { ModeSegment } from "mode_segment.slint";
 
 // Whether the deck is switched off. The Rust side sets it while the library has no track to play (reading, empty or
 // without audio): the deck then looks dimmed, takes no pointer input and no keyboard focus, so it never looks live
@@ -313,8 +79,12 @@ export component TransportDeck inherits Rectangle {
     in property <length> band-bottom: 0px;
     // Window top of the deck before any fold strip, so the heading moves below a lying fold's band (E3).
     in property <length> window-top: 0px;
-    // Width of the check mark slot the selected mode segment shows: an 18px check and an 8px gap.
-    property <length> check-slot: 26px;
+    // Edge length of the check mark glyph: 18 px at the 100 percent label size, growing with the label size.
+    property <length> check-size: root.font-label * 9 / 7;
+    // Gap between the check mark and the label beside it.
+    property <length> check-gap: 8px;
+    // Width of the check mark slot the selected mode segment shows: the check mark and the gap.
+    property <length> check-slot: root.check-size + root.check-gap;
     // Horizontal padding on each side of a mode segment's content.
     property <length> content-pad: 10px;
     // Vertical padding above and below a mode segment's label, which sets the stacked row pitch.
@@ -476,8 +246,12 @@ export component TransportDeck inherits Rectangle {
     // True when one row fits: the Android floor of 189dp and the group at the reference name fits, whatever the folder is
     // called, so browsing never switches the layout (D1, D18, D136).
     property <bool> one-fits: root.avail >= 4 * root.target - 3px && root.one-sum <= root.avail;
-    // Width of one cell in the two-by-two block, sharing one hairline per row, rounded up to a whole pixel.
+    // Width of one cell in the two-by-two block, sharing one hairline per row, rounded up to a whole pixel for the fit
+    // decision.
     property <length> two-cell: root.round-up-px((root.avail + 1px) / 2);
+    // Width of one cell in the two-by-two block: half the row plus half a hairline, so two cells and their shared
+    // hairline span the row exactly. An odd row gives the same whole pixel width as two-cell.
+    property <length> stacked-cell: (root.avail + 1px) / 2;
     // Widest any one segment can be, with its reserved check slot: the fixed bound that keeps the two-row decision
     // independent of the selection.
     property <length> widest-seg: max(max(root.nat-w-0, root.nat-w-1), max(root.nat-w-2, root.nat-w-3)) + root.check-slot;
@@ -486,7 +260,7 @@ export component TransportDeck inherits Rectangle {
     // Number of rows the mode control uses: one, two or four.
     property <int> rows: root.one-fits ? 1 : (root.two-fits ? 2 : 4);
     // Width of one cell of a stacked group: half the row in the two-by-two block, the whole row when one per row.
-    property <length> cell-w: root.rows == 2 ? root.two-cell : root.avail;
+    property <length> cell-w: root.rows == 2 ? root.stacked-cell : root.avail;
     // Label room of a stacked cell: the cell less its padding and the reserved check slot, so the folder name may use the
     // whole cell (D135).
     property <length> cell-label-w: max(0px, root.cell-w - 2 * root.content-pad - root.check-slot);
@@ -1031,6 +805,7 @@ export component TransportDeck inherits Rectangle {
             mode-row := Rectangle {
                 width: root.one-line ? root.one-sum : root.avail;
                 height: root.mode-h;
+                // The inner layout fills the mode row and carries the subpixel snap, so the group lands on a whole pixel.
                 VerticalLayout {
                     x: 0px;
                     y: 0px;
@@ -1038,8 +813,9 @@ export component TransportDeck inherits Rectangle {
                     height: parent.height;
                     padding-top: root.mode-snap;
                     mode-control := PlayerStop {
-                        width: root.one-line ? root.one-sum : root.avail;
-                        height: root.mode-h;
+                        // The focus group fills the mode row the flexbox gave it, so its box holds the four segments.
+                        width: parent.width;
+                        height: parent.height;
                 enabled: Focus.player-active && !DeckState.disabled;
                 label: "mode-group";
                 // One Tab stop for the whole group; the arrows move the selection, and the ring is drawn on the selected
@@ -1065,98 +841,114 @@ export component TransportDeck inherits Rectangle {
                     }
                     return false;
                 }
-                // Top segment and left column positions per mode, with the shared hairlines removed. In one row the segments fill the
-                // control from its left edge, because the Shuffle segment takes the width the others leave (D136).
-                seg-0 := ModeSegment {
-                    x: 0px;
-                    y: 0px;
-                    width: root.rows == 1 ? root.seg-w-0 : (root.rows == 2 ? root.two-cell : parent.width);
-                    height: root.seg-h;
-                    selected: root.mode == 0;
-                    badge: Keys.badges.mode-repeat;
-                    tip: "Repeat track (" + Keys.texts.mode-repeat + ")";
-                    label: "Repeat";
-                    label-width: root.text-w-0;
-                    label-size: root.font-label;
-                    check-slot: root.check-slot;
-                    content-pad: root.content-pad;
-                    spoken: "Repeat track";
-                    mode-index: 0;
-                    radius-tl: root.outer-r;
-                    radius-tr: root.rows == 4 ? root.outer-r : 0px;
-                    radius-bl: root.rows == 1 ? root.outer-r : 0px;
-                    activated => {
-                        root.select-mode(0);
+                // The four segments stand in one flexbox: side by side in one row, two by two in two rows of two
+                // (wrapped by the row's width), or one per row in one column. Negative spacing shares each 1 px hairline.
+                segments := FlexboxLayout {
+                    // The flexbox fills the focus group the mode row laid out, so the ring hugs the same segment boxes.
+                    width: parent.width;
+                    height: parent.height;
+                    flex-direction: root.rows == 4 ? column : row;
+                    flex-wrap: root.rows == 2 ? wrap : no-wrap;
+                    alignment: start;
+                    cross-axis-line-alignment: start;
+                    cross-axis-alignment: stretch;
+                    spacing-horizontal: -1px;
+                    spacing-vertical: -1px;
+                    seg-0 := ModeSegment {
+                        // One row takes its natural width; the 2x2 block half the row; four rows the whole row.
+                        width: root.rows == 1 ? root.seg-w-0 : root.cell-w;
+                        // A least height: the 48 px target or the label plus its vertical padding.
+                        height: root.seg-h;
+                        selected: root.mode == 0;
+                        badge: Keys.badges.mode-repeat;
+                        tip: "Repeat track (" + Keys.texts.mode-repeat + ")";
+                        label: "Repeat";
+                        label-width: root.text-w-0;
+                        label-size: root.font-label;
+                        check-slot: root.check-slot;
+                        check-size: root.check-size;
+                        content-pad: root.content-pad;
+                        spoken: "Repeat track";
+                        mode-index: 0;
+                        radius-tl: root.outer-r;
+                        radius-tr: root.rows == 4 ? root.outer-r : 0px;
+                        radius-bl: root.rows == 1 ? root.outer-r : 0px;
+                        activated => {
+                            root.select-mode(0);
+                        }
                     }
-                }
-                seg-1 := ModeSegment {
-                    x: root.rows == 1 ? root.seg-w-0 - 1px : (root.rows == 2 ? root.two-cell - 1px : 0px);
-                    y: root.rows == 4 ? root.seg-h - 1px : 0px;
-                    width: root.rows == 1 ? root.seg-w-1 : (root.rows == 2 ? root.two-cell : parent.width);
-                    height: root.seg-h;
-                    selected: root.mode == 1;
-                    badge: Keys.badges.mode-in-order;
-                    tip: "Play in order (" + Keys.texts.mode-in-order + ")";
-                    label: "In order";
-                    label-width: root.text-w-1;
-                    label-size: root.font-label;
-                    check-slot: root.check-slot;
-                    content-pad: root.content-pad;
-                    spoken: "Play in order";
-                    mode-index: 1;
-                    radius-tr: root.rows == 2 ? root.outer-r : 0px;
-                    activated => {
-                        root.select-mode(1);
+                    seg-1 := ModeSegment {
+                        // One row takes its natural width; the 2x2 block half the row; four rows the whole row.
+                        width: root.rows == 1 ? root.seg-w-1 : root.cell-w;
+                        // A least height: the 48 px target or the label plus its vertical padding.
+                        height: root.seg-h;
+                        selected: root.mode == 1;
+                        badge: Keys.badges.mode-in-order;
+                        tip: "Play in order (" + Keys.texts.mode-in-order + ")";
+                        label: "In order";
+                        label-width: root.text-w-1;
+                        label-size: root.font-label;
+                        check-slot: root.check-slot;
+                        check-size: root.check-size;
+                        content-pad: root.content-pad;
+                        spoken: "Play in order";
+                        mode-index: 1;
+                        radius-tr: root.rows == 2 ? root.outer-r : 0px;
+                        activated => {
+                            root.select-mode(1);
+                        }
                     }
-                }
-                seg-2 := ModeSegment {
-                    x: root.rows == 1 ? root.seg-w-0 - 1px + root.seg-w-1 - 1px : 0px;
-                    y: root.rows == 2 ? root.seg-h - 1px : (root.rows == 4 ? 2 * (root.seg-h - 1px) : 0px);
-                    width: root.rows == 1 ? root.shuffle-w : (root.rows == 2 ? root.two-cell : parent.width);
-                    height: root.seg-h;
-                    selected: root.mode == 2;
-                    badge: Keys.badges.mode-shuffle-folder;
-                    tip: "Shuffle the folder (" + Keys.texts.mode-shuffle-folder + ")";
-                    label: root.shuffle-prefix + root.shuffle-shown-head;
-                    label-tail: root.shuffle-shown-tail;
-                    label-cut: root.shuffle-split.cut;
-                    label-width: root.rows == 1 ? root.shuffle-label-w : root.cell-label-w;
-                    label-size: root.font-label;
-                    check-slot: root.check-slot;
-                    content-pad: root.content-pad;
-                    spoken: "Shuffle " + root.shuffle-folder-label;
-                    mode-index: 2;
-                    radius-bl: root.rows == 2 ? root.outer-r : 0px;
-                    activated => {
-                        root.select-mode(2);
+                    seg-2 := ModeSegment {
+                        // One row takes the width left; the 2x2 block half the row; four rows the whole row.
+                        width: root.rows == 1 ? root.shuffle-w : root.cell-w;
+                        // A least height: the 48 px target or the label plus its vertical padding.
+                        height: root.seg-h;
+                        selected: root.mode == 2;
+                        badge: Keys.badges.mode-shuffle-folder;
+                        tip: "Shuffle the folder (" + Keys.texts.mode-shuffle-folder + ")";
+                        label: root.shuffle-prefix + root.shuffle-shown-head;
+                        label-tail: root.shuffle-shown-tail;
+                        label-cut: root.shuffle-split.cut;
+                        label-width: root.rows == 1 ? root.shuffle-label-w : root.cell-label-w;
+                        label-size: root.font-label;
+                        check-slot: root.check-slot;
+                        check-size: root.check-size;
+                        content-pad: root.content-pad;
+                        spoken: "Shuffle " + root.shuffle-folder-label;
+                        mode-index: 2;
+                        radius-bl: root.rows == 2 ? root.outer-r : 0px;
+                        activated => {
+                            root.select-mode(2);
+                        }
                     }
-                }
-                seg-3 := ModeSegment {
-                    x: root.rows == 1 ? root.seg-w-0 + root.seg-w-1 + root.shuffle-w - 3px : (root.rows == 2 ? root.two-cell - 1px : 0px);
-                    y: root.rows == 2 ? root.seg-h - 1px : (root.rows == 4 ? 3 * (root.seg-h - 1px) : 0px);
-                    width: root.rows == 1 ? root.seg-w-3 : (root.rows == 2 ? root.two-cell : parent.width);
-                    height: root.seg-h;
-                    selected: root.mode == 3;
-                    badge: Keys.badges.mode-shuffle-all;
-                    tip: "Shuffle all folders (" + Keys.texts.mode-shuffle-all + ")";
-                    label: "Shuffle all";
-                    label-width: root.text-w-3;
-                    label-size: root.font-label;
-                    check-slot: root.check-slot;
-                    content-pad: root.content-pad;
-                    spoken: "Shuffle all folders";
-                    mode-index: 3;
-                    radius-tr: root.rows == 1 ? root.outer-r : 0px;
-                    radius-br: root.outer-r;
-                    radius-bl: root.rows == 4 ? root.outer-r : 0px;
-                    activated => {
-                        root.select-mode(3);
+                    seg-3 := ModeSegment {
+                        // One row takes its natural width; the 2x2 block half the row; four rows the whole row.
+                        width: root.rows == 1 ? root.seg-w-3 : root.cell-w;
+                        // A least height: the 48 px target or the label plus its vertical padding.
+                        height: root.seg-h;
+                        selected: root.mode == 3;
+                        badge: Keys.badges.mode-shuffle-all;
+                        tip: "Shuffle all folders (" + Keys.texts.mode-shuffle-all + ")";
+                        label: "Shuffle all";
+                        label-width: root.text-w-3;
+                        label-size: root.font-label;
+                        check-slot: root.check-slot;
+                        check-size: root.check-size;
+                        content-pad: root.content-pad;
+                        spoken: "Shuffle all folders";
+                        mode-index: 3;
+                        radius-tr: root.rows == 1 ? root.outer-r : 0px;
+                        radius-br: root.outer-r;
+                        radius-bl: root.rows == 4 ? root.outer-r : 0px;
+                        activated => {
+                            root.select-mode(3);
+                        }
                     }
                 }
                 // The keyboard ring of the group, on the selected segment only (the group is one Tab stop and the arrows move the
                 // selection). It is a layer above all four segments, so no neighbour paints over the part that reaches past the
-                // segment's edge, and it takes each segment's own corner radii: an outside corner is rounded, an inside corner stays
-                // square.
+                // segment's edge, and each ring takes its segment's x, y, width and height from the flexbox it lies over, plus the
+                // segment's own corner radii: an outside corner is rounded, an inside corner stays square.
                 FocusRing {
                     x: seg-0.x;
                     y: seg-0.y;

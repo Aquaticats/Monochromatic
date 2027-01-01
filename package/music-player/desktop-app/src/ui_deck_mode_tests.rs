@@ -558,7 +558,7 @@ fn the_long_heading_and_its_hit_targets_obey_the_mode_control_edges() {
         // The host default can leave an entire word outside the tracking range.
         crate::ui_test_support::settle();
         let control = box_one(&deck, "TransportDeck::mode-control");
-        let short = box_one(&deck, "TransportDeck::title-text");
+        let short = box_one(&deck, "DeckHeading::title-text");
         assert!(near(short.0 + short.2 / 2.0, control.0 + control.2 / 2.0));
         deck.set_playing_folder(REFERENCE_FOLDER.into());
         deck.set_playing_title(LONG_FOLDER.repeat(REFERENCE_FOLDER.len()).into());

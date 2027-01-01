@@ -7837,6 +7837,27 @@ Lists whose rows all have one height,
 or whose place nobody keeps,
 go on using `ListView`.
 
+#### On Android the song row is shared, and the list is Android's own (2027-01-01T04:50:00-05:00)
+
+**Written by Claude**,
+from [a trial of the desktop's whole list written for Android](../../../doc/audit/music-player-desktop-song-list-written-for-android-2027-01-01.md).
+The owner has not seen this yet.
+
+- With 100,000 songs the generated list ends the app:
+  Compose can't measure something 7,260,000 high.
+  Android's own list draws them.
+- The desktop keeps a few rows and fills them with other songs while scrolling.
+  TalkBack stays with the row,
+  so after scrolling it stands on another song.
+- One step of scrolling took half again as long
+  and three and a half times the memory.
+
+So the row,
+with everything that stands in it,
+comes from the desktop's file,
+and `LazyColumn` holds it.
+The generator writes the window around it and leaves this place to the app.
+
 ### D215. Both apps have the page Text size, and its sizes are in sp (2026-12-31T13:58:20-05:00)
 
 Asked whether Android should get the page where the desktop sets the sizes of four kinds of text,

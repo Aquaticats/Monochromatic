@@ -252,6 +252,78 @@ impl Flow {
         return self.line_rows[from] as usize..end;
     }
 
+    /// Gives one row's text top and bottom in the list's own pixels before any fold strip.
+    /// What:
+    /// the heading's letter starts below its gap and top padding,
+    /// and a name's lines are centered in their target.
+    /// Why:
+    /// E3 measures glyphs,
+    /// not row boxes,
+    /// so the first row whose text touches a lying fold's band is the one that hops.
+    pub(crate) fn row_text_bounds(
+        &self,
+        rows: Rows<'_>,
+        row: usize,
+    ) -> (f32, f32) {
+        let place: Place = self.place(rows, row);
+        if rows.rows[row].section_start {
+            let gap: f32 = if row > 0 { SECTION_GAP } else { 0.0 };
+            let top: f32 = place.y + gap + 8.0;
+            return (top, place.y + place.height);
+        }
+        let two_lines: bool = rows.widths[row] + PADDING > self.line_width;
+        let text_height: f32 = self.name_line_height * if two_lines { 2.0 } else { 1.0 };
+        let top: f32 = place.y + (place.height - text_height).max(0.0) / 2.0;
+        return (top, top + text_height);
+    }
+
+    /// Gives the first row a lying fold's strip starts before and how tall the strip is,
+    /// or None when no row touches
+    /// the band.
+    /// What:
+    /// the rows are grouped by the wrapped line they stand on,
+    /// because names side by side on one line move together,
+    /// and the shared tabletop rule finds the first line whose text touches the band.
+    /// Why:
+    /// the pane builds only the rows near the viewport,
+    /// and the band has moved with the scroll into content pixels,
+    /// so
+    /// only the lines near the band need to be measured.
+    pub(crate) fn fold_hop(
+        &self,
+        rows: Rows<'_>,
+        band: Option<(f32, f32)>,
+    ) -> Option<(usize, f32)> {
+        let (band_top, band_bottom) = band?;
+        if band_bottom <= band_top || rows.rows.is_empty() {
+            return None;
+        }
+        let margin: f32 = self.heading_height.max(self.two_line_height) + SECTION_GAP + 8.0;
+        let range: Range<usize> =
+            self.rows_between(band_top - margin, band_bottom + margin, rows.rows.len());
+        let mut blocks: Vec<(f32, f32)> = Vec::new();
+        let mut starts: Vec<usize> = Vec::new();
+        let mut current_line: Option<usize> = None;
+        for row in range {
+            let line: usize = self.line_of(row);
+            let (top, bottom) = self.row_text_bounds(rows, row);
+            if current_line != Some(line) {
+                current_line = Some(line);
+                starts.push(self.line_rows[line] as usize);
+                blocks.push((top, bottom));
+                continue;
+            }
+            let Some(last) = blocks.last_mut() else {
+                continue;
+            };
+            last.0 = last.0.min(top);
+            last.1 = last.1.max(bottom);
+        }
+        let (line_index, height) =
+            music_player::fold::tabletop_row_hop(&blocks, (band_top, band_bottom))?;
+        return Some((starts[line_index], height));
+    }
+
     /// Where a row sits.
     /// The cost is the rows before it on its own line.
     pub(crate) fn place(

@@ -45,6 +45,35 @@ use folder_rail::{
 /// The empty space under the last line of names.
 const BOTTOM_INSET: f32 = 16.0;
 
+/// The lying fold band as a pair,
+/// or None when no band crosses the list.
+fn band_of(
+    top: f32,
+    bottom: f32,
+) -> Option<(f32, f32)> {
+    if bottom > top {
+        return Some((top, bottom));
+    }
+    return None;
+}
+
+/// Distance a row moves below a lying fold's band,
+/// zero when its line misses the band.
+fn row_shift(
+    flow: &Flow,
+    rows: Rows<'_>,
+    row: usize,
+    band: Option<(f32, f32)>,
+) -> f32 {
+    let Some((insert_before, height)) = flow.fold_hop(rows, band) else {
+        return 0.0;
+    };
+    if row >= insert_before {
+        return height;
+    }
+    return 0.0;
+}
+
 /// The list the pane draws and its lines at the last width asked for.
 #[derive(Default)]
 struct Drawn {
@@ -148,9 +177,11 @@ fn visible_letters(
     flow: &Flow,
     scroll: f32,
     view: f32,
+    band: Option<(f32, f32)>,
 ) -> Option<(usize, usize)> {
     let view_top: f32 = scroll;
     let view_bottom: f32 = scroll + view;
+    let rows: Rows<'_> = rows_of(data);
     let mut first: Option<usize> = None;
     let mut last: Option<usize> = None;
     for (index, cell) in data.cells.iter().enumerate() {
@@ -180,12 +211,14 @@ fn visible_letters(
         // Why:
         // the 16 px section gap and 8 px heading padding are not part of the letter's heading that a person sees.
         let gap: f32 = if heading_row > 0 { SECTION_GAP } else { 0.0 };
-        let top: f32 = flow.row_top(heading_row) + gap + 8.0;
+        let top: f32 =
+            flow.row_top(heading_row) + gap + 8.0 + row_shift(flow, rows, heading_row, band);
         // What:
         // `bottom` is the bottom of the cell's last name target.
         // Why:
         // a name is in view while any part of its 48 px target overlaps the names viewport.
-        let bottom: f32 = flow.row_top(last_row) + flow.two_line_height;
+        let bottom: f32 =
+            flow.row_top(last_row) + flow.two_line_height + row_shift(flow, rows, last_row, band);
         if bottom > view_top && top < view_bottom {
             if first.is_none() {
                 first = Some(index);
@@ -216,13 +249,16 @@ fn rail_offset(
     line_width: f32,
     heading_height: f32,
     name_line_height: f32,
+    band_top: f32,
+    band_bottom: f32,
     _generation: i32,
     rail_offset: f32,
     rail_height: f32,
     cell_height: f32,
 ) -> f32 {
     let (data, flow) = lines(line_width, heading_height, name_line_height);
-    let visible: Option<(usize, usize)> = visible_letters(&data, &flow, scroll, view);
+    let visible: Option<(usize, usize)> =
+        visible_letters(&data, &flow, scroll, view, band_of(band_top, band_bottom));
     let (first, last): (i32, i32) = match visible {
         Some((first_at, last_at)) => (
             i32::try_from(first_at).unwrap_or(i32::MAX),
@@ -286,6 +322,8 @@ fn built(
     line_width: f32,
     heading_height: f32,
     name_line_height: f32,
+    band_top: f32,
+    band_bottom: f32,
     _generation: i32,
 ) -> FolderName {
     let (data, flow) = lines(line_width, heading_height, name_line_height);
@@ -294,7 +332,9 @@ fn built(
     let Some(name) = data.rows.get(row) else {
         return FolderName::default();
     };
-    let place = flow.place(rows_of(&data), row);
+    let rows: Rows<'_> = rows_of(&data);
+    let place = flow.place(rows, row);
+    let shift: f32 = row_shift(&flow, rows, row, band_of(band_top, band_bottom));
     return FolderName {
         name: name.name.as_str().into(),
         section_start: name.section_start,
@@ -303,6 +343,7 @@ fn built(
         y: place.y,
         width: place.width,
         height: place.height,
+        shift,
         place: place_of(&data, row),
     };
 }
@@ -335,13 +376,16 @@ fn name_top(
     line_width: f32,
     heading_height: f32,
     name_line_height: f32,
+    band_top: f32,
+    band_bottom: f32,
     _generation: i32,
 ) -> f32 {
     let (data, flow) = lines(line_width, heading_height, name_line_height);
     let Some(row) = row_of_name(&data, &name) else {
         return -1.0;
     };
-    return flow.place(rows_of(&data), row).y;
+    let rows: Rows<'_> = rows_of(&data);
+    return flow.place(rows, row).y + row_shift(&flow, rows, row, band_of(band_top, band_bottom));
 }
 
 /// Top of a cell's heading letter's line under its gap,
@@ -351,14 +395,47 @@ fn heading_top(
     line_width: f32,
     heading_height: f32,
     name_line_height: f32,
+    band_top: f32,
+    band_bottom: f32,
     _generation: i32,
 ) -> f32 {
     let (data, flow) = lines(line_width, heading_height, name_line_height);
     let Some(row) = data.heading_row(&key) else {
         return -1.0;
     };
-    let place = flow.place(rows_of(&data), row);
-    return place.y + place.height - heading_height;
+    let rows: Rows<'_> = rows_of(&data);
+    let place = flow.place(rows, row);
+    return place.y + place.height - heading_height
+        + row_shift(&flow, rows, row, band_of(band_top, band_bottom));
+}
+
+/// Index of the rail cell above whose text a lying fold's strip goes,
+/// or -1 when none touches the band.
+fn rail_fold_insert(
+    rail_top: f32,
+    band_top: f32,
+    band_bottom: f32,
+    cell_height: f32,
+    text_inset: f32,
+    text_height: f32,
+    _generation: i32,
+) -> i32 {
+    let Some(band) = band_of(band_top, band_bottom) else {
+        return -1;
+    };
+    let count: usize = drawn_cell().borrow().data.cells.len();
+    if count == 0 || cell_height <= 0.0 {
+        return -1;
+    }
+    let mut bounds: Vec<(f32, f32)> = Vec::with_capacity(count);
+    for at in 0..count {
+        let top: f32 = rail_top + at as f32 * cell_height + text_inset;
+        bounds.push((top, top + text_height));
+    }
+    return match music_player::fold::tabletop_row_hop(&bounds, band) {
+        Some((insert, _height)) => i32::try_from(insert).unwrap_or(i32::MAX),
+        None => -1,
+    };
 }
 
 /// How many folder names the list has,
@@ -379,6 +456,7 @@ pub(crate) fn announce(app: &AppWindow) {
         layout.on_heading_top(heading_top);
         layout.on_name_count(name_count);
         layout.on_rail_offset(rail_offset);
+        layout.on_rail_fold_insert(rail_fold_insert);
         layout.set_wired(true);
     }
     layout.set_generation(layout.get_generation().wrapping_add(1));

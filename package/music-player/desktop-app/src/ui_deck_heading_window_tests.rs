@@ -183,21 +183,21 @@ fn the_deck_heading_grows_with_its_text_and_state_glyph_at_each_width() {
 
         let small_state = deck_at(width, 1.0, FOLDER, TITLE, true, false);
         let large_state = deck_at(width, 2.0, FOLDER, TITLE, true, false);
-        let small_glyph = one_id(&small_state, "DeckHeading::state-glyph");
-        let large_glyph = one_id(&large_state, "DeckHeading::state-glyph");
+        let small_glyph = one_id(&small_state, "StateLine::state-glyph");
+        let large_glyph = one_id(&large_state, "StateLine::state-glyph");
         assert!(
             large_glyph.2 > small_glyph.2 + 0.5 && large_glyph.3 > small_glyph.3 + 0.5,
             "at {width} px the state glyph grows from {small_glyph:?} to {large_glyph:?}"
         );
-        let small_words = one_id(&small_state, "DeckHeading::state-words");
-        let large_words = one_id(&large_state, "DeckHeading::state-words");
+        let small_words = one_id(&small_state, "StateLine::state-words");
+        let large_words = one_id(&large_state, "StateLine::state-words");
         assert!(
             large_words.3 > small_words.3 + 0.5,
             "at {width} px the state words grow from {small_words:?} to {large_words:?}"
         );
         let large_heading_state = heading_box(&large_state);
         for (x, y, word_width, word_height) in
-            visible_of_id(&large_state, "DeckHeading::state-words")
+            visible_of_id(&large_state, "StateLine::state-words")
         {
             assert!(
                 x >= large_heading_state.0 - 0.5
@@ -278,8 +278,8 @@ fn a_lying_fold_moves_the_deck_heading_off_its_band_at_each_width_and_text_size(
                 boxes.extend(visible_of_id(&deck, "DeckHeading::folder-text"));
                 boxes.extend(visible_of_id(&deck, "DeckHeading::sep-text"));
                 boxes.extend(visible_of_id(&deck, "DeckHeading::subtitle-text"));
-                boxes.extend(visible_of_id(&deck, "DeckHeading::state-words"));
-                boxes.extend(visible_of_id(&deck, "DeckHeading::state-glyph"));
+                boxes.extend(visible_of_id(&deck, "StateLine::state-words"));
+                boxes.extend(visible_of_id(&deck, "StateLine::state-glyph"));
                 boxes.extend(visible_of_id(&deck, "DeckHeading::folder-touch"));
                 boxes.extend(visible_of_id(&deck, "DeckHeading::title-touch"));
                 assert!(!boxes.is_empty(), "the heading draws a box at {width} px");
