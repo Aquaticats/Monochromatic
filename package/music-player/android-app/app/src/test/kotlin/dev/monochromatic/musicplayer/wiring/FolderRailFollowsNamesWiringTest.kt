@@ -100,7 +100,9 @@ class FolderRailFollowsNamesWiringTest {
             .fetchSemanticsNode().boundsInRoot
         /** Bounds of the names list's visible part, in root pixels. */
         val list: Rect = composeTestRule.onNode(hasScrollToIndexAction()).fetchSemanticsNode().boundsInRoot
-        /** Rail cells by their one-letter label. */
+        /** Height of one rail cell in pixels. */
+        val cellPx: Float = composeTestRule.density.run { CELL_DP.dp.toPx() }
+        /** Rail cells by their one-letter label, as the 48 dp target around each drawn letter. */
         val cells: Map<Char, Rect> = composeTestRule
             .onAllNodes(
                 SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected),
@@ -120,7 +122,19 @@ class FolderRailFollowsNamesWiringTest {
                 if (letter !in LETTERS) {
                     return@mapNotNull null
                 }
-                letter to node.boundsInRoot
+                /** Drawn bounds of the letter, whose semantics moved from the target onto the text. */
+                val letterBounds: Rect = node.boundsInRoot
+                if (letterBounds.height <= 0f) {
+                    return@mapNotNull letter to letterBounds
+                }
+                /** Top of the 48 dp target that centers the drawn letter. */
+                val targetTop: Float = letterBounds.top - (cellPx - letterBounds.height) / 2f
+                letter to Rect(
+                    left = letterBounds.left,
+                    top = targetTop,
+                    right = letterBounds.right,
+                    bottom = targetTop + cellPx,
+                )
             }
             .toMap()
         /** Letters whose heading or name touches the visible part of the names list. */
@@ -140,8 +154,6 @@ class FolderRailFollowsNamesWiringTest {
                 .any { node -> overlapsVertically(node.boundsInRoot, list) }
             headingSeen || nameSeen
         }.toSet()
-        /** Height of one rail cell in pixels. */
-        val cellPx: Float = composeTestRule.density.run { CELL_DP.dp.toPx() }
         /** First whole rail cell, which gives the rail's offset from its content top. */
         val whole: Map.Entry<Char, Rect> = cells.entries.firstOrNull { (_, rect) ->
             rect.height >= cellPx - TOLERANCE_PX &&

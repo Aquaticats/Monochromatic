@@ -211,13 +211,17 @@ private fun emptyFolderPicker(modifier: Modifier) {
 // ```ts
 // class FolderNamesHost { cells = []; currentFolder = null; scroll = null; ... }
 // ```
-private class FolderNamesHost {
-    /** Rail cells in flat order. */
-    var cells: List<RailCell> = emptyList()
-    /** Folder shown as current. */
-    var currentFolder: String? = null
-    /** Key of the current folder's rail cell. */
-    var currentCellKey: String? = null
+private class FolderNamesHost(
+    initialCells: List<RailCell>,
+    initialFolder: String?,
+    initialCellKey: String?,
+) {
+    /** Rail cells in flat order, as Compose state so the app-drawn list redraws when a new library arrives. */
+    var cells: List<RailCell> by mutableStateOf(initialCells)
+    /** Folder shown as current, as Compose state so the list redraws when it changes. */
+    var currentFolder: String? by mutableStateOf(initialFolder)
+    /** Key of the current folder's rail cell, as Compose state so the list opens at its letter. */
+    var currentCellKey: String? by mutableStateOf(initialCellKey)
     /** Scroll position kept across a turned screen. */
     var scroll: FolderNamesScroll? = null
     /** Coroutine scope that runs scroll jumps. */
@@ -228,8 +232,8 @@ private class FolderNamesHost {
     var onLettersInView: (Int, Int) -> Unit = { _, _ -> }
     /** Reports the names viewport height in dp. */
     var onViewportHeight: (Float) -> Unit = { }
-    /** Height of the names viewport in dp. */
-    var viewportHeightDp: Float = 0f
+    /** Height of the names viewport in dp, as Compose state so a size change redraws the list. */
+    var viewportHeightDp: Float by mutableStateOf(0f)
     /** True while the names list holds keyboard focus. */
     var listFocused: Boolean = false
     /** Screen density in pixels per dp. */
@@ -266,23 +270,29 @@ private class GeneratedFolderNamesApp(
     override fun FolderNames(state: FolderNamesState, modifier: Modifier) {
         /** Scroll position of the names list. */
         val scroll: FolderNamesScroll = host.scroll ?: return
+        /** Rail cells read here so a new library recomposes this app-drawn list. */
+        val cells: List<RailCell> = host.cells
+        /** Current folder read here so a changed selection recomposes this app-drawn list. */
+        val currentFolder: String? = host.currentFolder
+        /** Current cell key read here so the list opens at the right letter when it changes. */
+        val currentCellKey: String? = host.currentCellKey
+        /** Viewport height read here so a rotation recomposes this app-drawn list. */
+        val viewportHeightDp: Float = host.viewportHeightDp
         SideEffect {
-            /** Height of the names viewport in dp. */
-            val height: Float = host.viewportHeightDp
-            if (state.viewportHeight.value != height) state.viewportHeight.value = height
+            if (state.viewportHeight.value != viewportHeightDp) state.viewportHeight.value = viewportHeightDp
             /** Whether the names list holds keyboard focus. */
             val focus: Boolean = host.listFocused
             if (state.hasFocus.value != focus) state.hasFocus.value = focus
         }
         folderNameList(
-            cells = host.cells,
-            currentFolder = host.currentFolder,
-            currentCellKey = host.currentCellKey,
+            cells = cells,
+            currentFolder = currentFolder,
+            currentCellKey = currentCellKey,
             scroll = scroll,
-            onSelectFolder = host.onSelectFolder,
-            onLettersInView = host.onLettersInView,
+            onSelectFolder = { name -> host.onSelectFolder(name) },
+            onLettersInView = { first, last -> host.onLettersInView(first, last) },
             modifier = modifier,
-            onViewportHeight = host.onViewportHeight,
+            onViewportHeight = { height -> host.onViewportHeight(height) },
         )
     }
 
@@ -349,7 +359,7 @@ fun folderPickerPane(
     /** Scope that runs rail-tap scroll animations. */
     val scope = rememberCoroutineScope()
     /** Host values shared between the wrapper and the generated app interface. */
-    val host = remember { FolderNamesHost() }
+    val host = remember { FolderNamesHost(cells, currentFolder, currentCellKey) }
     /** App drawing of the shared names component. */
     val app: FolderNamesApp = remember(host) { GeneratedFolderNamesApp(host) }
     /** Generated folder picker state, kept across redraws. */
@@ -423,9 +433,6 @@ fun folderPickerPane(
     val bandTop: Float = tabletopBand?.topPx?.div(densityValue) ?: 0f
     /** Bottom of the lying fold's band in dp, or zero when none crosses. */
     val bandBottom: Float = tabletopBand?.bottomPx?.div(densityValue) ?: 0f
-    host.cells = cells
-    host.currentFolder = currentFolder
-    host.currentCellKey = currentCellKey
     host.scroll = scroll
     host.scope = scope
     host.onSelectFolder = onSelectFolder
@@ -436,7 +443,6 @@ fun folderPickerPane(
     host.onViewportHeight = { height ->
         if (viewportHeightDp != height) viewportHeightDp = height
     }
-    host.viewportHeightDp = viewportHeightDp
     host.density = densityValue
     host.railPlaces = railPlaces
     host.firstLetterInView = firstLetterInView
@@ -484,6 +490,10 @@ fun folderPickerPane(
         true
     }
     SideEffect {
+        if (host.cells != cells) host.cells = cells
+        if (host.currentFolder != currentFolder) host.currentFolder = currentFolder
+        if (host.currentCellKey != currentCellKey) host.currentCellKey = currentCellKey
+        if (host.viewportHeightDp != viewportHeightDp) host.viewportHeightDp = viewportHeightDp
         if (state.cells.value != railCells) state.cells.value = railCells
         /** Folder shown as current. */
         val folder: String = currentFolder.orEmpty()

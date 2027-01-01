@@ -184,8 +184,21 @@ internal class FolderNamesScroll(
     private var wanted: FolderNamesPlace? = restored
 
     /** What stands at the top of the view now, or null when nothing was shown yet. */
-    fun place(): FolderNamesPlace? = wanted ?: Snapshot.withoutReadObservation {
-        rows?.placeAt(row = listState.firstVisibleItemIndex, offsetPx = listState.firstVisibleItemScrollOffset)
+    fun place(): FolderNamesPlace? {
+        val saved: FolderNamesPlace? = wanted
+        if (saved != null) {
+            return saved
+        }
+        val shown: FolderNameRows? = Snapshot.withoutReadObservation { rows }
+        val atView: FolderNamesPlace? = Snapshot.withoutReadObservation {
+            shown?.placeAt(row = listState.firstVisibleItemIndex, offsetPx = listState.firstVisibleItemScrollOffset)
+        }
+        if (atView != null) {
+            return atView
+        }
+        val fallback: FolderNamesPlace? = Snapshot.withoutReadObservation { rows }
+            ?.placeAt(row = 0, offsetPx = 0)
+        return fallback
     }
 
     /**
@@ -210,6 +223,11 @@ internal class FolderNamesScroll(
 
     /** Scrolls to the heading of the cell with [cellKey], now or as soon as there are rows. */
     suspend fun jumpTo(cellKey: String) {
+        // The shared pane opens by asking for its current cell, which is empty when no folder is current.
+        // No heading has that key, so the ask goes nowhere and must not replace a saved place waiting for rows.
+        if (cellKey.isEmpty()) {
+            return
+        }
         /** The heading of the tapped letter. */
         val target = FolderNamesPlace(cellKey = cellKey, name = null, offsetPx = 0)
         /** Rows shown now. */
