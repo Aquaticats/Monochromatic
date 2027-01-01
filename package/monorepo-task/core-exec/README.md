@@ -859,9 +859,16 @@ not an error.
 A failure to start a unit,
 and a failure record a unit left beside the daily update's state files for the next run,
 are kept in the run's problems and do not change its exit status.
+The record keeps when its run started and ended and the last standard-error line that is not a download progress line,
+bounded to 500 characters,
+and the next run's problem names the local time it ended,
+that line as the reason from that run,
+and the bounded `journalctl` command that shows that run's journal.
+A record written before those fields existed is still read and reported in its old words.
 A night that moved no lock still calls `mvm update --only-what-changed`,
 because expired cloud images still have to go.
-The controls are `src/daily-update-image-updates.unit.test.ts`
+The controls are `src/daily-update-image-updates.unit.test.ts`,
+`src/daily-update-image-unit.unit.test.ts`
 and the whole-path fixture in `src/daily-update-whole-path.expensive.unit.test.ts`.
 
 A machine with no machine-global toolchain is not a failed update:
