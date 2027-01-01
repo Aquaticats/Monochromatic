@@ -1,0 +1,228 @@
+screen,file,line,kind,name,missing_piece,status,message
+TrackListPane,package/music-player/desktop-app/ui/tracks.slint,509,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TrackListPane,package/music-player/desktop-app/ui/tracks.slint,526,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TrackListPane,package/music-player/desktop-app/ui/tracks.slint,559,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TrackListPane,package/music-player/desktop-app/ui/tracks.slint,576,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TrackListPane,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+FolderPickerPane,package/music-player/desktop-app/ui/folders.slint,350,expression,Invalid,animations,missing,expression `Invalid` can't be written as Compose yet
+FolderPickerPane,package/music-player/desktop-app/ui/folders.slint,541,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+FolderPickerPane,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+SearchPage,package/music-player/desktop-app/ui/search.slint,161,element,Path,path,missing,`Path` can't be written as Compose yet
+SearchPage,package/music-player/desktop-app/ui/search.slint,181,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+SearchPage,package/music-player/desktop-app/ui/search.slint,348,element,Path,path,missing,`Path` can't be written as Compose yet
+SearchPage,package/music-player/desktop-app/ui/search.slint,457,element,Path,path,missing,`Path` can't be written as Compose yet
+SearchPage,package/music-player/desktop-app/ui/search.slint,575,element,Path,path,missing,`Path` can't be written as Compose yet
+SearchPage,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+SettingsPage,package/music-player/desktop-app/ui/settings.slint,712,element,Path,path,missing,`Path` can't be written as Compose yet
+SettingsPage,package/music-player/desktop-app/ui/settings.slint,732,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+SettingsPage,package/music-player/desktop-app/ui/settings.slint,869,element,Path,path,missing,`Path` can't be written as Compose yet
+SettingsPage,package/music-player/desktop-app/ui/settings.slint,1021,element,Path,path,missing,`Path` can't be written as Compose yet
+SettingsPage,package/music-player/desktop-app/ui/settings.slint,1170,element,Path,path,missing,`Path` can't be written as Compose yet
+SettingsPage,package/music-player/desktop-app/ui/settings.slint,1448,element,Path,path,missing,`Path` can't be written as Compose yet
+SettingsPage,package/music-player/desktop-app/ui/settings.slint,1586,element,Path,path,missing,`Path` can't be written as Compose yet
+SettingsPage,package/music-player/desktop-app/ui/settings.slint,1693,element,Path,path,missing,`Path` can't be written as Compose yet
+SettingsPage,package/music-player/desktop-app/ui/settings.slint,179,element,Path,path,missing,`Path` can't be written as Compose yet
+SettingsPage,package/music-player/desktop-app/ui/settings.slint,96,element,Path,path,missing,`Path` can't be written as Compose yet
+SettingsPage,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+TextSizePage,package/music-player/desktop-app/ui/text_size_page.slint,198,element,Path,path,missing,`Path` can't be written as Compose yet
+TextSizePage,package/music-player/desktop-app/ui/text_size_page.slint,219,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TextSizePage,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+MemoryPage,package/music-player/desktop-app/ui/memory_page.slint,222,element,Path,path,missing,`Path` can't be written as Compose yet
+MemoryPage,package/music-player/desktop-app/ui/memory_page.slint,243,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+MemoryPage,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+LicensesPage,package/music-player/desktop-app/ui/licenses.slint,75,element,Path,path,missing,`Path` can't be written as Compose yet
+LicensesPage,package/music-player/desktop-app/ui/licenses.slint,95,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+LicensesPage,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+PermissionsPage,package/music-player/desktop-app/ui/permissions_page.slint,66,element,Path,path,missing,`Path` can't be written as Compose yet
+PermissionsPage,package/music-player/desktop-app/ui/permissions_page.slint,86,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+PermissionsPage,package/music-player/desktop-app/ui/permissions_page.slint,155,element,Path,path,missing,`Path` can't be written as Compose yet
+PermissionsPage,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+TemplateEditor,package/music-player/desktop-app/ui/template_editor.slint,207,element,Path,path,missing,`Path` can't be written as Compose yet
+TemplateEditor,package/music-player/desktop-app/ui/template_editor.slint,227,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TemplateEditor,package/music-player/desktop-app/ui/template_editor.slint,300,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TemplateEditor,package/music-player/desktop-app/ui/template_editor.slint,553,element,Path,path,missing,`Path` can't be written as Compose yet
+TemplateEditor,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+FileDetailsDialog,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,691,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,717,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,752,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,783,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,859,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,944,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,986,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1012,element,Path,path,missing,`Path` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1065,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1090,element,Path,path,missing,`Path` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1101,element,Path,path,missing,`Path` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1152,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1178,element,Path,path,missing,`Path` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1427,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1454,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1472,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1483,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1494,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1505,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1516,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1527,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,1538,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,25,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,40,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,311,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,317,element,Path,path,missing,`Path` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,330,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,122,element,Path,path,missing,`Path` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,129,element,MoveTo,path,missing,`MoveTo` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,133,element,LineTo,path,missing,`LineTo` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,137,element,ArcTo,path,missing,`ArcTo` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,144,element,LineTo,path,missing,`LineTo` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,148,element,ArcTo,path,missing,`ArcTo` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,155,element,LineTo,path,missing,`LineTo` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,159,element,ArcTo,path,missing,`ArcTo` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,166,element,LineTo,path,missing,`LineTo` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,170,element,ArcTo,path,missing,`ArcTo` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,177,element,Close,path,missing,`Close` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,181,element,Path,path,missing,`Path` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,212,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,229,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,245,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/deck.slint,274,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+TransportDeck,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+CoverTopRow,package/music-player/desktop-app/ui/bars.slint,323,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+CoverTopRow,package/music-player/desktop-app/ui/bars.slint,51,element,Path,path,missing,`Path` can't be written as Compose yet
+CoverTopRow,package/music-player/desktop-app/ui/bars.slint,41,element,Path,path,missing,`Path` can't be written as Compose yet
+CoverTopRow,package/music-player/desktop-app/ui/bars.slint,203,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+CoverTopRow,package/music-player/desktop-app/ui/bars.slint,31,element,Path,path,missing,`Path` can't be written as Compose yet
+CoverTopRow,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+HeaderActions,package/music-player/desktop-app/ui/bars.slint,94,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+HeaderActions,package/music-player/desktop-app/ui/bars.slint,11,element,Path,path,missing,`Path` can't be written as Compose yet
+HeaderActions,package/music-player/desktop-app/ui/bars.slint,21,element,Path,path,missing,`Path` can't be written as Compose yet
+HeaderActions,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+UnfoldedFoldersHeader,package/music-player/desktop-app/ui/bars.slint,203,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+UnfoldedFoldersHeader,package/music-player/desktop-app/ui/bars.slint,31,element,Path,path,missing,`Path` can't be written as Compose yet
+UnfoldedFoldersHeader,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+UnfoldedTrackHeader,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+DeckAsAButton,package/music-player/desktop-app/ui/deck_as_a_button.slint,160,property,drop-shadow-blur,drop-shadow,missing,property `drop-shadow-blur` of `Rectangle` can't be written as Compose yet
+DeckAsAButton,package/music-player/desktop-app/ui/deck_as_a_button.slint,162,property,drop-shadow-color,drop-shadow,missing,property `drop-shadow-color` of `Rectangle` can't be written as Compose yet
+DeckAsAButton,package/music-player/desktop-app/ui/deck_as_a_button.slint,161,property,drop-shadow-offset-y,drop-shadow,missing,property `drop-shadow-offset-y` of `Rectangle` can't be written as Compose yet
+DeckAsAButton,package/music-player/desktop-app/ui/deck_as_a_button.slint,267,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+DeckAsAButton,package/music-player/desktop-app/ui/round_button_face.slint,58,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+DeckAsAButton,package/music-player/desktop-app/ui/round_button_face.slint,67,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+DeckAsAButton,package/music-player/desktop-app/ui/round_button_face.slint,26,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+DeckAsAButton,package/music-player/desktop-app/ui/quarter_marks.slint,48,element,Path,path,missing,`Path` can't be written as Compose yet
+DeckAsAButton,package/music-player/desktop-app/ui/quarter_marks.slint,59,element,Path,path,missing,`Path` can't be written as Compose yet
+DeckAsAButton,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+FirstRunPane,package/music-player/desktop-app/ui/first_run.slint,20,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+FirstRunPane,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+FeedbackOverlay,package/music-player/desktop-app/ui/overlays.slint,138,element,Path,path,missing,`Path` can't be written as Compose yet
+FeedbackOverlay,package/music-player/desktop-app/ui/overlays.slint,224,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+FeedbackOverlay,package/music-player/desktop-app/ui/overlays.slint,282,element,Path,path,missing,`Path` can't be written as Compose yet
+FeedbackOverlay,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+TrackMenu,package/music-player/desktop-app/ui/menu.slint,198,element,Path,path,missing,`Path` can't be written as Compose yet
+TrackMenu,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/app_window.slint,449,builtin function,ClosePopupWindow,popups,missing,"`ClosePopupWindow` needs popups and menus, which can't be written as Compose yet"
+AppWindow,package/music-player/desktop-app/ui/app_window.slint,84,property,default-font-family,font,missing,property `default-font-family` of `Window` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/app_window.slint,33,property,icon,window-icon,missing,property `icon` of `Window` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/app_window.slint,519,builtin function,ShowPopupWindow,popups,missing,"`ShowPopupWindow` needs popups and menus, which can't be written as Compose yet"
+AppWindow,package/music-player/desktop-app/ui/app_window.slint,1156,element,PopupWindow,popups,missing,`PopupWindow` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/app_window.slint,1182,builtin function,ClosePopupWindow,popups,missing,"`ClosePopupWindow` needs popups and menus, which can't be written as Compose yet"
+AppWindow,package/music-player/desktop-app/ui/app_window.slint,1178,builtin function,ClosePopupWindow,popups,missing,"`ClosePopupWindow` needs popups and menus, which can't be written as Compose yet"
+AppWindow,package/music-player/desktop-app/ui/bars.slint,323,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/folders.slint,350,expression,Invalid,animations,missing,expression `Invalid` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/folders.slint,541,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/tracks.slint,509,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/tracks.slint,526,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/tracks.slint,559,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/tracks.slint,576,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,691,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,717,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,752,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,783,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,859,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,944,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,986,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1012,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1065,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1090,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1101,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1152,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1178,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1427,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1454,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1472,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1483,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1494,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1505,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1516,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1527,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,1538,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/search.slint,161,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/search.slint,181,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/search.slint,348,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/search.slint,457,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/search.slint,575,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck_as_a_button.slint,160,property,drop-shadow-blur,drop-shadow,missing,property `drop-shadow-blur` of `Rectangle` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck_as_a_button.slint,162,property,drop-shadow-color,drop-shadow,missing,property `drop-shadow-color` of `Rectangle` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck_as_a_button.slint,161,property,drop-shadow-offset-y,drop-shadow,missing,property `drop-shadow-offset-y` of `Rectangle` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck_as_a_button.slint,267,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/settings.slint,712,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/settings.slint,732,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/settings.slint,869,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/settings.slint,1021,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/settings.slint,1170,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/settings.slint,1448,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/settings.slint,1586,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/settings.slint,1693,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/licenses.slint,75,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/licenses.slint,95,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/text_size_page.slint,198,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/text_size_page.slint,219,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/memory_page.slint,222,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/memory_page.slint,243,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/permissions_page.slint,66,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/permissions_page.slint,86,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/permissions_page.slint,155,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/template_editor.slint,207,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/template_editor.slint,227,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/template_editor.slint,300,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/template_editor.slint,553,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/overlays.slint,138,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/overlays.slint,224,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/overlays.slint,282,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/menu.slint,198,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/settings.slint,179,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/settings.slint,96,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/round_button_face.slint,58,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/round_button_face.slint,67,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/round_button_face.slint,26,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/quarter_marks.slint,48,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/quarter_marks.slint,59,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/bars.slint,94,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/bars.slint,11,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/bars.slint,21,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/bars.slint,203,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/bars.slint,31,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,25,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,40,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,311,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,317,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,330,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,122,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,129,element,MoveTo,path,missing,`MoveTo` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,133,element,LineTo,path,missing,`LineTo` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,137,element,ArcTo,path,missing,`ArcTo` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,144,element,LineTo,path,missing,`LineTo` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,148,element,ArcTo,path,missing,`ArcTo` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,155,element,LineTo,path,missing,`LineTo` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,159,element,ArcTo,path,missing,`ArcTo` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,166,element,LineTo,path,missing,`LineTo` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,170,element,ArcTo,path,missing,`ArcTo` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,177,element,Close,path,missing,`Close` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,181,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,212,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,229,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,245,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/deck.slint,274,element,Tooltip,tooltips,missing,`Tooltip` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/first_run.slint,20,property,font-family,font,missing,property `font-family` of `Text` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/bars.slint,51,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/bars.slint,41,element,Path,path,missing,`Path` can't be written as Compose yet
+AppWindow,package/music-player/desktop-app/ui/theme.slint,68,builtin function,AccentColor,system-accent,missing,builtin function `AccentColor` can't be written as Compose yet

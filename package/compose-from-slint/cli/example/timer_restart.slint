@@ -1,0 +1,26 @@
+// A timer whose restart, stop and start controls are buttons a listener can press.
+export component TimerRestart inherits Window {
+    width: 100px;
+    height: 100px;
+    out property <int> count: 0;
+    t := Timer {
+        interval: 100ms;
+        running: true;
+        triggered => { root.count += 1; }
+    }
+    restart-touch := TouchArea {
+        accessible-role: button;
+        accessible-label: "Restart timer";
+        clicked => { t.restart(); }
+    }
+    stop-touch := TouchArea {
+        accessible-role: button;
+        accessible-label: "Stop timer";
+        clicked => { t.stop(); }
+    }
+    start-touch := TouchArea {
+        accessible-role: button;
+        accessible-label: "Start timer";
+        clicked => { t.start(); }
+    }
+}

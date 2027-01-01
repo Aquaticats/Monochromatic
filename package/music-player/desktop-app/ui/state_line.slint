@@ -1,0 +1,122 @@
+// What is wrong, as a glyph and words after the track's place in the list, in the line under the title (D150):
+// "No sound output" with a struck-out loudspeaker, or "Folder not there" with a struck-out folder.
+// Words and glyph tell the state, so it does not rest on colour. The parts stand in one wrapping flexbox, so a larger
+// text moves the state's words under the track's place instead of cutting the place to nothing or touching the deck's
+// padding, and the line grows taller with them. When the line breaks, the dot between the place and the state is left
+// out and both lines center on the same axis.
+import { Theme } from "theme.slint";
+
+// The line under the track title: the track's place, then the state's glyph and words.
+export component StateLine inherits Rectangle {
+    // The state's words, such as No sound output.
+    in property <string> words;
+    // The state's glyph, drawn on a 24 by 24 grid.
+    in property <string> glyph;
+    // The line's usual text, such as the track's place; empty when nothing plays.
+    in property <string> place;
+    // Font size of the line's text, already multiplied by the text scale.
+    in property <length> size;
+    // Gap between the parts of the line.
+    property <length> gap: 6px;
+    // Edge of the state glyph: the line height of the state text, 16 px at the 100 percent text size and growing with it.
+    property <length> glyph-size: root.size * 4 / 3;
+    // The line's least height from its own text, the body-small line of the Theme: 16 px at 100 percent and a
+    // whole pixel, as the line under the title always was (Theme.body-small-line).
+    property <length> least-height: root.size * 4 / 3;
+    // Width of the place with the dot and the state beside it, as one line would draw them.
+    property <length> whole-line-width: m-place.preferred-width + root.gap + root.glyph-size + root.gap + m-words.preferred-width;
+    // True when the whole line is wider than the line's room, so the flexbox breaks it into two lines.
+    property <bool> broken: root.place != "" && root.whole-line-width > root.width;
+
+    // The line is as tall as its flexbox lays it out.
+    height: line.preferred-height;
+
+    // Measures the place with its dot, so hiding the dot never changes whether the line breaks.
+    m-place := Text {
+        font-variations: Theme.variations(self.font-size, 0);
+        opacity: 0;
+        accessible-role: none;
+        text: root.place + "  ·";
+        font-size: root.size;
+        wrap: no-wrap;
+    }
+    // Measures the state's words with the optical size the drawn words use, so hiding the dot never changes whether
+    // the line breaks.
+    m-words := Text {
+        font-variations: Theme.variations(self.font-size, 0);
+        opacity: 0;
+        accessible-role: none;
+        text: root.words;
+        font-size: root.size;
+        font-weight: 500;
+        wrap: no-wrap;
+    }
+
+    line := FlexboxLayout {
+        // The flexbox spans the line's width so its parts wrap at the deck's padding.
+        width: parent.width;
+        // The flexbox takes the line's height, which its own content sets.
+        height: parent.height;
+        flex-direction: row;
+        flex-wrap: wrap;
+        alignment: center;
+        cross-axis-line-alignment: center;
+        cross-axis-alignment: center;
+        spacing-horizontal: root.gap;
+        // No extra leading between two wrapped lines; each line is already as tall as its text.
+        spacing-vertical: 0px;
+
+        // The track's place, which gives way before the state's words: it keeps its preferred width when the row holds
+        // both, shrinks and elides when it sits alone on a line wider than it, and keeps clear of the box edges.
+        if root.place != "" : place-text := Text {
+            font-variations: Theme.variations(self.font-size, 0);
+            // The dot joins the place to the state only while both parts share one line.
+            text: root.broken ? root.place : root.place + "  ·";
+            // The place keeps at least the whole-line place's width when the line breaks, so the state still wraps
+            // below it and the place centers on the line's axis without the dot's space showing at one end; otherwise
+            // it may shrink and elide alone on a line, as before.
+            min-width: root.broken ? m-place.preferred-width : 0px;
+            min-height: root.least-height;
+            // A screen reader keeps hearing the same place and dot at every width and text size, however the line
+            // wraps.
+            accessible-label: root.place + "  ·";
+            horizontal-alignment: center;
+            color: Theme.on-surface-variant;
+            font-size: root.size;
+            vertical-alignment: center;
+            wrap: no-wrap;
+            overflow: elide;
+        }
+        // The state glyph and its words stay together, so the glyph never leaves the words it stands for.
+        state := HorizontalLayout {
+            spacing: root.gap;
+            alignment: center;
+            // The glyph stands on the text line and centers against it when a taller fallback face sets the line height.
+            // Its cell takes the text line's least height, so the line's height follows the text, not the glyph.
+            VerticalLayout {
+                height: root.least-height;
+                alignment: center;
+                state-glyph := Path {
+                    // The glyph is drawn on its square grid; its edge follows the text size so it grows with the words.
+                    width: root.glyph-size;
+                    height: root.glyph-size;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    fill: Theme.on-surface;
+                    commands: root.glyph;
+                }
+            }
+            state-words := Text {
+                font-variations: Theme.variations(self.font-size, 0);
+                text: root.words;
+                color: Theme.on-surface;
+                font-size: root.size;
+                font-weight: 500;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                min-width: 0px;
+                min-height: root.least-height;
+            }
+        }
+    }
+}

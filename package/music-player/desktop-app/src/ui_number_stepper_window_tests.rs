@@ -118,7 +118,7 @@ fn memory_stepper() -> NumberStepperWindow {
     stepper.set_increase_description("Larger, to 524288 megabytes".into());
     stepper
         .window()
-        .set_size(slint::LogicalSize::new(200.0, 48.0));
+        .set_size(slint::LogicalSize::new(200.0, 200.0));
     stepper
         .show()
         .expect("the stepper shows on the testing backend");
@@ -323,6 +323,71 @@ fn the_number_cell_outlines_at_rest_and_changes_while_typing_in_both_schemes() {
         tap(&rendered.app, "Escape");
         tap(&rendered.app, "Tab");
         rendered.wait(50);
+    }
+}
+
+/// What:
+/// `the_stepper_grows_with_its_text_and_each_button_stays_at_least_48_by_48` checks growth and target size over text
+/// scales.
+/// Why:
+/// the buttons used to be a typed 48 px high while the cell grew with its line,
+/// so the targets no longer grew with the row as D214 asks.
+#[test]
+fn the_stepper_grows_with_its_text_and_each_button_stays_at_least_48_by_48() {
+    let stepper = memory_stepper();
+    crate::ui_text_scale::set_text_scale_on(&stepper, 1.0);
+    settle();
+    let cell_at_one = box_of(&element_with_id(&stepper, "NumberStepper::number-cell"));
+    let button_boxes = || -> Vec<(f32, f32, f32, f32)> {
+        return ElementHandle::find_by_element_id(&stepper, "NumberStepButton::stop")
+            .map(|button| return box_of(&button))
+            .collect();
+    };
+    let buttons_at_one = button_boxes();
+    assert_eq!(
+        buttons_at_one.len(),
+        2,
+        "the stepper has two button targets"
+    );
+    for (_x, _y, width, height) in &buttons_at_one {
+        assert!(
+            *width >= 48.0 && *height >= 48.0,
+            "a button at 100 percent is {width} by {height}"
+        );
+    }
+    assert_eq!(cell_at_one.3, 48.0, "the cell is 48 px tall at 100 percent");
+
+    crate::ui_text_scale::set_text_scale_on(&stepper, 2.0);
+    settle();
+    let cell_at_two = box_of(&element_with_id(&stepper, "NumberStepper::number-cell"));
+    assert!(
+        cell_at_two.2 > cell_at_one.2 + 1.0,
+        "the six-digit number and MB outgrow the 96 px cell at 200 percent: {cell_at_one:?} then {cell_at_two:?}"
+    );
+    for (_x, _y, width, height) in &button_boxes() {
+        assert!(
+            *width >= 48.0 && *height >= 48.0,
+            "a button at 200 percent is {width} by {height}"
+        );
+    }
+
+    crate::ui_text_scale::set_text_scale_on(&stepper, 3.0);
+    settle();
+    let cell_at_three = box_of(&element_with_id(&stepper, "NumberStepper::number-cell"));
+    assert!(
+        cell_at_three.3 > 48.0 + 1.0,
+        "the cell grows taller with a line taller than 48 px at 300 percent: {cell_at_three:?}"
+    );
+    for (_x, _y, width, height) in &button_boxes() {
+        assert!(
+            *width >= 48.0 && *height >= 48.0,
+            "a button at 300 percent is {width} by {height}"
+        );
+        assert!(
+            *height >= cell_at_three.3 - 0.5,
+            "each button target grows to the cell's height: button {height}, cell {}",
+            cell_at_three.3
+        );
     }
 }
 

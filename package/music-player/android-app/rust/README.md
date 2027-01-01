@@ -49,6 +49,9 @@ because the Android package is a Gradle build that no parent cargo workspace own
   [`folder-rail`](../../folder-rail/README.md) crate through its `uniffi` feature,
   so Kotlin receives the rail cells with positions into its own folder list,
   the folding answer and the rail offset as generated records and functions.
+- The license notice splitter comes from the shared
+  [`license-notice-blocks`](../../license-notice-blocks/README.md) crate through its `uniffi` feature,
+  so Kotlin receives the bounded notice blocks and the block line limit as generated records and functions.
 - A decode-throughput benchmark exposed to Kotlin (`src/bench.rs`).
 - The deck heading bridge in [`src/heading_jni.rs`](src/heading_jni.rs).
   It gives the [paired text library](../../paired-text/README.md) the glyph measurements from Compose.
@@ -62,7 +65,8 @@ The desktop app's library search and this crate both use the shared [`search-cor
 This crate depends on its `uniffi` feature,
 and `build.rs` generates the JNI scaffolding for its `SharedSearchIndex` surface,
 for the `audio-file-facts` object and records,
-for the `theme-roles` and `folder-rail` records and functions,
+for the `theme-roles`,
+`folder-rail` and `license-notice-blocks` records and functions,
 and the decoder-stack identity constant from `Cargo.lock`.
 
 ## Build
@@ -88,6 +92,24 @@ The read end of the sample ring comes back to the worker when a stream closes
 (`package/music-player/sound-output-recovery/src/lent_ring.rs`),
 so the new stream goes on with the next sample and nothing is decoded again;
 only what AAudio itself still buffered is lost.
+
+An opened stream rests.
+Opening it does not start it:
+the worker starts it on Play,
+pauses it with AAudio's `request_pause` when the player is paused
+and stops it with `request_stop` at the end of a track
+(`src/engine_worker.rs`,
+`src/engine_worker_aaudio_output.rs`).
+Pause keeps what AAudio buffered,
+so Play goes on with the next sample without a lost or repeated one;
+stop plays it out first,
+so the end of a track is heard.
+Starting,
+pausing and stopping are asked for on the worker's thread,
+never in the audio callback.
+While resting,
+the worker waits on its command channel with a one second timeout instead of taking a 5 ms timer turn,
+while a command wakes it at once.
 
 A track that plays stays silent for the settle time before the output is opened,
 so the pause that follows pulled headphones arrives first.
@@ -168,8 +190,11 @@ A test that cannot run on the host is named there with its reason.
 
 ### What only a device shows
 
-- Opening and starting the AAudio stream (`src/engine_worker_aaudio_output.rs`),
+- Opening,
+  starting on Play and pausing the AAudio stream (`src/engine_worker_aaudio_output.rs`),
   what AAudio refuses,
+  the time from Play to the first sample,
+  that a resting stream leaves Android's audio-service wake lock unheld,
   and whether the callback keeps up without a dropout.
 - That the system reports a disconnected stream,
   as when headphones are unplugged or Bluetooth headphones connect,

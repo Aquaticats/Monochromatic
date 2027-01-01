@@ -65,6 +65,8 @@ pub(crate) fn apply_answer(
         }
     }
     crate::ui_lists::pane_width_changed(app, crate::ui_lists::active_pane_width(app));
+    // An open File details dialog follows the fold's pane width and clearance, so its measured cells stay inside the card.
+    crate::ui_file_details::layout_changed(app);
 }
 
 /// What:

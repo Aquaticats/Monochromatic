@@ -289,6 +289,24 @@ several hosts offer the backend,
 an SSH setting is malformed,
 or the socket folder is unusable.
 
+### `windows-sandbox list`
+
+`--backend windows-sandbox list` and its `ls` alias are answered here from the hosts file's entries,
+the host's notes and one PowerShell question for the open sandboxes over the kept SSH connection,
+with the same socket name and `ssh` words today's program uses:
+the same rows,
+owner,
+provider and region,
+prefix filter and count,
+note migration,
+failure words and exit status are printed without Node,
+and the call is handed over before any host is asked when the call is verbose,
+the provider records need today's program,
+the hosts file is damaged in a way this reader does not word,
+several hosts offer the backend,
+an SSH setting is malformed,
+or the socket folder is unusable.
+
 ### `gcloud list`
 
 `--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
@@ -343,6 +361,49 @@ when the cached role credentials are missing or within botocore's fifteen-minute
 when a local machine record cannot be read plainly,
 or when the sign-in would need a token,
 a browser or a store write.
+
+### `gcloud destroy`
+
+`--backend gcloud destroy <name>` and its hidden `rm` alias are answered here for the plain case:
+a valid name whose machine carries mvm's ownership label and is not a run-commit machine,
+with no host folder under the vms directory and no kept SSH connection socket.
+The program refuses an identifier reading and an invalid name in today's words before any request,
+lists the instances,
+sends one instance delete per matching zone over HTTPS with one request id,
+waits for each operation by its name,
+reads the instance and disk listings until two reads in a row find the machine and its boot disk gone,
+and removes the valid gcloud provider record under the name as today's wrapper does.
+A delete that got no answer is asked again only where today's program asks it again,
+with the same request id and growing pauses,
+and a repeat that answers not found counts as done;
+a refused delete is not asked again.
+A machine whose name begins the same way,
+and a machine named exactly so without mvm's ownership label,
+get no changing request.
+The info lines,
+refusal words,
+exit status,
+requests and provider records match today's program,
+except the moment inside each info line,
+which each program reads from its own clock,
+and the request id,
+which each program makes random.
+Before the first changing request,
+the call is handed over whole for `--all`,
+`--by`,
+`--verbose`,
+`--host`,
+another logger level or destination,
+a kept run-commit template disk,
+a run-commit machine,
+a standing host folder,
+a kept connection socket,
+a stand-in gcloud command,
+gcloud's auth setting,
+an unreadable configuration or project,
+and a project id or sign-in this program cannot read.
+
+Every other call is handed over to today's TypeScript program unchanged.
 
 ### Every other call
 

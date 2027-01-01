@@ -195,7 +195,7 @@ internal fun rememberFolderNameRows(cells: List<RailCell>, availablePx: Int, ope
             spacingPx = NAME_SPACING.roundToPx(),
             minimumPx = NAME_TARGET_MIN.roundToPx(),
             paddingPx = NAME_TEXT_PADDING.roundToPx(),
-            style = listNameStyle(),
+            style = listNameStyle(sizeSp = LocalAppTextSizes.current.folderNameSp),
             density = density.density,
             fontScale = density.fontScale,
             locales = locales,

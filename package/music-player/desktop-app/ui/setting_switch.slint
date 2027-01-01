@@ -1,0 +1,56 @@
+// The Material 3 switch of a Settings switch row: a 52 by 32 track, filled with the accent when on and bordered with
+// the outline when off, and a 24 px thumb that sits on the right when on and on the left when off, with a check mark
+// in it when on and a cross when off. The state is therefore shown by the thumb's position, the track's fill and the
+// mark, never by color alone (CXD). It draws only: the row owns the toggle. The track keeps its Material 3 size at
+// every system text size, as the icon circle does; the thumb moves inside it.
+import { Theme } from "theme.slint";
+
+// The drawn switch of Auto-play on select and Invert theme.
+export component SettingSwitch inherits Rectangle {
+    // True while the setting is on.
+    in property <bool> on: false;
+    // Check and close marks of the thumb (Material Symbols Outlined, 24 px grid, same commit as the row icon).
+    in property <string> check-path: "";
+    in property <string> close-path: "";
+    // Width of the Material 3 track, 52 px at every text size (D129). The row reads it for its wrap point.
+    in property <length> track-width: 52px;
+    // Height of the Material 3 track, 32 px at every text size (D129).
+    in property <length> track-height: 32px;
+    // The switch keeps the Material 3 track size at every text size; it is a fixed symbol, not a text box.
+    width: root.track-width;
+    height: root.track-height;
+
+    // The track fills the switch and rounds its ends with half its height.
+    track := Rectangle {
+        border-radius: root.track-height / 2;
+        background: root.on ? Theme.primary : Theme.canvas;
+        border-width: root.on ? 0px : 2px;
+        border-color: Theme.outline;
+        animate background { duration: 100ms; }
+        // The knob moves inside the track: 4 px from the left end when off and 4 px from the right end when on (D129).
+        thumb := Rectangle {
+            // Knob position across the track, leaving 4 px at each end.
+            x: root.on ? root.track-width - self.width - 4px : 4px;
+            // Centred vertically in the 32 px track.
+            y: (root.track-height - self.height) / 2;
+            // Side of the 24 px thumb, unchanged at every text size.
+            width: 24px;
+            height: 24px;
+            border-radius: self.width / 2;
+            background: root.on ? Theme.on-primary : Theme.outline;
+            animate x { duration: 100ms; }
+            animate background { duration: 100ms; }
+            // The check or cross mark is centred in the thumb and drawn on a 24 by 24 grid's 16 px box.
+            Path {
+                x: (parent.width - 16px) / 2;
+                y: (parent.height - 16px) / 2;
+                width: 16px;
+                height: 16px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                commands: root.on ? root.check-path : root.close-path;
+                fill: root.on ? Theme.primary : Theme.canvas;
+            }
+        }
+    }
+}
