@@ -95,6 +95,26 @@ WRITE_ROUNDS summary committed_during_add=11 before_max=Some(23) after_max=Some(
 
 That run measured the code before change 1;
 its nine rounds include the pool sync that change 1 removed.
+After change 1,
+workflow run `53123096049`
+(`gh workflow run git-wrapper-zfs-worktree-tests.yml --repo Aquaticats/Monochromatic --ref perf/git-policy-cli-the-written-space-of-a-new-clone-is-read-without-a-pool-sync --field commit=10f7dbc7808be1684c3d5d92f16e33b009f9bf21 --field suite-only=write_rounds`)
+succeeded and ran both the counting test and
+`a_fresh_clone_written_space_matches_after_a_pool_sync_without_extra_write_rounds`
+in `binary_zfs_add_untouched_clone_guest_tests.rs`.
+The counting test's output was:
+
+```text
+# package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs, output of workflow run 53123096049
+WRITE_ROUNDS ioctl SNAPSHOT calls=1 txgs_each=[1] txgs_total=1
+WRITE_ROUNDS ioctl CLONE calls=1 txgs_each=[1] txgs_total=1
+WRITE_ROUNDS ioctl POOL_SYNC calls=0 txgs_each=[] txgs_total=0
+WRITE_ROUNDS ioctl SET_PROP calls=4 txgs_each=[1, 1, 1, 1] txgs_total=4
+WRITE_ROUNDS fsync calls=47 txgs_each=[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] txgs_total=2
+WRITE_ROUNDS syncfs calls=0 txgs_each=[] txgs_total=0
+WRITE_ROUNDS sync calls=0 txgs_each=[] txgs_total=0
+WRITE_ROUNDS summary committed_during_add=8 before_max=Some(23) after_max=Some(31)
+```
+
 The test is committed on the branch and stays.
 Its assertions are counts that follow from the source,
 not a wall time:
@@ -115,9 +135,10 @@ so a tracee's line cannot be split by another tracee;
 `native.rented.try compile` on `60831e70d08` was green with `FMT 0` and `CLIPPY 0` and that build's test passed in run `53117986120`;
 the `--output-separately` parser was added after that compile,
 was formatted and linted with zero findings,
-and was neither compiled on a rented machine nor run in the guest,
-because both allowed workflow runs were spent,
-so the final parser is not verified in the guest and this page does not call it a matter of luck.
+and was compiled on a rented machine in `native.rented.try compile` on commit `10f7dbc7808`,
+where `FMT 0` and `CLIPPY 0` answered green,
+and run in the guest in workflow run `53123096049`,
+where the counting test passed with the six waiting rounds above.
 
 The guest template runs OpenZFS `2.4.4-1`
 (`package/zfs/request-to-openzfs-kernel-device/e2e/the-guest-and-openzfs-paths.ts:24`,
@@ -891,5 +912,4 @@ The seven finished groups of the host window are not attributed to individual re
 because the host `txgs` file has no request start and end times;
 the guest test gives the per-request counts.
 The kernel tracepoint probe for the `EAGAIN` retry and the lock-hold distinction was not run for this page.
-The final `--output-separately` parser was formatted and linted,
-and was not compiled on a rented machine nor rerun in the ZFS guest because the two allowed workflow runs were spent by runs `53117986120` and `53118978477`.
+The final `--output-separately` parser was compiled on a rented machine and run in the ZFS guest in workflow run `53123096049`.
