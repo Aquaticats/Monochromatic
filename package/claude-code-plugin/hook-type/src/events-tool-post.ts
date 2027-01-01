@@ -44,7 +44,7 @@ export type PostToolUseInput = HookInputBase & {
 
 /**
  Output for `PostToolUse` hooks.
- Can provide feedback to Claude or replace MCP tool output.
+ Can provide feedback to Claude or replace the tool's output.
  */
 export type PostToolUseOutput = HookOutputBase & {
   /**
@@ -64,6 +64,11 @@ export type PostToolUseOutput = HookOutputBase & {
      Additional context for Claude.
      */
     additionalContext?: string;
+
+    /**
+     Replaces the tool's output for Claude. It must have the shape the tool itself returns.
+     */
+    updatedToolOutput?: unknown;
 
     /**
      For MCP tools only: replaces the tool's output.
