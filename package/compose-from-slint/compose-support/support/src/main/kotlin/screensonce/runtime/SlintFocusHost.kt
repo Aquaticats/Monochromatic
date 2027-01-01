@@ -107,6 +107,15 @@ val LocalSlintFocusHost = compositionLocalOf<SlintFocusHostState?> { null }
 // ```
 val LocalSlintFocusParent = compositionLocalOf<SlintFocusScopeState?> { null }
 
+// What: `LocalSlintFocusWholeWindow` says whether the generated focus host is the whole window, true by default.
+// Why: the app that places a generated screen beside hand-written controls sets it false so Tab leaves the area at its edges; a generated screen alone in its window keeps Slint's wrapping.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintFocusWholeWindow = createContext(true);
+// ```
+val LocalSlintFocusWholeWindow = compositionLocalOf { true }
+
 // What: `class SlintFocusHostState` keeps the host's scopes, their order, the focused one and the last focus reason.
 // Why: Tab order, key capture and key bubbling are decided from these records.
 //
@@ -128,6 +137,8 @@ class SlintFocusHostState {
     internal val focusSinkRequester: FocusRequester = FocusRequester()
     // Whether the hidden sink currently accepts Compose focus, true only while clear-focus or a refused focus holds it.
     internal var sinkTakesFocus: Boolean = false
+    // Whether this host fills the whole window and wraps Tab at its edges instead of handing it to Compose's window order.
+    internal var wholeWindow: Boolean = true
     // The scope that currently holds focus, or null.
     internal var focused: SlintFocusScopeState? = null
     // The last Slint scope that held focus, kept as the declaration-order place of a field inside the host that is not a scope.
@@ -399,11 +410,16 @@ class SlintFocusHostState {
                 eligible.firstOrNull { scope -> compareOrderKeys(orderKey(scope), anchorKey) > 0 }
             }
             if (candidate == null) {
-                // No tab stop lies further inside the host, so Compose handles this Tab in the window's own order.
-                setFocusReason(SlintFocusReason.TabNavigation)
-                return false
+                if (!wholeWindow) {
+                    // No tab stop lies further inside the area, so Compose handles this Tab in the window's own order.
+                    setFocusReason(SlintFocusReason.TabNavigation)
+                    return false
+                }
+                // A generated screen alone in its window wraps to its own first or last tab stop as Slint does.
+                target = if (backward) eligible.last() else eligible.first()
+            } else {
+                target = candidate
             }
-            target = candidate
         }
         // A forward-focus scope is not in the eligible list; walk its target with the same reason.
         target.focus(SlintFocusReason.TabNavigation)
@@ -469,6 +485,8 @@ fun SlintFocusHost(
     // The screen content with its FocusScopes.
     content: @Composable () -> Unit,
 ) {
+    // Whether the app placing this host says it fills the whole window.
+    state.wholeWindow = LocalSlintFocusWholeWindow.current
     CompositionLocalProvider(
         LocalSlintFocusHost provides state,
         LocalSlintFocusParent provides null,

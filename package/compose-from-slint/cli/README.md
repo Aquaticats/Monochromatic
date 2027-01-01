@@ -938,10 +938,10 @@ and each component,
 `if` branch and repeated row carries its declaration-order path,
 so Tab and Shift+Tab walk the order in the file across component calls,
 branches and rows.
-At the host's edges Tab and Shift+Tab hand on to Compose's own window focus order,
-so a generated screen placed beside hand-written controls does not trap the keyboard,
-while one alone in its window wraps as Slint does;
-the app that places it decides whether it is the whole window.
+The app that places a generated screen sets `LocalSlintFocusWholeWindow`:
+its default `true` keeps Slint's wrapping inside the host,
+while `false` hands Tab and Shift+Tab on to Compose's own window focus order at the host's edges,
+so a page placed beside hand-written controls does not trap the keyboard.
 Key callbacks receive Slint's `KeyEvent` text,
 modifiers and `repeat`,
 answer `accept` or `reject`,

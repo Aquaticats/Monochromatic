@@ -51,14 +51,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-// What: `androidx.compose.runtime` declares composables and remembers scope states across redraws.
-// Why: each generated stop keeps one focus scope state while the test presses Tab.
+// What: `androidx.compose.runtime` declares composables, provides composition locals and remembers scope states.
+// Why: each stop keeps its state and the window tells the generated area it is not the whole window.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Composable, SideEffect, remember } from '@compose/runtime';
+// import { Composable, CompositionLocalProvider, SideEffect, remember } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 // What: `androidx.compose.ui.Modifier` carries sizes, tags and focus modifiers.
@@ -235,22 +236,27 @@ private fun GeneratedArea(stops: List<GeneratedStopSpec>) {
 
 // What: `WindowWithGeneratedArea` lays a hand-written button, a generated area, and another hand-written button in
 //       one horizontal window row.
-// Why: left-to-right reading is the order Tab must follow and right-to-left is the Shift+Tab order.
+// Why: left-to-right reading is the order Tab must follow and right-to-left is the Shift+Tab order, and the app says
+//      the generated area is not the whole window.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function WindowWithGeneratedArea({ stops }) {
-//   return <Row><HandWrittenButton tag="before" /><GeneratedArea stops={stops} /><HandWrittenButton tag="after" /></Row>;
+//   return <CompositionLocalProvider value={LocalSlintFocusWholeWindow: false}>
+//     <Row><HandWrittenButton tag="before" /><GeneratedArea stops={stops} /><HandWrittenButton tag="after" /></Row>
+//   </CompositionLocalProvider>;
 // }
 // ```
 @Composable
 private fun WindowWithGeneratedArea(stops: List<GeneratedStopSpec>) {
-    Row(modifier = Modifier.width(320.dp).height(48.dp)) {
-        HandWrittenButton("before")
-        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
-            GeneratedArea(stops)
+    CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
+        Row(modifier = Modifier.width(320.dp).height(48.dp)) {
+            HandWrittenButton("before")
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                GeneratedArea(stops)
+            }
+            HandWrittenButton("after")
         }
-        HandWrittenButton("after")
     }
 }
 

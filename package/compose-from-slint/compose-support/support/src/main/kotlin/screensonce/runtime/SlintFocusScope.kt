@@ -344,6 +344,10 @@ fun SlintFocusScope(
     val ownsHost = inheritedHost == null
     // The shared host state for this scope tree.
     val hostState = inheritedHost ?: remember { SlintFocusHostState() }
+    if (inheritedHost == null) {
+        // A scope that owns its host also follows the app's decision whether the area is the whole window.
+        hostState.wholeWindow = LocalSlintFocusWholeWindow.current
+    }
     // The declaration-order number for this scope.
     val order = remember(state, hostState, orderPath) { hostState.allocateOrder() }
     state.host = hostState
