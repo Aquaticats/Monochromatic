@@ -119,6 +119,9 @@ export function outputLinesOf({
     if (decision.packages !== undefined) {
       lines.push(`check-${decision.id}-packages=${decision.packages}`,);
     }
+    if (decision.testFiles !== undefined) {
+      lines.push(`check-${decision.id}-test-files=${decision.testFiles}`,);
+    }
     if (decision.matrix !== undefined) {
       /**
        The matrix with a slot number on each running leg that holds a GitHub machine.
