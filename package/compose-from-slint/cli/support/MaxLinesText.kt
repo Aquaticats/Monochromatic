@@ -46,6 +46,15 @@ import androidx.compose.runtime.remember
 // ```
 import androidx.compose.ui.Modifier
 
+// What: `import androidx.compose.ui.draw.alpha` applies the text's opacity.
+// Why: a dimmed text draws its measured layout and ellipsis at that opacity.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { alpha } from '@compose/ui';
+// ```
+import androidx.compose.ui.draw.alpha
+
 // What: `import androidx.compose.ui.geometry.Offset` places the measured layout and its ellipsis.
 // Why: Canvas drawing places text from its top-left corner.
 //
@@ -173,24 +182,24 @@ private data class ElisionPlan(
     val cutX: Float,
 )
 
-// What: `fun MaxLinesText(text, style, color, softWrap, maxLines, modifier)` draws text cut the way Slint cuts it.
+// What: `fun MaxLinesText(state, text, style, color, softWrap, maxLines)` draws text cut the way Slint cuts it.
 // Why: Slint wraps text normally, keeps max-lines lines and appends an ellipsis to the last kept line, trimming whole letters until it fits; Compose's ellipsis fills mid-word instead.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function MaxLinesText(text: string, style: TextStyle, color: Color, softWrap: boolean, maxLines: int, modifier: Modifier) { ... }
+// @Composable function MaxLinesText(state: TextState, text: string, style: TextStyle, color: Color, softWrap: boolean, maxLines: int) { ... }
 // ```
 @Composable
 fun MaxLinesText(
+    state: TextState,
     text: String,
     style: TextStyle,
     color: Color,
     softWrap: Boolean,
     maxLines: Int,
-    modifier: Modifier,
 ) {
     // The box gives this text the width its parent assigned before the one measure runs.
-    BoxWithConstraints(modifier = modifier) {
+    BoxWithConstraints(modifier = Modifier.alpha(state.opacity.value)) {
         // The current density converts pixels and Compose units.
         val density = LocalDensity.current
         // The measurer caches shaping data across frames.
@@ -236,8 +245,48 @@ fun MaxLinesText(
         val keptHeightPx = if (plan.elided) layoutResult.getLineBottom(plan.lastLine) else layoutResult.size.height.toFloat()
         // The measured height of the canvas in dp.
         val heightDp = with(density) { keptHeightPx.toDp() }
+        // The visible characters: kept lines joined by newlines, with an ellipsis after the cut.
+        val visibleText = remember(layoutResult, text, plan) {
+            if (!plan.elided) {
+                text
+            } else {
+                val builder = StringBuilder()
+                for (line in 0 until plan.lastLine) {
+                    val start = layoutResult.getLineStart(line)
+                    val end = layoutResult.getLineEnd(line, true)
+                    builder.append(text.substring(start, end))
+                    builder.append('\n')
+                }
+                val lastStart = layoutResult.getLineStart(plan.lastLine)
+                builder.append(text.substring(lastStart, plan.cutOffset))
+                builder.append('…')
+                builder.toString()
+            }
+        }
         // Draw the measured layout, cutting only the last kept line when the text is elided.
-        Canvas(modifier = Modifier.size(widthDp, heightDp)) {
+        Canvas(
+            modifier = Modifier
+                .size(widthDp, heightDp)
+                .then(
+                    Modifier.slintSemantics(
+                        state = state,
+                        spokenText = AnnotatedString(text),
+                        textLayout = {
+                            if (plan.elided) {
+                                measurer.measure(
+                                    text = AnnotatedString(visibleText),
+                                    style = style,
+                                    overflow = TextOverflow.Clip,
+                                    softWrap = false,
+                                    maxLines = Int.MAX_VALUE,
+                                )
+                            } else {
+                                layoutResult
+                            }
+                        },
+                    ),
+                ),
+        ) {
             if (!plan.elided) {
                 // The whole layout fits within max-lines and is drawn as measured.
                 drawText(layoutResult, color = color, topLeft = Offset.Zero)

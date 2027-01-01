@@ -177,6 +177,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -199,6 +200,15 @@ import androidx.compose.ui.semantics.text
 // import { AnnotatedString } from '@compose/ui/text';
 // ```
 import androidx.compose.ui.text.AnnotatedString
+
+// What: `import androidx.compose.ui.text.TextLayoutResult` is a text's measured layout result.
+// Why: accessibility services query the layout of elided text through this result.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TextLayoutResult } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.text.TextLayoutResult
 
 // What: `import androidx.compose.ui.text.font.FontWeight` types the weight of drawn text.
 // Why: Slint's `font-weight` number becomes a Compose font weight.
@@ -294,12 +304,13 @@ fun accessibleRoleOf(role: AccessibleRole?): Role? = when (role) {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function slintSemantics(state: ItemState, fallbackAction?: () => void, spokenText?: AnnotatedString): Modifier
+// function slintSemantics(state: ItemState, fallbackAction?: () => void, spokenText?: AnnotatedString, textLayout?: () => TextLayoutResult): Modifier
 // ```
 fun Modifier.slintSemantics(
     state: ItemState,
     fallbackAction: (() -> Unit)? = null,
     spokenText: AnnotatedString? = null,
+    textLayout: (() -> TextLayoutResult)? = null,
 ): Modifier {
     // An explicit none removes this element and its text from the accessibility tree.
     val roleValue = state.accessibleRole.value
@@ -312,13 +323,22 @@ fun Modifier.slintSemantics(
     if (
         roleValue == null && state.accessibleLabel.value == null &&
         state.accessibleDescription.value == null && state.accessibleValue.value == null &&
-        state.accessibleChecked.value == null && action == null && spokenText == null
+        state.accessibleChecked.value == null && action == null && spokenText == null &&
+        textLayout == null
     ) {
         return this
     }
     // Attach the authored semantics to the element.
     return this.semantics {
         spokenText?.let { spoken -> text = spoken }
+        textLayout?.let { layout ->
+            getTextLayoutResult(
+                action = { results ->
+                    results.add(layout())
+                    true
+                },
+            )
+        }
         accessibleRoleOf(roleValue)?.let { role = it }
         state.accessibleLabel.value?.let { contentDescription = it }
         state.accessibleDescription.value?.let { contentDescription = it }
@@ -484,14 +504,12 @@ fun Text(state: TextState) {
         )
         // Draw the measured layout cut where Slint cuts it, speaking the whole text.
         MaxLinesText(
+            state = state,
             text = state.text.value,
             style = elidedStyle,
             color = color,
             softWrap = wraps,
             maxLines = state.maxLines.value,
-            modifier = Modifier.alpha(state.opacity.value).then(
-                Modifier.slintSemantics(state, spokenText = AnnotatedString(state.text.value)),
-            ),
         )
         return
     }

@@ -237,16 +237,17 @@ class GeneratedMaxLinesTest {
         val layout = results[0]
         // The two-line limit holds.
         assertEquals(2, layout.lineCount)
-        // The second line ends in an ellipsis.
-        assertTrue(layout.isLineEllipsized(1))
+        // The laid-out visible text the accessibility layout reports.
+        val laidOutText = layout.layoutInput.text.text
         // The lines Slint's capture shows.
         val visibleLines = expected.getJSONArray("visibleLines")
         // The first line's visible text.
-        val firstLine = fullText.substring(layout.getLineStart(0), layout.getLineEnd(0)).trimEnd()
-        // The second line's visible text without the ellipsis Compose draws.
-        val secondLine = fullText.substring(layout.getLineStart(1), layout.getLineEnd(1, true)).trimEnd()
+        val firstLine = laidOutText.substring(layout.getLineStart(0), layout.getLineEnd(0)).trimEnd()
+        // The second line's visible text, which ends in Slint's ellipsis.
+        val secondLine = laidOutText.substring(layout.getLineStart(1), layout.getLineEnd(1)).trimEnd()
         // Both lines match Slint's drawn capture.
         assertEquals(visibleLines.getString(0), firstLine)
-        assertEquals(visibleLines.getString(1), secondLine)
+        assertTrue(secondLine.endsWith("…"))
+        assertEquals(visibleLines.getString(1), secondLine.removeSuffix("…"))
     }
 }
