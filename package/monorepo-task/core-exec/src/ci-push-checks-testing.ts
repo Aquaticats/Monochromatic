@@ -88,12 +88,6 @@ export {
   type OxlintBuildNeeds,
 } from './ci-push-checks-oxlint-build-needs.ts';
 export {
-  KNOWN_RED_OXLINT_PACKAGES,
-  knownRedOxlintPackageOf,
-  KNOWN_RED_OXLINT_PACKAGES_LOCATION,
-  type KnownRedOxlintPackage,
-} from './known-red-oxlint-packages.ts';
-export {
   planOf,
   type PlanInput,
 } from './ci-push-checks-chooser.ts';

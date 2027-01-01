@@ -75,9 +75,14 @@ const builtArtifactSiblingTestFiles = new Set([
  Files whose one job is to pass on another package's exports by a path import.
  */
 const relativeCrossPackageImportExceptions = new Set([
+  'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',
+  'package/monorepo-task/core-exec/src/github-actions-step-fixture-process.ts',
+  'package/monorepo-task/core-exec/src/github-actions-step-fixture-types.ts',
+  'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
   'package/monorepo-task/core-exec/src/load-download-retry.ts',
   'package/monorepo-task/core-exec/src/pants-task-invocation.ts',
+  'package/monorepo-task/core-exec/src/recording-stand-in-programs-fixture.ts',
 ],);
 
 /**

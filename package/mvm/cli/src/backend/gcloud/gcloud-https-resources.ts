@@ -93,6 +93,8 @@ export async function zonesForRead({
  
  @param filterNames - machine type names asked for, when any
 
+ @param query - extra query parameters of each zone's request
+
  @returns the listing answer
 
  @example
@@ -104,6 +106,7 @@ export async function readZonedList({
   fields,
   label,
   pathOf,
+  query,
   zones,
   context,
   filterNames,
@@ -113,6 +116,7 @@ export async function readZonedList({
   readonly filterNames?: readonly string[];
   readonly label: string;
   readonly pathOf: (zone: string,) => string;
+  readonly query?: Readonly<Record<string, string>>;
   readonly zones: readonly string[];
 },): Promise<GcloudAnswer> {
   /**
@@ -141,6 +145,7 @@ export async function readZonedList({
         context,
         label,
         path: pathOf(zone,),
+        ...((query === undefined) ? {} : { query, }),
       },);
       if ('kind' in pages)
         return pages;
