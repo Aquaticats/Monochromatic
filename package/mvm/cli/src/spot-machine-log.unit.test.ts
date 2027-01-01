@@ -28,6 +28,10 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import { copyGitRepository, } from './fixture.git-repository.ts';
 
+import type {
+  RunCommitPort,
+} from '../dist/final/node/index.mjs';
+
 //region Disposable home
 
 /**
@@ -43,7 +47,6 @@ process.env.XDG_CACHE_HOME = join(home.path, 'cache',);
 
 const {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
-  SPOT_MACHINE_LOG_DIR_ENV,
   SPOT_MACHINE_LOG_FILE_NAME,
   SPOT_MACHINE_LOG_MAX_BYTES,
   SPOT_MACHINE_LOG_OLDER_FILE_NAME,
@@ -53,10 +56,6 @@ const {
   spotProviderVerdictAt,
 } = await import('../dist/final/node/index.mjs');
 
-import type {
-  RunCommitPort,
-} from '../dist/final/node/index.mjs';
-
 //endregion Disposable home
 
 //region Fixtures
@@ -64,19 +63,19 @@ import type {
 /**
  One moment a made-up run became ready; a boundary input, not a capture.
  */
-const READY_AT = new Date(Date.UTC(2026, 11, 31, 23, 0, 0,),).toISOString();
+const READY_AT = new Date(Date.UTC(2_026, 11, 31, 23, 0, 0,),).toISOString();
 
 /**
  One moment Beam took a made-up spot machine back; a boundary input, not a
  capture.
  */
-const TAKEN_AT = new Date(Date.UTC(2026, 11, 31, 23, 5, 51,),).toISOString();
+const TAKEN_AT = new Date(Date.UTC(2_026, 11, 31, 23, 5, 51,),).toISOString();
 
 /**
  One later moment a made-up kept machine ended; a boundary input, not a
  capture.
  */
-const KEPT_AT = new Date(Date.UTC(2026, 11, 31, 23, 30, 0,),).toISOString();
+const KEPT_AT = new Date(Date.UTC(2_026, 11, 31, 23, 30, 0,),).toISOString();
 
 /**
  Provider word every made-up line here names.
@@ -114,8 +113,9 @@ async function currentLines(dir: string,): Promise<unknown[]> {
     .filter(function nonEmpty(line,) {
       return line !== '';
     },)
-    .map(function parsed(line,) {
-      return JSON.parse(line,);
+    .map(function parsed(line,): unknown {
+      const value: unknown = JSON.parse(line,);
+      return value;
     },);
 }
 
@@ -228,29 +228,29 @@ async function runOnFakePort({
   /**
    Previous log folder override, restored after the run.
    */
-  const previous = process.env[SPOT_MACHINE_LOG_DIR_ENV];
-  process.env[SPOT_MACHINE_LOG_DIR_ENV] = logDir;
-  try {
-    return await runCommitWithPorts({
-      args: {
-        quietReport: true,
-        words: ['true',],
-      },
-      attemptsFor: () => [{
-        create: {},
-        port,
-        provider: PROVIDER,
-      },],
-      root: work,
-      validateName: () => {},
-    },);
-  }
-  finally {
-    if (previous === undefined)
-      delete process.env[SPOT_MACHINE_LOG_DIR_ENV];
-    else
-      process.env[SPOT_MACHINE_LOG_DIR_ENV] = previous;
-  }
+  const previous = process.env.MVM_SPOT_MACHINE_LOG_DIR;
+  process.env.MVM_SPOT_MACHINE_LOG_DIR = logDir;
+  using _restore = {
+    [Symbol.dispose](): void {
+      if (previous === undefined)
+        delete process.env.MVM_SPOT_MACHINE_LOG_DIR;
+      else
+        process.env.MVM_SPOT_MACHINE_LOG_DIR = previous;
+    },
+  };
+  return await runCommitWithPorts({
+    args: {
+      quietReport: true,
+      words: ['true',],
+    },
+    attemptsFor: () => [{
+      create: {},
+      port,
+      provider: PROVIDER,
+    },],
+    root: work,
+    validateName: () => {},
+  },);
 }
 
 //endregion Fixtures
@@ -328,10 +328,7 @@ await describe({
               dir,
               provider: 'aws',
             },);
-            expect(verdict,).toEqual({
-              lastEnd: undefined,
-              naughty: false,
-            },);
+            expect(verdict,).toEqual({ naughty: false, },);
           },
         },),
         it({
@@ -511,25 +508,25 @@ await describe({
             /**
              Spies on warnings.
              */
+            using _restore = {
+              [Symbol.dispose](): void {
+                if (previousConsole === undefined)
+                  delete process.env.MONOCHROMATIC_LOG_CONSOLE;
+                else
+                  process.env.MONOCHROMATIC_LOG_CONSOLE = previousConsole;
+                delete process.env.MONOCHROMATIC_WARN;
+              },
+            };
             const warn = ctx.sinon.spy(console, 'warn',);
-            try {
-              await appendSpotMachineEnd({
-                dir: blocked,
-                line: {
-                  endedAt: KEPT_AT,
-                  end: 'kept',
-                  provider: PROVIDER,
-                  readyAt: READY_AT,
-                },
-              },);
-            }
-            finally {
-              if (previousConsole === undefined)
-                delete process.env.MONOCHROMATIC_LOG_CONSOLE;
-              else
-                process.env.MONOCHROMATIC_LOG_CONSOLE = previousConsole;
-              delete process.env.MONOCHROMATIC_WARN;
-            }
+            await appendSpotMachineEnd({
+              dir: blocked,
+              line: {
+                endedAt: KEPT_AT,
+                end: 'kept',
+                provider: PROVIDER,
+                readyAt: READY_AT,
+              },
+            },);
             /**
              Warning calls naming this failed path.
              */
@@ -573,7 +570,7 @@ await describe({
             /**
              Moment short of one hour after the end.
              */
-            const at = new Date(new Date(TAKEN_AT,).getTime() + SPOT_PROVIDER_NAUGHTY_WINDOW_MS - 1,);
+            const at = new Date((new Date(TAKEN_AT,).getTime() + SPOT_PROVIDER_NAUGHTY_WINDOW_MS) - 1,);
             expect(await spotProviderVerdictAt({
               at,
               dir,
@@ -794,15 +791,20 @@ await describe({
             /**
              Lines of the log folder, empty when no file was made.
              */
-            const lines = await readFile(
-              join(
-                dir,
-                SPOT_MACHINE_LOG_FILE_NAME,
-              ),
-              'utf8',
-            ).catch(function absent() {
-              return '';
-            },);
+            const lines: string = await (async function readIfMade(): Promise<string> {
+              try {
+                return await readFile(
+                  join(
+                    dir,
+                    SPOT_MACHINE_LOG_FILE_NAME,
+                  ),
+                  'utf8',
+                );
+              }
+              catch {
+                return '';
+              }
+            })();
             expect(lines,).toBe('',);
           },
         },),

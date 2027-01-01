@@ -16,10 +16,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { isRecordProviderName, } from '../provider-records.ts';
 import { ownedRunRecordPort, } from '../run-owned-machines.ts';
 import { runCommitCommandWasLost, } from './command-was-lost.ts';
-import {
-  RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
-  type RunCommitMachineGoneReason,
-} from './machine-gone.ts';
+import type { RunCommitMachineGoneReason, } from './machine-gone.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
 import {
   runChosenPortCommand,
@@ -44,7 +41,7 @@ import {
   runCommitGuestScript,
 } from '../run-report/guest-metrics.ts';
 import { reportRunCommit, } from './run-commit-report.ts';
-import { appendSpotMachineEnd, } from '../run-report/spot-machine-log.ts';
+import { recordSpotMachineEnd, } from '../run-report/spot-machine-log.ts';
 import type { RunOnChosenPortArguments, } from './run-commit-on-chosen-port-arguments.ts';
 import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
 import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
@@ -312,6 +309,14 @@ async function runOnChosenPort({
   const port: RunCommitPort = chosen.attempt
     .port;
   /**
+   Provider word the run names.
+   */
+  const { provider, } = chosen.attempt;
+  /**
+   Whether the provider rented the machine as a spot machine.
+   */
+  const spot = chosen.created.spot === true;
+  /**
    Full name the chosen provider knows the machine by.
    */
   const fullName = port.fullNameOf(machineName,);
@@ -367,37 +372,13 @@ async function runOnChosenPort({
       teardown.failure = error;
       return;
     }
-    if (chosen.created.spot === true) {
-      /**
-       Moment the machine was confirmed ended.
-       */
-      const endedAt = new Date()
-        .toISOString();
-      /**
-       Whether the provider took the machine away before the run's end.
-       */
-      const takenAway = commandEnd.exitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
-      /**
-       Reason the provider gave, or unknown.
-       */
-      const reason = commandEnd.goneReason ?? { kind: 'unknown', };
-      await appendSpotMachineEnd({
-        line: takenAway
-          ? {
-            provider: chosen.attempt.provider,
-            readyAt,
-            endedAt,
-            end: 'taken-away',
-            reason: (reason.kind === 'because') ? reason.words : reason.kind,
-          }
-          : {
-            provider: chosen.attempt.provider,
-            readyAt,
-            endedAt,
-            end: 'kept',
-          },
-      },);
-    }
+    await recordSpotMachineEnd({
+      ...((commandEnd.exitCode === undefined) ? {} : { exitCode: commandEnd.exitCode, }),
+      ...((commandEnd.goneReason === undefined) ? {} : { goneReason: commandEnd.goneReason, }),
+      provider,
+      readyAt,
+      spot,
+    },);
   }
   /**
    Starts this run's one teardown, or answers the one already running.

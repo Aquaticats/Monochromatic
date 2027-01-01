@@ -16,10 +16,16 @@ import {
 import { join, } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
+import {
+  hasErrorCode,
+  isRecord,
+} from '@monochromatic-dev/type-guard-core/ts';
 
 import { DATA_DIR, } from '../../config.ts';
+import type { RunCommitMachineGoneReason, } from '../run-commit/machine-gone.ts';
+import { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, } from '../run-commit/machine-gone.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -48,7 +54,7 @@ export const SPOT_MACHINE_LOG_OLDER_FILE_NAME = 'spot-machine-log.1.jsonl';
  Largest current log before it is renamed to the older file: 32 MiB, the bound
  the project keeps for a log.
  */
-export const SPOT_MACHINE_LOG_MAX_BYTES: number = 32 * 1024 * 1024;
+export const SPOT_MACHINE_LOG_MAX_BYTES: number = 33_554_432;
 
 /**
  How recently a provider took a spot machine away for it to count as naughty.
@@ -57,7 +63,12 @@ export const SPOT_MACHINE_LOG_MAX_BYTES: number = 32 * 1024 * 1024;
  18:10:21 and 18:13:19 (-05:00), each within minutes of the one before, and the
  loss before those was more than five hours earlier; an hour lies between.
  */
-export const SPOT_PROVIDER_NAUGHTY_WINDOW_MS: number = 60 * 60 * 1000;
+export const SPOT_PROVIDER_NAUGHTY_WINDOW_MS: number = MS_PER_HOUR;
+
+/**
+ Sentinel saying no line named the asked provider.
+ */
+const NO_END: unique symbol = Symbol('NO_END: no spot machine end names the asked provider',);
 
 //endregion Constants
 
@@ -90,10 +101,22 @@ export type SpotProviderVerdict = {
    */
   readonly naughty: boolean;
   /**
-   Newest end of this provider the verdict rests on, or undefined when no line names the provider.
+   Newest end of this provider the verdict rests on, absent when no line names the provider.
    */
-  readonly lastEnd: SpotMachineEndLine | undefined;
+  readonly lastEnd?: SpotMachineEndLine;
 };
+
+/**
+ One parsed log line: its JSON value, or that it was torn.
+ */
+type ParsedLine =
+  | {
+    readonly torn: false;
+    readonly value: unknown;
+  }
+    | {
+      readonly torn: true;
+    };
 
 //endregion Shapes
 
@@ -118,26 +141,77 @@ function isMoment(value: unknown,): value is string {
  @returns whether it is a known line
  */
 function isSpotMachineEndLine(value: unknown,): value is SpotMachineEndLine {
-  if (((typeof value) !== 'object') || (value === null))
+  if (!isRecord(value,))
     return false;
-  /**
-   Fields the object exposes.
-   */
-  const fields = value as Record<string, unknown>;
-  if ((('provider' in fields) === false)
-    || (('readyAt' in fields) === false)
-    || (('endedAt' in fields) === false)
-    || (('end' in fields) === false))
+  if ((!('provider' in value))
+    || (!('readyAt' in value))
+    || (!('endedAt' in value))
+    || (!('end' in value)))
     return false;
-  if ((typeof fields.provider !== 'string') || (fields.provider === ''))
+  if (((typeof value.provider) !== 'string') || (value.provider === ''))
     return false;
-  if ((!isMoment(fields.readyAt,)) || (!isMoment(fields.endedAt,)))
+  if ((!isMoment(value.readyAt,)) || (!isMoment(value.endedAt,)))
     return false;
-  if (fields.end === 'kept')
+  if (value.end === 'kept')
     return true;
-  if (fields.end === 'taken-away')
-    return ((typeof fields.reason) === 'string') && (fields.reason !== '');
+  if (value.end === 'taken-away')
+    return ((typeof value.reason) === 'string') && (value.reason !== '');
   return false;
+}
+
+/**
+ Parses one log line, naming a torn one in the debug log.
+
+ @param line - line text
+
+ @param path - log file path
+
+ @returns the parsed value, or that the line was torn
+ */
+function parseLine(line: string, path: string,): ParsedLine {
+  try {
+    /**
+     Parsed JSON value.
+     */
+    const value: unknown = JSON.parse(line,);
+    return {
+      torn: false,
+      value,
+    };
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: parseLine.name,
+      l,
+    },)
+      .debug(`skipped a torn line in ${path}: ${caughtValueText(error,)}`,);
+    return { torn: true, };
+  }
+}
+
+/**
+ Reads the whole log file, answering empty text and one debug line when it
+ cannot be read.
+
+ @param path - log file path
+
+ @returns the text, or the empty string
+ */
+async function readLogText(path: string,): Promise<string> {
+  try {
+    return await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error: unknown) {
+    tagged({
+      tag: readLogText.name,
+      l,
+    },)
+      .debug(`could not read the spot-machine log ${path}: ${caughtValueText(error,)}`,);
+    return '';
+  }
 }
 
 /**
@@ -152,21 +226,7 @@ async function readEndsFrom(path: string,): Promise<readonly SpotMachineEndLine[
   /**
    Whole log file text.
    */
-  let text: string;
-  try {
-    text = await readFile(
-      path,
-      'utf8',
-    );
-  }
-  catch (error: unknown) {
-    tagged({
-      tag: readEndsFrom.name,
-      l,
-    },)
-      .debug(`could not read the spot-machine log ${path}: ${caughtValueText(error,)}`,);
-    return [];
-  }
+  const text = await readLogText(path,);
   /**
    Valid lines read so far.
    */
@@ -175,21 +235,12 @@ async function readEndsFrom(path: string,): Promise<readonly SpotMachineEndLine[
     if (line === '')
       continue;
     /**
-     Parsed JSON value of this line.
+     Parsed value of this line, or that it was torn.
      */
-    let value: unknown;
-    try {
-      value = JSON.parse(line,);
-    }
-    catch (error: unknown) {
-      tagged({
-        tag: readEndsFrom.name,
-        l,
-      },)
-        .debug(`skipped a torn line in ${path}: ${caughtValueText(error,)}`,);
+    const parsed = parseLine(line, path,);
+    if (parsed.torn)
       continue;
-    }
-    if (!isSpotMachineEndLine(value,)) {
+    if (!isSpotMachineEndLine(parsed.value,)) {
       tagged({
         tag: readEndsFrom.name,
         l,
@@ -197,9 +248,37 @@ async function readEndsFrom(path: string,): Promise<readonly SpotMachineEndLine[
         .debug(`skipped an unknown spot-machine log line in ${path}`,);
       continue;
     }
-    ends.push(value,);
+    ends.push(parsed.value,);
   }
   return ends;
+}
+
+/**
+ Picks the newest end of one provider across both log files.
+
+ @param ends - valid lines of both files
+
+ @param provider - provider word the lines name
+
+ @returns the newest end, or {@link NO_END}
+ */
+function newestEndOf({
+  ends,
+  provider,
+}: {
+  readonly ends: readonly SpotMachineEndLine[];
+  readonly provider: string;
+},): SpotMachineEndLine | typeof NO_END {
+  return ends.reduce<SpotMachineEndLine | typeof NO_END>(
+    function keepNewest(best, end,) {
+      if (end.provider !== provider)
+        return best;
+      if ((best === NO_END) || (Date.parse(end.endedAt,) >= Date.parse(best.endedAt,)))
+        return end;
+      return best;
+    },
+    NO_END,
+  );
 }
 
 /**
@@ -248,30 +327,22 @@ export async function spotProviderVerdictAt({
   /**
    Newest end of the asked provider across both files.
    */
-  let lastEnd: SpotMachineEndLine | undefined;
-  for (const end of [
-    ...older,
-    ...current,
-  ]) {
-    if (end.provider !== provider)
-      continue;
-    if ((lastEnd === undefined)
-      || (Date.parse(end.endedAt,) >= Date.parse(lastEnd.endedAt,)))
-      lastEnd = end;
-  }
-  if (lastEnd === undefined) {
-    return {
-      lastEnd: undefined,
-      naughty: false,
-    };
-  }
+  const newest = newestEndOf({
+    ends: [
+      ...older,
+      ...current,
+    ],
+    provider,
+  },);
+  if (newest === NO_END)
+    return { naughty: false, };
   /**
    Milliseconds since the newest end, negative for a future moment.
    */
-  const ageMs = at.getTime() - Date.parse(lastEnd.endedAt,);
+  const ageMs = at.getTime() - Date.parse(newest.endedAt,);
   return {
-    lastEnd,
-    naughty: (lastEnd.end === 'taken-away')
+    lastEnd: newest,
+    naughty: (newest.end === 'taken-away')
       && (ageMs >= 0)
       && (ageMs < SPOT_PROVIDER_NAUGHTY_WINDOW_MS),
   };
@@ -357,7 +428,10 @@ export async function appendSpotMachineEnd({
   }
   catch (error: unknown) {
     // Another run's rotation may have just renamed the current log; a failed append already warned above.
-    if (!hasErrorCode(error, 'ENOENT',)) {
+    if (!hasErrorCode({
+      code: 'ENOENT',
+      error,
+    },)) {
       tagged({
         tag: appendSpotMachineEnd.name,
         l,
@@ -365,6 +439,71 @@ export async function appendSpotMachineEnd({
         .warn(`could not rotate the spot-machine log ${current}: ${caughtValueText(error,)}`,);
     }
   }
+}
+
+/**
+ Writes this run's spot-machine end line when the machine was a rented spot
+ machine, and does nothing for every other machine.
+
+ @param exitCode - command exit status the run carried
+
+ @param goneReason - provider's reason when the machine was gone
+
+ @param provider - provider word the line names
+
+ @param readyAt - moment the machine was ready
+
+ @param spot - whether the provider rented the machine as a spot machine
+
+ @example
+ ```ts
+ await recordSpotMachineEnd({ exitCode: 0, provider: 'beam', readyAt, spot: true });
+ ```
+ */
+export async function recordSpotMachineEnd({
+  exitCode,
+  goneReason,
+  provider,
+  readyAt,
+  spot,
+}: {
+  readonly exitCode?: number;
+  readonly goneReason?: RunCommitMachineGoneReason;
+  readonly provider: string;
+  readonly readyAt: string;
+  readonly spot: boolean;
+},): Promise<void> {
+  if (!spot)
+    return;
+  /**
+   Moment the machine was confirmed ended.
+   */
+  const endedAt = new Date()
+    .toISOString();
+  /**
+   Whether the provider took the machine away before the run's end.
+   */
+  const takenAway = exitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
+  /**
+   Reason the provider gave, or unknown.
+   */
+  const reason = goneReason ?? { kind: 'unknown', };
+  await appendSpotMachineEnd({
+    line: takenAway
+      ? {
+        provider,
+        readyAt,
+        endedAt,
+        end: 'taken-away',
+        reason: (reason.kind === 'because') ? reason.words : reason.kind,
+      }
+      : {
+        provider,
+        readyAt,
+        endedAt,
+        end: 'kept',
+      },
+  },);
 }
 
 //endregion Writing
