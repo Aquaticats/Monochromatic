@@ -1,9 +1,9 @@
-// What: draws a generated screen whose `init` starts a fade and checks it reaches its end whatever the host order.
+// What: draws a generated screen whose `init` starts an animation and checks it reaches its end whatever the host order.
 // Why: a listener's menu must appear, and a state made before or shown between hosts must still run its animation.
 package dev.monochromatic.composeslints
 
 // What: `android.graphics.Bitmap` is the captured Compose picture's pixel grid.
-// Why: the checks read the drawn colour of the fading card as a real pixel.
+// Why: the checks read the drawn colour of the animated card as a real pixel.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -82,19 +82,19 @@ import org.robolectric.annotation.GraphicsMode
 private fun windowPicture(rule: androidx.compose.ui.test.junit4.ComposeContentTestRule): Bitmap =
     rule.onNodeWithTag("window", useUnmergedTree = true).captureToImage().asAndroidBitmap()
 
-// What: `assertWindowCenter(bitmap, expected, name)` compares the centre pixel with one drawn colour.
-// Why: at opacity 0 the window's white shows, and at opacity 1 the card's red covers it.
+// What: `assertRightPixel(bitmap, expected, name)` compares the far right pixel with one drawn colour.
+// Why: before the slide the card rests at the left edge and white shows there, and at its end the red card covers it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function assertWindowCenter(bitmap, expected, name) { assertEquals(name, expected, bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)); }
+// function assertRightPixel(bitmap, expected, name) { assertEquals(name, expected, bitmap.getPixel(bitmap.width - 3, bitmap.height / 2)); }
 // ```
-private fun assertWindowCenter(
+private fun assertRightPixel(
     bitmap: Bitmap,
     expected: Int,
     name: String,
 ) {
-    assertEquals(name, expected, bitmap.getPixel(bitmap.width / 2, bitmap.height / 2))
+    assertEquals(name, expected, bitmap.getPixel(bitmap.width - 3, bitmap.height / 2))
 }
 
 // What: `class GeneratedInitFadeTest` checks the generated init animation under every host order.
@@ -118,7 +118,7 @@ class GeneratedInitFadeTest {
     @get:Rule
     val rule = createComposeRule()
 
-    // What: `stateMadeBeforeHostFadesInToItsEnd` makes the state first, then composes its host.
+    // What: `stateMadeBeforeHostRunsInitAnimationToItsEnd` makes the state first, then composes its host.
     // Why: the Android app and the conformance examples both make a screen's state before SlintMotionHost runs.
     //
     // In TS you'd write (pseudocode):
@@ -126,8 +126,8 @@ class GeneratedInitFadeTest {
     // test('state made before host fades in', () => { ... });
     // ```
     @Test
-    fun stateMadeBeforeHostFadesInToItsEnd() {
-        // The generated state whose init starts the fade.
+    fun stateMadeBeforeHostRunsInitAnimationToItsEnd() {
+        // The generated state whose init starts the slide.
         val state = InitFadeState()
         rule.mainClock.autoAdvance = false
         rule.setContent {
@@ -138,17 +138,17 @@ class GeneratedInitFadeTest {
             }
         }
         rule.waitForIdle()
-        // The first frame before any time passes is transparent.
+        // The first frame before any time passes is still at the start edge.
         assertEquals("enter before frames", 0f, rule.runOnIdle { state.enter.value }, 0.01f)
-        assertWindowCenter(windowPicture(rule), android.graphics.Color.WHITE, "first frame is transparent")
-        // After the enter fade's duration the card is fully drawn.
+        assertRightPixel(windowPicture(rule), android.graphics.Color.WHITE, "card still at the start edge")
+        // After the enter animation's duration the card has reached the right edge.
         rule.mainClock.advanceTimeBy(128)
         rule.waitForIdle()
-        assertEquals("enter after the fade", 1f, rule.runOnIdle { state.enter.value }, 0.01f)
-        assertWindowCenter(windowPicture(rule), android.graphics.Color.RED, "settled card is drawn")
+        assertEquals("enter after the animation", 1f, rule.runOnIdle { state.enter.value }, 0.01f)
+        assertRightPixel(windowPicture(rule), android.graphics.Color.RED, "settled card slides over the right edge")
     }
 
-    // What: `stateMadeAfterHostFadesInToItsEnd` composes the host first and makes the state later.
+    // What: `stateMadeAfterHostRunsInitAnimationToItsEnd` composes the host first and makes the state later.
     // Why: a host that already ran must not clear an animation a later state starts either.
     //
     // In TS you'd write (pseudocode):
@@ -156,7 +156,7 @@ class GeneratedInitFadeTest {
     // test('state made after host fades in', () => { ... });
     // ```
     @Test
-    fun stateMadeAfterHostFadesInToItsEnd() {
+    fun stateMadeAfterHostRunsInitAnimationToItsEnd() {
         // The state created after the host has already composed.
         var state by mutableStateOf<InitFadeState?>(null)
         rule.mainClock.autoAdvance = false
@@ -180,11 +180,11 @@ class GeneratedInitFadeTest {
         rule.mainClock.advanceTimeBy(128)
         rule.waitForIdle()
         val current = rule.runOnIdle { return@runOnIdle state!!.enter.value }
-        assertEquals("enter after the fade", 1f, current, 0.01f)
-        assertWindowCenter(windowPicture(rule), android.graphics.Color.RED, "settled card is drawn")
+        assertEquals("enter after the animation", 1f, current, 0.01f)
+        assertRightPixel(windowPicture(rule), android.graphics.Color.RED, "settled card slides over the right edge")
     }
 
-    // What: `secondHostComingAndGoingLeavesTheFirstAnimationRunning` composes and removes another host mid-fade.
+    // What: `secondHostComingAndGoingLeavesTheFirstAnimationRunning` composes and removes another host mid-animation.
     // Why: two screens at once must not clear each other's animations.
     //
     // In TS you'd write (pseudocode):
@@ -214,7 +214,7 @@ class GeneratedInitFadeTest {
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(48)
         rule.waitForIdle()
-        // Bring the second host in while the first is still fading.
+        // Bring the second host in while the first is still moving.
         rule.runOnIdle { secondShown = true }
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(16)
@@ -226,7 +226,7 @@ class GeneratedInitFadeTest {
         rule.waitForIdle()
         val value = rule.runOnIdle { return@runOnIdle state.enter.value }
         assertEquals("enter after the second host left", 1f, value, 0.01f)
-        assertWindowCenter(windowPicture(rule), android.graphics.Color.RED, "settled card is drawn")
+        assertRightPixel(windowPicture(rule), android.graphics.Color.RED, "settled card slides over the right edge")
     }
 
     // What: `screenRemovedAndShownAgainRunsToItsEnd` removes the screen and composes it again with the same state.
@@ -238,7 +238,7 @@ class GeneratedInitFadeTest {
     // ```
     @Test
     fun screenRemovedAndShownAgainRunsToItsEnd() {
-        // The retained state whose init started the fade before the first showing.
+        // The retained state whose init started the slide before the first showing.
         val state = InitFadeState()
         // Whether the screen is currently composed.
         var shown by mutableStateOf(true)
@@ -259,15 +259,15 @@ class GeneratedInitFadeTest {
         rule.runOnIdle { shown = false }
         rule.waitForIdle()
         assertFalse("a removed screen asks for no frames", SlintMotionRuntime.active)
-        // Show the same screen again and let the fade finish.
+        // Show the same screen again and let the animation finish.
         rule.runOnIdle { shown = true }
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(128)
         rule.waitForIdle()
         val value = rule.runOnIdle { return@runOnIdle state.enter.value }
         assertEquals("enter after the screen returns", 1f, value, 0.01f)
-        assertWindowCenter(windowPicture(rule), android.graphics.Color.RED, "settled card is drawn")
-        // The finished fade leaves the shared clock idle.
+        assertRightPixel(windowPicture(rule), android.graphics.Color.RED, "settled card slides over the right edge")
+        // The finished animation leaves the shared clock idle.
         assertFalse("a settled screen asks for no frames", SlintMotionRuntime.active)
     }
 }
