@@ -740,8 +740,7 @@ and checks both at 200 percent text and from right to left.
 A popup's own `x`,
 `y`,
 `width` and `height` bindings keep their `animate` blocks through the same animated property binding as other elements,
-and a percent popup width or height resolves against the host's window size when the window answers it.
-The popup state carries `stateInfo` for that animation and `widthPercent` and `heightPercent` for the percent bindings.
+and the popup state carries `stateInfo` for that animation.
 
 The combinations with the pieces that landed beside this one each have a small example cut from the player's files with invented words:
 `popup_contents_slot.slint` puts a component that takes contents in a popup and gives its child a percent width,
