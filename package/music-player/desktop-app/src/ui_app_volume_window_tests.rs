@@ -361,14 +361,30 @@ fn the_keyboard_steps_the_ringed_row_and_up_down_still_move_between_rows() {
     tap(&app, "Home");
     assert_eq!(app.get_app_volume_percent(), 0);
     assert_eq!(volume_text(&app), "0%, silent");
+    tap(&app, "PageDown");
+    assert_eq!(app.get_app_volume_percent(), 0, "Page Down stops at 0");
+    tap(&app, "PageUp");
+    assert_eq!(app.get_app_volume_percent(), 10, "Page Up adds ten percent");
+    tap(&app, "PageDown");
+    assert_eq!(
+        app.get_app_volume_percent(),
+        0,
+        "Page Down takes ten percent"
+    );
     tap(&app, "End");
+    assert_eq!(app.get_app_volume_percent(), 100);
+    tap(&app, "PageUp");
+    assert_eq!(app.get_app_volume_percent(), 100, "Page Up stops at 100");
+    tap(&app, "PageDown");
+    assert_eq!(app.get_app_volume_percent(), 90);
+    tap(&app, "PageUp");
     assert_eq!(app.get_app_volume_percent(), 100);
     assert_eq!(
         applied_values(),
-        [95, 100, 0, 100],
+        [95, 100, 0, 10, 0, 100, 90, 100],
         "each key change reaches the engine"
     );
-    assert_eq!(saved_values(), [95, 100, 0, 100]);
+    assert_eq!(saved_values(), [95, 100, 0, 10, 0, 100, 90, 100]);
     tap(&app, "Up");
     assert_eq!(
         app.global::<crate::Focus>().get_settings_row().as_str(),

@@ -374,10 +374,12 @@ export component SettingsPage inherits Rectangle {
                         return false;
                     }
                     if (root.focus-index == root.volume-index
-                        && (event.text == Key.LeftArrow || event.text == Key.RightArrow || event.text == Key.Home || event.text == Key.End)) {
+                        && (event.text == Key.LeftArrow || event.text == Key.RightArrow || event.text == Key.PageUp || event.text == Key.PageDown || event.text == Key.Home || event.text == Key.End)) {
                         let current = root.app-volume-percent;
                         let next = event.text == Key.Home ? 0
                             : event.text == Key.End ? 100
+                            : event.text == Key.PageUp ? min(100, current + 10)
+                            : event.text == Key.PageDown ? max(0, current - 10)
                             : max(0, min(100, current + (event.text == Key.LeftArrow ? -5 : 5)));
                         if (next != current) {
                             root.app-volume-percent = next;
