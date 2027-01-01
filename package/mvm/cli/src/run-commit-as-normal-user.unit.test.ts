@@ -108,12 +108,44 @@ async function installRunuserStandIn(home: string,): Promise<void> {
  ```
  */
 function moveGuestPathsUnderRoot(script: string, root: string,): string {
-  return script.replace(
-    /(?<![A-Za-z0-9._/-])\/(?:home\/ubuntu|opt\/mvm-dev-tools|etc|tmp)(?=\/|[\s'"]|$)/g,
-    function prefix(match: string,): string {
-      return `${root}${match}`;
-    },
-  );
+  /**
+   Guest absolute paths the script uses outside the checkout and host fixtures.
+   */
+  const guestPaths = ['/home/ubuntu', '/opt/mvm-dev-tools', '/etc', '/tmp',];
+  let moved = '';
+  let index = 0;
+  while (index < script.length) {
+    if (script.startsWith(root, index)) {
+      moved += root;
+      index += root.length;
+      for (const path of guestPaths) {
+        if (!script.startsWith(path, index))
+          continue;
+        moved += path;
+        index += path.length;
+        break;
+      }
+      continue;
+    }
+    /**
+     Guest path starting at this position, when one does.
+     */
+    let found = '';
+    for (const path of guestPaths) {
+      if (script.startsWith(path, index)) {
+        found = path;
+        break;
+      }
+    }
+    if (found === '') {
+      moved += script.charAt(index,);
+      index += 1;
+      continue;
+    }
+    moved += `${root}${found}`;
+    index += found.length;
+  }
+  return moved;
 }
 
 /**
