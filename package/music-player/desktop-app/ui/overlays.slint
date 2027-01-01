@@ -30,6 +30,13 @@ export component FeedbackOverlay inherits Rectangle {
     in property <length> available-width: 0px;
     // True for the app; preview captures set false so the card is drawn without waiting for the fade to advance.
     in property <bool> animate-enter: true;
+    // True makes the dismiss control name the message kind it closes; the desktop leaves it false and hears "Dismiss".
+    // Android's wrapper sets it true so TalkBack hears the two-line error, Undo message and notice distinctly.
+    in property <bool> name-dismiss-by-kind: false;
+    // Id of the message whose text or control holds the screen reader's focus, or empty when it is on none. Android's
+    // wrapper fills it so TalkBack focus stops the pill's visible time as the pointer and keyboard do; the desktop leaves
+    // it empty.
+    in property <string> reader-message-id: "";
     // Top edge of a lying fold's widened hinge band in window pixels; zero when no lying fold crosses the window (E3).
     in property <length> band-top: 0px;
     // Bottom edge of the lying fold's widened hinge band in window pixels; zero when no lying fold crosses the window.
@@ -64,22 +71,28 @@ export component FeedbackOverlay inherits Rectangle {
     // The dark mix is a muted rose rather than the saturated red of the captures (accepted difference).
 
     background: transparent;
+    // The overlay takes the caller's width and grows down by its stack and the strip a lying fold opens on it, so an app
+    // that places this component sizes it to what it draws and the desktop window keeps placing its top edge.
+    width: root.available-width;
+    height: root.content-height + messages-row.shift;
 
     VerticalLayout {
         alignment: start;
         spacing: 0px;
 
-        RowClearOfLyingFold {
+        // The stack learns its window top from where the layout places it, so one file serves a window on the desktop and
+        // a placed component in an app. Its text block runs from the first line to the last line's bottom, leaving out
+        // the outer inset.
+        messages-row := RowClearOfLyingFold {
             band-top: root.band-top;
             band-bottom: root.band-bottom;
-            // The first message's text begins below the overlay's top edge at the card's text inset, before any strip.
-            row-top: root.y;
+            at-layout-place: true;
             row-height: root.content-height;
             text-inset: root.message-text-inset;
-            // The text block runs from that first line to the last line's bottom, leaving out the outer inset.
             text-height: max(0px, root.content-height - 2 * root.message-text-inset);
 
             stack := VerticalLayout {
+                width: root.available-width;
                 alignment: start;
                 spacing: 16px;
 
@@ -144,19 +157,27 @@ export component FeedbackOverlay inherits Rectangle {
 
             // True while keyboard focus is inside this card, which is true while one of its own controls holds focus.
             property <bool> focus-inside: false;
-            // True while the pointer is on the card. A touch area takes the hover for itself, so the card's shield answers
-            // the text and the empty space, the action's own touch area answers the part it covers, and the dismiss
-            // control answers its own; together they are the whole pill.
-            property <bool> pointer-on: body-shield.has-hover || action-hover || dismiss-hover;
+            // True while the pointer is on the card or a finger is down on it. A touch area takes the hover for itself,
+            // so the card's shield answers the text and the empty space, the action's own touch area answers the part it
+            // covers, and the dismiss control answers its own; together they are the whole pill. A touch does not hover,
+            // so the three pressed flags carry a held finger too.
+            property <bool> pointer-on: body-shield.has-hover || body-shield.pressed || action-hover || action-pressed
+                || dismiss-hover || dismiss-pressed;
             // Whether the pointer is over the Undo control. A message with no action draws no such control, so nothing
             // here can be hovered.
             in-out property <bool> action-hover: false;
+            // Whether a finger is down on the Undo control.
+            in-out property <bool> action-pressed: false;
             // Whether the pointer is over the dismiss control.
             in-out property <bool> dismiss-hover: false;
+            // Whether a finger is down on the dismiss control.
+            in-out property <bool> dismiss-pressed: false;
+            // True while the screen reader's focus is inside this card.
+            property <bool> reader-on: root.reader-message-id == item.id;
             // True while the user is on the message: keyboard focus is inside it, whatever its kind, so it does not go
-            // from under the keyboard; or, on the pill, the pointer is over any part of the card. The pointer leaves an
-            // error card's timing untouched (D83).
-            property <bool> in-use: self.focus-inside || (item.kind != 0 && pointer-on);
+            // from under the keyboard; or, on the pill, the pointer is over any part of the card, a finger is down on it
+            // or the screen reader rests inside it. The pointer leaves an error card's timing untouched (D83).
+            property <bool> in-use: self.focus-inside || (item.kind != 0 && (pointer-on || reader-on));
             // Report each change to the caller, which stops or restarts the message's visible time (D8 as amended on
             // 2026-12-04).
             changed in-use => {
@@ -179,6 +200,8 @@ export component FeedbackOverlay inherits Rectangle {
             // The message row: warning glyph, text and controls share one line while the text keeps its least width,
             // and the controls move under the text when it would be squeezed (D214).
             message-row := FlexboxLayout {
+                // The row knows the card's width, so a wrapped text's preferred height follows the width it will draw in.
+                width: parent.width;
                 flex-direction: row;
                 // Beside the text the row never wraps, so its preferred width is the content width it always had;
                 // when the controls stand below the text the row wraps them onto their own line (D214).
@@ -224,6 +247,8 @@ export component FeedbackOverlay inherits Rectangle {
                     padding-bottom: root.message-text-inset;
                     message-text := Text {
                         font-variations: Theme.variations(self.font-size, 0);
+                        // Android's Material body line height; the desktop leaves the factor at one, the font's own.
+                        line-height-factor: Theme.body-medium-line-factor;
                         horizontal-stretch: 1;
                         // A name with no place to break breaks inside itself; without this its width is the least the row
                         // may take, and the controls are pushed out of the card.
@@ -280,6 +305,8 @@ export component FeedbackOverlay inherits Rectangle {
                                 // The action button speaks its own name, so the drawn label adds no accessible text.
                                 action-text := Text {
                                     font-variations: Theme.variations(self.font-size, 0);
+                                    // Android's Material label line height; the desktop leaves the factor at one.
+                                    line-height-factor: Theme.label-large-line-factor;
                                     text: item.action-label;
                                     accessible-role: none;
                                     font-size: Theme.label-large;
@@ -298,6 +325,10 @@ export component FeedbackOverlay inherits Rectangle {
                                 // The pointer over this control is the pointer over the pill (D8 as amended on 2026-12-04).
                                 changed has-hover => {
                                     card.action-hover = self.has-hover;
+                                }
+                                // A finger down on this control holds the pill as the pointer does.
+                                changed pressed => {
+                                    card.action-pressed = self.pressed;
                                 }
                                 // Only the Undo message has an action, and its chord stands here as on other controls (D163).
                                 Tooltip {
@@ -388,10 +419,17 @@ export component FeedbackOverlay inherits Rectangle {
                                 changed has-hover => {
                                     card.dismiss-hover = self.has-hover;
                                 }
+                                // A finger down on this control holds the pill as the pointer does.
+                                changed pressed => {
+                                    card.dismiss-pressed = self.pressed;
+                                }
                             }
                             dismiss-stop := FocusStop {
                                 label: "feedback-dismiss";
-                                spoken-name: "Dismiss";
+                                spoken-name: root.name-dismiss-by-kind
+                                    ? (item.kind == 0 ? "Dismiss message"
+                                        : (item.action-label != "" ? "Dismiss Undo message" : "Dismiss notice"))
+                                    : "Dismiss";
                                 in-message: true;
                                 activated => { root.dismiss(item.id); }
                                 gained => {

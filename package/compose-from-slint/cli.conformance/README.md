@@ -103,8 +103,10 @@ The single Gradle invocation compiles and draws every example under Robolectric 
   label,
   value and state,
   and captures the root `Box` to a PNG.
-  Text sizes use `sp` under `LocalDensity(fontScale = variant text scale)`,
-  matching Android's non-linear font scale table.
+  The player's screens take the bench's `BenchText` table in their generated `Sp` global
+  and draw under a density with font scale one,
+  so line heights and rows grow with the letters and no letter is enlarged twice;
+  the hand-written examples use `sp` under `LocalDensity(fontScale = variant text scale)`.
   The test turns the test clock's automatic advance off
   and advances it three fixed 1,000 ms steps after each case is composed,
   so animations have ended and a screen that never rests is still captured without blocking later cases.

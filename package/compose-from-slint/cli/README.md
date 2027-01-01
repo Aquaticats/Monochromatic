@@ -724,9 +724,9 @@ A `width` or `height` written as a percentage,
 including `100%`,
 becomes `widthPercent` or `heightPercent` on the cell,
 and a percent width in a preferred-height lookup resolves against the size the parent assigned.
-A preferred-height lookup on an element with no written width measures at an unbounded width,
-as Slint reads its content's one-line preferred height,
-so a row whose height follows its content and whose width its parent layout assigns does not wrap at width zero.
+A preferred-height lookup on an element with no written width measures at the width Compose assigned it,
+as Slint reads the element's own width when its vertical layout info is asked without a width constraint,
+so a row whose height follows its content wraps at the width its parent gives it.
 An element's `width` or `height` read by a child resolves to the length Compose assigned
 when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
@@ -745,6 +745,9 @@ and its written constraints apply only when a parent layout reads it as a cell.
 A box's cross-axis preferred size is the largest preferred size of its cells,
 not lifted to the largest minimum size,
 so a height-for-width cell whose minimum height at its narrowest width is taller than its preferred height at its preferred width keeps its one-line preferred height.
+A horizontal flexbox cell's cross-axis minimum and maximum come from its height at its own preferred width,
+and a row flexbox's vertical info solves its cells' main sizes at the width it is given,
+so wrapped text reports the height its line needs and a shorter row keeps its cells inside it.
 
 Slint also allows a percentage `preferred-width` or `preferred-height`;
 the generator refuses it by property name and line because the layout support has only absolute preferred overrides.
