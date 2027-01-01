@@ -943,7 +943,7 @@ so removing or folding the later walk is a repair of its own.
     `dir/u.txt` and `empty_dir/`.
     A folder without read permission is named by clean dry-run (`builtin/clean.c:188-200`)
     but status omits it after warning `could not open directory`,
-    and below an untracked folder neither status nor an undirectory listing names it.
+    and below an untracked folder neither status nor a listing without `--directory` names it.
     A nested repository is named by status with a trailing slash,
     `? outer/inner/`,
     while clean skips it (`builtin/clean.c:958-962`,

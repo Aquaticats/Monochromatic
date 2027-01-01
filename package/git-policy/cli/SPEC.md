@@ -1858,7 +1858,7 @@ and Git would take an edit for the entry's content.
 Then,
 in the stage only and before it is swapped in,
 two real-Git reads run beside each other under the new worktree's Git directory and the stage as work tree:
-`git ls-files --others --exclude-standard --directory -z` (the untracked paths and empty folders the clean removes),
+`git ls-files --others --exclude-standard --directory -z` (the untracked paths the writer set-aside and the dirty-clean record use),
 and `git --no-optional-locks status --porcelain=v2 -z --no-renames --untracked-files=normal --ignored=matching --ignore-submodules=untracked` (the ignored paths the
 stage holds now,
 under the source's own rules,
@@ -1870,6 +1870,11 @@ go;
 ignored files stay),
 and `git read-tree --reset -u <new commit>` (the index and the tracked files become the new commit's tree,
 rewriting exactly the paths whose files or entries differ).
+`git clean` still runs and computes its own removal set;
+the listings above are not that set,
+because one collapses a wholly untracked folder,
+names no empty folder below one,
+and status drops a folder it could not read.
 This does not promise a quicker add:
 over one worktree the file questions fell from 76,767 to 76,591 `newfstatat`;
 its gain is that a folder holding only ignored files is named by its file alone,
