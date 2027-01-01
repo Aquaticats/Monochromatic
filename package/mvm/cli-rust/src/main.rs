@@ -31,6 +31,18 @@ use monochromatic_empty_home as _;
 mod command_line_answer;
 
 /// What:
+///     Reads the `--no-spot` and `--rental` words and refuses asking for both kinds.
+/// Why:
+///     The shared reading keeps every command that answers a rental from drifting apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as rentalOptions from './rental-options.ts';
+/// ```
+#[cfg(unix)]
+mod rental_options;
+
+/// What:
 ///     Finds the module that answers one command for one backend.
 /// Why:
 ///     The file that reads the command line stays the same when another command moves here.

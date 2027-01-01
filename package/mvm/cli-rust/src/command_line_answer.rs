@@ -360,15 +360,25 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
                     status: 0,
                 };
             }
-            return match backend_refusal(issued.backend_value.as_str()) {
+            // What: `rental_conflict_sentence` answers the refusal when both rental words were asked.
+            // Why:  `--no-spot` beside `--rental spot` contradicts itself and stops before Node.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const conflict = rentalConflictSentence(matches);
+            // if (conflict) return { kind: 'backend', sentence: conflict };
+            // ```
+            return match crate::rental_options::rental_conflict_sentence(&matches) {
                 Some(sentence) => Answer::Backend {
                     sentence,
                 },
-                None => match command_answer_of(&issued, &matches) {
-                    // A sizes or Beam listing call answered here was answered here.
-                    Some(answer) => answer,
-                    // Anything else stays handed over unchanged.
-                    None => Answer::HandOver,
+                None => match backend_refusal(issued.backend_value.as_str()) {
+                    Some(sentence) => Answer::Backend {
+                        sentence,
+                    },
+                    // A sizes or Beam listing call answered here was answered here,
+                    // and anything else stays handed over unchanged.
+                    None => command_answer_of(&issued, &matches).unwrap_or(Answer::HandOver),
                 },
             };
         }
