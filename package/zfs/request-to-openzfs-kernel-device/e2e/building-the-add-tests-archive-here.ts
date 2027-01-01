@@ -152,8 +152,8 @@ async function buildAnArchiveHere(request: ArchiveBuildRequest,): Promise<void> 
     'set -eu',
     THE_TARGET_FOLDER_LINE,
     `rm --force ${shellQuote(archivePath,)}`,
-    `cargo nextest archive --release --locked --features test-only-switches ${targets} --archive-file ${shellQuote(archivePath,)}`,
-    `cargo nextest list --release --locked --features test-only-switches ${targets} --run-ignored all --filterset ${shellQuote(listFilterset,)} --message-format json > ${shellQuote(listPath,)}`,
+    `cargo nextest archive --locked --features test-only-switches ${targets} --archive-file ${shellQuote(archivePath,)}`,
+    `cargo nextest list --locked --features test-only-switches ${targets} --run-ignored all --filterset ${shellQuote(listFilterset,)} --message-format json > ${shellQuote(listPath,)}`,
     `cp "$(command -v cargo-nextest)" ${shellQuote(nextestPath,)}`,
     `cp Cargo.toml ${shellQuote(join(
       workspaceDirectory,

@@ -164,7 +164,8 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//:test.browser.{chromium,firefox,webkit}',
       '//package/test-harness/core:test.browser',
       '//:test.unit',
-      '//package/*/*:test.debug',
+      '//package/cargo-shadow/cli:test.debug',
+      '//package/music-player/truepeak-core:test.debug',
       // The release runs start these on the optimised program; the test task of each package runs the same tests.
       '//package/audio-decode/aac:test.speed',
       '//package/audio-file-facts/core-rust:test.speed',

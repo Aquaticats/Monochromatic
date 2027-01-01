@@ -1118,7 +1118,7 @@ That [build](../../../git-policy/cli.e2e/src/check_guest_adoption_crate_build.rs
 packages the dependencies found in the manifests and builds inside the guest.
 The transport can end before a release build finishes.
 The compiler runs detached and the driver waits for its result.
-The build and the Nextest invocation both select `--release --locked --features test-only-switches`.
+The build and the Nextest invocation both select `--locked --features test-only-switches`.
 Without the test switches an interrupted add could run to completion.
 
 ### The add tests
@@ -1169,7 +1169,7 @@ The combined `zfs-add` step also requires a guest that can be power-cycled.
 
 `zfs-add-build --add-tests-build-dir <directory>` builds the wrapper and its `native_binary` add test program once on
 this machine, outside every guest.
-It runs `cargo nextest archive --release --locked --features test-only-switches --lib --test native_binary` inside
+It runs `cargo nextest archive --locked --features test-only-switches --lib --test native_binary` inside
 `docker.io/library/ubuntu:24.04`.
 The container is used because this machine runs CachyOS with glibc 2.44 while the guests run Ubuntu 24.04 with glibc
 2.39, so a binary linked on this host would not start there.

@@ -454,23 +454,26 @@ pub fn handle_commit(
 
     // What:     `if let Some(popup) = state.popups.find_popup(surface) { ... }`. Look up
     //           whether the committed surface is a tracked popup.
-    // Why:      Popups also need their initial configure.
+    // Why:      Popups also need their initial configure or a new placement after a size change.
     if let Some(popup) = state.popups.find_popup(surface) {
-        // What:     `let PopupKind::Xdg(ref xdg) = popup else { return; };`. A `let ... else`
-        //           binding: if `popup` is the `Xdg` variant, bind `xdg` by reference;
-        //           otherwise (e.g. an input-method popup) return early.
-        // Why:      Only xdg popups have the configure API used below.
-        let PopupKind::Xdg(ref xdg) = popup else {
-            return;
-        };
-
-        // What:     `if !xdg.is_initial_configure_sent() { xdg.send_configure()
-        //           .expect("initial configure failed"); }`. Send the popup's first
-        //           configure; `.expect(msg)` panics with `msg` if it errors (the initial
-        //           configure is always allowed, so this should never fire).
-        // Why:      Let the popup start drawing.
-        if !xdg.is_initial_configure_sent() {
-            xdg.send_configure().expect("initial configure failed");
+        match popup {
+            PopupKind::Xdg(ref xdg) => {
+                // What:     `if !xdg.is_initial_configure_sent() { xdg.send_configure()
+                //           .expect("initial configure failed"); }`. Send the popup's first
+                //           configure; `.expect(msg)` panics with `msg` if it errors (the initial
+                //           configure is always allowed, so this should never fire).
+                // Why:      Let the popup start drawing.
+                if !xdg.is_initial_configure_sent() {
+                    xdg.send_configure().expect("initial configure failed");
+                }
+            }
+            PopupKind::InputMethod(_) => {
+                // What:     `state.reposition_ime_popup();`. Recompute the candidate
+                //           location from its committed surface size and the caret.
+                // Why:      The candidate list changes width as candidates arrive, and it must
+                //           stay below the caret and inside the screen after every change.
+                state.reposition_ime_popup();
+            }
         }
     }
 }

@@ -14,9 +14,10 @@
 //! losing their own work in it;
 //! so the first command run in that worktree stages from the recorded source and installs under the journal,
 //! when the destination is still the registration the add made and its checkout is whole.
-//! A command in another worktree never makes it:
+//! A command in another worktree never makes it and prints nothing about it:
 //! the copy costs what the source's ignored tree costs,
-//! and that command gains nothing from it.
+//! and that command gains nothing from it,
+//! while `git monochromatic-git-policy-cli doctor` names the worktree with the way on.
 //! Nothing the worktree holds is overwritten:
 //! the installation accepts an exact entry,
 //! keeps and names an entry something wrote there after the copy claimed its stage,
@@ -34,20 +35,25 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding_record::OwedSelection;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::WorktreeCopyError;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal::{
+    journal_owner_is_dead,
     journal_root,
     read_pending_journals,
 };
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_owed_copy_making_it::finish_one_owed_copy;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_owed_copy_records::owed_add_of;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_recovery_destinations::{
+    RecoveryDestinations,
     Registration,
     destination_registration,
     finishes_destination,
 };
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_stage_claim_owed_copy_elsewhere::copy_owed_to_another_worktree;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_stage_claim_reaping::judge_stage_owners;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::claim_names;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
@@ -59,7 +65,6 @@ use std::path::{
 };
 
 //region The pieces this pass reads from their own modules
-use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_owed_copy_notices::owed_in_another_worktree_notice;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_owed_taking::remove_dead_taking_marks;
 
 //endregion
@@ -91,7 +96,9 @@ pub fn owed_selection_of(selection: &CopySelection) -> Option<OwedSelection> {
 /// so only a dead owner's records are finished here;
 /// the judgement is the sweep's own,
 /// taken before anything is changed.
-/// A copy into another worktree stays owed and is named instead.
+/// A copy into another worktree stays owed,
+///  says nothing here,
+///  and is named by `doctor`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,6 +134,14 @@ pub fn finish_owed_worktree_copies(
         let Some(add) = owed_add_of(claim.as_path(), container.as_path()) else {
             continue;
         };
+        // The copy fills one worktree, and the command that runs in it is the one that waits: a command in another
+        // worktree does not pay for the source's ignored state, says nothing about it, and leaves the claim whole.
+        if !finishes_destination(destinations, add.destination.as_path()) {
+            // What: the next claim, because this command neither copies into that worktree nor settles its claim.
+            // Why: the reaping that follows this pass decides the stage, and a claim settled here would lose the only
+            // record that names the folder a person is told to remove.
+            continue;
+        }
         // An add whose own snapshot was swapped into place owes no copy: the snapshot carried the source's whole
         // ignored state. The sweep settles the stage and records that kill left, whoever runs, so this pass says
         // nothing about a copy that no command could make.
@@ -144,24 +159,6 @@ pub fn finish_owed_worktree_copies(
         ) {
             continue;
         }
-        // The copy fills one worktree, and the command that runs in it is the one that waits: a command in another
-        // worktree does not pay for the source's ignored state, and is told which worktree does.
-        if !finishes_destination(destinations, add.destination.as_path()) {
-            // What: whether a registration of this repository still names the worktree the copy was owed to.
-            // Why: only a worktree a registration names can have the command run in it that makes the copy, so a line
-            // promising one for a worktree that is gone promises what no command can do (issue 6557).
-            if destination_registration(common_dir, add.destination.as_path())
-                != Registration::Unregistered
-            {
-                // What: the one line naming the worktree whose copy this command does not make.
-                // Why: the person learns which worktree waits for its ignored state, and that nothing here waits.
-                notices.push(owed_in_another_worktree_notice(add.destination.as_path()));
-            }
-            // What: the next claim, because this command neither copies into that worktree nor settles its claim.
-            // Why: the reaping that follows this pass decides the stage, and a claim settled here would lose the only
-            // record that names the folder a person is told to remove.
-            continue;
-        }
         let journaled_here: bool = journaled.contains(&add.container);
         if let Some(notice) =
             finish_one_owed_copy(common_dir, &add, journaled_here, ceiling, context, stderr)?
@@ -170,6 +167,70 @@ pub fn finish_owed_worktree_copies(
         }
     }
     return Ok(notices);
+}
+
+/// What:
+///  The lines `doctor` prints about the ignored-state copies interrupted adds still owe,
+///  read from every worktree's records without making a copy or changing anything.
+/// Why:
+///  A command run in another worktree stays silent about them,
+///  so `doctor` is where a person reads which worktrees are short of their source's ignored state,
+///  and that the first command run in each worktree makes its copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function doctorUnfinishedCopiesReport(commonDir: string): string;
+/// ```
+pub(crate) fn doctor_unfinished_copies_report(common_dir: &Path) -> String {
+    let root: PathBuf = journal_root(common_dir);
+    let mut destinations: Vec<PathBuf> = Vec::new();
+    let Ok(verdicts) = judge_stage_owners(common_dir) else {
+        return String::new();
+    };
+    for name in claim_names(root.as_path()).unwrap_or_default() {
+        if !verdicts.names_dead_claim(name.as_str()) {
+            continue;
+        }
+        let claim: PathBuf = root.join(name.as_str());
+        let Ok(Some((container, _owner))) = read_claim(claim.as_path()) else {
+            continue;
+        };
+        let Some(add) = owed_add_of(claim.as_path(), container.as_path()) else {
+            continue;
+        };
+        if !copy_owed_to_another_worktree(
+            common_dir,
+            claim.as_path(),
+            add.record.as_path(),
+            &RecoveryDestinations::NoWorktree,
+        ) {
+            continue;
+        }
+        destinations.push(add.destination);
+    }
+    for pending in read_pending_journals(common_dir).unwrap_or_default() {
+        if !matches!(journal_owner_is_dead(&pending), Ok(true)) {
+            continue;
+        }
+        if destination_registration(common_dir, pending.journal.destination_root.as_path())
+            != Registration::Unregistered
+        {
+            destinations.push(pending.journal.destination_root);
+        }
+    }
+    destinations.sort();
+    destinations.dedup();
+    let mut report: String = String::new();
+    for destination in destinations {
+        let shown: String = quote(destination.to_string_lossy().as_ref());
+        report.push_str(
+            format!(
+                "git monochromatic-git-policy-cli doctor: the ignored-state copy an interrupted `git worktree add` owed {shown} is still owed; the first command run in that worktree makes it.\n"
+            )
+            .as_str(),
+        );
+    }
+    return report;
 }
 
 /// Owed-copy controls stay out of the release executable.

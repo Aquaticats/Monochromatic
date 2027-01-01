@@ -183,7 +183,7 @@ async function step3Arms({
     // One compiling job and a swap file keep the test build inside the guest: the crate's test build reaches about
     //  6.7 to 6.9 GiB in one rustc, and two jobs filled an 8 GiB guest to 7.45 GiB before a kill.
     'if ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi',
-    'if cargo build --release --tests --locked --jobs 1 > /root/step3-wrapper-build.log 2>&1; then status=0; else status=$?; fi',
+    'if cargo build --tests --locked --jobs 1 > /root/step3-wrapper-build.log 2>&1; then status=0; else status=$?; fi',
     'tail --lines=40 /root/step3-wrapper-build.log',
     'test "$status" = 0',
   ].join('\n');
@@ -207,11 +207,11 @@ async function step3Arms({
     //  shell does not set.
     'export HOME=/root',
     `export ${step3Environment(options)}`,
-    'if cargo nextest run --release --test-threads 1 --no-fail-fast --status-level all --no-capture ' +
+    'if cargo nextest run --test-threads 1 --no-fail-fast --status-level all --no-capture ' +
       '--test native_binary --filterset "test(worktree_clone_zfs)" '
       +
       '> /root/step3-suite.log 2>&1; then status=0; else status=$?; fi',
-    'if cargo nextest run --release --test-threads 1 --no-fail-fast --status-level all --no-capture ' +
+    'if cargo nextest run --test-threads 1 --no-fail-fast --status-level all --no-capture ' +
       '--lib --filterset "test(zfs_a_real_mount_answers_with_its_kind)" '
       +
       '>> /root/step3-suite.log 2>&1; then real_status=0; else real_status=$?; fi',

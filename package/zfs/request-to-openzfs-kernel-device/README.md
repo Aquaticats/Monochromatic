@@ -489,7 +489,7 @@ the size every container gets unless its task asks for another.
 The checks run there as `podman run --rm --init --network none --cpus 4 --memory 4g --pids-limit 512`,
 with no home folder,
 no `/dev/zfs` and the worktree mounted read-only:
-`cargo nextest run --release`,
+`cargo nextest run`,
 Clippy with `-D warnings`,
 `cargo fmt --check` for both crates,
 `cargo doc` with `-Dwarnings`,

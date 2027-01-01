@@ -32,9 +32,9 @@ fn format_rectangle(rect: smithay::utils::Rectangle<i32, smithay::utils::Logical
 ///
 /// What:
 ///      `fn candidate_rectangle(state: &Compositor) -> Option<Rectangle<i32, Logical>>`.
-///  Reads the popup's location relative to the parent window and its surface's logical size.
+///  Reads the popup's placed location relative to the parent window and its surface's logical size.
 /// Why:
-///       Tests assert the candidate is at the caret from numbers,
+///       Tests assert the candidate's placed rectangle from numbers,
 ///      not from pixels.
 ///
 /// In TS you'd write (pseudocode):
@@ -43,7 +43,7 @@ fn format_rectangle(rect: smithay::utils::Rectangle<i32, smithay::utils::Logical
 ///   const popup = state.ime.popup;
 ///   if (!popup || !popup.alive()) return undefined;
 ///   const parent = popup.get_parent();
-///   const size = surfaceLogicalSize(popup.wlSurface());
+///   const size = popupLogicalSize(popup);
 ///   if (!parent || !size) return undefined;
 ///   const loc = popup.location();
 ///   return { x: parent.location.loc.x + loc.x, y: parent.location.loc.y + loc.y, w: size.w, h: size.h };
@@ -57,16 +57,7 @@ fn candidate_rectangle(
         return None;
     }
     let parent = popup.get_parent()?;
-    let surface = popup.wl_surface().clone();
-    let size = smithay::wayland::compositor::with_states(&surface, |states| {
-        let data = states
-            .data_map
-            .get::<smithay::backend::renderer::utils::RendererSurfaceStateUserData>()?;
-        let guard = data
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        return guard.surface_size();
-    })?;
+    let size = crate::ime_state::popup_logical_size(popup)?;
     let location = popup.location();
     return Some(smithay::utils::Rectangle::new(
         (

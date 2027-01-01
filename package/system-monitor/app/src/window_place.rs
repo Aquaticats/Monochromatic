@@ -34,23 +34,19 @@ use serde::{
 /// What:
 ///     `Window` is the window of any program made with Slint.
 ///     A logical size counts in dots of the page and a physical one in dots of the screen.
-///     `WinitWindowAccessor` hands out the window of the library below Slint.
 /// Why:
-///     Only that library says whether a place can be known at all.
+///     The window itself tells its size;
+///     Wayland does not tell a program where its window lies.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // `window.outerWidth`, `window.screenX`, `window.moveTo`.
+/// // `window.innerWidth`, `window.innerHeight`.
 /// ```
 use slint::{
     LogicalSize,
     PhysicalPosition,
     PhysicalSize,
     Window,
-    winit_030::{
-        WinitWindowAccessor,
-        winit,
-    },
 };
 /// What:
 ///     `PathBuf` is a path that this program owns and `Path` one that it only looks at.
@@ -121,18 +117,6 @@ fn note_after(
         return before.clone();
     }
     return now;
-}
-
-/// How large a window is,
-/// and where it stands if the desktop says so.
-fn size_and_place(shown: &winit::window::Window) -> (PhysicalSize, Option<PhysicalPosition>) {
-    let size = shown.inner_size();
-    let mut place: Option<PhysicalPosition> = None;
-    // It is an error where the desktop keeps the place to itself.
-    if let Ok(known) = shown.outer_position() {
-        place = Some(PhysicalPosition::new(known.x, known.y));
-    }
-    return (PhysicalSize::new(size.width, size.height), place);
 }
 
 /// Writes a file and makes its folder when there is none.
@@ -217,16 +201,18 @@ impl WindowPlace {
         if window.is_fullscreen() {
             return;
         }
-        // Before it is on the screen a window has only the least size it can have.
-        let Some((dots, place)) = window.with_winit_window(size_and_place) else {
-            return;
-        };
-        let size: LogicalSize = dots.to_logical(window.scale_factor());
-        let (mut x, mut y): (Option<i32>, Option<i32>) = (None, None);
-        if let Some(known) = place {
-            x = Some(known.x);
-            y = Some(known.y);
-        }
+        // Before it is on the screen a window has only the least size it can have, which `note_after` ignores.
+        // What: `physical` is the window's size in physical dots of the screen.
+        // Why: The note keeps the size; Wayland gives no position to keep.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const physical = window.innerSize();
+        // ```
+        let physical: PhysicalSize = window.size();
+        let size: LogicalSize = physical.to_logical(window.scale_factor());
+        let x: Option<i32> = None;
+        let y: Option<i32> = None;
         let note: Note = note_after(
             &self.note,
             Note {
