@@ -259,7 +259,7 @@ loop of the index gave these file and folder calls:
   `source_by_status` calls it once for every source the ZFS preflight checks,
   clean or not,
   through `preflight_the_add` (`add_preflight.rs:134`) and
-  `source_or_dirty_with_tracked_proof` (`worktree_snapshot_source.rs:234`).
+  `source_or_dirty_with_tracked_proof` (`worktree_snapshot_source.rs:233`).
   The status's output supplies the tracked changed names,
   the untracked names,
   and the tracked paths whose directory shape row 6 asks.
@@ -361,7 +361,7 @@ loop of the index gave these file and folder calls:
 
 - Doing this:
   `a_directory_where_the_index_records_a_file` in `add_source_the_restore_cannot_prove.rs:169`,
-  called from `reasons_the_restore_cannot_prove_when` at `add_source_the_restore_cannot_prove.rs:125`.
+  called from `reasons_the_restore_cannot_prove_when` at `add_source_the_restore_cannot_prove.rs:126`.
   It reads the tracked paths from the status of row 3 and returns without a walk when none is named;
   otherwise it walks the index entries in order and `lstat`s only those named paths.
 - Question:
@@ -380,7 +380,7 @@ loop of the index gave these file and folder calls:
   The source is shared,
   so another session can replace a tracked path with a directory after status.
 - Why it is here:
-  `add_source_the_restore_cannot_prove.rs:158` says a directory at a tracked path cannot be removed as a file or link,
+  `add_source_the_restore_cannot_prove.rs:160` says a directory at a tracked path cannot be removed as a file or link,
   so the restore would end;
   `add_source_the_restore_cannot_prove.rs:101` says a passed tracked proof already compared every entry,
   so asking again would be the same walk a second time.
