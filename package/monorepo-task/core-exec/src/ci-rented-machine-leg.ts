@@ -87,6 +87,17 @@ const PROGRAMS_THAT_ARE_THERE_TWICE = [
 ] as const;
 
 /**
+ The settings `mvm` places for the Podman it brings. Ubuntu's Podman would read them too, and start a helper that was
+ built without the system's journal.
+ */
+const SETTINGS_OF_THE_OTHER_PODMAN = [
+  'containers.conf',
+  'policy.json',
+  'registries.conf',
+  'storage.conf',
+] as const;
+
+/**
  The system's own folders of programs. They come first, as on a machine of GitHub, because tests name programs such as
  `/usr/bin/git`; the folders `mvm` adds bring a Git and a Podman of their own.
  */
@@ -342,6 +353,44 @@ async function runOneStep({
 }
 
 /**
+ Takes away what `mvm` brought although Ubuntu has it too, before Ubuntu's packages are installed. `mvm` also puts its own
+ Git in the place of `/usr/bin/git`, and Ubuntu's comes back there.
+
+ @example
+ ```ts
+ await keepOnlyUbuntusPrograms();
+ ```
+ */
+async function keepOnlyUbuntusPrograms(): Promise<void> {
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'rm',
+      '--force',
+      '/usr/bin/git',
+      ...PROGRAMS_THAT_ARE_THERE_TWICE.map(function linkOf(program,) {
+        return `/usr/local/bin/${program}`;
+      },),
+      ...SETTINGS_OF_THE_OTHER_PODMAN.map(function settingsOf(name,) {
+        return `/etc/containers/${name}`;
+      },),
+    ],
+    cwd: process.cwd(),
+  },);
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'dpkg-divert',
+      '--local',
+      '--rename',
+      '--remove',
+      '/usr/bin/git',
+    ],
+    cwd: process.cwd(),
+  },);
+}
+
+/**
  Runs the steps one after another, each seeing what the ones before it gave the runner.
 
  @example
@@ -380,20 +429,10 @@ async function runLeg(): Promise<void> {
     ],
     cwd: process.cwd(),
   },);
+  await keepOnlyUbuntusPrograms();
   // What a GitHub machine has on board, as a Namespace machine gets it too.
   await installUbuntuPackages({
     containers: true,
-    cwd: process.cwd(),
-  },);
-  await runProgramOrEnd({
-    file: 'sudo',
-    args: [
-      'rm',
-      '--force',
-      ...PROGRAMS_THAT_ARE_THERE_TWICE.map(function linkOf(program,) {
-        return `/usr/local/bin/${program}`;
-      },),
-    ],
     cwd: process.cwd(),
   },);
   // One after another: each step needs what the one before it left on the machine.
