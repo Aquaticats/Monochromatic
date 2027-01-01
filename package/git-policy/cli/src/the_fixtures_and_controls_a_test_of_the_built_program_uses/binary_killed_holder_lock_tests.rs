@@ -1045,30 +1045,33 @@ fn reference_writing_commands_clear_a_dead_reference_lock_and_keep_a_living_one(
         );
         super::commit::remove_settled(&fixture);
         // The living arm: the living holder's reference lock stays and nothing says it was cleared.
-        let (fixture, repo): (Fixture, PathBuf) =
+        let (living_fixture, living_repo): (Fixture, PathBuf) =
             staged_fixture(format!("live-reference-writer-{index}").as_str());
         let mut holder: Child = spawn_owned(quiet("sleep").arg("600")).expect("a live holder");
-        let pid: i64 = i64::from(holder.id());
-        let identity: String = identity_of_process(pid).expect("the live holder's identity");
+        let living_pid: i64 = i64::from(holder.id());
+        let living_identity: String =
+            identity_of_process(living_pid).expect("the live holder's identity");
         plant_lock(
-            repo.as_path(),
+            living_repo.as_path(),
             lock_name,
-            pid,
-            Some(&identity),
+            living_pid,
+            Some(&living_identity),
             format!("live-reference-writer-{index}").as_str(),
         );
-        let observed: Observed = match arguments.first() {
-            Some(&"commit") => super::commit::run_commit(&fixture, repo.as_path(), arguments),
-            _ => run_wrapped(&fixture, repo.as_path(), arguments),
+        let living_observed: Observed = match arguments.first() {
+            Some(&"commit") => {
+                super::commit::run_commit(&living_fixture, living_repo.as_path(), arguments)
+            }
+            _ => run_wrapped(&living_fixture, living_repo.as_path(), arguments),
         };
-        let said: String = stderr_of(&observed);
+        let living_said: String = stderr_of(&living_observed);
         assert!(
-            repo.join(".git").join(lock_name).exists(),
-            "{lock_name}: a living holder's reference lock stays: {said}"
+            living_repo.join(".git").join(lock_name).exists(),
+            "{lock_name}: a living holder's reference lock stays: {living_said}"
         );
         assert!(
-            !said.contains("cleared"),
-            "{lock_name}: nothing may claim a living holder's lock was cleared: {said}"
+            !living_said.contains("cleared"),
+            "{lock_name}: nothing may claim a living holder's lock was cleared: {living_said}"
         );
         let _killed = holder.kill();
         // What: the killed holder is reaped under the crate's stop grace.
@@ -1079,7 +1082,7 @@ fn reference_writing_commands_clear_a_dead_reference_lock_and_keep_a_living_one(
         // const waited = waitWithin(holder, STOP_GRACE);
         // ```
         let _waited: std::io::Result<ExitStatus> = wait_within(holder, STOP_GRACE);
-        super::commit::remove_settled(&fixture);
+        super::commit::remove_settled(&living_fixture);
     }
 }
 
