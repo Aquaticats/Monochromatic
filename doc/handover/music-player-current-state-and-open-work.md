@@ -499,11 +499,6 @@ and the song list while it scrolls
   but `git worktree remove` refuses it,
   because it cannot compare the `.icns` file,
   which holds a carriage return.
-- The worktree `.claude/worktrees/pi-player-desktop-has-a-place-for-the-fold-on-each-system` is done and on `main`,
-  but `git worktree remove` keeps it:
-  when it was made,
-  a copy of the main checkout's ignored folders was set aside in it.
-  The session that looks after the Git program knows since 2027-01-01.
 - Three issues of 2026-12-28 about waste wait for a session of their own:
   [7336](https://github.com/Aquaticats/Monochromatic/issues/7336),
   [7337](https://github.com/Aquaticats/Monochromatic/issues/7337)
