@@ -416,7 +416,7 @@ export component TemplateEditor inherits Rectangle {
                 band-bottom: Fold.band-bottom(root.width, root.height);
                 text-top: header-row.height + self.y + flick.content-y;
                 text-height: root.field-text-height;
-                field-content := PageBodyPadding {
+                PageBodyPadding {
                     start-inset: root.start-inset;
                     inner-start-padding: 0px;
                     padding-top: root.field-top;
@@ -659,7 +659,7 @@ export component TemplateEditor inherits Rectangle {
                         inner-start-padding: 0px;
                         padding-top: 10px;
                         padding-bottom: 10px;
-                        field-content := FlexboxLayout {
+                        FlexboxLayout {
                             flex-direction: row;
                             flex-wrap: wrap;
                             alignment: stretch;
