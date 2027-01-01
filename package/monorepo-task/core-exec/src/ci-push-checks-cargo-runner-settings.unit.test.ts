@@ -119,7 +119,7 @@ await describe({
       name: parallelFrontendBuildLinesOf.name,
       children: [
         it({
-          name: 'gives a GitHub machine its processors as front-end threads, at most eight, and writes no line for a personal computer or a rented machine',
+          name: 'gives a GitHub runner, a Namespace machine and a rented machine their processors as front-end threads, at most eight, and writes no line for a personal computer',
           fn: async () => {
             expect(parallelFrontendBuildLinesOf({
               githubActions: 'true',
@@ -132,14 +132,14 @@ await describe({
               processors: 16,
             },),).toEqual(['rustflags = ["-Zunstable-options", "--jobs-frontend=8"]',],);
             expect(parallelFrontendBuildLinesOf({
-              githubActions: '',
-              runnerName: 'GitHub Actions 1',
-              processors: 4,
-            },),).toEqual([],);
-            expect(parallelFrontendBuildLinesOf({
               githubActions: 'true',
               runnerName: '',
               processors: 16,
+            },),).toEqual(['rustflags = ["-Zunstable-options", "--jobs-frontend=8"]',],);
+            expect(parallelFrontendBuildLinesOf({
+              githubActions: '',
+              runnerName: 'GitHub Actions 1',
+              processors: 4,
             },),).toEqual([],);
           },
         },),
