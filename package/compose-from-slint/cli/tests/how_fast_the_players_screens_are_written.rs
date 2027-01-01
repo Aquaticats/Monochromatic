@@ -252,14 +252,19 @@ const MOST_SPREAD_OF_TRUE: f64 = 1.25;
 /// Most processor time writing the player's twenty screens may take,
 /// as a multiple of what `true` takes.
 /// Why:
-/// the bound is set from the ratio measured on unchanged code
-/// on a rented Beam machine on 2027-01-01.
+/// One and a half times the highest ratio measured on unchanged code,
+/// rounded up to a hundredth.
+/// Measured 2027-01-01 on a rented Beam machine (4 vCPUs,
+/// 8 GiB,
+/// with nothing else to do):
+/// ratios 283.13 to 309.40 over ten runs with the test profile,
+/// and 217.01 to 233.51 over three runs with the release profile.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_DOING_NOTHING = 250.0;
+/// const MOST_TIMES_DOING_NOTHING = 464.10;
 /// ```
-const MOST_TIMES_DOING_NOTHING: f64 = 250.0;
+const MOST_TIMES_DOING_NOTHING: f64 = 464.10;
 
 /// What:
 /// One fixture of the test's own:
