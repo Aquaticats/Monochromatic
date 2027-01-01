@@ -72,6 +72,20 @@ use i_slint_compiler::expression_types::{
     MouseCursorInner,
 };
 
+// What: `is_float_model_type(t)` says whether a Slint type is already a Kotlin Float.
+// Why: Float, lengths, durations, angles and percentages all map to Float, so no conversion method is needed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isFloatModelType(t: Type): boolean { return t === Float32 || t.as_unit_product() !== undefined; }
+// ```
+pub(super) fn is_float_model_type(t: &i_slint_compiler::langtype::Type) -> bool {
+    // Float32 and unit products other than Int32 become Kotlin Float.
+    return matches!(t, i_slint_compiler::langtype::Type::Float32)
+        || (t.as_unit_product().is_some()
+            && !matches!(t, i_slint_compiler::langtype::Type::Int32));
+}
+
 impl Writer {
     // What: `ex(expression, ctx)` renders one resolved expression as a Kotlin expression string.
     // Why: bindings and conditions need an expression value; statements are rendered by `statements`.
@@ -89,8 +103,13 @@ impl Writer {
         match expression {
             // A string literal becomes a Kotlin string literal with escapes.
             Expression::StringLiteral(text) => return kotlin_string(text),
-            // A number literal becomes a Float literal; casts convert it to Int where needed.
-            Expression::NumberLiteral(value, _unit) => return float_literal(*value),
+            // An Int number literal becomes a Kotlin Int literal; any other number becomes a Float literal.
+            Expression::NumberLiteral(value, _unit) => {
+                if matches!(expression.ty(), i_slint_compiler::langtype::Type::Int32) {
+                    return format!("{}", *value as i64);
+                }
+                return float_literal(*value);
+            }
             // A boolean literal becomes a Kotlin boolean.
             Expression::BoolLiteral(value) => {
                 if *value {
@@ -189,6 +208,10 @@ impl Writer {
             } => {
                 let list = self.ex(array, ctx);
                 let position = self.ex(index, ctx);
+                // An Int index needs no conversion; Kotlin lists already take an Int.
+                if matches!(index.ty(), i_slint_compiler::langtype::Type::Int32) {
+                    return format!("({list})[({position})]");
+                }
                 return format!("({list})[({position}).toInt()]");
             }
             // An array literal becomes a Kotlin list.
@@ -382,13 +405,19 @@ impl Writer {
                 let inner = self.ex(from, ctx);
                 return format!("SolidColor({inner})");
             }
-            // A cast to int converts a Float value to Int.
+            // A cast to int converts a Float value to Int, or keeps an Int as it is.
             i_slint_compiler::langtype::Type::Int32 => {
+                if matches!(from.ty(), i_slint_compiler::langtype::Type::Int32) {
+                    return self.ex(from, ctx);
+                }
                 let inner = self.ex(from, ctx);
                 return format!("({inner}).toInt()");
             }
-            // A cast to float converts to Float.
+            // A cast to float converts to Float, or keeps a Float as it is.
             i_slint_compiler::langtype::Type::Float32 => {
+                if is_float_model_type(&from.ty()) {
+                    return self.ex(from, ctx);
+                }
                 let inner = self.ex(from, ctx);
                 return format!("({inner}).toFloat()");
             }
@@ -405,7 +434,13 @@ impl Writer {
                     i_slint_compiler::langtype::Type::Float32
                         | i_slint_compiler::langtype::Type::Int32
                 ) {
-                    return format!("List(maxOf(0f, ({inner}).toFloat()).toInt()) {{ it }}");
+                    // A Float count needs no Float conversion before the ceiling and Int cast.
+                    let count = if is_float_model_type(&from.ty()) {
+                        inner
+                    } else {
+                        format!("({inner}).toFloat()")
+                    };
+                    return format!("List(maxOf(0f, {count}).toInt()) {{ it }}");
                 }
                 return inner;
             }

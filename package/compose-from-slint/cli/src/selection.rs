@@ -89,42 +89,56 @@ pub fn select(
             }
         }
     }
-    // The selected roots, in the order the option asks for.
+    // The selected roots, in the order the options ask for.
     let mut roots: Vec<Rc<Component>> = Vec::new();
-    if options.component == "*" {
-        // `*` selects every exported non-global component of the root file.
-        let root_document = read.root_document().ok_or_else(|| {
-            return format!(
-                "{}: the compiler returned no early document",
-                options.slint_file.display()
-            );
-        })?;
-        for root in root_document.exported_roots() {
-            if !root.is_global() {
-                roots.push(root);
-            }
-        }
-        // A root file with no exported component falls back to every component it declares.
-        if roots.is_empty() {
-            for component in &root_document.inner_components {
-                if !component.is_global() && !component.from_library.get() {
-                    roots.push(component.clone());
+    // Walk each requested component name; `*` expands to the root file's exported components.
+    for requested in &options.components {
+        if requested == "*" {
+            // `*` selects every exported non-global component of the root file.
+            let root_document = read.root_document().ok_or_else(|| {
+                return format!(
+                    "{}: the compiler returned no early document",
+                    options.slint_file.display()
+                );
+            })?;
+            let mut exported: Vec<Rc<Component>> = Vec::new();
+            for root in root_document.exported_roots() {
+                if !root.is_global() {
+                    exported.push(root);
                 }
             }
+            // A root file with no exported component falls back to every component it declares.
+            if exported.is_empty() {
+                for component in &root_document.inner_components {
+                    if !component.is_global() && !component.from_library.get() {
+                        exported.push(component.clone());
+                    }
+                }
+            }
+            for root in exported {
+                if !roots.iter().any(|found| return Rc::ptr_eq(found, &root)) {
+                    roots.push(root);
+                }
+            }
+        } else {
+            // An explicit component name may be private or exported, in the root file or an import.
+            let found = library
+                .iter()
+                .find(|component| return component.id == *requested);
+            let Some(component) = found else {
+                return Err(format!(
+                    "{}: no component named `{}` is declared by this file",
+                    options.slint_file.display(),
+                    requested
+                ));
+            };
+            if !roots
+                .iter()
+                .any(|existing| return Rc::ptr_eq(existing, component))
+            {
+                roots.push(component.clone());
+            }
         }
-    } else {
-        // An explicit component name may be private or exported, in the root file or an import.
-        let found = library
-            .iter()
-            .find(|component| return component.id == options.component);
-        let Some(component) = found else {
-            return Err(format!(
-                "{}: no component named `{}` is declared by this file",
-                options.slint_file.display(),
-                options.component
-            ));
-        };
-        roots.push(component.clone());
     }
     // The output set: roots first, then every component and global they reach.
     let mut selected: Vec<Rc<Component>> = Vec::new();

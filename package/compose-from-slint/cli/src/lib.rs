@@ -125,7 +125,7 @@ pub const GENERATED_FILE_LICENSE_TEXT: &str = "\
 // ```ts
 // type GeneratorOptions = {
 //   slintFile: string;
-//   component: string;
+//   components: string[];
 //   kotlinPackage: string;
 //   outputFolder: string;
 //   styleFolder?: string;
@@ -136,8 +136,8 @@ pub const GENERATED_FILE_LICENSE_TEXT: &str = "\
 pub struct GeneratorOptions {
     // The `.slint` file to read, given by the person on the command line.
     pub slint_file: std::path::PathBuf,
-    // The window (component) inside that file to write; `*` writes every exported component.
-    pub component: String,
+    // The windows (components) inside that file to write; `*` adds every exported component.
+    pub components: Vec<String>,
     // The Kotlin `package` line of the generated window file.
     pub kotlin_package: String,
     // The folder that receives the window file and a `support/` folder of support files.

@@ -116,6 +116,9 @@ All public names live in package `screensonce.runtime`.
   and to `scrollToItem` or `animateScrollToItem` against measured row heights for a long jump.
   Row heights come from the list's assigned width through the row's own layout;
   `contentHeight` sums the measured rows and adds a frozen estimate for rows not measured yet.
+- `ListViewProperty.linkTwoWay(other)` and `Prop.linkTwoWay(other: ListViewProperty<T>)`
+  link a page property to a list's live `contentY` in either direction,
+  so `scroll-y <=> list.content-y` stays one value as Slint does.
 - `ensureRowVisible(row, SlintScrollBehavior.Instant)`,
   `Animated` or `Smooth` aligns an off-screen or
   partially visible row to the viewport top,
@@ -635,8 +638,9 @@ All public names live in package `screensonce.runtime`:
 - `SlintTextInput(state, modifier)` draws one `SlintTextInputState` with Compose's
   own `BasicTextField` state API,
   or `BasicSecureTextField` for `input-type: password`.
-- `SlintTextInputState` holds `text`,
-  `preeditText`,
+- `SlintTextInputState` holds `text` as a `TextInputTextProp` whose `linkTwoWay(other: Prop<String>)` shares its value
+  with another generated property for `text <=> root.draft-text`;
+  `SlintTextInputState` also holds `preeditText`,
   `cursorPositionByteOffset`,
   `anchorPositionByteOffset`,
   `hasFocus` and `hasSelection`,

@@ -39,13 +39,13 @@ fn example_folder() -> PathBuf {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function optionsFor(file: string): GeneratorOptions { return { slintFile: file, component: '*', ... }; }
+// function optionsFor(file: string): GeneratorOptions { return { slintFile: file, components: ['*'], ... }; }
 // ```
 fn options_for(file: PathBuf) -> GeneratorOptions {
     // One window per example file; `*` selects the exported component.
     return GeneratorOptions {
         slint_file: file,
-        component: "*".to_string(),
+        components: vec!["*".to_string()],
         kotlin_package: "test.screens".to_string(),
         output_folder: PathBuf::from("unused"),
         style_folder: None,
@@ -70,8 +70,14 @@ fn generate(name: &str) -> String {
         // Failure: the refusal text.
         Err(refusal) => panic!("example {name} was refused:\n{refusal}"),
     };
-    // The first file is the generated window.
-    return files[0].1.clone();
+    // Join every generated component, global and type file so assertions can read them together.
+    let text = files
+        .iter()
+        .filter(|(path, _text)| return !path.starts_with("support/"))
+        .map(|(_path, text)| return text.clone())
+        .collect::<Vec<String>>()
+        .join("\n");
+    return text;
 }
 
 // What: `a_component_with_contents_in_a_popup_keeps_its_slot_and_child_sizes` checks the supplied children.

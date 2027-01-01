@@ -1,0 +1,16 @@
+// A child element that declares its own properties gets a generated state class holding them.
+export component ChildInlineProps inherits Window {
+    width: 120px;
+    height: 60px;
+
+    Rectangle {
+        property <bool> chosen: true;
+        property <length> edge: 6px;
+        x: 4px;
+        y: 4px;
+        width: 80px;
+        height: 40px;
+        border-radius: self.edge;
+        background: self.chosen ? #3366AA : #FFFFFF;
+    }
+}
