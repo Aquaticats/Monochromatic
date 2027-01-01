@@ -308,6 +308,7 @@ internal fun generatedDeckCard(
         snapshotFlow {
             Triple(cardState.travel.value, cardState.grow.value, cardState.uncovered.value)
         }.collect { (travel, grow, uncovered) ->
+            println("DBGTRIPLE travel=$travel grow=$grow uncovered=$uncovered desired=$desiredOpen holder=${cardState.holder.visible.value} open=${cardState.open.value}")
             if (travelRunning && travel == (if (desiredOpen) 1f else 0f) && grow == (if (desiredOpen) 1f else 0f) && uncovered == (if (desiredOpen) 1f else 0f)) {
                 travelRunning = false
             }
