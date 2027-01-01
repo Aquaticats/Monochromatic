@@ -1,6 +1,6 @@
 //! What:
 //! Whether the `.modules.yaml` of a copied folder names a virtual store that leaves the folder
-//! without pointing into pnpm's store.
+//! without pointing into pnpm's store or standing where it says.
 //! Why:
 //! pnpm writes `virtualStoreDir` in `node_modules/.modules.yaml` relative to `node_modules`
 //! (`pnpm/crates/modules-yaml/src/lib.rs`,
@@ -95,11 +95,13 @@ fn virtual_store_dir_setting(text: &str) -> Option<String> {
 /// What:
 /// Whether the folder's `.modules.yaml` records a `virtualStoreDir` that,
 /// resolved from where the folder stands now,
-/// is outside the folder and outside pnpm's store.
+/// is outside the folder,
+/// outside pnpm's store,
+/// and does not stand as a directory.
 /// Why:
-/// A relative virtual store inside the folder moves with the copy and needs no relink,
+/// A virtual store inside the folder moves with the copy and needs no relink,
 /// and pnpm's store keeps its outside links right at any depth;
-/// a path that leads anywhere else was written for another depth or another checkout,
+/// a path that leads elsewhere and does not exist was written for another depth or another checkout,
 /// so the links to it are stale even when the direct links under `node_modules` look right.
 /// A missing,
 /// unreadable or unparsable file answers false,
@@ -115,7 +117,7 @@ fn virtual_store_dir_setting(text: &str) -> Option<String> {
 ///   const modules = folder + '/node_modules';
 ///   const target = isAbsolute(setting) ? setting : folded(modules + '/' + setting);
 ///   if (target.startsWith(realpath(folder)) || target.startsWith(folded(folder)) || target.startsWith(store)) return false;
-///   return true;
+///   return !isDirectory(target);
 /// }
 /// ```
 pub(super) fn the_copy_names_a_moved_virtual_store(
@@ -158,5 +160,8 @@ pub(super) fn the_copy_names_a_moved_virtual_store(
     if target.starts_with(&root) || target.starts_with(&spelled_root) || target.starts_with(store) {
         return false;
     }
-    return true;
+    // What: whether a directory stands where the recorded virtual store path leads.
+    // Why: a path that no longer exists is the stale relative value a copy leaves,
+    // while a real virtual store outside the folder is left alone.
+    return !target.is_dir();
 }

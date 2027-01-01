@@ -491,6 +491,27 @@ fn a_background_install_relinks_a_copy_whose_modules_file_names_an_old_virtual_s
         calls,
         "pnpm ran on an unparsable modules file"
     );
+    let external_store: PathBuf = fixture.directory.path().join("external-store");
+    fs::create_dir_all(&external_store).expect("make a virtual store outside the folder");
+    write_the_modules_file(&fixture, external_store.to_string_lossy().as_ref());
+    let fourth = fixture.run(&["install", "--frozen-lockfile", "--background"]);
+    assert_eq!(
+        fourth.status.code(),
+        Some(0),
+        "{}{}",
+        String::from_utf8_lossy(&fourth.stdout),
+        String::from_utf8_lossy(&fourth.stderr)
+    );
+    let fourth_stdout: String = String::from_utf8_lossy(&fourth.stdout).into_owned();
+    assert!(
+        !fourth_stdout.contains(RELINKING_LINE),
+        "a virtual store that stands outside the folder was relinked: {fourth_stdout}"
+    );
+    assert_eq!(
+        fs::read_to_string(fixture.calls()).expect("read pnpm calls after the fourth call"),
+        calls,
+        "pnpm ran on a folder whose virtual store stands where its absolute path says"
+    );
 }
 
 /// What:
