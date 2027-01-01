@@ -677,6 +677,123 @@ fn report_pid(report: &str) -> u32 {
         .expect("the stand-in's pid line must be a number");
 }
 
+/// A call in a checkout whose Rust source differs from the build's source goes to Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('hands --help to Node when the source beside the build differs', () => { ... });
+/// ```
+#[test]
+fn hands_every_call_to_node_when_the_rust_source_differs() {
+    // What:     a disposable checkout whose Rust source is not the source this binary was built from.
+    // Why:      a worktree with its own Rust change must not get this binary's old answers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const checkout = fakeCheckout('hand-over-stale-source-');
+    // ```
+    let checkout: FakeCheckout = fake_checkout("hand-over-stale-source-");
+    // What:     a Node found on this test process's PATH.
+    // Why:      the hand-over needs Node to run the stand-in TypeScript program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const node = nodeOnPath();
+    // ```
+    let node: PathBuf = node_on_path();
+    // What:     the one-entry PATH folder holding only a link named node.
+    // Why:      the copied program finds Node there as it finds it in an ordinary checkout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const binaryFolder = nodeBinFolder(node, checkout.root.path());
+    // ```
+    let binary_folder: PathBuf = node_bin_folder(node.as_path(), checkout.root.path());
+    // What:     run the copied program in the fake checkout with `--help`.
+    // Why:      `--help` is answered by Rust unless the source digest sends it to Node.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = spawnSync(checkout.mvm, ['--help'], { cwd: checkout.root.path(), env: { PATH: binaryFolder } });
+    // ```
+    let output: Output = Command::new(checkout.mvm.as_path())
+        // What: ask for the help page, which Rust normally prints itself.
+        // Why:  only the stale-source check can route it to the stand-in.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .arg('--help')
+        // ```
+        .arg("--help")
+        // What: run from the fake checkout root.
+        // Why:  the program reads the source beside the caller's checkout, not this test's.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .currentDir(checkout.root.path())
+        // ```
+        .current_dir(checkout.root.path())
+        // What: clear every inherited variable before setting the test's own.
+        // Why:  only PATH and the report mode reach the child.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .envClear()
+        // ```
+        .env_clear()
+        // What: point PATH at the folder holding only Node.
+        // Why:  the hand-over finds Node there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .env('PATH', binaryFolder)
+        // ```
+        .env("PATH", binary_folder.as_os_str())
+        // What: ask the stand-in to report the arguments it received.
+        // Why:  the report text proves Node ran the stand-in.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .env('MVM_FIXTURE_MODE', 'report')
+        // ```
+        .env("MVM_FIXTURE_MODE", "report")
+        // What: collect standard output for the assertion.
+        // Why:  the stand-in writes its report there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .output()
+        // ```
+        .output()
+        // What: fail the test when the copied program could not start.
+        // Why:  a missing executable is a test setup fault.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .expect('the copied mvm must start and finish');
+        // ```
+        .expect("the copied mvm must start and finish");
+    // What:     the stand-in's report of the arguments it received.
+    // Why:      only the hand-over writes this text.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const report = output.stdout.toString('utf8');
+    // ```
+    let report: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    // What:     one line the stand-in writes for every argument it received.
+    // Why:      its presence proves Node received `--help` instead of Rust answering it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(report).toContain('arg=');
+    // ```
+    assert!(
+        report.contains("arg="),
+        "a stale checkout must hand --help to Node, but stdout was: {report:?}"
+    );
+}
+
 /// All hand-over properties pass through one real invocation.
 ///
 /// In TS you'd write (pseudocode):
