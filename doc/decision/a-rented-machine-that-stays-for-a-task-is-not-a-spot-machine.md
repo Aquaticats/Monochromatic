@@ -120,16 +120,24 @@ From then on the 17 cents hold.
 
 ## What is being built
 
-The session that works on `mvm` adds `--no-spot`,
-which the owner asked for the same day,
-and a way for `run-commit` to go back to the machine of its task.
-Asking for that will itself mean a machine that is not spot,
+`mvm` has `--no-spot` since 2027-01-01,
+which the owner asked for the same day.
+`run-commit --keep-machine`,
+which goes back to the machine of its task,
+is being built by the session that works on `mvm`
+([plan](../planning/run-commit-keeps-its-machine-for-a-task.md)).
+Asking for it will itself mean a machine that is not spot,
 so that nobody can get it wrong.
 
 ## What was not chosen
 
 - To keep only the disk for an hour:
   each run still waits for a machine.
-  What `mvm` keeps today is saved before the command starts,
-  so it holds the prepared machine and not what was built.
+  `mvm` keeps the disk of a job that only a virtual machine can do,
+  with what the job built,
+  for the next run of the same `--name`
+  ([how](../../package/mvm/cli/doc/running-a-command-on-a-pushed-commit.md)).
+  A job that a container can do,
+  which most of ours are,
+  starts from nothing each time.
 - A fresh machine for every run as before.
