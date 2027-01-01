@@ -172,24 +172,53 @@ but has no arm for `Text`,
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/first-run-pane-slint-left-compose-right.webp`.
 
-### `FeedbackOverlay`: Compose never settles, so no pair is drawn
+### `FeedbackOverlay`: the same picture; only repeated card names are missing
 
-Observed in portion A:
-Compose threw `androidx.test.espresso.AppNotIdleException` after 60 seconds
-with 7.5 million attempts;
-it wrote no picture and no elements,
-and its never-idle frame loop made every later case in the same Gradle run
-time out until the test ended with a `StackOverflowError`
-in its cleanup.
-Slint was not drawn for it in that run.
+Observed at 100 percent light,
+left to right.
+Compose now settles in 129 ms and draws the 23 named elements;
+Slint draws the 33 named elements.
+Both messages stand in the same places and sizes:
+the notice pill at (0, 0) dp,
+307 by 48 dp,
+with its Undo and dismiss controls,
+and the error card at (0, 64) dp,
+411 by 48 dp,
+with its warning glyph,
+two wrapped lines,
+and its dismiss control.
+Three comparison lines fail:
+the repeated row root's written `card` id is absent twice,
+and the order line follows it,
+because the repeated root is named `root` instead of `card`;
+that is the written-id task below.
 Verdict:
-**worse** in Compose;
-the screen does not come to rest.
+**same** for a person;
+**worse** only in the named tree for the repeated `card` id.
 Source:
-not yet found;
-the generated `FeedbackOverlay.kt` and `support/AnimationSupport.kt`
-and `support/Changes.kt` were kept.
-No picture pair exists.
+the earlier never-idle was a binding cycle,
+not an animation:
+support `Items.kt` `intrinsicInfoH` and `intrinsicInfoV` read the element's
+own `horizontal-stretch` and `vertical-stretch` while computing its preferred size,
+and `FeedbackOverlay`'s `controls.horizontal-stretch` asks `controls-below`,
+which asks `controls.preferred-width`,
+so the preferred-width read called itself and the Compose frame never reached idle.
+Commit `389a4938cf0` leaves stretch out of the intrinsic size reads;
+`example/layout_stretch_from_preferred.slint` and `GeneratedLayoutStretchTest`
+guard the same shape for any screen,
+and `GeneratedFeedbackOverlayTest` checks the drawn message,
+no frames at rest,
+the hover and focus hold and release,
+the action and dismiss clicks,
+and the message leaving when the caller drops it.
+The bench's wrapper sets `animate-enter: false`,
+so the pair draws the settled cards;
+with the fade on,
+the rows start it before `SlintMotionHost` resets the frame clock
+and the card stays at its first frame,
+which is the animation capture task below.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/feedback-overlay-slint-left-compose-right.webp`.
 
 ### `TrackMenu`: the card is 111 dp taller and its rows wrap; the captured frame is transparent
 
@@ -709,9 +738,20 @@ or before `init`.
    `FirstRunPane` loses its headline;
    place `package/compose-from-slint/cli/src/writing_kotlin/component/mod.rs`,
    where the builtin-root match has no arm for those types.
-5. **Find why `FeedbackOverlay` never becomes idle**.
-   Place generated `FeedbackOverlay.kt`,
-   support `AnimationSupport.kt` and `Changes.kt`.
+5. **Stop `FeedbackOverlay` asking for frames when nothing moves**.
+   Done in `389a4938cf0`.
+   The screen never came to rest because support `Items.kt` `intrinsicInfoH` and `intrinsicInfoV`
+   read the element's own stretch while computing its preferred size,
+   and the overlay's `controls.horizontal-stretch` asks its own `preferred-width`.
+   The intrinsic reads now leave stretch out;
+   `example/layout_stretch_from_preferred.slint` and `GeneratedLayoutStretchTest` hold it,
+   and `GeneratedFeedbackOverlayTest` checks the message draws,
+   settles,
+   holds on hover and focus,
+   runs its controls and leaves.
+   The pair matches Slint;
+   only the repeated `card` root id stays missing,
+   which is task 10.
 6. **Stop `StyledText` wrapping menu rows and fix the menu card width**.
    `TrackMenu` is 18 dp narrower and 111 dp taller with rows 64 to 80 dp high;
    place support `StyledText.kt` and the conditional root ids.

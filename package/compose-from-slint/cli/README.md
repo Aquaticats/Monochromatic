@@ -1168,7 +1168,7 @@ A layout's `min-width`,
 use the layout info function,
 as Slint's lowered references do;
 a `preferred-width` or `preferred-height` read uses the intrinsic layout info,
-which leaves out the element's own written width or height.
+which leaves out the element's own written width or height and its stretch.
 A written zero width or height now draws at zero,
 while an unset or percent axis still fills its parent.
 
