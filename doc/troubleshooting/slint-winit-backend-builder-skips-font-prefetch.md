@@ -228,6 +228,85 @@ graphics card:
 - putting back only the font prefetch with the winit backend built directly:
   0.333.
 
+### The count test, the bound and the wait
+
+The count test
+`font_thread_of_the_server::the_server_reads_fonts_off_its_main_thread`
+in `package/browser-selector/desktop-app/tests/picker_in_a_nested_wayland_session`
+traces the server's start with `strace` and counts which thread opens fontconfig's configuration,
+its cache and installed font files.
+With the prefetch line deleted in a rented machine's checkout,
+the main thread opened 80 such files and the test failed;
+with the line present the test passed and another thread opened them all.
+The time bound `MOST_TIMES_FIRST_LINK` is 0.5115 again,
+above every measured mended run (0.296 to 0.361 on the rented machine),
+and it remains a guard against a first link that costs more than before Wayland alone;
+the speed test's figure adds the threads that still exist when the first picture is shown,
+so it leaves Slint's font thread that has ended by then out,
+and the count test holds the font work.
+
+Release builds in a hidden KWin measured the wall time a person waits for the first link,
+from just before the client starts until KWin took the window's first picture,
+with the prefetch and with the same line deleted,
+in alternating turns in one session;
+each round ran each build twice,
+and one warm-up round was discarded.
+The last five counted rounds,
+each in milliseconds,
+were these on this computer with 3,205 font faces:
+
+- round 1:
+  with the mend 86.90 and 219.56,
+  without it 78.54 and 157.66;
+- round 2:
+  with the mend 140.76 and 198.09,
+  without it 161.78 and 163.57;
+- round 3:
+  with the mend 184.04 and 130.18,
+  without it 219.66 and 66.89;
+- round 4:
+  with the mend 184.35 and 134.30,
+  without it 182.80 and 168.27;
+- round 5:
+  with the mend 104.12 and 85.16,
+  without it 181.60 and 103.62.
+
+The medians were 137.53 ms with the mend and 162.68 ms without it;
+the ranges were 85.16 to 219.56 ms (slowest over fastest 2.58)
+and 66.89 to 219.66 ms (3.28).
+The computer was heavily loaded (load average 48),
+so its turns spread wide.
+
+The last five counted rounds on the rented Beam machine with 8 font faces,
+each in
+milliseconds:
+
+- round 1:
+  with the mend 41.45 and 42.76,
+  without it 43.31 and 43.65;
+- round 2:
+  with the mend 43.65 and 43.06,
+  without it 44.82 and 43.31;
+- round 3:
+  with the mend 41.96 and 42.99,
+  without it 43.79 and 42.58;
+- round 4:
+  with the mend 42.57 and 42.76,
+  without it 42.24 and 42.15;
+- round 5:
+  with the mend 43.33 and 40.99,
+  without it 43.89 and 41.67.
+
+The medians were 42.76 ms with the mend and 43.31 ms without it;
+the ranges were 40.99 to 43.65 ms (slowest over fastest 1.06)
+and 41.67 to 44.82 ms (1.08).
+The rented machine's 8 fonts cost so little that its two arms nearly agree.
+The Browser Selector speed test with the mend on that rented machine gave first-link ratio 0.334,
+under the bound 0.5115,
+and running-server ratio 0.065,
+under 0.114.
+The full record is [the wait](../audit/browser-selector-how-long-a-person-waits-for-the-first-link-2027-01-01.md).
+
 ## Verified workarounds
 
 Start the same prefetch in the Browser Selector server before it builds the winit backend,
