@@ -43,6 +43,7 @@ export type WorldInstance = {
   readonly machineType?: string;
   readonly labels?: Readonly<Record<string, string>>;
   readonly disks?: readonly string[];
+  readonly autoDeleteDisks?: readonly string[];
   readonly image?: string;
   readonly terminationTimestamp?: string;
   readonly halted?: boolean;
