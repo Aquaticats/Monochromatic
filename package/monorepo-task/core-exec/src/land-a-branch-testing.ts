@@ -8,6 +8,8 @@
  */
 
 export { runLandingCommand, } from './land-a-branch-on-main.ts';
+export { runReadingLines, } from './land-a-branch-running-a-program.ts';
+export { runQuickChecksBeforeMain, } from './land-a-branch-running-the-checks.ts';
 export type {
   QuickChecksOutcome,
   QuickChecksRunner,
