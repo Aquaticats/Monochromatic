@@ -72,6 +72,7 @@ fn options_for(file: PathBuf) -> GeneratorOptions {
         kotlin_package: "test.screens".to_string(),
         output_folder: PathBuf::from("unused"),
         style_folder: None,
+        heading_component: None,
         app_drawn_components: Vec::new(),
     };
 }
