@@ -10,6 +10,10 @@ import {
 import {
   host,
 } from './host-commands.ts';
+import {
+  ZFS_MODULE_ARCHIVE_FILE_NAME,
+  ZFS_MODULE_INFO_FILE_NAME,
+} from './storing-the-openzfs-module-of-a-rented-guest.ts';
 
 //region Constants
 
@@ -43,6 +47,8 @@ export const PULLED_ADD_TESTS_FILE_NAMES: readonly string[] = [
   PULLED_MANIFEST_NAME,
   PULLED_CONFIG_NAME,
   PULLED_LIST_JSON,
+  ZFS_MODULE_ARCHIVE_FILE_NAME,
+  ZFS_MODULE_INFO_FILE_NAME,
 ];
 
 //endregion Constants

@@ -78,6 +78,14 @@ export async function create({
       '--delete-after',
       options.deleteAfter,
     ]),
+    ...((options.rental === undefined) ? [] : [
+      '--rental',
+      options.rental,
+    ]),
+    ...((options.quotaWaitSeconds === undefined) ? [] : [
+      '--quota-wait-seconds',
+      options.quotaWaitSeconds,
+    ]),
   ];
   await createTheMachine({
     logDir: options.logDir,

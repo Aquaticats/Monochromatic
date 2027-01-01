@@ -156,8 +156,6 @@ export async function holdTheAddSuiteStopAndBackendClaims({
         archiveWorld,
         'logs',
       ),
-      '--suite-guests',
-      '1',
     ],
   },);
   /**

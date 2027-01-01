@@ -1,9 +1,8 @@
 // Holds the this-machine guest guard and the measured share plan without a guest.
 
-import { execFile, } from 'node:child_process';
-import { promisify, } from 'node:util';
-
-import { THE_TARGET_FOLDER_LINE, } from './building-the-add-tests-archive-here.ts';
+import {
+  holdTheTargetFolderClaim,
+} from './holding-the-target-folder-claim.ts';
 import { useTheHomeACheckWritesUnder, } from './fixture.the-home-a-check-writes-under.ts';
 import {
   ONE_RED_TEST_LOG,
@@ -24,6 +23,9 @@ import {
 import {
   holdTheJoinedPlanClaims,
 } from './holding-the-add-suite-joined-plan-claims.ts';
+import {
+  holdTheRentedWorkflowClaims,
+} from './holding-the-rented-workflow-claims.ts';
 import {
   holdTheAddSuiteSelectedModulesClaims,
 } from './holding-the-add-suite-selected-modules-claims.ts';
@@ -326,46 +328,10 @@ hold({
   })(),
 },);
 
-/**
- What a shell makes of the target folder line when it starts with the given folder in its environment, or with none.
-
- @param given - environment entries beside the search path
-
- @returns the folder Cargo is given
- */
-async function targetFolderFrom(given: Readonly<Record<string, string>>,): Promise<string> {
-  /**
-   `promisify` in the shape Node gives it for `execFile`, whose general shape trips strict-void-return.
-   */
-  const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
-  /**
-   The shell's answer, which is the folder and nothing else.
-   */
-  const { stdout, } = await promisifyExecFile(execFile,)(
-    'sh',
-    [
-      '-ec',
-      `${THE_TARGET_FOLDER_LINE}\nprintf '%s' "$CARGO_TARGET_DIR"`,
-    ],
-    {
-      env: {
-        PATH: process.env
-          .PATH
-          ?? '',
-        ...given,
-      },
-    },
-  );
-  return stdout;
-}
-hold({
-  claim: 'the archive build uses the target folder the job names, and target beside the crate when it names none',
-  holds: ((await targetFolderFrom({},)) === 'target')
-    && ((await targetFolderFrom({ CARGO_TARGET_DIR: '/a folder/of the job', },)) === '/a folder/of the job'),
-},);
-
+await holdTheTargetFolderClaim();
 holdTheAddSuiteSelectedModulesClaims();
 await holdTheRemovalLineageArmClaims({ folder: theCheckHome, },);
+await holdTheRentedWorkflowClaims({ folder: theCheckHome, },);
 
 //endregion The claims
 
