@@ -273,6 +273,10 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
     Date.now() + CHILD_WAIT_MS,
   );
   /**
+   Whether the suite was still running when the prewarm event appeared, read before awaiting its close.
+   */
+  const prewarmStillRunning = !prewarmClosed;
+  /**
    The calls the stand-in had recorded while the archive build still ran.
    */
   const midCalls = await linesOf(join(prewarmSetup.state, 'calls.txt',),);
@@ -322,7 +326,7 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
    Whether every part of the prewarm claim held.
    */
   const prewarmHolds = prewarmEvent
-    && (!prewarmClosed)
+    && prewarmStillRunning
     && (!prepareBeforeArchiveEnded)
     && (String(prewarmClosedResult[0],) === '0')
     && predictedNames.every(function createdEarly(name: string,): boolean {
@@ -336,7 +340,7 @@ export async function holdTheAddSuitePrewarmedGuestClaims({
   hold({
     claim: prewarmHolds
       ? 'the whole suite creates the measured plan guests while the archive build runs, reuses the matching plan shares, and leaves no machine standing'
-      : `the whole suite creates the measured plan guests while the archive build runs, reuses the matching plan shares, and leaves no machine standing: event=${String(prewarmEvent,)}, closed=${String(prewarmClosed,)}, prepareEarly=${String(prepareBeforeArchiveEnded,)}, status=${String(prewarmClosedResult[0],)}, creates=${JSON.stringify(prewarmCreates,)}, expected=${JSON.stringify(predictedNames,)}, machines=${JSON.stringify(prewarmMachines,)}, said=${JSON.stringify(prewarmSaid,)}`,
+      : `the whole suite creates the measured plan guests while the archive build runs, reuses the matching plan shares, and leaves no machine standing: event=${String(prewarmEvent,)}, runningAtEvent=${String(prewarmStillRunning,)}, closed=${String(prewarmClosed,)}, prepareEarly=${String(prepareBeforeArchiveEnded,)}, status=${String(prewarmClosedResult[0],)}, creates=${JSON.stringify(prewarmCreates,)}, expected=${JSON.stringify(predictedNames,)}, machines=${JSON.stringify(prewarmMachines,)}, said=${JSON.stringify(prewarmSaid,)}`,
     holds: prewarmHolds,
   },);
   await holdTheAddSuitePrewarmFailureClaims({ folder, },);
