@@ -25,6 +25,7 @@ import android.content.res.Configuration
 // ```ts
 // import { Settings } from 'android/provider';
 // ```
+import android.os.Looper
 import android.provider.Settings
 
 // What:     `import androidx.compose.foundation.clickable` makes a real control for toggling the theme inversion.
@@ -489,6 +490,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 
 // What:     `private const val SYSTEM_ACCENT_A` and `B` are invented opaque system accent roots.
@@ -625,6 +627,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
             val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
             Settings.Global.putFloat(resolver, name, value)
             resolver.notifyChange(Settings.Global.getUriFor(name), null)
+            shadowOf(Looper.getMainLooper()).idle()
         }
         composeTestRule.waitForIdle()
     }
@@ -840,7 +843,6 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
         val state = generatedPermissionsState()
         // Show the page with animator animations off.
         setScale(Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
             playerTheme {
                 GeneratedScreenHost(fold = flatCrease()) {
@@ -848,6 +850,8 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
                 }
             }
         }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.autoAdvance = false
         composeTestRule.onNodeWithTag(NOTIFICATIONS_TOUCH_TAG, useUnmergedTree = true).performTouchInput { down(center) }
         composeTestRule.mainClock.advanceTimeByFrame()
         // The pressed row colour right after the press.
