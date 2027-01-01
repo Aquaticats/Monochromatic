@@ -207,10 +207,42 @@ internal fun licensesRoute(
     val opened: Long = remember { SystemClock.elapsedRealtime() }
     /** Latest reader, so a new lambda on recomposition does not restart the load. */
     val reader by rememberUpdatedState(readNotices)
+    /** True when the page sits in the Settings right pane, so it has no Back target. */
+    val isEmbedded: Boolean = onBack == null
+    /** The generated page's state, kept across redraws so the keyboard and list keep their place. */
+    val page: LicensesPageState = remember {
+        LicensesPageState().apply {
+            this.embedded.value = isEmbedded
+            backSpokenName.value = LICENSES_BACK_DESCRIPTION
+            // The Android detail pages keep their page text and embedded header title 16 dp in, as the old page did.
+            header.embeddedStartInset.value = DESTINATION_SIDE_INSET.value
+            textInset.value = DESTINATION_SIDE_INSET.value
+            // Android holds no Slint, so the "Made with Slint" mark and its band are left out (D213).
+            showsAboutSlint.value = false
+            this.blocks.value = emptyList()
+            this.loadingText.value = LICENSES_LOADING_TEXT
+            this.failureText.value = ""
+            back.f = { onBack?.invoke() }
+        }
+    }
     /** What the page shows now. */
     var load: LicensesLoad by remember { mutableStateOf(LicensesLoad.Loading) }
     LaunchedEffect(Unit) {
-        load = loadLicenses(readNotices = { reader() })
+        /** The answer from this one read of the notices. */
+        val result: LicensesLoad = loadLicenses(readNotices = { reader() })
+        // Copy the answer into the page in the same snapshot as the load state so the list builds its rows once.
+        when (result) {
+            is LicensesLoad.Loaded -> {
+                page.blocks.value = result.blocks
+                page.loadingText.value = ""
+            }
+            is LicensesLoad.Failed -> {
+                page.failureText.value = LICENSES_FAILED_TEXT
+                page.loadingText.value = ""
+            }
+            LicensesLoad.Loading -> { }
+        }
+        load = result
     }
     LaunchedEffect(load) {
         /** The state this effect run saw, so the check below is about one value. */
@@ -221,32 +253,6 @@ internal fun licensesRoute(
                 LICENSES_LOG_TAG,
                 "licenses first frame blocks=${seen.blocks.size} afterOpenMs=${SystemClock.elapsedRealtime() - opened}",
             )
-        }
-    }
-    /** The load state of this composition, read once so the branches below see one value. */
-    val shown: LicensesLoad = load
-    /** True when the page sits in the Settings right pane, so it has no Back target. */
-    val isEmbedded: Boolean = onBack == null
-    /** The notice blocks this reading shows, empty until the text has arrived. */
-    val blocksShown: List<S_LicenseBlock> = if (shown is LicensesLoad.Loaded) shown.blocks else emptyList()
-    /** The loading words this reading shows, empty once the text has arrived or failed. */
-    val loadingWords: String = if (shown is LicensesLoad.Loading) LICENSES_LOADING_TEXT else ""
-    /** The failure words this reading shows, empty unless the notice file could not be read. */
-    val failureWords: String = if (shown is LicensesLoad.Failed) LICENSES_FAILED_TEXT else ""
-    /** The generated page's state for this reading, made when the text arrives or fails so the list opens in one pass. */
-    val page: LicensesPageState = remember(shown) {
-        LicensesPageState().apply {
-            this.embedded.value = isEmbedded
-            backSpokenName.value = LICENSES_BACK_DESCRIPTION
-            // The Android detail pages keep their page text and embedded header title 16 dp in, as the old page did.
-            header.embeddedStartInset.value = DESTINATION_SIDE_INSET.value
-            textInset.value = DESTINATION_SIDE_INSET.value
-            // Android holds no Slint, so the "Made with Slint" mark and its band are left out (D213).
-            showsAboutSlint.value = false
-            this.blocks.value = blocksShown
-            this.loadingText.value = loadingWords
-            this.failureText.value = failureWords
-            back.f = { onBack?.invoke() }
         }
     }
     SideEffect {
