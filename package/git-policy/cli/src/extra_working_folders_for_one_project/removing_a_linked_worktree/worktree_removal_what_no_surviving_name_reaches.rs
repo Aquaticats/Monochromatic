@@ -344,34 +344,21 @@ fn one_reference_list_round(
     if stranded_tips.is_empty() {
         return Ok(reached);
     }
-    let log_names: Vec<String> = Vec::new();
-    if log_names.is_empty() {
-        for one in candidates {
-            if one.kind == "commit" || one.kind == "tag" {
-                if after_references
-                    .iter()
-                    .any(|object| return the_same_object_name(object.as_str(), one.object.as_str()))
-                {
-                    reached.push(one.object.clone());
-                }
-            }
-        }
-        return Ok(reached);
-    }
-    let after_logs: Vec<String> = rev_list_unreached(
-        context,
-        common_dir,
-        stranded_tips.as_str(),
-        log_names.as_slice(),
-    )?;
+    let log_names: Vec<String> = surviving_log_names(context, common_dir, references)?;
     for one in candidates {
         if one.kind != "commit" && one.kind != "tag" {
             continue;
         }
-        if !after_logs
+        if !after_references
             .iter()
             .any(|object| return the_same_object_name(object.as_str(), one.object.as_str()))
         {
+            continue;
+        }
+        let saved: bool = log_names
+            .iter()
+            .any(|name| return the_same_object_name(name.as_str(), one.object.as_str()));
+        if saved {
             continue;
         }
         reached.push(one.object.clone());
