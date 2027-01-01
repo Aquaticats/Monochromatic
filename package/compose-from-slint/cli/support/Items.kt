@@ -60,6 +60,14 @@ import androidx.compose.runtime.setValue
 // import { Snapshot } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.snapshots.Snapshot
+// What: `import androidx.compose.runtime.snapshots.StateObject` is the list of records behind a value Compose watches.
+// Why: a kept size gets a first record that every snapshot can read.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { StateObject } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.snapshots.StateObject
 
 
 // What: `import androidx.compose.ui.graphics.Brush` is a fill: a solid colour or a gradient.
@@ -131,28 +139,29 @@ class Img(
     }
 }
 
-// What: `private class KeptLayoutInfo(state)` is one size an element keeps, with the number of the snapshot it was made in.
+// What: `private fun keptLayoutInfo(compute)` makes a size that is worked out again only when something it read has changed,
+// and that every snapshot can read, also one that started before the size was made.
 // Why: Compose numbers a new snapshot before it tells its observers what changed. An observer may ask for a size at that
-// moment, and a `derivedStateOf` made then is younger than the snapshot: reading it in there throws. Whoever meets a
-// size too young for its own snapshot makes another one, which every later snapshot can read.
+// moment, and the composition that starts in the snapshot then meets a value it must not see: reading it throws.
+// `mutableStateOf` avoids this with a first record under `Snapshot.PreexistingSnapshotId`, which every snapshot can see;
+// `derivedStateOf` has no such record, so it gets one here, before anybody has read it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class KeptLayoutInfo {
-//   madeIn = Snapshot.current.snapshotId;
-//   constructor(public state: State<LayoutInfo>) {}
-//   isReadableNow() { return this.madeIn <= Snapshot.current.snapshotId; }
+// function keptLayoutInfo(compute: () => LayoutInfo): State<LayoutInfo> {
+//   const state = derivedStateOf(compute);
+//   state.firstRecord = state.firstRecord.copyFor(Snapshot.PreexistingSnapshotId);
+//   return state;
 // }
 // ```
-private class KeptLayoutInfo(
-    // The size, worked out again only when something it read has changed.
-    val state: State<LayoutInfo>,
-) {
-    // Number of the snapshot the size was made in.
-    private val madeIn = Snapshot.current.snapshotId
-
-    // Whether the running snapshot is not older than the size.
-    fun isReadableNow(): Boolean = madeIn <= Snapshot.current.snapshotId
+private fun keptLayoutInfo(
+    // Works the size out from the properties it reads.
+    compute: () -> LayoutInfo,
+): State<LayoutInfo> {
+    val state = derivedStateOf(compute)
+    val records = state as StateObject
+    records.prependStateRecord(records.firstStateRecord.create(Snapshot.PreexistingSnapshotId.toLong()))
+    return state
 }
 
 // What: `private class SlintLayoutPlace(initialX, initialY)` holds the place one layout child last received.
@@ -510,17 +519,17 @@ open class ItemState : SlintLayoutInfoSource {
     // What: `var slintTextMetrics: SlintTextMetrics?` is the measurer the composable installed for this state and its rows.
     // Why: a layout size read outside the row's own composable needs the same font metrics the row draws with.
     internal var slintTextMetrics: SlintTextMetrics? = null
-    // What: `private var derivedLayoutInfoH: HashMap<Int, KeptLayoutInfo>?` caches horizontal info per requested height.
+    // What: `private var derivedLayoutInfoH: HashMap<Int, State<LayoutInfo>>?` caches horizontal info per requested height.
     // Why: a layout inside passes the height it was asked with to its own children, so each height has its own answer.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let derivedLayoutInfoH: Map<number, KeptLayoutInfo> | undefined = undefined;
+    // let derivedLayoutInfoH: Map<number, State<LayoutInfo>> | undefined = undefined;
     // ```
-    private var derivedLayoutInfoH: HashMap<Int, KeptLayoutInfo>? = null
-    // What: `private var derivedLayoutInfoV: HashMap<Int, KeptLayoutInfo>?` caches vertical info per assigned width.
+    private var derivedLayoutInfoH: HashMap<Int, State<LayoutInfo>>? = null
+    // What: `private var derivedLayoutInfoV: HashMap<Int, State<LayoutInfo>>?` caches vertical info per assigned width.
     // Why: a height-for-width layout asks for several assigned widths, and each one must compute once.
-    private var derivedLayoutInfoV: HashMap<Int, KeptLayoutInfo>? = null
+    private var derivedLayoutInfoV: HashMap<Int, State<LayoutInfo>>? = null
 
     // What: `open fun applyTextMetrics` installs the composition's text measurer on this state and everything below it.
     // Why: the generated state classes override it to reach their child states and row states before a layout asks sizes.
@@ -625,20 +634,18 @@ open class ItemState : SlintLayoutInfoSource {
         // Create the per-height table on first use.
         var states = derivedLayoutInfoH
         if (states == null) {
-            states = HashMap<Int, KeptLayoutInfo>()
+            states = HashMap<Int, State<LayoutInfo>>()
             derivedLayoutInfoH = states
         }
         // Compute this height's budget once and reuse it while its inputs stay equal.
-        var kept = states[bits]
-        if (kept == null || !kept.isReadableNow()) {
+        val kept = states.getOrPut(bits) {
             // Count the derived state this element creates while measuring.
             SlintMeasurement.recordDerivedState()
-            kept = KeptLayoutInfo(derivedStateOf { computeLayoutInfoH(ownHeight) })
-            states[bits] = kept
+            keptLayoutInfo { computeLayoutInfoH(ownHeight) }
         }
         // Count the state read that subscribes the caller to this cached budget.
         SlintMeasurement.recordStateRead()
-        return kept.state.value
+        return kept.value
     }
 
     // What: `private fun computeLayoutInfoH(ownHeight)` calculates one horizontal content budget.
@@ -682,20 +689,18 @@ open class ItemState : SlintLayoutInfoSource {
         // Create the per-width table on first use.
         var states = derivedLayoutInfoV
         if (states == null) {
-            states = HashMap<Int, KeptLayoutInfo>()
+            states = HashMap<Int, State<LayoutInfo>>()
             derivedLayoutInfoV = states
         }
         // Compute this width's budget once and reuse it while its inputs stay equal.
-        var kept = states[bits]
-        if (kept == null || !kept.isReadableNow()) {
+        val kept = states.getOrPut(bits) {
             // Count the derived state that caches this width's vertical budget while measuring.
             SlintMeasurement.recordDerivedState()
-            kept = KeptLayoutInfo(derivedStateOf { computeLayoutInfoV(assignedWidth) })
-            states[bits] = kept
+            keptLayoutInfo { computeLayoutInfoV(assignedWidth) }
         }
         // Count the state read that subscribes the caller to this width's cached budget.
         SlintMeasurement.recordStateRead()
-        return kept.state.value
+        return kept.value
     }
 
     // What: `private fun computeLayoutInfoV(assignedWidth)` calculates one vertical content budget.
