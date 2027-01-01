@@ -279,12 +279,8 @@ fn every_mode_button_and_transport_button_is_at_least_48_by_48() {
                     segment.3
                 );
             }
-            for id in [
-                "TransportDeck::prev-touch",
-                "TransportDeck::play-touch",
-                "TransportDeck::next-touch",
-            ] {
-                let mut found: Vec<ElementHandle> = ElementHandle::find_by_element_id(&app, id)
+            let found: Vec<ElementHandle> =
+                ElementHandle::find_by_element_id(&app, "TransportButton::button-touch")
                     .filter(|element| {
                         let (_x, y, w, h) = box_of(element);
                         return w > 0.0
@@ -293,11 +289,17 @@ fn every_mode_button_and_transport_button_is_at_least_48_by_48() {
                             && y <= deck_box.1 + deck_box.3 + 1.0;
                     })
                     .collect();
-                assert_eq!(found.len(), 1, "one shown {id}");
-                let (_x, _y, w, h) = box_of(&found.remove(0));
+            assert_eq!(
+                found.len(),
+                3,
+                "at {width} px and {scale} scale three play buttons show, found {}",
+                found.len()
+            );
+            for (index, element) in found.iter().enumerate() {
+                let (_x, _y, w, h) = box_of(element);
                 assert!(
                     w >= TARGET_SIZE && h >= TARGET_SIZE,
-                    "at {width} px and {scale} scale {id} is {w} by {h} px"
+                    "at {width} px and {scale} scale play button {index} is {w} by {h} px"
                 );
             }
         }

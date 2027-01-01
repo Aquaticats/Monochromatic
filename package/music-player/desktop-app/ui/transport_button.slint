@@ -1,0 +1,137 @@
+// One transport button of the player panel: previous, play or pause, or next. The button places its
+// filled or outlined circle and the glyph drawn on a 24 by 24 grid by layouts (D214): its target is a
+// least 48 by 48 px and the circle and glyph keep their size at every system text size, as the
+// magnifier and the gear do. Its hover and pressed layer and its focus ring lie over the circle, and
+// its key badge lies over the target's top corner.
+import { Theme } from "theme.slint";
+import { StateLayer } from "state_layer.slint";
+import { Focus, PlayerStop, FocusRing, KeyBadge } from "focus.slint";
+import { Tip } from "tip.slint";
+
+// One transport button, placed by the controls row's layout.
+export component TransportButton inherits Rectangle {
+    // True for the filled primary circle of play and pause; false for the outlined circle of previous and next.
+    in property <bool> filled: false;
+    // Glyph path drawn on a 24 by 24 grid; previous, play or next.
+    in property <string> glyph;
+    // Second glyph path shown in place of `glyph` while `alternate` is true, such as pause while playing; empty draws
+    // none.
+    in property <string> alternate-glyph: "";
+    // True to show `alternate-glyph` instead of `glyph`.
+    in property <bool> alternate: false;
+    // Tooltip text with its shortcut.
+    in property <string> tip;
+    // Spoken name for assistive technology, such as Play or Pause.
+    in property <string> spoken-name;
+    // Description for assistive technology, such as why nothing can be played; empty adds none.
+    in property <string> description: "";
+    // Name the focus model reports while this button holds focus.
+    in property <string> stop-name;
+    // Key hint badge text; empty draws none.
+    in property <string> badge: "";
+    // True while the button takes pointer input and keyboard focus.
+    in property <bool> enabled: true;
+    // Least width and height of the touch target, passed from the deck.
+    in property <length> target: Theme.touch-target;
+    // Diameter of the drawn circle inside the target, passed from the deck.
+    in property <length> circle: 40px;
+    // Edge of the drawn glyph on its 24 by 24 grid, passed from the deck.
+    in property <length> icon-size: 24px;
+    // Fired when the button is pressed by pointer, key or screen reader.
+    callback activated();
+
+    // Gives the keyboard to this button, so the deck can move it to play when the round-button card opens.
+    public function take-focus() {
+        button-stop.focus();
+    }
+
+    // The target is a least 48 by 48 px, never a typed height, and the controls row does not stretch it.
+    horizontal-stretch: 0;
+    // The circle sets the preferred width; the least 48 px target raises it.
+    preferred-width: root.circle;
+    // The circle sets the preferred height; the least 48 px target raises it.
+    preferred-height: root.circle;
+    min-width: root.target;
+    min-height: root.target;
+    // The centering row fills the target's width so the circle is centered without a typed place.
+    HorizontalLayout {
+        // The row spans the target's width.
+        width: 100%;
+        // The row spans the target's height.
+        height: 100%;
+        alignment: center;
+        cross-axis-alignment: center;
+        circle := Rectangle {
+            // The drawn circle is 40 px in the 48 px target at every text size.
+            min-width: root.circle;
+            min-height: root.circle;
+            preferred-width: root.circle;
+            preferred-height: root.circle;
+            border-radius: root.circle / 2;
+            border-width: root.filled ? 0px : 1px;
+            border-color: Theme.on-surface;
+            background: root.filled ? Theme.primary : transparent;
+            // Hover and pressed layer over the circle, above its fill and below its glyph; it fills the circle it lies over.
+            StateLayer {
+                hovered: button-touch.has-hover;
+                pressed: button-touch.pressed;
+                radius: root.circle / 2;
+                tint: root.filled ? Theme.on-primary : Theme.on-surface;
+            }
+            // The glyph row fills the circle so the glyph centers in it without a typed place.
+            HorizontalLayout {
+                // The row spans the circle's width.
+                width: 100%;
+                // The row spans the circle's height.
+                height: 100%;
+                alignment: center;
+                cross-axis-alignment: center;
+                glyph := Path {
+                    // The material glyph is drawn on its 24 by 24 grid at every text size, so an icon keeps its size.
+                    width: root.icon-size;
+                    // The glyph keeps the 24 px edge of its grid height at every text size.
+                    height: root.icon-size;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    commands: root.alternate && root.alternate-glyph != "" ? root.alternate-glyph : root.glyph;
+                    fill: root.filled ? Theme.on-primary : Theme.on-surface;
+                }
+            }
+            // The ring hugs the circle, flush outside it, and lies over the circle's fill.
+            FocusRing {
+                round: true;
+                active: button-stop.ring;
+            }
+        }
+    }
+    // Whole target takes the pointer.
+    button-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Focus.ring-visible = false;
+            root.activated();
+        }
+        Tooltip {
+            Tip {
+                text: root.tip;
+            }
+        }
+    }
+    // Whole target is the keyboard stop and the element a screen reader hears.
+    button-stop := PlayerStop {
+        enabled: root.enabled;
+        label: root.stop-name;
+        spoken-name: root.spoken-name;
+        accessible-description: root.description;
+        zone: 5;
+        activated => {
+            root.activated();
+        }
+    }
+    // The badge lies over the target's top end corner without moving the glyph.
+    KeyBadge {
+        x: root.width - self.width;
+        y: 0px;
+        text: root.badge;
+    }
+}
