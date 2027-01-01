@@ -130,6 +130,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "for_in_if.slint" to "*",
             "repeated_sources.slint" to "*",
             "motion.slint" to "*",
+            "init_fade.slint" to "*",
             "states_and_timer.slint" to "*",
             "timer_restart.slint" to "*",
             "flex_rows.slint" to "*",
