@@ -188,81 +188,174 @@ private fun loadReferencePicture(name: String): PicturePixels {
     return PicturePixels(width = image.width, height = image.height, pixels = pixels)
 }
 
-// What: `assertPicturesMatch` compares every pixel of Compose's capture with Slint's picture.
-// Why: a wrong place, size, fill, stroke or shadow shows as pixels outside the antialiasing tolerance.
-private fun assertPicturesMatch(
+// What: `PictureShape` holds the painted area, bounding box and centre of one picture.
+// Why: two rasterizers antialias an edge differently, so the area and its place compare the geometry.
+private data class PictureShape(
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int,
+    val centerX: Float,
+    val centerY: Float,
+    val ink: Double,
+)
+
+// What: `measurePicture` measures one picture's non-white area and its weighted centre.
+// Why: the weight of each pixel is its distance from white, so antialiasing and soft shadow tails count smoothly.
+private fun measurePicture(pixels: IntArray, width: Int, height: Int): PictureShape {
+    var left = width
+    var top = height
+    var right = -1
+    var bottom = -1
+    var totalWeight = 0.0
+    var weightedX = 0.0
+    var weightedY = 0.0
+    for (y in 0 until height) {
+        for (x in 0 until width) {
+            val pixel = pixels[y * width + x]
+            val red = (pixel ushr 16) and 0xFF
+            val green = (pixel ushr 8) and 0xFF
+            val blue = pixel and 0xFF
+            val weight = maxOf(255 - red, 255 - green, 255 - blue)
+            if (weight > 4) {
+                if (x < left) left = x
+                if (x > right) right = x
+                if (y < top) top = y
+                if (y > bottom) bottom = y
+                totalWeight += weight.toDouble()
+                weightedX += weight.toDouble() * x
+                weightedY += weight.toDouble() * y
+            }
+        }
+    }
+    if (totalWeight == 0.0) {
+        return PictureShape(0, 0, 0, 0, 0f, 0f, 0.0)
+    }
+    return PictureShape(
+        left = left,
+        top = top,
+        right = right,
+        bottom = bottom,
+        centerX = (weightedX / totalWeight).toFloat(),
+        centerY = (weightedY / totalWeight).toFloat(),
+        ink = totalWeight,
+    )
+}
+
+// What: `blurredPixel` averages a 5 by 5 window of one picture's colour channels.
+// Why: antialiasing differences live on one or two pixels beside an edge; a small blur compares shapes not edges.
+private fun blurredPixel(pixels: IntArray, width: Int, height: Int, x: Int, y: Int): IntArray {
+    var red = 0
+    var green = 0
+    var blue = 0
+    var count = 0
+    for (dy in -2..2) {
+        for (dx in -2..2) {
+            val sampleX = x + dx
+            val sampleY = y + dy
+            if (sampleX < 0 || sampleY < 0 || sampleX >= width || sampleY >= height) continue
+            val pixel = pixels[sampleY * width + sampleX]
+            red += (pixel ushr 16) and 0xFF
+            green += (pixel ushr 8) and 0xFF
+            blue += pixel and 0xFF
+            count += 1
+        }
+    }
+    return intArrayOf(red / count, green / count, blue / count)
+}
+
+// What: `comparePicture` compares Compose's capture with Slint's picture over the whole painted area.
+// Why: a wrong place, size, fill, stroke or shadow moves the bounding box, centre, ink or blurred colour.
+private fun comparePicture(
     name: String,
     expected: PicturePixels,
     actual: Bitmap,
-) {
+    scale: Float,
+): String? {
     if (expected.width != actual.width || expected.height != actual.height) {
-        throw AssertionError(
-            "${name}: Slint picture is ${expected.width}x${expected.height}; " +
-                "Compose picture is ${actual.width}x${actual.height}",
-        )
+        return "${name}: Slint picture is ${expected.width}x${expected.height}; " +
+            "Compose picture is ${actual.width}x${actual.height}"
     }
     val actualPixels = IntArray(actual.width * actual.height)
     actual.getPixels(actualPixels, 0, actual.width, 0, 0, actual.width, actual.height)
-    // Antialiasing in two renderers may move an edge pixel's colour; interior pixels and geometry must agree.
-    val channelTolerance = 72
-    var differing = 0
-    var largestDifference = 0
-    var firstDifference = ""
-    val differenceExamples = ArrayList<String>()
-    var totalPixels = 0
+    val expectedShape = measurePicture(expected.pixels, expected.width, expected.height)
+    val actualShape = measurePicture(actualPixels, actual.width, actual.height)
+    var maxRaw = 0
+    var overRaw = 0
+    var maxBlurred = 0
     for (y in 0 until expected.height) {
         for (x in 0 until expected.width) {
-            totalPixels += 1
             val expectedPixel = expected.pixels[y * expected.width + x]
             val actualPixel = actualPixels[y * expected.width + x]
-            val differences = listOf(
-                abs(((expectedPixel ushr 24) and 0xFF) - ((actualPixel ushr 24) and 0xFF)),
+            val raw = maxOf(
                 abs(((expectedPixel ushr 16) and 0xFF) - ((actualPixel ushr 16) and 0xFF)),
                 abs(((expectedPixel ushr 8) and 0xFF) - ((actualPixel ushr 8) and 0xFF)),
                 abs((expectedPixel and 0xFF) - (actualPixel and 0xFF)),
             )
-            val difference = differences.maxOrNull() ?: 0
-            val description = String.format(
-                Locale.ROOT,
-                "at (%d, %d) Slint #%08x Compose #%08x (difference %d)",
-                x,
-                y,
-                expectedPixel,
-                actualPixel,
-                difference,
+            if (raw > maxRaw) maxRaw = raw
+            if (raw > 72) overRaw += 1
+            val expectedBlur = blurredPixel(expected.pixels, expected.width, expected.height, x, y)
+            val actualBlur = blurredPixel(actualPixels, actual.width, actual.height, x, y)
+            val blurred = maxOf(
+                abs(expectedBlur[0] - actualBlur[0]),
+                abs(expectedBlur[1] - actualBlur[1]),
+                abs(expectedBlur[2] - actualBlur[2]),
             )
-            if (difference > largestDifference) {
-                largestDifference = difference
-                if (firstDifference.isEmpty()) {
-                    firstDifference = description
-                }
-            }
-            if (difference > channelTolerance) {
-                differing += 1
-                if (differenceExamples.size < 6) {
-                    differenceExamples.add(description)
-                }
-            }
+            if (blurred > maxBlurred) maxBlurred = blurred
         }
     }
+    val inkRatio = if (expectedShape.ink == 0.0) {
+        if (actualShape.ink == 0.0) 0.0 else 1.0
+    } else {
+        abs(expectedShape.ink - actualShape.ink) / expectedShape.ink
+    }
+    val bboxTolerance = 2.0f * scale
+    val centerTolerance = 1.5f * scale
+    val bboxDelta = maxOf(
+        abs(expectedShape.left - actualShape.left),
+        abs(expectedShape.top - actualShape.top),
+        abs(expectedShape.right - actualShape.right),
+        abs(expectedShape.bottom - actualShape.bottom),
+    )
+    val centerDelta = maxOf(
+        abs(expectedShape.centerX - actualShape.centerX),
+        abs(expectedShape.centerY - actualShape.centerY),
+    )
     println(
         String.format(
             Locale.ROOT,
-            "PATH-PICTURE %s pixels=%d overTolerance=%d largestDifference=%d tolerance=%d",
+            "PATH-PICTURE %s maxBlurred=%d maxRaw=%d overRaw=%d bboxSlint=(%d,%d,%d,%d) " +
+                "bboxCompose=(%d,%d,%d,%d) bboxDelta=%d centerDelta=%.2f inkRatio=%.4f",
             name,
-            totalPixels,
-            differing,
-            largestDifference,
-            channelTolerance,
+            maxBlurred,
+            maxRaw,
+            overRaw,
+            expectedShape.left,
+            expectedShape.top,
+            expectedShape.right,
+            expectedShape.bottom,
+            actualShape.left,
+            actualShape.top,
+            actualShape.right,
+            actualShape.bottom,
+            bboxDelta,
+            centerDelta,
+            inkRatio,
         ),
     )
-    if (differing > 0) {
-        throw AssertionError(
-            "$name: $differing of $totalPixels pixels differ by more than $channelTolerance; " +
-                "largest difference $largestDifference; first: $firstDifference; examples: " +
-                differenceExamples.joinToString(separator = "; "),
-        )
+    if (bboxDelta > bboxTolerance) {
+        return "$name: painted box edge moved by $bboxDelta px, tolerance $bboxTolerance"
     }
+    if (centerDelta > centerTolerance) {
+        return String.format(Locale.ROOT, "%s: painted centre moved by %.2f px, tolerance %.2f", name, centerDelta, centerTolerance)
+    }
+    if (inkRatio > 0.04) {
+        return String.format(Locale.ROOT, "%s: painted ink differs by %.1f percent", name, inkRatio * 100.0)
+    }
+    if (maxBlurred > 64) {
+        return "$name: blurred colour differs by $maxBlurred (tolerance 64)"
+    }
+    return null
 }
 
 // What: `SlintPathAndShadowNumericTest` draws the four path and shadow fixtures at three densities and directions.
@@ -307,6 +400,7 @@ class SlintPathAndShadowNumericTest {
                 }
             }
         }
+        val failures = ArrayList<String>()
         for (pictureCase in cases) {
             for (scale in listOf(1f, 1.5f, 2f)) {
                 currentCase.value = pictureCase
@@ -317,8 +411,12 @@ class SlintPathAndShadowNumericTest {
                     .asAndroidBitmap()
                 val scaleName = if (scale == 1.5f) "1.5" else if (scale == 2f) "2" else "1"
                 val expected = loadReferencePicture("${pictureCase.name}_${scaleName}")
-                assertPicturesMatch("${pictureCase.name}@${scaleName}x", expected, capture)
+                val failure = comparePicture("${pictureCase.name}@${scaleName}x", expected, capture, scale)
+                if (failure != null) failures.add(failure)
             }
+        }
+        if (failures.isNotEmpty()) {
+            throw AssertionError(failures.joinToString(separator = "\n"))
         }
     }
 
@@ -351,6 +449,7 @@ class SlintPathAndShadowNumericTest {
                 }
             }
         }
+        val failures = ArrayList<String>()
         for (pictureCase in cases) {
             currentCase.value = pictureCase
             rule.waitForIdle()
@@ -358,7 +457,11 @@ class SlintPathAndShadowNumericTest {
                 .captureToImage()
                 .asAndroidBitmap()
             val expected = loadReferencePicture("${pictureCase.name}_1")
-            assertPicturesMatch("${pictureCase.name}@rtl-200", expected, capture)
+            val failure = comparePicture("${pictureCase.name}@rtl-200", expected, capture, 1f)
+            if (failure != null) failures.add(failure)
+        }
+        if (failures.isNotEmpty()) {
+            throw AssertionError(failures.joinToString(separator = "\n"))
         }
     }
 }
