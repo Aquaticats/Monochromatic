@@ -259,8 +259,6 @@ class GeneratedPopupCombinationsTest {
     fun animatedPopupPlaceMovesTheDrawnPopupWhileItAnimates() {
         // The generated state of the animated place example.
         val state = PopupAnimatedPlaceState()
-        // Manual frames let the test read a frame before the animation ends.
-        composeTestRule.mainClock.autoAdvance = false
         // Draw the generated window.
         composeTestRule.setContent {
             CompositionLocalProvider(LocalSlintContext provides SlintContext(combinationHost(320f, 240f))) {
@@ -268,18 +266,18 @@ class GeneratedPopupCombinationsTest {
             }
         }
         composeTestRule.waitForIdle()
-        // Open at the first place before the move starts; one frame builds the popup's content state.
+        // Open at the first place; the auto-advancing clock builds the popup's content state.
         composeTestRule.runOnIdle { state.cardPopup.show() }
-        composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.waitForIdle()
         assertEquals(20f, composeTestRule.runOnIdle { state.cardPopup.x.value }, 0.01f)
+        // Manual frames from here let the test read a frame before the animation ends.
+        composeTestRule.mainClock.autoAdvance = false
         // The close row's screen x gives the drawn popup origin to compare after the move.
         val density = composeTestRule.density.density
         val before = composeTestRule.onNodeWithContentDescription("Close moving menu")
             .fetchSemanticsNode().positionOnScreen.x
         // Trigger the move and read a frame halfway through the 100 ms linear animation.
         composeTestRule.runOnIdle { state.moved.set(true) }
-        composeTestRule.waitForIdle()
         composeTestRule.mainClock.advanceTimeBy(50L, ignoreFrameDuration = true)
         composeTestRule.waitForIdle()
         val halfway = composeTestRule.runOnIdle { state.cardPopup.x.value }
