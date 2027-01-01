@@ -74,11 +74,24 @@ use crate::{
 const WIDE: (f32, f32) = (1_100.0, 700.0);
 
 /// What:
+/// a wide window tall enough for the lower rows of Settings.
+/// Why:
+/// the Memory row sits below the fold at 700 px high,
+/// so the Settings number checks start in a 900 px tall window.
+const WIDE_TALL: (f32, f32) = (1_100.0, 900.0);
+
+/// What:
 /// a window narrow enough to fold the layout.
 /// Why:
 /// the breakpoint is 600 px,
 /// so 599 crosses into the folded layout.
 const NARROW: (f32, f32) = (599.0, 600.0);
+
+/// What:
+/// a narrow window tall enough for the whole template editor page and Settings pages.
+/// Why:
+/// the Settings pages' lower rows and the template field sit lower than 600 px.
+const NARROW_TALL: (f32, f32) = (599.0, 900.0);
 
 /// What:
 /// a window at the size the owner reported staying put while crossing no layout limit.
@@ -420,8 +433,16 @@ fn check_template_change(
     after_change_route: Route,
 ) {
     let (app, _host) = fresh_window_at(
-        if start_narrow { NARROW.0 } else { WIDE.0 },
-        if start_narrow { NARROW.1 } else { WIDE.1 },
+        if start_narrow {
+            NARROW_TALL.0
+        } else {
+            WIDE_TALL.0
+        },
+        if start_narrow {
+            NARROW_TALL.1
+        } else {
+            WIDE_TALL.1
+        },
     );
     open_template_field(&app, start_narrow);
     note(
@@ -513,23 +534,23 @@ fn template_editor_keeps_keyboard_text_caret_and_selection_across_layout_changes
         &mut failures,
         "narrow editor widened",
         true,
-        |app| return resize(app, 850.0, 700.0),
-        |app| return resize(app, NARROW.0, NARROW.1),
+        |app| return resize(app, 850.0, WIDE_TALL.1),
+        |app| return resize(app, NARROW_TALL.0, NARROW_TALL.1),
         Route::Settings,
     );
     check_template_change(
         &mut failures,
         "wide editor narrowed",
         false,
-        |app| return resize(app, NARROW.0, NARROW.1),
-        |app| return resize(app, WIDE.0, WIDE.1),
+        |app| return resize(app, NARROW_TALL.0, NARROW_TALL.1),
+        |app| return resize(app, WIDE_TALL.0, WIDE_TALL.1),
         Route::TemplateEditor,
     );
     check_template_change(
         &mut failures,
         "wide editor while upright fold appears",
         false,
-        |app| return apply_fold(app, &upright_fold(WIDE.1)),
+        |app| return apply_fold(app, &upright_fold(WIDE_TALL.1)),
         |app| return apply_fold(app, &FoldAnswer::NoFoldKnown),
         Route::Settings,
     );
@@ -537,7 +558,7 @@ fn template_editor_keeps_keyboard_text_caret_and_selection_across_layout_changes
         &mut failures,
         "wide editor while lying fold appears",
         false,
-        |app| return apply_fold(app, &lying_fold(WIDE.0)),
+        |app| return apply_fold(app, &lying_fold(WIDE_TALL.0)),
         |app| return apply_fold(app, &FoldAnswer::NoFoldKnown),
         Route::Settings,
     );
@@ -581,7 +602,7 @@ fn check_text_size_change(
     change: impl Fn(&AppWindow),
     restore: impl Fn(&AppWindow),
 ) {
-    let (app, host) = fresh_window_at(WIDE.0, WIDE.1);
+    let (app, host) = fresh_window_at(WIDE_TALL.0, WIDE_TALL.1);
     open_text_size_number(&app);
     note(
         failures,
@@ -681,7 +702,7 @@ fn check_memory_change(
     change: impl Fn(&AppWindow),
     restore: impl Fn(&AppWindow),
 ) {
-    let (app, host) = fresh_window_at(WIDE.0, WIDE.1);
+    let (app, host) = fresh_window_at(WIDE_TALL.0, WIDE_TALL.1);
     open_memory_number(&app);
     note(
         failures,
@@ -752,37 +773,37 @@ fn number_stepper_keeps_keyboard_text_caret_and_selection_across_layout_changes(
     check_text_size_change(
         &mut failures,
         "text size narrowed",
-        |app| return resize(app, NARROW.0, NARROW.1),
-        |app| return resize(app, WIDE.0, WIDE.1),
+        |app| return resize(app, NARROW_TALL.0, NARROW_TALL.1),
+        |app| return resize(app, WIDE_TALL.0, WIDE_TALL.1),
     );
     check_text_size_change(
         &mut failures,
         "text size window becomes short",
         |app| return resize(app, SHORT.0, SHORT.1),
-        |app| return resize(app, WIDE.0, WIDE.1),
+        |app| return resize(app, WIDE_TALL.0, WIDE_TALL.1),
     );
     check_text_size_change(
         &mut failures,
         "text size upright fold appears",
-        |app| return apply_fold(app, &upright_fold(WIDE.1)),
+        |app| return apply_fold(app, &upright_fold(WIDE_TALL.1)),
         |app| return apply_fold(app, &FoldAnswer::NoFoldKnown),
     );
     check_memory_change(
         &mut failures,
         "memory narrowed",
-        |app| return resize(app, NARROW.0, NARROW.1),
-        |app| return resize(app, WIDE.0, WIDE.1),
+        |app| return resize(app, NARROW_TALL.0, NARROW_TALL.1),
+        |app| return resize(app, WIDE_TALL.0, WIDE_TALL.1),
     );
     check_memory_change(
         &mut failures,
         "memory window becomes short",
         |app| return resize(app, SHORT.0, SHORT.1),
-        |app| return resize(app, WIDE.0, WIDE.1),
+        |app| return resize(app, WIDE_TALL.0, WIDE_TALL.1),
     );
     check_memory_change(
         &mut failures,
         "memory upright fold appears",
-        |app| return apply_fold(app, &upright_fold(WIDE.1)),
+        |app| return apply_fold(app, &upright_fold(WIDE_TALL.1)),
         |app| return apply_fold(app, &FoldAnswer::NoFoldKnown),
     );
     assert!(
