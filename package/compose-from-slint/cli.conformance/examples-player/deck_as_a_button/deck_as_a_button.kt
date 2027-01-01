@@ -10,9 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import dev.monochromatic.conformance.benchRobotoFlex
+import dev.monochromatic.conformance.benchTextTable
 import examples.deck_as_a_button.support.LocalSlintFontHost
+import examples.deck_as_a_button.support.SlintTextScaleArea
 import examples.deck_as_a_button.support.SlintFontHost
 
 // What: `DeckAsAButtonExample` draws the generated DeckAsAButtonPanel with the bench palette, reading direction and text scale.
@@ -29,14 +30,19 @@ fun DeckAsAButtonExample(dark: Boolean, rtl: Boolean, textScale: Float) {
         Theme.schemeOverride.set(if (dark) 2 else 1)
         DeckAsAButtonPanelState()
     }
-    // The player's sizes pass through sp under the bench font scale, matching the Sp table Slint uses.
+    // The player's sizes take the bench's Sp table, matching Slint, and draw with font scale one so no letter grows twice.
     val density = LocalDensity.current
     CompositionLocalProvider(
-        LocalDensity provides Density(density.density, textScale),
         LocalSlintFontHost provides SlintFontHost { request -> benchRobotoFlex(request.axes.map { it.tag to it.value }) },
     ) {
-        Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
-            DeckAsAButtonPanel(screenState)
+        SlintTextScaleArea(
+            density = density,
+            table = benchTextTable(textScale),
+            applyTable = { table -> Sp.to.value = table },
+        ) {
+            Box(Modifier.fillMaxSize().background(Theme.canvas.value), contentAlignment = AbsoluteAlignment.TopLeft) {
+                DeckAsAButtonPanel(screenState)
+            }
         }
     }
 }

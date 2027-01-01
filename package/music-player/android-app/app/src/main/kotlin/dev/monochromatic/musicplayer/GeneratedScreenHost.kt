@@ -91,6 +91,16 @@ import androidx.compose.ui.platform.LocalDensity
 // ```
 import androidx.compose.ui.platform.LocalLayoutDirection
 
+// What:     `import dev.monochromatic.musicplayer.generated.support.SlintTextScaleArea` is the shared text-scale host
+//           area.
+// Why:      the host sets the Sp table from Android's curve and provides font scale one to the generated screen.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SlintTextScaleArea } from './generated/support/SlintTextScale';
+// ```
+import dev.monochromatic.musicplayer.generated.support.SlintTextScaleArea
+
 // What:     `import androidx.compose.ui.platform.LocalWindowInfo` reads the window's size in dp.
 // Why:      popups and the host answers clamp against the window's real size.
 //
@@ -99,6 +109,16 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 // import { LocalWindowInfo } from '@compose/ui/platform';
 // ```
 import androidx.compose.ui.platform.LocalWindowInfo
+
+// What:     `import dev.monochromatic.musicplayer.generated.support.slintSpAt` converts Sp base sizes by Android's
+//           curve.
+// Why:      the generated Sp table's `to` side takes the outer-scale length of each base size.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { slintSpAt } from './generated/support/SlintTextScale';
+// ```
+import dev.monochromatic.musicplayer.generated.support.slintSpAt
 
 // What:     `import androidx.compose.ui.text.font.FontFamily` is Compose's font family type.
 // Why:      the font host returns the bundled Roboto Flex family with the requested axes.
@@ -579,13 +599,8 @@ internal fun generatedScreenHost(
         if (SlintPlatform.systemDark != systemDark) {
             SlintPlatform.systemDark = systemDark
         }
-        // The generated Sp table keeps the base sizes because Compose's sp already applies
-        // Android's own text scale curve.
-        /** The base sizes Compose's sp curve scales at draw time. */
-        val spTo = Sp.from.value
-        if (Sp.to.value != spTo) {
-            Sp.to.value = spTo
-        }
+        // The generated Sp table is written by SlintTextScaleArea after composition, so each base size carries
+        // what Android's own text curve makes of it at this scale.
         // The generated Theme global's dark roles from the shared palette.
         /** The shared palette's dark roles in the generated record. */
         val darkRoles = palette.dark.toSlintRoleSet()
@@ -668,6 +683,15 @@ internal fun generatedScreenHost(
         LocalSlintContext provides SlintContext(answers),
         LocalSlintFontHost provides fontHost,
     ) {
-        content()
+        // The generated Sp table holds outer-scale lengths and the screen draws with font scale one.
+        /** The lengths Android's own text curve makes of the base sizes at this scale. */
+        val spTo: List<Float> = slintSpAt(density, Sp.from.value)
+        SlintTextScaleArea(
+            density = density,
+            table = spTo,
+            applyTable = { table -> Sp.to.value = table },
+        ) {
+            content()
+        }
     }
 }
