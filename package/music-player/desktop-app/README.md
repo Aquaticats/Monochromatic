@@ -2214,6 +2214,11 @@ Invert theme starts off and flips the light or dark scheme whenever the system c
 It takes effect immediately and the session stores it as `invert_theme`.
 Licenses shows the Slint attribution and notices on the right in a wide window.
 In a narrow window the notices fill the window and Back returns to the list.
+The notice text is cut by the shared [`license-notice-blocks`](../license-notice-blocks/README.md) crate into bounded blocks,
+and only the blocks in view are built:
+section and subsection titles are `HeadingText` in title-medium on-surface and label-large primary,
+wrapped prose is one body-medium paragraph,
+and preformatted lines keep body-small on-surface-variant and their breaks.
 The whole page is drawn on the one canvas colour (pure white in light,
 pure black in dark):
 no page tint,

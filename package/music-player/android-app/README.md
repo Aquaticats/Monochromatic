@@ -162,6 +162,7 @@ Ties keep the rail's first-seen order and the folder index's code point order.
 The [search loader setting](../search-core/uniffi.toml),
 [theme loader setting](../theme-roles/uniffi.toml),
 [folder rail loader setting](../folder-rail/uniffi.toml),
+[license notice blocks loader setting](../license-notice-blocks/uniffi.toml),
 [play queue loader setting](../play-queue/uniffi.toml) and
 [play session loader setting](../play-session/uniffi.toml)
 select the application loader for every build.
@@ -170,6 +171,7 @@ search,
 file-facts,
 theme,
 folder rail,
+license notice blocks,
 play queue and playback session bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
 `:app:buildComposeFromSlint` and `:app:generateComposeFromSlintKotlin` are cacheable too,
@@ -1617,11 +1619,14 @@ so `build` and the instrumented tests work without cargo-about.
 With `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true` (the release workflow) a missing file fails the build.
 [`LicensesAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesAccess.kt) reads the asset on the IO
 dispatcher,
-[`LicensesModel.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/LicensesModel.kt) cuts it into the source
-lines the shared page lists on the default dispatcher,
+the shared [`license-notice-blocks`](../license-notice-blocks/README.md) crate cuts it into bounded blocks on the
+default dispatcher through its UniFFI bindings,
 and the page generated from the desktop's [`licenses.slint`](../desktop-app/ui/licenses.slint)
 ([Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files))
-draws only the lines in view in a `ListView`.
+draws only the blocks in view in a `ListView`.
+Section and subsection titles are `HeadingText` headings in the title-medium on-surface and label-large primary roles,
+wrapped prose is one body-medium on-surface paragraph,
+and preformatted lines keep body-small on-surface-variant and their line breaks.
 Android sets `shows-about-slint` to false,
 so the "Made with Slint" mark and the band it took are left out and the Notices heading closes up under the header;
 the page shows Loading licenses while the asset is read and the failure message when it cannot be read.
@@ -3209,9 +3214,10 @@ the reading direction and the text size.
 The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.
-The generated Licenses page lists the notice source lines lazily,
+The generated Licenses page lists the notice blocks lazily,
 shows Loading licenses while the asset is read and its failure message when it cannot be read,
-and leaves the "Made with Slint" band out because Android sets `shows-about-slint` false.
+and leaves the "Made with Slint" band out because Android sets `shows-about-slint` false;
+its section and subsection titles are TalkBack headings.
 The generated Text size page reads its four values from the generated `TextSize` global,
 which [`TextSizeAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TextSizeAccess.kt) fills from the saved
 settings and updates after every stepper press,
@@ -3231,7 +3237,8 @@ and 100 and 200 percent text.
 [`LicensesWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/LicensesWiringTest.kt)
 does the same for the generated Licenses page:
 its row and Back,
-the lazy notice lines,
+the lazy notice blocks,
+the section and subsection headings and the joined prose paragraph,
 the loading and failure words,
 the keyboard scroll,
 the Notices heading and the absent Slint band,
