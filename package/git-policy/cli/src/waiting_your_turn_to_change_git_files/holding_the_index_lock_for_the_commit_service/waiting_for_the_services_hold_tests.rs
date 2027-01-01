@@ -678,7 +678,7 @@ fn a_lock_that_is_not_a_plain_file_is_foreign_at_once() {
     let root: PathBuf = fixture("index-wait-pipe");
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         lock.as_path(),
         0o600,
     )
@@ -694,7 +694,7 @@ fn a_lock_that_is_not_a_plain_file_is_foreign_at_once() {
     assert_eq!(named_pipe_holder, Holder::Foreign);
     std::fs::remove_file(lock.as_path()).expect("the pipe goes");
     let pipe: PathBuf = root.join("pipe");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         pipe.as_path(),
         0o600,
     )
@@ -728,7 +728,7 @@ fn a_command_waits_for_no_hold_of_a_named_pipe() {
     let root: PathBuf = fixture("index-wait-pipe-command");
     let index: PathBuf = index_in(root.as_path());
     let lock: PathBuf = lock_path_of(index.as_path());
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         lock.as_path(),
         0o600,
     )

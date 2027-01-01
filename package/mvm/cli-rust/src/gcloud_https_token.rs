@@ -455,8 +455,7 @@ fn http_agent() -> Agent {
 /// Build the read context of one listing,
 /// or ask for a hand-over when the address or token cannot be read.
 /// What:
-///     `pub(crate) fn read_context(deadline_ms: u64) -> Option<GcloudReadContext>` reads
-///     `MVM_GCLOUD_COMPUTE_API_URL`,
+///     `pub(crate) fn read_context(deadline_ms: u64) -> Option<GcloudReadContext>` reads `MVM_GCLOUD_COMPUTE_API_URL`,
 ///     uses a local test token for a valid local address,
 ///     and otherwise obtains a token from gcloud's token database or `gcloud auth print-access-token`.
 ///     Its sibling is today's `readGcloudOverHttps` context construction.
@@ -667,6 +666,7 @@ fn gcloud_print_access_token() -> Option<String> {
         &[],
         &["auth", "print-access-token"],
         &[],
+        Option::None,
         Some(LIST_TIMEOUT_MS),
     )
     .ok()?;

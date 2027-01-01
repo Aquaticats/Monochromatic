@@ -323,6 +323,7 @@ fn start_virsh(
         &[],
         borrowed.as_slice(),
         env_entries.as_slice(),
+        Option::None,
         Some(deadline_ms),
     );
 }

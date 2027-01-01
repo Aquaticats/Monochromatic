@@ -7,6 +7,9 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::shadow_request;
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     OBJECT_STEP_CEILING,
     PLUMBING_STEP_CEILING,
@@ -1910,4 +1913,64 @@ fn a_long_command_names_its_beginning_and_the_count_of_words_left_out() {
         "one waiting line of a hundred-word command is {} bytes: {notice}",
         notice.len()
     );
+}
+
+/// The object reader names itself with its class,
+/// like every other step.
+#[test]
+fn the_reader_subject_names_the_command_and_its_class() {
+    let subject: String = reader_subject();
+    assert!(subject.starts_with("git cat-file --batch"), "{subject}");
+    assert!(subject.ends_with(ChildClass::Object.label()), "{subject}");
+}
+
+/// The terms of a class carry its bound,
+/// and a grace that never passes the interval or the bound.
+#[test]
+fn the_terms_of_a_class_carry_its_bound_and_a_grace_inside_it() {
+    for class in [ChildClass::Plumbing, ChildClass::Object] {
+        let terms: WatchTerms = watch_terms_of(class, false);
+        assert_eq!(terms.limit, class.limit(), "{class:?}");
+        assert!(terms.cadence.grace <= class.notice_grace(), "{class:?}");
+        assert!(terms.cadence.grace <= terms.cadence.interval, "{class:?}");
+        assert!(terms.cadence.grace < terms.limit, "{class:?}");
+    }
+}
+
+/// A redirecting variable in the overlay does not reach a shadow command.
+#[test]
+fn shadow_commands_ignore_redirects() {
+    let root: PathBuf = fixture("shadow-git-redirect");
+    let real: PathBuf = repository(root.as_path(), "real");
+    let shadow_parent: PathBuf = repository(root.as_path(), "shadow-work");
+    git(
+        shadow_parent.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--allow-empty",
+            "--message=shadow only",
+        ],
+    );
+    let shadow: PathBuf = shadow_parent.join(".git");
+    let mut context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext::for_a_control_fixture();
+    context.overlay.push((
+        OsString::from("GIT_DIR"),
+        real.join(".git").into_os_string(),
+    ));
+    let output: GitOutput = run_git_checked(
+        &context,
+        &shadow_request(
+            shadow.as_path(),
+            shadow.as_path(),
+            &["log", "-1", "--format=%s"],
+        ),
+    )
+    .expect("shadow log");
+    assert_eq!(
+        String::from_utf8_lossy(output.stdout.as_slice()),
+        "shadow only\n"
+    );
+    remove(root.as_path());
 }

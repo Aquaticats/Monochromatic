@@ -271,6 +271,24 @@ when no session daemon answers the daemon question,
 or when the daemon leaves between that question and the listing;
 today's program starts the daemon in its own user unit in those last two cases.
 
+### `hyper-v list`
+
+`--backend hyper-v list` and its `ls` alias are answered here from the hosts file's entries,
+each host's notes and one PowerShell state question over the kept SSH connection,
+with the same socket name and `ssh` words today's program uses:
+the same rows,
+owner,
+provider and region,
+prefix filter and count,
+note migration and ended-machine clean-up,
+failure words and exit status are printed without Node,
+and the call is handed over before any host is asked when the call is verbose,
+the provider records need today's program,
+the hosts file is damaged in a way this reader does not word,
+several hosts offer the backend,
+an SSH setting is malformed,
+or the socket folder is unusable.
+
 ### `gcloud list`
 
 `--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,
@@ -293,6 +311,38 @@ when the call named a host alias,
 when `MVM_GCLOUD_COMMAND` names a stand-in command,
 when gcloud's configuration carries an auth setting or cannot be read,
 or when the configured project or sign-in cannot be read.
+
+### `aws list`
+
+`--backend aws list` and its `ls` alias are answered here from Amazon EC2's signed HTTPS reads,
+with the role credentials read from the AWS CLI's cached Identity Center role-credentials file and kept in memory for one listing,
+the enabled regions,
+the standing machines asked side by side up to today's line of twenty-four requests,
+every page followed and the local records read for memory and worktrees:
+the same rows,
+states,
+sizes,
+zone names,
+gone times,
+duplicate-name identifiers,
+prefix filter and count,
+record and request failure words,
+masking of account numbers,
+ARNs,
+access key ids and tokens,
+and exit status are printed without Node,
+signed with HMAC-SHA256 and SHA-256 through the TLS client of rustls.
+The call is handed over before any request when a sweep line waits,
+when a run-owned record of this computer names an owner that ended,
+when the call is verbose,
+when the call named a host alias,
+when `MVM_AWS_COMMAND` names a stand-in command,
+when the local API address is not today's loopback root,
+when the profile is not a plain Identity Center profile,
+when the cached role credentials are missing or within botocore's fifteen-minute renewal window,
+when a local machine record cannot be read plainly,
+or when the sign-in would need a token,
+a browser or a store write.
 
 ### Every other call
 
@@ -402,7 +452,9 @@ which the branch scan's own parser refuses),
 `mvm --backend beam exec` over the Beam stand-in,
 and `mvm --backend podman list`,
 `mvm --backend libvirt list`,
-`mvm --backend libvirt destroy`
-and `mvm --backend libvirt exec` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+`mvm --backend libvirt destroy`,
+`mvm --backend libvirt exec`,
+`mvm --backend hyper-v list`
+and `mvm --backend aws list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

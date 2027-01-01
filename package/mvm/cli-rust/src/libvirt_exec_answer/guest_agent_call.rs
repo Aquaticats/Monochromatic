@@ -11,6 +11,23 @@
 //! // package/mvm/cli/src/agent-command.ts, exec-shell.ts and guest-exec-status.ts
 //! ```
 
+/// Import the decoder of the guest agent's captured streams.
+/// What:
+///     `Engine` brings `decode`,
+///     and `STANDARD` is the padded standard alphabet.
+///     Their sibling is the lenient decoder the notes of Hyper-V need.
+/// Why:
+///     Both captured streams arrive as base64 text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Buffer.from(text, 'base64').
+/// ```
+use base64::{
+    Engine as _,
+    engine::general_purpose::STANDARD as BASE64_STANDARD,
+};
+
 /// Import the JSON value type that reads a guest agent answer.
 /// What:
 ///     `Value` is one JSON value of any shape.
@@ -326,67 +343,23 @@ pub(crate) fn ascii_json_string(text: &str) -> String {
 
 /// Decode one base64 option of a status answer as UTF-8 text.
 /// What:
-///     `decode_base64_text` reads every base64 digit and ignores any other character,
-///     then decodes the bytes as UTF-8 with replacement characters for invalid sequences.
-///     Its sibling is today's `decodeBase64` and Node's `Buffer.from(encoded, 'base64').toString('utf8')`.
+///     `decode_base64_text` decodes the text with the `base64` crate
+///     and reads the bytes as UTF-8 with replacement characters for invalid sequences.
+///     Its sibling is today's `Buffer.from(encoded, 'base64').toString('utf8')`.
 /// Why:
 ///     The guest agent sends both captured streams base64-encoded.
+///     A text that is no base64 is shown as it came instead of as nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const text = Buffer.from(encoded, 'base64').toString('utf8');
 /// ```
 fn decode_base64_text(encoded: &str) -> String {
-    // What: the decoded bytes collected so far.
-    // Why:  UTF-8 decoding happens once all bytes are ready.
-    let mut bytes: Vec<u8> = Vec::with_capacity(encoded.len() * 3 / 4);
-    // What: the base64 digits not yet turned into bytes, six bits each.
-    // Why:  one byte takes eight bits, so digits are consumed as they fill one.
-    let mut buffer: u32 = 0;
-    // What: how many bits of `buffer` are still unused.
-    // Why:  a byte is pushed only once eight bits are there.
-    let mut bits: u32 = 0;
-    for byte in encoded.bytes() {
-        // What: this character's six-bit value, or nothing for `=` and any non-digit.
-        // Why:  Node's base64 decoder skips every character outside the alphabet.
-        let Some(value) = base64_value(byte) else {
-            continue;
-        };
-        buffer = (buffer << 6) | value;
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            bytes.push(((buffer >> bits) & 0xFF) as u8);
-        }
-    }
-    return String::from_utf8_lossy(bytes.as_slice()).into_owned();
-}
-
-/// Read one character's base64 value.
-/// What:
-///     `base64_value` maps `A` to `Z`,
-/// `a` to `z`,
-/// `0` to `9`,
-/// `+` and `/` to 0 through 63.
-///     Its sibling is `base64_alphabet_letter`,
-/// which writes a value back.
-/// Why:
-///     The decoder needs the value of each base64 character.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const value = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.indexOf(character);
-/// ```
-fn base64_value(byte: u8) -> Option<u32> {
-    // What: `Some` wraps the six-bit value, `None` marks a character outside the alphabet.
-    // Why:  the decoder skips characters without a value.
-    return match byte {
-        b'A'..=b'Z' => Some(u32::from(byte - b'A')),
-        b'a'..=b'z' => Some(u32::from(byte - b'a') + 26),
-        b'0'..=b'9' => Some(u32::from(byte - b'0') + 52),
-        b'+' => Some(62),
-        b'/' => Some(63),
-        _ => None,
+    return match BASE64_STANDARD.decode(encoded) {
+        // The agent's text is padded base64.
+        Ok(bytes) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
+        // A damaged text still shows what the agent sent.
+        Err(_not_base64) => encoded.to_owned(),
     };
 }
 

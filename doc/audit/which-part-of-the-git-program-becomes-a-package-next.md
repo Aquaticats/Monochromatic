@@ -894,3 +894,98 @@ These stay `pub(crate)` or `pub(super)` for the package step to make `pub`.
 **Written by Claude** on 2027-01-01.
 The measurements in this page stand;
 the cuts and the recommendation are not accepted or final.
+
+### What the bottom-folder tests branch did, and what is left for the package
+
+Branch `test/git-policy-cli-the-last-tests-of-the-bottom-folder-stand-alone`
+makes the bottom folder name no other top folder of the program and leaves the package extraction for the next change.
+No package is made yet.
+
+What this branch changed:
+
+- `src/waits_logs_names_and_checksums_used_everywhere` has no code line naming another top folder of the program.
+  `src/checking_the_source_tree_against_the_rules/no_file_of_the_bottom_folder_names_another_top_folder_tests.rs`
+  reads every source file of the folder,
+  tests included,
+  and ignores comment lines.
+- The source scans that read files of other folders moved to `src/checking_the_source_tree_against_the_rules/`:
+  `the_shared_byte_questions_declare_one_copy_tests.rs`,
+  `the_commit_path_uses_the_notice_stream_tests.rs`,
+  `the_private_record_publish_uses_no_link_tests.rs`,
+  `the_add_step_sentences_name_every_step_tests.rs`,
+  `no_file_holds_hand_written_calendar_arithmetic_tests.rs`,
+  `longest_waits_tests.rs` and
+  `no_switch_is_read_without_its_feature_tests.rs`.
+- Program-free test helpers moved to
+  `package/git-policy-test-fixtures/core-rust/src/the_fixtures_a_git_policy_test_starts/`:
+  `making_a_named_pipe.rs`,
+  `copying_a_fixture_git.rs` and
+  `running_a_future_on_the_test_runtime.rs`.
+- `parse_git_version` moved from
+  `src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs`
+  to `src/waits_logs_names_and_checksums_used_everywhere/`
+  `the_chain_of_starts_and_the_cached_git_version/git_version_cache.rs`.
+- `make_fifo` left release code.
+  `src/converting_the_main_checkout/subvolume_sync_copy_one_entry.rs`
+  calls `rustix::fs::mkfifoat` directly;
+  the control helper stays in the fixtures package.
+- The stall ceiling test seam moved to
+  `src/waits_logs_names_and_checksums_used_everywhere/`
+  `how_long_the_program_waits_for_git_steps/longest_waits_control_window.rs`,
+  compiled only under `cfg(all(test, target_os = "linux"))`;
+  `longest_waits.rs` exposes it as `the_stall_ceiling_control`.
+- The moved and new files have their rows under `layout-placement/decided/`;
+  `source_guard/items_nameable_from_outside_release.txt` names `parse_git_version`
+  under its new module and omits `make_fifo`.
+
+What is left for making `waits_logs_names_and_checksums_used_everywhere` a package:
+
+- Create `package/waits-logs-and-checksums/core-rust` with `Cargo.toml`,
+  `BUILD`,
+  `README.md`,
+  `LICENSES/` and `src/lib.rs`,
+  and move the folder's files there.
+  The dependency names are the ones
+  `rg -o 'monochromatic_[a-z0-9_]+' package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere | sort -u`
+  reports,
+  with `serde_json`,
+  `rustix`,
+  `tokio` and `tracing` as the other crates its imports name.
+- Make `pub` every item another folder of the program or its tests names,
+  and export each from the new crate's `lib.rs`.
+  The places to read are
+  `rg -o 'crate::waits_logs_names_and_checksums_used_everywhere::[A-Za-z0-9_:]+' package/git-policy/cli/src`
+  with `--glob '!waits_logs_names_and_checksums_used_everywhere/**'`
+  and the `git_policy_cli::waits_logs_names_and_checksums_used_everywhere::` paths in
+  `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/`.
+- Expose the test-only stall ceiling seam publicly behind the package's test feature,
+  because `src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/`
+  `native_commit_waiting_notice_control_window.rs`
+  names `longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling` and `clear_the_stall_ceiling`.
+- Retarget or move the source checks that read bottom-folder paths once those files leave the program crate:
+  `checking_the_source_tree_against_the_rules/no_file_of_the_bottom_folder_names_another_top_folder_tests.rs`,
+  `the_shared_byte_questions_declare_one_copy_tests.rs`,
+  `the_private_record_publish_uses_no_link_tests.rs`,
+  `the_add_step_sentences_name_every_step_tests.rs`,
+  `no_file_holds_hand_written_calendar_arithmetic_tests.rs`,
+  `longest_waits_tests.rs` and
+  `no_switch_is_read_without_its_feature_tests.rs`.
+- Update `layout-placement/decided/`,
+  `layout-placement/the-group-of-each-target-folder.json`,
+  `doc/planning/cli-git-source-layout-groups.json` and `layout-allow-list/`
+  to place the moved files in the new crate,
+  then run
+  `container-tests source_layout source_move live_tree_reader source_groups`.
+- Update `package/git-policy/cli/src/source_guard/items_nameable_from_outside_release.txt`
+  so it drops the entries whose definitions left the program crate,
+  and update any test ledger under `source_guard/` that names a moved test file.
+- Update `package/git-policy/cli/Cargo.toml`,
+  `package/git-policy/cli/src/lib.rs`,
+  `package/git-policy/cli/src/main.rs` and `package/git-policy/cli/BUILD`
+  to depend on the new crate and stop compiling its modules inside the program;
+  regenerate `package/git-policy/cli/Cargo.lock` with its package manager and inspect the diff.
+- Run `compile`,
+  `siblings`,
+  the tests of the changed modules and the four container tests above,
+  and confirm the new crate's release build without test switches keeps
+  `longest_waits_control_window.rs` out and the `mkfifoat` call in place.

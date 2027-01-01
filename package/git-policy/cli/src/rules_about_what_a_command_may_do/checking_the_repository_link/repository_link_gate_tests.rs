@@ -269,7 +269,7 @@ fn an_identity_file_that_is_a_named_pipe_lets_the_command_go_on_at_once() {
     let home: PathBuf = fixture("link-gate-named-pipe");
     let path: PathBuf = home.join(IDENTITY_RELATIVE_PATH);
     std::fs::create_dir_all(path.parent().expect("parent")).expect("config folder");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         path.as_path(),
         0o600,
     )

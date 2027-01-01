@@ -3382,7 +3382,7 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
         }
         .id(),
     );
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         record.as_path(),
         0o600,
     )
