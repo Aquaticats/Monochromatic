@@ -32,7 +32,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.DpRect
-import androidx.compose.ui.unit.toDp
 import androidx.compose.ui.text.TextLayoutResult
 import dev.monochromatic.musicplayer.CURRENT_TRACK_STATE_DESCRIPTION
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
