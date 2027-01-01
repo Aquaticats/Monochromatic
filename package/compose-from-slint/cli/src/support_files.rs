@@ -49,6 +49,8 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ("Functions.kt", include_str!("../support/Functions.kt")),
     // The enum classes the support item properties use.
     ("Enums.kt", include_str!("../support/Enums.kt")),
+    // The color channel reads Slint's `.red`, `.green`, `.blue` and `.alpha` become.
+    ("ColorChannels.kt", include_str!("../support/ColorChannels.kt")),
 ];
 
 // What: `pub fn files(kotlin_package: &str) -> Vec<(String, String)>` returns each support file as

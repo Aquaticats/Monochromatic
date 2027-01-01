@@ -78,6 +78,9 @@ The supported subset of this piece:
   conditions,
   `min` and `max`,
   an array's `length` as the Kotlin list's `size`,
+  a color's `.red`,
+  `.green`,
+  `.blue` and `.alpha` as bytes,
   user callbacks and callbacks invoked from them
 - what a screen reader hears through `accessible-role`,
   `accessible-label`,

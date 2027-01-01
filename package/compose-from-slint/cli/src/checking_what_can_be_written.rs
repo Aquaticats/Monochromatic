@@ -71,7 +71,7 @@ pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRecta
 // ```
 /// Builtin function names the writer has Kotlin text for,
 /// separated by spaces.
-pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength";
+pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker ColorTransparentize ReducedMotion GetWindowScaleFactor GetWindowDefaultFontSize DefaultWindowTitle Abs Ceil Floor Round Mod Sqrt Sin Cos Pow ColorMix StringCharacterCount StringIsEmpty StringReplaceAll StringToFloat StringIsFloat StringToStyledText ArrayLength ColorRgbaStruct";
 
 // What: `COMMON_PROPERTIES` lists the properties every element shares: place, size, visibility, opacity and
 // what a screen reader hears.

@@ -470,6 +470,7 @@ impl Writer {
                     "StringToFloat" => Some("stringToFloat"),
                     "StringIsFloat" => Some("stringIsFloat"),
                     "StringToStyledText" => Some("stringToStyledText"),
+                    "ColorRgbaStruct" => Some("colorChannels"),
                     _ => None,
                 };
                 if let Some(helper_name) = helper {
