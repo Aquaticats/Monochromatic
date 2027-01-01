@@ -85,20 +85,21 @@ export function modulePushCalls(calls: readonly string[],): readonly string[] {
 }
 
 /**
- The calls that ran a script in a guest.
+ The calls that ran a guest's module preparation script, the one that logs `zfs prepare:`.
 
  @param calls - every stand-in call of one suite run
 
- @returns the `mvm exec` calls
+ @returns the `mvm exec` calls for the module preparation scripts
 
  @example
  ```ts
- guestExecCalls(run.calls);
+guestExecCalls(run.calls);
  ```
  */
 export function guestExecCalls(calls: readonly string[],): readonly string[] {
-  return calls.filter(function execsInGuest(call: string,): boolean {
-    return call.includes(' exec ',);
+  return calls.filter(function preparesInGuest(call: string,): boolean {
+    return call.includes(' exec ',)
+      && call.includes('zfs-build.log',);
   },);
 }
 
