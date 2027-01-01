@@ -169,7 +169,10 @@ class SlintTextInputTalkBackTest {
         val emptyField = fields.single().info
         assertTrue("the empty field is editable", emptyField.isEditable)
         assertTrue("the empty field is enabled", emptyField.isEnabled)
-        assertEquals("the field's label is its description", "Template", emptyField.contentDescription?.toString())
+        val dump = nodes.joinToString(" || ") { node ->
+            "id=${node.id} class=${node.info.className} editable=${node.info.isEditable} focusable=${node.info.isFocusable} text=${node.info.text} desc=${node.info.contentDescription} hint=${node.info.hintText}"
+        }
+        assertEquals("the field's label is its description; nodes=$dump", "Template", emptyField.contentDescription?.toString())
         assertEquals("the empty field has no text", "", emptyField.text?.toString().orEmpty())
         rule.onNodeWithTag("field").performClick()
         rule.waitForIdle()
