@@ -210,6 +210,7 @@ class GeneratedPlayerPropsPerformanceTest {
         val openStart = System.nanoTime()
         val state = newSettingsState()
         val measures = intArrayOf(0)
+        val innerMeasures = intArrayOf(0)
         val draws = intArrayOf(0)
         var screenCompositions = 0
         var readerCompositions = 0
@@ -223,7 +224,7 @@ class GeneratedPlayerPropsPerformanceTest {
                             .playerCountingDraw(draws),
                     ) {
                         screenCompositions += 1
-                        SettingsPage(state)
+                        SettingsPage(state, Modifier.playerCountingLayout(innerMeasures))
                     }
                     PlayerProbeReader({ state.scrollbar.thumbTop.value }) { readerCompositions += 1 }
                 }
@@ -235,6 +236,7 @@ class GeneratedPlayerPropsPerformanceTest {
         println("PERF player settings-open allocationsBytes=$openBytes nanos=$openNanos")
         rule.onNodeWithTag("list-focus", useUnmergedTree = true).assertExists()
         measures[0] = 0
+        innerMeasures[0] = 0
         draws[0] = 0
         screenCompositions = 0
         readerCompositions = 0
@@ -248,13 +250,15 @@ class GeneratedPlayerPropsPerformanceTest {
         val swipeNanos = System.nanoTime() - startedNanos
         println(
             "PERF player settings-swipe screenCompositions=$screenCompositions readerCompositions=$readerCompositions " +
-                "windowMeasures=${measures[0]} draws=${draws[0]} allocationsBytes=$swipeBytes nanos=$swipeNanos",
+                "windowMeasures=${measures[0]} innerMeasures=${innerMeasures[0]} draws=${draws[0]} " +
+                "allocationsBytes=$swipeBytes nanos=$swipeNanos",
         )
         printEvaluations("settings-swipe", state)
         val afterSwipe = state.bodyFlick.contentY.value
         println("PERF player settings-swipe contentY=$afterSwipe")
         assertTrue("the Settings list scrolled", afterSwipe < 0f)
         measures[0] = 0
+        innerMeasures[0] = 0
         draws[0] = 0
         screenCompositions = 0
         readerCompositions = 0
@@ -272,7 +276,8 @@ class GeneratedPlayerPropsPerformanceTest {
         val stepsNanos = System.nanoTime() - stepsStart
         println(
             "PERF player settings-pixel-steps screenCompositions=$screenCompositions readerCompositions=$readerCompositions " +
-                "windowMeasures=${measures[0]} draws=${draws[0]} allocationsBytes=$stepsBytes nanos=$stepsNanos",
+                "windowMeasures=${measures[0]} innerMeasures=${innerMeasures[0]} draws=${draws[0]} " +
+                "allocationsBytes=$stepsBytes nanos=$stepsNanos",
         )
         printEvaluations("settings-pixel-steps", state)
         println("PERF player settings-pixel-steps contentY=${state.bodyFlick.contentY.value}")
