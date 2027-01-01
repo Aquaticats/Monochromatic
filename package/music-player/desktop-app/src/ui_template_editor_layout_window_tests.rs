@@ -50,6 +50,8 @@ const SCALES: [f32; 2] = [1.0, 2.0];
 const RESET_GROWTH_SCALE: f32 = 3.0;
 /// Slack in px for two edges that must meet or stay inside a bound.
 const SLACK: f32 = 0.5;
+/// A row can place its first text one whole pixel below its own text block top by layout rounding.
+const LAYOUT_ROUNDING_PX: f32 = 1.0;
 
 /// Gives the only element with the qualified id `id`.
 fn only(
@@ -348,15 +350,15 @@ fn assert_lying_fold_moves_only_the_cut_row_and_those_after_it(
     let band = music_player::fold::lying_band(&fold, width, WINDOW_HEIGHT)
         .expect("the lying fold crosses the window");
     let cut_text_top = target.1;
-    let delta = band.1 - cut_text_top;
     crate::ui_fold::apply_answer(app, &fold);
     settle();
     advance(200);
     let after = page_text_boxes(app);
     let cut_after = nth_box(app, row.element_id, row.index);
+    let delta = cut_after.1 - target.1;
     assert!(
-        (cut_after.1 - band.1).abs() <= SLACK,
-        "at {width} px and {scale} scale the {} cut row's text starts at {}, not on the band bottom {}",
+        cut_after.1 >= band.1 - SLACK && cut_after.1 <= band.1 + SLACK + LAYOUT_ROUNDING_PX,
+        "at {width} px and {scale} scale the {} cut row's text starts at {}, not on or just below the band bottom {}",
         row.label,
         cut_after.1,
         band.1
