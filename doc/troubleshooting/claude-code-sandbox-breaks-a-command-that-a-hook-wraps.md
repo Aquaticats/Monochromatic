@@ -26,7 +26,6 @@ Wrapper:
 
 Error:
 
-
 ```text
 bash: command not found: {
 ___BOF_EC:
@@ -48,7 +47,6 @@ Wrapper:
 `cmd 2>&1 | node filter; _bof=$PIPESTATUS; (exit "$_bof")`
 
 Error (intermittent):
-
 
 ```text
 /bin/bash: line 1: exit: of: numeric argument required
@@ -73,7 +71,6 @@ Wrapper:
 `bash -o pipefail -c 'node -e "if (!body) { ... }" 2>&1 | node filter'`
 
 Error:
-
 
 ```text
 9 | if (\!body) { console.log('no body'); process.exit(1); }
@@ -123,7 +120,6 @@ Wrapper:
 `set -o pipefail && cmd 2>&1 | node filter || (exit $?)`
 
 Error:
-
 
 ```text
 /bin/bash: line 1: exit: : numeric argument required
