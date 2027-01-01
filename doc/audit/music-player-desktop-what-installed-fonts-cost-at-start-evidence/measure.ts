@@ -596,7 +596,9 @@ interface TraceThread extends TraceCounts {
   lastMs?: number;
   beforePicture: TraceCounts;
   pictureToNames: TraceCounts;
+  beforeRows: TraceCounts;
   rowMeasure: TraceCounts;
+  afterRows: TraceCounts;
 }
 
 function emptyCounts(): TraceCounts {
@@ -641,7 +643,9 @@ function classifyTrace(
       ...emptyCounts(),
       beforePicture: emptyCounts(),
       pictureToNames: emptyCounts(),
+      beforeRows: emptyCounts(),
       rowMeasure: emptyCounts(),
+      afterRows: emptyCounts(),
     };
     const path = join(traceDir, file);
     const text = readFileSync(path, 'utf8');
@@ -706,6 +710,8 @@ function classifyTrace(
       if (firstPictureAbsMs === undefined || tsMs <= firstPictureAbsMs) windows.push(thread.beforePicture);
       if (firstPictureAbsMs !== undefined && firstNamesAbsMs !== undefined && tsMs > firstPictureAbsMs && tsMs <= firstNamesAbsMs) windows.push(thread.pictureToNames);
       if (rowStartAbsMs !== undefined && rowLayoutAbsMs !== undefined && tsMs >= rowStartAbsMs && tsMs <= rowLayoutAbsMs) windows.push(thread.rowMeasure);
+      if (rowStartAbsMs !== undefined && tsMs < rowStartAbsMs) windows.push(thread.beforeRows);
+      if (rowLayoutAbsMs !== undefined && firstPictureAbsMs !== undefined && tsMs > rowLayoutAbsMs && tsMs <= firstPictureAbsMs) windows.push(thread.afterRows);
       for (const target of windows) {
         if (isOpen) {
           target.opens++;
@@ -989,7 +995,13 @@ async function runTurn(
         addMarker('uiStateLayout', epoch);
       }
       const xdg = /get_xdg_surface\(new id xdg_surface[#@]\d+, wl_surface[#@](\d+)\)/.exec(line);
-      if (xdg) mainSurface = Number(xdg[1]);
+      if (xdg) {
+        mainSurface = Number(xdg[1]);
+        if (events.mainSurfaceMs === undefined) {
+          events.mainSurfaceMs = epoch - spawnEpoch;
+          addMarker('mainSurface', epoch);
+        }
+      }
       if (mainSurface !== undefined) {
         const request = /-> wl_surface[#@](\d+)\.frame\(new id wl_callback[#@](\d+)\)/.exec(line);
         if (request && Number(request[1]) === mainSurface) mainCallbacks.add(request[2]);
