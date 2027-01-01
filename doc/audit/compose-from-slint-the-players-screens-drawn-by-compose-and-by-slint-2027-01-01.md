@@ -1026,9 +1026,10 @@ with `HeaderActions` passing all four of its variants.
   so it was measured in the first attempt of portion A and left out of the four-screen rerun.
   `AppWindow` ran as its own last portion.
 - The brief asked for the same screens at 200 percent and dark.
-  The wrappers do not wire those variants,
-  so the record states that gap
-  instead of treating the unchanged pictures as measurements.
+  The original run did not wire those variants;
+  the bench branch then wired them in the wrappers and checked them
+  (`package/compose-from-slint/cli.conformance/README.md`,
+  mends item 13).
 
 ## One sentence a listener would understand
 
