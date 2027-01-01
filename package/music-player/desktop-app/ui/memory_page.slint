@@ -53,8 +53,14 @@ component MemoryRow inherits Rectangle {
     // The row is at least 72 px tall and grows with the lines its flexbox lays out.
     height: max(72px, row-content.preferred-height);
     // Top of the label text below the row's top edge and its block height, as the flexbox placed them.
-    out property <length> text-top: row-content.y + label-column.y + label-line.y;
-    out property <length> text-height: label-line.preferred-height;
+    property <length> label-text-top: row-content.y + label-column.y + label-line.y;
+    property <length> label-text-bottom: root.label-text-top + label-line.preferred-height;
+    // Top and bottom of the stepper's number and unit text below the row's top edge.
+    property <length> controls-text-top: row-content.y + controls.y;
+    property <length> controls-text-bottom: root.controls-text-top + controls.height;
+    // The row's whole text block, so a lying fold keeps the label and the stepper's text off its band together.
+    out property <length> text-top: min(root.label-text-top, root.controls-text-top);
+    out property <length> text-height: max(root.label-text-bottom, root.controls-text-bottom) - root.text-top;
     // Puts the keyboard on the number one frame after the page is created and laid out: a stop focused while the
     // page is still being built loses the keyboard focus, so the timer waits one frame, as the list panes do.
     focus-timer := Timer {

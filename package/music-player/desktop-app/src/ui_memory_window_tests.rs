@@ -1450,6 +1450,7 @@ fn the_keyboard_reaches_each_control_in_the_same_order() {
                     "reset-memory",
                     "memory-back",
                     "memory-minus",
+                    "memory-field",
                 ]
             } else {
                 vec![
@@ -1457,6 +1458,7 @@ fn the_keyboard_reaches_each_control_in_the_same_order() {
                     "memory-plus",
                     "reset-memory",
                     "memory-minus",
+                    "memory-field",
                 ]
             };
             assert_eq!(order, expected, "at {width} px and {scale} scale");
