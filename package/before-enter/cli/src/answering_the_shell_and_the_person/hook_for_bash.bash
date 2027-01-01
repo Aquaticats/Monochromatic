@@ -55,6 +55,8 @@ __before_enter_accept() {
 # `$2` is only there for `$_`,
 # see where the keys are bound.
 __before_enter_check() {
+  # How the last command ended, which a prompt may show.
+  local status=$?
   # Until the answer is known the second half only draws the line again,
   # so nothing runs when this function ends early.
   bind -m "${__before_enter_maps[$1]}" "\"\\e[99$1;1~\": redraw-current-line"
@@ -78,11 +80,23 @@ __before_enter_check() {
   local earlier=${__before_enter_prior//[!$'\n']/}
   local out count
   local -a lines
-  # When a rule holds the line the program asks on the terminal,
-  # and the answer comes when the person has decided.
+  local -a call=(before-enter check --shell=bash --hook=HOOK_MARK --session="$__before_enter_session" --earlier-lines="${#earlier}")
   # Command substitution drops line ends at the end of what it catches,
   # so the exit code behind `|` keeps them in.
-  out=$(printf '%s\n' "$text" | command before-enter check --shell=bash --hook=HOOK_MARK --session="$__before_enter_session" --earlier-lines="${#earlier}" --ask; printf '|%s' "${PIPESTATUS[1]}")
+  out=$(printf '%s\n' "$text" | command "${call[@]}" --ask-later; printf '|%s' "${PIPESTATUS[1]}")
+  if [[ $out == $'ask\n|0' ]]; then
+    # A rule holds the line, and the program asks on the terminal.
+    # bash has cleared the line on the screen by now,
+    # so the program gets the prompt and draws both above its question.
+    # An unfinished command goes on behind the other prompt,
+    # and only the last row of a prompt was cleared.
+    local prompt=${PS1-}
+    (( ! ${#earlier} )) || prompt=${PS2-}
+    (exit "$status")
+    prompt=${prompt@P}
+    # The answer comes when the person has decided.
+    out=$(printf '%s\n' "$text" | command "${call[@]}" --ask --prompt="${prompt##*$'\n'}"; printf '|%s' "${PIPESTATUS[1]}")
+  fi
   mapfile -t lines <<< "$out"
   # `ask` comes before the answer when the program asks the person.
   local asked=

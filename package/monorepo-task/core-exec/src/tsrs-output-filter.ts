@@ -1,5 +1,5 @@
 /**
- Pure tsrs output classification and filtering for the `task-tsrs` wrapper.
+ Pure tsrs output classification and filtering for the tsrs wrapper (`src/tsrs-filter.ts`).
  
  Kept apart from the `tsrs-filter.ts` command-line entry so importers such as
  `testing.ts` never pull the entry into a shared bundle chunk,

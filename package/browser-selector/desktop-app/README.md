@@ -451,6 +451,7 @@ and both may be empty on a system that has none.
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.wayland
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.memory-taken
+pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.speed
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:test.link-timing
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:measure.link-timing
 pants --no-pantsd export-codegen //package/browser-selector/desktop-app:measure.link-speed
@@ -485,7 +486,10 @@ headless,
 each test with a home,
 a runtime folder and a cache folder of its own,
 and no service manager.
-Its last step runs the relative link speed test in a hidden KWin.
+`test.speed` runs the relative link speed test in a hidden KWin,
+on the release programs;
+the release's speed step runs it,
+and the ordinary test run does not.
 It needs what that compositor needs,
 `dbus-daemon`,
 `/usr/bin/ln` as a fixture browser,
@@ -594,8 +598,9 @@ are not waits for a processor.
 
 ### A link against an empty Slint window
 
-`test.wayland` runs a second judged test in the same hidden KWin,
-and `measure.link-speed` runs that test alone and prints its numbers.
+`test.speed` runs the judged test in a hidden KWin on the release programs,
+the release's speed step runs it,
+and `measure.link-speed` runs it alone and prints its numbers.
 It compares the processor time of the client and the server of a link
 with the processor time of the smallest Slint window,
 shown by `slint-viewer` in the same session,
@@ -612,13 +617,30 @@ not how long a person waits;
 the count test `the_server_reads_fonts_off_its_main_thread` holds the font work off the main thread,
 and [the wait](../../../doc/audit/browser-selector-how-long-a-person-waits-for-the-first-link-2027-01-01.md) gives wall times.
 
-The bounds are 1.5 times the ratio on GitHub's machine,
-where the test runs (run 51885606682):
-0.5115 for the first link (0.341) and 0.114 for a link with a running server (0.076).
-Five measurements of the same code on a rented Google Cloud `n4-highcpu-4` (4 vCPUs,
-8 GiB) in `asia-east2-a` on 2026-12-26 were lower:
-0.317 to 0.325 and 0.044 to 0.053.
-The control's two arms stayed within 1.061 of each other over those ten runs.
+The bounds are 1.5 times the highest ratio measured on GitHub's runners,
+where the test runs,
+over 11 runs on x64 and 10 on arm64 on 2027-01-01:
+dry-run release workflows 53067670761,
+53067673729,
+53067676557,
+53067679528,
+53067682456,
+53067685055 and 53067688249,
+and earlier release runs 53026477675,
+53029665202,
+53039547919 and 53063375949;
+0.582 for the first link:
+x64 0.322 to 0.358,
+arm64 0.353 to 0.388;
+and 0.093 for a link with a running server:
+x64 0.054 to 0.061,
+arm64 0.053 to 0.062.
+The control's two arms differed by at most 1.069 over those runs.
+Work planted in the client turns the release red on both machines:
+with 100 ms more a first link took 2.08 times (x64) and 2.30 times (arm64) what the window takes
+(run 53128689595),
+and with 20 ms more 0.75 times and 0.87 times (run 53128696628).
+An earlier single measurement (run 51885606682) used the Fastest figure and is not in these bounds.
 The test needs `slint-viewer` and the libraries it links (`libgbm1`,
 `libinput10`);
 it also needs KWin 5 or later,

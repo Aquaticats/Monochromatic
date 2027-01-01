@@ -443,7 +443,37 @@ Control against itself ranged from 1.010 to 1.061.
   where the test runs,
   read higher (run 51885606682):
   0.341 for the first link and 0.076 with a running server.
-- The bounds are 1.5 times these:
+- The bounds were 1.5 times these:
   0.5115 for the first link and 0.114 for a link with a running server.
+- Since 2027-01-01 the test is `//package/browser-selector/desktop-app:test.speed`,
+  which the release's speed step runs and the ordinary test run does not.
 - Processor time leaves out deliberate sleeps;
   those waits are timed by the tests of `package/starting-and-watching-programs/core-rust` and `wayland_boundary.rs`.
+
+## Relative speed test of a link 2026-12-31T20:48:42-05:00
+
+**Written by Claude**,
+from the owner's requirement that the Browser Selector release measures how fast a link reaches its window.
+
+- `//package/browser-selector/desktop-app:test.speed` runs the relative link speed test in a hidden KWin on the release programs;
+  the release's speed step runs it,
+  and it is no longer a step of `test.wayland`.
+- Eleven GitHub x64 runs and ten GitHub arm64 runs of the unchanged test on 2027-01-01:
+  seven dry-run release workflows (53067670761,
+  53067673729,
+  53067676557,
+  53067679528,
+  53067682456,
+  53067685055 and 53067688249) and earlier release runs 53026477675,
+  53029665202,
+  53039547919 and 53063375949.
+- First link ratios:
+  x64 0.322 to 0.358,
+  arm64 0.353 to 0.388.
+  Link with a running server ratios:
+  x64 0.054 to 0.061,
+  arm64 0.053 to 0.062.
+  The control's two arms differed by at most 1.069 over those runs.
+- The bounds are 1.5 times the highest measured ratio:
+  0.582 for the first link and 0.093 for a link with a running server.
+- An earlier single run (51885606682) measured with the Fastest figure is not in these bounds.

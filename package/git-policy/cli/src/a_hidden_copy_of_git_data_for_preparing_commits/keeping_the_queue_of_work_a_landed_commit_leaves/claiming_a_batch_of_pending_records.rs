@@ -9,7 +9,6 @@
 //! const claims = claimBatchOf(workDir, priorityKinds, otherKinds, limit);
 //! ```
 
-use super::a_filling_waits_for_a_relink_of_its_worktree::filling_waits_for_relink;
 use super::claim_owners_one_look_reads_once::ClaimOwnersOfOneLook;
 use super::landed_sweep_one_per_repository::{
     LandedSweepWaiting,
@@ -182,7 +181,6 @@ pub(crate) fn claim_batch_of(
     let mut claimed: Vec<Claimed> = Vec::new();
     let mut waiting_for_programs: Vec<Reading> = Vec::new();
     let mut waiting_for_sweep: Vec<LandedSweepWaiting> = Vec::new();
-    let mut waiting_for_relink: Vec<String> = Vec::new();
     let mut waiting_for_slot: Vec<String> = Vec::new();
     // What: the claims this look has read, each folder of them once.
     // Why:  every waiting unfinished add asks about its own claim, and a listing per question is every record times every name.
@@ -234,10 +232,6 @@ pub(crate) fn claim_batch_of(
                 waiting_for_sweep.push(waiting);
                 continue;
             }
-            if filling_waits_for_relink(id.as_str(), work_dir) {
-                waiting_for_relink.push(String::from(id));
-                continue;
-            }
             if unfinished_add_waits_for_slot_claim(work_dir, id.as_str(), *queued, &mut owners) {
                 waiting_for_slot.push(String::from(id));
                 continue;
@@ -274,7 +268,6 @@ pub(crate) fn claim_batch_of(
                 claimed,
                 waiting_for_programs,
                 waiting_for_sweep,
-                waiting_for_relink,
                 waiting_for_slot,
             });
         }
@@ -283,7 +276,6 @@ pub(crate) fn claim_batch_of(
         claimed,
         waiting_for_programs,
         waiting_for_sweep,
-        waiting_for_relink,
         waiting_for_slot,
     });
 }

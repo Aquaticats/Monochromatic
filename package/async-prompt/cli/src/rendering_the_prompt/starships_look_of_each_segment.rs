@@ -104,6 +104,18 @@ use crate::rendering_the_prompt::styles_of_text_and_colours::{
 /// ```
 use crate::making_text_safe_for_a_shell_and_a_terminal::visible_text_for_a_terminal::visible;
 
+/// Import the branch value and the segment's name.
+/// What:
+/// `BranchFromHead` is the branch name or short commit id the look is drawn from.
+/// Why:
+/// A branch `git status` named is drawn exactly as one read from `HEAD`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { BranchFromHead } from '../reading_what_is_known_at_once/reading_the_branch_from_head.ts';
+/// ```
+use crate::reading_what_is_known_at_once::reading_the_branch_from_head::BranchFromHead;
+
 /// Import the container marker enum.
 /// What:
 /// `ContainerOrNetworkNamespaceMarker` distinguishes a container name from a network namespace name.
@@ -115,6 +127,10 @@ use crate::making_text_safe_for_a_shell_and_a_terminal::visible_text_for_a_termi
 /// import type { ContainerOrNetworkNamespaceMarker } from '../reading_what_is_known_at_once/reading_the_container_or_network_namespace_marker.ts';
 /// ```
 use crate::reading_what_is_known_at_once::reading_the_container_or_network_namespace_marker::ContainerOrNetworkNamespaceMarker;
+
+/// The configured name of the segment that shows the branch,
+/// under which the worker stores the branch `git status` named.
+pub const GIT_BRANCH_SEGMENT: &str = "git-branch";
 
 /// What:
 /// What `text_from_known_at_once` found for one configured segment name.
@@ -1089,13 +1105,21 @@ pub fn text_from_known_at_once(
             &input.working_folder,
             input.home_folder.as_deref(),
         )),
-        "git-branch" => match &input.known_at_once.git_branch {
+        "git-branch" => match (
+            input.results.get(GIT_BRANCH_SEGMENT),
+            &input.known_at_once.git_branch,
+        ) {
+            // What: `Some(text)` is the branch `git status` named, written only where it differs from `HEAD`'s answer.
+            // Why: Git's own answer wins, and it is the only one in a repository that keeps its references in reftable.
+            (Some(text), _) => {
+                KnownSegmentText::Text(git_branch_segment(&BranchFromHead::OnBranch(text.clone())))
+            }
             // What: `Some(branch)` borrows the branch value read from `HEAD`.
             // Why: It is drawn in Starship's git-branch look.
-            Some(branch) => KnownSegmentText::Text(git_branch_segment(branch)),
-            // What: `None` means there is no repository or `HEAD` was a reftable placeholder.
-            // Why: The segment is absent until a slow status result supplies a branch later.
-            None => KnownSegmentText::Absent,
+            (None, Some(branch)) => KnownSegmentText::Text(git_branch_segment(branch)),
+            // What: Both are `None` when there is no repository, or `HEAD` holds the reftable placeholder.
+            // Why: The owner chose to show nothing until `git status` names the branch.
+            (None, None) => KnownSegmentText::Absent,
         },
         "git-operation" => match &input.known_at_once.git_operation {
             // `Some(operation)` borrows the operation from Git's marker files.

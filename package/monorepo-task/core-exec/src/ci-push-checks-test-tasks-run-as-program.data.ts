@@ -132,6 +132,11 @@ export const TEST_TASKS_RUN_AS_A_PROGRAM: readonly TestTaskRunAsAProgram[] = [
     text: SPEED_TASKS_OF_AN_APP,
   },
   {
+    task: '//package/browser-selector/desktop-app:test.speed',
+    file: APP_RELEASE_TESTS,
+    text: SPEED_TASKS_OF_AN_APP,
+  },
+  {
     task: '//package/system-monitor/core-rust:test.speed',
     file: '.github/workflows/system-monitor-release.yml',
     text: SPEED_TASKS_OF_AN_APP,

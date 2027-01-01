@@ -561,21 +561,20 @@ run the real Git unchanged.
 - Package-manager state in a new worktree.
   After `git worktree add` has filled a worktree and copied its ignored files,
    the wrapper repairs that state at its new location:
-   a clone of the source's external Cargo build directory followed by `cargo clean --package <member>` for each workspace member,
+   `cargo clean --package <member>` for each workspace member whose copied build state the worktree holds,
    and the two tools that rewrite link layouts in place,
    `pnpm install --offline --frozen-lockfile` and `chromapm install --frozen-lockfile`,
    through the commit service where one answers and the add itself otherwise.
+  The Git program copies no Cargo build folder:
+  every copy,
+  clone and snapshot leaves each Cargo build folder out whole unless a tracked file stands below it,
+  and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
   When a pnpm install fails because pnpm's offline metadata mirror lacks a package,
   it runs once with the network.
   A repair never fails the add:
   when a tool is missing,
   offline data is incomplete or a lock disagrees,
    one line names the command to run.
-  The Cargo clone is whichever build directory `cargo metadata` reports for the person's `PATH`:
-  with the shadow on `PATH` that is the toolchain-keyed folder and without it Cargo's hash-shaped folder,
-  measured on 2026-11-08 as 929 MiB against 2.0 KiB,
-  so without the shadow the repair cannot carry the source checkout's keyed state.
-  The rule that names the keyed folder stays in cargo-shadow and is not repeated here.
   For the steps,
   the record fields and the failures,
   see [Repairing package-manager state in a new worktree](#repairing-package-manager-state-in-a-new-worktree).
@@ -1166,14 +1165,15 @@ run the real Git unchanged.
   in plain words,
   and what makes the next add quick (each step leaves a line in the diagnostic log,
   `MONOCHROMATIC_VERBOSE=true`):
-  An add that is not served is plain Git's checkout followed by a copy of the ignored files,
-  build folders included,
+  An add that is not served is plain Git's checkout followed by a copy of its ignored files,
+  with each Cargo build folder left out whole unless a tracked file stands below it,
   and unless `--quiet` it first says why,
   how much will be copied and which form is cloned.
   On a checkout that is the mount of the ZFS dataset named `monochromatic-git-checkout`,
   an add at `.claude/worktrees/<name>` takes a different route before any rung:
   the slot is registered in Git first and locked with one sentence computed from the add's random nonce,
   the checkout is snapshotted and cloned with `mountpoint=legacy`,
+  the clone's slot property and its origin snapshot mount request are written in one property request,
   the clone is mounted at the slot,
   its copied index and tracked files are compared with a frozen capture taken
   before the snapshot,
@@ -1484,8 +1484,11 @@ run the real Git unchanged.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
   Right after a clone is made,
   before anybody can mount it,
-  the add syncs the pool and writes what the clone counts as written since the origin snapshot to `<slot>.clone-written`
-  (it need not be zero:
+  the add reads what the clone counts as written since the origin snapshot and writes it to `<slot>.clone-written`
+  (the clone request returns only after its transaction group finished,
+  which wrote the clone's zeroed log header,
+  so the read needs no pool sync before it;
+  the value need not be zero:
   [why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
   A retry,
   a fallback,
@@ -1675,6 +1678,18 @@ run the real Git unchanged.
   because this release has no way to clean up after a restore that fails at a slot;
   that decline ends when plan step 16's settle lands.
   Every other source the route cannot copy stops the add before it writes anything.
+  The route asks its source with one
+  `git --no-optional-locks status --porcelain=v1 -z --untracked-files=normal --no-renames`:
+  that status names the untracked paths and the changed tracked paths,
+  settles a stat difference by content,
+  walks the folders once when the repository has no untracked cache,
+  uses the repository's own cache when it has one,
+  and leaves the index unwritten.
+  The operation marks,
+  the index flags no reset can undo,
+  submodules and an index layout the reader does not know are read from the source's index in process;
+  a directory where the index records a file is asked only of the tracked paths the status named.
+  The snapshot and clone rungs' source check keeps its untracked listing and tracked-file proof.
   `SPEC.md`,
   "The add that registers a ZFS clone before it fills the slot",
   states every step,
@@ -2137,15 +2152,9 @@ run the real Git unchanged.
      a directory that stands at the path afterwards;
      a copy that stops this way rolls nothing back,
      because the names it would remove were made in the directory that is gone.
-     The Cargo prewarm's filling proves the directory its record names is still a registration of the repository
-   before it makes any directory there and again before every workspace it fills,
-     and settles as skipped when it is not,
-     so a worktree a removal took between the queue and the drain does not get its folder put back.
-     The filling also holds its worktree's turn while it runs,
+     The relink holds its worktree's turn while it runs,
      and the service's removal items and landed sweeps take the same turn,
-     so a service removal and a filling of one worktree do not overlap,
-     a filling folder is not made in a removed worktree,
-     and a filling's marker or open file does not keep a landed worktree.
+     so a service removal and a relink of one worktree do not overlap.
      A removal run by another process still only meets the next registration proof.
   Unless `--quiet` is given the snapshot also prints one line of its own saying the worktree was made as a snapshot of the
    main checkout and that nested worktrees,
@@ -5975,7 +5984,7 @@ section "Package-manager state of a new worktree".
 A clone-filled worktree is repaired at the add's end through the same repair a copied worktree gets,
 so where the ZFS route serves an add,
 `pnpm install --offline --frozen-lockfile`,
-the Cargo prewarm and member clean,
+the Cargo member clean,
 and the chromapm launchers' repair run there too.
 The end of that add then asks whether the slot still names the directory object the record holds,
 and writes the sentence naming the watches you must reopen;
@@ -8540,7 +8549,6 @@ none is waited out or retried on the moved head yet:
    and the removals of a trash leave one thread of the service's blocking pool free,
    which is where the work that answers you runs.
    One round of upkeep,
-   prewarm,
   subvolume deleting and trash removing starts at most `HOUSEKEEPING_OF_ONE_ROUND` (30 seconds) of it,
    and what the round does not reach goes back to wait for a later round,
    which the service takes by itself five seconds later and finds by name in its journal.
@@ -10574,7 +10582,8 @@ a directory the person or another process holds closed for a moment is no eviden
 that the add left nothing.
 
 A worktree added from the main checkout receives the main checkout's ignored state minus what a new worktree does not need.
-The package and build state it leaves out is chromapm's `leaves-out` answer for the source;
+The package and build state it leaves out is chromapm's `leaves-out` answer for the source,
+asked with `--whole-build-folders` so each Cargo build folder without a tracked file below it is left out whole;
 the wrapper leaves out by its own rule another checkout (a directory holding a `.git` file or directory),
 a `.cache` anywhere but the repository root,
 and the records of earlier runs such as `test-results`.
@@ -10842,7 +10851,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   where the root it replaces was,
   because a fixture crate that runs Cargo reads the vendored-source mapping in `/work/.cargo/config.toml`
   from its ancestors;
-  two `package_repair_prewarm_job` controls build a fixture workspace offline and need that mapping.
+  the Cargo repair controls build a fixture workspace offline and need that mapping.
   Without it the fixtures inherit the container root's file system,
   which on a rootless podman whose storage sits on a ZFS dataset is a user-space
   `fuse.fuse-overlayfs` mount over that dataset:
@@ -14507,46 +14516,6 @@ each prefixed `monochromatic-git-policy-cli-service:` on standard error and iden
   `object_not_stored` (an object is not in the local LFS storage).
   When one push starts `git-lfs` more than once,
   the first declined scan's reason is kept.
-- `the Cargo build directory of <worktree> ended: published=<n> kept=<n> failed=<n> entries=<n> bytes=<n> waited_ms=<n> worked_ms=<n> source_stale=<true|false>`
-  is written when a decoded filling record with at least one workspace finishes,
-  for every workspace it names.
-  `published` counts workspaces whose cloned copy was renamed to their build directory;
-  `kept` counts workspaces whose build directory already existed,
-  so the build kept what it made;
-  A filling's tree clone takes room from one budget of the whole process,
-  half the soft limit of open files read when it holds,
-  and at most 256 descriptors,
-  and waits for room rather than failing.
-  A copy that meets `EMFILE` or `ENFILE` reads the source whole,
-  closes it,
-  and creates the destination afterwards,
-  holding one file open at a time.
-  A filling still told the process is out of open files waits and tries the workspace again for up to 30 s,
-  and its record stays pending when it is still out of open files,
-  so the next round finishes it.
-  The commit service raises its soft open-file limit to its hard one at its start,
-  and every child program it starts gets the old soft limit back.
-  `failed` counts workspaces whose filling failed;
-  `entries` and `bytes` count what the clone placed in its staging copy (directories,
-  files and links for entries;
-  regular-file bytes for bytes);
-  `waited_ms` is the wall clock from the record's creation to the start of the filling loop;
-  `worked_ms` is the monotonic time the filling loop spent over all its workspaces;
-  and `source_stale` is true when any workspace's source build directory's top-level profile lock (`.cargo-build-lock` or `.cargo-lock`) is older than that workspace's `Cargo.lock`,
-  `Cargo.toml` or profile directory.
-  That stale sign reads only those few timestamps,
-  so it misses member manifests,
-  changes inside build scripts,
-  `.cargo/config.toml`,
-  toolchain or environment settings,
-  profiles below a target triple,
-  a source build directory with no top-level profile lock,
-  and a content change that kept a file's time.
-  A record whose payload does not decode,
-  whose cargo program cannot be found,
-  or that names no workspace settles as a failed or skipped item without this line.
-  Read it with `journalctl --identifier=monochromatic-git-policy-cli-service` or in `<instance>.log` in the folder the instance's socket stands in,
-  whose path `git monochromatic-git-policy-cli service status` prints.
 - `automatic maintenance ran maintenance_ms=<n>` and `the review of <oid> is done review_ms=<n>`
   say the other work ran,
   and `settled the batch an earlier service left open in the repository at <worktree root> batch=<n> decision=finish|hold|drop` (a `warning`)

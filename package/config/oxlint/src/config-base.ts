@@ -31,7 +31,7 @@ export const base: OxlintConfig = {
     // Warning-level findings fail lint too: warn changes presentation, not exit status.
     denyWarnings: true,
     reportUnusedDisableDirectives: 'warn',
-    // The repository's task-oxlint wrapper points OXLINT_TSGOLINT_PATH at tsrs-lint.
+    // The repository's Oxlint wrapper points OXLINT_TSGOLINT_PATH at tsrs-lint.
     typeAware: true,
     typeCheck: true,
   },
@@ -105,7 +105,7 @@ export const base: OxlintConfig = {
     '**/deprecated/**',
     // Paused and deprecated package trees are out of the lint/format scope; one
     // file in package-paused also has a two-rule autofix oscillation that
-    // stalls `task-oxlint --fix` (see doc/troubleshooting/oxlint-multi-fix-convergence.md).
+    // stalls the Oxlint wrapper's `--fix` (see doc/troubleshooting/oxlint-multi-fix-convergence.md).
     '**/package-paused/**',
     '**/package-deprecated/**',
     '**/fixture/**',

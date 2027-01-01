@@ -12,6 +12,7 @@ use crate::constants::{
 use crate::crates::{
     CATALOG_ROOT_CRATE_DIR,
     LockSnapshot,
+    first_without_a_manifest,
     locked_crate_dirs,
     read_locks,
     restore_locks,
@@ -207,4 +208,30 @@ fn the_discovered_crates_come_back_sorted_and_once_each() {
     let mut sorted: Vec<String> = first.clone();
     sorted.sort();
     assert_eq!(first, sorted);
+}
+
+/// The first named folder without a manifest is found,
+/// whether the folder is gone or only holds something else,
+/// and a crate is never named.
+#[test]
+fn a_named_folder_without_a_manifest_is_found() {
+    let root = repository(&[
+        (format!("{TWO_LEVEL}/{MANIFEST_NAME}"), MANIFEST.to_string()),
+        lockfile_at(THREE_LEVEL),
+    ]);
+    let a_crate: String = TWO_LEVEL.to_string();
+    let only_a_lock: String = THREE_LEVEL.to_string();
+    let gone: String = String::from("package/a/gone");
+    assert_eq!(
+        first_without_a_manifest(root.path(), std::slice::from_ref(&a_crate)),
+        None
+    );
+    assert_eq!(
+        first_without_a_manifest(root.path(), &[a_crate.clone(), gone.clone()]),
+        Some(&gone)
+    );
+    assert_eq!(
+        first_without_a_manifest(root.path(), &[a_crate, only_a_lock.clone(), gone]),
+        Some(&only_a_lock)
+    );
 }

@@ -287,6 +287,47 @@ fn a_held_rewrite_shows_both_lines_and_runs_the_new_one_in_pwsh() {
     assert!(!session.home().join("typed.log").exists());
 }
 
+/// The text for afterwards stays on the screen when the changed line ran,
+/// and is not shown when the typed one did.
+#[test]
+fn a_text_for_afterwards_stays_when_the_changed_line_ran_in_pwsh() {
+    if !pwsh_ready("a_text_for_afterwards_stays_when_the_changed_line_ran_in_pwsh") {
+        return;
+    }
+    let rules = r#"{"rules":[{"name":"typed-to-rewritten","rewrite":{"replace":"^typed","with":"rewritten"},"hold":true,"afterwards":"bring it back with undo"}]}"#;
+    let extra: Vec<String> = vec![
+        append_pwsh_function("typed", "typed.log"),
+        append_pwsh_function("rewritten", "rewritten.log"),
+    ];
+    let mut session = Session::start_observed(Shell::Pwsh, &[("rules.jsonc", rules)], &extra);
+    let typed_log: PathBuf = session.home().join("typed.log");
+    let rewritten_log: PathBuf = session.home().join("rewritten.log");
+    session.type_line("typed");
+    session
+        .answer_until_file("0", &typed_log)
+        .expect("the line as it was typed");
+    session.wait_quiet(Duration::from_millis(300));
+    assert!(
+        !session.output().contains("bring it back"),
+        "{}",
+        session.output()
+    );
+    let before: usize = session.output_len();
+    session.type_line("typed");
+    session
+        .answer_until_file("\r", &rewritten_log)
+        .expect("the changed line");
+    assert!(
+        session.wait_for_output_after(
+            before,
+            "rule \"typed-to-rewritten\": bring it back with undo",
+            crate::common::hooks::SHELL_RESPONSE_LIMIT
+        ),
+        "{}",
+        session.output()
+    );
+}
+
 /// The hook works beside another Enter handler in either loading order.
 #[test]
 fn both_enter_handlers_work_in_either_loading_order() {

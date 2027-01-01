@@ -9,7 +9,6 @@
     "./handler/session-start-housekeeping": "./src/handler/session-start-housekeeping.ts",
     "./handler/stop-reminder": "./src/handler/stop-reminder/index.ts",
     "./handler/bash-output-filter": "./src/handler/bash-output-filter/index.ts",
-    "./handler/bash-output-filter/filter": "./src/handler/bash-output-filter/filter.ts",
     "./handler/terminal-title": "./src/handler/terminal-title/index.ts",
     "./handler/claude-spawn": "./src/handler/claude-spawn/index.ts",
     "./handler/prompt-time": "./src/handler/prompt-time.ts",

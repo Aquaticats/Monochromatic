@@ -1,7 +1,7 @@
 //! What:
 //!  Plan step 21's queued repair:
 //!  the same add with a commit service answering beside the same add with none,
-//!  so the relink and the prewarm are the service's work in one round and the add's own in the other.
+//!  so the relink is the service's work in one round and the add's own in the other.
 //! Why:
 //!  The plan asks to check "queued and inline repair" (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 //!  step 21),
@@ -52,8 +52,8 @@ use std::path::PathBuf;
 ///  the node project and the Cargo workspace,
 ///  with neither the staging name planted nor a service's records left.
 /// Why:
-///  One add of this state hands over one relink and one prewarm,
-///  so a round shows both tools on each side of the queued and inline pair.
+///  One add of this state hands over one relink,
+///  so a round shows the relink on each side of the queued and inline pair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,7 +79,7 @@ fn the_queued_state(fixture: &Fixture) {
 ///  and that the service runs them in the worktree the record names,
 ///  so the arm reads the queue,
 ///  the clone's own `node_modules`,
-///  and the build directory the filling published.
+///  and the clean's restored lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,14 +104,10 @@ fn queued_after_an_add(
         line.contains("the commit service runs it after this command returns"),
         "the add did not hand the relink over: {line}"
     );
-    assert!(
-        line.contains("handed the filling of 1 build directory to the commit service"),
-        "the add did not hand the filling over: {line}"
-    );
     wait_until_settled(fixture);
     let slot: PathBuf = fixture.slot(name.as_str());
     let installation = the_installation(fixture, &slot);
-    let published: bool = slot.join("target").is_dir();
+    let cleaned_target: bool = slot.join("target").is_dir();
     let staged_gone: bool = !slot.join("target.monochromatic-prewarm").exists();
     let checked_out: Vec<u8> =
         std::fs::read(fixture.root().join("Cargo.lock")).expect("the checkout's lock");
@@ -125,23 +121,20 @@ fn queued_after_an_add(
     .map(|entries| return entries.count())
     .unwrap_or(0);
     println!(
-        "STEP21 queued round={round} add-ms={} target-published={published} staging-gone={staged_gone} lock-restored={} displaced-folders={kept} {installation}",
+        "STEP21 queued round={round} add-ms={} target-cleaned={cleaned_target} staging-unused={staged_gone} lock-restored={} displaced-folders={kept} {installation}",
         added.elapsed.as_millis(),
         in_the_clone == checked_out
     );
     assert!(
-        published,
-        "the filling published no build directory in the clone"
+        cleaned_target,
+        "the clone lost its copied build directory, which the add cleans in place"
     );
-    assert!(
-        staged_gone,
-        "the filling left the staging name the add made in the clone"
-    );
+    assert!(staged_gone, "the add left a staging name in the clone");
     assert_eq!(
         in_the_clone, checked_out,
-        "the filling left the clone's lock as the clean wrote it"
+        "the clean left the clone's lock as the checked out one"
     );
-    assert!(kept > 0, "the filling's clean displaced no lock");
+    assert!(kept > 0, "the clean displaced no lock");
     fixture.clear(name.as_str());
     return added.elapsed.as_millis();
 }
@@ -150,7 +143,7 @@ fn queued_after_an_add(
 ///  Add the same worktree with no service answering,
 ///  and read what the add did itself.
 /// Why:
-///  With no service the add relinks the clone itself and leaves the prewarm record queued,
+///  With no service the add relinks the clone itself,
 ///  which is the inline half of the plan's "queued and inline repair".
 ///
 /// In TS you'd write (pseudocode):
@@ -174,15 +167,15 @@ fn inline_after_an_add(
         panic!("the inline add printed no repair line: {}", added.said);
     };
     assert!(
-        line.contains("could not hand to the commit service"),
-        "the inline add handed the filling to a service that was not there: {line}"
+        !line.contains("handed the filling"),
+        "the add handed no Cargo filling to a service: {line}"
     );
     let slot: PathBuf = fixture.slot(name.as_str());
     let installation = the_installation(fixture, &slot);
     println!(
-        "STEP21 inline round={round} add-ms={} pnpm-ms={pnpm_millis} staging-left={} {installation}",
+        "STEP21 inline round={round} add-ms={} pnpm-ms={pnpm_millis} target-cleaned={} {installation}",
         added.elapsed.as_millis(),
-        slot.join("target.monochromatic-prewarm").exists()
+        slot.join("target").is_dir()
     );
     fixture.clear(name.as_str());
     return added.elapsed.as_millis();

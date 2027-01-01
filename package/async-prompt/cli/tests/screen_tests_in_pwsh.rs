@@ -871,6 +871,95 @@ fn hostile_text_in_a_segment_value_shows_as_visible_names_and_never_acts() {
     let _output: Vec<u8> = session.finish();
 }
 
+/// A result that arrives after the window became narrower is laid out for the new width,
+/// so the prompt row and the typed text stay as they were.
+#[test]
+fn a_late_result_is_laid_out_for_the_window_as_it_is_now() {
+    // `scratch` owns this test's disposable home and folders.
+    let scratch: ScreenReadingScratch = ScreenReadingScratch::new("pwsh-narrower-window");
+    let started: PathBuf = scratch.root().join("slow-started");
+    let trigger: PathBuf = scratch.root().join("slow-trigger");
+    let run: String = slow_segment_run_json(&started, &trigger, "SEG-NARROW");
+    // The clock stands at the right edge, so its column shows which width the row was laid out for.
+    let config: String = format!(
+        r#"{{
+  "lines": [
+    {{"start": ["folder", "slow"], "end": ["clock"]}},
+    {{"start": ["shell", "character"], "end": []}}
+  ],
+  "segments": {{
+    "slow": {{"when-folder-has": ["slow-marker"], "run": {run}}}
+  }}
+}}"#
+    );
+    scratch.write_configuration(&config);
+    let wide: u16 = 120;
+    let narrow: u16 = 70;
+    let mut session: ScreenSession = start_pwsh_with_hook(&scratch, wide);
+    get_two_row_prompt(&mut session, &scratch);
+    session.wait_for_file("slow segment started", &started, WAIT_LIMIT);
+    session.send("echo kept");
+    session.wait_for_screen("typed text on the prompt row", WAIT_LIMIT, |screen| {
+        return screen.rows[pwsh_prompt_row(screen)].contains("echo kept");
+    });
+    let rows: u16 = u16::try_from(session.snapshot().rows.len()).expect("the screen's rows fit");
+    session.resize(narrow, rows);
+    // The shell draws its own row again for the new size before the result comes.
+    session.collect_for(Duration::from_millis(500));
+    scratch.write_file(&trigger, "go");
+    let after: ScreenSnapshot =
+        session.wait_for_screen("the result above the prompt row", WAIT_LIMIT, |screen| {
+            return screen
+                .rows
+                .iter()
+                .any(|row| return row.contains("SEG-NARROW"));
+        });
+    let prompt_row: usize = pwsh_prompt_row(&after);
+    assert!(
+        after.rows[prompt_row].contains("echo kept"),
+        "the typed text must stay; screen:\n{}",
+        after.text()
+    );
+    let segment_row: &str = after.rows[prompt_row - 1].trim_end();
+    assert!(
+        segment_row.contains("SEG-NARROW"),
+        "the result must stand right above the prompt row; screen:\n{}",
+        after.text()
+    );
+    assert_eq!(
+        segment_row.chars().count(),
+        usize::from(narrow),
+        "the clock must end at the new right edge; screen:\n{}",
+        after.text()
+    );
+    // Ctrl+L has PowerShell itself draw the prompt again, which must use the new width too.
+    session.send("\u{c}");
+    let redrawn: ScreenSnapshot = session.wait_for_screen(
+        "the prompt alone after clear screen",
+        WAIT_LIMIT,
+        |screen| {
+            // The prompt before it is gone once only one row holds the prompt character.
+            let prompts: usize = screen
+                .rows
+                .iter()
+                .filter(|row| return row.contains('❯'))
+                .count();
+            return prompts == 1
+                && screen.text().contains("SEG-NARROW")
+                && screen.text().contains("echo kept");
+        },
+    );
+    let redrawn_segment_row: &str = redrawn.rows[pwsh_prompt_row(&redrawn) - 1].trim_end();
+    assert_eq!(
+        redrawn_segment_row.chars().count(),
+        usize::from(narrow),
+        "PowerShell's own redraw must end at the new right edge; screen:\n{}",
+        redrawn.text()
+    );
+    session.send("\u{3}");
+    let _output: Vec<u8> = session.finish();
+}
+
 /// PowerShell's own prompt redraw after clear screen shows the results so far and keeps the prompt row.
 #[test]
 fn clear_screen_redraw_shows_results_so_far() {

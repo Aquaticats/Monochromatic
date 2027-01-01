@@ -142,7 +142,38 @@ fn only_the_newest_line_of_an_unfinished_command_is_shown_as_typed() {
     );
     assert_eq!(
         common::stdout_text(&output),
-        "run 1\nbefore-enter: you typed: npm i\nfor i in 1 2; do\npnpm i\n"
+        "run 1\nbefore-enter: you typed: npm i (npm)\nfor i in 1 2; do\npnpm i\n"
+    );
+}
+
+/// A line that changes without a word about the rule sends the person looking through all of them.
+/// A rule with a `warn` has its name in front of that,
+/// so it is not named twice.
+#[test]
+fn a_changed_line_names_the_rules_that_have_no_warning() {
+    let rules = r#"{"rules":[{"name":"npm-to-pnpm","rewrite":{"replace":"^npm","with":"pnpm"}},{"name":"whole-word","rewrite":{"replace":" i$","with":" install"},"warn":"written out"},{"name":"no-color","when":"^pnpm","env":{"NO_COLOR":"1"}}]}"#;
+    let output: Output = common::run_cli(
+        &["check", "--shell=bash"],
+        "npm i",
+        &[("r.jsonc", rules)],
+        &[],
+    );
+    let answer: String = common::stdout_text(&output);
+    assert!(
+        answer.starts_with(
+            "run 2\nbefore-enter: you typed: npm i (npm-to-pnpm, no-color)\nbefore-enter: rule \"whole-word\": written out\n"
+        ),
+        "{answer}"
+    );
+    let only_warning: Output = common::run_cli(
+        &["check", "--shell=bash"],
+        "yarn i",
+        &[("r.jsonc", rules)],
+        &[],
+    );
+    assert_eq!(
+        common::stdout_text(&only_warning),
+        "run 2\nbefore-enter: you typed: yarn i\nbefore-enter: rule \"whole-word\": written out\nyarn install\n"
     );
 }
 
@@ -196,6 +227,23 @@ fn explain_prints_matched_rules_joined_patterns_and_actions() {
     );
     assert!(stdout.contains("final line: pnpm i"), "{stdout}");
     assert!(stdout.contains("hold: no"), "{stdout}");
+}
+
+/// A person who wonders when a text is shown looks here first.
+#[test]
+fn explain_lists_the_text_for_afterwards() {
+    let rules = r#"{"rules":[{"name":"npm-to-pnpm","rewrite":{"replace":"^npm","with":"pnpm"},"hold":true,"afterwards":"the lock file changed"}]}"#;
+    let output: Output = common::run_cli(
+        &["explain", "--shell=bash"],
+        "npm i",
+        &[("r.jsonc", rules)],
+        &[],
+    );
+    let stdout: String = common::stdout_text(&output);
+    assert!(
+        stdout.contains("action: afterwards: the lock file changed"),
+        "{stdout}"
+    );
 }
 
 /// A rule without `when` looks at every line.
@@ -269,15 +317,16 @@ fn a_mistake_is_reported_once_per_shell_and_again_when_its_file_changes() {
     assert!(first_answer.contains("a-broken.jsonc"), "{first_answer}");
     assert!(first_answer.contains("not valid .jsonc"), "{first_answer}");
     assert!(
-        first_answer
-            .ends_with("before-enter: you typed: npm i --secret-token\npnpm i --secret-token\n"),
+        first_answer.ends_with(
+            "before-enter: you typed: npm i --secret-token (npm)\npnpm i --secret-token\n"
+        ),
         "{first_answer}"
     );
     let second: Output =
         common::run_cli_in_home(&["check", "--shell=bash"], "npm i", home.path(), &[]);
     assert_eq!(
         common::stdout_text(&second),
-        "run 1\nbefore-enter: you typed: npm i\npnpm i\n"
+        "run 1\nbefore-enter: you typed: npm i (npm)\npnpm i\n"
     );
     let zsh: Output = common::run_cli_in_home(&["check", "--shell=zsh"], "npm i", home.path(), &[]);
     assert!(common::stdout_text(&zsh).contains("a-broken.jsonc"));
@@ -320,7 +369,7 @@ fn a_condition_sees_an_exported_variable() {
     );
     assert_eq!(
         common::stdout_text(&with_export),
-        "run 1\nbefore-enter: you typed: echo hi\nsay hi\n"
+        "run 1\nbefore-enter: you typed: echo hi (exported)\nsay hi\n"
     );
     let without_export: Output = common::run_cli(
         &["check", "--shell=bash"],
