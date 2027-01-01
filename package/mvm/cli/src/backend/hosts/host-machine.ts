@@ -155,6 +155,7 @@ export type HostEndMachine = (args: {
   readonly alias: string;
   readonly os: HostOs;
   readonly note: HostNote;
+  readonly tidy?: boolean;
 },) => Promise<HostEndOutcome>;
 
 /**

@@ -36,6 +36,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```
 use crate::notes_on_a_host::{
     HostNote,
+    HostOs,
     NoteState,
     StateAnswer,
     host_root_folder,
@@ -116,7 +117,7 @@ fn sandbox_id_of_note(
         return Ok(note.machine_id.clone());
     }
     let path: String = sandbox_id_path(note.folder.as_str());
-    let text: String = read_host_text(host, alias, path.as_str())?;
+    let text: String = read_host_text(host, alias, HostOs::Windows, path.as_str())?;
     let trimmed: String = trim_javascript(text.as_str()).to_owned();
     if trimmed.is_empty() {
         return Ok(Option::None);
@@ -141,7 +142,7 @@ pub(super) fn ask_sandbox_states(
     alias: &str,
     notes: &[HostNote],
 ) -> Result<Vec<StateAnswer>, String> {
-    let root: String = host_root_folder();
+    let root: String = host_root_folder(HostOs::Windows);
     let winapp: String = winapp_path(root.as_str());
     let task_name: String = state_task_name();
     let open: Vec<String> = list_open_sandboxes(

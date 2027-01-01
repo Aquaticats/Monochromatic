@@ -53,6 +53,7 @@ use serde_json::{
 /// import { hostPathJoin, powerShellSingleQuoted } from './power-shell.ts';
 /// ```
 use crate::notes_on_a_host::{
+    HostOs,
     host_folder_child_path,
     power_shell_quote,
     remove_host_file,
@@ -263,7 +264,7 @@ fn remove_task_files(
         // ```ts
         // await Promise.allSettled([removeHostFile(alias, path)]);
         // ```
-        let _ignored: Result<(), String> = remove_host_file(host, alias, path);
+        let _ignored: Result<(), String> = remove_host_file(host, alias, HostOs::Windows, path);
     }
 }
 
