@@ -83,7 +83,9 @@ pub fn explain_refusal(
             kind,
             refusal.reason.as_str(),
         ),
-        RefusalKind::Unsupported => explain_unsupported(refusal.reason.as_str()),
+        RefusalKind::Unsupported | RefusalKind::ChangedAttributes => {
+            explain_unsupported(refusal.reason.as_str())
+        }
         RefusalKind::StatusFailed => {
             status_failed(subject(identity), root, refusal.reason.as_str())
         }

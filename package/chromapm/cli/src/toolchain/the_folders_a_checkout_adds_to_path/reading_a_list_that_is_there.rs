@@ -239,6 +239,18 @@ pub fn find_checkout_holding_a_list(start: &Path) -> Result<PathBuf, ToolchainEr
             return Ok(directory.to_path_buf());
         }
     }
+    // What: a checkout with neither a list nor a plan is found by its `.git` entry.
+    // Why: a plain Git worktree has no folders list yet and `allow --same-allowance-as` must still find its folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const directory of ancestors(start)) if (existsSync(join(directory, '.git'))) return directory
+    // ```
+    for directory in start.ancestors() {
+        if directory.join(".git").exists() {
+            return Ok(directory.to_path_buf());
+        }
+    }
     return Err(ToolchainError::config(format!(
         "no {CHECKOUT_LIST_RELATIVE_PATH} or {PLAN_FILE_NAME} in {} or any parent directory; run chromapm inside a checkout, or use --global",
         shown_in_a_sentence(start)

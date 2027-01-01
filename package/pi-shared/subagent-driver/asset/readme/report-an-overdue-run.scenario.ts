@@ -13,11 +13,6 @@ import type {
 } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Startup of the invented home's `.bashrc`: exposes the labelled stand-ins and
  the command on `PATH`, and makes the running feed quiet for four minutes.
 
@@ -112,13 +107,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat pi-runs/copy-route-4/feed.jsonl',
+      text: 'bat pi-runs/copy-route-4/feed.jsonl',
     },
     {
       kind: 'waitFor',
@@ -126,14 +120,16 @@ const scenario: Scenario = {
       label: 'running run feed',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the running run feed',
       readingPauseMs: 400,
     },
     {
       kind: 'type',
       text: 'head --lines=1 pi-runs/copy-route-{2,3}/summary.json',
+      inShell: {
+        pwsh: 'head --lines=1 pi-runs/copy-route-2/summary.json pi-runs/copy-route-3/summary.json',
+      },
     },
     {
       kind: 'waitFor',
@@ -141,14 +137,16 @@ const scenario: Scenario = {
       label: 'finished run summaries',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the summaries',
       readingPauseMs: 400,
     },
     {
       kind: 'type',
-      text: 'cat pi-runs/copy-route-{2,3}/feed.jsonl',
+      text: 'bat pi-runs/copy-route-{2,3}/feed.jsonl',
+      inShell: {
+        pwsh: 'bat pi-runs/copy-route-2/feed.jsonl pi-runs/copy-route-3/feed.jsonl',
+      },
     },
     {
       kind: 'waitFor',
@@ -156,8 +154,7 @@ const scenario: Scenario = {
       label: 'finished run feeds',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the finished run feeds',
       readingPauseMs: 400,
     },
@@ -176,8 +173,7 @@ const scenario: Scenario = {
       label: 'overdue run line',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the watch',
       readingPauseMs: 2_000,
     },

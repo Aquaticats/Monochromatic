@@ -328,6 +328,7 @@ export async function awaitRelease({
             runId: options.releaseRunId,
             ...(options.repo === undefined ? {} : { repo: options.repo }),
             ...(options.rehearsal === true ? { dryRun: true } : {}),
+            ...(options.buildAndTestOnly === true ? { buildAndTestOnly: true } : {}),
           })
         }`,
       );
@@ -427,7 +428,9 @@ export async function awaitRelease({
   /**
    Whether this wait follows the long checks of the publish run.
    */
-  const waitForChecks = isRehearsal ? (options.noWaitForChecks !== true) : options.waitForChecks;
+  const waitForChecks = options.buildAndTestOnly === true
+    ? false
+    : (isRehearsal ? (options.noWaitForChecks !== true) : options.waitForChecks);
   return await checkPublishedRun({
     options,
     run: sparing,
@@ -439,5 +442,6 @@ export async function awaitRelease({
     waitForChecks,
     checksWaitCommand,
     rehearsal: isRehearsal,
+    buildAndTestOnly: options.buildAndTestOnly === true,
   });
 }

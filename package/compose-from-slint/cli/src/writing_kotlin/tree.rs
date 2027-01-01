@@ -340,21 +340,17 @@ impl Writer {
                     // A horizontal layout places its children in cells.
                     "HorizontalLayout" => {
                         let cells = self.render_layout_children(&field.element, ctx);
-                        return format!("SlintHorizontalLayout({receiver}) {{\n{cells}\n}}");
+                        let call = format!("SlintHorizontalLayout({receiver}) {{\n{cells}\n}}");
+                        return self.wrap_layout_semantics(&field.element, &receiver, call);
                     }
                     // A vertical layout places its children in cells.
                     "VerticalLayout" => {
                         let cells = self.render_layout_children(&field.element, ctx);
-                        return format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}");
+                        let call = format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}");
+                        return self.wrap_layout_semantics(&field.element, &receiver, call);
                     }
-                    // Any other builtin was refused by the checker.
-                    _ => {
-                        self.refuse(format!(
-                            "`{}` can't be written as Compose yet",
-                            builtin.name
-                        ));
-                        return String::new();
-                    }
+                    // Any other builtin was refused by the checker; a listing run needs no second noise line here.
+                    _ => return String::new(),
                 }
             }
             // Globals and errors have no view.
@@ -452,6 +448,29 @@ impl Writer {
                 return String::new();
             }
         }
+    }
+
+    // What: `wrap_layout_semantics(element, receiver, call)` puts a layout's authored accessibility on its own node.
+    // Why: a layout element's role, label and item count must be spoken above its children, not dropped with the layout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // wrapLayoutSemantics(element: ElementRc, receiver: string, call: string): string {
+    //   return hasAccessibilityBindings(element) ? `SlintSemantics(${receiver}) { ${call} }` : call;
+    // }
+    // ```
+    fn wrap_layout_semantics(
+        &self,
+        element: &ElementRc,
+        receiver: &str,
+        call: String,
+    ) -> String {
+        // Only a layout that writes an accessibility property needs a semantics wrapper node.
+        if !has_accessibility_bindings(element) {
+            return call;
+        }
+        // The wrapper applies the layout state's authored semantics to a Box around the layout.
+        return format!("SlintSemantics({receiver}) {{\n{call}\n}}");
     }
 
     // What: `wrap_in_place(field_name, call)` wraps a view call in `SlintPlace` reading the state's bounds.
@@ -591,6 +610,24 @@ fn list_key_expression(
         Some(Type::Struct(_)) => return format!("{item_expr}.hashCode()"),
         _ => return format!("{item_expr}?.hashCode() ?: 0"),
     }
+
+// What: `has_accessibility_bindings(element)` says whether an element writes any accessible property or action.
+// Why: only a layout with written accessibility needs the SlintSemantics wrapper around its layout call.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function hasAccessibilityBindings(element: ElementRc): boolean { return realBindings.some(([name, cell]) => name.startsWith('accessible-') && cell.borrow().from_source); }
+// ```
+fn has_accessibility_bindings(element: &ElementRc) -> bool {
+    // Inspect each source-written binding for an accessibility name.
+    let borrowed = element.borrow();
+    for (name, cell) in borrowed.real_bindings() {
+        // A source-written `accessible-*` property or action needs the semantics wrapper.
+        if name.as_str().starts_with("accessible-") && cell.borrow().from_source {
+            return true;
+        }
+    }
+    return false;
 }
 
 // What: `has_place_bindings(element)` says whether an element writes x, y, width or height.

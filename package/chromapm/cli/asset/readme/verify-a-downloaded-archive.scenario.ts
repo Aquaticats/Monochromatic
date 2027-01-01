@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell text of the stand-in download file, whose SHA-256 the lock records.
  */
 const STANDIN_DOWNLOAD = [
@@ -54,8 +49,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -68,13 +62,12 @@ const scenario: Scenario = {
       label: 'lock sha256 line',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the lock sha256 line',
     },
     {
       kind: 'type',
-      text: 'cat standin/downloads/trimly-1.4.0-linux-x64',
+      text: 'bat standin/downloads/trimly-1.4.0-linux-x64',
     },
     {
       kind: 'waitFor',
@@ -82,8 +75,7 @@ const scenario: Scenario = {
       label: 'download file content',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the file',
     },
     {
@@ -96,8 +88,7 @@ const scenario: Scenario = {
       label: 'verification answer',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the check',
     },
     {

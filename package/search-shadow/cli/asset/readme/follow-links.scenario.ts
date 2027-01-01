@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Preparation run by the invented home's `.bashrc` before the first prompt.
  */
 const HOME_BASHRC = [
@@ -50,8 +45,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -59,8 +53,7 @@ const scenario: Scenario = {
       text: 'head tree/inside.txt shared/extra.txt && ls -F tree',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the input files and tree listing',
       readingPauseMs: 1_500,
     },
@@ -69,8 +62,7 @@ const scenario: Scenario = {
       text: 'grep -R needle tree',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the link-following search',
       readingPauseMs: 2_000,
     },

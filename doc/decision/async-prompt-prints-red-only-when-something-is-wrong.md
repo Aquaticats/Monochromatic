@@ -49,13 +49,12 @@ so a light and a dark theme both keep it readable.
 
 ## How it is kept
 
-**Written by Claude**:
+How the rule is kept was **written by Claude**:
 
 - A style copied from Starship cannot name red:
   the word sets no color.
   Only `style_of_something_wrong` gives it.
-- The test `only_something_wrong_is_red` in
-  `package/async-prompt/cli/tests/rendering_the_prompt.rs`
+- The test `only_something_wrong_is_red` in `package/async-prompt/cli/tests/rendering_the_prompt.rs`
   draws every segment with nothing wrong,
   then a failed command and a conflict.
 

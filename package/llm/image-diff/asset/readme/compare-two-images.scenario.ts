@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Startup of the invented home's `.bashrc`, which writes the invented images,
  makes fresh placeholder keys, starts the labelled local stand-in service and
  routes the two paid API hosts to it before the first prompt.
@@ -61,8 +56,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -75,8 +69,7 @@ const scenario: Scenario = {
       label: 'before image file',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the input images',
       readingPauseMs: 600,
     },
@@ -85,13 +78,12 @@ const scenario: Scenario = {
       text: 'image-diff compare before.png after.png > result.json',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the comparison wrote its result',
     },
     {
       kind: 'type',
-      text: 'cat result.json',
+      text: 'bat result.json',
     },
     {
       kind: 'waitFor',
@@ -99,8 +91,7 @@ const scenario: Scenario = {
       label: 'sample description from the stand-in',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the comparison result',
       readingPauseMs: 1_500,
     },

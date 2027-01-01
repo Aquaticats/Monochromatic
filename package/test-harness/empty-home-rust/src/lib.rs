@@ -461,6 +461,35 @@ static INITIALIZE_ENVIRONMENT: extern "C" fn() = isolate_environment;
 static INITIALIZE_ENVIRONMENT: extern "C" fn() = isolate_environment;
 
 /// What:
+///  `mod real_git_on_the_search_path` declares the sibling file that finds the real Git behind the wrapper,
+///  puts it first on `PATH`,
+///  and answers the `PATH` of the start.
+///  Its sibling is `lib.rs`,
+///  which sets the home and calls the one function that builds the new `PATH`.
+/// Why:
+///  The lookup and its constants are one responsibility of their own,
+///  and keeping them beside `lib.rs` keeps this file under its line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as realGitOnTheSearchPath from './real_git_on_the_search_path.ts';
+/// ```
+mod real_git_on_the_search_path;
+
+/// What:
+///  `pub use real_git_on_the_search_path::real_search_path` keeps the public name in this crate's root.
+///  Its sibling is the module path,
+///  which moves the function when its file moves.
+/// Why:
+///  A test that means the wrapper calls `monochromatic_empty_home::real_search_path` as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { realSearchPath } from './real_git_on_the_search_path.ts';
+/// ```
+pub use real_git_on_the_search_path::real_search_path;
+
+/// What:
 ///  `fn is_zero_byte(byte: &u8) -> bool` tells whether one byte of the command line is the separator.
 /// Why:
 ///  The Linux command line separates its arguments with zero bytes,
@@ -781,7 +810,7 @@ fn fresh_parent(root_name: &str) -> PathBuf {
 /// function makePrivate(path: string): void { fs.chmodSync(path, 0o700); }
 /// ```
 #[cfg(unix)]
-fn make_private(path: &Path) {
+pub(crate) fn make_private(path: &Path) {
     // What: `PermissionsExt::from_mode(PRIVATE_FOLDER_MODE)` builds the owner-only permission bits.
     // Why:  `set_permissions` writes those bits on the fresh folder.
     //
@@ -812,7 +841,7 @@ fn make_private(path: &Path) {
 /// function makePrivate(_path: string): void {}
 /// ```
 #[cfg(not(unix))]
-fn make_private(_path: &Path) {}
+pub(crate) fn make_private(_path: &Path) {}
 
 /// What:
 ///  `fn make_fresh_root(parent: &Path, root_name: &str) -> Option<PathBuf>` creates the one fresh root folder.
@@ -1288,6 +1317,34 @@ extern "C" fn isolate_environment() {
         let _cleaned: std::io::Result<()> = fs::remove_dir_all(root.as_path());
         return;
     }
+    // What: `env::var_os("PATH")` reads the search path this process was started with.
+    // Why:  the PATH that already finds the real Git first stays unchanged, and `real_search_path` gives this value back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const searchPathAtStart = process.env.PATH ?? '';
+    // ```
+    let search_path_at_start: std::ffi::OsString = env::var_os("PATH").unwrap_or_default();
+    // What: `real_git_on_the_search_path::search_path_with_the_real_git` builds the PATH with the real Git first when the wrapper stood first.
+    // Why:  a bare `git` in a test then finds the real Git and never the wrapper whose commit service would outlive the test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const searchPathWithRealGit = searchPathWithTheRealGit(root, searchPathAtStart);
+    // ```
+    let search_path_with_real_git: Option<std::ffi::OsString> =
+        real_git_on_the_search_path::search_path_with_the_real_git(
+            root.as_path(),
+            search_path_at_start.as_os_str(),
+        );
+    // What: `real_git_on_the_search_path::record_search_path` keeps the old PATH for `real_search_path`.
+    // Why:  a test about the wrapper asks for the PATH of its start, which the fresh bin folder changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // originalSearchPath.value = searchPathAtStart;
+    // ```
+    real_git_on_the_search_path::record_search_path(search_path_at_start);
     // SAFETY: the loader calls this constructor on the process's one thread before main.
     // Another thread cannot read or write the environment concurrently, and `atexit` only records the callback.
     // The callback's root is already in `FRESH_ROOT` and nothing below panics.
@@ -1394,6 +1451,14 @@ extern "C" fn isolate_environment() {
                 env::set_var(variable, real_folder);
             }
         }
+        // What: `real_git_on_the_search_path::give_the_process(search_path_with_real_git)` sets PATH to the old path with the real Git first when one was built.
+        // Why:  a test started with the wrapper first on PATH then runs the real Git instead.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // giveTheProcess(searchPathWithRealGit);
+        // ```
+        real_git_on_the_search_path::give_the_process(search_path_with_real_git);
     }
 }
 

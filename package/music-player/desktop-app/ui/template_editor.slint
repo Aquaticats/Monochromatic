@@ -88,6 +88,25 @@ export component TemplateEditor inherits Rectangle {
     // Fires when the Back target in the header is tapped.
     callback back();
 
+    // Natural line heights of the preview title and supporting line, so each drawn line gets the line height the
+    // track row rule gives it (D205) while a preview row still grows from its wrapped lines.
+    natural-preview-title := Text {
+        visible: false;
+        width: 2000px;
+        text: "Ag";
+        font-size: Theme.body-large;
+        wrap: word-wrap;
+    }
+    natural-preview-supporting := Text {
+        visible: false;
+        width: 2000px;
+        text: "Ag";
+        font-size: Theme.body-small;
+        wrap: word-wrap;
+    }
+    property <float> preview-title-factor: TextSize.line-height(Theme.body-large) / natural-preview-title.preferred-height;
+    property <float> preview-supporting-factor: Theme.body-small-line / natural-preview-supporting.preferred-height;
+
     // Glyph paths on a 24 by 24 grid, copied from TemplateEditorIcons.kt.
     // Back arrow shown in the header.
     property <string> back-path: "M20 11 H7.83 l5.59 -5.59 L12 4 l-8 8 8 8 l1.41 -1.41 L7.83 13 H20 v-2 Z";
@@ -350,19 +369,26 @@ export component TemplateEditor inherits Rectangle {
                     spacing: 0px;
                     alignment: start;
                     title-text := Text {
-                        // Same line rule as the song list's track title.
+                        // Same line rule as the song list's track title (D207, D205): two lines at most, ellipsis on the
+                        // second when it needs more.
                         min-height: TextSize.line-height(Theme.body-large);
                         text: row.title;
                         font-size: Theme.body-large;
                         color: Theme.on-surface;
+                        wrap: word-wrap;
+                        max-lines: 2;
                         overflow: elide;
+                        line-height-factor: root.preview-title-factor;
                     }
                     if row.supporting != "" : Text {
                         min-height: Theme.body-small-line;
                         text: row.supporting;
                         font-size: Theme.body-small;
                         color: Theme.on-surface-variant;
+                        wrap: word-wrap;
+                        max-lines: 2;
                         overflow: elide;
+                        line-height-factor: root.preview-supporting-factor;
                     }
                 }
                 Rectangle {

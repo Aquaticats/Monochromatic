@@ -139,6 +139,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   },
   {
     job: 'oxlint-packages',
+    step: 'Take the desktop notification library an earlier run compiled',
+    counts: true,
+  },
+  {
+    job: 'oxlint-packages',
     step: 'Install the repository tools the Oxlint check runs',
     counts: true,
   },
@@ -156,6 +161,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
     job: 'oxlint-packages',
     step: 'Lint the packages this push selected with Oxlint',
     counts: true,
+  },
+  {
+    job: 'oxlint-packages',
+    step: 'Name what the slowest lint rule worked out',
+    counts: false,
   },
   {
     job: 'oxlint-packages',
@@ -213,6 +223,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   {
     job: 'package-tests',
     step: 'Install the locked Rust toolchain for the packages that need it',
+    counts: true,
+  },
+  {
+    job: 'package-tests',
+    step: 'Take the desktop notification library an earlier run compiled',
     counts: true,
   },
   {

@@ -1,0 +1,54 @@
+{
+  "popup_position.slint": {
+    "component": "PopupPosition",
+    "width": 400,
+    "height": 300,
+    "elements": {
+      "popup": {
+        "x": 100,
+        "y": 80,
+        "width": 180,
+        "height": 120
+      }
+    }
+  },
+  "popup_clamp_right_bottom.slint": {
+    "component": "PopupClampRightBottom",
+    "width": 400,
+    "height": 300,
+    "elements": {
+      "popup": {
+        "x": 220,
+        "y": 180,
+        "width": 180,
+        "height": 120
+      }
+    }
+  },
+  "popup_clamp_left_top.slint": {
+    "component": "PopupClampLeftTop",
+    "width": 400,
+    "height": 300,
+    "elements": {
+      "popup": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      }
+    }
+  },
+  "popup_oversize.slint": {
+    "component": "PopupOversize",
+    "width": 400,
+    "height": 300,
+    "elements": {
+      "popup": {
+        "x": 0,
+        "y": 0,
+        "width": 400,
+        "height": 300
+      }
+    }
+  }
+}

@@ -77,6 +77,11 @@ abstract class GenerateKotlinTask @Inject constructor(
             "if_in_for.slint" to "*",
             "for_in_if.slint" to "*",
             "repeated_sources.slint" to "*",
+            "accessibility.slint" to "*",
+            "functions.slint" to "*",
+            "handlers.slint" to "*",
+            "init_callback.slint" to "*",
+            "global_callback.slint" to "*",
             "list_view.slint" to "*",
             "million_rows.slint" to "*",
         )

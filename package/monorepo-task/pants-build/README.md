@@ -15,28 +15,104 @@ the package's bin for `dist/final/node/generate.mjs`.
 
 Rewrite `sandbox-deps.json` from `pnpm-lock.yaml`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/write-repaired-manifest.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/write-repaired-manifest-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/write-repaired-manifest-still-light.svg">
-<img src="asset/readme/write-repaired-manifest-animated-light.svg" width="1024" height="332" alt="pants-build --write repairs the workspace path in sandbox-deps.json and a check then matches pnpm-lock.yaml.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/write-repaired-manifest-in-zsh-still-light.svg">
+<img src="asset/readme/write-repaired-manifest-in-zsh-animated-light.svg" width="1024" alt="pants-build --write repairs the workspace path in sandbox-deps.json and a check then matches pnpm-lock.yaml.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/write-repaired-manifest-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/write-repaired-manifest-in-bash-still-light.svg">
+<img src="asset/readme/write-repaired-manifest-in-bash-animated-light.svg" width="1024" alt="In bash: pants-build --write repairs the workspace path in sandbox-deps.json and a check then matches pnpm-lock.yaml.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/write-repaired-manifest-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/write-repaired-manifest-in-fish-still-light.svg">
+<img src="asset/readme/write-repaired-manifest-in-fish-animated-light.svg" width="1024" alt="In fish: pants-build --write repairs the workspace path in sandbox-deps.json and a check then matches pnpm-lock.yaml.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/write-repaired-manifest-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/write-repaired-manifest-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/write-repaired-manifest-in-pwsh-still-light.svg">
+<img src="asset/readme/write-repaired-manifest-in-pwsh-animated-light.svg" width="1024" alt="In PowerShell: pants-build --write repairs the workspace path in sandbox-deps.json and a check then matches pnpm-lock.yaml.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 Check that `sandbox-deps.json` matches the manifest built from `pnpm-lock.yaml`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/check-stale-manifest.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/check-stale-manifest-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-stale-manifest-still-light.svg">
-<img src="asset/readme/check-stale-manifest-animated-light.svg" width="1024" height="398" alt="pants-build --check reports that sandbox-deps.json differs from the manifest built from pnpm-lock.yaml and exits 1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-stale-manifest-in-zsh-still-light.svg">
+<img src="asset/readme/check-stale-manifest-in-zsh-animated-light.svg" width="1024" alt="pants-build --check reports that sandbox-deps.json differs from the manifest built from pnpm-lock.yaml and exits 1.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/check-stale-manifest-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-stale-manifest-in-bash-still-light.svg">
+<img src="asset/readme/check-stale-manifest-in-bash-animated-light.svg" width="1024" alt="In bash: pants-build --check reports that sandbox-deps.json differs from the manifest built from pnpm-lock.yaml and exits 1.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/check-stale-manifest-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-stale-manifest-in-fish-still-light.svg">
+<img src="asset/readme/check-stale-manifest-in-fish-animated-light.svg" width="1024" alt="In fish: pants-build --check reports that sandbox-deps.json differs from the manifest built from pnpm-lock.yaml and exits 1.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/pants-build/asset/readme/check-stale-manifest-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-stale-manifest-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-stale-manifest-in-pwsh-still-light.svg">
+<img src="asset/readme/check-stale-manifest-in-pwsh-animated-light.svg" width="1024" alt="In PowerShell: pants-build --check reports that sandbox-deps.json differs from the manifest built from pnpm-lock.yaml and exits 1.">
+</picture>
+</a>
+
+</details>
 
 ## Commands
 
@@ -125,15 +201,21 @@ generator and build-chain target must not use a cross-checkout `cache_scope="suc
 and a stand-in package in two checkouts must write its built file in both.
 The same test checks the committed targets whose responses stay cached across checkouts.
 
-`src/no-task-lists-a-folder-while-it-is-built.unit.test.ts` guards the lists a task names.
-No task may name a `files` list holding what one of its build steps writes,
-because Pants reads the listed files while that step runs
-([why](../../../doc/troubleshooting/pants-reads-a-listed-file-after-the-build-step-beside-it-deleted-it.md)).
-A list that leaves a built folder out is allowed only where the task rebuilds that folder in every run
-and declares what the rebuild reads.
-A task that runs in a sandbox takes a built folder from a step that copies it after the build.
-The test names the task,
-the build step and the list.
+`src/pants-takes-no-file-that-a-build-writes.unit.test.ts` guards that Pants is given no file a build step writes
+([decision](../../../doc/decision/pants-takes-no-file-that-a-build-writes.md)).
+`pants_ignore` of the root `pants.toml` hides every `dist` folder,
+and a list leaves out what a generator writes elsewhere.
+
+- A task that runs in a sandbox takes a built folder from a step that copies it after the build,
+  named like `dist_final_node_after_build`.
+- A task that runs in the checkout reads the built file there.
+  It keeps `cache_scope="success"` only when it builds that file first.
+  A type check or Oxlint task builds nothing,
+  so it has `cache_scope="session"` when its package imports a built file,
+  and Pants answers it anew in every run.
+
+The test names the list or the task,
+the built file and what to do.
 A new kind of build step is taken to write its package's whole `dist`
 until `src/what-a-step-writes-fixture.ts` says otherwise.
 

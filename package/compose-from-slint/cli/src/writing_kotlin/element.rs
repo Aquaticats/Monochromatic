@@ -13,17 +13,20 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function collectScopes(component: Component, writer: Writer): ComponentCtx
+//! export function collectScopes(component: Component): ComponentCtx
 //! ```
 
-// What: `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum of elements.
+// What: `use i_slint_compiler::element_type::{ElementType, PropertyLookupMode};` imports the base-kind enum of elements.
 // Why: the walk distinguishes builtin elements, user component instances and globals.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import type { ElementType } from 'i-slint-compiler/element_type';
 // ```
-use i_slint_compiler::element_type::ElementType;
+use i_slint_compiler::element_type::{
+    ElementType,
+    PropertyLookupMode,
+};
 
 // What: `use i_slint_compiler::expression_tree::Expression;` imports the resolved expression enum.
 // Why: the model expression of a repeated element gives the type of its row item.
@@ -80,15 +83,14 @@ use std::collections::{
 // ```
 use std::rc::Rc;
 
-// What: `use super::{Writer, element_ptr, names};` imports the writer, address helper and naming helpers.
-// Why: field names, state classes and refusals use the writer's naming rules.
+// What: `use super::{element_ptr, names};` imports the address helper and naming helpers.
+// Why: field names and state classes use the writer's naming rules.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Writer, elementPtr, names } from './mod';
+// import { elementPtr, names } from './mod';
 // ```
 use super::{
-    Writer,
     element_ptr,
     names,
 };
@@ -119,6 +121,8 @@ pub(super) struct ElementField {
     pub(super) state_class: String,
     // Whether this is the scope's root element.
     pub(super) is_root: bool,
+    // Distance from the scope's root element, so init callbacks can run children before parents.
+    pub(super) depth: usize,
 }
 
 // What: `pub(super) enum ScopeKind` says why a scope state class exists.
@@ -214,17 +218,14 @@ pub(super) struct ComponentCtx {
 }
 
 impl ComponentCtx {
-    // What: `new(component, writer)` builds the component root scope and every nested `if` and `for` scope.
+    // What: `new(component)` builds the component root scope and every nested `if` and `for` scope.
     // Why: the writer needs one stable field name per written element before emitting bindings and views.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // static new(component: Component, writer: Writer): ComponentCtx
+    // static new(component: Component): ComponentCtx
     // ```
-    pub(super) fn new(
-        component: &Rc<Component>,
-        writer: &mut Writer,
-    ) -> ComponentCtx {
+    pub(super) fn new(component: &Rc<Component>) -> ComponentCtx {
         // Whether this component is a global singleton.
         let is_global = component.is_global();
         // The Kotlin type name of the component's written name.
@@ -244,6 +245,7 @@ impl ComponentCtx {
             field: String::new(),
             state_class: base_class.clone(),
             is_root: true,
+            depth: 0,
         };
         // One root lookup entry pointing at the root field.
         let mut root_by_ptr: BTreeMap<usize, usize> = BTreeMap::new();
@@ -286,10 +288,10 @@ impl ComponentCtx {
                     &child,
                     0,
                     &component_type,
-                    writer,
                     &mut ctx,
                     &mut used_scopes,
                     &mut used,
+                    1,
                 );
             }
         }
@@ -307,14 +309,19 @@ impl ComponentCtx {
     pub(super) fn resolve_element(
         &self,
         from_scope: usize,
-        ptr: usize,
+        element: &ElementRc,
     ) -> Option<ResolvedElement> {
+        // The element address answers most references directly.
+        let ptr = element_ptr(element);
+        // The written source location is the fallback for a snapshot expression whose element was not snapshotted.
+        let written_location =
+            crate::checking_what_can_be_written::location_of_element(&element.borrow());
         // Walk the scope chain from the reading scope toward the component root.
         let mut scope = from_scope;
         // The outer property name of each scope stepped out of.
         let mut outer_chain: Vec<String> = Vec::new();
         loop {
-            // A field in this scope answers the lookup.
+            // A field in this scope answers the lookup by address first.
             if let Some(index) = self.scopes.get(scope)?.by_ptr.get(&ptr) {
                 let field = self.scopes[scope].fields.get(*index)?;
                 return Some(ResolvedElement {
@@ -322,6 +329,21 @@ impl ComponentCtx {
                     field: field.field.clone(),
                     is_root: field.is_root,
                 });
+            }
+            // A reference from the raw snapshot's change callbacks still points at the pre-snapshot element,
+            // so match the written location inside this scope.
+            for (index, field) in self.scopes.get(scope)?.fields.iter().enumerate() {
+                let candidate_location = crate::checking_what_can_be_written::location_of_element(
+                    &field.element.borrow(),
+                );
+                if candidate_location == written_location && !written_location.is_empty() {
+                    let matched = self.scopes[scope].fields.get(index)?;
+                    return Some(ResolvedElement {
+                        outer_chain,
+                        field: matched.field.clone(),
+                        is_root: matched.is_root,
+                    });
+                }
             }
             // Without a field here, step to the enclosing scope.
             let parent = self.scopes.get(scope)?.parent?;
@@ -397,27 +419,20 @@ impl ComponentCtx {
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function collectChildOrScope(element, scopeIndex, componentType, writer, ctx, usedScopes, used): void
+// function collectChildOrScope(element, scopeIndex, componentType, ctx, usedScopes, used): void
 // ```
 fn collect_child_or_scope(
     element: &ElementRc,
     scope_index: usize,
     component_type: &str,
-    writer: &mut Writer,
     ctx: &mut ComponentCtx,
     used_scopes: &mut BTreeSet<String>,
     used: &mut BTreeSet<String>,
+    depth: usize,
 ) {
     // A repeated or conditional child starts a scope state class of its own.
     if element.borrow().repeated.is_some() {
-        add_nested_scope(
-            element,
-            scope_index,
-            component_type,
-            writer,
-            ctx,
-            used_scopes,
-        );
+        add_nested_scope(element, scope_index, component_type, ctx, used_scopes);
         return;
     }
     // Any other child becomes one field of the current scope.
@@ -425,10 +440,10 @@ fn collect_child_or_scope(
         element,
         scope_index,
         component_type,
-        writer,
         ctx,
         used_scopes,
         used,
+        depth,
     );
 }
 
@@ -437,13 +452,12 @@ fn collect_child_or_scope(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function addNestedScope(element, parentScope, componentType, writer, ctx, usedScopes): void
+// function addNestedScope(element, parentScope, componentType, ctx, usedScopes): void
 // ```
 fn add_nested_scope(
     element: &ElementRc,
     parent_scope: usize,
     component_type: &str,
-    writer: &mut Writer,
     ctx: &mut ComponentCtx,
     used_scopes: &mut BTreeSet<String>,
 ) {
@@ -472,14 +486,10 @@ fn add_nested_scope(
             ElementType::Component(component) => names::state_class(&component.id),
             // A builtin extends its support item state class.
             ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
+                // A supported builtin has one Kotlin item state class.
                 Some(name) => name.to_string(),
-                None => {
-                    writer.refuse(format!(
-                        "`{}` can't be written as Compose yet",
-                        builtin.name
-                    ));
-                    "Any".to_string()
-                }
+                // An unknown builtin was refused by the checker; a listing run needs no second noise line here.
+                None => "Any".to_string(),
             },
             // Any other base cannot be a repeated or conditional element.
             _ => "SlintRootState".to_string(),
@@ -564,6 +574,7 @@ fn add_nested_scope(
         field: String::new(),
         state_class: base_class.clone(),
         is_root: true,
+        depth: 0,
     };
     // Root lookup entry pointing at the root field.
     let mut by_ptr: BTreeMap<usize, usize> = BTreeMap::new();
@@ -602,10 +613,10 @@ fn add_nested_scope(
             &child,
             scope_index,
             component_type,
-            writer,
             ctx,
             used_scopes,
             &mut used,
+            1,
         );
     }
 }
@@ -615,16 +626,16 @@ fn add_nested_scope(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function collectField(element, scopeIndex, componentType, writer, ctx, usedScopes, used): void
+// function collectField(element, scopeIndex, componentType, ctx, usedScopes, used): void
 // ```
 fn collect_field(
     element: &ElementRc,
     scope_index: usize,
     component_type: &str,
-    writer: &mut Writer,
     ctx: &mut ComponentCtx,
     used_scopes: &mut BTreeSet<String>,
     used: &mut BTreeSet<String>,
+    depth: usize,
 ) {
     // Read the base type once and derive the state class.
     let base_type = element.borrow().base_type.clone();
@@ -639,14 +650,8 @@ fn collect_field(
             ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
                 // A supported builtin has one Kotlin item state class.
                 Some(name) => name.to_string(),
-                // An unknown builtin was refused by the checker; refuse again here.
-                None => {
-                    writer.refuse(format!(
-                        "`{}` can't be written as Compose yet",
-                        builtin.name
-                    ));
-                    "Any".to_string()
-                }
+                // An unknown builtin was refused by the checker; a listing run needs no second noise line here.
+                None => "Any".to_string(),
             },
             // Globals and errors have no field.
             _ => return,
@@ -683,6 +688,7 @@ fn collect_field(
         field,
         state_class,
         is_root: false,
+        depth,
     });
     // Builtin containers and ListView hold their own children; a user component's children live in its state class.
     let recurse = matches!(base_type, ElementType::Builtin(_))
@@ -694,10 +700,10 @@ fn collect_field(
                 &child,
                 scope_index,
                 component_type,
-                writer,
                 ctx,
                 used_scopes,
                 used,
+                depth + 1,
             );
         }
     }
@@ -802,7 +808,8 @@ pub(super) fn callback_signature(
         // Default, increment and decrement actions take no arguments.
         "accessible-action-default"
         | "accessible-action-increment"
-        | "accessible-action-decrement" => {
+        | "accessible-action-decrement"
+        | "accessible-action-expand" => {
             return Some(Function {
                 return_type: Type::Void,
                 args: Vec::new(),
@@ -820,61 +827,11 @@ pub(super) fn callback_signature(
         // Other names are looked up on the element.
         _ => {}
     }
-    // Inspect the element's base type.
-    let base_type = element.borrow().base_type.clone();
-    match base_type {
-        // A builtin touch area has a no-argument clicked callback.
-        ElementType::Builtin(builtin) => {
-            if builtin.name == "TouchArea" && matches!(name, "clicked" | "pressed" | "released") {
-                return Some(Function {
-                    return_type: Type::Void,
-                    args: Vec::new(),
-                    arg_names: Vec::new(),
-                });
-            }
-            return None;
-        }
-        // A user component looks up the callback in its own declaration chain.
-        ElementType::Component(component) => return find_callback(&component, name),
-        // Other bases declare no callbacks the writer writes.
-        _ => return None,
+    // Look the member up through the element's base chain and builtins, which gives its callback signature.
+    let borrowed = element.borrow();
+    let lookup = borrowed.lookup_property(name, PropertyLookupMode::ComponentLocal);
+    if let Type::Callback(signature) = lookup.property_type {
+        return Some((*signature).clone());
     }
-}
-
-// What: `find_callback(component, name)` walks a component and its base components for a callback declaration.
-// Why: `PlayerStop` inherits `activated` from `FocusStop`, so a binding on PlayerStop finds its signature there.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function findCallback(component: Component, name: string): Function | undefined
-// ```
-pub(super) fn find_callback(
-    component: &Rc<Component>,
-    name: &str,
-) -> Option<Function> {
-    // Walk the inheritance chain from the component upward.
-    let mut current: Option<Rc<Component>> = Some(component.clone());
-    while let Some(current_component) = current {
-        // Read the root element's declarations and base type.
-        let (declared_type, next_base) = {
-            let root = current_component.root_element.borrow();
-            let declared_type = root
-                .property_declarations
-                .get(name)
-                .map(|declaration| return declaration.property_type.clone());
-            let next_base = match &root.base_type {
-                ElementType::Component(base) => Some(base.clone()),
-                _ => None,
-            };
-            (declared_type, next_base)
-        };
-        // A declared callback type gives the signature.
-        if let Some(Type::Callback(signature)) = declared_type {
-            return Some((*signature).clone());
-        }
-        // Continue to the base component.
-        current = next_base;
-    }
-    // No callback declaration was found.
     return None;
 }

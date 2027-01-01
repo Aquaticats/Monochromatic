@@ -10,14 +10,52 @@ passing the child prompt.
 The sample shell starts in an invented project folder,
 with a sample of the record that the extension writes for the parent Pi session:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/spawn-child.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/spawn-child-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-child-still-light.svg">
-<img src="asset/readme/spawn-child-animated-light.svg" width="1024" height="464" alt="Terminal recording: spawn-pi starts an invented child Pi session, and the labelled parent Pi stand-in shows the forwarded last assistant message.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-child-in-zsh-still-light.svg">
+<img src="asset/readme/spawn-child-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: spawn-pi starts an invented child Pi session, and the labelled parent Pi stand-in shows the forwarded last assistant message.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/spawn-child-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-child-in-bash-still-light.svg">
+<img src="asset/readme/spawn-child-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: spawn-pi starts an invented child Pi session, and the labelled parent Pi stand-in shows the forwarded last assistant message.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/spawn-child-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-child-in-fish-still-light.svg">
+<img src="asset/readme/spawn-child-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: spawn-pi starts an invented child Pi session, and the labelled parent Pi stand-in shows the forwarded last assistant message.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/spawn-child-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/spawn-child-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/spawn-child-in-pwsh-still-light.svg">
+<img src="asset/readme/spawn-child-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: spawn-pi starts an invented child Pi session, and the labelled parent Pi stand-in shows the forwarded last assistant message.">
+</picture>
+</a>
+
+</details>
 
 The CLI prints a spawn identifier and opens a terminal window running `pi` on that prompt.
 The recorded shell shows `notes.txt` first,
@@ -42,28 +80,104 @@ seek and copy the text.
 
 Pass `--cwd` to choose the child's working directory and `--extra-arguments` to add Pi flags:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/extra-arguments-and-cwd.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/extra-arguments-and-cwd-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/extra-arguments-and-cwd-still-light.svg">
-<img src="asset/readme/extra-arguments-and-cwd-animated-light.svg" width="1024" height="310" alt="Terminal recording: spawn-pi passes a working directory and extra Pi arguments to the labelled child Pi stand-in.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/extra-arguments-and-cwd-in-zsh-still-light.svg">
+<img src="asset/readme/extra-arguments-and-cwd-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: spawn-pi passes a working directory and extra Pi arguments to the labelled child Pi stand-in.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/extra-arguments-and-cwd-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/extra-arguments-and-cwd-in-bash-still-light.svg">
+<img src="asset/readme/extra-arguments-and-cwd-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: spawn-pi passes a working directory and extra Pi arguments to the labelled child Pi stand-in.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/extra-arguments-and-cwd-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/extra-arguments-and-cwd-in-fish-still-light.svg">
+<img src="asset/readme/extra-arguments-and-cwd-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: spawn-pi passes a working directory and extra Pi arguments to the labelled child Pi stand-in.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/extra-arguments-and-cwd-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/extra-arguments-and-cwd-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/extra-arguments-and-cwd-in-pwsh-still-light.svg">
+<img src="asset/readme/extra-arguments-and-cwd-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: spawn-pi passes a working directory and extra Pi arguments to the labelled child Pi stand-in.">
+</picture>
+</a>
+
+</details>
 
 The child runs in the chosen folder and receives the extra `--model` and `--thinking` flags.
 
 If no parent Pi session mapping exists,
 `spawn-pi` warns and starts an unlinked child without result forwarding:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/without-parent-session.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/without-parent-session-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/without-parent-session-still-light.svg">
-<img src="asset/readme/without-parent-session-animated-light.svg" width="1024" height="310" alt="Terminal recording: spawn-pi warns that it found no parent Pi session, launches the labelled child stand-in without result forwarding, and prints its JSON result.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/without-parent-session-in-zsh-still-light.svg">
+<img src="asset/readme/without-parent-session-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: spawn-pi warns that it found no parent Pi session, launches the labelled child stand-in without result forwarding, and prints its JSON result.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/without-parent-session-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/without-parent-session-in-bash-still-light.svg">
+<img src="asset/readme/without-parent-session-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: spawn-pi warns that it found no parent Pi session, launches the labelled child stand-in without result forwarding, and prints its JSON result.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/without-parent-session-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/without-parent-session-in-fish-still-light.svg">
+<img src="asset/readme/without-parent-session-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: spawn-pi warns that it found no parent Pi session, launches the labelled child stand-in without result forwarding, and prints its JSON result.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-plugin/spawn/asset/readme/without-parent-session-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/without-parent-session-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/without-parent-session-in-pwsh-still-light.svg">
+<img src="asset/readme/without-parent-session-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: spawn-pi warns that it found no parent Pi session, launches the labelled child stand-in without result forwarding, and prints its JSON result.">
+</picture>
+</a>
+
+</details>
 
 The child terminal still opens,
 and the CLI prints `{"resultForwarding":false}`.
