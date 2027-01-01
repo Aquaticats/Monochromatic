@@ -664,7 +664,7 @@ fn ends_only_the_named_container() {
         containers[0]
             .get("Names")
             .and_then(Value::as_array)
-            .and_then(|names| names.first())
+            .and_then(|names| return names.first())
             .and_then(Value::as_str),
         Some("mvm-dev-2"),
         "the other container must still stand"

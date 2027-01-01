@@ -169,17 +169,17 @@ pub(crate) fn listed_container_names(stdout: &str) -> Result<Vec<String>, String
         // What: the row's `Names` field when it is an array.
         // Why:  an array field contributes each string element and stops there, as today's `continue` does.
         if let Some(Value::Array(collected)) = object.get("Names") {
-            for name in collected {
-                if let Some(text) = name.as_str() {
-                    names.push(text.to_owned());
+            for entry in collected {
+                if let Some(word) = entry.as_str() {
+                    names.push(word.to_owned());
                 }
             }
             continue;
         }
         // What: the row's single `Name` text, when present.
         // Why:  older Podman rows carry this field instead of `Names`.
-        if let Some(text) = object.get("Name").and_then(Value::as_str) {
-            names.push(text.to_owned());
+        if let Some(word) = object.get("Name").and_then(Value::as_str) {
+            names.push(word.to_owned());
         }
     }
     return Ok(names);
