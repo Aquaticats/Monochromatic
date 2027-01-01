@@ -11,6 +11,7 @@
 import { spawnSync, } from 'node:child_process';
 import { createHash, } from 'node:crypto';
 import {
+  access,
   chmod,
   mkdir,
   mkdtemp,
@@ -26,10 +27,15 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   cargoShadowBuildFromMainLinesOf,
   cargoShadowInstallLinesOf,
+  cargoShadowMainCommitOf,
   cargoShadowReadyLinesOf,
   cargoShadowUseMainLinesOf,
   DEV_TOOLS_CARGO_SHADOW_BIN_DIR,
@@ -278,6 +284,28 @@ async function linkTargetOf(path: string,): Promise<string> {
 }
 
 /**
+ Whether one path stands.
+
+ @param path - path to test
+
+ @returns whether it exists
+
+ @example
+ ```ts
+ await exists('/scratch/file');
+ ```
+ */
+async function exists(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch {
+    return false;
+  }
+}
+
+/**
  Folder with a stand-in curl and an empty home for one control.
 
  @returns home folder and its stand-in curl folder
@@ -467,7 +495,7 @@ await describe({
               rustRelease: TEST_RUST_RELEASE,
               rustTarget: TEST_RUST_TARGET,
             },),
-            ...cargoShadowUseMainLinesOf({ release, warn: false, },),
+            ...cargoShadowUseMainLinesOf(),
           ],
         });
         expect(run.status,).toBe(0,);
@@ -477,6 +505,7 @@ await describe({
         expect(
           await readFile(join(home, 'opt', 'cargo-shadow-main', 'main-commit',), 'utf8',),
         ).toBe(`${commit}\n`,);
+        expect(await exists(join(home, 'opt', 'cargo-shadow-main', 'main-commit-time',),),).toBe(false,);
         expect(
           await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),
         ).toBe(mainBinary,);
@@ -514,7 +543,7 @@ await describe({
                 rustRelease: TEST_RUST_RELEASE,
                 rustTarget: TEST_RUST_TARGET,
               },),
-              ...cargoShadowUseMainLinesOf({ release, warn: false, },),
+              ...cargoShadowUseMainLinesOf(),
             ],
           });
           expect(run.status,).toBe(0,);
@@ -525,6 +554,93 @@ await describe({
             await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),
           ).toBe(released,);
         }),);
+      },
+    },),
+    it({
+      name: 'does not build cargo-shadow from main when the recipe runs as a preparation',
+      fn: async () => {
+        const { home, } = await homeWithStandInCurl();
+        const standIns = await installMainBuildStandIns({ home, },);
+        const release = {
+          release: '0.1.5-alpha.66',
+          sha256: 'a'.repeat(64,),
+          url: 'https://example.invalid/cargo-shadow.tar.gz',
+        };
+        const run = runLines({
+          environment: {
+            FAKE_COMMIT: 'c'.repeat(40,),
+            MVM_DEV_TOOLS_PREPARATION: '1',
+            PATH: `${standIns.bin}:${process.env.PATH ?? ''}`,
+          },
+          home,
+          lines: cargoShadowBuildFromMainLinesOf({
+            commit: 'c'.repeat(40,),
+            release,
+            rustRelease: TEST_RUST_RELEASE,
+            rustTarget: TEST_RUST_TARGET,
+          },),
+        });
+        expect(run.status,).toBe(0,);
+        expect(run.stderr,).toBe('',);
+        expect(await exists(standIns.argsFile,),).toBe(false,);
+        expect(await exists(join(home, 'opt', 'cargo-shadow-main', 'main-commit',),),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'links the main build even when an old build time file says it is stale',
+      fn: async () => {
+        const { home, } = await homeWithStandInCurl();
+        const mainBinary = join(home, 'opt', 'cargo-shadow-main', 'cargo-shadow',);
+        await mkdir(join(home, 'opt', 'cargo-shadow-main',), { recursive: true, },);
+        await writeFile(mainBinary, '#!/bin/sh\necho from main\n', { mode: 0o755, },);
+        await writeFile(join(home, 'opt', 'cargo-shadow-main', 'main-commit-time',), '0\n',);
+        await mkdir(join(home, 'opt', 'cargo-shadow-bin',), { recursive: true, },);
+        const run = runLines({
+          home,
+          lines: cargoShadowUseMainLinesOf(),
+        });
+        expect(run.status,).toBe(0,);
+        expect(await linkTargetOf(join(home, 'opt', 'cargo-shadow-bin', 'cargo',),),).toBe(mainBinary,);
+      },
+    },),
+    it({
+      name: 'names the commit that last touched cargo-shadow or a crate it uses, not the commit of main',
+      fn: async () => {
+        const home = await mkdtemp(join(scratchRoot(), 'mvm-cargo-shadow-commit-',),);
+        const work = join(home, 'work',);
+        await mkdir(join(work, 'package', 'cargo-shadow', 'cli',), { recursive: true, },);
+        await mkdir(join(work, 'package', 'old-leftover-removal', 'core-rust',), { recursive: true, },);
+        const env = {
+          ...fixtureGitEnvironment(),
+          GIT_CONFIG_GLOBAL: '/dev/null',
+          GIT_CONFIG_NOSYSTEM: '1',
+          HOME: home,
+        };
+        function git(args: readonly string[],): string {
+          const answer = spawnSync(standingGitProgram, args, { encoding: 'utf8', env, },);
+          expect(answer.status,).toBe(0,);
+          return answer.stdout.trim();
+        }
+        git(['init', '--quiet', '--initial-branch=main', work,],);
+        git(['-C', work, 'config', 'user.email', 'test@example.invalid',],);
+        git(['-C', work, 'config', 'user.name', 'Test',],);
+        await writeFile(join(work, 'package', 'cargo-shadow', 'cli', 'a',), 'one\n',);
+        git(['-C', work, 'add', 'package/cargo-shadow/cli/a',],);
+        git(['-C', work, 'commit', '--quiet', '--message', 'cargo', '--', 'package/cargo-shadow/cli/a',],);
+        const cargoCommit = git(['-C', work, 'rev-parse', 'HEAD',],);
+        await writeFile(join(work, 'unrelated',), 'two\n',);
+        git(['-C', work, 'add', 'unrelated',],);
+        git(['-C', work, 'commit', '--quiet', '--message', 'other', '--', 'unrelated',],);
+        const otherCommit = git(['-C', work, 'rev-parse', 'HEAD',],);
+        git(['-C', work, 'update-ref', 'refs/remotes/origin/main', otherCommit,],);
+        expect(otherCommit,).not.toBe(cargoCommit,);
+        expect(await cargoShadowMainCommitOf({ root: work, },),).toBe(cargoCommit,);
+        await writeFile(join(work, 'package', 'old-leftover-removal', 'core-rust', 'b',), 'three\n',);
+        git(['-C', work, 'add', 'package/old-leftover-removal/core-rust/b',],);
+        git(['-C', work, 'commit', '--quiet', '--message', 'crate', '--', 'package/old-leftover-removal/core-rust/b',],);
+        const crateCommit = git(['-C', work, 'rev-parse', 'HEAD',],);
+        git(['-C', work, 'update-ref', 'refs/remotes/origin/main', crateCommit,],);
+        expect(await cargoShadowMainCommitOf({ root: work, },),).toBe(crateCommit,);
       },
     },),
     it({
@@ -541,6 +657,7 @@ await describe({
         expect(script,).toContain('unset CARGO_SHADOW_PRIVATE_CARGO_STATE',);
         expect(script,).toContain('export CARGO_BUILD_BUILD_DIR=target',);
         expect(script,).toContain('mvm run-commit: cargo on PATH is not cargo-shadow',);
+        expect(script,).toContain('MVM_DEV_TOOLS_PREPARATION=1 sh ',);
         expect(cargoShadowReadyLinesOf().join('\n',),).toContain('command -v cargo',);
         const recipe = await devToolsRecipeOf({ root: REPO_ROOT, },);
         expect(recipe.script,).toContain(
@@ -548,12 +665,12 @@ await describe({
         );
         expect(recipe.script,).toContain('mvm dev tools: installing cargo-shadow ',);
         expect(recipe.script,).toContain('cargo build --release --locked');
+        expect(recipe.script,).toContain('if test -z "${MVM_DEV_TOOLS_PREPARATION:-}"; then');
+        expect(recipe.script,).not.toContain('main-commit-time');
         expect(recipe.script,).toContain('Aquaticats/Monochromatic.git');
         expect(recipe.script.indexOf('cargo build --release --locked',),).toBeGreaterThan(
           recipe.script.indexOf(`mvm dev tools: installing Rust ${pins.rust.release}`,),
         );
-        expect(script,).toContain('cargo build --release --locked');
-        expect(script,).toContain('Aquaticats/Monochromatic.git');
         expect(script,).toContain('cargo-shadow from main could not be built');
       },
     },),

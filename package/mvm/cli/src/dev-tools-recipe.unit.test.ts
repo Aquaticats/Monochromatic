@@ -7,8 +7,10 @@
  @module
  */
 
+import { spawnSync, } from 'node:child_process';
 import { createHash, } from 'node:crypto';
 import {
+  mkdir,
   mkdtemp,
   readFile,
   writeFile,
@@ -20,6 +22,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
 import {
   DEV_TOOLS_CACHYOS_PACKAGES,
@@ -289,6 +295,42 @@ await describe({
         expect(changed.digest,).not.toBe(first.digest,);
         expect(changed.script,).toContain('node 99.0.0',);
         expect(changed.script,).not.toBe(first.script,);
+      },
+    },),
+    it({
+      name: 'keeps its digest while main changes elsewhere and renews it when cargo-shadow changes',
+      fn: async () => {
+        const root = await rootWithFixedLock();
+        const env = {
+          ...fixtureGitEnvironment(),
+          GIT_CONFIG_GLOBAL: '/dev/null',
+          GIT_CONFIG_NOSYSTEM: '1',
+          HOME: root,
+        };
+        function git(args: readonly string[],): string {
+          const answer = spawnSync(standingGitProgram, args, { encoding: 'utf8', env, },);
+          expect(answer.status,).toBe(0,);
+          return answer.stdout.trim();
+        }
+        git(['init', '--quiet', '--initial-branch=main', root,],);
+        git(['-C', root, 'config', 'user.email', 'test@example.invalid',],);
+        git(['-C', root, 'config', 'user.name', 'Test',],);
+        git(['-C', root, 'add', 'chromapm.lock.json',],);
+        git(['-C', root, 'commit', '--quiet', '--message', 'lock', '--', 'chromapm.lock.json',],);
+        const first = await devToolsRecipeOf({ root, },);
+        await writeFile(join(root, 'unrelated',), 'two\n',);
+        git(['-C', root, 'add', 'unrelated',],);
+        git(['-C', root, 'commit', '--quiet', '--message', 'other', '--', 'unrelated',],);
+        git(['-C', root, 'update-ref', 'refs/remotes/origin/main', git(['-C', root, 'rev-parse', 'HEAD',],),],);
+        const afterUnrelated = await devToolsRecipeOf({ root, },);
+        expect(afterUnrelated.digest,).toBe(first.digest,);
+        await mkdir(join(root, 'package', 'cargo-shadow', 'cli',), { recursive: true, },);
+        await writeFile(join(root, 'package', 'cargo-shadow', 'cli', 'a',), 'one\n',);
+        git(['-C', root, 'add', 'package/cargo-shadow/cli/a',],);
+        git(['-C', root, 'commit', '--quiet', '--message', 'cargo', '--', 'package/cargo-shadow/cli/a',],);
+        git(['-C', root, 'update-ref', 'refs/remotes/origin/main', git(['-C', root, 'rev-parse', 'HEAD',],),],);
+        const afterCargo = await devToolsRecipeOf({ root, },);
+        expect(afterCargo.digest,).not.toBe(first.digest,);
       },
     },),
     it({
