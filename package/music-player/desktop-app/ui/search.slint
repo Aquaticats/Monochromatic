@@ -505,7 +505,8 @@ export component SearchPage inherits Rectangle {
                 }
             }
         }
-        // Placeholder shown only while the field is empty.
+        // Placeholder shown only while the field has neither committed text nor unfinished input-method letters
+        // (Slint's own LineEdit asks both).
         Text {
             x: root.content-start-x + Theme.touch-target;
             y: (parent.height - Theme.touch-target) / 2;
@@ -516,7 +517,7 @@ export component SearchPage inherits Rectangle {
             font-size: Theme.body-large;
             color: Theme.on-surface-variant;
             vertical-alignment: center;
-            visible: field.text == "";
+            visible: field.text == "" && field.preedit-text == "";
         }
 
         // Clear appears only while the field has text (D65 keeps focus where it is).
