@@ -224,7 +224,15 @@ class SlintTextInputRenderingTest {
         bitmap = rule.onNodeWithTag("surface", useUnmergedTree = true).captureToImage().asAndroidBitmap()
         val largeBounds = darkInkBounds(bitmap)
         val largeHeight = largeBounds[3] - largeBounds[1]
-        assertTrue("200 percent text is larger: large=$largeHeight", largeHeight > 15)
+        rule.runOnIdle { state.fontSize = 32f }
+        rule.waitForIdle()
+        val hugeBitmap = rule.onNodeWithTag("surface", useUnmergedTree = true).captureToImage().asAndroidBitmap()
+        val hugeBounds = darkInkBounds(hugeBitmap)
+        val hugeHeight = hugeBounds[3] - hugeBounds[1]
+        assertTrue(
+            "200 percent text is larger: large=$largeHeight largeBounds=${largeBounds.contentToString()} huge=$hugeHeight hugeBounds=${hugeBounds.contentToString()}",
+            largeHeight > 15,
+        )
         assertTrue("200 percent text stays inside the field bottom: ${largeBounds.contentToString()}", largeBounds[3] <= 60)
         rule.runOnIdle {
             fontScale = 1f
