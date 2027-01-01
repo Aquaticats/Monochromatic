@@ -1633,6 +1633,11 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    each its own scroll container;
    narrow windows show one pane at a time.
    The switch is an explicit width breakpoint.
+   The wide form is one flexbox that fills the left pane from top to bottom and then the right one,
+   split at an upright fold or at half the window (D210).
+   Its parts stand in the file in the order Tab follows,
+   and `layout-order` puts the player panel at the foot of the left pane.
+   Going from one form to the other keeps the keyboard in the song list and on its row.
    Texts,
    icons and buttons are placed by flexboxes and layouts (D214),
    so a larger text makes its row taller by itself.
