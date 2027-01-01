@@ -157,11 +157,11 @@ fn rows(app: &AppWindow) -> Vec<ElementHandle> {
 }
 
 /// What:
-///  gives the visible row target of the menu entry at ,
-///  found by its spoken name.
+/// `row_of` gives the visible row target of the menu entry at `index`,
+/// found by its spoken name.
 /// Why:
 /// a scrolling menu hides offscreen rows from the element query,
-///  so a row is looked up once the keyboard has brought it into view.
+/// so a row is looked up once the keyboard has brought it into view.
 fn row_of(
     app: &AppWindow,
     index: usize,
@@ -188,8 +188,8 @@ fn row_of(
 }
 
 /// What:
-///  reads the menu scroll bar's accessible value,
-///  the content offset in pixels.
+/// `menu_scroll_offset` reads the menu scroll bar's accessible value,
+/// the content offset in pixels.
 /// Why:
 /// the scroll bar moves with the rows and is found even when the first row is scrolled out of view.
 fn menu_scroll_offset(app: &AppWindow) -> f32 {
