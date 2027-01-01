@@ -69,44 +69,6 @@ so the screen is also marked as taking too long.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right.webp`.
 
-### `SearchPage`: the header takes half the page and the results sit at the foot
-
-Observed at 100 percent light,
-left to right.
-Compose's `header-fold` and `header-row` are 481 dp high instead of 72 dp,
-so Back,
-the query field and Clear stand at y 217 dp instead of 12 dp,
-the divider is at y 481 dp instead of 72 dp,
-and `body-area` is 409 dp high from y 482 dp instead of 818 dp from y 73 dp.
-The three result rows move from y 73,
-145 and 217 dp to 687,
-759 and 831 dp.
-The third row is 60 dp high instead of 72 dp.
-Verdict:
-**much worse** in Compose;
-the header and results are in the wrong places and most of the page is blank.
-Source:
-support layout info.
-`page-content` is a VerticalLayout with `body-area` stretched 1 and `header-fold`
-not written with stretch,
-but `SlintBoxSolver.kt` `boxInfoV` gives a layout the sum of its children's default
-stretch,
-so `header-fold` receives half of the 817 dp of extra room.
-`results`,
-`flickable`,
-`fold-row` and `row-glyph` are missing from the named tree
-because ListView and Flickable do not apply `slintTestTag`,
-repeated root ids become `root`,
-and Paths carry no tag.
-Screen reader:
-`row-touch` loses role listitem and gains a click action and selected false;
-the current row folds "Current track,
-playing" into its name;
-the field loses role textinput;
-all row descriptions are merged.
-Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/search-page-slint-left-compose-right.webp`.
-
 ### `SettingsPage`: the Templates heading and first template row are missing and the page shifts up 108 dp
 
 Observed at 100 percent light,
@@ -459,6 +421,49 @@ label and reset text boxes are narrower but drawn at the same left edge.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/memory-page-slint-left-compose-right.webp`.
 
+### `SearchPage`: the header and rows stand as in Slint; the named tree and screen reader still differ
+
+Observed at 100 percent light,
+left to right.
+Compose's `header-fold` and `header-row` are 411 by 72 dp as Slint draws them,
+Back,
+the query field and Clear stand at y 12 dp,
+the divider is at y 72 dp,
+and `body-area` is 818 dp high from y 73 dp.
+The three result rows stand at y 73,
+145 and 217 dp,
+each 72 dp high.
+The words and pictures match;
+result row text boxes are 1 dp lower and 1 dp shorter in the second and third rows,
+the `title-text` segment boxes are 3 to 25 dp narrower at the same left edge,
+and `field-area` loses role textinput.
+Verdict:
+**same** to the eye;
+**worse** to a screen reader and to the named tree.
+Source:
+the first reading blamed `SlintBoxSolver.kt` `boxInfoV` and `boxInfoH` for summing and taking the minimum of their children's stretch;
+measured in Slint 1.19.1,
+a box's main-axis stretch is the sum and its cross-axis stretch the minimum of its cells,
+as the solver already did.
+The fault was that a non-layout element did not merge the layout info of its unplaced children,
+so `back-target` and `clear-target` (Rectangles whose Path content caps them at 48 dp) reported an unbounded maximum,
+and `header-fold` kept stretch 1 and shared the page's extra room with `body-area`.
+The generator and support now merge child layout info into non-layout elements.
+`results`,
+`flickable`,
+`fold-row`,
+`row-glyph` and `current-bar` are missing from the named tree
+because ListView and Flickable do not apply `slintTestTag`,
+repeated root ids become `root`,
+and Paths carry no tag.
+Screen reader:
+`row-touch` loses role listitem and gains a click action and selected false;
+the current row folds "Current track,
+playing" into its name;
+all row descriptions are merged.
+Picture:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/search-page-slint-left-compose-right.webp`.
+
 ### `TemplateEditor`: almost the same picture with 1 to 2 dp vertical drift
 
 Observed at 100 percent light,
@@ -673,10 +678,17 @@ or before `init`.
    `SlintHorizontalLayout`,
    `SlintFlexboxLayout` and `layoutModifier`)
    or gate direct child layouts in generated component roots.
-2. **Give a layout its own stretch factor in layout info**.
-   `SearchPage` gives half the page to `header-fold`;
-   place `compose-support/.../SlintBoxSolver.kt` `boxInfoV` and `boxInfoH`,
-   where a box's stretch comes from the sum or minimum of its children.
+2. **Mended:
+   give a non-layout element the layout info of its unplaced children**.
+   `SearchPage` now draws `header-fold` and `header-row` at 72 dp and `body-area` at 818 dp from y 73 dp;
+   the cause was not `SlintBoxSolver.kt` `boxInfoV` and `boxInfoH`,
+   whose box stretch sum on the main axis and minimum on the cross axis match Slint's measured layouts,
+   but that a `Rectangle` with children did not merge its unplaced children's layout info,
+   so the Path-filled side controls' 48 dp maximum never capped the header.
+   The generator and support now merge that child info in `support/Items.kt`,
+   `writing_kotlin/element_sizes_and_addresses.rs` and `writing_kotlin/scope_instances/mod.rs`,
+   with `LayoutInfo.mergeLayoutInfo`,
+   and `example/nested_header_share.slint` with `GeneratedNestedHeaderShareTest` draws it.
 3. **Find why the Templates heading and first template row collapse**.
    `SettingsPage` gets 0 and 8 dp instead of 44 and 72 dp and shifts the page 108 dp;
    place generated `SettingsPage.kt` (`templatesHeading`,
@@ -788,7 +800,7 @@ or before `init`.
 
 On Compose the whole window draws its folded and unfolded parts on top of each other
 and loses its deck,
-SearchPage puts its header halfway down the page,
+SearchPage now puts its header and result rows where Slint draws them while its named tree and screen reader still differ,
 SettingsPage loses its first template row and shifts up 108 dp,
 FirstRunPane loses its headline and TrackMenu's card grows and wraps,
 while several screens read roles and descriptions differently to a screen reader
