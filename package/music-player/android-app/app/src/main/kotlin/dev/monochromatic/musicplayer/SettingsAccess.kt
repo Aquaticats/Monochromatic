@@ -17,6 +17,7 @@ import androidx.compose.animation.Crossfade
 // What:     `import androidx.compose.animation.core.tween` gives the cross-fade its 150 ms duration.
 // Why:      the system animation scale still stretches or removes the fade.
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
 
 // What:     `import androidx.compose.foundation.background` paints the page canvas behind the system bars.
 // Why:      the frame paints the player's canvas in light and dark themes.
@@ -362,6 +363,12 @@ private fun settingsListContent(
 ) {
     /** Device density and system text scale of this window. */
     val density = LocalDensity.current
+    // Set the generated theme before the page state builds, so its animated switch starts in the right scheme.
+    applyGeneratedThemeBeforeContent(
+        palette = LocalThemePalette.current,
+        systemDark = isSystemInDarkTheme(),
+        inversionEnabled = LocalThemeInversion.current.enabled,
+    )
     /** Touch slop of this device, in physical pixels. */
     val touchSlopPx: Float = LocalViewConfiguration.current.touchSlop
     /** Reading direction of this window. */

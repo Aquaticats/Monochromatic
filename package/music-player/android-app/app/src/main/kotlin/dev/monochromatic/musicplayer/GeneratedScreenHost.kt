@@ -264,6 +264,15 @@ import dev.monochromatic.musicplayer.generated.support.SlintPlatform
 // ```
 import dev.monochromatic.musicplayer.theme.RoleSet
 
+// What:     `import dev.monochromatic.musicplayer.theme.ThemePalette` types the shared dark and light role sets.
+// Why:      the helper before generated screen state takes the palette the host reads.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { ThemePalette } from './theme/ThemePalette';
+// ```
+import dev.monochromatic.musicplayer.theme.ThemePalette
+
 // What: `private data class SlintFoldValues` holds the fold rectangle and flags written into the generated Fold global.
 // Why: the fold calculation and the host's fold answers read the same one set of values.
 //
@@ -519,6 +528,37 @@ private fun writeGeneratedFold(
 // }
 // ```
 /**
+ * Sets the generated theme globals before a generated screen's state is built, so animated fills start at the right
+ * scheme instead of animating from the opposite scheme's defaults on the first frame.
+ */
+@Composable
+internal fun applyGeneratedThemeBeforeContent(
+    // the shared palette's dark and light roles
+    palette: ThemePalette,
+    // whether the system appearance is dark
+    systemDark: Boolean,
+    // whether the player inverts the system appearance
+    inversionEnabled: Boolean,
+) {
+    if (SlintPlatform.systemDark != systemDark) {
+        SlintPlatform.systemDark = systemDark
+    }
+    // The shared palette's dark roles in the generated record.
+    val darkRoles = palette.dark.toSlintRoleSet()
+    if (Theme.darkRoles.value != darkRoles) {
+        Theme.darkRoles.value = darkRoles
+    }
+    // The shared palette's light roles in the generated record.
+    val lightRoles = palette.light.toSlintRoleSet()
+    if (Theme.lightRoles.value != lightRoles) {
+        Theme.lightRoles.value = lightRoles
+    }
+    if (Theme.invertTheme.value != inversionEnabled) {
+        Theme.invertTheme.value = inversionEnabled
+    }
+}
+
+/**
  * Runs [content], a generated screen, under the Android app's answers to every host question it asks.
  *
  * @param fold the window's fold report, read from the platform unless a test supplies one
@@ -573,24 +613,11 @@ internal fun generatedScreenHost(
         windowWidth = windowWidth,
         windowHeight = windowHeight,
     )
-    // Set the appearance before content composes so the first frame uses the right colors and animated fills do not
-    // animate from the opposite scheme's defaults when a screen opens.
-    if (SlintPlatform.systemDark != systemDark) {
-        SlintPlatform.systemDark = systemDark
-    }
-    /** The shared palette's dark roles in the generated record. */
-    val darkRoles = palette.dark.toSlintRoleSet()
-    if (Theme.darkRoles.value != darkRoles) {
-        Theme.darkRoles.value = darkRoles
-    }
-    /** The shared palette's light roles in the generated record. */
-    val lightRoles = palette.light.toSlintRoleSet()
-    if (Theme.lightRoles.value != lightRoles) {
-        Theme.lightRoles.value = lightRoles
-    }
-    if (Theme.invertTheme.value != inversion.enabled) {
-        Theme.invertTheme.value = inversion.enabled
-    }
+    applyGeneratedThemeBeforeContent(
+        palette = palette,
+        systemDark = systemDark,
+        inversionEnabled = inversion.enabled,
+    )
     // Sync the remaining generated globals after composition.
     androidx.compose.runtime.SideEffect {
         // The generated Sp table keeps the base sizes because Compose's sp already applies
