@@ -13,13 +13,13 @@
 //! ```
 
 /// Declare the open-sandbox identifier parser.
-mod sandbox_identifiers;
+pub(crate) mod sandbox_identifiers;
 /// Declare the sandbox task.
-mod sandbox_task;
-/// Declare the PowerShell scripts one list task runs and answers with.
-mod sandbox_task_scripts;
+pub(crate) mod sandbox_task;
+/// Declare the PowerShell scripts one task runs and answers with.
+pub(crate) mod sandbox_task_scripts;
 /// Declare the open-sandbox state question.
-mod states;
+pub(crate) mod states;
 
 /// Import clap's parsed option values of the `list` command.
 /// What:

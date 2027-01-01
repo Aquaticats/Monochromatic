@@ -7,6 +7,7 @@
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { SHARED_INPUT_PATTERNS, } from './ci-push-checks-catalogue.data.ts';
+import { pantsTaskInvocationOf, } from './pants-task-invocation.ts';
 import { rustToolchainChannelFromLock, } from './rust-toolchain-file.ts';
 import { NOT_JUDGED_STATUS, } from './quick-checks-running.ts';
 
@@ -410,6 +411,42 @@ const SANDBOXED_EXTENSION_COMMAND: Command = [
 
 //endregion The commands the two Pants checks and the sandbox manifest check run
 
+//region The root lint tasks of GitHub's quick job
+
+/**
+ What the address of a lint task in the repository's root `BUILD` file begins with.
+ */
+const ROOT_LINT_TASK = '//:lint.';
+
+/**
+ The quick checks that are one lint task of the repository's root, taken from the catalogue GitHub chooses from, so that a
+ check added there runs before a landing as well. A task that reads every file stays with GitHub.
+ */
+const ROOT_LINT_CHECKS: readonly QuickCheck[] = CHECK_CATALOGUE.flatMap(function rowOf({
+  id,
+  job,
+  task,
+  title,
+  wholeTree,
+},): readonly QuickCheck[] {
+  if ((job !== 'quick') || wholeTree) return [];
+  if (!(task?.startsWith(ROOT_LINT_TASK,) ?? false)) return [];
+  /**
+   The words that start the task, by the kind of its target.
+   */
+  const { args, } = pantsTaskInvocationOf({ words: [task ?? '',], },);
+  return [{
+    name: title,
+    calledBy: catalogueReads(id,),
+    runs: [[
+      PANTS,
+      ...args,
+    ],],
+  },];
+},);
+
+//endregion The root lint tasks of GitHub's quick job
+
 //region Every quick check
 
 /**
@@ -421,6 +458,7 @@ const SANDBOXED_EXTENSION_COMMAND: Command = [
  ```
  */
 export const QUICK_CHECKS: readonly QuickCheck[] = [
+  ...ROOT_LINT_CHECKS,
   {
     name: 'the Cargo lock files the branch changed hold no release younger than the minimum age',
     calledBy: ['**/Cargo.lock',],

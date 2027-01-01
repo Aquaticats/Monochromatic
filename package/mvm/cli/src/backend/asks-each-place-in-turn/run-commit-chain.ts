@@ -271,6 +271,7 @@ async function buildRunCommitAttempts({
    run-commit names no image, so no place is left out for one.
    */
   const exclusions = await placesTooOldForTheBuildTools({
+    ...(args.addedNeeds === undefined ? {} : { addedNeeds: args.addedNeeds, }),
     root,
     words: args.words,
   },);

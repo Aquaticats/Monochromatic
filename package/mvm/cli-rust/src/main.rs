@@ -31,6 +31,18 @@ use monochromatic_empty_home as _;
 mod command_line_answer;
 
 /// What:
+///     Reads the `--no-spot` and `--rental` words and refuses asking for both kinds.
+/// Why:
+///     The shared reading keeps every command that answers a rental from drifting apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as rentalOptions from './rental-options.ts';
+/// ```
+#[cfg(unix)]
+mod rental_options;
+
+/// What:
 ///     Finds the module that answers one command for one backend.
 /// Why:
 ///     The file that reads the command line stays the same when another command moves here.
@@ -559,10 +571,11 @@ mod utm_list_answer;
 mod utm_exec_answer;
 
 /// What:
-///     Holds the UTM settings,
-///     `utmctl` call and starter-note check that every UTM answer shares.
+///     Holds the Mac calls,
+///     settings and clean-up steps the UTM answers share.
 /// Why:
-///     Listing and exec ask the Mac with the same words and timeout.
+///     Listing,
+///     exec and destroy ask the Mac the same questions and end its machines the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -570,6 +583,19 @@ mod utm_exec_answer;
 /// ```
 #[cfg(unix)]
 mod utm_on_a_mac;
+
+/// What:
+///     Answers `mvm --backend utm destroy <name>` from the Mac's notes and today's machine-ending calls.
+/// Why:
+///     One named Linux UTM machine ends without starting Node,
+///     and every other case is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroy } from './backend/utm/utm-destroy-operations.ts';
+/// ```
+#[cfg(unix)]
+mod utm_destroy_answer;
 
 /// What:
 ///     Answers a host backend's `list` and its `ls` alias from the hosts file and the printed rows.
@@ -632,6 +658,31 @@ mod hyper_v_deadline_task_script;
 /// ```
 #[cfg(unix)]
 mod windows_sandbox_list_answer;
+
+/// What:
+///     Answers `mvm --backend windows-sandbox destroy <name>` from the host's note and today's sandbox tasks.
+/// Why:
+///     One named sandbox ends without starting Node,
+///     and every other case is handed over before a changing command goes out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyWindowsSandbox } from './backend/windows-sandbox/destroy-sandbox.ts';
+/// ```
+#[cfg(unix)]
+mod windows_sandbox_destroy_answer;
+
+/// What:
+///     Runs the opening guards both host destroys share before they ask a host.
+/// Why:
+///     Hyper-V and Windows Sandbox destroy refuse and hand over the same cases in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the opening of destroyHyperVMachine and destroyWindowsSandbox
+/// ```
+#[cfg(unix)]
+mod host_destroy_preflight;
 
 /// What:
 ///     Answers `mvm --backend libvirt destroy <name>` and `rm` from today's virsh steps.
@@ -851,6 +902,17 @@ mod gcloud_zone_selection;
 mod gcloud_kept_types_choice;
 
 /// What:
+///     Reads one project-wide aggregated instances listing and keeps the selected zones' records in zone order.
+/// Why:
+///     A default listing asks every zone's instances in one request on the shared connection pool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readAggregatedInstances } from './backend/gcloud/gcloud-https-listings.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_instances_aggregated;
+/// What:
 ///     Reads the zones,
 ///     instances and machine types of a Google Cloud listing over HTTPS.
 /// Why:
@@ -1000,6 +1062,32 @@ mod gcloud_destroy_waiting_and_kept_connections;
 /// ```
 #[cfg(unix)]
 mod gcloud_destroy_answer;
+
+/// What:
+///     Runs the ssh and gcloud connection calls a Google Cloud exec makes.
+/// Why:
+///     The exec answer shares today's key,
+///     route,
+///     kept socket and message handling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runOnGcloudMachine } from './backend/gcloud/kept-ssh-connection.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_exec_ssh;
+
+/// What:
+///     Answers `mvm --backend gcloud exec <name> -- <command…>` over today's listing and ssh call.
+/// Why:
+///     The plain exec runs the command in a Google machine without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudExec } from './backend/gcloud/ssh.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_exec_answer;
 
 /// What:
 ///     Answers `mvm --backend aws list` from Amazon EC2's signed HTTPS reads.
