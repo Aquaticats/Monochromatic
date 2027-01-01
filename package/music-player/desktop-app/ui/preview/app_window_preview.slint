@@ -234,30 +234,31 @@ export component FoldSettingsLightText200 inherits FoldSettingsWindow {
     }
 }
 
-// A made-up lying fold across the middle of the window, light, over the song list.
+// A made-up lying fold across the window, light, over the song list: its widened band falls in the gap between the
+// first and second row's text, so no row hops and the split stays where it was.
 export component FoldLyingLight inherits FoldUprightPlayer {
     init => {
         Theme.scheme-override = 1;
         Fold.known = true;
         Fold.left = 0px;
         Fold.right = 1000px;
-        Fold.top = 380px;
-        Fold.bottom = 420px;
+        Fold.top = 115px;
+        Fold.bottom = 135px;
         Fold.upright = false;
         Fold.separating = true;
         Fold.occluding = true;
     }
 }
 
-// A made-up lying fold across the middle of the window, dark, over the song list.
+// The same lying fold in dark.
 export component FoldLyingDark inherits FoldUprightPlayer {
     init => {
         Theme.scheme-override = 2;
         Fold.known = true;
         Fold.left = 0px;
         Fold.right = 1000px;
-        Fold.top = 380px;
-        Fold.bottom = 420px;
+        Fold.top = 115px;
+        Fold.bottom = 135px;
         Fold.upright = false;
         Fold.separating = true;
         Fold.occluding = true;
