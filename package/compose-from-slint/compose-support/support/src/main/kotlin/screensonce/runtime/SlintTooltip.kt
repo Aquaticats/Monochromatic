@@ -151,13 +151,15 @@ fun SlintTooltip(
     windowHeight: Float,
     // Modifier applied to the hover target wrapper.
     modifier: Modifier = Modifier,
+    // Whether the authored tooltip's condition holds; false draws no tip at all.
+    enabled: Boolean = true,
     // The authored Tip content shown when the tip is visible.
     tooltip: @Composable () -> Unit,
     // The element that owns the tooltip.
     content: @Composable () -> Unit,
 ) {
-    // Without a hovering pointer the tooltip's part falls away and only the element is drawn.
-    if (!hasHover) {
+    // Without a hovering pointer or with a false condition the tooltip's part falls away and only the element is drawn.
+    if (!hasHover || !enabled) {
         Box(modifier = modifier) {
             content()
         }
@@ -234,11 +236,11 @@ fun SlintTooltip(
                         // The pointer in window logical pixels.
                         val pointerX = origin.x + at.x
                         val pointerY = origin.y + at.y
-                        // Keep the tip 8 px past the pointer and whole inside the window.
-                        val maxX = max(0f, windowWidth - logicalWidth)
-                        val maxY = max(0f, windowHeight - logicalHeight)
-                        val x = (pointerX + SLINT_TOOLTIP_OFFSET_PX).coerceIn(0f, maxX)
-                        val y = (pointerY + SLINT_TOOLTIP_OFFSET_PX).coerceIn(0f, maxY)
+                        // Keep the tip 8 px past the pointer and whole inside the window, leaving an unanswered axis unclamped.
+                        val wantedX = pointerX + SLINT_TOOLTIP_OFFSET_PX
+                        val wantedY = pointerY + SLINT_TOOLTIP_OFFSET_PX
+                        val x = if (windowWidth.isNaN()) wantedX else wantedX.coerceIn(0f, max(0f, windowWidth - logicalWidth))
+                        val y = if (windowHeight.isNaN()) wantedY else wantedY.coerceIn(0f, max(0f, windowHeight - logicalHeight))
                         return IntOffset(
                             x = (x * density.density).roundToInt(),
                             y = (y * density.density).roundToInt(),

@@ -173,6 +173,7 @@ impl Writer {
             "FlexboxLayoutDirection" => Some("FlexDirection"),
             "FlexboxLayoutWrap" => Some("FlexWrap"),
             "BuiltInMouseCursor" => Some("MouseCursor"),
+            "PopupClosePolicy" => Some("SlintPopupClosePolicy"),
             "FillRule" => Some("FillRule"),
             "LineCap" => Some("LineCap"),
             "LineJoin" => Some("LineJoin"),

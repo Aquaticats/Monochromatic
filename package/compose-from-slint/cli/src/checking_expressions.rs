@@ -279,10 +279,8 @@ fn check_builtin_function_name(
 fn feature_behind_function(name: &str) -> Option<&'static str> {
     // Match the function names whose feature is left out for now.
     match name {
-        // Popups and menus are windows of their own.
-        "ShowPopupWindow"
-        | "ClosePopupWindow"
-        | "ShowPopupMenu"
+        // Popup menus are windows of their own; plain PopupWindow show() and close() are written now.
+        "ShowPopupMenu"
         | "ShowPopupMenuInternal"
         | "ContextMenuClose"
         | "ContextMenuIsOpen"
