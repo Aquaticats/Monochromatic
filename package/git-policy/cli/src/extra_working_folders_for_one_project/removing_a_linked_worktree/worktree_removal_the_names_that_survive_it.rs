@@ -107,7 +107,8 @@ use std::path::Path;
 const PER_WORKTREE_PREFIXES: &[&str] = &["refs/worktree/", "refs/bisect/", "refs/rewritten/"];
 
 /// What:
-///  The names that outlive a removal of the worktree:
+///  The names that outlive a removal of the worktree,
+///  from references Git has just listed:
 ///  every reference outside the namespaces Git keeps per worktree,
 ///  and every object a reflog under the common Git directory names in an entry Git's own expiry keeps.
 /// Why:
@@ -118,18 +119,19 @@ const PER_WORKTREE_PREFIXES: &[&str] = &["refs/worktree/", "refs/bisect/", "refs
 ///  and an entry below `logs` counts only while Git's own expiry keeps it,
 ///  because the collection expires entries before it works out what to keep,
 ///  so an entry its expiry takes keeps nothing.
+///  The caller lists the references so that a failed question can be answered by listing again and comparing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function survivingNames(context, commonDir): string[]; // throws the reason
+/// function survivingNames(context, commonDir, references): string[]; // throws the reason
 /// ```
 pub(super) fn surviving_names(
     context: &GitContext,
     common_dir: &Path,
+    references: &[String],
 ) -> Result<Vec<String>, String> {
-    let references: Vec<String> = reference_names(context, common_dir)?;
     let mut names: Vec<String> = Vec::new();
-    for one in &references {
+    for one in references {
         // What:     the references Git keeps per worktree, which die with it.
         // Why:      they live in the worktree's own Git directory, so they name nothing that outlives the removal.
         //
@@ -149,11 +151,7 @@ pub(super) fn surviving_names(
         }
         names.push(one.clone());
     }
-    names.append(&mut surviving_log_names(
-        context,
-        common_dir,
-        references.as_slice(),
-    )?);
+    names.append(&mut surviving_log_names(context, common_dir, references)?);
     return Ok(names);
 }
 
@@ -171,7 +169,7 @@ pub(super) fn surviving_names(
 /// ```ts
 /// function referenceNames(context, commonDir): string[]; // throws the reason
 /// ```
-fn reference_names(
+pub(super) fn reference_names(
     context: &GitContext,
     common_dir: &Path,
 ) -> Result<Vec<String>, String> {
