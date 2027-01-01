@@ -131,7 +131,7 @@ impl Writer {
                         return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
                     });
             if let Some(scope_index) = nested {
-                let text = self.render_nested_scope(scope_index, ctx, true, &child_path);
+                let text = self.render_nested_scope(scope_index, ctx, true, &child_path, None);
                 if !text.is_empty() {
                     cells.push(text);
                 }

@@ -362,6 +362,54 @@ impl Writer {
                 );
             }
         }
+        // Slint's border-radius default fills each corner that has no binding of its own.
+        let is_rectangle = matches!(
+            &element.borrow().base_type,
+            ElementType::Builtin(builtin)
+                if matches!(
+                    builtin.name.as_str(),
+                    "Rectangle" | "BasicBorderRectangle" | "BorderRectangle"
+                )
+        );
+        // A rectangle only needs corner bindings when it writes a common border radius.
+        let has_common_radius = {
+            let borrowed = element.borrow();
+            borrowed.real_bindings().any(|(name, cell)| {
+                return name == "border-radius" && cell.borrow().from_source;
+            })
+        };
+        if is_rectangle && has_common_radius {
+            // The corner names and their Kotlin field spellings.
+            let corner_radii = [
+                ("border-top-left-radius", "borderTopLeftRadius"),
+                ("border-top-right-radius", "borderTopRightRadius"),
+                ("border-bottom-right-radius", "borderBottomRightRadius"),
+                ("border-bottom-left-radius", "borderBottomLeftRadius"),
+            ];
+            // A corner changed by a state already gets its own binding below.
+            let state_overrides = self.state_property_names(&element);
+            for (corner_name, corner_field) in corner_radii {
+                // A written corner or a state override keeps its own value.
+                let has_own_source = {
+                    let borrowed = element.borrow();
+                    borrowed.real_bindings().any(|(name, cell)| {
+                        return name == corner_name && cell.borrow().from_source;
+                    })
+                };
+                let has_state_override = state_overrides
+                    .iter()
+                    .any(|name| return name == corner_name);
+                if has_own_source || has_state_override {
+                    continue;
+                }
+                // A missing corner follows the common border radius, as Slint's border-radius pass lowers it.
+                writeln!(
+                    out,
+                    "{indent}{prefix}{corner_field}.bind {{ {prefix}borderRadius.value }}"
+                )
+                .expect("writing into a String cannot fail");
+            }
+        }
         // A property changed only by states still needs a binding, with the written default as its base.
         for name in self.state_property_names(&element) {
             if emitted_properties.contains(&name) {
