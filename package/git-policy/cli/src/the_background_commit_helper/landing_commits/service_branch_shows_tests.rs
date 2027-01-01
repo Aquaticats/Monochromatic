@@ -12,16 +12,16 @@ use super::*;
 #[test]
 fn what_the_branch_shows_is_read_from_the_branch() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
             "service-commit-branch-shows",
         );
     let made: String =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
     let other: String =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD~0"])
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD~0"])
             .trim()
             .to_string();
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
@@ -73,37 +73,37 @@ fn what_the_branch_shows_is_read_from_the_branch() {
 #[test]
 fn a_commit_a_later_commit_sits_on_top_of_was_made() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
             "service-branch-shows-on-top",
         );
     let earlier: String =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message=later"],
     );
     let later: String =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
     let off_the_branch: String = {
         // A commit that is not on the branch at all.
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &["checkout", "--quiet", "--detach", "HEAD~1"],
         );
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &["commit", "--quiet", "--allow-empty", "--message=elsewhere"],
         );
         let made: String =
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
                 .trim()
                 .to_string();
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &["checkout", "--quiet", "main"],
         );
@@ -199,12 +199,12 @@ fn the_silence_message_states_what_the_branch_shows() {
 #[test]
 fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
             "service-branch-shows-made",
         );
     let made: String =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
@@ -250,12 +250,12 @@ fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
 #[test]
 fn a_branch_that_still_ends_at_the_base_shows_the_commit_was_not_made() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
-            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
+            monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().as_path(),
             "service-branch-still-at-the-base",
         );
     let base: String =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(root.as_path(), &["rev-parse", "HEAD"])
             .trim()
             .to_string();
     let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
@@ -268,7 +268,7 @@ fn a_branch_that_still_ends_at_the_base_shows_the_commit_was_not_made() {
         &main,
         base.as_str(),
     );
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &["commit", "--quiet", "--allow-empty", "--message=another"],
     );

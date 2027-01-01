@@ -13,6 +13,10 @@
           "job": "disposable-test-folders"
         },
         {
+          "block": "layout-git-policy-test-fixtures",
+          "job": "git-policy-test-fixtures"
+        },
+        {
           "block": "layout-dependent-version-bump-check",
           "job": "dependent-version-bump-check"
         },

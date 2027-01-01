@@ -287,7 +287,7 @@ fn a_tree_a_link_points_back_into(name: &str) -> PathBuf {
     // Why:
     //  The tree this control walks is written by the control alone,
     //  so no other test thread writes or removes it.
-    let tree: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+    let tree: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name);
     write_tree(
         tree.as_path(),
         &[("folder/mod.rs", THE_LINE_ONE_FILE_HOLDS)],

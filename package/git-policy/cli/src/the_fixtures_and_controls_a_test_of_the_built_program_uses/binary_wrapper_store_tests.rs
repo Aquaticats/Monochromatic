@@ -1516,7 +1516,7 @@ mod shared_by_a_run {
         passed,
     };
     use crate::support_fixture_directories::fixture_root;
-    use crate::support_fixture_directories::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
+    use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
     use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace;
     use crate::support_fixture_directories::fixture;
     use crate::support_fixture_service::Fixture;

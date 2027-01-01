@@ -2,7 +2,7 @@
 //! none without an identity file,
 //! the check's own message with one.
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::*;
 use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_fixture_probe::{
     FixtureProbe,
@@ -10,10 +10,8 @@ use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repo
 };
 use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::IDENTITY_RELATIVE_PATH;
 use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_probe::EntryKind;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::PathBuf;
 
 const LINK: &ControlHome = &ControlHome::named("u", "Monochromatic");

@@ -545,9 +545,9 @@
       "sha256": "e974f5fa27310efb54aa5fcadfa3bd3256ba10273f5e321a6479f46da5b0cb9f"
     },
     {
-      "bytes": 22870,
+      "bytes": 23369,
       "path": "bases/repository-configuration/monochromatic-lint.config.jsonc",
-      "sha256": "803f0bf7ecc7605e9a89c65480026637d6dffb7bfa80bb5de66d2a44191e2868"
+      "sha256": "99064f57def17df099b1329390ead8886ab47d817a3531677fa1ecc229a9901f"
     },
     {
       "bytes": 908,
@@ -588,6 +588,16 @@
       "bytes": 939,
       "path": "bases/repository-configuration/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/folder-rule.txt",
       "sha256": "397d077de7f13f1549b6bd08799f630d01b95f1675d978530ff0621ea34f9e84"
+    },
+    {
+      "bytes": 890,
+      "path": "bases/repository-configuration/package/git-policy-test-fixtures/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "ddf3afdbf5e19ab3e504f55364db6b49f03ff9d2d405565d0507e2f901a910a4"
+    },
+    {
+      "bytes": 926,
+      "path": "bases/repository-configuration/package/git-policy-test-fixtures/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "e0c1f6de3bb180895ac6a56ac47bc98e1752865d2d64deee738db1e0f8331bce"
     },
     {
       "bytes": 1116,
@@ -750,9 +760,9 @@
       "sha256": "0f4d9eb6a312d24bb0c2d94a51bad2e54d0ebc17c98523ad74681ae6027c7b64"
     },
     {
-      "bytes": 994,
+      "bytes": 1113,
       "path": "cases/layout-blocks-live-configuration/case.json",
-      "sha256": "99375cb5c33aba85c8ce031e995bc15cb22c41db860df7c1a713b085fae84100"
+      "sha256": "f5c03d0b0cd3afeb6995ce80474b89cd5bc9935c0e9f8d778a90ef72721d2e5e"
     },
     {
       "bytes": 1356,

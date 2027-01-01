@@ -16,7 +16,7 @@
 //! expect(planWith(places, { dataset: 'zpcachyos/nosnap/output' }, true, 0)).toEqual({ kind: 'already-mounted', ... });
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_arguments_requests::MountPathDescendantRequest;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_path_descendant_mode_plan::{
     Answer,
@@ -314,7 +314,7 @@ impl Fixture {
     /// A fixture with a record the kernel agrees with,
     /// whose checkout is a folder inside it.
     fn new(name: &str) -> Fixture {
-        let folder: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+        let folder: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
             format!("mount-descendant-{name}").as_str(),
         );
         let _checkout: std::io::Result<()> = std::fs::create_dir_all(folder.join("checkout"));

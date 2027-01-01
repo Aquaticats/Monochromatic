@@ -7,7 +7,7 @@
 //!  an unreadable table,
 //!  and a slot that does not exist.
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_table::{
     ScriptedMountTable,
     row,
@@ -165,7 +165,7 @@ fn another_mount_at_the_slot_is_something_else() {
 fn an_unreadable_table_names_why_it_was_not_read() {
     // The slot path exists here, so the only refusal in play is the table's.
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("slot-state-unreadable-table");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("slot-state-unreadable-table");
     let table: ScriptedMountTable = ScriptedMountTable::unreadable("permission denied");
     let slot_mount: SlotMount = slot_mount_of(&table, root.as_path());
     assert_eq!(
