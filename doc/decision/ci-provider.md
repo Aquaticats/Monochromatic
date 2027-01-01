@@ -595,7 +595,27 @@ on a spot machine with 16 processors and 64 GB.
 Each of these was measured once,
 so small differences between them say nothing.
 
-Nothing is switched over yet.
+### The first run from GitHub, and what moves when
+
+On 2026-12-31 a job on a GitHub machine signed in to Google,
+rented a spot machine and tested the same three packages there,
+all green.
+Its tests began about 240 s after the job did,
+of which 172 s were the renting and the preparation there.
+`mvm` stood 35 s of those while it looked for a region with a router.
+
+Asked which jobs go first,
+the owner answered:
+
+> 1,
+> and namespace is gonna be used up very soon and I'm not renewing.
+
+The first answer was "Branch runs first":
+runs started by hand for a branch go to spot machines,
+and `main` stays on Namespace until the plan is used up and then goes to spot too.
+The plan ends on 2027-01-26,
+so by then no job may need a Namespace machine,
+the small ones and those of the music player included.
 
 ### How a job signs in to Google
 
