@@ -15,6 +15,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
+import { OTHER_CHECKS_TASKS, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { readFile, } from 'node:fs/promises';
 import { fileURLToPath, } from 'node:url';
 
@@ -238,6 +239,12 @@ await describe({
             expect(check.job,).toBe('music-player-android-device-tests',);
             expect(check.platform,).toBe('linux',);
             expect(check.task,).toBe('//package/music-player/android-app:test:instrumented',);
+          },
+        },),
+        it({
+          name: 'leaves the phone and library tests to that job, so the package tests never start them without an emulator',
+          fn: async () => {
+            expect(OTHER_CHECKS_TASKS,).toContain('//package/music-player/android-app:test:instrumented:device',);
           },
         },),
       ],

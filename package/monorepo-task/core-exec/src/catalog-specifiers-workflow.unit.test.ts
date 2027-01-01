@@ -46,9 +46,8 @@ await describe({
         expect(WORKFLOW,).toContain('tools: git-policy-cli',);
         // A `TOOLS` line hands tool ids to chromapm, which takes cargo-binstall for the crates it installs itself.
         expect(WORKFLOW.split('\n',).filter(function namesItOutsideChromapm(line: string,): boolean {
-          return line.includes('binstall',) && (!line.trimStart().startsWith('TOOLS:',));
+          return (line.includes('binstall',) || line.includes('cargo-bins',)) && (!line.trimStart().startsWith('TOOLS:',));
         },),).toEqual([],);
-        expect(WORKFLOW,).not.toContain('cargo-bins',);
       },
     },),
     it({
