@@ -156,7 +156,9 @@ export component TemplateEditor inherits Rectangle {
     // The header row keeps the Settings header's geometry and carries Reset at the right end while the template differs
     // from its default. The row's strip above it moves the whole body with it when a lying fold crosses the header.
     header-row := RowClearOfLyingFold {
-        // The header row fills the page's top edge and width, so its shift moves the body below it too.
+        // The header row fills the page's top edge and width, and its height is its own header plus the strip
+        // above it, so its shift moves the body below it too.
+        height: header.height + header-row.shift;
         x: 0px;
         y: 0px;
         width: root.width;
