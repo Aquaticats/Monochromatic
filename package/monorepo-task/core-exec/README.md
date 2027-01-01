@@ -2840,7 +2840,7 @@ and the preparation order;
 `src/ci-push-checks-oxlint-build-needs.unit.test.ts` controls the import scanner and the build-task choice;
 `src/ci-push-checks-oxlint-root-files.unit.test.ts` controls which paths are the root's own,
 how the listing becomes their set,
-the root mark and the paths a root run hands the wrapper.
+the root mark and the paths a root run hands oxlint.
 
 ### The package tests check
 
@@ -6646,7 +6646,7 @@ the Playwright tasks of the browser tests job and the drift checks' tasks;
 the type checks of the package tests job;
 the Oxlint tasks of each package whose `BUILD` file declares one,
 chosen by what its targets run,
-and every other lint task of a package with `lint.oxlint` whose every body runs the Oxlint wrapper alone,
+and every other lint task of a package with `lint.oxlint` whose every body runs Oxlint alone,
 which that whole-package task covers (`ci-push-checks-lint-tasks-other-checks-cover.ts`);
 the Rust lint job's Clippy tasks (`lint.clippy`,
 `lint.clippy.windows`,
