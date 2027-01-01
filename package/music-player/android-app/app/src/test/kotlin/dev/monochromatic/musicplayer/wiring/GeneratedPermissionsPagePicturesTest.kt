@@ -323,7 +323,7 @@ class GeneratedPermissionsPagePicturesTest {
         rtl: Boolean,
         allowed: PermissionsAllowed,
         name: String,
-        embedded: Boolean = false,
+        isEmbedded: Boolean = false,
         width: androidx.compose.ui.unit.Dp = PAGE_WIDTH,
         height: androidx.compose.ui.unit.Dp = PAGE_HEIGHT,
     ) {
@@ -331,7 +331,7 @@ class GeneratedPermissionsPagePicturesTest {
         val folder: String? = System.getenv(SHOTS_FOLDER_VARIABLE)
         // The generated page's state with both rows and their Android words.
         val state = generatedPermissionsState().apply {
-            embedded.value = embedded
+            this.embedded.value = isEmbedded
             musicRow.value = true
             musicStatus.value = if (allowed.music) PERMISSION_ALLOWED_TEXT else PERMISSION_NOT_ALLOWED_TEXT
             notificationsStatus.value =
@@ -357,7 +357,7 @@ class GeneratedPermissionsPagePicturesTest {
                             permissionsPage(
                                 allowed = allowed,
                                 onPress = { },
-                                onBack = if (embedded) null else { },
+                                onBack = if (isEmbedded) null else ({ }),
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -615,7 +615,7 @@ class GeneratedPermissionsPagePicturesTest {
         rtl = false,
         allowed = PermissionsAllowed(music = true, notifications = true),
         name = "permissions-wide-light-100",
-        embedded = true,
+        isEmbedded = true,
         width = WIDE_PAGE_WIDTH,
         height = WIDE_PAGE_HEIGHT,
     )
@@ -629,7 +629,7 @@ class GeneratedPermissionsPagePicturesTest {
         rtl = false,
         allowed = PermissionsAllowed(music = true, notifications = true),
         name = "permissions-wide-dark-100",
-        embedded = true,
+        isEmbedded = true,
         width = WIDE_PAGE_WIDTH,
         height = WIDE_PAGE_HEIGHT,
     )
@@ -643,7 +643,7 @@ class GeneratedPermissionsPagePicturesTest {
         rtl = false,
         allowed = PermissionsAllowed(music = true, notifications = true),
         name = "permissions-wide-light-200",
-        embedded = true,
+        isEmbedded = true,
         width = WIDE_PAGE_WIDTH,
         height = WIDE_PAGE_HEIGHT,
     )
