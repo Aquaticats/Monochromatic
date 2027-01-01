@@ -42,7 +42,7 @@ export component SettingsListRow inherits Rectangle {
     in property <length> radius-top: 14px;
     in property <length> radius-bottom: 14px;
     // Least height of the row: the stock 72 px Settings row.
-    in property <length> minimum-height: 72px;
+    in property <length> least-height: 72px;
     // Diameter of the 40 px icon circle, unchanged at every text size.
     in property <length> icon-circle: 40px;
     // Distance the icon circle and the row's content stand from the row's start edge.
@@ -64,7 +64,7 @@ export component SettingsListRow inherits Rectangle {
         if (self.keyboard-focused) { root.reveal(); }
     }
     // The row is at least the stock 72 px row and grows with the lines its layout lays out.
-    height: max(root.minimum-height, row-content.preferred-height);
+    height: max(root.least-height, row-content.preferred-height);
 
     // Selection pill and hover or pressed layer over the row, in the row's rounding.
     row-pill := RowShape {

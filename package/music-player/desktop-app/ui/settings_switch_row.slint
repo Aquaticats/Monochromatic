@@ -44,7 +44,7 @@ export component SettingsSwitchRow inherits Rectangle {
     // Corner radius at the top edge of the row.
     in property <length> group-radius: 14px;
     // Least height of the row: the stock 72 px Settings row.
-    in property <length> minimum-height: 72px;
+    in property <length> least-height: 72px;
     // Room left for the inner text-and-switch flexbox beside the icon, before the end padding.
     property <length> text-room: max(0px, root.width - root.icon-x - root.icon-circle
         - switch-content.spacing - root.end-padding);
@@ -59,7 +59,7 @@ export component SettingsSwitchRow inherits Rectangle {
         + switch-line.preferred-height;
     out property <length> text-height: root.text-bottom - root.text-top;
     // The row is at least the stock 72 px row and grows with the lines its flexbox lays out.
-    height: max(root.minimum-height, switch-content.preferred-height);
+    height: max(root.least-height, switch-content.preferred-height);
 
     // Hover and pressed layer over the row, in the group rounding.
     switch-pill := RowShape {

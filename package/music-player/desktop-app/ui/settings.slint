@@ -617,7 +617,7 @@ export component SettingsPage inherits Rectangle {
                             ? root.pill-radius : (index == 0 ? root.group-radius : root.joint-radius);
                         radius-bottom: root.wide && !root.licenses-selected && !root.text-size-selected && !root.memory-selected && !root.permissions-selected && index == root.selected-index
                             ? root.pill-radius : (index == root.rows.length - 1 ? root.group-radius : root.joint-radius);
-                        minimum-height: root.row-height;
+                        least-height: root.row-height;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
                         end-padding: root.row-end-padding;
@@ -625,6 +625,7 @@ export component SettingsPage inherits Rectangle {
                         pressed: row-touch.pressed;
                         reveal => { root.reveal(group.y + self.y, self.height); }
                         row-touch := TouchArea {
+                            // The whole row is the button target, from its top left.
                             x: 0px;
                             y: 0px;
                             width: parent.width;
@@ -688,7 +689,7 @@ export component SettingsPage inherits Rectangle {
                         end-padding: root.row-end-padding;
                         group-radius: root.group-radius;
                         bottom-radius: root.joint-radius;
-                        minimum-height: root.row-height;
+                        least-height: root.row-height;
                         reveal => { root.reveal(switch-group.y + self.y, self.height); }
                         touched => {
                             Focus.ring-visible = false;
@@ -709,7 +710,7 @@ export component SettingsPage inherits Rectangle {
                         volume-up-path: root.volume-up-path;
                         volume-off-path: root.volume-off-path;
                         end-padding: root.row-end-padding;
-                        minimum-height: root.row-height;
+                        least-height: root.row-height;
                         radius-top: root.joint-radius;
                         radius-bottom: root.group-radius;
                         icon-circle: root.icon-circle;
@@ -762,7 +763,7 @@ export component SettingsPage inherits Rectangle {
                         end-padding: root.row-end-padding;
                         group-radius: root.group-radius;
                         bottom-radius: root.joint-radius;
-                        minimum-height: root.row-height;
+                        least-height: root.row-height;
                         reveal => { root.reveal(sizes-group.y + self.y, self.height); }
                         touched => {
                             Focus.ring-visible = false;
@@ -782,7 +783,7 @@ export component SettingsPage inherits Rectangle {
                         keyboard-focused: list-focus.ring && root.focus-index == root.size-index;
                         radius-top: root.wide && root.text-size-selected ? root.pill-radius : root.joint-radius;
                         radius-bottom: root.wide && root.text-size-selected ? root.pill-radius : root.group-radius;
-                        minimum-height: root.row-height;
+                        least-height: root.row-height;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
                         end-padding: root.row-end-padding;
@@ -790,6 +791,7 @@ export component SettingsPage inherits Rectangle {
                         pressed: size-touch.pressed;
                         reveal => { root.reveal(sizes-group.y + self.y, self.height); }
                         size-touch := TouchArea {
+                            // The whole row is the button target, from its top left.
                             x: 0px;
                             y: 0px;
                             width: parent.width;
@@ -848,7 +850,7 @@ export component SettingsPage inherits Rectangle {
                         keyboard-focused: list-focus.ring && root.focus-index == root.memory-index;
                         radius-top: root.wide && root.memory-selected ? root.pill-radius : root.group-radius;
                         radius-bottom: root.wide && root.memory-selected ? root.pill-radius : root.group-radius;
-                        minimum-height: root.row-height;
+                        least-height: root.row-height;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
                         end-padding: root.row-end-padding;
@@ -856,6 +858,7 @@ export component SettingsPage inherits Rectangle {
                         pressed: memory-touch.pressed;
                         reveal => { root.reveal(memory-group.y + self.y, self.height); }
                         memory-touch := TouchArea {
+                            // The whole row is the button target, from its top left.
                             x: 0px;
                             y: 0px;
                             width: parent.width;
@@ -912,7 +915,7 @@ export component SettingsPage inherits Rectangle {
                         keyboard-focused: list-focus.ring && root.focus-index == root.permissions-index;
                         radius-top: root.wide && root.permissions-selected ? root.pill-radius : root.group-radius;
                         radius-bottom: root.wide && root.permissions-selected ? root.pill-radius : root.joint-radius;
-                        minimum-height: root.row-height;
+                        least-height: root.row-height;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
                         end-padding: root.row-end-padding;
@@ -920,6 +923,7 @@ export component SettingsPage inherits Rectangle {
                         pressed: permissions-touch.pressed;
                         reveal => { root.reveal(about-group.y + self.y, self.height); }
                         permissions-touch := TouchArea {
+                            // The whole row is the button target, from its top left.
                             x: 0px;
                             y: 0px;
                             width: parent.width;
@@ -951,7 +955,7 @@ export component SettingsPage inherits Rectangle {
                         keyboard-focused: list-focus.ring && root.focus-index == root.licenses-index;
                         radius-top: root.wide && root.licenses-selected ? root.pill-radius : root.joint-radius;
                         radius-bottom: root.wide && root.licenses-selected ? root.pill-radius : root.group-radius;
-                        minimum-height: root.row-height;
+                        least-height: root.row-height;
                         icon-circle: root.icon-circle;
                         icon-x: root.icon-x;
                         end-padding: root.row-end-padding;
@@ -959,6 +963,7 @@ export component SettingsPage inherits Rectangle {
                         pressed: licenses-touch.pressed;
                         reveal => { root.reveal(about-group.y + self.y, self.height); }
                         licenses-touch := TouchArea {
+                            // The whole row is the button target, from its top left.
                             x: 0px;
                             y: 0px;
                             width: parent.width;

@@ -31,7 +31,7 @@ export component SettingsVolumeRow inherits Rectangle {
     in property <length> radius-top: 2px;
     in property <length> radius-bottom: 14px;
     // Least height of the row: the stock 72 px Settings row.
-    in property <length> minimum-height: 72px;
+    in property <length> least-height: 72px;
     // Fill and glyph colors of the playback icon circle (D109).
     in property <color> icon-background;
     in property <color> icon-color;
@@ -57,7 +57,7 @@ export component SettingsVolumeRow inherits Rectangle {
         if (self.keyboard-focused) { root.reveal(); }
     }
     // The row is at least the stock 72 px row and grows with its lines and its least 48 px slider.
-    height: max(root.minimum-height, volume-content.preferred-height);
+    height: max(root.least-height, volume-content.preferred-height);
 
     // Hover and pressed layer over the row, in the group rounding.
     volume-pill := RowShape {
