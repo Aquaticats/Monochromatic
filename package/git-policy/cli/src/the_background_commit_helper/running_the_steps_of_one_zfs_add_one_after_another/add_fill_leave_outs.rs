@@ -189,10 +189,8 @@ pub(super) fn fill_the_leave_outs(
             Err(error) => {
                 debug(
                     "addFill",
-                    format!(
-                        "the clone's questions were not asked before the leave-out ({error})"
-                    )
-                    .as_str(),
+                    format!("the clone's questions were not asked before the leave-out ({error})")
+                        .as_str(),
                 );
             }
         }
