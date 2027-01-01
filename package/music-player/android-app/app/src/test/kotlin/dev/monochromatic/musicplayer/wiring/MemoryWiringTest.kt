@@ -752,6 +752,7 @@ class MemoryWiringTest {
         assertTrue("the page stands right of the list row", number.left >= listRow.right)
         startTyping()
         replaceWholeDraft("25")
+        fieldNode().assertTextEquals("25")
         composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
         assertEquals(

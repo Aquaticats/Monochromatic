@@ -95,6 +95,8 @@ component MemoryRow inherits Rectangle {
             horizontal-stretch: 1;
             min-width: max(0px, root.stack-below - row-content.padding-left - row-content.padding-right
                 - row-content.spacing-horizontal - controls.preferred-width);
+            // A label wider than the row wraps inside it, so the row's preferred height counts every wrapped line.
+            max-width: root.width - row-content.padding-left - row-content.padding-right;
             padding-left: 8px;
             padding-right: 8px;
             padding-top: root.stacked ? 4px : 0px;
