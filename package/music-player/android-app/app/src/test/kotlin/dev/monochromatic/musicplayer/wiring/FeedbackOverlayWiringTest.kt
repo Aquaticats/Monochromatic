@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -496,7 +495,7 @@ class FeedbackOverlayWiringTest {
             feedback.queue.expire(nowMs).visible(),
         )
         composeTestRule.onNodeWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
-            .performTouchInput { up(center) }
+            .performTouchInput { up() }
         composeTestRule.waitForIdle()
         assertEquals(
             "the whole visible time starts again once the finger lifted",
@@ -900,10 +899,8 @@ class FeedbackOverlayWiringTest {
         val error = feedbackFolderOpenFailed()
         composeTestRule.setContent {
             playerTheme {
-                SideEffect {
-                    expectedPill = MaterialTheme.colorScheme.inverseSurface.toArgb()
-                    expectedError = MaterialTheme.colorScheme.errorContainer.toArgb()
-                }
+                expectedPill = MaterialTheme.colorScheme.inverseSurface.toArgb()
+                expectedError = MaterialTheme.colorScheme.errorContainer.toArgb()
                 Box(modifier = Modifier.fillMaxSize()) {
                     feedbackOverlay(
                         messages = listOf(undo, error),
@@ -982,7 +979,7 @@ class FeedbackOverlayWiringTest {
             feedback.queue.nextExpiryMs(),
         )
         composeTestRule.onNodeWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
-            .performTouchInput { up(center) }
+            .performTouchInput { up() }
         composeTestRule.waitForIdle()
     }
 
