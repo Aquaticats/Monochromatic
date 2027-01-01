@@ -85,6 +85,12 @@ const WINDOW_HEIGHT: f32 = 900.0;
 /// the widest number the control must hold without moving.
 const SIX_DIGIT_MB: usize = 500_000;
 
+/// What:
+/// `TARGET_SIZE` is the smallest side a hit area may have.
+/// Why:
+/// every button of the page must stay at least 48 by 48 px at every text size.
+const TARGET_SIZE: f32 = 48.0;
+
 thread_local! {
     /// What:
     /// `SAVED` holds the limits the window asked to save during a test.
@@ -464,7 +470,7 @@ fn the_memory_row_opens_its_page_in_both_forms() {
         "the page starts in the right pane: {page_box:?}"
     );
     assert_eq!(
-        ElementHandle::find_by_element_id(&wide, "MemoryPage::back-touch").count(),
+        ElementHandle::find_by_element_id(&wide, "SettingsPageHeader::back-touch").count(),
         0,
         "the wide form has no Back control"
     );
@@ -488,7 +494,7 @@ fn the_memory_row_opens_its_page_in_both_forms() {
     assert_eq!(narrow_page_box.0, 0.0);
     assert!(narrow_page_box.2 <= NARROW_WIDTH + 0.5);
     assert_eq!(
-        ElementHandle::find_by_element_id(&narrow, "MemoryPage::back-touch").count(),
+        ElementHandle::find_by_element_id(&narrow, "SettingsPageHeader::back-touch").count(),
         1,
         "the narrow form has a Back control"
     );
@@ -1259,6 +1265,10 @@ fn a_lying_fold_moves_each_memory_row_off_its_band_at_every_width_and_text_size(
 #[test]
 fn the_reset_line_wraps_inside_its_row_at_200_percent() {
     let app = memory_page_at(NARROW_WIDTH, 1200.0, 2.0);
+    // A chosen size gives the reset row its long line: Use the automatic limit, up to N MB on this device.
+    show_limit(&app, Some(64));
+    settle();
+    advance(200);
     let reset = labelled(&app, "Reset to Automatic");
     let position = reset.absolute_position();
     let size = reset.size();
@@ -1284,6 +1294,262 @@ fn the_reset_line_wraps_inside_its_row_at_200_percent() {
         "at 443 px and 200 percent the reset line needs more than one line: its box is {} px tall and one 14 sp line is {one_line} px",
         line.3
     );
+}
+
+/// The Memory page rows grow with the system text size at every width.
+#[test]
+fn the_memory_rows_grow_with_the_text_at_every_width() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        let small = memory_page_at(width, 1200.0, 1.0);
+        let large = memory_page_at(width, 1200.0, 2.0);
+        let reset_small = box_of(&labelled(&small, "Reset to Automatic")).3;
+        let reset_large = box_of(&labelled(&large, "Reset to Automatic")).3;
+        assert!(
+            reset_large > reset_small + 1.0,
+            "at {width} px the reset row is {reset_small} px at 100 percent and {reset_large} px at 200 percent"
+        );
+        let small_texts = memory_page_text_boxes(&small);
+        let large_texts = memory_page_text_boxes(&large);
+        assert!(
+            large_texts
+                .iter()
+                .map(|(_x, _y, _width, height)| return *height)
+                .sum::<f32>()
+                > small_texts
+                    .iter()
+                    .map(|(_x, _y, _width, height)| return *height)
+                    .sum::<f32>(),
+            "at {width} px the texts grow with the system text size"
+        );
+        if width < 600.0 {
+            let memory_small = ElementHandle::find_by_element_type_name(&small, "MemoryRow")
+                .next()
+                .expect("the memory row")
+                .size()
+                .height;
+            let memory_large = ElementHandle::find_by_element_type_name(&large, "MemoryRow")
+                .next()
+                .expect("the memory row")
+                .size()
+                .height;
+            assert!(
+                memory_large > memory_small + 1.0,
+                "at {width} px the memory row is {memory_small} px at 100 percent and {memory_large} px at 200 percent"
+            );
+        }
+    }
+}
+
+/// Every button of the Memory page is at least 48 by 48 px at both text sizes and every width.
+#[test]
+fn every_button_of_the_memory_page_is_at_least_48_by_48() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = memory_page_at(width, 1200.0, scale);
+            for id in [
+                "NumberStepper::number-stop",
+                "MemoryPage::reset-stop",
+                "MemoryPage::reset-touch",
+            ] {
+                for element in ElementHandle::find_by_element_id(&app, id) {
+                    let size = element.size();
+                    assert!(
+                        size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
+                        "at {width} px and {scale} scale {id} is {} by {} px",
+                        size.width,
+                        size.height
+                    );
+                }
+            }
+            for element in ElementHandle::find_by_element_type_name(&app, "NumberStepButton") {
+                let size = element.size();
+                assert!(
+                    size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
+                    "at {width} px and {scale} scale a step button is {} by {} px",
+                    size.width,
+                    size.height
+                );
+            }
+            if width < 600.0 {
+                for id in [
+                    "SettingsPageHeader::back-touch",
+                    "SettingsPageHeader::back-stop",
+                ] {
+                    for element in ElementHandle::find_by_element_id(&app, id) {
+                        let size = element.size();
+                        assert!(
+                            size.width >= TARGET_SIZE && size.height >= TARGET_SIZE,
+                            "at {width} px and {scale} scale {id} is {} by {} px",
+                            size.width,
+                            size.height
+                        );
+                    }
+                }
+            } else {
+                assert_eq!(
+                    ElementHandle::find_by_element_id(&app, "SettingsPageHeader::back-touch").count(),
+                    0,
+                    "the wide page has no Back control at {width} px and {scale} scale"
+                );
+            }
+        }
+    }
+}
+
+/// The keyboard reaches each control of the Memory page in the same order at every width and text size.
+#[test]
+fn the_keyboard_reaches_each_control_in_the_same_order() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = memory_page_at(width, 1200.0, scale);
+            assert_eq!(
+                focus_label(&app),
+                "memory-number",
+                "at {width} px and {scale} scale the number takes the keyboard"
+            );
+            let mut order: Vec<String> = vec![focus_label(&app)];
+            for _ in 0..8 {
+                tap(&app, "Tab");
+                settle();
+                advance(160);
+                let label = focus_label(&app);
+                if order.contains(&label) {
+                    break;
+                }
+                order.push(label);
+            }
+            let expected: Vec<&str> = if width < 600.0 {
+                vec![
+                    "memory-number",
+                    "memory-plus",
+                    "reset-memory",
+                    "memory-back",
+                    "memory-minus",
+                ]
+            } else {
+                vec![
+                    "memory-number",
+                    "memory-plus",
+                    "reset-memory",
+                    "memory-minus",
+                ]
+            };
+            assert_eq!(order, expected, "at {width} px and {scale} scale");
+        }
+    }
+}
+
+/// A screen reader hears the same Memory page at every width and text size:
+/// its title,
+/// Back where it has one,
+/// and the stepper and reset controls with their words and values.
+#[test]
+fn a_screen_reader_hears_the_same_at_every_width_and_text_size() {
+    for width in [NARROW_WIDTH, 850.0, 1100.0] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let app = memory_page_at(width, 1200.0, scale);
+            let page = ElementHandle::find_by_element_type_name(&app, "MemoryPage")
+                .next()
+                .expect("the Memory page");
+            let mut labels: Vec<String> = page
+                .query_descendants()
+                .match_inherits("FocusStop")
+                .find_all()
+                .into_iter()
+                .filter(|element| return element.accessible_role() != Some(AccessibleRole::None))
+                .chain(page.query_descendants().match_inherits("Text").find_all())
+                .filter_map(|element| return element.accessible_label())
+                .map(|label| return label.to_string())
+                .collect();
+            labels.sort();
+            labels.dedup();
+            let automatic = automatic_megabytes();
+            let mut expected: Vec<String> = vec![
+                music_player::memory_limit::decrease_description(automatic),
+                music_player::memory_limit::increase_description(automatic, largest_megabytes()),
+                "Memory for track levels".to_owned(),
+                number_label(automatic),
+                "Reset to Automatic".to_owned(),
+            ];
+            if width < 600.0 {
+                expected.push("Back".to_owned());
+            }
+            expected.sort();
+            expected.dedup();
+            assert_eq!(labels, expected, "at {width} px and {scale} scale");
+            let number = number_of(&app, automatic);
+            assert_eq!(
+                number.accessible_value().as_deref(),
+                Some(format!("{automatic} megabytes").as_str()),
+                "at {width} px and {scale} scale"
+            );
+        }
+    }
+}
+
+/// A made-up upright fold of `width` logical pixels centred at `centre_x`,
+/// running the whole window height.
+fn upright_fold(centre_x: f32, width: f32, height: f32) -> music_player::fold::FoldAnswer {
+    return music_player::fold::FoldAnswer::Fold(music_player::fold::Fold {
+        bounds: music_player::fold::FoldBounds {
+            left: centre_x - width / 2.0,
+            top: 0.0,
+            right: centre_x + width / 2.0,
+            bottom: height,
+        },
+        orientation: music_player::fold::FoldOrientation::Upright,
+        separating: true,
+        occlusion: music_player::fold::FoldOcclusion::Hides,
+    });
+}
+
+/// An upright fold beside the wide Memory page keeps its title,
+/// row text and stepper clear of the fold at both text sizes.
+#[test]
+fn an_upright_fold_keeps_the_wide_memory_page_clear_of_its_band() {
+    const TALL_WINDOW_HEIGHT: f32 = 1000.0;
+    for width in [850.0, 1100.0] {
+        let centre = width * 0.43;
+        let fold = upright_fold(centre, 100.0, TALL_WINDOW_HEIGHT);
+        let split_x = centre.round();
+        let clearance = 50.0;
+        for scale in [1.0_f32, 2.0_f32] {
+            let (app, _host) = fresh_window_at(width, TALL_WINDOW_HEIGHT);
+            load_library(&app);
+            crate::ui_fold::apply_answer(&app, &fold);
+            settle();
+            open_settings(&app);
+            settle();
+            app.invoke_settings_open_memory();
+            crate::ui_text_scale::set_text_scale(&app, scale);
+            settle();
+            advance(200);
+            let page = ElementHandle::find_by_element_type_name(&app, "MemoryPage")
+                .next()
+                .expect("the Memory page");
+            assert_eq!(
+                page.absolute_position().x,
+                split_x,
+                "at {width} px and {scale} scale the page starts at the fold"
+            );
+            for (x, y, text_width, text_height) in memory_page_text_boxes(&app) {
+                assert!(
+                    x >= split_x + clearance - 0.5,
+                    "at {width} px and {scale} scale a text box at x {x}, y {y}..{} (width {text_width}, height {text_height}) starts left of the fold clearance {}",
+                    y + text_height,
+                    split_x + clearance
+                );
+            }
+            for element in ElementHandle::find_by_element_type_name(&app, "NumberStepper") {
+                let (x, _y, _width, _height) = box_of(&element);
+                assert!(
+                    x >= split_x + clearance - 0.5,
+                    "at {width} px and {scale} scale the stepper at x {x} starts left of the fold clearance {}",
+                    split_x + clearance
+                );
+            }
+        }
+    }
 }
 
 //endregion
