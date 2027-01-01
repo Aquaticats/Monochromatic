@@ -577,7 +577,8 @@ A PowerShell that is not interactive loads no profile;
 a script that needs the hook runs the text with `. (chromapm init pwsh | Out-String)`.
 
 The hook runs no program on an ordinary prompt or `cd`,
-and the package's speed test compares a shell with the hook against one without it in alternating turns.
+and the package's speed tests compare a shell with the hook against one without it in alternating turns,
+and a launcher start and an in-sync install against their controls (`test.speed`).
 
 ## The C library the Linux archive needs
 
@@ -6226,7 +6227,18 @@ pants --no-pantsd export-codegen //package/chromapm/cli:lint
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.types
 pants --no-pantsd export-codegen //package/chromapm/cli:lint.clippy
 pants --no-pantsd export-codegen //package/chromapm/cli:test
+pants --no-pantsd export-codegen //package/chromapm/cli:test.speed
 ```
+
+`test.speed` runs the package's speed tests on an optimized build:
+`tests/how_fast_the_shell_hooks_are.rs`,
+which compares each shell with its hook against one without it,
+and `tests/how_fast_the_launcher_and_an_install_are.rs`,
+which compares a launcher start against the same program started directly
+and an in-sync `install --frozen-lockfile` against the same binary printing its version.
+Each test takes turns with its control and holds the ratio to a bound written beside its measurement,
+so it measures the program rather than a loaded computer.
+The ordinary `test` task excludes the same `binary(/^how_fast_/)` filter that `test.speed` selects.
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
 and `pants --no-pantsd run //package/chromapm/cli:format.rust -- --check` prints every file it would rewrite,

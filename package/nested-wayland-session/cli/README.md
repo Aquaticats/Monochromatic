@@ -242,7 +242,7 @@ and do not name the call that produced them;
   see [Screen reader (Orca)](#screen-reader-orca).
 - Starts fcitx in a private session bus and HOME with `--input-method`,
   serves `text-input-v3` and `input-method-v2`,
-  draws the candidate window into screenshots at the caret,
+  draws the candidate window below the caret's line in screenshots,
   and answers the unfinished text,
   committed text,
   caret and candidate place as numbers with `ime`;
@@ -1669,6 +1669,14 @@ and serves `zwp_text_input_manager_v3`,
 Smithay provides the server side of all three;
 the compositor adds the globals only for this option,
 tracks the candidate surface and routes the popup into rendering and screenshots.
+The protocol gives the text cursor rectangle in surface-local coordinates and tells the popup where the text is through `text_input_rectangle`;
+the compositor places the candidate window below that rectangle at the same x,
+flips it above when there is no room below,
+moves it left when its right edge would leave the screen,
+and clamps it inside the screen when neither side fits a field as tall as the window.
+It places the window again when the caret moves,
+when the window resizes,
+and when the candidate list changes size.
 A session without the option exposes none of these globals and behaves as before.
 The hosted program also has `GTK_IM_MODULE`,
 `QT_IM_MODULE`,
@@ -1707,7 +1715,7 @@ and forwards unconsumed keys through the virtual keyboard.
 The `ime` control command reports what the compositor observed:
 
 ```text
-ok ready=yes enabled=yes preedit=ni%20hao committed= last-committed= caret=100,104,2,24 candidate=100,104,339,33
+ok ready=yes enabled=yes preedit=ni%20hao committed= last-committed= caret=100,104,2,24 candidate=100,128,339,33
 ```
 
 Every field is `name=value`:
@@ -1718,7 +1726,10 @@ Every field is `name=value`:
 `last-committed` is the newest committed text,
 text is percent-encoded,
 and `caret` and `candidate` are logical `x,y,w,h` rectangles on the nested screen or `none`.
-The candidate window is drawn into the screenshot at the caret the program reported.
+The candidate window is drawn into the screenshot below the caret rectangle at the same x,
+flipped above when the below side has no room,
+shifted left at the screen's right edge,
+and clamped inside the screen when neither side has room.
 Without `--input-method`,
 `ime` answers `err no input method (start with --input-method; ...)`.
 The session works with `--headless --gpu software` at scale 1,

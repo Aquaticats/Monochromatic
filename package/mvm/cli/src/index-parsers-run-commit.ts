@@ -50,6 +50,21 @@ const commandToken = string({ metavar: 'COMMAND', },);
 
 /**
  TODO: deprecate Optique
+ Option parser for `--commit REVISION`, the commit the machine checks out.
+ */
+const commitOption = optional(
+  option(
+    '--commit',
+    string({ metavar: 'REVISION', },),
+    {
+      description:
+        message`Commit to run in the checkout, as any revision git rev-parse takes; omitted runs the worktree's HEAD and refuses uncommitted changes; the commit must be pushed to the remote`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for `--image NAME`, the guest system a run-commit machine boots.
  */
 const imageOption = optional(
@@ -156,6 +171,7 @@ export const runCommitCmd: SubcommandParser = command(
   'run-commit',
   map(
     object({
+      commitOption,
       imageOption,
       nameOption: optional(
         option(
@@ -200,6 +216,7 @@ export const runCommitCmd: SubcommandParser = command(
         cmd: 'runCommit',
         words: v.args,
         needs: v.needs,
+        ...(v.commitOption === undefined ? {} : { commit: v.commitOption, }),
         ...(v.imageOption === undefined ? {} : { image: v.imageOption, }),
         ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),
         ...(v.locationOption === undefined ? {} : { location: v.locationOption, }),
