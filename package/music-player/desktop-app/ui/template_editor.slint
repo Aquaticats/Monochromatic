@@ -537,6 +537,8 @@ export component TemplateEditor inherits Rectangle {
                             // The mistake block spans the area so its rows wrap at its width.
                             width: parent.width;
                             for line in root.mistake-lines : HorizontalLayout {
+                                // The row spans the mistake block so its sentence wraps at the remaining width.
+                                width: parent.width;
                                 padding-left: 16px;
                                 padding-top: 2px;
                                 padding-bottom: 2px;
