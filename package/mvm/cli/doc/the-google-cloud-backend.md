@@ -20,6 +20,10 @@ disk or region by name) and for the writes a `run-commit` and a `destroy` make:
 `compute disks update --update-labels`,
 and the matching creates and deletes of `mvm create` and `mvm destroy`;
 each operation answer is waited for by its own name through the zone's operations wait call,
+except the delete of a `run-commit` machine whose kept template disk stays:
+that run answers once Google returned the delete's operation,
+which Google carries out without the run,
+and a delete request Google refused or left unanswered still says the machine may stand and ends nonzero;
 each write carries a random `requestId` UUID kept across retries of one wish,
 and `MVM_GCLOUD_COMMAND` names a stand-in command that every read and write goes through as before.
 Writes stay with the `gcloud` command when they are not one of those,

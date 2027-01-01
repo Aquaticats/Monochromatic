@@ -129,6 +129,11 @@ function deleteFailureOf({
  Deletes one instance of the full name in one zone, naming the zone and the
  quiet flag.
 
+ @param answerWhenAccepted - whether the delete is answered when Google
+ returned its operation, without waiting for the operation to finish
+
+ @param deletesDisks - whether the instance's attached disks go with it
+
  @param project - the project the command runs in
 
  @param fullName - full machine name to delete
@@ -145,12 +150,14 @@ function deleteFailureOf({
  ```
  */
 export async function deleteGcloudInstance({
+  answerWhenAccepted,
   deletesDisks = false,
   fullName,
   project,
   signal,
   zone,
 }: {
+  readonly answerWhenAccepted?: boolean;
   readonly deletesDisks?: boolean;
   readonly fullName: string;
   readonly project: GcloudProject;
@@ -162,6 +169,7 @@ export async function deleteGcloudInstance({
    gave no answer and settled by the listing at the bound.
    */
   const answer = await sendGcloudWriteUntilItAnswers({
+    ...((answerWhenAccepted === true) ? { answerWhenAccepted: true, } : {}),
     args: [
       'compute',
       'instances',
