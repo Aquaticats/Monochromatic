@@ -102,23 +102,70 @@ pub(crate) fn prepare_for_a_build(
     folder: &Path,
     arguments: &[OsString],
 ) -> Result<(), String> {
+    let record: PathBuf = folder.join(crate::lean_keyed_folder::LEDGER_FILE);
+    let leave = || crate::lean_keyed_folder::leave_ledger(folder, root);
+    return prepare_folder_for_a_build(
+        cargo,
+        root,
+        base,
+        Some(toolchain),
+        folder,
+        &record,
+        &leave,
+        arguments,
+    );
+}
+
+/// What:
+/// `pub(crate) fn prepare_folder_for_a_build(cargo, root, base, toolchain, folder, record, leave_record, arguments)`
+/// fills a missing build folder from the main checkout or cleans the workspace's own crates out of one that already
+/// stands,
+/// with `record` the file whose time marks the last build and `leave_record` the writer of its workspace record.
+/// Why:
+/// A toolchain-keyed folder and a folder Cargo names share the same copy,
+/// clean,
+/// claim and failed-clean handling,
+/// and differ only in where their folder and record stand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function prepareFolderForABuild(cargo, root, base, toolchain, folder, record, leaveRecord, arguments): Result<void, string>;
+/// ```
+pub(crate) fn prepare_folder_for_a_build(
+    cargo: &Path,
+    root: &Path,
+    base: &Path,
+    toolchain: Option<&str>,
+    folder: &Path,
+    record: &Path,
+    leave_record: &dyn Fn(),
+    arguments: &[OsString],
+) -> Result<(), String> {
     if folder.exists() {
-        return clean_own_members_for_a_newer_worktree(cargo, root, base, folder, arguments);
+        return clean_own_members_for_a_newer_worktree(
+            cargo,
+            root,
+            base,
+            folder,
+            record,
+            leave_record,
+            arguments,
+        );
     }
     super::fill_from_main_checkout(cargo, root, base, toolchain, folder);
     return Ok(());
 }
 
 /// What:
-/// `fn worktree_is_newer_than_the_record(root, folder) -> bool` says whether the checkout holding `root` was made after
-/// the keyed `folder`'s ledger was last marked.
+/// `fn worktree_is_newer_than_the_record(root, record) -> bool` says whether the checkout holding `root` was made after
+/// the build folder's `record` was last marked.
 /// Why:
-/// A path used by an earlier worktree can be made again with files dated older than the build units in its keyed folder,
+/// A path used by an earlier worktree can be made again with files dated older than the build units in its build folder,
 /// and Cargo then takes the earlier worktree's own crates as fresh although the source differs;
 /// the worktree's birth time,
 /// or its `.git` entry's birth or change time for a file,
 /// tells that new worktree from the old one,
-/// and a missing ledger takes one clean.
+/// and a missing record takes one clean.
 /// A folder is judged by its birth time alone.
 /// Its change time moves with every commit,
 /// fetch or file made in it,
@@ -128,17 +175,16 @@ pub(crate) fn prepare_for_a_build(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const worktreeIsNewerThanTheRecord = (root: string, folder: string): boolean => { ... };
+/// const worktreeIsNewerThanTheRecord = (root: string, record: string): boolean => { ... };
 /// ```
 fn worktree_is_newer_than_the_record(
     root: &Path,
-    folder: &Path,
+    record: &Path,
 ) -> bool {
     let entry: PathBuf = match checkout_above(root) {
         Some(checkout) => checkout.join(".git"),
         None => root.to_path_buf(),
     };
-    let record: PathBuf = folder.join(crate::lean_keyed_folder::LEDGER_FILE);
     let Ok(tree_time) = fs::metadata(entry) else {
         return false;
     };
@@ -301,30 +347,32 @@ fn failed_clean(
 }
 
 /// What:
-/// `pub(crate) fn clean_own_members_for_a_newer_worktree(cargo, root, base, folder, arguments)` removes the workspace's
-/// own crates from an existing keyed `folder` when the checkout is newer than the folder's ledger,
+/// `pub(crate) fn clean_own_members_for_a_newer_worktree(cargo, root, base, folder, record, leave_record, arguments)`
+/// removes the workspace's own crates from an existing `folder` when the checkout is newer than its `record`,
 /// and takes the folder away if that clean cannot finish.
 /// Why:
 /// It runs before Cargo when the folder already stands at a reused path,
-/// holding the claim beside the folder so a second build waits and a killed clean leaves the old ledger for the next one,
+/// holding the claim beside the folder so a second build waits and a killed clean leaves the old record for the next one,
 /// keeping registry and git dependencies usable,
-/// and marking the ledger before the claim drops so the next build skips the clean.
+/// and marking the record before the claim drops so the next build skips the clean.
 /// A clean that cannot finish leaves a folder Cargo must not use,
 /// so it goes into the trash,
 /// and if even that fails the message stops Cargo with the folder and a command that helps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function cleanOwnMembersForANewerWorktree(cargo, root, base, folder, arguments): Result<void, string>;
+/// export function cleanOwnMembersForANewerWorktree(cargo, root, base, folder, record, leaveRecord, arguments): Result<void, string>;
 /// ```
 pub(crate) fn clean_own_members_for_a_newer_worktree(
     cargo: &Path,
     root: &Path,
     base: &Path,
     folder: &Path,
+    record: &Path,
+    leave_record: &dyn Fn(),
     arguments: &[OsString],
 ) -> Result<(), String> {
-    if !worktree_is_newer_than_the_record(root, folder) {
+    if !worktree_is_newer_than_the_record(root, record) {
         return Ok(());
     }
     let mut say: fn(&str) = say;
@@ -338,7 +386,7 @@ pub(crate) fn clean_own_members_for_a_newer_worktree(
             );
         }
     };
-    if !worktree_is_newer_than_the_record(root, folder) {
+    if !worktree_is_newer_than_the_record(root, record) {
         return Ok(());
     }
     let limits: ToolLimits = tools::tool_limits();
@@ -376,7 +424,7 @@ pub(crate) fn clean_own_members_for_a_newer_worktree(
             "the clean of the workspace's own crates did not finish",
         );
     }
-    crate::lean_keyed_folder::leave_ledger(folder, root);
-    crate::lean_keyed_folder::mark_built(folder, arguments);
+    leave_record();
+    crate::lean_cargo_folder::mark_file(record, arguments);
     return Ok(());
 }

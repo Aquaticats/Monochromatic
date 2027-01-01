@@ -66,9 +66,13 @@ export type DevToolsReleaseRows = Readonly<Record<string, string>>;
  */
 export function devToolsReleaseRowsOf(pins: DevToolsRecipePins,): DevToolsReleaseRows {
   return {
+    'age': pins.age
+      .release,
     'cargo-nextest': pins.nextest
       .release,
     'cargo-shadow': pins.cargoShadow
+      .release,
+    'file-enforcer': pins.fileEnforcer
       .release,
     'git': pins.git
       .release,
@@ -88,9 +92,15 @@ export function devToolsReleaseRowsOf(pins: DevToolsRecipePins,): DevToolsReleas
       .release,
     'pwsh': pins.pwsh
       .release,
+    'ripgrep': pins.ripgrep
+      .release,
     'rust': pins.rust
       .release,
     'rustup-init': pins.rustupInit
+      .release,
+    'slint-viewer': pins.slintViewer
+      .release,
+    'sops': pins.sops
       .release,
   };
 }

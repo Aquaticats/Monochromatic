@@ -799,11 +799,13 @@ the owner answered on 2026-12-31:
 
 > There's nothing I care about that isn't by mvm on my gcp anyway.
 
-A new project may rent 32 processors at once and the one `mvm` uses 128.
+A new project may rent 32 processors at once,
+and the one `mvm` uses could rent 128 that day.
 One large run takes up to four machines of 16,
 so CI uses the project `mvm` uses,
 and the new one was deleted again.
-The 128 are shared with the machines of the agents.
+Since 2027-01-01 that project may rent 512,
+shared with the machines of the agents.
 
 ## Kept open: GitHub self-hosted runners for ubuntu x86
 
