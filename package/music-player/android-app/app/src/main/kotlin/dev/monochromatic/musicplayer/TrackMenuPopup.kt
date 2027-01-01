@@ -123,8 +123,8 @@ private val MENU_EDGE_MARGIN: Dp = 8.dp
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const shortcutTextOf = (action, keyboardAttached) =>
-//   !keyboardAttached ? "" : ({ play: "Enter", show: "Ctrl+Shift+E", copy: "Ctrl+Shift+C", trash: "Delete" }[action] ?? "");
+// const shortcutTextOf = (action, keyboardAttached) => !keyboardAttached ? "" :
+//   ({ play: "Enter", show: "Ctrl+Shift+E", copy: "Ctrl+Shift+C", trash: "Delete" }[action] ?? "");
 // ```
 /** Returns the shortcut text of one menu row, or an empty string when no keyboard is attached or the row has none. */
 private fun shortcutTextOf(action: TrackMenuAction, keyboardAttached: Boolean): String {
@@ -142,21 +142,14 @@ private fun shortcutTextOf(action: TrackMenuAction, keyboardAttached: Boolean): 
 }
 
 // What:     `private fun iconIndexOf(action)` is the glyph index menu.slint draws for one action.
-// Why:      The shared file indexes its glyph paths 0 to 5 in the same order as the action table.
+// Why:      The shared file indexes its glyph paths in the same order as the action table, which is the enum's order.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const ICON_INDEX: Record<TrackMenuAction, number> = { play: 0, shuffle: 1, details: 2, show: 3, copy: 4, trash: 5 };
+// const iconIndexOf = (action: TrackMenuAction): number => TrackMenuAction[action];
 // ```
 /** Returns the glyph index of one menu action in the shared menu file. */
-private fun iconIndexOf(action: TrackMenuAction): Int = when (action) {
-    TrackMenuAction.PLAY -> 0
-    TrackMenuAction.SHUFFLE_FROM_HERE -> 1
-    TrackMenuAction.DETAILS -> 2
-    TrackMenuAction.SHOW_IN_FILE_MANAGER -> 3
-    TrackMenuAction.COPY_FILENAME -> 4
-    TrackMenuAction.MOVE_TO_TRASH -> 5
-}
+private fun iconIndexOf(action: TrackMenuAction): Int = action.ordinal
 
 // What:     `private fun hostKeyNameOf(text)` turns one Slint key text into the host classifier's key name.
 // Why:      The generated menu reports keys in Slint's spelling (private-use arrows, a delete character), while
@@ -231,7 +224,9 @@ fun trackMenuPopup(
     val crease = rememberCrease()
     /** Left limit past an upright fold's clearance in window pixels, or null when no upright fold crosses. */
     val foldLeftPx: Int? = crease.fold?.let { fold ->
+        /** Middle of the upright fold in window pixels. */
         val centrePx = (fold.leftPx + fold.rightPx) / 2f
+        /** Half of the clearance past the fold, in window pixels. */
         val clearanceHalfPx = maxOf(CREASE_FLOOR_WIDTH_PX, (fold.rightPx - fold.leftPx).toFloat()) / 2f
         (centrePx + clearanceHalfPx).toInt()
     }
@@ -241,7 +236,8 @@ fun trackMenuPopup(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const items = actions.map((action, index) => buildItem(action, index > 0 && action.group !== actions[index - 1].group));
+    // const items = actions.map((action, index) =>
+    //   buildItem(action, index > 0 && action.group !== actions[index - 1].group));
     // ```
     /** Generated rows in display order, one per action. */
     val items: List<S_TrackMenuItem> = remember(actions, detailsValue, keyboardAttached) {
@@ -250,6 +246,12 @@ fun trackMenuPopup(
             val access = accessKey(action)
             /** Label of this row from the one wording table. */
             val word: String = label(action)
+            /** Inline value of this row, which only File details carries. */
+            val rowValue: String = if (action == TrackMenuAction.DETAILS) {
+                detailsValue?.takeIf { value -> value.isNotBlank() } ?: ""
+            } else {
+                ""
+            }
             S_TrackMenuItem(
                 label = word,
                 labelBefore = word.substring(0, access.labelIndex),
@@ -258,7 +260,7 @@ fun trackMenuPopup(
                 icon = iconIndexOf(action),
                 destructive = action.destructive,
                 dividerBefore = index > 0 && action.group != actions[index - 1].group,
-                value = if (action == TrackMenuAction.DETAILS) detailsValue?.takeIf { value -> value.isNotBlank() } ?: "" else "",
+                value = rowValue,
                 shortcut = shortcutTextOf(action = action, keyboardAttached = keyboardAttached),
             )
         }
@@ -373,6 +375,7 @@ fun trackMenuPopup(
                     true
                 }
                 SlintKey.Return -> {
+                    /** Row that holds the ring, or null before the first Down or Up. */
                     val ringed: Int? = activeRow
                     if (ringed == null) {
                         false

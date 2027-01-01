@@ -252,7 +252,8 @@ import dev.monochromatic.musicplayer.generated.TextSizePage
 // import { TextSizePageState } from './generated/TextSizePage';
 // ```
 import dev.monochromatic.musicplayer.generated.TextSizePageState
-// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host's window decision.
+// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the
+//           host's window decision.
 // Why:      A wide pane hands Tab back to the Settings list, while a narrow page keeps Slint's wrapping.
 //
 // In TS you'd write (pseudocode):
