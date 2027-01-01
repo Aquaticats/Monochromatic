@@ -9,6 +9,14 @@ package screensonce.runtime
 // ```
 import androidx.compose.runtime.Composable
 
+// What: `import androidx.compose.foundation.layout.fillMaxSize` makes the list fill its written place.
+// Why: a Slint ListView takes the height and width of its placed box, not the height of its rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { fillMaxSize } from '@compose/foundation/layout';
+// ```
+import androidx.compose.foundation.layout.fillMaxSize
 // What: `import androidx.compose.ui.Modifier` configures the list node.
 // Why: generated placement and accessibility pass their modifier to the list.
 //
@@ -350,11 +358,13 @@ fun SlintListViewElement(
     if (runtime == null) {
         return
     }
+    // The list fills its written box before authored semantics or an explicit none apply.
+    val sizedModifier = modifier.fillMaxSize()
     // An explicit accessible-role: none removes the list's semantics; otherwise authored semantics apply.
     val semanticsModifier = if (element.accessibleRole.value == AccessibleRole.None) {
-        modifier.clearAndSetSemantics { }
+        sizedModifier.clearAndSetSemantics { }
     } else {
-        modifier.slintSemantics(element)
+        sizedModifier.slintSemantics(element)
     }
     // Draw the keyed lazy list with the written scroll bar policies.
     SlintListView(

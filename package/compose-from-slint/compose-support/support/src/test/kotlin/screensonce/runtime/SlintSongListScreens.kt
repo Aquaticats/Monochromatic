@@ -192,7 +192,7 @@ internal fun DrawPlayerSongList(
     SlintListView(
         state = listState,
         count = playerSongListRows.size,
-        modifier = Modifier.fillMaxWidth().testTag("song-list"),
+        modifier = Modifier.fillMaxSize().testTag("song-list"),
         key = { rowIndex -> playerSongListRows[rowIndex].index },
         verticalScrollbarPolicy = ScrollBarPolicy.AlwaysOff,
         horizontalScrollbarPolicy = ScrollBarPolicy.AlwaysOff,
