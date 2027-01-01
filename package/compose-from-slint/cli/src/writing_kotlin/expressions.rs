@@ -430,9 +430,17 @@ impl Writer {
                 let path = self.property_path(reference, ctx);
                 return format!("{path}.f?.invoke({args})");
             }
-            // A user function is not written as a method yet.
-            Callable::Function(_) => {
-                self.refuse("a user function call can't be written as Compose yet".to_string());
+            // A Flickable's scroll-to function is refused by its own name; other user functions are not written yet.
+            Callable::Function(reference) => {
+                if reference.declared_name().as_str() == "scroll-to"
+                    && is_flickable_call_target(&reference.element())
+                {
+                    self.refuse(
+                        "function `scroll-to` of `Flickable` can't be written as Compose yet".to_string(),
+                    );
+                } else {
+                    self.refuse("a user function call can't be written as Compose yet".to_string());
+                }
                 return "Unit".to_string();
             }
             // A builtin maps to its support helper.
@@ -480,5 +488,30 @@ impl Writer {
                 }
             }
         }
+    }
+}
+
+// What: `is_flickable_call_target(element)` says whether a function reference names a Flickable or ScrollView.
+// Why: scroll-to is refused by its own name instead of as an unknown user function.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isFlickableCallTarget(element: ElementRc): boolean { return element is builtin Flickable or component ScrollView; }
+// ```
+fn is_flickable_call_target(
+    element: &i_slint_compiler::object_tree::ElementRc,
+) -> bool {
+    // Inspect the base type of the referenced element.
+    match &element.borrow().base_type {
+        // The Flickable builtin owns scroll-to.
+        i_slint_compiler::element_type::ElementType::Builtin(builtin) => {
+            return builtin.name == "Flickable";
+        }
+        // The std-widget ScrollView maps to the same scroll support.
+        i_slint_compiler::element_type::ElementType::Component(component) => {
+            return component.id == "ScrollView";
+        }
+        // Any other element has no scroll-to of its own.
+        _ => return false,
     }
 }

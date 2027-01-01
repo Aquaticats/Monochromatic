@@ -60,7 +60,7 @@ use std::rc::Rc;
 // ```
 /// Builtin element names the writer knows,
 /// separated by spaces.
-pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout";
+pub const ALLOWED_ELEMENTS: &str = "Window WindowItem Rectangle BasicBorderRectangle BorderRectangle Text SimpleText ComplexText Image ImageItem TouchArea Empty HorizontalLayout VerticalLayout Flickable";
 
 // What: `SUPPORTED_FUNCTIONS` names builtin functions the writer turns into Kotlin calls.
 // Why: any other builtin function is refused at its call line instead of reaching the writer unknown.
@@ -127,6 +127,24 @@ const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role
 // const LAYOUT_PROPERTIES = COMMON + ' padding padding-left padding-right padding-top padding-bottom spacing alignment cross-axis-alignment';
 // ```
 const LAYOUT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step padding padding-left padding-right padding-top padding-bottom spacing alignment cross-axis-alignment";
+
+// What: `FLICKABLE_PROPERTIES` lists the Flickable properties the generator writes.
+// Why: the player's scrolling panes and the compile-test example use content offsets, content size, the interaction flags and the viewport aliases.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const FLICKABLE_PROPERTIES = COMMON + ' content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height interactive mouse-drag-pan-enabled';
+// ```
+const FLICKABLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height interactive mouse-drag-pan-enabled";
+
+// What: `SCROLLVIEW_PROPERTIES` lists the std-widget ScrollView properties the generator writes.
+// Why: ScrollView adds its visible size, enabled flag, bar policies and scrolled callback over content offsets and size.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SCROLLVIEW_PROPERTIES = COMMON + ' enabled content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height visible-width visible-height vertical-scrollbar-policy horizontal-scrollbar-policy mouse-drag-pan-enabled';
+// ```
+const SCROLLVIEW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step enabled content-x content-y content-width content-height viewport-x viewport-y viewport-width viewport-height visible-width visible-height vertical-scrollbar-policy horizontal-scrollbar-policy mouse-drag-pan-enabled";
 
 // What: `WINDOW_PROPERTIES` adds window settings to the common ones.
 // Why: a window's size, title and background are Compose window settings and root fills.
@@ -263,6 +281,13 @@ pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
 // function builtinProperties(className: string): string | undefined
 // ```
 fn builtin_properties(class_name: &str) -> Option<&'static str> {
+    // A Flickable and the std-widget ScrollView have checked property lists of their own.
+    if class_name == "Flickable" {
+        return Some(FLICKABLE_PROPERTIES);
+    }
+    if class_name == "ScrollView" {
+        return Some(SCROLLVIEW_PROPERTIES);
+    }
     // Match each builtin family to its property list.
     match class_name {
         // Windows carry the common properties plus background, clip and title settings.
@@ -323,7 +348,6 @@ fn check_element(
         "FlexboxLayout"
             | "GridLayout"
             | "ListView"
-            | "Flickable"
             | "Timer"
             | "TextInput"
             | "PopupWindow"
@@ -358,6 +382,12 @@ fn check_element(
         }
         // The property or callback name as written.
         let name_text = name.as_str();
+        // A library style component's inherited bindings are not the screen's source.
+        if class_name == "ScrollView"
+            && location_of_binding(&binding, element).starts_with("builtin:")
+        {
+            continue;
+        }
         // Determine whether the written name is allowed on this element.
         let allowed = match properties {
             // User components declare their own members.
@@ -425,6 +455,14 @@ fn is_callback_name(
     if class_name == "TouchArea" {
         // Check the three builtin callback names.
         return matches!(name, "clicked" | "pressed" | "released");
+    }
+    // A Flickable fires flicked when a user action moves its content.
+    if class_name == "Flickable" {
+        return name == "flicked";
+    }
+    // A ScrollView forwards the inner Flickable's flicked callback as scrolled.
+    if class_name == "ScrollView" {
+        return name == "scrolled";
     }
     // Other supported builtins have no builtin callbacks.
     return false;

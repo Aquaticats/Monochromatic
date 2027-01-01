@@ -142,9 +142,21 @@ pub(crate) fn check_expression(
                 function,
                 ..
             } => {
-                if let i_slint_compiler::expression_tree::Callable::Builtin(builtin) = function {
-                    let name = format!("{builtin:?}");
-                    check_builtin_function_name(&name, &location, refusals);
+                match function {
+                    i_slint_compiler::expression_tree::Callable::Builtin(builtin) => {
+                        let name = format!("{builtin:?}");
+                        check_builtin_function_name(&name, &location, refusals);
+                    }
+                    i_slint_compiler::expression_tree::Callable::Function(reference) => {
+                        if reference.declared_name().as_str() == "scroll-to"
+                            && is_flickable_element(&reference.element())
+                        {
+                            refusals.push(format!(
+                                "{location}: function `scroll-to` of `Flickable` can't be written as Compose yet"
+                            ));
+                        }
+                    }
+                    _ => {}
                 }
             }
             // Any other variant is refused by its variant name.
@@ -156,6 +168,28 @@ pub(crate) fn check_expression(
             }
         }
     });
+}
+
+// What: `is_flickable_element(element)` says whether a function reference belongs to a Flickable or ScrollView.
+// Why: the scroll-to function is refused by its own name rather than as an unknown user function.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isFlickableElement(element: ElementRc): boolean { return element baseType is builtin Flickable or component ScrollView; }
+// ```
+fn is_flickable_element(element: &i_slint_compiler::object_tree::ElementRc) -> bool {
+    // Inspect the base type of the referenced element.
+    match &element.borrow().base_type {
+        // A Flickable builtin and a std-widget ScrollView both scroll.
+        i_slint_compiler::element_type::ElementType::Builtin(builtin) => {
+            return builtin.name == "Flickable";
+        }
+        i_slint_compiler::element_type::ElementType::Component(component) => {
+            return component.id == "ScrollView";
+        }
+        // Anything else has no scroll-to function of its own.
+        _ => return false,
+    }
 }
 
 // What: `check_builtin_function_name(name, location, refusals)` decides whether a builtin function has a Kotlin form.

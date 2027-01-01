@@ -198,11 +198,17 @@ impl Writer {
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
                 self.in_composable = true;
+                let attachments = self.flickable_attachments(&ctx, 0);
                 let children = self.render_children(&component.root_element, &ctx);
                 self.in_composable = false;
+                let body = if attachments.is_empty() {
+                    children
+                } else {
+                    format!("{attachments}\n{children}")
+                };
                 writeln!(
                     out,
-                    "    SlintComponent(state = state, modifier = modifier) {{\n{children}\n    }}"
+                    "    SlintComponent(state = state, modifier = modifier) {{\n{body}\n    }}"
                 )
                 .expect("writing into a String cannot fail");
             }
@@ -311,13 +317,57 @@ impl Writer {
         )
         .expect("writing into a String cannot fail");
         self.in_composable = true;
+        let attachments = self.flickable_attachments(ctx, scope_index);
         let root_field = ctx.scopes[scope_index].fields[0].clone();
         let root_view = self.render_view_call(&root_field, ctx);
         self.in_composable = false;
-        writeln!(out, "    {root_view}").expect("writing into a String cannot fail");
+        if attachments.is_empty() {
+            writeln!(out, "    {root_view}").expect("writing into a String cannot fail");
+        } else {
+            writeln!(out, "    {attachments}\n    {root_view}")
+                .expect("writing into a String cannot fail");
+        }
         out.push_str("}\n\n");
         // Return to the component root scope for any further emission.
         self.current_scope = 0;
+    }
+
+    // What: `flickable_attachments(ctx, scope_index)` writes the remembered scroll runtime and attach lines of one scope.
+    // Why: a Flickable or ScrollView element needs its live Compose scroll state before any binding or child reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // flickableAttachments(ctx, scopeIndex): string {
+    //   return ctx.scopes[scopeIndex].fields.filter(isFlickable).map(f => `val s = rememberSlintFlickableState()\nstate.${f.field}.attach(s)`).join('\n');
+    // }
+    // ```
+    fn flickable_attachments(
+        &self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+    ) -> String {
+        // One pair of lines per Flickable or ScrollView element owned by this scope.
+        let mut lines: Vec<String> = Vec::new();
+        for field in &ctx.scopes[scope_index].fields {
+            // Only the scroll element states need a remembered runtime.
+            if field.state_class != "FlickableElementState"
+                && field.state_class != "ScrollViewElementState"
+            {
+                continue;
+            }
+            // The local variable and state path of a named field or the scope's root element.
+            let (variable, target) = if field.field.is_empty() {
+                ("flickableStateRoot".to_string(), "state".to_string())
+            } else {
+                (
+                    format!("flickableState{}", names::pascal(&field.field)),
+                    format!("state.{}", field.field),
+                )
+            };
+            lines.push(format!("val {variable} = rememberSlintFlickableState()"));
+            lines.push(format!("{target}.attach({variable})"));
+        }
+        return lines.join("\n");
     }
 
     // What: `emit_declared_fields(component, out, indent)` writes one `Prop` or `Cb` field per written member.
@@ -401,6 +451,12 @@ impl Writer {
         for (name, binding) in bindings {
             // The refusal location is the binding's own source line.
             self.current_location = location_of_binding(&binding, &element.borrow());
+            // A library style component's inherited bindings are not the screen's source.
+            if field.state_class == "ScrollViewElementState"
+                && self.current_location.starts_with("builtin:")
+            {
+                continue;
+            }
             // The target field prefix: empty for the root or a global, `field.` for a child.
             let prefix = if field.is_root {
                 String::new()
@@ -456,6 +512,40 @@ impl Writer {
                 let value = self.ex(&binding.expression, ctx);
                 writeln!(out, "{indent}{target}.bind {{ {value} }}")
                     .expect("writing into a String cannot fail");
+            }
+        }
+        // A Flickable or ScrollView change handler on content-x or content-y observes the live scroll property.
+        if field.state_class == "FlickableElementState"
+            || field.state_class == "ScrollViewElementState"
+        {
+            let change_callbacks: Vec<(String, Vec<i_slint_compiler::expression_tree::Expression>)> = {
+                let borrowed = element.borrow();
+                let mut collected = Vec::new();
+                for (property_name, expressions) in &borrowed.change_callbacks {
+                    collected.push((property_name.to_string(), expressions.borrow().clone()));
+                }
+                collected
+            };
+            let prefix = if field.is_root {
+                String::new()
+            } else {
+                format!("{}.", field.field)
+            };
+            for (property_name, expressions) in change_callbacks {
+                // Only the content offset change handlers have a live property to observe.
+                let target_property = match property_name.as_str() {
+                    "content-x" | "viewport-x" => "contentX",
+                    "content-y" | "viewport-y" => "contentY",
+                    _ => continue,
+                };
+                for expression in expressions {
+                    let body = self.statements(&expression, ctx);
+                    writeln!(
+                        out,
+                        "{indent}{prefix}{target_property}.observe {{ {body} }}"
+                    )
+                    .expect("writing into a String cannot fail");
+                }
             }
         }
     }

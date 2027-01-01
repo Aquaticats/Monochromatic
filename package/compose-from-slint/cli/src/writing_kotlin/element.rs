@@ -434,7 +434,7 @@ fn add_nested_scope(
     let base_type = element.borrow().base_type.clone();
     let base_class = match &base_type {
         // A user component instance extends that component's state class.
-        ElementType::Component(component) => names::state_class(&component.id),
+        ElementType::Component(component) => component_state_class(component),
         // A builtin extends its support item state class.
         ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
             // A supported builtin has one Kotlin item state class.
@@ -588,7 +588,7 @@ fn collect_field(
     let base_type = element.borrow().base_type.clone();
     let state_class = match &base_type {
         // A user component instance uses that component's state class.
-        ElementType::Component(component) => names::state_class(&component.id),
+        ElementType::Component(component) => component_state_class(component),
         // A builtin element uses its support item state class.
         ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
             // A supported builtin has one Kotlin item state class.
@@ -631,8 +631,9 @@ fn collect_field(
         state_class,
         is_root: false,
     });
-    // Builtin containers hold their own children; a user component's children live in its state class.
-    let recurse = matches!(base_type, ElementType::Builtin(_));
+    // Builtin containers and the mapped ScrollView hold their own children; a user component's children live in its state class.
+    let recurse = matches!(&base_type, ElementType::Builtin(_))
+        || matches!(&base_type, ElementType::Component(component) if component.id == "ScrollView");
     if recurse {
         let children = element.borrow().children.clone();
         for child in children {
@@ -715,6 +716,8 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         // Box layouts are written by the layout support package.
         "HorizontalLayout" => return Some("HorizontalLayoutState"),
         "VerticalLayout" => return Some("VerticalLayoutState"),
+        // A Flickable element holds its live scroll properties over the runtime scroll state.
+        "Flickable" => return Some("FlickableElementState"),
         // Windows are only component roots.
         "Window" | "WindowItem" => return Some("SlintRootState"),
         // Any other builtin was refused by the checker.
@@ -758,10 +761,27 @@ pub(super) fn callback_signature(
     }
     // Inspect the element's base type.
     let base_type = element.borrow().base_type.clone();
+    // A std-widget ScrollView forwards its scrolled callback with no arguments.
+    if let ElementType::Component(component) = &base_type {
+        if component.id == "ScrollView" && name == "scrolled" {
+            return Some(Function {
+                return_type: Type::Void,
+                args: Vec::new(),
+                arg_names: Vec::new(),
+            });
+        }
+    }
     match base_type {
-        // A builtin touch area has a no-argument clicked callback.
+        // A builtin touch area has a no-argument clicked callback, and a Flickable fires flicked.
         ElementType::Builtin(builtin) => {
             if builtin.name == "TouchArea" && matches!(name, "clicked" | "pressed" | "released") {
+                return Some(Function {
+                    return_type: Type::Void,
+                    args: Vec::new(),
+                    arg_names: Vec::new(),
+                });
+            }
+            if builtin.name == "Flickable" && name == "flicked" {
                 return Some(Function {
                     return_type: Type::Void,
                     args: Vec::new(),
@@ -775,6 +795,22 @@ pub(super) fn callback_signature(
         // Other bases declare no callbacks the writer writes.
         _ => return None,
     }
+}
+
+// What: `component_state_class(component)` maps a component instance to the support state class it uses.
+// Why: Slint's std-widget ScrollView is mapped to the support ScrollView state instead of its own Kotlin class.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function componentStateClass(component: Component): string { return component.id === 'ScrollView' ? 'ScrollViewElementState' : stateClass(component.id); }
+// ```
+fn component_state_class(component: &Rc<Component>) -> String {
+    // The mapped ScrollView component uses the support scroll view state.
+    if component.id == "ScrollView" {
+        return "ScrollViewElementState".to_string();
+    }
+    // Every other component uses its generated state class.
+    return names::state_class(&component.id);
 }
 
 // What: `find_callback(component, name)` walks a component and its base components for a callback declaration.

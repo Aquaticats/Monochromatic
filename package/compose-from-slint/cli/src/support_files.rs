@@ -49,6 +49,21 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ("Functions.kt", include_str!("../support/Functions.kt")),
     // The enum classes the support item properties use.
     ("Enums.kt", include_str!("../support/Enums.kt")),
+    // The Flickable and ScrollView property types and bar geometry.
+    (
+        "FlickableProperties.kt",
+        include_str!("../../compose-support/support/src/main/kotlin/screensonce/runtime/FlickableProperties.kt"),
+    ),
+    // The live scroll runtime and Flickable and ScrollView element states.
+    (
+        "FlickableState.kt",
+        include_str!("../../compose-support/support/src/main/kotlin/screensonce/runtime/FlickableState.kt"),
+    ),
+    // The Flickable and ScrollView composables, bars and focus reveal.
+    (
+        "FlickableView.kt",
+        include_str!("../../compose-support/support/src/main/kotlin/screensonce/runtime/FlickableView.kt"),
+    ),
 ];
 
 // What: `pub fn files(kotlin_package: &str) -> Vec<(String, String)>` returns each support file as
