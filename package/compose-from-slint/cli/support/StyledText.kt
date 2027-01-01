@@ -215,6 +215,8 @@ open class StyledTextState : ItemState() {
     // baseInfoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text.value.text, defaultFontSize.value, wrap = true); }
     // ```
     override fun baseInfoH(ownHeight: Float): LayoutInfo {
+        // Slint gives an empty StyledText no width, unlike a plain Text that measures one space.
+        if (text.value.text.isEmpty()) return LayoutInfo()
         // Fall back to one rough advance per plain character when no composable has installed metrics yet.
         val installed = metrics ?: return LayoutInfo(
             min = text.value.text.length * defaultFontSize.value * 0.6f,
@@ -238,6 +240,8 @@ open class StyledTextState : ItemState() {
     // baseInfoV(assignedWidth: number): LayoutInfo { return textInfoV(metrics, text.value.text, defaultFontSize.value, assignedWidth, wrap = true); }
     // ```
     override fun baseInfoV(assignedWidth: Float): LayoutInfo {
+        // Slint gives an empty StyledText no height, unlike a plain Text that keeps one line.
+        if (text.value.text.isEmpty()) return LayoutInfo()
         // Fall back to one line when no composable has installed metrics yet.
         val line = defaultFontSize.value
         val installed = metrics ?: return LayoutInfo(min = line, preferred = line)

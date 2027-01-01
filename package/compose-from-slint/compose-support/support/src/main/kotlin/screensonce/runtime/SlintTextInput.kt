@@ -395,18 +395,18 @@ internal data class FieldSnapshot(
     val composition: TextRange?,
 )
 
-// What: `slintDisplayTextForInputType` returns the characters used to measure a field's preferred size.
-// Why: Slint measures an empty TextInput as the width of one asterisk and a single-line field without breaks.
+// What: `textInputMeasuringText` returns the characters used to measure a field's preferred size.
+// Why: Slint measures an empty TextInput as one space and a single-line field without breaks.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function measuringText(text: String, singleLine: Boolean): string { return text.isEmpty() ? "*" : (singleLine ? text.replace('\n', ' ') : text); }
+// function measuringText(text: String, singleLine: Boolean): string { return text.isEmpty() ? " " : (singleLine ? text.replace('\n', ' ') : text); }
 // ```
 private fun textInputMeasuringText(
     text: String,
     singleLine: Boolean,
 ): String {
-    if (text.isEmpty()) return "*"
+    if (text.isEmpty()) return " "
     if (singleLine) return text.replace('\n', ' ')
     return text
 }
@@ -588,7 +588,12 @@ fun textInputInfoV(
         constraints = constraints,
         density = metrics.density,
     )
-    val height = ceil(measured.size.height.toFloat() / metrics.density.density)
+    // Compose's whole-pixel height of the laid-out lines.
+    val measuredHeight = measured.size.height.toFloat() / metrics.density.density
+    // Slint's fractional line height for the field's font times its laid-out line count, before ceiling.
+    val fractionalHeight = metrics.naturalLineHeight(fontSize, fontWeight, false, fontFamily, 1f) * measured.lineCount
+    // The field's height in logical pixels, ceiled as Slint ceils its whole paragraph line box and keeping a taller fallback line room.
+    val height = maxOf(measuredHeight, ceil(fractionalHeight))
     return LayoutInfo(
         min = height,
         preferred = height,
