@@ -295,6 +295,7 @@ fun playerContent(
                     // The unfolded deck's rounded button takes the deck's place in reading order; the cover keeps
                     // its top-to-bottom order without an index.
                     faceTraversalIndex = if (cover) null else UNFOLDED_PLAYER_DECK_TRAVERSAL_INDEX,
+                    tabletopBand = tabletopBandPx,
                     onOccupied = onDeckHeight,
                     deck = {
                         // The deck of two panes stands in the left one and clears the crease as that pane does.

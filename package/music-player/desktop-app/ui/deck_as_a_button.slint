@@ -50,24 +50,41 @@ export component DeckAsAButton inherits Rectangle {
     // form. The button stands in that place's lower right corner and the deck opens into it, as wide and as high as the
     // deck of a tall window there (D162, the owner: the FAB and the deck "should always be at their usual positions").
     in property <length> deck-width: root.width;
+    // Where the deck's place begins in the window: zero on the desktop, whose deck place begins at the window edge, and
+    // the pane's left edge when Android mirrors the deck place into the right pane for a right-to-left language.
+    in property <length> deck-left: 0px;
+    // True when the app reads right to left, so the closed button sits at the other lower corner of the deck place.
+    // The desktop leaves it false.
+    in property <bool> right-to-left: false;
+    // Distance the button keeps from the deck place's end edge for a system gesture bar or cutout: zero on the desktop.
+    in property <length> end-inset: 0px;
+    // Distance the button keeps from the window's foot for system bars or a keyboard: zero on the desktop.
+    in property <length> bottom-inset: 0px;
+    // How far a back gesture has pulled the deck back toward the button, from zero to one: the desktop has no back
+    // gesture and leaves it zero. The drawn travel is the animated travel times the rest of the way.
+    in property <float> back-gesture: 0;
     // What stays uncovered at the window's top, as above the deck of a tall window: the top row or the headers. A deck
     // taller than the rest scrolls inside the card, and a press up there is beside it.
     in property <length> kept-above;
     // Distance the button keeps from the deck place's end edge for an upright fold: zero without a fold, and Android's
     // pane clearance (half of max(7.5 mm, fold width)) when the place ends at a fold (E2).
     private property <length> end-clearance: root.deck-width < root.width ? Fold.crease-half(root.width, root.height) : 0px;
+    // Distance the button keeps from the deck place's end edge, from either the fold or the system bars.
+    private property <length> end-room: max(root.end-clearance, root.end-inset);
     // Top and bottom of a lying fold's widened band in the window, zero when no lying separating fold crosses it (E3).
     private property <length> lying-band-top: Fold.band-top(root.width, root.height);
     private property <length> lying-band-bottom: Fold.band-bottom(root.width, root.height);
+    // Distance the button keeps from the window's foot before a lying fold moves it: the edge plus system bars.
+    private property <length> foot-margin: root.edge + root.bottom-inset;
     // Top and bottom of the button's box at the window's foot before any fold moves it.
-    private property <length> resting-top: root.height - root.edge - root.button-size;
-    private property <length> resting-bottom: root.height - root.edge;
+    private property <length> resting-top: root.height - root.foot-margin - root.button-size;
+    private property <length> resting-bottom: root.height - root.foot-margin;
     // True when the resting button would sit on a lying fold's band.
     private property <bool> on-lying-fold: root.lying-band-bottom > 0px && root.resting-top < root.lying-band-bottom
         && root.resting-bottom > root.lying-band-top;
-    // Distance from the window's foot to the button's foot: the edge, or enough room to rest the whole button above a
-    // lying fold band, since the window's foot leaves no room below the band.
-    private property <length> foot-inset: root.on-lying-fold ? max(root.edge, root.height - root.lying-band-top) : root.edge;
+    // Distance from the window's foot to the button's foot: the edge and system bars, or enough room to rest the whole
+    // button above a lying fold band, since the window's foot leaves no room below the band.
+    private property <length> foot-inset: root.on-lying-fold ? max(root.foot-margin, root.height - root.lying-band-top) : root.foot-margin;
     // What the button takes at the foot of its list: its own height and its distance from the foot, including any fold
     // clearance that lifts it.
     out property <length> button-room: root.button-size + root.foot-inset;
@@ -119,11 +136,14 @@ export component DeckAsAButton inherits Rectangle {
     private property <length> card-w: max(0px, root.deck-width);
     private property <length> card-room: max(0px, root.height - root.kept-above);
     private property <length> card-h: min(holder.preferred-height, root.card-room);
-    // The middle of the button in its place at the window's foot, clear of an upright fold at the place's end.
-    private property <length> from-x: root.deck-width - root.edge - root.end-clearance - root.button-size / 2;
+    // The middle of the button in its place at the window's foot, clear of an upright fold or system bar at the
+    // place's end, on the side the reading direction puts the end.
+    private property <length> from-x: root.right-to-left
+        ? root.deck-left + root.edge + root.end-room + root.button-size / 2
+        : root.deck-left + root.deck-width - root.edge - root.end-room - root.button-size / 2;
     // The middle of the button at its foot, above a lying fold that would otherwise cross it.
     private property <length> from-y: root.height - root.foot-inset - root.button-size / 2;
-    private property <length> to-x: root.card-w / 2;
+    private property <length> to-x: root.deck-left + root.card-w / 2;
     // The middle of the deck in its place at the window's foot.
     private property <length> to-y: root.height - root.card-h / 2;
     private property <length> full-radius: sqrt(pow(root.card-w / 2px, 2) + pow(root.card-h / 2px, 2)) * 1px;
@@ -147,9 +167,11 @@ export component DeckAsAButton inherits Rectangle {
         duration: root.reduced-motion ? 0ms : root.open ? 117ms : 167ms;
     }
 
+    // Way along the arc as drawn now, scaled back toward the button while a back gesture pulls the deck.
+    private property <float> movement: root.travel * (1 - root.back-gesture);
     // Where the circle and the card are, for the host and the tests.
-    out property <length> circle-x: root.from-x + (root.to-x - root.from-x) * sin(root.travel * 90deg);
-    out property <length> circle-y: root.to-y + (root.from-y - root.to-y) * cos(root.travel * 90deg);
+    out property <length> circle-x: root.from-x + (root.to-x - root.from-x) * sin(root.movement * 90deg);
+    out property <length> circle-y: root.to-y + (root.from-y - root.to-y) * cos(root.movement * 90deg);
     out property <length> circle-radius: root.button-size / 2 + (root.full-radius - root.button-size / 2) * root.grow;
     // The card travels with the circle and stays inside the window, so nothing is ever drawn outside it.
     out property <length> card-x: max(0px, min(root.width - root.card-w, root.circle-x - root.card-w / 2));
@@ -308,7 +330,7 @@ export component DeckAsAButton inherits Rectangle {
     // disc's box to its end, inset by the edge and by any fold clearance there (E2, E3).
     HorizontalLayout {
         // The layout starts at the deck place's origin, so its span never feeds back into the component's size.
-        x: 0px;
+        x: root.deck-left;
         // The same origin down the window.
         y: 0px;
         // The layout spans the deck's place from its start edge to its end edge.
@@ -317,8 +339,8 @@ export component DeckAsAButton inherits Rectangle {
         height: root.height;
         alignment: end;
         cross-axis-alignment: end;
-        // The button keeps the edge and an upright fold's clearance from the place's end edge.
-        padding-right: root.edge + root.end-clearance;
+        // The button keeps the edge, an upright fold's clearance or a system bar from the place's end edge.
+        padding-right: root.edge + root.end-room;
         // Its foot rests the edge above the window's foot, or above a lying fold's band when that would cross it.
         padding-bottom: root.foot-inset;
 
