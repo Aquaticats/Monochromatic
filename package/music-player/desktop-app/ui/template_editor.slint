@@ -640,6 +640,8 @@ export component TemplateEditor inherits Rectangle {
                             }
                             help-description := Text {
                                 font-variations: Theme.variations(self.font-size, 0);
+                                // The sentence fills the block so its preferred height wraps at the page width.
+                                width: parent.width;
                                 text: root.help-description;
                                 wrap: word-wrap;
                                 font-size: Theme.body-small;

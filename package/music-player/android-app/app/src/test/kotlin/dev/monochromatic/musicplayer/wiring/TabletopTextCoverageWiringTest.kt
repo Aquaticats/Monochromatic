@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -134,9 +134,9 @@ class TabletopTextCoverageWiringTest {
         .fetchSemanticsNodes()
         .map { node -> node.boundsInRoot }
 
-    /** Bounds in the root of one text node of a clickable field row. */
+    /** Bounds in the root of one text node inside a field row. */
     private fun fieldRowTextBounds(text: String): Rect = composeTestRule
-        .onAllNodes(hasText(text).and(hasAnyAncestor(hasClickAction())), useUnmergedTree = true)[0]
+        .onAllNodes(hasText(text).and(hasAnyAncestor(hasTestTag("field-row"))), useUnmergedTree = true)[0]
         .fetchSemanticsNode().boundsInRoot
 
     /** Bounds in the root of the node carrying [tag]. */

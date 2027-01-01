@@ -278,8 +278,8 @@ internal fun templateEditor(
     val anchorByte: Int = utf16IndexToUtf8ByteOffset(text, state.selectionStart)
     /** The field's caret in UTF-8 bytes, as Slint reports and accepts it. */
     val cursorByte: Int = utf16IndexToUtf8ByteOffset(text, state.selectionEnd)
-    /** The start inset in Slint's logical pixels. */
-    val startInsetPx: Float = startInset.value
+    /** The start inset in Slint's logical pixels: the shared page measures from the edge, including its side margin. */
+    val startInsetPx: Float = DESTINATION_SIDE_INSET.value + startInset.value
     // What:     `page` is the generated page's state, kept across redraws of this composition.
     // Why:      the field's Compose state keeps its caret, selection and undo stack while the window changes.
     //

@@ -392,13 +392,24 @@ class TwoLineNamesWiringTest {
             .fetchSemanticsNodes().minBy { node -> node.boundsInRoot.top }
         val title: TextLayoutResult = layoutOf(titleNode)
         assertEquals("preview title lines", 2, title.lineCount)
-        assertTrue("preview title ends in an ellipsis", title.isLineEllipsized(1))
+        assertTrue(
+            "preview title ends in an ellipsis",
+            title.layoutInput.text.text.substring(title.getLineStart(1), title.getLineEnd(1)).trimEnd().endsWith("…"),
+        )
         /** Layout of the preview supporting line, the topmost drawn node carrying that text. */
         val supportingNode = composeTestRule.onAllNodes(hasText(LONG_LINE), useUnmergedTree = true)
             .fetchSemanticsNodes().minBy { node -> node.boundsInRoot.top }
         val supporting: TextLayoutResult = layoutOf(supportingNode)
         assertEquals("preview supporting line lines", 2, supporting.lineCount)
-        assertTrue("preview supporting line ends in an ellipsis", supporting.isLineEllipsized(1))
+        assertTrue(
+            "preview supporting line ends in an ellipsis",
+            supporting.layoutInput.text.text.substring(supporting.getLineStart(1), supporting.getLineEnd(1)).trimEnd()
+                .endsWith("…"),
+        )
+        /** Texts TalkBack receives for the preview row, which keep the whole names. */
+        val spoken: List<String> = accessibilityTexts(rootView())
+        assertTrue("TalkBack hears the long preview title whole", spoken.contains(LONG_TITLE))
+        assertTrue("TalkBack hears the long preview supporting line whole", spoken.contains(LONG_LINE))
     }
 
     /** A track list of mixed-height rows still opens on the playing row and a reveal still lands on it. */

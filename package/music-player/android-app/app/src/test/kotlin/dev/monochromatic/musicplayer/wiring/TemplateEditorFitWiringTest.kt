@@ -23,8 +23,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -262,15 +262,14 @@ class TemplateEditorFitWiringTest {
             scene.width.value = width
             scene.scale.value = scale
             composeTestRule.waitForIdle()
-            for (field in state.fields) {
-                /** Bounds of the clickable row that holds the field label. */
-                val row: DpRect = boundsOf(
-                    hasClickAction().and(hasText(field.label)),
-                    useUnmergedTree = false,
-                )
+            for ((index, field) in state.fields.withIndex()) {
+                /** Bounds of the row that holds the field label. */
+                val row: DpRect = composeTestRule
+                    .onAllNodes(hasTestTag("field-row"), useUnmergedTree = true)[index]
+                    .getUnclippedBoundsInRoot()
                 /** Bounds of the field label's own text. */
                 val label: DpRect = boundsOf(
-                    hasText(field.label).and(hasAnyAncestor(hasClickAction())),
+                    hasText(field.label).and(hasAnyAncestor(hasTestTag("field-row"))),
                 )
                 /** Bounds of the insert call at the row's end. */
                 val insert: DpRect = boundsOf(hasText(field.insert))
