@@ -346,14 +346,15 @@ impl Writer {
         let written_id = element.borrow().id.to_string();
         let base_type = element.borrow().base_type.clone();
         if field.is_root {
-            // A component root has no written id; Slint's debug tree names it root.
+            // Only the selected window's root is named root in Slint's debug tree.
             let is_global = matches!(base_type, ElementType::Global);
             let is_window = matches!(
                 &base_type,
                 ElementType::Builtin(builtin)
                     if builtin.name == "Window" || builtin.name == "WindowItem"
             );
-            if !is_global && !is_window {
+            let is_selected_root = self.root_component == Some(Rc::as_ptr(component) as usize);
+            if is_selected_root && !is_global && !is_window {
                 writeln!(out, "{indent}slintTestId.init(\"root\")")
                     .expect("writing into a String cannot fail");
             }

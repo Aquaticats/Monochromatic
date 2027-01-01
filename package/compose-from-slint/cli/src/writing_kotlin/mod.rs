@@ -158,6 +158,8 @@ pub(super) struct Writer {
     pub(super) global_objects: BTreeMap<usize, String>,
     // The `.slint` location the code being written came from.
     pub(super) current_location: String,
+    // Address of the first selected component whose root stands for the window in the debug tree.
+    pub(super) root_component: Option<usize>,
 }
 
 // What: `pub(super) fn element_ptr(element)` is the address of an element cell, used as a map key.
@@ -201,6 +203,9 @@ pub fn write(
             "{}: the component's default value",
             options.slint_file.display()
         ),
+        root_component: components.first().map_or(None, |component| {
+            return Some(Rc::as_ptr(component) as usize);
+        }),
     };
     // Record the Kotlin object name of every selected global before rendering any expression.
     for component in components {

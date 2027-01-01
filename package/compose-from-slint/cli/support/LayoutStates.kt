@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 // What: `open class SlintBoxLayoutState : ItemState()` holds one generated box layout element's written properties.
@@ -194,7 +192,7 @@ fun SlintHorizontalLayout(
         spacing = state.spacing.value,
         alignment = state.alignment.value,
         crossAxisAlignment = state.crossAxisAlignment.value,
-        rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl,
+        rightToLeft = false,
         modifier = layoutModifier(modifier, state),
         content = content,
     )
@@ -221,7 +219,7 @@ fun SlintVerticalLayout(
         spacing = state.spacing.value,
         alignment = state.alignment.value,
         crossAxisAlignment = state.crossAxisAlignment.value,
-        rightToLeft = LocalLayoutDirection.current == LayoutDirection.Rtl,
+        rightToLeft = false,
         modifier = layoutModifier(modifier, state),
         content = content,
     )

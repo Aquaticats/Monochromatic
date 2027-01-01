@@ -35,9 +35,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 // import { Box, fillMaxSize, height, offset, size, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 
@@ -84,6 +87,7 @@ import androidx.compose.runtime.Composable
 // ```ts
 // import { Modifier } from '@compose/ui';
 // ```
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 
 // What: `import androidx.compose.ui.draw.alpha` applies opacity to content.
@@ -350,8 +354,8 @@ fun SlintComponent(
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
-    // Draw the root and its written children.
-    Box(modifier = base) {
+    // Draw the root and its written children at Slint's physical top left.
+    Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
         content()
     }
 }
@@ -387,7 +391,7 @@ fun Rectangle(
         base = base.clip(shape)
     }
     // Draw opacity, semantics and children.
-    Box(modifier = base.alpha(state.opacity.value).slintSemantics(state).slintTestTag(state)) {
+    Box(modifier = base.alpha(state.opacity.value).slintSemantics(state).slintTestTag(state), contentAlignment = AbsoluteAlignment.TopLeft) {
         content()
     }
 }
@@ -546,13 +550,13 @@ fun SlintPlace(
 ) {
     // Size only the axes the source gave a positive length.
     val sized = when {
-        width > 0f && height > 0f -> Modifier.size(width.dp, height.dp)
-        width > 0f -> Modifier.width(width.dp)
-        height > 0f -> Modifier.height(height.dp)
+        width > 0f && height > 0f -> Modifier.requiredSize(width.dp, height.dp)
+        width > 0f -> Modifier.requiredWidth(width.dp)
+        height > 0f -> Modifier.requiredHeight(height.dp)
         else -> Modifier
     }
     // Offset the cell and draw its content.
-    Box(modifier = Modifier.offset(x.dp, y.dp).then(sized)) {
+    Box(modifier = Modifier.absoluteOffset(x.dp, y.dp).then(sized)) {
         content()
     }
 }
