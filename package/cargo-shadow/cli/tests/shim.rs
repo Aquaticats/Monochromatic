@@ -19,9 +19,21 @@ mod paths_of_a_replayed_build;
 /// ```
 use std::os::unix::ffi::OsStringExt;
 use std::os::unix::fs::{
+    MetadataExt,
     PermissionsExt,
     symlink,
 };
+
+/// What:
+/// `use std::os::fd::AsRawFd;` imports the trait that reads an open file's descriptor number.
+/// Why:
+/// The claim the retry controls hold is locked by that number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A file handle's fd.
+/// ```
+use std::os::fd::AsRawFd;
 use std::path::{
     Path,
     PathBuf,
@@ -888,15 +900,19 @@ fn the_what_to_do_part_of_a_script_whose_interpreter_is_not_there() -> String {
 /// const theWhatToDoPartOfACompiledProgramWhoseLoaderIsNotThere = (): string => 'cargo-shadow: what to do: the file exists and is executable and is a compiled program, ...';
 /// ```
 fn the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there() -> String {
-    // What:     The line is one constant sentence, because it names no path: the cause line above it names the program.
-    // Why:      A person repairs it with a build for this machine or with the loader the program was built against.
+    // What:     `format!` puts the loader path the fixture wrote into the program into the sentence twice:
+    //           once for what is missing and once for the install.
+    // Why:      The sentence names the loader by the path the program itself carries,
+    //           because that is the file a person has to install.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return 'cargo-shadow: what to do: the file exists and is executable and is a compiled program, so the loader it was built to need is not there: use a build of the program made for this machine, or install the loader it was built against, then run the command again';
+    // return `cargo-shadow: what to do: the file exists and is executable and is a compiled program, and the loader it names is ${loader}, which is not there: use a build of the program made for this machine, or install ${loader}, then run the command again`;
     // ```
-    return String::from(
-        "cargo-shadow: what to do: the file exists and is executable and is a compiled program, so the loader it was built to need is not there: use a build of the program made for this machine, or install the loader it was built against, then run the command again",
+    let loader: &str = std::str::from_utf8(&A_LOADER_PATH_NOTHING_ANSWERS_ON[..A_LOADER_PATH_NOTHING_ANSWERS_ON.len() - 1])
+        .expect("the loader path nothing answers on is text");
+    return format!(
+        "cargo-shadow: what to do: the file exists and is executable and is a compiled program, and the loader it names is {loader}, which is not there: use a build of the program made for this machine, or install {loader}, then run the command again"
     );
 }
 
@@ -3463,5 +3479,489 @@ fn metadata_without_dependency_resolution_does_not_need_a_private_cargo_home() {
     assert_eq!(
         log_lines(&world),
         [request.as_str(), "metadata --offline --no-deps"]
+    );
+}
+
+/// What:
+/// `const RETRY_TOOLCHAIN: &str = "nightly-fixture";` is the toolchain name the retry controls' keyed build folder
+/// is made for.
+/// Why:
+/// The keyed folder rule keys by the toolchain a command names,
+/// and one name here makes the folder the control builds and the folder the shadow prepares the same folder.
+/// It is a made-up name for these controls and names no toolchain this machine has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RETRY_TOOLCHAIN = 'nightly-fixture';
+/// ```
+const RETRY_TOOLCHAIN: &str = "nightly-fixture";
+
+/// What:
+/// `fn hold_the_claim_beside_the_keyed_folder(world: &World, base: &Path) -> (PathBuf, std::fs::File)` makes the
+/// keyed build folder of this world,
+/// ages its ledger to a moment before the checkout,
+/// writes the cargo configuration that names `base`,
+/// and takes the claim beside the folder with an exclusive lock this test holds.
+/// Why:
+/// A build in this world then waits in the shadow's preparation of that folder,
+/// with the start's own folder already made,
+/// until this test lets go of the claim:
+/// that wait is the stretch in which the start's folder can go,
+/// and holding it open is what makes the retry controls hold that state instead of racing it.
+/// The folder and the held claim file come back because the wait lasts while this test holds them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function holdTheClaimBesideTheKeyedFolder(world, base) { /* make folder, age ledger, write config, flock claim */ }
+/// ```
+fn hold_the_claim_beside_the_keyed_folder(
+    world: &World,
+    base: &Path,
+) -> (PathBuf, std::fs::File) {
+    // What:     `std::fs::canonicalize(world.repository.join(CRATE_DIR))` is this world's workspace root as the
+    //           shadow finds it.
+    // Why:      The keyed folder is keyed by that root,
+    //           so the folder made here has to be the folder the shadow prepares.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = fs.realpathSync(path.join(world.repository, CRATE_DIR));
+    // ```
+    let root: PathBuf = std::fs::canonicalize(world.repository.join(CRATE_DIR))
+        .expect("the world's workspace root");
+    // What:     `cargo_shadow::lean_keyed_folder::keyed_build_dir(base, RETRY_TOOLCHAIN, &root)` is the folder the
+    //           shadow prepares for a build under that toolchain.
+    // Why:      The folder's own name is that rule's result,
+    //           so the folder made here stands where the shadow looks for it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = keyedBuildDir(base, RETRY_TOOLCHAIN, root);
+    // ```
+    let folder: PathBuf =
+        cargo_shadow::lean_keyed_folder::keyed_build_dir(base, RETRY_TOOLCHAIN, &root);
+    std::fs::create_dir_all(&folder).expect("make the keyed build folder");
+    // What:     `folder.join(cargo_shadow::lean_keyed_folder::LEDGER_FILE)` is the folder's workspace record.
+    // Why:      Its time is what the preparation reads to tell a folder a newer worktree found
+    //           from one this worktree built,
+    //           so the record is written and then aged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ledger = path.join(folder, LEDGER_FILE); fs.writeFileSync(ledger, root + '\n');
+    // ```
+    let ledger: PathBuf = folder.join(cargo_shadow::lean_keyed_folder::LEDGER_FILE);
+    std::fs::write(&ledger, format!("{}\n", root.display())).expect("write the folder's record");
+    // What:     `std::fs::File::options().write(true).open(&ledger)` opens the record for writing,
+    //           and `.set_modified(...)` puts its time one second after the epoch.
+    // Why:      A record older than the checkout makes the preparation take the clean path
+    //           that holds the claim this control holds an exclusive lock on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.utimesSync(ledger, new Date(1000), new Date(1000));
+    // ```
+    let record: std::fs::File = std::fs::File::options()
+        .write(true)
+        .open(&ledger)
+        .expect("open the folder's record");
+    record
+        .set_modified(std::time::UNIX_EPOCH + Duration::from_secs(1))
+        .expect("age the folder's record");
+    // What:     `world.shadow_directory.join("cargo-home")` is the cargo home the shadow reads its configuration from,
+    //           and the file written there names `base` as the build folder's base.
+    // Why:      With that configuration the shadow keys the folder it prepares,
+    //           which is the folder made above.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fs.mkdirSync(cargoHome, { recursive: true });
+    // fs.writeFileSync(join(cargoHome, 'config.toml'), `[build]\nbuild-dir = "${base}/{workspace-path-hash}"\n`);
+    // ```
+    let cargo_home: PathBuf = world.shadow_directory.join("cargo-home");
+    std::fs::create_dir_all(&cargo_home).expect("make the cargo home");
+    std::fs::write(
+        cargo_home.join("config.toml"),
+        format!(
+            "[build]\nbuild-dir = \"{}/{{workspace-path-hash}}\"\n",
+            base.display()
+        ),
+    )
+    .expect("write the build folder configuration");
+    // What:     `folder` with `.cargo-shadow-copy-claim` pushed onto its name is the claim file beside the folder.
+    // Why:      That name is the file the shadow locks before it prepares the folder,
+    //           so locking it here makes the shadow wait in that preparation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const claim = folder + '.cargo-shadow-copy-claim';
+    // ```
+    let mut claim_name: std::ffi::OsString = folder.as_os_str().to_os_string();
+    claim_name.push(".cargo-shadow-copy-claim");
+    let claim_path: PathBuf = PathBuf::from(claim_name);
+    // What:     `std::fs::File::options().read(true).write(true).create(true).open(&claim_path)` is the claim file
+    //           opened for locking.
+    // Why:      An exclusive lock on its descriptor is what the shadow waits for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const held = fs.openSync(claim, 'r+');
+    // ```
+    let held: std::fs::File = std::fs::File::options()
+        .read(true)
+        .write(true)
+        .create(true)
+        .open(&claim_path)
+        .expect("open the claim beside the folder");
+    // What:     `libc::flock(held.as_raw_fd(), libc::LOCK_EX)` takes the exclusive lock on that descriptor.
+    // Why:      While it stands, the shadow's preparation of the folder waits,
+    //           and the start's folder stands made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // flock(held.fd, LOCK_EX)
+    // ```
+    let locked: i32 = unsafe { libc::flock(held.as_raw_fd(), libc::LOCK_EX) };
+    assert_eq!(locked, 0, "hold the claim beside the keyed folder");
+    // What:     `(folder, held)` is this call's answer: the folder and the claim file whose lock holds the wait.
+    // Why:      The caller drops the file to let the preparation go on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [folder, held];
+    // ```
+    return (folder, held);
+}
+
+/// What:
+/// `fn remove_start_folders_as_they_appear(runtime: &Path, ledger: &Path, only_first: bool, stop: std::sync::Arc<std::sync::atomic::AtomicBool>) -> Receiver<()>` starts a
+/// thread that removes each start folder the shadow makes under `runtime`,
+/// ageing `ledger` back as it goes,
+/// and answers a receiver that hears of the first removal.
+/// Why:
+/// A start folder removed between its making and the start is the state the retry controls hold:
+/// the thread watches the folder the start's name is made in,
+/// removes the link and the folder when one appears,
+/// and,
+/// when `only_first` stands,
+/// stops removing after that one,
+/// so the retried start finds its folder standing.
+/// The ageing makes the second preparation take the same waiting path as the first,
+/// so a folder made for the retry stands through a preparation the thread can still remove it in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeStartFoldersAsTheyAppear(runtime, ledger, onlyFirst, stop) { /* thread: poll, unlink, rmdir */ }
+/// ```
+fn remove_start_folders_as_they_appear(
+    runtime: PathBuf,
+    ledger: PathBuf,
+    only_first: bool,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+) -> Receiver<()> {
+    // What:     `std::sync::mpsc::channel()` is the pair whose sending end the thread holds and whose receiving
+    //           end this call answers.
+    // Why:      The caller learns that the first start folder went
+    //           before it lets the shadow's preparation go on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const { promise, resolve } = Promise.withResolvers();
+    // ```
+    let (removed_sender, removed_receiver): (std::sync::mpsc::Sender<()>, Receiver<()>) =
+        std::sync::mpsc::channel();
+    // What:     `std::thread::spawn(move || { ... })` starts the removing thread with the folders it owns.
+    // Why:      The removal happens while the shadow waits,
+    //           which is a different process from the one this test runs in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const thread = new Thread(() => { /* poll and remove */ });
+    // ```
+    std::thread::spawn(move || {
+        // What:     `std::fs::metadata("/proc/self")` read through `MetadataExt::uid()` is this account's number.
+        // Why:      The root folder every start's folder is made in carries that number in its name,
+        //           so the thread watches that folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const uid = fs.statSync('/proc/self').uid;
+        // ```
+        let account: u32 = std::fs::metadata("/proc/self")
+            .expect("this process's record")
+            .uid();
+        let root: PathBuf = runtime.join(format!(
+            "monochromatic-shadow-start-names-{account}"
+        ));
+        // What:     `removed_sender` is moved into the thread and sent on once.
+        // Why:      The caller waits for that one sending to let the shadow's preparation go on.
+        let mut told: bool = false;
+        loop {
+            // What:     `stop.load(std::sync::atomic::Ordering::Relaxed)` asks whether the caller has ended the run.
+            // Why:      The thread ends when the shadow has ended,
+            //           so no thread outlives its control.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (stop.load()) break;
+            // ```
+            if stop.load(std::sync::atomic::Ordering::Relaxed) {
+                break;
+            }
+            // What:     `std::fs::read_dir(&root)` lists the names in the root the starts are made in.
+            // Why:      A folder made for a start appears there while the shadow waits.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (const entry of fs.readdirSync(root, { withFileTypes: true })) { /* ... */ }
+            // ```
+            if let Ok(entries) = std::fs::read_dir(&root) {
+                for entry in entries.flatten() {
+                    // What:     `entry.path().join("cargo")` is the link inside one made start folder.
+                    // Why:      That link is the path the start is given,
+                    //           so removing it and its folder is removing what the start enters first.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const link = path.join(entry.path, 'cargo');
+                    // ```
+                    let link: PathBuf = entry.path().join("cargo");
+                    if std::fs::symlink_metadata(&link).is_err() {
+                        continue;
+                    }
+                    let _ = std::fs::remove_file(&link);
+                    let _ = std::fs::remove_dir(entry.path());
+                    if !told {
+                        told = true;
+                        let _ = removed_sender.send(());
+                    }
+                    if only_first {
+                        return;
+                    }
+                }
+            }
+            // What:     Re-ageing the record keeps the next preparation on the waiting path.
+            // Why:      A record a first preparation marked would let the retry's preparation run without
+            //           the wait that holds its folder where this thread can remove it.
+            if let Ok(record) = std::fs::File::options().write(true).open(&ledger) {
+                let _ = record.set_modified(std::time::UNIX_EPOCH + Duration::from_secs(1));
+            }
+            // What:     `std::thread::sleep(Duration::from_micros(200))` pauses this thread between two looks.
+            // Why:      A start answers in microseconds,
+            //           so the pause is short enough to meet the next folder inside its preparation
+            //           and long enough not to spin.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // await sleep(0.2);
+            // ```
+            std::thread::sleep(Duration::from_micros(200));
+        }
+    });
+    // What:     `removed_receiver` is this call's answer.
+    // Why:      The caller hears of the first removal on it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return promise;
+    // ```
+    return removed_receiver;
+}
+
+/// The state this control holds:
+/// the start's own folder is removed while the shadow waits to prepare the build folder,
+/// so the first start fails with `No such file or directory`
+/// although the program,
+/// the loader it names and the working folder all stand,
+/// and the retried start,
+/// through a fresh folder,
+/// runs the program.
+/// Why it is worth a control:
+/// a folder a cleaner takes between a start folder's making and the start is the state
+/// the 2027-01-01 run met after its two-minute copy,
+/// and only the retry turns that into the command running.
+#[test]
+fn a_start_whose_start_folder_went_runs_on_the_retry() {
+    let world = make_world();
+    write_lock(&world, SATISFIED);
+    use_compiled_real_cargo(&world, 0o755);
+    let fake: PathBuf = world.fake_directory.join("cargo");
+    assert!(fake.is_file(), "the compiled stand-in cargo stands");
+    // What:     `world._guard.path().join("build-base")` is the base the cargo configuration names.
+    // Why:      The keyed folder rule reads its base from there,
+    //           so the folder prepared is the folder whose claim this control holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const base = path.join(world.guard, 'build-base'); fs.mkdirSync(base);
+    // ```
+    let base: PathBuf = world._guard.path().join("build-base");
+    std::fs::create_dir_all(&base).expect("make the build base");
+    let (folder, held): (PathBuf, std::fs::File) =
+        hold_the_claim_beside_the_keyed_folder(&world, &base);
+    let ledger: PathBuf = folder.join(cargo_shadow::lean_keyed_folder::LEDGER_FILE);
+    // What:     `world._guard.path().join("runtime")` is the runtime folder the shadow makes its start folders in.
+    // Why:      The first candidate the start-name root reads is the runtime folder,
+    //           so the folders made there are the ones this control removes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const runtime = path.join(world.guard, 'runtime'); fs.mkdirSync(runtime, { mode: 0o700 });
+    // ```
+    let runtime: PathBuf = world._guard.path().join("runtime");
+    std::fs::create_dir_all(&runtime).expect("make the runtime folder");
+    std::fs::set_permissions(&runtime, std::fs::Permissions::from_mode(0o700))
+        .expect("make the runtime folder this account's own");
+    // What:     `std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false))` is the flag that ends the removing thread.
+    // Why:      The thread ends when this control has read the shadow's answer,
+    //           so no thread outlives its control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stop = { value: false };
+    // ```
+    let stop: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let removed: Receiver<()> = remove_start_folders_as_they_appear(
+        runtime.clone(),
+        ledger.clone(),
+        true,
+        std::sync::Arc::clone(&stop),
+    );
+    // What:     The shadow is started as a child that this control waits for itself.
+    // Why:      The claim is let go only once the start folder has gone,
+    //           which is after the shadow has started waiting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawnShadow(world, ['build'], { XDG_RUNTIME_DIR: runtime, RUSTUP_TOOLCHAIN: RETRY_TOOLCHAIN });
+    // ```
+    let path_text: String = path_of(&[&world.shadow_directory, &world.fake_directory]);
+    let mut child: Child = shadow_command(&world)
+        .args(["build"])
+        .current_dir(world.repository.join(CRATE_DIR))
+        .env("PATH", path_text)
+        .env("CI", "")
+        .env("FAKE_CARGO_LOG", &world.log)
+        .env("FAKE_CARGO_EXIT", "0")
+        .env("XDG_RUNTIME_DIR", &runtime)
+        .env("RUSTUP_TOOLCHAIN", RETRY_TOOLCHAIN)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("start the shadow");
+    // What:     `removed.recv_timeout(Duration::from_secs(60))` waits for the removing thread's word.
+    // Why:      Only then is the state held: the start folder gone, the shadow still waiting on the claim.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await removed;
+    // ```
+    removed
+        .recv_timeout(Duration::from_secs(60))
+        .expect("the start folder was made and removed while the shadow waited");
+    // What:     `drop(held)` lets go of the claim file's lock.
+    // Why:      The shadow's preparation then goes on to the start that fails,
+    //           and the retry it makes is what runs the program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // closeSync(held);
+    // ```
+    drop(held);
+    let output: Output = child.wait_with_output().expect("the shadow ends");
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    let line: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "the retried start ran the program: {line}"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim_end(),
+        "build --locked",
+        "the program the search chose ran with the command's words: {line}"
+    );
+    assert!(
+        !line.contains("what to do:"),
+        "no refusal was printed for a start that ran on its retry: {line}"
+    );
+}
+
+/// The state this control holds:
+/// every start folder is removed as it appears,
+/// so the retry fails with the same answer,
+/// although the program,
+/// the loader it names and the working folder all stand.
+/// Why it is worth a control:
+/// that state has to say everything stands and the start failed again,
+/// instead of naming a loader that is there
+/// (the 2027-01-01 run's wrong thousands-words,
+/// against a program and loader that stood).
+#[test]
+fn a_start_whose_start_folder_keeps_going_fails_again_saying_everything_stands() {
+    let world = make_world();
+    write_lock(&world, SATISFIED);
+    use_compiled_real_cargo(&world, 0o755);
+    let base: PathBuf = world._guard.path().join("build-base");
+    std::fs::create_dir_all(&base).expect("make the build base");
+    let (folder, held): (PathBuf, std::fs::File) =
+        hold_the_claim_beside_the_keyed_folder(&world, &base);
+    let ledger: PathBuf = folder.join(cargo_shadow::lean_keyed_folder::LEDGER_FILE);
+    let runtime: PathBuf = world._guard.path().join("runtime");
+    std::fs::create_dir_all(&runtime).expect("make the runtime folder");
+    std::fs::set_permissions(&runtime, std::fs::Permissions::from_mode(0o700))
+        .expect("make the runtime folder this account's own");
+    let stop: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let removed: Receiver<()> = remove_start_folders_as_they_appear(
+        runtime.clone(),
+        ledger.clone(),
+        false,
+        std::sync::Arc::clone(&stop),
+    );
+    let path_text: String = path_of(&[&world.shadow_directory, &world.fake_directory]);
+    let mut child: Child = shadow_command(&world)
+        .args(["build"])
+        .current_dir(world.repository.join(CRATE_DIR))
+        .env("PATH", path_text)
+        .env("CI", "")
+        .env("FAKE_CARGO_LOG", &world.log)
+        .env("FAKE_CARGO_EXIT", "0")
+        .env("XDG_RUNTIME_DIR", &runtime)
+        .env("RUSTUP_TOOLCHAIN", RETRY_TOOLCHAIN)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("start the shadow");
+    removed
+        .recv_timeout(Duration::from_secs(60))
+        .expect("the first start folder was made and removed while the shadow waited");
+    drop(held);
+    let output: Output = child.wait_with_output().expect("the shadow ends");
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    let line: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert_eq!(
+        output.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "a start that fails again ends with the refused start's status: {line}"
+    );
+    // What:     The expected second line, built from the program the search chose and the folder the shadow ran in.
+    // Why:      Both stand, so the sentence names both and says the start failed again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cwd = fs.realpathSync(path.join(world.repository, CRATE_DIR));
+    // ```
+    let cwd: PathBuf = std::fs::canonicalize(world.repository.join(CRATE_DIR))
+        .expect("the folder the shadow ran in");
+    let expected: String = format!(
+        "cargo-shadow: what to do: the program {}, the loader it names, and the working folder {} all stand, and the start failed again: read the system's answer in the line above",
+        world.fake_directory.join("cargo").display(),
+        cwd.display()
+    );
+    assert!(
+        line.lines().any(|printed| printed == expected),
+        "the second line says everything stands and the start failed again: {line}"
     );
 }
