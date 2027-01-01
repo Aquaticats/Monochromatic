@@ -464,7 +464,8 @@ class GeneratedPlayerHeadersWiringTest {
         for (index in 1 until stops.size) {
             assertTrue(
                 "stop ${stops[index - 1].words} in region ${stops[index - 1].region} comes before " +
-                    "${stops[index].words} in region ${stops[index].region}",
+                    "${stops[index].words} in region ${stops[index].region}: " +
+                    "${stops.map { stop -> stop.region to stop.words }}",
                 stops[index].region >= stops[index - 1].region,
             )
         }
