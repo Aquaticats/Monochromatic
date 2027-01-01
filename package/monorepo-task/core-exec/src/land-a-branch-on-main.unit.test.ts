@@ -60,9 +60,7 @@ const PROCESS_GONE_LOOK_MILLISECONDS = 50;
 /**
  A request to the quick-checks runner, with the streaming callback the landing passes.
  */
-type StreamingRequest = Parameters<QuickChecksRunner>[0] & {
-  readonly onRed?: (redOutput: string) => Promise<boolean>;
-};
+type StreamingRequest = Parameters<QuickChecksRunner>[0];
 
 //region Fixture repository and stand-ins
 
@@ -349,7 +347,8 @@ function processIsGone(pid: number,): boolean {
     process.kill(pid, 0,);
     return false;
   }
-  catch {
+  catch (error) {
+    void String(error,);
     return true;
   }
 }
@@ -933,7 +932,7 @@ await describe({
         const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
         const findingOne = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `one.rs` is not listed in any top doc.';
         const findingTwo = 'The folder package/y/src holds module files but no mod.rs to list them in, so the file `two.rs` is not listed in any top doc.';
-        const mainComparisons: (readonly string[] | undefined)[] = [];
+        const mainComparisons: (readonly string[])[] = [];
         let otherCheckRunning = false;
         let otherCheckEnded = false;
         const result = await runLanding({
@@ -941,7 +940,7 @@ await describe({
           quickChecks: async function streaming(request: StreamingRequest,): Promise<QuickChecksOutcome> {
             const { worktree, onlyChecks, onRed, } = request;
             if (worktree !== fixture.worktree) {
-              mainComparisons.push(onlyChecks,);
+              mainComparisons.push(onlyChecks ?? [],);
               return { exitStatus: 0, output: passedCheckReportOf(onlyChecks?.[0] ?? LINT_CHECK_NAME,), };
             }
             if (onRed === undefined) throw new Error('the landing did not read red checks as they come',);
@@ -996,16 +995,16 @@ await describe({
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-stream-main-red-',),);
         const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
         const shared = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `shared.rs` is not listed in any top doc.';
-        const mainComparisons: (readonly string[] | undefined)[] = [];
+        const mainComparisons: (readonly string[])[] = [];
         let otherCheckRunning = false;
         let otherCheckFinished = false;
-        let stopAnswer: boolean | undefined;
+        let stopAnswer = true;
         const result = await runLanding({
           fixture,
           quickChecks: async function streaming(request: StreamingRequest,): Promise<QuickChecksOutcome> {
             const { worktree, onlyChecks, onRed, } = request;
             if (worktree !== fixture.worktree) {
-              mainComparisons.push(onlyChecks,);
+              mainComparisons.push(onlyChecks ?? [],);
               return {
                 exitStatus: 1,
                 output: await redCheckReportOf({
