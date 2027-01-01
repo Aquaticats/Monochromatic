@@ -232,6 +232,10 @@ The supported subset of this piece:
 A `Text` limited by `max-lines` wraps as Slint wraps and trims its last kept line by whole letters until
 an ellipsis fits,
 so the cut lands at Slint's letter.
+A text's `vertical-alignment` places its line box at the top,
+center or bottom of a taller layout cell,
+for `Text`,
+`StyledText` and max-lines text alike.
 
 Everything else is refused with its file and line,
 never skipped:

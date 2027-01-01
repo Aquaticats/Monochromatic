@@ -3126,7 +3126,12 @@ reduced motion,
 window size,
 insets and reading direction.
 The host writes the generated `Theme`,
-`Sp` and `Fold` globals and follows each platform change while the screen stands.
+`Sp` and `Fold` globals and follows each platform change while the screen stands,
+including the motion scales,
+the reading direction and the text size.
+The generated Permissions page mirrors its notification row when the reading direction changes while it stands,
+and its title stands level with the Back arrow at 100,
+130 and 200 percent text.
 The wiring tests
 [`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt)
 and

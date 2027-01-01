@@ -46,15 +46,6 @@ import androidx.compose.runtime.Composable
 // ```
 import androidx.compose.runtime.CompositionLocalProvider
 
-// What:     `import androidx.compose.runtime.getValue` brings the read delegate for Compose state.
-// Why:      the motion answers are read as Kotlin values in this host.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Kotlin property delegation for Compose state
-// ```
-import androidx.compose.runtime.getValue
-
 // What:     `import androidx.compose.runtime.remember` keeps one font host across recompositions.
 // Why:      the host object must not be rebuilt on every frame.
 //
@@ -522,9 +513,9 @@ internal fun GeneratedScreenHost(
     /** Whether the system appearance is dark. */
     val systemDark: Boolean = isSystemInDarkTheme()
     /** Whether big movements move, as BigMotion.kt reads the three system scales. */
-    val bigMotion: Boolean by rememberBigMotion()
+    val bigMotion: Boolean = rememberBigMotion().value
     /** Whether the animator animations are off, which is Slint's reduced-motion answer. */
-    val animatorOff: Boolean by rememberReducedMotion()
+    val animatorOff: Boolean = rememberReducedMotion().value
     /** Window width in logical pixels. */
     val windowWidth: Float = windowInfo.containerDpSize.width.value
     /** Window height in logical pixels. */

@@ -37,6 +37,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 
+// What: `import androidx.compose.ui.Alignment` places the measured canvas vertically inside a taller cell.
+// Why: Slint's vertical-alignment centers or bottom-aligns limited text inside its box.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Alignment } from '@compose/ui';
+// ```
+import androidx.compose.ui.Alignment
 // What: `import androidx.compose.ui.Modifier` is Compose's per-element configuration chain.
 // Why: alpha and semantics come from the text element that calls this view.
 //
@@ -199,7 +207,14 @@ fun MaxLinesText(
     maxLines: Int,
 ) {
     // The box gives this text the width its parent assigned before the one measure runs.
-    BoxWithConstraints(modifier = Modifier.alpha(state.opacity.value)) {
+    BoxWithConstraints(
+        modifier = Modifier.alpha(state.opacity.value),
+        // Keep the canvas at the start edge horizontally while placing it at the written vertical alignment.
+        contentAlignment = Alignment(
+            horizontal = Alignment.Start,
+            vertical = verticalAlignmentOf(state.verticalAlignment.value),
+        ),
+    ) {
         // The current density converts pixels and Compose units.
         val density = LocalDensity.current
         // The fallback measurer when no composable installed the text's metrics yet.
