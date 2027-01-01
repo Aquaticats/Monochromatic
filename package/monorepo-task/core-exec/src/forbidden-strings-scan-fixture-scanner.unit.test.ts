@@ -1,6 +1,6 @@
 /**
- The scanner the forbidden-strings scan fixture chooses: the released scanner on `PATH` first, the checkout's built
- scanner when `PATH` has none, and a red refusal naming both ways to get one when neither exists.
+ The scanner the forbidden-strings scan fixture chooses: the released scanner on `PATH` first, then the checkout's built
+ scanner, then the main checkout's, and a red refusal naming both ways to get one when none exists.
 
  Each case gives `findScanner` a disposable checkout root and search path, so no scanner of the machine running these
  tests can hide a missing one.
@@ -11,6 +11,7 @@
 import {
   mkdir,
   mkdtempDisposable,
+  writeFile,
 } from 'node:fs/promises';
 import {
   dirname,
@@ -71,7 +72,8 @@ async function writeScanner(path: string,): Promise<void> {
 }
 
 /**
- A disposable checkout root with a programs folder beside it.
+ A disposable checkout root with a programs folder beside it. Its `.git` folder makes it a main checkout, so no search
+ walks on to the checkout these tests run in.
 
  @returns The checkout root and programs folder, removed when the case ends
  */
@@ -103,7 +105,10 @@ async function scannerFolders(): Promise<{
   );
   await Promise.all([
     mkdir(
-      checkout,
+      join(
+        checkout,
+        '.git',
+      ),
       { recursive: true, },
     ),
     mkdir(
@@ -216,6 +221,48 @@ await describe({
           path: folders.programs,
         },),);
         expect(choice,).toStrictEqual({
+          path: built,
+          version: FAKE_VERSION,
+        },);
+      },
+    },),
+    it({
+      name: 'takes the main checkout built scanner in a linked worktree that built none',
+      fn: async function scannerOfTheMainCheckout() {
+        await using folders = await scannerFolders();
+        /**
+         The linked worktree, as `git worktree add` leaves it: a `.git` file that points into the main checkout.
+         */
+        const worktree = join(
+          folders.checkout,
+          '.claude/worktrees/fresh',
+        );
+        await mkdir(
+          worktree,
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            worktree,
+            '.git',
+          ),
+          `gitdir: ${join(
+            folders.checkout,
+            '.git/worktrees/fresh',
+          )}\n`,
+        );
+        /**
+         The main checkout's built scanner.
+         */
+        const built = join(
+          folders.checkout,
+          BUILT_SCANNER_PATH,
+        );
+        await writeScanner(built,);
+        expect(await findScanner({
+          repositoryRoot: worktree,
+          path: folders.programs,
+        },),).toStrictEqual({
           path: built,
           version: FAKE_VERSION,
         },);

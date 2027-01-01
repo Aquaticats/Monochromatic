@@ -2,9 +2,10 @@
  The reads a forbidden-strings scan fixture makes of the machine it runs on: which scanner the cases drive, and what a
  stand-in program recorded.
 
- The scanner is the released `forbidden-strings` on `PATH`, as the push checks install it, or the checkout's own built
- scanner when `PATH` has none. Both fail loudly rather than answer something plausible, because a fixture that quietly
- finds no scanner or reads no recorded call would make a case pass for the wrong reason.
+ The scanner is the released `forbidden-strings` on `PATH`, as the push checks install it, else the checkout's own built
+ scanner, else the main checkout's, because a new worktree brings no build folder. Both reads fail loudly rather than
+ answer something plausible, because a fixture that quietly finds no scanner or reads no recorded call would make a case
+ pass for the wrong reason.
 
  @module
  */
@@ -20,6 +21,7 @@ import {
   join,
 } from 'node:path';
 
+import { mainCheckoutOf, } from './daily-update-state-checkout.ts';
 import {
   collect,
 } from './github-actions-step-fixture-process.ts';
@@ -43,9 +45,9 @@ const SCANNER_PROGRAM = 'forbidden-strings';
 const BUILT_SCANNER_PATH = 'package/forbidden-strings/cli/target/release/forbidden-strings';
 
 /**
- The answer for a path that holds no executable scanner.
+ The answer when no place holds an executable scanner.
  */
-const NO_PATH_SCANNER: unique symbol = Symbol('no executable forbidden-strings scanner on PATH',);
+const NO_SCANNER: unique symbol = Symbol('no executable forbidden-strings scanner',);
 
 /**
  The scanner choices this process made, so the scanner is found and reported once per test file.
@@ -112,37 +114,48 @@ async function executableFile(path: string,): Promise<boolean> {
 }
 
 /**
- The scanner found on `PATH`, when one is executable there.
+ The places a search path names for the scanner, in search order.
 
  @param path - The search path
 
- @returns The scanner's path, or {@link NO_PATH_SCANNER} when `PATH` holds none
+ @returns One candidate path per folder `PATH` lists
 
  @example
  ```ts
- const found = await scannerOnPath(process.env.PATH ?? '');
+ const candidates = scannersNamedBy(process.env.PATH ?? '');
  ```
  */
-async function scannerOnPath(path: string,): Promise<string | typeof NO_PATH_SCANNER> {
-  /**
-   The folders `PATH` lists, in search order.
-   */
-  const folders = path.split(delimiter,)
+function scannersNamedBy(path: string,): readonly string[] {
+  return path.split(delimiter,)
     .filter(function nonEmpty(folder: string,): boolean {
       return folder !== '';
+    },)
+    .map(function candidateIn(folder: string,): string {
+      return join(
+        folder,
+        SCANNER_PROGRAM,
+      );
     },);
-  for (const folder of folders) {
-    /**
-     The scanner candidate in one folder.
-     */
-    const candidate = join(
-      folder,
-      SCANNER_PROGRAM,
-    );
+}
+
+/**
+ The first candidate that is an executable file.
+
+ @param candidates - The paths to look at, in search order
+
+ @returns The scanner's path, or {@link NO_SCANNER} when no candidate is executable
+
+ @example
+ ```ts
+ const found = await firstScannerOf(scannersNamedBy(process.env.PATH ?? ''));
+ ```
+ */
+async function firstScannerOf(candidates: readonly string[],): Promise<string | typeof NO_SCANNER> {
+  for (const candidate of candidates) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- the search order stops at the first executable scanner.
     if (await executableFile(candidate,)) return candidate;
   }
-  return NO_PATH_SCANNER;
+  return NO_SCANNER;
 }
 
 /**
@@ -185,15 +198,14 @@ async function scannerVersion(binary: string,): Promise<string> {
 }
 
 /**
- Finds the scanner a case drives: the released `forbidden-strings` on `PATH`, or the checkout's built scanner when
- `PATH` has none.
+ Finds the scanner a case drives: the released `forbidden-strings` on `PATH`, else the checkout's built scanner, else the
+ main checkout's built scanner, which a linked worktree without a build of its own shares.
 
  @param search - The repository root holding the scanner crate and the search path to look in
 
  @returns The scanner's path and version line
 
- @throws {@link Error} When neither `PATH` nor the checkout's built path holds an executable scanner, naming both ways
-   to get one
+ @throws {@link Error} When none of these places holds an executable scanner, naming both ways to get one
 
  @example
  ```ts
@@ -224,24 +236,29 @@ export async function findScanner(search: ScannerSearch = {},): Promise<ScannerC
     BUILT_SCANNER_PATH,
   );
   /**
-   The scanner on `PATH`, when one is executable there.
+   The main checkout's built scanner, which is the same path in the main checkout itself.
    */
-  const onPath = await scannerOnPath(path,);
-  if (onPath !== NO_PATH_SCANNER) {
-    return {
-      path: onPath,
-      version: await scannerVersion(onPath,),
-    };
-  }
-  if (await executableFile(built,)) {
-    return {
-      path: built,
-      version: await scannerVersion(built,),
-    };
-  }
-  throw new Error(
-    `The forbidden-strings scan fixture found no forbidden-strings scanner: no executable forbidden-strings is on PATH (${path === '' ? 'PATH is empty' : path}), and the checkout's built scanner ${built} is not executable. Put the released scanner on PATH, as node package/monorepo-task/core-exec/src/forbidden-strings-cli-install.ts does in CI, or build the checkout's scanner with \`pants --no-pantsd export-codegen //package/forbidden-strings/cli:build\`.`,
+  const builtInMainCheckout = join(
+    await mainCheckoutOf({ start: repositoryRoot, },),
+    BUILT_SCANNER_PATH,
   );
+  /**
+   The first place that holds an executable scanner.
+   */
+  const found = await firstScannerOf([
+    ...scannersNamedBy(path,),
+    built,
+    builtInMainCheckout,
+  ],);
+  if (found === NO_SCANNER) {
+    throw new Error(
+      `The forbidden-strings scan fixture found no forbidden-strings scanner: no executable forbidden-strings is on PATH (${path === '' ? 'PATH is empty' : path}), and neither the checkout's built scanner ${built} nor the main checkout's ${builtInMainCheckout} is executable. Put the released scanner on PATH, as node package/monorepo-task/core-exec/src/forbidden-strings-cli-install.ts does in CI, or build a checkout's scanner with \`pants --no-pantsd export-codegen //package/forbidden-strings/cli:build\`.`,
+    );
+  }
+  return {
+    path: found,
+    version: await scannerVersion(found,),
+  };
 }
 
 /**
@@ -263,7 +280,7 @@ async function chooseScanner(): Promise<ScannerChoice> {
 
  @returns The binary's path
 
- @throws {@link Error} When neither `PATH` nor the checkout's built path holds an executable scanner
+ @throws {@link Error} When no place {@link findScanner} looks at holds an executable scanner
 
  @example
  ```ts
