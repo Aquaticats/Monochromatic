@@ -221,6 +221,15 @@ mod ui_lists_window_tests;
 #[path = "ui_picker_window_tests.rs"]
 mod ui_picker_window_tests;
 
+/// Window tests of the folder list and its strip of letters:
+/// growth with text,
+/// 48 by 48 controls,
+/// fold clearance,
+/// keyboard order and the screen reader's words.
+#[cfg(test)]
+#[path = "ui_folder_list_window_tests.rs"]
+mod ui_folder_list_window_tests;
+
 /// Window tests of the folded folder button:
 /// Return and Space open the folder names with the keyboard in them,
 /// and close them with the keyboard back on the button.
