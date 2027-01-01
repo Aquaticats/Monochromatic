@@ -118,6 +118,15 @@ mod ui_licenses_window_tests;
 #[path = "ui_permissions_window_tests.rs"]
 mod ui_permissions_window_tests;
 
+/// Window tests of the feedback card and the folder write Settings line:
+/// growth with text,
+/// 48 by 48 buttons,
+/// fold clearance,
+/// keyboard order and the screen reader's words.
+#[cfg(test)]
+#[path = "ui_messages_window_tests.rs"]
+mod ui_messages_window_tests;
+
 /// Window tests of the template editor's typeface and its fit at both ends of the text-size range.
 #[cfg(test)]
 #[path = "ui_template_editor_fit_window_tests.rs"]
