@@ -32,7 +32,7 @@ use crate::converting_the_main_checkout::single_owner_claim_purpose_note::{
     remove_purpose_note,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_mount_facts::unique_mount_number_of;
-use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name::slot_name_refusal;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::{
     LiveMountedDatasets,
     MountedDatasets,
@@ -343,7 +343,8 @@ impl Sweep<'_> {
         let prefix: std::ffi::OsString = claim_prefix(slot);
         let mut claim: OwnerClaim = match take_claim(self.home, prefix.as_os_str()) {
             Ok(ClaimOutcome::Held(claim)) => claim,
-            Ok(ClaimOutcome::Busy(_owner)) | Err(_error) => return false,
+            Ok(ClaimOutcome::Busy(_)) => return false,
+            Err(_) => return false,
         };
         if !self.slot_is_settled(slot) {
             let _released: Result<(), _> = claim.release();
