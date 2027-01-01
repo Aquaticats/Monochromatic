@@ -615,16 +615,16 @@ fn btrfs_a_snapshot_hands_its_trash_to_the_caller_instead_of_emptying_it() {
         return;
     };
     let repo: PathBuf = subvolume_repository(root.as_path());
-    // The trash parent and the cache must be ignored in the source, so the source is clean; the cache is what the leave-out sets
-    //  aside.
+    // The trash parent and the run record must be ignored in the source, so the source is clean; the run record is what
+    //  the leave-out sets aside.
     tracked(
         repo.as_path(),
         ".gitignore",
-        b"ignored/\n.claude/\n.pnpm-store/\n",
+        b"ignored/\n.claude/\nmutants.out/\n",
     );
     commit_all(repo.as_path(), "ignore the trash parent");
-    std::fs::create_dir_all(repo.join(".pnpm-store")).expect("a cache");
-    std::fs::write(repo.join(".pnpm-store/data"), b"payload").expect("cache data");
+    std::fs::create_dir_all(repo.join("mutants.out")).expect("a run record");
+    std::fs::write(repo.join("mutants.out/data"), b"payload").expect("run record data");
     let (result, steps, _printed) =
         add_through_the_ladder(repo.as_path(), root.as_path(), &[], false, |_| {});
     assert_eq!(
@@ -640,7 +640,7 @@ fn btrfs_a_snapshot_hands_its_trash_to_the_caller_instead_of_emptying_it() {
     assert_eq!(
         pending.manifest.entries.len(),
         2,
-        "the cache and the snapshot's own .git were set aside"
+        "the run record and the snapshot's own .git were set aside"
     );
     assert!(!pending.quiet);
     let trash: PathBuf = root
@@ -648,7 +648,7 @@ fn btrfs_a_snapshot_hands_its_trash_to_the_caller_instead_of_emptying_it() {
         .join(crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
         .join(&pending.manifest.name);
     assert!(
-        trash.join("d0/.pnpm-store/data").is_file() || trash.join("d0/data").is_file(),
+        trash.join("d0/mutants.out/data").is_file() || trash.join("d0/data").is_file(),
         "the trash is still in the worktree, for the lifecycle to empty: {}",
         trash.display()
     );
