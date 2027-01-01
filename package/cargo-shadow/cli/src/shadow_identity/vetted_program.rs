@@ -365,7 +365,7 @@ impl Vetted {
         if self.through_descriptor {
             // What: a new folder and link for this start, or none when this machine gives no folder now.
             // Why: the previous start's link may already have gone, and the retry needs a path that stands.
-            self.start_name = StartName::make(&self.named, &self.file);
+            self.start_name = StartName::make(self.named.as_os_str(), &self.file);
         }
         return self.command();
     }
