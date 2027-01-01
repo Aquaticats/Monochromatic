@@ -90,18 +90,21 @@ use crate::beam_destroy_text::refused;
 
 /// Import the shared Beam runner and raw-flag checks.
 /// What:
-///     `parse_beam_command` and `run_with` make the gone listing call,
+///     `BeamCommand` and `parse_beam_command` read the configured command once,
+///     `run_with` makes the gone listing call,
 ///     `names_host` and `names_verbose` spot calls handed over before Beam,
 ///     and `LIST_TIMEOUT_MS` is today's listing deadline.
 ///     Their sibling is this module's streaming runner.
 /// Why:
-///     A gone command asks Beam once whether the machine still runs with today's deadline.
+///     A gone command asks Beam once whether the machine still runs with today's deadline,
+///     and streaming uses the same configured command words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { listBeamMachines } from './backend/beam/machine-presence.ts';
 /// ```
 use crate::beam_list_command::{
+    BeamCommand,
     LIST_TIMEOUT_MS,
     names_host,
     names_verbose,
@@ -143,9 +146,8 @@ use crate::beam_text_masking::mask_beam_text;
 
 /// Import the streaming runner.
 /// What:
-///     `run_streaming` forwards bytes as they arrive,
-///     and `parse_streaming_beam_command` reads the configured command words.
-///     Their sibling is the gone listing runner.
+///     `run_streaming` forwards bytes as they arrive.
+///     Its sibling is the gone listing runner.
 /// Why:
 ///     One ordinary exec uses this streaming call.
 ///
@@ -155,7 +157,6 @@ use crate::beam_text_masking::mask_beam_text;
 /// ```
 use crate::beam_exec_streaming::{
     StreamingAnswer,
-    parse_streaming_beam_command,
     run_streaming,
 };
 
@@ -438,15 +439,11 @@ fn connection_broke_unanswered_sentence(full_name: &str) -> String {
 /// ```ts
 /// async function resolveBeamMachineAfterClientGone({ fullName }): Promise<{ code: number; sentence: string }> { ... }
 /// ```
-fn gone_answer(full_name: &str) -> SizesAnswer {
-    let Some(command) = parse_beam_command() else {
-        return SizesAnswer::Answered {
-            stdout: String::new(),
-            stderr: format!("{}\n", connection_broke_unanswered_sentence(full_name)),
-            status: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
-        };
-    };
-    let answer = match run_with(&command, &["vm", "list"], LIST_TIMEOUT_MS) {
+fn gone_answer(
+    full_name: &str,
+    command: &BeamCommand,
+) -> SizesAnswer {
+    let answer = match run_with(command, &["vm", "list"], LIST_TIMEOUT_MS) {
         Ok(found) => found,
         Err(_cannot_start) => {
             return SizesAnswer::Answered {
@@ -567,7 +564,7 @@ pub(crate) fn answer(
     if words.is_empty() {
         return SizesAnswer::HandOver;
     }
-    let Some(command_words) = parse_streaming_beam_command() else {
+    let Some(command_words) = parse_beam_command() else {
         return SizesAnswer::HandOver;
     };
     let command_line: String = shell_line_from_words(words.as_slice());
@@ -586,8 +583,15 @@ pub(crate) fn answer(
         Ok(found) => found,
         Err(message) => return refused(message),
     };
-    let stderr_text: String = String::from_utf8_lossy(answer.stderr.as_slice()).into_owned();
-    let stdout_text: String = String::from_utf8_lossy(answer.stdout.as_slice()).into_owned();
+    if answer.stdout_broken {
+        return SizesAnswer::Answered {
+            stdout: String::new(),
+            stderr: String::new(),
+            status: 1,
+        };
+    }
+    let stderr_text: &str = answer.stderr_tail.as_str();
+    let stdout_text: &str = answer.stdout_tail.as_str();
     if answer.timed_out {
         let combined: String = format!("{stderr_text}{stdout_text}");
         let said: String = mask_beam_text(trim_javascript(combined.as_str()));
@@ -603,17 +607,16 @@ pub(crate) fn answer(
     let client_text: &str = if answer.saw_command_end_marker {
         answer.stderr_after_command_end.as_str()
     } else {
-        answer.stderr_tail.as_str()
+        stderr_text
     };
     if beam_client_ends_with_gone_words(client_text) {
-        return gone_answer(full_name.as_str());
+        return gone_answer(full_name.as_str(), &command_words);
     }
-    let combined: String = format!("{stderr_text}{stdout_text}");
-    if is_beam_output_too_large(combined.as_str()) {
+    if !answer.saw_command_end_marker && is_beam_output_too_large(stderr_text) {
         return refused(output_too_large_message(
             command_line.as_str(),
-            stderr_text.as_str(),
-            stdout_text.as_str(),
+            stderr_text,
+            stdout_text,
         ));
     }
     let status: i32 = answer.status.unwrap_or(1);

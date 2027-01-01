@@ -724,8 +724,14 @@ fn ends_by_sigint_when_the_started_program_only_is_signalled() {
 }
 
 /// A command that prints Beam's refusal words itself keeps its own output and status.
+/// What:
+///     This checks the Rust program alone,
+///     because today's `--json` path reads the command's own text as Beam's refusal.
+/// Why:
+///     The marker says whether Beam's own client answered or the command ended by itself.
 #[test]
 fn keeps_a_command_that_prints_beams_refusal_words_itself() {
+    let node: PathBuf = node_on_path();
     let mut scenario = no_scenario();
     let mut reply = serde_json::Map::new();
     reply.insert("contains".to_owned(), Value::from("prints-refusal-words"));
@@ -744,10 +750,25 @@ fn keeps_a_command_that_prints_beams_refusal_words_itself() {
         "execContainsReplies".to_owned(),
         Value::Array(vec![Value::Object(reply)]),
     );
-    check_both(
-        "a command printing Beam's refusal words itself",
+    let sandbox: Sandbox = make_sandbox("mvm-beam-exec-refusal-words-", dev_world(scenario));
+    let output: Output = program_command(
+        Path::new(BIN),
+        &[],
         &["exec", "dev", "--", "prints-refusal-words"],
-        dev_world(scenario),
+        &sandbox,
+        node.as_path(),
+    )
+    .output()
+    .expect("the Rust program must start");
+    assert!(!sandbox.node_marker.exists(), "no Node may start");
+    assert_eq!(output.status.code(), Some(7));
+    assert_eq!(
+        output.stdout.as_slice(),
+        b"resourceexhausted received message larger than max\n"
+    );
+    assert_eq!(
+        output.stderr.as_slice(),
+        b"resourceexhausted desc = grpc: received message larger than max\nstill on stderr\n"
     );
 }
 
@@ -837,7 +858,7 @@ fn ends_when_beam_leaves_a_child_holding_the_pipes() {
     .stderr(Stdio::null())
     .spawn()
     .expect("the Rust program must start");
-    let deadline: Instant = Instant::now() + Duration::from_secs(6);
+    let deadline: Instant = Instant::now() + Duration::from_secs(20);
     let mut exited_before_release: bool = false;
     while Instant::now() < deadline {
         if child

@@ -2934,12 +2934,15 @@ async function vmExec({
     process.stderr
       .write(`${reply.stderr}${BEAM_STREAM_END_MARKER}`,);
     if (world.execLeavesChildHoldingPipes === true) {
+      /**
+       Script that holds the inherited pipes until the case writes its release file.
+       */
+      const holdingChildScript = "const fs=require('node:fs');const timer=setInterval(()=>{if(fs.existsSync(process.argv[1])){clearInterval(timer);fs.writeFileSync(process.argv[2],'');}},50);";
       spawn(
-        'sh',
+        process.execPath,
         [
-          '-c',
-          'while [ ! -e "$1" ]; do sleep 0.05; done; touch "$2"',
-          'sh',
+          '-e',
+          holdingChildScript,
           join(
             stateDirectory,
             'holds-released',
