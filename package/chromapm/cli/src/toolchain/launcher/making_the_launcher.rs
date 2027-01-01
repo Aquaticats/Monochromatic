@@ -112,16 +112,13 @@ fn a_sibling_launcher(
         if !matches!(fs::metadata(&path), Ok(metadata) if metadata.is_file()) {
             continue;
         }
-        let Ok(text) = fs::read_to_string(record_path(&path)) else {
-            continue;
-        };
-        let Some(record) = parse_record(&text) else {
-            continue;
-        };
-        if record.source != Some(*source) || record.placed != identity_of(&path) {
-            continue;
+        if let Ok(text) = fs::read_to_string(record_path(&path))
+            && let Some(record) = parse_record(&text)
+            && record.source == Some(*source)
+            && record.placed == identity_of(&path)
+        {
+            return Some(path);
         }
-        return Some(path);
     }
     return None;
 }

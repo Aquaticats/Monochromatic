@@ -138,17 +138,13 @@ pub fn render_record(record: &LaunchRecord) -> String {
         ScopeKind::Global => "global",
     };
     fields.insert("scope".to_string(), Value::String(scope.to_string()));
-    if let Some(source) = record.source {
-        fields.insert(
-            "source".to_string(),
-            serde_json::to_value(source).unwrap_or_default(),
-        );
-    }
-    if let Some(placed) = record.placed {
-        fields.insert(
-            "placed".to_string(),
-            serde_json::to_value(placed).unwrap_or_default(),
-        );
+    for (key, identity) in [("source", record.source), ("placed", record.placed)] {
+        if let Some(identity) = identity {
+            fields.insert(
+                key.to_string(),
+                serde_json::to_value(identity).unwrap_or_default(),
+            );
+        }
     }
     return Value::Object(fields).to_string();
 }

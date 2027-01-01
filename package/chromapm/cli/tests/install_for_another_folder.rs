@@ -250,18 +250,19 @@ fn snapshot_of(root: &Path) -> std::collections::BTreeMap<PathBuf, SnapshotEntry
             } else {
                 let bytes: Vec<u8> = fs::read(&path).expect("the file bytes");
                 // Two fresh installs place different files, so their identities differ; compare every other field exactly.
-                let bytes: Vec<u8> = if path.extension() == Some(std::ffi::OsStr::new("launch")) {
-                    let mut value: serde_json::Value =
-                        serde_json::from_slice(&bytes).expect("a launch record");
-                    if let Some(fields) = value.as_object_mut() {
-                        fields.remove("source");
-                        fields.remove("placed");
-                    }
-                    serde_json::to_vec(&value).expect("a launch record")
-                } else {
-                    bytes
-                };
-                entries.insert(relative, SnapshotEntry::File(bytes));
+                let normalized: Vec<u8> =
+                    if path.extension() == Some(std::ffi::OsStr::new("launch")) {
+                        let mut value: serde_json::Value =
+                            serde_json::from_slice(&bytes).expect("a launch record");
+                        if let Some(fields) = value.as_object_mut() {
+                            fields.remove("source");
+                            fields.remove("placed");
+                        }
+                        serde_json::to_vec(&value).expect("a launch record")
+                    } else {
+                        bytes
+                    };
+                entries.insert(relative, SnapshotEntry::File(normalized));
             }
         }
     }
