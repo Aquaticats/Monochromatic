@@ -1,3 +1,4 @@
+#![cfg(unix)]
 //! What:
 //!     Shares Amazon's sign-in,
 //!     signed HTTPS requests,

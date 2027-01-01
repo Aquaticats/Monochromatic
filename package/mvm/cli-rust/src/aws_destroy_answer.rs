@@ -1,3 +1,4 @@
+#![cfg(unix)]
 //! What:
 //!     Answers `mvm --backend aws destroy <name>` and its hidden `rm` alias
 //!     from Amazon EC2's signed requests,

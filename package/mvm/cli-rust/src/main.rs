@@ -712,7 +712,6 @@ mod gcloud_list_answer;
 /// ```ts
 /// import * as aws from './backend/aws/index.ts';
 /// ```
-#[cfg(unix)]
 mod aws_requests;
 
 /// What:
@@ -739,7 +738,6 @@ mod aws_list_answer;
 /// ```ts
 /// import { awsDestroy } from './backend/aws/destroy.ts';
 /// ```
-#[cfg(unix)]
 mod aws_destroy_answer;
 
 /// What:
