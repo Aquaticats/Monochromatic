@@ -1034,19 +1034,6 @@
               "--offline",
               "--locked",
               "--manifest-path",
-              "<root>/context/package/catalog-specifier/core-rust/Cargo.toml"
-            ]
-          },
-          {
-            "program": "cargo",
-            "args": [
-              "metadata",
-              "--no-deps",
-              "--format-version",
-              "1",
-              "--offline",
-              "--locked",
-              "--manifest-path",
               "<root>/context/package/dependent-version-bump-check/core-rust/Cargo.toml"
             ]
           },
@@ -1279,19 +1266,6 @@
               "--offline",
               "--locked",
               "--manifest-path",
-              "<root>/context/package/catalog-specifier/core-rust/Cargo.toml"
-            ]
-          },
-          {
-            "program": "cargo",
-            "args": [
-              "metadata",
-              "--no-deps",
-              "--format-version",
-              "1",
-              "--offline",
-              "--locked",
-              "--manifest-path",
               "<root>/context/package/dependent-version-bump-check/core-rust/Cargo.toml"
             ]
           },
@@ -1501,19 +1475,6 @@
               "--locked",
               "--manifest-path",
               "<root>/context/package/cargo-build-folder-copy/core-rust/Cargo.toml"
-            ]
-          },
-          {
-            "program": "cargo",
-            "args": [
-              "metadata",
-              "--no-deps",
-              "--format-version",
-              "1",
-              "--offline",
-              "--locked",
-              "--manifest-path",
-              "<root>/context/package/catalog-specifier/core-rust/Cargo.toml"
             ]
           },
           {
