@@ -60,6 +60,8 @@ every zone `gcloud compute zones list` answers is searched in its own order,
 and `--location` or `MVM_GCLOUD_ZONES` replaces that list with comma-separated or
 whitespace-separated zones and regions,
 a region expanding to its zones in gcloud's order.
+`sizes` reads a day's kept copy of that zone list when neither names entries;
+other commands ask each time.
 `MVM_GCLOUD_NETWORK` chooses `iap-nat` (the default:
 no external address,
 SSH and file transfer through an IAP tunnel,
@@ -428,6 +430,9 @@ in `gcloud-machine-types/`,
 so only the first of them in a day waits for them,
 whichever worktree's build of mvm reads them;
 delete that folder to have the types read anew.
+`sizes` keeps the zone list beside them there for the same day,
+as `zones-<digest of the project id>.shape-1.json`,
+so a listing with both kept answers young starts no `gcloud` and sends no request.
 A list of types that did not arrive whole
 (the command was ended,
 at its deadline of three minutes or by a signal,
