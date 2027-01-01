@@ -72,7 +72,6 @@ use std::io::{
 /// import { spawn } from 'node:child_process';
 /// ```
 use std::process::{
-    Child,
     Command,
     Stdio,
 };
@@ -110,6 +109,8 @@ use std::time::{
     Instant,
 };
 
+/// Import the host caller type and cached host answer type.
+use super::client::HostSshAnswer;
 /// Import the shared unique name helper and the configured SSH settings.
 /// What:
 ///     `unique_token` names the message file and `SshSettings` holds the ssh program and deadlines.
@@ -122,8 +123,6 @@ use std::time::{
 /// import { randomUUID } from 'node:crypto';
 /// ```
 use super::client::unique_token;
-/// Import the SSH settings type for the configured program and bounds.
-use super::settings::SshSettings;
 /// Import the host caller and its kept-connection helpers.
 /// What:
 ///     `HostSsh` holds settings and cached plans,
@@ -144,16 +143,16 @@ use super::connection_failures::{
     host_was_never_sent,
     no_answer_message,
 };
+/// Import the host call answer and failure type.
+use super::host_call::HostError;
+/// Import the SSH settings type for the configured program and bounds.
+use super::settings::SshSettings;
 /// Import the kept-connection and direct options builders.
 use super::settings::{
     direct_options,
     kept_only_options,
     socket_path,
 };
-/// Import the host caller type and cached host answer type.
-use super::client::HostSshAnswer;
-/// Import the host call answer and failure type.
-use super::host_call::HostError;
 /// Import the shared socket folder and opener helpers.
 use super::{
     HostSsh,
@@ -200,8 +199,7 @@ pub(super) struct HostSshStreamAnswer {
 /// What:
 ///     `status` is the remote command's exit status,
 ///     `messages` and `stderr` are the ssh client's and remote error streams,
-///     `aborted` says the caller stopped the call,
-///     and `retried` says a fresh connection made this answer.
+///     `aborted` says the caller stopped the call.
 ///     Its sibling is today's `runOnHostLines` answer.
 /// Why:
 ///     The Windows exec runner reads status,
@@ -222,8 +220,6 @@ pub(crate) struct HostLinesAnswer {
     pub(crate) stderr: String,
     /// Whether the abort ended the call.
     pub(crate) aborted: bool,
-    /// Whether a fresh connection made this answer.
-    pub(crate) retried: bool,
 }
 
 /// One chunk or end event from a reader thread.
@@ -271,7 +267,10 @@ fn read_pipe_into_channel<R: Read + Send + 'static>(
 }
 
 /// Write all input bytes to the child's standard input and close it.
-fn write_input(input_bytes: Vec<u8>, mut handle: std::process::ChildStdin) {
+fn write_input(
+    input_bytes: Vec<u8>,
+    mut handle: std::process::ChildStdin,
+) {
     let _ = handle.write_all(input_bytes.as_slice());
     let _ = handle.flush();
 }
@@ -353,11 +352,11 @@ fn run_stream_once(
             received_stdout: false,
         };
     };
-    if let Some(bytes) = input {
-        if let Some(handle) = child.stdin.take() {
-            let owned: Vec<u8> = bytes.as_bytes().to_vec();
-            let _ = thread::spawn(move || return write_input(owned, handle));
-        }
+    if let Some(bytes) = input
+        && let Some(handle) = child.stdin.take()
+    {
+        let owned: Vec<u8> = bytes.as_bytes().to_vec();
+        let _ = thread::spawn(move || return write_input(owned, handle));
     }
     let (sender, receiver) = mpsc::channel::<StreamEvent>();
     let stdout_sender = sender.clone();
@@ -508,16 +507,7 @@ pub(crate) fn run_on_host_lines(
     let options: Vec<String> = kept_only_options(socket.as_str());
     let mut answered_address: Option<String> = Option::None;
     if host.no_kept.contains(socket.as_str()) {
-        return send_directly_lines(
-            host,
-            alias,
-            words,
-            input,
-            &folder,
-            on_line,
-            should_abort,
-            false,
-        );
+        return send_directly_lines(host, alias, words, input, &folder, on_line, should_abort);
     }
     let opened = open_when_absent_lines(
         host,
@@ -533,23 +523,13 @@ pub(crate) fn run_on_host_lines(
         folder.as_path(),
         socket.as_str(),
         &mut answered_address,
-        false,
     )? {
         OpenedAnswer::Answered(answer) => return Ok(answer),
         OpenedAnswer::GoOn => {}
     }
     if !host_connection_stands(socket_file.as_path()) {
         host.no_kept.insert(socket.clone());
-        return send_directly_lines(
-            host,
-            alias,
-            words,
-            input,
-            &folder,
-            on_line,
-            should_abort,
-            false,
-        );
+        return send_directly_lines(host, alias, words, input, &folder, on_line, should_abort);
     }
     let mut once_args: Vec<String> = options.clone();
     once_args.push(String::from("-T"));
@@ -569,7 +549,6 @@ pub(crate) fn run_on_host_lines(
             messages: answer.messages,
             stderr: answer.stderr,
             aborted: true,
-            retried: false,
         });
     }
     if !answer.received_stdout && host_was_never_sent(answer.messages.as_str()) {
@@ -595,23 +574,13 @@ pub(crate) fn run_on_host_lines(
             folder.as_path(),
             socket.as_str(),
             &mut answered_address,
-            true,
         )? {
             OpenedAnswer::Answered(opened_result) => return Ok(opened_result),
             OpenedAnswer::GoOn => {}
         }
         if !host_connection_stands(socket_file.as_path()) {
             host.no_kept.insert(socket.clone());
-            return send_directly_lines(
-                host,
-                alias,
-                words,
-                input,
-                &folder,
-                on_line,
-                should_abort,
-                true,
-            );
+            return send_directly_lines(host, alias, words, input, &folder, on_line, should_abort);
         }
         let fresh: HostSshStreamAnswer = run_stream_once(
             &host.settings,
@@ -627,7 +596,6 @@ pub(crate) fn run_on_host_lines(
                 messages: fresh.messages,
                 stderr: fresh.stderr,
                 aborted: true,
-                retried: true,
             });
         }
         if fresh.status.is_none() || host_connection_broke(fresh.messages.as_str()) {
@@ -641,7 +609,6 @@ pub(crate) fn run_on_host_lines(
             messages: fresh.messages,
             stderr: fresh.stderr,
             aborted: false,
-            retried: true,
         });
     }
     if answer.status.is_none() || host_connection_broke(answer.messages.as_str()) {
@@ -662,7 +629,6 @@ pub(crate) fn run_on_host_lines(
         messages: answer.messages,
         stderr: answer.stderr,
         aborted: false,
-        retried: false,
     });
 }
 
@@ -694,7 +660,6 @@ fn opened_answer_lines(
     folder: &Path,
     socket: &str,
     answered_address: &mut Option<String>,
-    retried: bool,
 ) -> Result<OpenedAnswer, HostError> {
     let Some(opened_answer) = opened else {
         return Ok(OpenedAnswer::GoOn);
@@ -702,9 +667,7 @@ fn opened_answer_lines(
     if let Some(address) = opened_answer.address_that_answered.as_ref() {
         *answered_address = Some(address.clone());
     }
-    if opened_answer.status.is_none()
-        || host_connection_broke(opened_answer.messages.as_str())
-    {
+    if opened_answer.status.is_none() || host_connection_broke(opened_answer.messages.as_str()) {
         host.warn(
             "[mvm] [runOnHostLines]",
             format!(
@@ -727,7 +690,6 @@ fn opened_answer_lines(
             aborted: opened_answer.timed_out,
             messages: opened_answer.messages,
             stderr: opened_answer.stderr,
-            retried,
         }));
     }
     return Ok(OpenedAnswer::GoOn);
@@ -744,7 +706,6 @@ fn send_directly_lines(
     folder: &Path,
     on_line: &mut dyn FnMut(&str),
     should_abort: &mut dyn FnMut() -> bool,
-    retried: bool,
 ) -> Result<HostLinesAnswer, HostError> {
     let deadline_ms: u64 = host.settings.command_timeout_ms;
     let reach_started_at: Instant = Instant::now();
@@ -793,7 +754,8 @@ fn send_directly_lines(
         on_line,
         should_abort,
     );
-    if !direct.aborted && (direct.status.is_none() || host_connection_broke(direct.messages.as_str()))
+    if !direct.aborted
+        && (direct.status.is_none() || host_connection_broke(direct.messages.as_str()))
     {
         return Err(HostError {
             message: broke_message(alias),
@@ -804,6 +766,5 @@ fn send_directly_lines(
         messages: direct.messages,
         stderr: direct.stderr,
         aborted: direct.aborted,
-        retried,
     });
 }

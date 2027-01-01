@@ -340,24 +340,6 @@ pub fn retire_old_copies(
 }
 
 /// What:
-/// Plans and carries out the cleanup of the old copies with the process table this install run already read.
-/// Why:
-/// `install` reads the process table once for the old copies and the managed copies of a system-supplied row,
-/// so both are judged by the same state and an unreadable process is named once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function retireOldCopiesWithProcesses(ctx: Context, failed: [string, string][], processes: ProcessesUsingCopies): OldCopyOutcome
-/// ```
-pub(super) fn retire_old_copies_with_processes(
-    ctx: &Context,
-    failed: &[(String, String)],
-    processes: &ProcessesUsingCopies,
-) -> OldCopyOutcome {
-    return apply_old_copies_with_processes(ctx, &plan_old_copies(ctx, failed), processes);
-}
-
-/// What:
 /// The lines `list` prints for the old copies:
 /// what `install` would do with each,
 /// or why it would keep it.

@@ -348,7 +348,7 @@ pub(crate) fn answer(
             folder: _folder,
         } => {}
         SocketFolder::Refusal {
-            message: _message,
+            ..
         }
         | SocketFolder::HandOver => return SizesAnswer::HandOver,
     }

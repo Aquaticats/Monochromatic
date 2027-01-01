@@ -53,10 +53,15 @@ use crate::{
 mod ahead;
 /// Everything the picker knows about one list.
 mod data;
-/// The pane's questions about the list it draws.
+/// The pane's questions about the rows and names it draws.
 mod drawn;
+/// The held list,
+/// its lines and the fold band's row shift.
+mod drawn_list;
 /// Where every row sits.
 mod flow;
+/// The rail's answers about the letters in view and the lying fold's strip.
+mod rail_answers;
 /// The width of each name.
 mod widths;
 

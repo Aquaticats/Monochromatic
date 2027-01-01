@@ -24,12 +24,13 @@
 /// ```ts
 /// import { spawn } from 'node:child_process';
 /// ```
-use std::env;
 /// Import the stream traits for writing forwarded bytes and reading the relay's lines.
 use std::io::{
-    Read as _,
+    Read,
     Write as _,
 };
+/// Import the path type for the machine's private key path.
+use std::path::Path;
 /// Import the process builder,
 /// child handle and stream wiring.
 use std::process::{
@@ -37,8 +38,6 @@ use std::process::{
     Command,
     Stdio,
 };
-/// Import the path type for the machine's private key path.
-use std::path::Path;
 /// Import the channel,
 /// shared buffers and thread spawner for the relay and guest streams.
 use std::sync::{
@@ -242,7 +241,7 @@ fn parse_relay_listening(stdout: &str) -> Option<(u16, u32)> {
 
 /// Whether every character of a word is an ASCII digit and the word is nonempty.
 fn digits_only(text: &str) -> bool {
-    return !text.is_empty() && text.bytes().all(u8::is_ascii_digit);
+    return !text.is_empty() && text.bytes().all(|byte| return byte.is_ascii_digit());
 }
 
 /// Read one process pipe into a shared text buffer.
@@ -269,14 +268,15 @@ fn relay_script(guest_address: &str) -> String {
     let csharp: String = RELAY_CSHARP
         .replace(
             "__CONNECT_TIMEOUT__",
-            RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS.to_string().as_str(),
+            RELAY_GUEST_CONNECT_TIMEOUT_MILLISECONDS
+                .to_string()
+                .as_str(),
         )
         .replace(
             "__IDLE_EXIT__",
             RELAY_IDLE_EXIT_MILLISECONDS.to_string().as_str(),
         );
-    let source_base64: String =
-        crate::ssh_to_a_host::base64_encode(csharp.as_bytes());
+    let source_base64: String = crate::ssh_to_a_host::base64_encode(csharp.as_bytes());
     let quoted_address: String = crate::notes_on_a_host::power_shell_quote(guest_address);
     let mut lines: Vec<String> = Vec::new();
     lines.push(String::from("# mvm-relay"));
@@ -285,9 +285,7 @@ fn relay_script(guest_address: &str) -> String {
         "$mvmSource = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{source_base64}'))"
     ));
     lines.push(String::from("Add-Type -TypeDefinition $mvmSource"));
-    lines.push(format!(
-        "[void][MvmRelay]::Run({quoted_address}, 22)"
-    ));
+    lines.push(format!("[void][MvmRelay]::Run({quoted_address}, 22)"));
     return lines.join("\n");
 }
 
@@ -506,7 +504,9 @@ fn start_relay(
             }
             Err(_poisoned) => String::new(),
         };
-        last_error = Some(format!("relay did not listen: {stderr_trimmed}{stdout_trimmed}"));
+        last_error = Some(format!(
+            "relay did not listen: {stderr_trimmed}{stdout_trimmed}"
+        ));
     }
     let detail: String = match last_error {
         Some(message) => message,
@@ -640,7 +640,12 @@ fn run_guest_ssh(
     let guest_target: String = format!("{HYPER_V_GUEST_USER}@{guest_address}");
     let remote_command: String = shell_line_from_words(words);
     let mut args: Vec<String> = guest_tool.1.clone();
-    args.extend(guest_ssh_options(host, alias, reach_options.as_slice(), relay.port));
+    args.extend(guest_ssh_options(
+        host,
+        alias,
+        reach_options.as_slice(),
+        relay.port,
+    ));
     args.push(String::from("-i"));
     args.push(key_path);
     args.push(String::from("-T"));
@@ -661,8 +666,8 @@ fn run_guest_ssh(
     let stderr_buffer: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(Vec::new()));
     let stdout_pipe = child.stdout.take();
     let stderr_pipe = child.stderr.take();
-    let stdout_handle = match stdout_pipe {
-        Some(mut pipe) => Some(thread::spawn(move || {
+    let stdout_handle = stdout_pipe.map(|mut pipe| {
+        return thread::spawn(move || {
             let mut piece = [0u8; 8_192];
             loop {
                 let result = pipe.read(piece.as_mut_slice());
@@ -675,9 +680,8 @@ fn run_guest_ssh(
                 let _ = output.write_all(&piece[..count]);
                 let _ = output.flush();
             }
-        })),
-        None => Option::None,
-    };
+        });
+    });
     let stderr_handle = match stderr_pipe {
         Some(mut pipe) => {
             let held = Arc::clone(&stderr_buffer);
@@ -771,8 +775,7 @@ pub(crate) fn run_linux_command(
     ) {
         Ok(answer) => {
             if !relay_alive(&mut relay)
-                || (answer.exit_code == 255
-                    && ssh_connection_failed_text(answer.stderr.as_str()))
+                || (answer.exit_code == 255 && ssh_connection_failed_text(answer.stderr.as_str()))
             {
                 Err(format!(
                     "the live SSH session holding the relay to machine {name} ended in the middle of the command; the command may still be running in the guest, and its exit code is unknown"

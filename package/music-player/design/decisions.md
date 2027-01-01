@@ -4202,6 +4202,8 @@ Desktop-specific choices and facts:
   so both layouts use the default 16 and the inner panel's page already starts at the pane's left edge
   (half the window width),
   after the crease.
+  That changed later:
+  `ui/app_window.slint` gives the inner panel the room the fold needs.
 - The sentence that the kind label stays on the glyph for assistive technology (D77) has nothing to keep on desktop:
   the desktop result rows and their glyphs expose no accessible role or label today (the only accessible elements of
   `ui/search.slint` are Back and Clear),
@@ -4217,6 +4219,8 @@ Desktop-specific choices and facts:
   because `search.slint` sets `visible: root.rows.length > 0` on it,
   which replaces the bar's own `scrollable` rule.
   This predates the port and was left alone.
+  Mended on 2027-01-01:
+  the bar stands only while the results do not fit.
 
 Verification:
 `ui_search_restyle_tests.rs` (thirteen window tests on the software renderer,
@@ -7735,6 +7739,19 @@ as the reading of it:
 - Where the two apps differ without such a reason,
   that is a question of its own for each case,
   and neither app's way wins by default.
+- What stands on a screen because of what an app is made of is asked for in the same way.
+  The mark "Made with Slint" on the page Licenses is the case at hand:
+  Slint's royalty-free license asks for it where Slint is distributed in an application,
+  which the desktop app does and the Android app does not.
+  So the page gets a property for it,
+  the desktop says yes and Android no,
+  and Android's page goes on without the mark as it does today.
+- One part that cannot be written for an app keeps only itself from being written.
+  The generator names the component it concerns,
+  and `--app-drawn` leaves that one to the app while everything around it is written.
+  It works that way since 2027-01-01T07:40:36-05:00 (`e4f3904ed57`);
+  the owner's question whether it makes sense that a logo on one page holds up the whole window
+  (2027-01-01T06:59) showed that it had not.
 
 #### What is shared, and what a shared crate looks like (2026-12-31T16:31:00-05:00)
 
@@ -7775,6 +7792,9 @@ And slint flexbox has gotten much better."
   and it was wrong.
   Slint's `ListView` measures each row as it draws it and estimates the rest from the average (1.19.1).
   The song list gets its heights from Rust because it was built as a list of its own.
+  Tried on 2027-01-01,
+  and the song list stays a list of its own
+  (see "The song list stays a list of its own" in this decision).
 - The Android screens are written from the same files (D211),
   so the generator has to know `FlexboxLayout` too.
 
@@ -7794,8 +7814,108 @@ from cases measured in both:
   The `Row` and `Column` of Compose share out free space in another way
   and close the gap of a hidden cell,
   so a screen would come out different from the desktop's.
-- Every row of a generated list carries the key of its item.
-  Without it each row in view lays out its text again when a song leaves at the top.
+- The rows of a generated list and of a generated `for` carry no key,
+  as Slint's `for` knows none:
+  a row's state belongs to its place in the model.
+  Since 2026-12-31T21:45:17-05:00 (`d772aeb1f7f`);
+  before,
+  each row carried the key of its item,
+  and Compose ends the app when two rows of a list have the same one,
+  which two songs of the same name and length do.
+  What it costs:
+  the rows in view,
+  about ten,
+  lay out their text again when a song enters or leaves above them.
+
+#### The song list stays a list of its own (2027-01-01T02:50:00-05:00)
+
+**Written by Claude**,
+from [a trial with our copy of Slint](../../../doc/audit/music-player-desktop-song-list-as-slints-listview-2027-01-01.md).
+The owner has not seen this yet.
+
+`ListView` measures the rows it draws and guesses the others from their average,
+as this decision says.
+What it did not say is what that guess costs when rows have one,
+two or three lines:
+
+- A jump to the exact place of row 90,000 of 100,000 showed row 93,913 on top.
+- The handle of the scrollbar changed its length by up to 44 percent in one step of scrolling.
+- A kept place came back at another song.
+- A row cannot learn where it stands,
+  so it cannot move clear of a lying fold.
+
+So the list whose places Rust computes stays (`src/ui_lists/`).
+What stands inside a row is still placed by layouts.
+Lists whose rows all have one height,
+or whose place nobody keeps,
+go on using `ListView`.
+
+#### On Android the song row is shared, and the list is Android's own (2027-01-01T04:44:00-05:00)
+
+**Written by Claude**,
+from [a trial of the desktop's whole list written for Android](../../../doc/audit/music-player-desktop-song-list-written-for-android-2027-01-01.md).
+The owner has not seen this yet.
+
+- With 100,000 songs the generated list ends the app:
+  Compose can't measure something 7,260,000 high.
+  Android's own list draws them.
+- The desktop keeps a few rows and fills them with other songs while scrolling.
+  TalkBack stays with the row,
+  so after scrolling it stands on another song.
+- One step of scrolling took half again as long
+  and three and a half times the memory.
+
+So the row,
+with everything that stands in it,
+comes from the desktop's file,
+and `LazyColumn` holds it.
+The generator writes the window around it and leaves this place to the app.
+
+How the app fills that place,
+since 2027-01-01T06:57:58-05:00 (`24daedceeb3`):
+the generator is told the component's name with `--app-drawn`
+and writes everything about it that the rest of the window needs,
+its properties,
+its callbacks,
+its size and whether it is shown,
+but not what stands in it.
+For that it writes an interface,
+`TrackListPaneApp` for the song list,
+and every generated screen that holds the component asks for it when it is made.
+An app that forgot to draw its part therefore does not compile;
+the other ways,
+a drawing function that may be left out or a table of them,
+would leave an empty place on the screen that nobody is told about.
+
+#### The Permissions page is one page for both apps (2027-01-01T06:55:53-05:00)
+
+**Written by Claude**.
+The owner has not seen this yet.
+
+`ui/permissions_page.slint` holds both rows,
+**Music on this device** and **Notifications**,
+and each app says which it has:
+Android both,
+Windows and macOS the second,
+Linux none.
+A row that is not shown takes no room.
+
+Where the two hand-written pages differed,
+the shared one looks like Android's:
+the library group's blue circle with the outlined bell,
+the circle at the middle of the row,
+and the status in regular weight.
+The words stand 12 px beside the circle and their lines on each other,
+as in every row of Settings in both apps;
+the desktop's page alone had 16 and 4.
+The Android app shows it since 2027-01-01T07:51:31-05:00 (`e05c5006ac1`),
+the first of its screens that is written from the desktop's file;
+the hand-written page is gone.
+So on Windows and macOS that row changes a little.
+Android changes in two places nobody is likely to notice:
+the title stands 2 dp further right,
+and at 200 percent text one explanation takes a line less,
+because the optical size of the letters now follows the size that is really drawn.
 
 ### D215. Both apps have the page Text size, and its sizes are in sp (2026-12-31T13:58:20-05:00)
 
@@ -7815,6 +7935,15 @@ The first option was "Both apps get it".
 - The page is not written a second time in Kotlin:
   Android gets it with the Settings screens that are generated from the desktop's files (D211).
   This half is **written by Claude**.
+- The Android app has it since 2027-01-01T08:53:29-05:00 (`2f300a6e609`),
+  under Appearance in Settings.
+  Its four sizes start where the app's texts stood before,
+  22 for titles and group headings and 16 for folders and songs,
+  so nothing changes for somebody who never opens the page;
+  the desktop starts at 20 and 14.
+  While a number is being typed,
+  the system's Back puts the old one back.
+  This is **written by Claude**.
 
 Rejected:
 the page on the desktop only,
@@ -7845,7 +7974,11 @@ each is built when its screen moves,
 and not twice.
 
 - What a screen reader is told is the richer of the two:
-  headings,
+  headings
+  (a title in the shared files is a `HeadingText`,
+  which the generator writes as a heading for TalkBack;
+  Slint has no role for it,
+  so the desktop's screen readers hear a text),
   lists with their count,
   a message when Search finds nothing,
   a mistake in a template.
@@ -8253,3 +8386,63 @@ and the step named here before it.
   both stay as they were:
   a chosen memory limit above what the device has becomes Automatic on the desktop
   and the device's most on Android.
+
+### D223. When a gain in speed is worth its code (2027-01-01T07:31:28-05:00)
+
+Asked whether a start that is 20 to 57 ms faster is worth about 220 lines,
+the owner took it,
+against Claude's advice,
+and then gave the rule:
+
+"Still take small perf wins when the extra code needed would make sense
+and not fight against other stuff
+and not greatly bloat the app
+(+1k effective code not counting test/comment/blank LoC).
+Take big perf wins always."
+
+An hour before,
+about a scroll step that had become a little slower,
+the owner had said:
+"still investigate,
+but because the difference is little,
+do not greatly bloat the code just to fix it."
+The rule says how much "greatly" is.
+
+What came in with it:
+the desktop writes down which installed fonts draw the visible names in other scripts
+and asks those first at the next start
+(`src/fallback_families_for_missing_characters.rs`).
+From the first picture on the system's own order applies again
+(**written by Claude**),
+because a remembered font may also hold a sign,
+such as a star,
+that another font draws today,
+and a name must not look different from one start to the next.
+
+And the song list,
+since 2027-01-01T08:33:22-05:00 (`3e9aa8c368a`):
+the number of its first row is set when it changes
+and no longer computed from the scroll position,
+so a frame that stays within one row calculates no row.
+A slow drag takes 0.72 times as long per frame,
+for about twenty lines
+([why Slint needs it](../../../doc/troubleshooting/slint-binding-with-the-same-value-still-recalculates-its-readers.md)).
+
+### D224. A folder that refused a write is asked again by itself (2027-01-01T11:27:00-05:00)
+
+**Written by Claude**,
+approved by nobody.
+On the desktop,
+five minutes after a write into the music folder failed,
+the player tries the kept levels and the last place again,
+and every five minutes after that.
+When the folder takes them,
+the warning goes and both are in the folder,
+without the listener doing anything.
+Before,
+the warning could stay although the folder had long been writable again,
+until the listener moved within a song or chose another one.
+The five minutes are the wait that the measuring of levels already uses after a failed write.
+A folder that stays read-only gets no second notification:
+one comes per folder and reason.
+It was found because a test of the warning waited forever in one run of the push checks.

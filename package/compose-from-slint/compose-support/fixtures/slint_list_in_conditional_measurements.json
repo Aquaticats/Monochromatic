@@ -1,0 +1,135 @@
+{
+  "list_in_conditional.slint": {
+    "component": "ListInConditional",
+    "width": 180,
+    "height": 160,
+    "cases": {
+      "shown": {
+        "data": {
+          "show": true
+        },
+        "elements": {
+          "column": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 100
+            }
+          ],
+          "top": [
+            {
+              "x": 8,
+              "y": 8,
+              "width": 104,
+              "height": 10
+            }
+          ],
+          "list": [
+            {
+              "x": 8,
+              "y": 22,
+              "width": 104,
+              "height": 50
+            }
+          ],
+          "below": [
+            {
+              "x": 8,
+              "y": 76,
+              "width": 104,
+              "height": 10
+            }
+          ],
+          "row": [
+            {
+              "x": 0,
+              "y": 110,
+              "width": 180,
+              "height": 40
+            }
+          ],
+          "left": [
+            {
+              "x": 8,
+              "y": 118,
+              "width": 20,
+              "height": 10
+            }
+          ],
+          "row-list": [
+            {
+              "x": 32,
+              "y": 118,
+              "width": 50,
+              "height": 50
+            }
+          ],
+          "right": [
+            {
+              "x": 86,
+              "y": 118,
+              "width": 20,
+              "height": 10
+            }
+          ]
+        }
+      },
+      "hidden": {
+        "data": {
+          "show": false
+        },
+        "elements": {
+          "column": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 100
+            }
+          ],
+          "top": [
+            {
+              "x": 8,
+              "y": 8,
+              "width": 104,
+              "height": 10
+            }
+          ],
+          "below": [
+            {
+              "x": 8,
+              "y": 22,
+              "width": 104,
+              "height": 10
+            }
+          ],
+          "row": [
+            {
+              "x": 0,
+              "y": 110,
+              "width": 180,
+              "height": 40
+            }
+          ],
+          "left": [
+            {
+              "x": 8,
+              "y": 118,
+              "width": 20,
+              "height": 10
+            }
+          ],
+          "right": [
+            {
+              "x": 32,
+              "y": 118,
+              "width": 20,
+              "height": 10
+            }
+          ]
+        }
+      }
+    }
+  }
+}

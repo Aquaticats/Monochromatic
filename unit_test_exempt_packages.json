@@ -23,6 +23,11 @@
   "package/claude-code-plugin/hook-type": {
     "own-tests": "the package is type declarations only, which lint.types checks"
   },
+  "package/compose-from-slint/cli.conformance": {
+    "unrun-test-files": {
+      "renderer/app/src/test/kotlin/dev/monochromatic/conformance/ComposeBenchTest.kt": "the conformance bench starts this Gradle test itself, once for every case it draws, through the renderer project; no Pants target names the file"
+    }
+  },
   "package/disposable-test-folders/core-rust": {
     "rust-windows-clippy": "a helper of tests that run on Linux: it does not compile for Windows (std::os::unix), and nothing released for Windows uses it",
     "rust-macos-clippy": "a helper of tests that run on Linux: it does not compile for macOS (libc::prctl), and nothing released for macOS uses it"

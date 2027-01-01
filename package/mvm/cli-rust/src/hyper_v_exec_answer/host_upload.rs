@@ -46,6 +46,11 @@ use std::path::{
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
+/// Import the shared host folder helper that cuts a path before its last separator.
+use crate::notes_on_a_host::{
+    folder_of,
+    power_shell_quote,
+};
 /// Import the shared host call,
 /// socket and program runner helpers.
 /// What:
@@ -68,11 +73,6 @@ use crate::running_a_program_with_a_deadline::{
     ProgramAnswer,
     command_from_variable,
     run_program,
-};
-/// Import the shared host folder helper that cuts a path before its last separator.
-use crate::notes_on_a_host::{
-    folder_of,
-    power_shell_quote,
 };
 /// Import the SSH host caller and its socket and PowerShell helpers.
 use crate::ssh_to_a_host::{
@@ -217,8 +217,15 @@ pub(crate) fn write_host_binary(
             upload_folder.to_string_lossy()
         ));
     }
-    let result: Result<(), String> =
-        upload_binary(host, alias, folder.as_str(), path, bytes, upload_folder.as_path(), scp_command);
+    let result: Result<(), String> = upload_binary(
+        host,
+        alias,
+        folder.as_str(),
+        path,
+        bytes,
+        upload_folder.as_path(),
+        scp_command,
+    );
     let _ = fs::remove_dir_all(upload_folder.as_path());
     return result;
 }
@@ -246,8 +253,13 @@ fn upload_binary(
         "New-Item -ItemType Directory -Force -Path {} | Out-Null",
         power_shell_quote(folder)
     );
-    let made: Result<crate::ssh_to_a_host::HostCommandAnswer, HostError> =
-        run_on_host_power_shell(host, alias, script.as_str(), Option::None, MAKE_FOLDER_DEADLINE_MS);
+    let made: Result<crate::ssh_to_a_host::HostCommandAnswer, HostError> = run_on_host_power_shell(
+        host,
+        alias,
+        script.as_str(),
+        Option::None,
+        MAKE_FOLDER_DEADLINE_MS,
+    );
     let made_answer = match made {
         Ok(finished) => finished,
         Err(error) => return Err(error.message),
@@ -261,8 +273,8 @@ fn upload_binary(
     }
     let socket_folder_path = match socket_folder() {
         SocketFolder::Ready {
-            folder,
-        } => folder,
+            folder: socket_root,
+        } => socket_root,
         SocketFolder::Refusal {
             message,
         } => return Err(message),
@@ -301,14 +313,8 @@ fn upload_binary(
     let mut scp_args: Vec<String> = kept_only_options(socket.as_str());
     scp_args.push(String::from("-C"));
     scp_args.push(local_path.to_string_lossy().into_owned());
-    scp_args.push(format!(
-        "{alias}:{}",
-        path.replace('\\', "/")
-    ));
-    let arg_texts: Vec<&str> = scp_args
-        .iter()
-        .map(|word| return word.as_str())
-        .collect();
+    scp_args.push(format!("{alias}:{}", path.replace('\\', "/")));
+    let arg_texts: Vec<&str> = scp_args.iter().map(|word| return word.as_str()).collect();
     let uploaded: Result<ProgramAnswer, std::io::Error> = run_program(
         scp_command.0.as_str(),
         scp_command.1.as_slice(),

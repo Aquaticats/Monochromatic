@@ -1,0 +1,39 @@
+// Draws the player's HeaderActions for the conformance bench with invented content, inside a window of 411 by
+// 891 logical pixels.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
+import { HeaderActions } from "../../../../music-player/desktop-app/ui/bars.slint";
+import { Sp } from "../../../../music-player/desktop-app/ui/sp.slint";
+import { BenchText } from "../../shared/bench_text_scale.slint";
+
+export component HeaderActionsBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 411px;
+    height: 891px;
+    background: Theme.canvas;
+    init => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+    HeaderActions {
+        x: 0px;
+        y: 0px;
+        width: 411px;
+        height: 48px;
+        show-search: true;
+        search-spacer: 0px;
+    }
+    // The viewer loads the bench properties after init, so the handlers apply them too.
+    changed bench-dark => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    changed bench-text-scale => {
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+
+}

@@ -1,0 +1,21 @@
+// A stroked Path with a fill, a rounded line cap and a beveled line join, scaling its 24-unit viewbox to 64.
+export component PathStroke inherits Window {
+    width: 64px;
+    height: 64px;
+    background: white;
+
+    shape := Path {
+        x: 0px;
+        y: 0px;
+        width: 64px;
+        height: 64px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: #DDE2F9;
+        stroke: #112233;
+        stroke-width: 3px;
+        stroke-line-cap: round;
+        stroke-line-join: bevel;
+        commands: "M4 20 L4 6 L20 6 M10 12 L20 12";
+    }
+}

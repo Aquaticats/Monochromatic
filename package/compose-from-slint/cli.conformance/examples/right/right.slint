@@ -1,0 +1,39 @@
+// A box, a text and a button at fixed places: the smallest example with a right drawing.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { BenchText } from "../../shared/bench_text_scale.slint";
+
+export component Right inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    background: root.bench-dark ? #14181F : #FFFFFF;
+    greeting := Text {
+        x: 16px;
+        y: 16px;
+        text: "Hello world";
+        font-family: "Roboto Flex";
+        font-size: BenchText.of(20, root.bench-text-scale);
+        color: root.bench-dark ? #E2E2E6 : #1A1C1E;
+        accessible-role: text;
+    }
+    panel := Rectangle {
+        x: 16px;
+        y: 64px;
+        width: 160px;
+        height: 56px;
+        background: root.bench-dark ? #2B3445 : #D7E3F4;
+    }
+    play := Rectangle {
+        x: 200px;
+        y: 72px;
+        width: 80px;
+        height: 48px;
+        background: root.bench-dark ? #BAC5EE : #415F91;
+        accessible-role: button;
+        accessible-label: "Play";
+        accessible-enabled: true;
+        TouchArea {
+            clicked => { }
+        }
+    }
+}

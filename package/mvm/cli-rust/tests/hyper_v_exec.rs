@@ -120,6 +120,11 @@ fn node_on_path() -> PathBuf {
     panic!("no executable node on PATH");
 }
 
+/// Parse one made-up JSON fixture text into a value.
+fn json_value(text: &str) -> Value {
+    return serde_json::from_str::<Value>(text).expect("the test's made-up JSON must parse");
+}
+
 /// Build the guest ssh stand-in program text.
 fn guest_ssh_stand_in_text() -> String {
     return String::from(
@@ -706,12 +711,9 @@ fn windows_world_with_streams() -> impl Fn(&Sandbox) {
         write_windows_machine(sandbox, "win-1", "id-win-1");
         write_world(
             sandbox,
-            serde_json::json!({
-                "mode": "ok",
-                "execStatus": 7,
-                "execStdout": "out line\n",
-                "execStderr": "err line\n",
-            }),
+            json_value(
+                r#"{"mode": "ok", "execStatus": 7, "execStdout": "out line\n", "execStderr": "err line\n"}"#,
+            ),
         );
     };
 }
@@ -740,7 +742,7 @@ fn keeps_quotes_spaces_and_a_newline_in_windows_words() {
         write_windows_machine(sandbox, "win-1", "id-win-1");
         write_world(
             sandbox,
-            serde_json::json!({"mode": "ok", "execEchoArgs": true}),
+            json_value(r#"{"mode": "ok", "execEchoArgs": true}"#),
         );
     };
     let (output, _sandbox) = check_both(
@@ -768,14 +770,7 @@ fn keeps_quotes_spaces_and_a_newline_in_windows_words() {
         .expect("the echoed native arguments must be JSON");
     assert_eq!(
         echoed,
-        serde_json::json!([
-            "two words",
-            "50%",
-            "it's",
-            "a\\\"b",
-            "C:\\dir with space\\",
-            "\"\""
-        ]),
+        json_value(r#"["two words", "50%", "it's", "a\\\"b", "C:\\dir with space\\", "\"\""]"#),
     );
 }
 
@@ -786,14 +781,9 @@ fn streams_windows_output_before_the_command_ends() {
         write_windows_machine(sandbox, "win-1", "id-win-1");
         write_world(
             sandbox,
-            serde_json::json!({
-                "mode": "ok",
-                "execStatus": 3,
-                "windowsExecChunks": [
-                    {"stream": "O", "text": "first\n"},
-                    {"stream": "O", "text": "second\n", "delayMs": 400},
-                ],
-            }),
+            json_value(
+                r#"{"mode": "ok", "execStatus": 3, "windowsExecChunks": [{"stream": "O", "text": "first\n"}, {"stream": "O", "text": "second\n", "delayMs": 400}]}"#,
+            ),
         );
     };
     let node: PathBuf = node_on_path();
@@ -892,7 +882,7 @@ fn forwards_windows_stdin() {
         write_windows_machine(sandbox, "win-1", "id-win-1");
         write_world(
             sandbox,
-            serde_json::json!({"mode": "ok", "execStdout": "got it\n"}),
+            json_value(r#"{"mode": "ok", "execStdout": "got it\n"}"#),
         );
     };
     let (output, _sandbox) = check_both(
@@ -913,14 +903,12 @@ fn forwards_windows_stdin() {
 fn runs_a_linux_command_and_refuses_stdin() {
     let setup = |sandbox: &Sandbox| {
         write_linux_machine(sandbox, "linux-1", "id-linux-1");
-        write_world(sandbox, serde_json::json!({"mode": "ok"}));
+        write_world(sandbox, json_value(r#"{"mode": "ok"}"#));
         write_guest_world(
             sandbox,
-            serde_json::json!({
-                "stdout": [{"text": "out-line\n"}],
-                "stderr": [{"text": "err-line\n"}],
-                "exitCode": 5,
-            }),
+            json_value(
+                r#"{"stdout": [{"text": "out-line\n"}], "stderr": [{"text": "err-line\n"}], "exitCode": 5}"#,
+            ),
         );
     };
     let (output, rust_sandbox) = check_both(
@@ -1003,13 +991,12 @@ fn answers_an_off_windows_machine() {
             "{\"password\":\"made-up-password\"}",
         )
         .expect("the credentials file must be writable");
+        let mut marker = serde_json::Map::new();
+        marker.insert("computerName".to_owned(), Value::from("mvm-win-off"));
+        marker.insert("credentialsPath".to_owned(), Value::from(credentials_path));
         fs::write(
             folder_path.join("windows-machine.json").as_path(),
-            serde_json::json!({
-                "computerName": "mvm-win-off",
-                "credentialsPath": credentials_path,
-            })
-            .to_string(),
+            Value::Object(marker).to_string(),
         )
         .expect("the marker must be writable");
         write_ready_note(
@@ -1019,7 +1006,7 @@ fn answers_an_off_windows_machine() {
             folder.as_str(),
             "id-win-off",
         );
-        write_world(sandbox, serde_json::json!({"mode": "ok"}));
+        write_world(sandbox, json_value(r#"{"mode": "ok"}"#));
     };
     let (output, _sandbox) = check_both(
         "a Windows machine whose VM is off",
@@ -1043,7 +1030,7 @@ fn answers_an_off_windows_machine() {
 #[test]
 fn answers_a_machine_that_is_not_ours() {
     let setup = |sandbox: &Sandbox| {
-        write_world(sandbox, serde_json::json!({"mode": "ok"}));
+        write_world(sandbox, json_value(r#"{"mode": "ok"}"#));
     };
     let (output, _sandbox) = check_both(
         "a machine no note records",
@@ -1069,11 +1056,9 @@ fn reports_a_connection_that_breaks_in_the_middle() {
         write_windows_machine(sandbox, "win-1", "id-win-1");
         write_world(
             sandbox,
-            serde_json::json!({
-                "mode": "ok",
-                "windowsExecChunks": [{"stream": "O", "text": "part\n"}],
-                "windowsExecFailAfterChunks": true,
-            }),
+            json_value(
+                r#"{"mode": "ok", "windowsExecChunks": [{"stream": "O", "text": "part\n"}], "windowsExecFailAfterChunks": true}"#,
+            ),
         );
     };
     let (output, _sandbox) = check_both(
@@ -1100,13 +1085,12 @@ fn reports_a_connection_that_breaks_in_the_middle() {
 fn reports_a_linux_ssh_connection_that_breaks() {
     let setup = |sandbox: &Sandbox| {
         write_linux_machine(sandbox, "linux-1", "id-linux-1");
-        write_world(sandbox, serde_json::json!({"mode": "ok"}));
+        write_world(sandbox, json_value(r#"{"mode": "ok"}"#));
         write_guest_world(
             sandbox,
-            serde_json::json!({
-                "stderr": [{"text": "Connection reset by 127.0.0.1 port 20000\n"}],
-                "exitCode": 255,
-            }),
+            json_value(
+                r#"{"stderr": [{"text": "Connection reset by 127.0.0.1 port 20000\n"}], "exitCode": 255}"#,
+            ),
         );
     };
     let (output, _sandbox) = check_both(

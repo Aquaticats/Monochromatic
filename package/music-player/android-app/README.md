@@ -162,6 +162,7 @@ Ties keep the rail's first-seen order and the folder index's code point order.
 The [search loader setting](../search-core/uniffi.toml),
 [theme loader setting](../theme-roles/uniffi.toml),
 [folder rail loader setting](../folder-rail/uniffi.toml),
+[license notice blocks loader setting](../license-notice-blocks/uniffi.toml),
 [play queue loader setting](../play-queue/uniffi.toml) and
 [play session loader setting](../play-session/uniffi.toml)
 select the application loader for every build.
@@ -170,8 +171,11 @@ search,
 file-facts,
 theme,
 folder rail,
+license notice blocks,
 play queue and playback session bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
+`:app:buildComposeFromSlint` and `:app:generateComposeFromSlintKotlin` are cacheable too,
+keyed by the generator's sources and the `.slint` files named in [Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files).
 Gradle keys them by the checkout-relative files of every local crate `cargo metadata` names,
 `.cargo/config.toml`,
 the lock files,
@@ -182,6 +186,9 @@ so their JUnit reports always come from the run.
 For the app's own host tests run `pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app`,
 which runs the whole `:app:testDebugUnitTest`.
 The Pants `test.unit` task covers the TypeScript runner alone.
+The compile-test module's suite is `//package/compose-from-slint/compile-test:test`,
+run by the
+`compose-from-slint-kotlin-tests` push check.
 
 ## Permissions
 
@@ -1420,7 +1427,10 @@ Use durable decisions for architecture and maintenance context:
 Invert theme starts off.
 Turn it on to use the light palette while the system is dark and the dark palette while it is light.
 The player remembers the switch in its settings preferences and follows subsequent system changes.
-Text stays at the system size.
+Text follows the system text size,
+and the Text size row below Invert theme sets the four sizes of the pane titles,
+the group heading letter,
+the folder names and the track titles (D215).
 
 The app draws its Compose text in the bundled Roboto Flex (D218),
 with each style's text size also setting its optical size.
@@ -1439,6 +1449,58 @@ and every digit has one width so the clocks keep their width as they run.
 Text outside Compose (notifications and media controls) keeps the phone's font,
 as do glyphs of scripts Roboto Flex lacks,
 which fall back to the phone's fonts.
+
+## Text size in Settings
+
+The Appearance group holds a **Text size** row below **Invert theme**.
+It opens the page generated from the desktop's
+[`text_size_page.slint`](../desktop-app/ui/text_size_page.slint)
+([Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files)).
+In a wide window the page fills Settings' right pane beside the list and the row is marked selected;
+in a narrow window the page fills the window with a Back control.
+The row's supporting line says **Default sizes** while all four are at their defaults and **Custom sizes** otherwise,
+and TalkBack's description names each text and its size.
+
+The page has four rows,
+**Pane titles**,
+**Group heading letter**,
+**Folder names** and **Track titles**,
+each with the shared minus button,
+editable number and **sp** unit,
+and plus button,
+and a **Reset text sizes** row below them that is active only while a size changed.
+The sizes default to the app's previous sizes (22,
+22,
+16 and 16 sp),
+stay inside 10 to 32 sp,
+and are stored under the four shared keys `text_size_pane_title_px`,
+`text_size_group_heading_px`,
+`text_size_folder_name_px` and `text_size_track_title_px` in the settings preferences,
+where a missing key uses the default and an unreadable or out-of-range one falls back to the default of that text alone.
+A size is in sp,
+so it still grows and shrinks with the system text size,
+and a change redraws the pane titles,
+the group heading letter,
+the folder names and the track titles at once.
+
+The number field asks the keyboard for a number and a Done key:
+Done applies the typed number,
+an out-of-range number becomes the nearest allowed one,
+an empty field keeps the old value,
+only digits are accepted,
+leaving the field or another Settings row applies the draft,
+Escape or system Back while typing restores the old value and stays on the page,
+and the minus and plus buttons are disabled and faded at 10 and 32 sp.
+The page keeps rows clear of a lying fold,
+mirrors right to left,
+follows reduced motion,
+and grows at 200 percent text.
+[`TextSizeWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/TextSizeWiringTest.kt)
+opens it through the real app and checks those actions,
+TalkBack's words and roles,
+the saved values,
+right to left,
+reduced motion and 100 and 200 percent text.
 
 ## Volume in Settings
 
@@ -1537,9 +1599,13 @@ Asking for notifications here counts as the one ask of D107.
 Nothing elsewhere in the app points to the page.
 [`PermissionsModel.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/PermissionsModel.kt) holds the words
 and the rules,
-[`PermissionsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsAccess.kt) reads Android
-and carries out a press,
-and [`PermissionsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsPage.kt) draws the page.
+[`PermissionsAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PermissionsAccess.kt) reads Android,
+carries out a press,
+and wraps the generated page in the frame that keeps the status bar,
+the navigation bar and the crease clear;
+the page itself is generated from the desktop's
+[`permissions_page.slint`](../desktop-app/ui/permissions_page.slint)
+([Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files)).
 
 ## Licenses in Settings
 
@@ -1554,16 +1620,20 @@ the file from `pants --no-pantsd export-codegen //package/music-player/android-a
 else a short note,
 so `build` and the instrumented tests work without cargo-about.
 With `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true` (the release workflow) a missing file fails the build.
-[`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt) reads the asset on the IO
+[`LicensesAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesAccess.kt) reads the asset on the IO
 dispatcher,
-[`LicenseNoticeBlocks.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/LicenseNoticeBlocks.kt)
-cuts it into blocks (section and subsection titles,
-wrapped prose,
-preformatted lines;
-at most 40 lines each) on the default dispatcher,
-and a `LazyColumn` draws them.
-The preformatted lines keep a monospace face.
-The list is one keyboard stop:
+the shared [`license-notice-blocks`](../license-notice-blocks/README.md) crate cuts it into bounded blocks on the
+default dispatcher through its UniFFI bindings,
+and the page generated from the desktop's [`licenses.slint`](../desktop-app/ui/licenses.slint)
+([Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files))
+draws only the blocks in view in a `ListView`.
+Section and subsection titles are `HeadingText` headings in the title-medium on-surface and label-large primary roles,
+wrapped prose is one body-medium on-surface paragraph,
+and preformatted lines keep body-small on-surface-variant and their line breaks.
+Android sets `shows-about-slint` to false,
+so the "Made with Slint" mark and the band it took are left out and the Notices heading closes up under the header;
+the page shows Loading licenses while the asset is read and the failure message when it cannot be read.
+The list is one keyboard stop and takes the keyboard when the page opens:
 Up,
 Down,
 Page Up,
@@ -1580,12 +1650,14 @@ Templates uses cyan,
 Playback pink,
 Appearance orange,
 Memory purple and About blue.
-Invert theme has a half-filled circle.
+Invert theme has a half-filled circle,
+and Text size has a letter-size glyph.
 
 The Settings rows carry the Material Symbols `queue_music`,
 `play_circle`,
 `autoplay`,
 `volume_up` for the Volume row and `volume_off` at 0%,
+`format_size` for the Text size row,
 `memory`,
 `license`,
 `shield`,
@@ -1759,9 +1831,7 @@ whose headings,
 preview rows,
 notes,
 field,
-field rows and reset button are numbered the same way),
-and `theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
-([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)).
+field rows and reset button are numbered the same way).
 `theTemplateEditorFieldDividerFollowsItsRow` and `theTemplateEditorPreviewDividerFollowsItsRow`
 pin the editor's row dividers to their rows,
 and the track menu's group dividers and the alphabet rail's section hairlines take the same row offset.
@@ -1772,16 +1842,14 @@ and the track menu
 ([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)),
 move their text out of the band too,
 but no case renders either of them in a band:
-the class holds eight cases,
-and none of them draws the overlay or the menu.
+none of the cases draws the overlay or the menu.
 The menu draws in a popup window of its own,
 so the band is first said in that window's pixels
 (`tabletopBandInPopup`),
 or its rows would be placed against another window's zero.
 A surface that draws one block and has no rows to move one by one
 (the search status block,
-the feedback overlay's message,
-the Licenses page's failure notice) takes `tabletopHoppedBlock`,
+the feedback overlay's message) takes `tabletopHoppedBlock`,
 which moves the block whole.
 A container whose children change forgets the ones it no longer draws
 (`TabletopChildHop.retain`),
@@ -1843,6 +1911,19 @@ In one case nothing is reported:
 the system's audio service is away for longer than Android's own retries,
 and the stream stays open without ever asking for samples again.
 
+Opening a stream does not start it.
+The worker starts it on Play,
+pauses it with AAudio's `request_pause` when the player is paused
+and stops it with `request_stop` at the end of a track,
+so a resting player runs no callback and the audio service's wake lock can go.
+Starting,
+pausing and stopping are asked for on the worker's thread,
+never in the callback.
+Pause freezes the stream without flushing its buffers,
+so Play goes on with the next sample and nothing is lost or repeated.
+Stop plays the buffers out first,
+so the end of a track is heard.
+
 So the output's callback counts every time it is asked,
 with one relaxed atomic add,
 and the worker calls the output lost when the app is playing and that count stood still for a second.
@@ -1851,10 +1932,14 @@ close,
 settle,
 open again with growing waits,
 tell once.
-A paused stream,
+A resting stream,
 one that plays out its last samples and one that waits for a slow drive are never called lost,
 because the first two are asked about by their own state
 and the third is still asked for samples and answers with silence.
+A resting player waits on its command channel with a one second timeout
+rather than taking a timer turn every few milliseconds,
+so a paused player in the foreground service uses next to nothing;
+a command wakes it at once.
 One second is **Written by Claude**.
 
 Closing the dead stream waits inside Android until the audio service is back,
@@ -2093,8 +2178,11 @@ and it stands open until the owner checks it.
 ## File details
 
 Long press a track and choose **File details**.
-The [dialog](app/src/main/kotlin/dev/monochromatic/musicplayer/FileDetailsDialog.kt)
-shows the name and folder within the library,
+The dialog is the generated `FileDetailsDialog` from the desktop's
+[`file_details.slint`](../desktop-app/ui/file_details.slint),
+wrapped in Android's dialog window by
+[`FileDetailsDialog.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FileDetailsDialog.kt).
+It shows the name and folder within the library,
 then every tag and every sound fact in the order D188 gives,
 from the shared [`audio-file-facts` package](../../audio-file-facts/core-rust/README.md).
 The rows come finished from the shared package through its UniFFI object,
@@ -2120,13 +2208,17 @@ both start aligned.
 Cells fill equal-width columns left to right then down in D188 order,
 with one to five columns counted from how many fit the width of `Encoder settings` at the current text size;
 long values and long texts take a full-width row and wrap,
-and long texts are split at line breaks into separate rows so only visible rows are laid out.
+and long texts over 2,000 characters are cut into bounded pieces at line breaks,
+blank lines and spaces so only visible rows are laid out;
+each piece is its own text for a screen reader,
+with the label on the first piece only.
 The width is the window or half of it minus 16 dp each side,
 at most 840 dp;
 with a vertical fold the dialog sits in the right half clear of the crease,
 and with a horizontal hinge band it covers both halves while its title,
 rows and Close leave the band free.
 A fold change moves the dialog and keeps the scroll place.
+The keyboard rests on Close when the dialog opens.
 Use **Close**,
 Back or a tap outside to dismiss it.
 
@@ -3100,3 +3192,128 @@ size or opening,
 and list many virtual long tracks for a kill during measuring.
 Its README gives the manual SDK build commands,
 the broadcast controls and the call-log location.
+
+## Screens generated from the desktop's Slint files
+
+The Android build runs `compose-from-slint` over
+[`app_window.slint`](../desktop-app/ui/app_window.slint)
+and compiles the Kotlin it writes into the app.
+Nothing it writes is kept in Git:
+the output goes to `app/build/generated/compose-from-slint/kotlin`
+under the package `dev.monochromatic.musicplayer.generated`.
+
+The list of components the build writes is `composeFromSlintScreens`
+in [`app/build.gradle.kts`](app/build.gradle.kts).
+It holds `QuarterMark`,
+which no person sees,
+`PermissionsPage`
+and `LicensesPage`
+and `TextSizePage`,
+which the app's Settings page shows,
+and `FileDetailsDialog`,
+which the track menu shows.
+One generator run receives every name in that list;
+the generator writes one Kotlin file for each reached `.slint` component,
+global,
+enum and struct,
+so a component shared by screens exists once and a global keeps one Kotlin object for the whole window.
+The run also passes `--heading HeadingText`,
+so every title the `.slint` files wrap in that shared component is a heading for TalkBack.
+Gradle tracks the list and every output file as the task's inputs and output folder.
+`TrackListPane` does not become an Android screen:
+the app draws the list itself with the shared row in it,
+so a whole-window generation names it with the generator's `--app-drawn` option.
+It still compiles in the compile-test check below so nothing in its file is lost unseen.
+Every generated screen is wrapped in
+[`generatedScreenHost`](app/src/main/kotlin/dev/monochromatic/musicplayer/GeneratedScreenHost.kt),
+the one place that answers what it asks its host for:
+the shared theme colours and system accent,
+Roboto Flex by size and axes,
+the fold and its clearance,
+the system text scale,
+reduced motion,
+window size,
+insets and reading direction.
+The host writes the generated `Theme`,
+`Sp` and `Fold` globals,
+the line-height factors of Material's text roles,
+and follows each platform change while the screen stands,
+including the motion scales,
+the reading direction and the text size.
+The generated Permissions page mirrors its rows when the reading direction changes while it stands,
+and its title stands level with the Back arrow at 100,
+130 and 200 percent text.
+The generated Licenses page lists the notice blocks lazily,
+shows Loading licenses while the asset is read and its failure message when it cannot be read,
+and leaves the "Made with Slint" band out because Android sets `shows-about-slint` false;
+its section and subsection titles are TalkBack headings.
+The generated Text size page reads its four values from the generated `TextSize` global,
+which [`TextSizeAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TextSizeAccess.kt) fills from the saved
+settings and updates after every stepper press,
+typed number and reset;
+its own frame keeps the status bar and navigation bar clear,
+and Android's Back while a number is typed restores the old number and stays on the page.
+[`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
+opens it through the real app and checks both presses,
+Back,
+the change of its state words,
+the keyboard,
+TalkBack's words and roles,
+a lying and an upright fold,
+right to left,
+reduced motion,
+and 100 and 200 percent text.
+[`LicensesWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/LicensesWiringTest.kt)
+does the same for the generated Licenses page:
+its row and Back,
+the lazy notice blocks,
+the section and subsection headings and the joined prose paragraph,
+the loading and failure words,
+the keyboard scroll,
+the Notices heading and the absent Slint band,
+a lying and an upright fold,
+right to left,
+reduced motion,
+and 100 and 200 percent text.
+The wiring tests
+[`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt),
+[`GeneratedPermissionsPageHostWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPermissionsPageHostWiringTest.kt)
+and
+[`GeneratedPermissionsPageHostAnswersWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPermissionsPageHostAnswersWiringTest.kt)
+draw the generated pieces and their host answers directly.
+To put a screen onto the list:
+
+1.  Name its component in `app_window.slint` or a file that file imports.
+2.  Check the generator writes that component whole:
+    build it with `pants --no-pantsd export-codegen //package/compose-from-slint/cli:build`
+    and run it with `--component <name>` and `--list-what-is-missing`.
+    An empty listing means the generator refuses no place in that component.
+3.  Add the component name to `composeFromSlintScreens` in `app/build.gradle.kts`.
+    Delete no generated file:
+    the task regenerates every listed component into the build folder in one run,
+    one file per reached component,
+    global,
+    enum and struct.
+
+The compile-test module `package/compose-from-slint/compile-test` writes all twenty player screens
+from the repository's `.slint` files into one Kotlin package and compiles them together.
+Its `GeneratedPlayerScreensCompileTest` checks the twenty were written and compiled,
+and `//package/compose-from-slint/compile-test:test` runs it with the module's other Kotlin tests in the
+`compose-from-slint-kotlin-tests` push check.
+
+`:app:buildComposeFromSlint` builds the generator from
+`package/compose-from-slint/cli` and the support code in `package/compose-from-slint/compose-support`.
+`:app:generateComposeFromSlintKotlin` takes as inputs
+every `.slint` file under `package/music-player/desktop-app/ui`,
+the embedded `package/music-player/desktop-app/asset/icon.svg`,
+and the generator's source and support code.
+Gradle runs it again when one of those changes and leaves it up to date otherwise.
+A refusal fails the build and prints the file,
+the line and the reason the generator gives.
+Generated Kotlin is not linted:
+Android lint sets `checkGeneratedSources = false`,
+and detekt reads only `app/src`.
+
+Unapproved and non-final:
+an agent round wrote this section,
+and it stands open until the owner has checked it.

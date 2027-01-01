@@ -148,8 +148,14 @@ pub(crate) fn windows_machine_command_body(words: &[String]) -> String {
             ));
         }
         let mut lines: Vec<String> = Vec::new();
-        lines.push(format!("$mvmCommandName = {}", power_shell_quote(only.as_str())));
-        lines.push(format!("$mvmArguments = @({})", quoted_arguments.join(", ")));
+        lines.push(format!(
+            "$mvmCommandName = {}",
+            power_shell_quote(only.as_str())
+        ));
+        lines.push(format!(
+            "$mvmArguments = @({})",
+            quoted_arguments.join(", ")
+        ));
         lines.push(format!(
             "$mvmNativeArguments = @({})",
             native_arguments.join(", ")
@@ -162,27 +168,20 @@ pub(crate) fn windows_machine_command_body(words: &[String]) -> String {
         ));
         lines.join("\n")
     };
-    let mut lines: Vec<String> = Vec::new();
-    lines.push(String::from("$ProgressPreference = 'SilentlyContinue'"));
-    lines.push(String::from(
-        "$OutputEncoding = New-Object System.Text.UTF8Encoding($false)",
-    ));
-    lines.push(String::from(
-        "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)",
-    ));
-    lines.push(String::from("$ErrorActionPreference = 'Stop'"));
-    lines.push(String::from("try {"));
-    lines.push(body);
-    lines.push(String::from(
-        "if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }",
-    ));
-    lines.push(String::from("} catch {"));
-    lines.push(String::from(
-        "[Console]::Error.WriteLine($_.Exception.Message)",
-    ));
-    lines.push(String::from("exit 1"));
-    lines.push(String::from("}"));
-    lines.push(String::new());
+    let lines: Vec<String> = vec![
+        String::from("$ProgressPreference = 'SilentlyContinue'"),
+        String::from("$OutputEncoding = New-Object System.Text.UTF8Encoding($false)"),
+        String::from("[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)"),
+        String::from("$ErrorActionPreference = 'Stop'"),
+        String::from("try {"),
+        body,
+        String::from("if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }"),
+        String::from("} catch {"),
+        String::from("[Console]::Error.WriteLine($_.Exception.Message)"),
+        String::from("exit 1"),
+        String::from("}"),
+        String::new(),
+    ];
     return lines.join("\n");
 }
 
@@ -472,11 +471,7 @@ pub(crate) fn windows_machine_child_path(
     folder: &str,
     file: &str,
 ) -> String {
-    let separator: char = if folder.contains('/') {
-        '/'
-    } else {
-        '\\'
-    };
+    let separator: char = if folder.contains('/') { '/' } else { '\\' };
     return format!("{folder}{separator}{file}");
 }
 
@@ -496,11 +491,7 @@ pub(crate) fn host_path_child(
     root: &str,
     file: &str,
 ) -> String {
-    let separator: char = if root.contains('/') {
-        '/'
-    } else {
-        '\\'
-    };
+    let separator: char = if root.contains('/') { '/' } else { '\\' };
     let trimmed: &str = root.trim_end_matches(|character| {
         return character == '/' || character == '\\';
     });

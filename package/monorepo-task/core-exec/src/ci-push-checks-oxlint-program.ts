@@ -1,6 +1,6 @@
 /**
- The programs the Oxlint package check runs: Git and package task commands through Pants, and the package's own built
- wrapper.
+ The programs the Oxlint package check runs: Git and package task commands through Pants, and Oxlint itself in the package
+ folder.
 
  This module holds the answer shape and the real runners; `ci-push-checks-oxlint-packages.ts` decides which packages run
  and judges their answers.
@@ -181,7 +181,7 @@ function toStandardError(text: string,): void {
 }
 
 /**
- Runs one package's Oxlint wrapper with its output kept. What it writes to standard error is passed on in one piece at its
+ Runs Oxlint in one package folder with its output kept. What it writes to standard error is passed on in one piece at its
  end, so the texts of packages linted at the same time do not mix.
 
  @param folder - repository-relative package directory or the root's mark
@@ -192,9 +192,9 @@ function toStandardError(text: string,): void {
 
  @param paths - files of that folder to lint, empty to lint the whole folder
 
- @param passOnErrors - gets what the wrapper wrote to standard error, once, at its end
+ @param passOnErrors - gets what Oxlint wrote to standard error, once, at its end
 
- @returns the wrapper's status and standard output
+ @returns Oxlint's status and standard output
 
  @example
  ```ts
@@ -215,54 +215,28 @@ export async function runOxlintTask({
   readonly passOnErrors?: (text: string,) => void;
 }): Promise<OxlintProgramAnswer> {
   /**
-   The package folder the wrapper's working directory is.
+   The package folder Oxlint runs in.
    */
   const packageFolder = join(
     cwd,
     folder,
   );
   /**
-   The built wrapper when this checkout has it, otherwise the TypeScript source the runner's Node strips.
+   The repository's Oxlint executable, the same shim the `//:oxlint` target finds.
    */
-  const built = join(
+  const oxlint = join(
     cwd,
-    'package',
-    'monorepo-task',
-    'core-exec',
-    'dist',
-    'final',
-    'node',
-    'oxlint-wrapper.mjs',
+    'node_modules',
+    '.bin',
+    'oxlint',
   );
-  /**
-   The TypeScript source wrapper used when no built wrapper exists.
-   */
-  const source = join(
-    cwd,
-    'package',
-    'monorepo-task',
-    'core-exec',
-    'src',
-    'oxlint-wrapper.ts',
-  );
-  /**
-   Whether the built wrapper exists and holds content.
-   */
-  const builtExists = (await readTextIfPresent(built,)) !== '';
-  /**
-   The wrapper entry this checkout runs.
-   */
-  const entry = builtExists ? built : source;
   /**
    The child, whose standard output is captured for the summary. It leads a group of its own, so that what it starts can be
    stopped with it.
    */
   const child = spawn(
-    process.execPath,
-    [
-      entry,
-      ...paths,
-    ],
+    oxlint,
+    [...paths,],
     {
       cwd: packageFolder,
       detached: true,
@@ -539,7 +513,7 @@ export async function buildDependencyFolders({
 
  @example
  ```ts
- declaresOxlintTask('run_shell_command(\n    name="lint.oxlint",\n    command="node oxlint-wrapper",\n)\n'); // true
+ declaresOxlintTask('adhoc_tool(\n    name="lint.oxlint",\n    runnable="//:oxlint",\n    args=[],\n)\n'); // true
  ```
  */
 export function declaresOxlintTask(buildText: string,): boolean {

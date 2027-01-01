@@ -35,9 +35,43 @@ use std::sync::{
 };
 
 /// What:
+///      `pub(crate) trait OutputStream { ... }` declares an interface for one open output's
+///      starting and pausing,
+///      visible inside this crate.
+///      `start` asks the device to make its callback sound;
+///      `pause` asks it to rest without throwing away what it buffers;
+///      `finish` asks it to rest once that has been heard.
+/// Why:
+///      These calls belong to the worker thread,
+///      and only the device and the tests' stand-in know how to make them.
+///      The worker sees one open stream type with these three actions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface OutputStream {
+///   start(): void; // throws on refusal
+///   pause(): void; // throws on refusal
+///   finish(): void; // throws on refusal
+/// }
+/// ```
+pub(crate) trait OutputStream {
+    /// Asks the device to start taking samples;
+    /// succeeds when the stream already runs.
+    fn start(&self) -> Result<(), PlayerError>;
+
+    /// Asks the device to rest without flushing its buffers;
+    /// succeeds when the stream already rests.
+    fn pause(&self) -> Result<(), PlayerError>;
+
+    /// Asks the device to play what it has buffered and then to rest;
+    /// succeeds when the stream already rests.
+    fn finish(&self) -> Result<(), PlayerError>;
+}
+
+/// What:
 ///      `pub(crate) trait AudioOutput { ... }` declares an interface,
 ///      visible inside this crate.
-///      `type Stream;` is a type each implementation chooses:
+///      `type Stream` is a type each implementation chooses:
 ///      its value is one open output,
 ///      and dropping it closes that output.
 ///      `open<Render>` takes the function that fills each block.
@@ -53,16 +87,17 @@ use std::sync::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface AudioOutput<Stream extends Disposable> {
-///   open(rate: number, channels: number, render: (out: Float32Array) => void): Stream;
+/// interface AudioOutput<Stream extends OutputStream & Disposable> {
+///   open(rate: number, channels: number, lost: Flag, render: (out: Float32Array) => void): Stream;
 /// }
 /// ```
 pub(crate) trait AudioOutput {
     /// One open output;
     /// dropping it closes it.
-    type Stream;
+    type Stream: OutputStream;
 
-    /// Opens and starts an output that calls `render` for each block of interleaved samples.
+    /// Opens an output that calls `render` for each block of interleaved samples;
+    /// it rests until the worker asks it to start.
     fn open<Render>(
         &mut self,
         rate: u32,

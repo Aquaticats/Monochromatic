@@ -191,6 +191,9 @@ pub(super) struct WorkerState<O: AudioOutput> {
     /// stream: AudioStream | null;
     /// ```
     pub(super) stream: Option<O::Stream>,
+    /// Whether the open output was asked to start and has not been asked to pause since;
+    /// `false` while no output is open or while its stream rests.
+    pub(super) stream_started: bool,
     /// What:
     ///      `producer: RingProducer`.
     ///  The shared ring producer owns the write end,
@@ -276,6 +279,7 @@ impl<O: AudioOutput> WorkerState<O> {
             output,
             source: None,
             stream: None,
+            stream_started: false,
             producer: RingProducer::new(),
             loads_handled: 0,
             ring_home: None,

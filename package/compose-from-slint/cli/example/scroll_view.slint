@@ -1,0 +1,28 @@
+// Shows Slint's std-widget ScrollView with its vertical and horizontal bars over an invented page body.
+import { ScrollView } from "std-widgets.slint";
+
+export component ScrollViewPane inherits Window {
+    in-out property <length> scroll-y: -30px;
+    width: 200px;
+    height: 120px;
+
+    view := ScrollView {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        content-width: 300px;
+        content-height: 300px;
+        content-y: root.scroll-y;
+        vertical-scrollbar-policy: always-on;
+        horizontal-scrollbar-policy: as-needed;
+        mouse-drag-pan-enabled: false;
+        body := Rectangle {
+            x: 0px;
+            y: 0px;
+            width: 300px;
+            height: 300px;
+            background: #EEEEEE;
+        }
+    }
+}

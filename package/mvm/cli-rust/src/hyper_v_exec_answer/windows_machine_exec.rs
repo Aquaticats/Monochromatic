@@ -228,11 +228,7 @@ fn positive_number(
     let Ok(number) = value.trim().parse::<f64>() else {
         return fallback;
     };
-    if !number.is_finite()
-        || number.fract() != 0.0
-        || number <= 0.0
-        || number > (u64::MAX as f64)
-    {
+    if !number.is_finite() || number.fract() != 0.0 || number <= 0.0 || number > (u64::MAX as f64) {
         return fallback;
     }
     return number as u64;
@@ -248,10 +244,7 @@ fn start_timeout_ms() -> u64 {
 
 /// Milliseconds between the first session-open failure and the one more try.
 fn retry_delay_ms() -> u64 {
-    return positive_number(
-        WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV,
-        DEFAULT_RETRY_DELAY_MS,
-    );
+    return positive_number(WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV, DEFAULT_RETRY_DELAY_MS);
 }
 
 /// Read one whole number the way JavaScript's `Number` does after trimming.
@@ -284,8 +277,7 @@ fn windows_machine_marker_of(
     alias: &str,
     folder: &str,
 ) -> Result<WindowsMarker, String> {
-    let marker_path: String =
-        windows_machine_child_path(folder, "windows-machine.json");
+    let marker_path: String = windows_machine_child_path(folder, "windows-machine.json");
     let text: String = read_host_text(host, alias, marker_path.as_str())?;
     let trimmed: &str = trim_javascript(text.as_str());
     if trimmed.is_empty() {
@@ -485,8 +477,14 @@ fn run_windows_exec_attempt(
         }
         return false;
     };
-    let streamed: Result<crate::ssh_to_a_host::HostLinesAnswer, HostError> =
-        run_on_host_lines(host, alias, words.as_slice(), input, &mut on_line, &mut should_abort);
+    let streamed: Result<crate::ssh_to_a_host::HostLinesAnswer, HostError> = run_on_host_lines(
+        host,
+        alias,
+        words.as_slice(),
+        input,
+        &mut on_line,
+        &mut should_abort,
+    );
     let _ = remove_host_file(host, alias, script_path.as_str());
     let answer = match streamed {
         Ok(found) => found,
@@ -633,7 +631,8 @@ pub(crate) fn run_windows_command(
 ) -> Result<i32, String> {
     let marker: WindowsMarker = windows_machine_marker_of(host, alias, folder)?;
     let inner: String = windows_machine_exec_script(machine_id, words);
-    let script: String = windows_guest_host_script(marker.credentials_path.as_str(), inner.as_str());
+    let script: String =
+        windows_guest_host_script(marker.credentials_path.as_str(), inner.as_str());
     let forwarded: String = if forward_stdin {
         forwarded_standard_input_base64()
     } else {
@@ -646,14 +645,8 @@ pub(crate) fn run_windows_command(
         } else {
             Some(forwarded.as_str())
         };
-        let attempt: WindowsExecAttempt = run_windows_exec_attempt(
-            host,
-            alias,
-            folder,
-            input,
-            script.as_str(),
-            scp_command,
-        )?;
+        let attempt: WindowsExecAttempt =
+            run_windows_exec_attempt(host, alias, folder, input, script.as_str(), scp_command)?;
         if attempt.started && attempt.exit_code.is_some() {
             return Ok(attempt.exit_code.unwrap_or(0));
         }
@@ -683,10 +676,7 @@ pub(crate) fn run_windows_command(
             }
             return Ok(SIGINT_EXIT_STATUS);
         }
-        if !attempt.started
-            && !retried
-            && attempt.detail.contains(TRANSIENT_SESSION_FAILURE_TEXT)
-        {
+        if !attempt.started && !retried && attempt.detail.contains(TRANSIENT_SESSION_FAILURE_TEXT) {
             std::thread::sleep(Duration::from_millis(retry_delay_ms()));
             retried = true;
             continue;

@@ -1,0 +1,30 @@
+// Numeric case: a wrapped text at 200 percent beside a fixed badge in a wrapping flexbox.
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export component FlexText200Percent inherits Window {
+    width: 200px;
+    height: 260px;
+    background: white;
+    FlexboxLayout {
+        width: 100%;
+        height: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        alignment: start;
+        cross-axis-alignment: center;
+        spacing-horizontal: 8px;
+        spacing-vertical: 6px;
+        padding: 8px;
+        label := Text {
+            text: "Larger words need a wider shelf";
+            font-family: "Inter Variable";
+            // What: 34 px is what Android's non-linear font scale table makes of a 20 px base at 200 percent.
+            // Why: Compose measures 20 sp under fontScale 2 to the same 34 px, as the bench does.
+            font-size: 34px;
+            wrap: word-wrap;
+            max-width: 120px;
+            color: #000000;
+        }
+        badge := Rectangle { width: 60px; height: 24px; background: #FF0000; }
+    }
+}

@@ -152,6 +152,7 @@ impl Controller {
         self.music_folder_start.flush_wanted = false;
         self.music_folder_start.folder_writable = None;
         self.music_folder_start.warned_by_listening = false;
+        self.music_folder_start.retry_writes_due_nanos = None;
         self.music_folder_start
             .private_levels
             .store(true, std::sync::atomic::Ordering::Release);

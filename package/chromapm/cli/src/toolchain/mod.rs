@@ -176,6 +176,8 @@ mod fetch_scheduling;
 mod fetch_worker;
 /// Starts the fetch worker as a detached process.
 mod start_the_fetch_worker;
+/// The `.modules.yaml` virtual store check of a copied folder.
+mod the_virtual_store_a_copied_folder_names;
 
 /// The per-tree launcher for repository-published tools.
 pub mod launcher;
@@ -421,6 +423,13 @@ pub mod the_current_link_beside_versions;
 /// The Git wrapper calls `chromapm leaves-out` on the add's waiting path.
 pub mod leaves_out;
 
+/// What:
+/// The package links one folder gives another,
+/// for a merge build folder.
+/// Why:
+/// The Git program asks chromapm for them instead of knowing a package manager.
+pub mod package_links;
+
 /// The `install` command.
 pub mod sync;
 
@@ -537,6 +546,18 @@ mod lock_cmd_tests;
 /// The unit tests of the output readers.
 #[cfg(test)]
 mod parse_output_tests;
+
+/// Test-only counters of the reads and starts one run makes.
+#[cfg(test)]
+mod the_calls_a_run_makes;
+
+/// The controls of the calls an idle install makes.
+#[cfg(all(test, unix))]
+mod an_idle_install_makes_only_the_calls_its_known_need_asks_for_tests;
+
+/// The controls of the folder record a manager retirement reads.
+#[cfg(all(test, unix))]
+mod the_locks_a_manager_retirement_reads_tests;
 
 /// The unit tests of the observers and the status report.
 #[cfg(test)]
