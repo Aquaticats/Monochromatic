@@ -163,6 +163,8 @@ fn machine_of_row(row: &Value) -> Option<Machine> {
     return Some(Machine {
         full_name: full_name.to_owned(),
         status: state,
+        region: None,
+        terminates_at: None,
         vcpus: None,
         memory_gib: None,
     });

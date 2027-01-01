@@ -245,6 +245,119 @@ mod reading_provider_records_for_a_listing;
 mod gcloud_sizes_answer;
 
 /// What:
+///     Reads the project,
+///     account and auth setting from gcloud's configuration files and environment.
+/// Why:
+///     The Google Cloud listings name their project and detect an auth setting before any request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readGcloudCoreConfiguration } from './backend/gcloud/gcloud-configuration.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_configuration;
+
+/// What:
+///     Masks Google Cloud provider output and rewrites the project id.
+/// Why:
+///     No identifier,
+///     address or whole project id may reach a listing line or error sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { maskGcloudText } from './backend/gcloud-command-masking.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_text_masking;
+
+/// What:
+///     Sends authenticated Compute Engine HTTPS requests with today's refusals and token renewal.
+/// Why:
+///     The Google Cloud listing asks Google directly without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readGcloudOverHttps } from './backend/gcloud/gcloud-https-reads.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_client;
+
+/// What:
+///     Sends one HTTP or HTTPS GET request with a deadline and reads its whole answer.
+/// Why:
+///     The Google Cloud listing reads Compute Engine over HTTPS and the tests over a local HTTP server.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: fetch(url, { headers, signal: AbortSignal.timeout(ms) }).
+/// ```
+#[cfg(unix)]
+mod gcloud_http_transport;
+
+/// What:
+///     Reads every page of a Compute Engine list and repeats an unanswered read.
+/// Why:
+///     A listing spans pages and a cut-off answer keeps today's retry and failure words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readAllPages } from './backend/gcloud/gcloud-https-listings.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_https_pages;
+
+/// What:
+///     Reads Google Cloud instance,
+///     machine-type and zone records and selects zones.
+/// Why:
+///     The listing prints these rows and keeps today's record failure sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { machineOfRecord } from './backend/gcloud/records.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_list_reading;
+
+/// What:
+///     Reads the zones,
+///     instances and machine types of a Google Cloud listing over HTTPS.
+/// Why:
+///     The listing asks the same paths,
+///     pages and filters as today's program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readGcloudMachines } from './backend/gcloud/machine-presence.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_list_requests;
+
+/// What:
+///     Formats one warning line the way today's logger prints it on standard error.
+/// Why:
+///     A zone failure or unreadable sizes warning keeps today's words and stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { formatRecord } from '#logger/console';
+/// ```
+#[cfg(unix)]
+mod gcloud_logger_warning;
+
+/// What:
+///     Answers `mvm --backend gcloud list` from Compute Engine's HTTPS reads.
+/// Why:
+///     The listing prints today's rows and failures without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod gcloud_list_answer;
+
+/// What:
 ///     Builds and orders the candidate machine types a Google Cloud sizes listing chooses from.
 /// Why:
 ///     `sizes` prices,

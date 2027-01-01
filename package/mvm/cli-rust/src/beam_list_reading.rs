@@ -120,14 +120,20 @@ const INCOMPLETE_SUFFIX: &str =
 pub(crate) struct Machine {
     /// Full name before the mvm prefix is removed.
     pub(crate) full_name: String,
-    /// State Beam reports,
+    /// State the backend reports,
     /// lower-cased.
     pub(crate) status: String,
+    /// Region the machine stands in,
+    /// or nothing when the backend lists none.
+    pub(crate) region: Option<String>,
+    /// RFC 3339 moment the backend says it will remove the machine,
+    /// or nothing when it sets none.
+    pub(crate) terminates_at: Option<String>,
     /// Virtual CPUs the machine has,
-    /// or nothing when the spec carries none.
+    /// or nothing when the backend states none.
     pub(crate) vcpus: Option<f64>,
     /// Memory in gibibytes,
-    /// or nothing when the spec carries none.
+    /// or nothing when the backend states none.
     pub(crate) memory_gib: Option<f64>,
 }
 
@@ -236,6 +242,8 @@ fn machine_of_record(value: &Value) -> Machine {
             return Machine {
                 full_name: String::new(),
                 status: String::new(),
+                region: None,
+                terminates_at: None,
                 vcpus: None,
                 memory_gib: None,
             };
@@ -289,6 +297,8 @@ fn machine_of_record(value: &Value) -> Machine {
     return Machine {
         full_name: name.to_owned(),
         status,
+        region: None,
+        terminates_at: None,
         vcpus,
         memory_gib,
     };
