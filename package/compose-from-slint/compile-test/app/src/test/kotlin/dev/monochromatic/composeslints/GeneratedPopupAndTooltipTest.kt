@@ -29,8 +29,6 @@ import androidx.compose.ui.unit.LayoutDirection
 // import { assertCountEquals, assertDoesNotExist, createComposeRule, onAllNodesWithText, onNodeWithContentDescription, onNodeWithText, performClick, performMouseInput } from '@compose/ui/test';
 // ```
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertDoesNotExist
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
