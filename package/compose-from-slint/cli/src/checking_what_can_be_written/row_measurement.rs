@@ -79,7 +79,8 @@ use crate::image_source_size::natural_size;
 use i_slint_compiler::expression_tree::Expression;
 
 /// What:
-/// `refuse_unmeasurable_dynamic_rows(layout, refusals)` refuses images and lists inside a layout's `for` or `if` child.
+/// `refuse_unmeasurable_dynamic_rows(layout, refusals, app_drawn_ids)` refuses images and lists inside a layout's `for` or `if` child,
+/// ending at an app-drawn component's wrapper.
 /// Why:
 /// their size is only known after drawing,
 /// and a size function that guesses smaller breaks every parent layout.
@@ -91,19 +92,37 @@ use i_slint_compiler::expression_tree::Expression;
 pub(super) fn refuse_unmeasurable_dynamic_rows(
     layout: &i_slint_compiler::object_tree::Element,
     refusals: &mut Refusals,
+    app_drawn_ids: &std::collections::BTreeSet<String>,
 ) {
+    // The component that owns this layout, named when a conditional child's component cannot be written.
+    let enclosing_component = layout
+        .enclosing_component
+        .upgrade()
+        .map_or(String::new(), |component| return component.id.to_string());
     // One walk per layout, with visited component roots so a cycle cannot repeat forever.
     let mut visited: Vec<usize> = Vec::new();
     for child in layout.children.iter() {
         if child.borrow().repeated.is_none() {
             continue;
         }
-        walk_unmeasurable_row(child, refusals, &mut visited);
+        // A written component standing as the row names the refusal; a builtin row names this component.
+        let row_component = {
+            let borrowed = child.borrow();
+            match &borrowed.base_type {
+                i_slint_compiler::element_type::ElementType::Component(component)
+                    if !component.from_library.get() =>
+                {
+                    component.id.to_string()
+                }
+                _ => enclosing_component.clone(),
+            }
+        };
+        walk_unmeasurable_row(child, refusals, &mut visited, app_drawn_ids, &row_component);
     }
 }
 
 /// What:
-/// `walk_unmeasurable_row(element, refusals, visited)` walks one repeated or conditional row's subtree.
+/// `walk_unmeasurable_row(element, refusals, visited, app_drawn_ids, row_component)` walks one repeated or conditional row's subtree.
 /// Why:
 /// an unmeasurable element can sit at the row root or inside a nested layout or component.
 ///
@@ -115,6 +134,8 @@ fn walk_unmeasurable_row(
     element: &Rc<RefCell<i_slint_compiler::object_tree::Element>>,
     refusals: &mut Refusals,
     visited: &mut Vec<usize>,
+    app_drawn_ids: &std::collections::BTreeSet<String>,
+    row_component: &str,
 ) {
     // Skip an element already visited through a component reference.
     let ptr = Rc::as_ptr(element) as usize;
@@ -132,6 +153,12 @@ fn walk_unmeasurable_row(
         )
     };
     match base_type {
+        // An app-drawn component's body is left to the app, so its wrapper ends this walk.
+        i_slint_compiler::element_type::ElementType::Component(component)
+            if app_drawn_ids.contains(component.id.as_str()) =>
+        {
+            return;
+        }
         // An image with a readable source file has the source's size before drawing; an unknown picture stays refused.
         i_slint_compiler::element_type::ElementType::Builtin(builtin)
             if matches!(builtin.name.as_str(), "Image" | "ImageItem")
@@ -139,19 +166,25 @@ fn walk_unmeasurable_row(
                 && !image_source_is_measurable(element) =>
         {
             refusals.push(format!(
-                "{location}: `{}` inside a layout's repeated or conditional child can't be written as Compose yet because its size is only known by drawing it",
+                "{location}: `{}` inside a layout's repeated or conditional child can't be written as Compose yet because its size is only known by drawing it; component `{row_component}` can't be written this way while everything around it can be written, and `--app-drawn {row_component}` leaves it to the app",
                 builtin.name
             ));
         }
         // A component's definition may hold the unmeasurable element.
         i_slint_compiler::element_type::ElementType::Component(component) => {
-            walk_unmeasurable_row(&component.root_element, refusals, visited);
+            walk_unmeasurable_row(
+                &component.root_element,
+                refusals,
+                visited,
+                app_drawn_ids,
+                row_component,
+            );
         }
         _ => {}
     }
     // Walk nested elements of this row in declaration order.
     for child in children {
-        walk_unmeasurable_row(&child, refusals, visited);
+        walk_unmeasurable_row(&child, refusals, visited, app_drawn_ids, row_component);
     }
 }
 

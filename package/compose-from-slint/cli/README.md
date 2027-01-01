@@ -315,6 +315,7 @@ compose-from-slint \
   without it Slint's `fluent` style is read.
 - `--app-drawn Name` names a component the app draws itself and may be repeated:
   its body is neither checked nor written,
+  the layout row-size check ends at its wrapper,
   and the generator writes its state class with the public properties,
   callbacks and functions,
   an `<Name>App` interface the app implements,
@@ -1161,6 +1162,10 @@ An SVG without width and height takes them from its `viewBox`.
 A picture whose source file has no readable size is still refused by its file and line,
 because its size is only known by drawing it,
 and a guessed size would be too small.
+That refusal also names the component whose layout row reaches the picture,
+says that everything around it can be written,
+and names `--app-drawn <that component>` as the way to leave that component's body to the app;
+the row walk ends at an app-drawn component's wrapper instead of visiting its unwritten body.
 A `ListView` inside such a child is not refused:
 it does not grow with its rows,
 and like Slint's ScrollView style its pure layout info asks for least 50 px on both axes,
