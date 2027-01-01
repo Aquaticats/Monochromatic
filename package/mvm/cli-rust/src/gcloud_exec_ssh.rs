@@ -1,6 +1,5 @@
 //! What:
-//!     Names a Google Cloud kept connection's socket as today's program does,
-//!     asks whether it answers,
+//!     Asks whether a Google Cloud kept connection answers,
 //!     and carries one command over it with OpenSSH's own kept-only words,
 //!     keeping ssh's messages apart from the command's streams.
 //! Why:
@@ -10,8 +9,16 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // package/mvm/cli/src/backend/gcloud/{kept-ssh-connection-socket,kept-ssh-connection-way,kept-ssh-connection-master,kept-ssh-connection-client}.ts
+//! // package/mvm/cli/src/backend/gcloud/{kept-ssh-connection-way,kept-ssh-connection-master,kept-ssh-connection-client}.ts
 //! ```
+
+/// Declare the socket naming and folder of a kept Google Cloud connection.
+mod kept_socket;
+/// Re-export the socket folder and path readers for the exec answer.
+pub(crate) use kept_socket::{
+    socket_folder,
+    socket_path,
+};
 
 /// Import the environment reader for the settings every call reads.
 /// What:
@@ -19,53 +26,31 @@
 ///     Its sibling `args` reads the command line,
 /// which holds no setting.
 /// Why:
-///     The ssh command,
-/// route,
-/// data folder,
-/// probe bound and Cloud SDK variables come from variables today's program reads.
+///     The ssh command and probe bound come from variables today's program reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: process.env.
 /// ```
 use std::env;
-/// Import the filesystem calls that make and inspect the socket folder and read ssh's message file.
+/// Import the filesystem calls that read and remove ssh's message file.
 /// What:
-///     `fs::read` reads a file's bytes,
-/// `fs::symlink_metadata` inspects a path without following a link,
-///     `fs::DirBuilder` makes folders and `fs::remove_file` removes ssh's message file.
+///     `fs::read` reads a file's bytes and `fs::remove_file` removes ssh's message file.
 ///     Their sibling `fs::read_to_string` refuses bytes outside UTF-8 where Node replaces them.
 /// Why:
-///     The socket folder must be private,
-/// and ssh's messages and the command's streams are decoded like Node's.
+///     ssh's messages are decoded like Node's and the file lives only for one ssh call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { lstat, mkdir, readFile, rm } from 'node:fs/promises';
+/// import { readFile, rm } from 'node:fs/promises';
 /// ```
 use std::fs;
-/// Import the Unix directory-builder and metadata extensions.
-/// What:
-///     `DirBuilderExt` gives `mode`,
-/// and `MetadataExt` gives a folder's owner and mode bits.
-///     Their sibling portable `fs` has neither.
-/// Why:
-///     The socket folder must be made with mode 0700 and found to belong to this account alone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: mkdir mode 0o700 and lstat uid and mode.
-/// ```
-use std::os::unix::fs::{
-    DirBuilderExt as _,
-    MetadataExt as _,
-};
 /// Import the borrowed and owned path types.
 /// What:
 ///     `Path` borrows a filesystem path and `PathBuf` owns one.
 ///     Their sibling `String` cannot join path segments.
 /// Why:
-///     Socket names and configuration files are joined from their folders.
+///     The message file stands in the socket folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -76,21 +61,6 @@ use std::path::{
     PathBuf,
 };
 
-/// Import the project and zone variable names.
-/// What:
-///     `GCLOUD_PROJECT_ENV` and `GCLOUD_ZONES_ENV` name the variables the socket's reach hash reads.
-///     Their sibling is each literal written where it is read.
-/// Why:
-///     Both programs must hash the same project and zone text into one socket name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GCLOUD_PROJECT_ENV, GCLOUD_ZONES_ENV } from './config.ts';
-/// ```
-use crate::gcloud_sizes_settings::{
-    GCLOUD_PROJECT_ENV,
-    GCLOUD_ZONES_ENV,
-};
 /// Import the shared program runner,
 /// its answer type and the missing-program sentence.
 /// What:
@@ -110,31 +80,28 @@ use crate::running_a_program_with_a_deadline::{
     parse_json_command,
     run_program,
 };
-/// Import the unique message-file name and the short hash shared with host calls.
+/// Import the unique message-file name shared with host calls.
 /// What:
-///     `unique_token` names one message file and `short_hash` gives twelve hex digits of SHA-256.
-///     Their sibling is today's `randomUUID` and `shortHash`.
+///     `unique_token` names one message file no other call in this process uses.
+///     Its sibling is today's `randomUUID`.
 /// Why:
-///     The socket's name uses the same digest and each ssh call needs its own message file.
+///     Each ssh call needs its own `-E` message file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { randomUUID, createHash } from 'node:crypto';
+/// import { randomUUID } from 'node:crypto';
 /// ```
-use crate::ssh_to_a_host::{
-    short_hash,
-    unique_token,
-};
+use crate::ssh_to_a_host::unique_token;
 /// Import JavaScript's own whitespace trim.
 /// What:
 ///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
 ///     Its sibling `str::trim` differs at U+FEFF and U+0085.
 /// Why:
-///     The route and active configuration name are read after JavaScript trimmed them.
+///     The probe's bound is read after JavaScript trimmed it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const raw = (process.env.MVM_GCLOUD_NETWORK ?? '').trim();
+/// Number(process.env.MVM_GCLOUD_CONNECTION_PROBE_MS ?? '');
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
@@ -147,24 +114,6 @@ const GCLOUD_SSH_COMMAND_ENV: &str = "MVM_GCLOUD_SSH_COMMAND";
 /// Environment variable naming the milliseconds the `true` probe may take,
 /// copied from `GCLOUD_CONNECTION_PROBE_ENV` in `package/mvm/cli/src/backend/gcloud/config.ts:57`.
 const GCLOUD_CONNECTION_PROBE_ENV: &str = "MVM_GCLOUD_CONNECTION_PROBE_MS";
-/// Environment variable naming the route a machine reaches the network on,
-/// copied from `GCLOUD_NETWORK_ENV` in `package/mvm/cli/src/backend/gcloud/config.ts:157`.
-const GCLOUD_NETWORK_ENV: &str = "MVM_GCLOUD_NETWORK";
-/// Environment variable moving the gcloud data folder,
-/// copied from `GCLOUD_DATA_DIR_ENV` in `package/mvm/cli/src/backend/gcloud/ssh-key.ts:38`.
-const GCLOUD_DATA_DIR_ENV: &str = "MVM_GCLOUD_DATA_DIR";
-/// Environment variable naming gcloud's configuration folder,
-/// copied from `CLOUDSDK_CONFIG` in `package/mvm/cli/src/backend/gcloud/kept-ssh-connection-socket.ts:161`.
-const CLOUDSDK_CONFIG_ENV: &str = "CLOUDSDK_CONFIG";
-/// Environment variable naming gcloud's active configuration,
-/// copied from `CLOUDSDK_ACTIVE_CONFIG_NAME` in `package/mvm/cli/src/backend/gcloud/kept-ssh-connection-socket.ts:172`.
-const CLOUDSDK_ACTIVE_CONFIG_NAME_ENV: &str = "CLOUDSDK_ACTIVE_CONFIG_NAME";
-/// Prefix of every Cloud SDK variable the socket's reach hash reads,
-/// copied from `'CLOUDSDK_'` in `package/mvm/cli/src/backend/gcloud/kept-ssh-connection-socket.ts:181`.
-const CLOUDSDK_VARIABLE_PREFIX: &str = "CLOUDSDK_";
-/// The route a machine takes when the variable names none,
-/// copied from `DEFAULT_NETWORK_ROUTE` in `package/mvm/cli/src/backend/gcloud/config.ts:166`.
-const DEFAULT_NETWORK_ROUTE: &str = "iap-nat";
 /// Milliseconds the `true` that shows a kept connection alive may take,
 /// copied from `PROBE_TIMEOUT_MS` in `package/mvm/cli/src/backend/gcloud/kept-ssh-connection-master.ts:43`.
 const DEFAULT_PROBE_TIMEOUT_MS: u64 = 5_000;
@@ -178,24 +127,6 @@ const NEVER_SENT_MARKERS: [&str; 3] = [
     "Control socket connect(",
     "\" does not exist",
 ];
-/// Name of the folder under the runtime folder holding kept sockets and message files,
-/// copied from `GCLOUD_SOCKET_FOLDER_NAME` in `package/mvm/cli/src/backend/gcloud/kept-ssh-connection-socket.ts:50`.
-const SOCKET_FOLDER_NAME: &str = "mvm-gcloud-ssh";
-/// Longest Unix socket path in bytes,
-/// copied from `SOCKET_PATH_MAX_BYTES` in `package/mvm/cli/src/backend/gcloud/kept-ssh-connection-socket.ts:55`.
-const SOCKET_PATH_MAX_BYTES: usize = 107;
-/// Bytes OpenSSH adds to the socket name while making it,
-/// copied from `SOCKET_TEMPORARY_SUFFIX_BYTES` in `package/mvm/cli/src/backend/gcloud/kept-ssh-connection-socket.ts:61`.
-const SOCKET_TEMPORARY_SUFFIX_BYTES: usize = 17;
-/// Hexadecimal characters of each half of a socket name,
-/// copied from `NAME_HASH_CHARACTERS` in `package/mvm/cli/src/backend/gcloud/kept-ssh-connection-socket.ts:66`.
-const NAME_HASH_CHARACTERS: usize = 12;
-/// Permission bits of group and everyone else,
-/// copied from `OTHERS_MODE_BITS` in `package/mvm/cli/src/backend/gcloud/kept-ssh-connection-socket.ts:88`.
-const OTHERS_MODE_BITS: u32 = 0o077;
-/// Characters OpenSSH would read otherwise inside `ControlPath`,
-/// copied from `UNUSABLE_PATH_CHARACTERS` in `package/mvm/cli/src/backend/gcloud/kept-ssh-connection-socket.ts:99`.
-const UNUSABLE_PATH_CHARACTERS: [char; 7] = ['%', ' ', '\t', '\n', '"', '\'', '\\'];
 
 /// What one ssh call answered.
 /// What:
@@ -243,234 +174,6 @@ pub(crate) fn ssh_command() -> Option<(String, Vec<String>)> {
         return Some((String::from("ssh"), Vec::new()));
     }
     return parse_json_command(value.as_str());
-}
-
-/// Read the network route today's program uses.
-/// What:
-///     `fn network_route` answers `iap-nat` when the variable is empty after JavaScript's trim,
-///     either route the variable names,
-/// or nothing when it names anything else.
-///     Its sibling is today's `gcloudNetworkRoute`.
-/// Why:
-///     The route is part of the socket's reach hash and a malformed one hands the call over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function gcloudNetworkRoute(): 'iap-nat' | 'external-ip' { ... }
-/// ```
-fn network_route() -> Option<String> {
-    let raw: String = env::var(GCLOUD_NETWORK_ENV).unwrap_or_default();
-    let trimmed: &str = trim_javascript(raw.as_str());
-    if trimmed.is_empty() {
-        return Some(String::from(DEFAULT_NETWORK_ROUTE));
-    }
-    if trimmed == "iap-nat" || trimmed == "external-ip" {
-        return Some(trimmed.to_owned());
-    }
-    return None;
-}
-
-/// Read the home folder today's program builds the data and configuration paths from.
-/// What:
-///     `fn home_folder` answers `HOME` when it is set and not empty,
-/// else nothing.
-///     Its sibling is Node's `os.homedir`,
-/// which falls back to the account database.
-/// Why:
-///     A home this program cannot name is handed over before the socket's path is built.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { homedir } from 'node:os';
-/// ```
-fn home_folder() -> Option<String> {
-    let home: String = env::var("HOME").ok()?;
-    if home.is_empty() {
-        return None;
-    }
-    return Some(home);
-}
-
-/// Read the gcloud data folder today's program uses.
-/// What:
-///     `fn data_folder` answers `MVM_GCLOUD_DATA_DIR` when it is set and not empty,
-///     else `<home>/.local/share/mvm/gcloud`.
-///     Its sibling is today's `gcloudDataDir`.
-/// Why:
-///     The data folder is part of the socket's reach hash.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function gcloudDataDir(): string { const override = process.env.MVM_GCLOUD_DATA_DIR; return (override === undefined || override === '') ? join(DATA_DIR, 'gcloud') : override; }
-/// ```
-fn data_folder(home: &str) -> String {
-    let override_value: String = env::var(GCLOUD_DATA_DIR_ENV).unwrap_or_default();
-    if !override_value.is_empty() {
-        return override_value;
-    }
-    return Path::new(home)
-        .join(".local")
-        .join("share")
-        .join("mvm")
-        .join("gcloud")
-        .to_string_lossy()
-        .into_owned();
-}
-
-/// Read one gcloud configuration file's text,
-/// or the word `unread` when it cannot be read.
-/// What:
-///     `fn configuration_text` answers the file's lossy UTF-8 text or `unread` on any read failure.
-///     Its sibling is today's `configurationText`.
-/// Why:
-///     The socket's reach hash hashes both files and a file that cannot be read hashes as `unread`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function configurationText(path: string): Promise<string> { try { return await readFile(path, 'utf8'); } catch { return 'unread'; } }
-/// ```
-fn configuration_text(path: &Path) -> String {
-    return match fs::read(path) {
-        Ok(bytes) => String::from_utf8_lossy(bytes.as_slice()).into_owned(),
-        Err(_) => String::from("unread"),
-    };
-}
-
-/// Read every Cloud SDK variable in the order today's program hashes them.
-/// What:
-///     `fn cloud_sdk_variables` answers `NAME=value` entries for variables starting `CLOUDSDK_`,
-///     sorted by their name as JavaScript sorts strings.
-///     Its sibling is the sorted map of today's `reachHash`.
-/// Why:
-///     Every Cloud SDK variable is part of the socket's reach hash.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Object.keys(variables).filter((key) => key.startsWith('CLOUDSDK_')).toSorted().map((key) => `${key}=${variables[key] ?? ''}`);
-/// ```
-fn cloud_sdk_variables() -> Vec<String> {
-    let mut pairs: Vec<(String, String)> = Vec::new();
-    for (name, value) in env::vars_os() {
-        let Some(key) = name.to_str() else {
-            continue;
-        };
-        if !key.starts_with(CLOUDSDK_VARIABLE_PREFIX) {
-            continue;
-        }
-        pairs.push((key.to_owned(), value.to_string_lossy().into_owned()));
-    }
-    pairs.sort_by(|left, right| return left.0.encode_utf16().cmp(right.0.encode_utf16()));
-    let mut entries: Vec<String> = Vec::with_capacity(pairs.len());
-    for (key, value) in pairs {
-        entries.push(format!("{key}={value}"));
-    }
-    return entries;
-}
-
-/// Name the socket a kept connection to one machine listens on.
-/// What:
-///     `pub(crate) fn socket_path` hashes the machine name for the prefix and
-///     the project,
-/// zones,
-/// route,
-/// data folder,
-/// Cloud SDK variables and active configuration for the reach,
-///     and answers nothing when the route is malformed or no home folder can be named.
-///     Its sibling is today's `gcloudSocketPath`.
-/// Why:
-///     Both programs must travel the same socket for one machine on this computer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function gcloudSocketPath({ folder, name }): Promise<string> { return join(folder, `${gcloudSocketNamePrefix(name)}${await reachHash()}`); }
-/// ```
-pub(crate) fn socket_path(
-    name: &str,
-    folder: &Path,
-) -> Option<PathBuf> {
-    let home: String = home_folder()?;
-    let route: String = network_route()?;
-    let project: String = env::var(GCLOUD_PROJECT_ENV).unwrap_or_default();
-    let zones: String = env::var(GCLOUD_ZONES_ENV).unwrap_or_default();
-    let data: String = data_folder(home.as_str());
-    let config_folder: PathBuf = match env::var(CLOUDSDK_CONFIG_ENV) {
-        Ok(configured) => PathBuf::from(configured),
-        Err(_) => Path::new(home.as_str()).join(".config").join("gcloud"),
-    };
-    let active_file: String = configuration_text(config_folder.join("active_config").as_path());
-    let active: String = match env::var(CLOUDSDK_ACTIVE_CONFIG_NAME_ENV) {
-        Ok(configured) => configured,
-        Err(_) => trim_javascript(active_file.as_str()).to_owned(),
-    };
-    let settings_path: PathBuf = config_folder
-        .join("configurations")
-        .join(format!("config_{active}"));
-    let settings: String = configuration_text(settings_path.as_path());
-    let cloud_sdk: Vec<String> = cloud_sdk_variables();
-    let reach_parts: serde_json::Value = serde_json::Value::Array(vec![
-        serde_json::Value::from(project),
-        serde_json::Value::from(zones),
-        serde_json::Value::from(route),
-        serde_json::Value::from(data),
-        serde_json::Value::from(cloud_sdk),
-        serde_json::Value::from(settings),
-    ]);
-    let reach_text: String =
-        serde_json::to_string(&reach_parts).unwrap_or_else(|_error| return String::from("[]"));
-    let prefix: String = short_hash(name);
-    let reach: String = short_hash(reach_text.as_str());
-    return Some(folder.join(format!("{prefix}-{reach}")));
-}
-
-/// Find and make the folder holding kept sockets and ssh's message files.
-/// What:
-///     `pub(crate) fn socket_folder` checks `XDG_RUNTIME_DIR` is absolute,
-///     the path is short enough and holds no character OpenSSH reads otherwise,
-///     makes the folder private and answers it,
-///     or nothing when it cannot be used.
-///     Its sibling is today's `gcloudSocketFolder`.
-/// Why:
-///     Today's program hands over when no folder can hold a connection.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function gcloudSocketFolder(): Promise<string | typeof NO_SOCKET_FOLDER> { ... }
-/// ```
-pub(crate) fn socket_folder() -> Option<PathBuf> {
-    let runtime: String = env::var("XDG_RUNTIME_DIR").ok()?;
-    if !Path::new(runtime.as_str()).is_absolute() {
-        return None;
-    }
-    let folder: PathBuf = Path::new(runtime.as_str()).join(SOCKET_FOLDER_NAME);
-    let sample: String = format!(
-        "{}-{}",
-        "0".repeat(NAME_HASH_CHARACTERS),
-        "0".repeat(NAME_HASH_CHARACTERS)
-    );
-    let longest: usize = folder.join(sample).as_os_str().len() + SOCKET_TEMPORARY_SUFFIX_BYTES;
-    let folder_text: String = folder.to_string_lossy().into_owned();
-    if longest > SOCKET_PATH_MAX_BYTES
-        || UNUSABLE_PATH_CHARACTERS
-            .iter()
-            .any(|character| return folder_text.contains(*character))
-    {
-        return None;
-    }
-    let made: std::io::Result<()> = fs::DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(folder.as_path());
-    if made.is_err() {
-        return None;
-    }
-    let found = fs::symlink_metadata(folder.as_path()).ok()?;
-    let own_uid: u32 = rustix::process::getuid().as_raw();
-    let private: bool =
-        found.is_dir() && found.uid() == own_uid && ((found.mode() & OTHERS_MODE_BITS) == 0);
-    if !private {
-        return None;
-    }
-    return Some(folder);
 }
 
 /// Read the probe's deadline as today's program does.
@@ -532,6 +235,21 @@ pub(crate) fn kept_options(socket: &str) -> Vec<String> {
     ];
 }
 
+/// Whether one line is not one of ssh's debug lines.
+/// What:
+///     `fn is_not_debug_line` answers whether a line does not begin with `debug1:`.
+///     Its sibling is the same test written inline.
+/// Why:
+///     The standard-error join keeps the caller's lines and drops OpenSSH's debug ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// (line) => !line.startsWith('debug1:')
+/// ```
+fn is_not_debug_line(line: &str) -> bool {
+    return !line.starts_with("debug1:");
+}
+
 /// Remove ssh's debug lines and trailing whitespace from its messages.
 /// What:
 ///     `fn without_debug_lines` drops lines beginning with `debug1:` and trims the end.
@@ -544,10 +262,12 @@ pub(crate) fn kept_options(socket: &str) -> Vec<String> {
 /// const withoutDebugLines = (messages) => messages.split('\n').filter((line) => !line.startsWith('debug1:')).join('\n').trimEnd();
 /// ```
 fn without_debug_lines(messages: &str) -> String {
-    let kept: Vec<&str> = messages
-        .split('\n')
-        .filter(|line| return !line.starts_with("debug1:"))
-        .collect();
+    let mut kept: Vec<&str> = Vec::new();
+    for line in messages.split('\n') {
+        if is_not_debug_line(line) {
+            kept.push(line);
+        }
+    }
     return kept.join("\n").trim_end().to_owned();
 }
 
@@ -624,7 +344,7 @@ fn run_ssh(
     tail.push(String::from("-E"));
     tail.push(log_text);
     tail.extend_from_slice(args);
-    let tail_refs: Vec<&str> = tail.iter().map(|word| return word.as_str()).collect();
+    let tail_refs: Vec<&str> = tail.iter().map(String::as_str).collect();
     let answer: Result<ProgramAnswer, std::io::Error> = run_program(
         executable.as_str(),
         leading.as_slice(),

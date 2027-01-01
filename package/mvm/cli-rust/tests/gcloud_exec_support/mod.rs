@@ -1,8 +1,6 @@
 //! What:
 //!     The sandbox,
-//!     stand-in Compute Engine HTTPS server,
-//!     stand-in `ssh` and stand-in `gcloud`
-//!     shared by the `gcloud exec` comparison tests and speed test.
+//!     HTTPS server stand-in and `ssh`/`gcloud` stand-ins shared by the tests.
 //! Why:
 //!     Both programs must run against the same small world of one machine and one stand-in connection,
 //!     and the Rust program must answer without starting Node.

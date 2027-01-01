@@ -49,8 +49,7 @@ use crate::shell_line_from_exec_words::shell_line_from_words;
 use crate::ssh_to_a_host::host_connection_stands;
 
 /// Longest one `gcloud exec` command may take,
-/// copied from `GCLOUD_EXEC_TIMEOUT_MS`
-/// in `package/mvm/cli/src/backend/gcloud/ssh.ts:49`.
+/// copied from `GCLOUD_EXEC_TIMEOUT_MS` in `package/mvm/cli/src/backend/gcloud/ssh.ts:49`.
 const GCLOUD_EXEC_TIMEOUT_MS: u64 = 3_600_000;
 
 /// Build the exec result today's `execResultOf` answers,

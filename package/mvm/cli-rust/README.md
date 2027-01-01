@@ -231,8 +231,7 @@ where today's program restarts the daemon and repeats the request once.
 
 ### `gcloud exec`
 
-`--backend gcloud exec <name> -- <command…>` is answered here when a kept SSH connection
-to the machine already stands:
+`--backend gcloud exec <name> -- <command…>` is answered here when a kept SSH connection to the machine already stands:
 the socket's path is named from what stands on this computer,
 exactly as today's program names it,
 the connection is asked to run `true`,
