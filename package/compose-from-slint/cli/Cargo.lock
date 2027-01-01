@@ -166,7 +166,6 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "i-slint-compiler",
- "libc",
  "monochromatic-empty-home",
  "monochromatic-speed-comparison-in-turns",
  "smol_str",
