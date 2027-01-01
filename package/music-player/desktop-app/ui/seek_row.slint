@@ -70,6 +70,10 @@ export component SeekRow inherits HorizontalLayout {
     // make the screen reader speak every second. A seek key moves it once. So does a jump that came from elsewhere, such
     // as another song, a click on the bar or a media key: otherwise an old time would stand beside the new song's length.
     property <float> spoken-position: 0;
+    // Length the screen reader's time shows. It moves with spoken-position in a changed callback, so a new song's
+    // elapsed time and total time land together and TalkBack hears the new time once instead of an old time with the
+    // new length first.
+    property <float> spoken-duration: 0;
     // Numeric position the TalkBack slider range exposes; it stays clear of both ends so both steps are offered.
     property <float> range-position: 0;
     // Position before the last change, which tells a jump from a song that plays on.
@@ -87,6 +91,7 @@ export component SeekRow inherits HorizontalLayout {
         return max(margin, min(root.duration-seconds - margin, seconds));
     }
     changed position-seconds => {
+        root.spoken-duration = root.duration-seconds;
         if ((!seek-stop.has-focus && !root.reader-on-slider)
             || (!root.finger-held
                 && abs(root.position-seconds - root.earlier-position) >= root.jump-seconds
@@ -104,6 +109,7 @@ export component SeekRow inherits HorizontalLayout {
     }
     // A new length is another song even when its playhead lands on the same second.
     changed duration-seconds => {
+        root.spoken-duration = root.duration-seconds;
         if (seek-stop.has-focus || root.reader-on-slider) {
             root.spoken-position = root.position-seconds;
             root.range-position = root.range-position-for(root.position-seconds);
@@ -113,6 +119,7 @@ export component SeekRow inherits HorizontalLayout {
     }
     // Arriving on or leaving the bar keeps the numeric range at the current place.
     changed reader-on-slider => {
+        root.spoken-duration = root.duration-seconds;
         if (root.reader-on-slider) {
             root.range-position = root.range-position-for(root.position-seconds);
         } else if (!seek-stop.has-focus) {
@@ -121,7 +128,7 @@ export component SeekRow inherits HorizontalLayout {
         }
     }
     // What the seek bar tells a screen reader: its name comes from the stop, and this is the time in the song.
-    property <string> spoken-time: DeckLabels.clock(root.spoken-position) + " of " + root.total-label;
+    property <string> spoken-time: DeckLabels.clock(root.spoken-position) + " of " + DeckLabels.clock(root.spoken-duration);
     // True for a moment after the time on the bar jumped while the keyboard is on it. Orca keeps silent about a
     // description that is nearly the same as the one before, as "0:05 of 0:40" after "0:00 of 0:40" is, and it says a
     // description that follows an empty one. So the description is empty first and the new time comes after it.
@@ -369,10 +376,13 @@ export component SeekRow inherits HorizontalLayout {
             // The stop spans the row's least height, at least a 48 px target.
             height: parent.height;
             gained => {
+                root.spoken-position = root.position-seconds;
+                root.spoken-duration = root.duration-seconds;
                 root.range-position = root.range-position-for(root.position-seconds);
             }
             lost => {
                 root.spoken-position = root.position-seconds;
+                root.spoken-duration = root.duration-seconds;
                 root.range-position = root.range-position-for(root.position-seconds);
             }
             extra-key(event) => {

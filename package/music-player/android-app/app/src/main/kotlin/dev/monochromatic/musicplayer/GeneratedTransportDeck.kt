@@ -5,7 +5,7 @@
 package dev.monochromatic.musicplayer
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -176,7 +176,17 @@ fun transportDeck(
         state.revealFolder.f = { actions.onRevealFolder?.invoke() }
         state.revealPlaying.f = { actions.onRevealPlaying?.invoke() }
     }
-    Box(
+    // What:     `BoxWithConstraints` reports the pane's width during composition, before the deck's first measure.
+    // Why:      the generated deck reads its root width to pick the mode control's rows; without a known width the
+    //           first frame lays the four play orders out at zero width and jumps to their rows one frame later.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // <BoxWithConstraints modifier={modifier} onConstraints={(constraints) => seedWidth(state, constraints)}>
+    //   {children}
+    // </BoxWithConstraints>
+    // ```
+    BoxWithConstraints(
         modifier = modifier
             .testTag(TRANSPORT_DECK_TAG)
             .background(color = containerColor)
@@ -190,6 +200,18 @@ fun transportDeck(
             }
             .semantics { testTagsAsResourceId = true },
     ) {
+        // What:     `constraints` is the width and height Compose offers this box before its children are drawn.
+        // Why:      the deck root reads its own width while composing its first frame.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const width = constraints.hasBoundedWidth ? constraints.maxWidth / density.density : undefined;
+        // ```
+        if (constraints.hasBoundedWidth) {
+            /** Logical width Compose will give the deck in this frame. */
+            val widthDp: Float = constraints.maxWidth / density.density
+            if (state.assignedWidth != widthDp) state.assignedWidth = widthDp
+        }
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
             generatedScreenHost(fold = rememberCrease()) {
                 TransportDeck(state, Modifier.fillMaxWidth())
