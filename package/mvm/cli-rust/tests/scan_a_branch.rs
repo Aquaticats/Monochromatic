@@ -156,10 +156,20 @@ fn make_repository(
         "nothing here names a machine\n"
     };
     fs::create_dir_all(folder.join("doc")).expect("the doc folder must be creatable");
-    fs::write(folder.join("doc/kept.txt"), kept_label)
-        .expect("the kept file must be writable");
+    fs::write(folder.join("doc/kept.txt"), kept_label).expect("the kept file must be writable");
     git_in(folder, &["add", "--", "base.txt", "doc/kept.txt"]);
-    git_in(folder, &["commit", "--quiet", "--message", "the base commit", "--", "base.txt", "doc/kept.txt"]);
+    git_in(
+        folder,
+        &[
+            "commit",
+            "--quiet",
+            "--message",
+            "the base commit",
+            "--",
+            "base.txt",
+            "doc/kept.txt",
+        ],
+    );
     if with_findings {
         let address = joined(&["111", "222", "33", "44"], ".");
         let digest_body = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789+/";
@@ -174,21 +184,42 @@ fn make_repository(
             "the arm passed\n",
         )
         .expect("the named file must be writable");
-        git_in(folder, &["add", "--", "doc/evidence.txt", "doc/zz-live-one-guest-build.log.txt"]);
-        git_in(folder, &[
-            "commit",
-            "--quiet",
-            "--message",
-            "the build ran",
-            "--",
-            "doc/evidence.txt",
-            "doc/zz-live-one-guest-build.log.txt",
-        ]);
+        git_in(
+            folder,
+            &[
+                "add",
+                "--",
+                "doc/evidence.txt",
+                "doc/zz-live-one-guest-build.log.txt",
+            ],
+        );
+        git_in(
+            folder,
+            &[
+                "commit",
+                "--quiet",
+                "--message",
+                "the build ran",
+                "--",
+                "doc/evidence.txt",
+                "doc/zz-live-one-guest-build.log.txt",
+            ],
+        );
     } else {
         fs::write(folder.join("doc/plain.txt"), "a plain line\n")
             .expect("the plain file must be writable");
         git_in(folder, &["add", "--", "doc/plain.txt"]);
-        git_in(folder, &["commit", "--quiet", "--message", "a plain commit", "--", "doc/plain.txt"]);
+        git_in(
+            folder,
+            &[
+                "commit",
+                "--quiet",
+                "--message",
+                "a plain commit",
+                "--",
+                "doc/plain.txt",
+            ],
+        );
     }
     let _ = trap;
     return root;
@@ -211,7 +242,10 @@ fn refuses_a_wrong_option_with_status_two_without_node() {
     assert_eq!(output.status.code(), Some(2));
     assert!(output.stdout.is_empty());
     let said = String::from_utf8_lossy(output.stderr.as_slice());
-    assert!(said.contains("Unknown option '--bogus'"), "unexpected refusal: {said}");
+    assert!(
+        said.contains("Unknown option '--bogus'"),
+        "unexpected refusal: {said}"
+    );
 }
 
 /// Help is printed without Node.
@@ -246,7 +280,10 @@ fn refuses_a_missing_listing_with_status_two_without_node() {
     assert!(!trap.marker.exists(), "the refusal must not start Node");
     assert_eq!(output.status.code(), Some(2));
     let said = String::from_utf8_lossy(output.stderr.as_slice());
-    assert!(said.contains("no listing could be read at"), "unexpected refusal: {said}");
+    assert!(
+        said.contains("no listing could be read at"),
+        "unexpected refusal: {said}"
+    );
 }
 
 /// A branch with findings prints their places and classes,
@@ -276,10 +313,15 @@ fn reports_findings_from_a_handed_listing_without_node() {
     );
     let printed = String::from_utf8_lossy(output.stdout.as_slice());
     let lines: Vec<&str> = printed.lines().collect();
-    assert!(lines.contains(&"doc/evidence.txt:2\taddress"), "got: {printed}");
+    assert!(
+        lines.contains(&"doc/evidence.txt:2\taddress"),
+        "got: {printed}"
+    );
     assert!(lines.contains(&"doc/evidence.txt:3\tkey"), "got: {printed}");
     assert!(
-        lines.contains(&"doc/[a live machine's label]-guest-build.log.txt\tlive-machine-label\tnew file name"),
+        lines.contains(
+            &"doc/[a live machine's label]-guest-build.log.txt\tlive-machine-label\tnew file name"
+        ),
         "got: {printed}"
     );
     assert!(
@@ -290,7 +332,10 @@ fn reports_findings_from_a_handed_listing_without_node() {
     let address = joined(&["111", "222", "33", "44"], ".");
     assert!(!printed.contains(address.as_str()));
     let said = String::from_utf8_lossy(output.stderr.as_slice());
-    assert!(said.contains("1 machine alive in the listing it read"), "got: {said}");
+    assert!(
+        said.contains("1 machine alive in the listing it read"),
+        "got: {said}"
+    );
     assert!(said.contains("branch-scan: 4 added lines"), "got: {said}");
 }
 
@@ -315,7 +360,10 @@ fn exits_clean_without_node_when_nothing_is_found() {
     assert_eq!(output.status.code(), Some(0));
     assert!(output.stdout.is_empty());
     let said = String::from_utf8_lossy(output.stderr.as_slice());
-    assert!(said.contains("branch-scan: nothing of a refusing class"), "got: {said}");
+    assert!(
+        said.contains("branch-scan: nothing of a refusing class"),
+        "got: {said}"
+    );
 }
 
 /// A scan that is handed no listing still hands the call over to Node,
@@ -325,7 +373,10 @@ fn hands_over_a_scan_with_no_listing_to_node() {
     let trap = make_trap();
     let repo = make_repository(&trap, false);
     let output = run_mvm(&trap, &["scan-a-branch", "--base", "HEAD~1"], repo.path());
-    assert!(trap.marker.exists(), "a scan needing a provider listing must start Node");
+    assert!(
+        trap.marker.exists(),
+        "a scan needing a provider listing must start Node"
+    );
     assert_eq!(output.status.code(), Some(TRAP_EXIT_STATUS));
 }
 
