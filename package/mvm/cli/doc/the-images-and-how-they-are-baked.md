@@ -301,8 +301,13 @@ Rust through rustup,
 `cargo-shadow`,
 `monochromatic-lint`,
 static Podman,
+PowerShell 7,
 git-lfs,
 Git and OpenSSH.
+PowerShell 7 comes from the lock's `pwsh` row,
+which names a `linux-x64` and a `linux-arm64` archive;
+every system and processor the recipe makes an image for has one,
+so no Ubuntu or CachyOS target goes without it.
 `cargo-shadow` is the locked release archive from `chromapm.lock.json`;
 its folder stands before the toolchain on `PATH`,
 so `cargo` asks it first,
@@ -319,6 +324,7 @@ the linter,
 `cargo-shadow`,
 `cargo-nextest`,
 static Podman,
+PowerShell 7,
 git-lfs,
 rustup and the Rust toolchain use their `linux-arm64` or `aarch64` artifacts,
 with the same Ubuntu package list.
