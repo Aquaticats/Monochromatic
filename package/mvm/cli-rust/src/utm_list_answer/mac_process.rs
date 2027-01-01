@@ -23,8 +23,9 @@
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
-/// Import the shared Mac shell quoting helper.
+/// Import the shared Mac shell quoting helper and base64 encoder.
 use crate::host_notes_and_files::host_files::{
+    base64_encode,
     posix_quote,
     read_text_file_on_mac,
 };
@@ -259,9 +260,9 @@ pub(super) fn recorded_process_alive(
     pid: i64,
     started_at: &str,
 ) -> Result<bool, String> {
+    let encoded: String = base64_encode(started_at.as_bytes());
     let script: String = format!(
-        "current=\"$(ps -p {pid} -o lstart= 2>/dev/null | sed 's/^ *//;s/ *$//')\"\nif kill -0 {pid} 2>/dev/null && [ \"$current\" = {} ]; then printf ALIVE; else printf GONE; fi",
-        posix_quote(started_at)
+        "current=\"$(ps -p {pid} -o lstart= 2>/dev/null | sed \"s/^ *//;s/ *$//\")\"\nstarted=\"$(printf %s {encoded} | base64 -d)\"\nif kill -0 {pid} 2>/dev/null && [ \"$current\" = \"$started\" ]; then printf ALIVE; else printf GONE; fi"
     );
     let words: Vec<String> = vec![
         String::from("sh"),
@@ -299,9 +300,9 @@ pub(super) fn end_recorded_process(
     started_at: &str,
     wait_ticks: u64,
 ) -> Result<bool, String> {
+    let encoded: String = base64_encode(started_at.as_bytes());
     let script: String = format!(
-        "pid={pid}\nstarted={}\ncurrent=\"$(ps -p \"$pid\" -o lstart= 2>/dev/null | sed 's/^ *//;s/ *$//')\"\nif ! kill -0 \"$pid\" 2>/dev/null || [ \"$current\" != \"$started\" ]; then printf GONE; exit 0; fi\nkill -TERM \"$pid\" 2>/dev/null || true\ni=0\nwhile kill -0 \"$pid\" 2>/dev/null && [ \"$i\" -lt {wait_ticks} ]; do sleep 0.1; i=$((i + 1)); done\nif kill -0 \"$pid\" 2>/dev/null; then kill -KILL \"$pid\" 2>/dev/null || true; sleep 0.2; fi\nif kill -0 \"$pid\" 2>/dev/null; then printf LEFT; else printf GONE; fi",
-        posix_quote(started_at)
+        "pid={pid}\nstarted=\"$(printf %s {encoded} | base64 -d)\"\ncurrent=\"$(ps -p \"$pid\" -o lstart= 2>/dev/null | sed \"s/^ *//;s/ *$//\")\"\nif ! kill -0 \"$pid\" 2>/dev/null || [ \"$current\" != \"$started\" ]; then printf GONE; exit 0; fi\nkill -TERM \"$pid\" 2>/dev/null || true\ni=0\nwhile kill -0 \"$pid\" 2>/dev/null && [ \"$i\" -lt {wait_ticks} ]; do sleep 0.1; i=$((i + 1)); done\nif kill -0 \"$pid\" 2>/dev/null; then kill -KILL \"$pid\" 2>/dev/null || true; sleep 0.2; fi\nif kill -0 \"$pid\" 2>/dev/null; then printf LEFT; else printf GONE; fi"
     );
     let words: Vec<String> = vec![
         String::from("sh"),

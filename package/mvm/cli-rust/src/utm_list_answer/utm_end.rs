@@ -41,6 +41,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// Import the shared Mac shell quoting helper and the host root folder reader.
 use crate::host_notes_and_files::host_files::{
     HostOs,
+    base64_encode,
     host_root_folder,
     posix_quote,
 };
@@ -201,10 +202,10 @@ fn end_maker_process(
     let Some(record) = maker else {
         return Ok(true);
     };
+    let encoded: String = base64_encode(record.started_at.as_bytes());
     let script: String = format!(
-        "pid={pid};\nstarted={started};\ncurrent=\"$(ps -p \"$pid\" -o lstart= 2>/dev/null | sed 's/^ *//;s/ *$//')\";\nif [ \"$current\" != \"$started\" ]; then printf GONE; exit 0; fi;\nkill -TERM \"$pid\" 2>/dev/null || true;\ni=0;\nwhile kill -0 \"$pid\" 2>/dev/null && [ \"$i\" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done;\nif kill -0 \"$pid\" 2>/dev/null; then kill -KILL \"$pid\" 2>/dev/null || true; sleep 0.2; fi;\nif kill -0 \"$pid\" 2>/dev/null; then printf LEFT; else printf GONE; fi",
+        "pid={pid};\nstarted=\"$(printf %s {encoded} | base64 -d)\";\ncurrent=\"$(ps -p \"$pid\" -o lstart= 2>/dev/null | sed \"s/^ *//;s/ *$//\")\";\nif [ \"$current\" != \"$started\" ]; then printf GONE; exit 0; fi;\nkill -TERM \"$pid\" 2>/dev/null || true;\ni=0;\nwhile kill -0 \"$pid\" 2>/dev/null && [ \"$i\" -lt 50 ]; do sleep 0.1; i=$((i + 1)); done;\nif kill -0 \"$pid\" 2>/dev/null; then kill -KILL \"$pid\" 2>/dev/null || true; sleep 0.2; fi;\nif kill -0 \"$pid\" 2>/dev/null; then printf LEFT; else printf GONE; fi",
         pid = record.pid,
-        started = posix_quote(record.started_at.as_str())
     );
     let printed: String = run_mac_script(host, alias, script.as_str())?;
     return Ok(trim_javascript(printed.as_str()) == "GONE");

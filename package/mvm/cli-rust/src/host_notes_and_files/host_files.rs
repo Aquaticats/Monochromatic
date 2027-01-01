@@ -305,7 +305,7 @@ pub(crate) fn posix_quote(text: &str) -> String {
 
 /// Encode bytes as standard base64 text.
 /// What:
-///     `fn base64_encode(bytes: &[u8]) -> String` writes base64 with padding.
+///     `pub(crate) fn base64_encode(bytes: &[u8]) -> String` writes base64 with padding.
 ///     Its sibling `decode_base64_lenient`.
 /// Why:
 ///     PowerShell script words and note files travel as base64 text.
@@ -314,7 +314,7 @@ pub(crate) fn posix_quote(text: &str) -> String {
 /// ```ts
 /// const encode = (bytes) => Buffer.from(bytes).toString('base64');
 /// ```
-fn base64_encode(bytes: &[u8]) -> String {
+pub(crate) fn base64_encode(bytes: &[u8]) -> String {
     return STANDARD_PAD_INDIFFERENT.encode(bytes);
 }
 
