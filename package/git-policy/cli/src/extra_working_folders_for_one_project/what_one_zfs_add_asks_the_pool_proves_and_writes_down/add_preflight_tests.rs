@@ -615,10 +615,9 @@ fn every_source_shape_is_asked_with_one_status_and_answers_the_same() {
                     repo.as_path(),
                     &["update-index", "--add", "--cacheinfo", gitlink.as_str()],
                 );
-                std::fs::create_dir(repo.join("sub")).expect("the submodule folder");
                 git(
                     repo.as_path(),
-                    &["commit", "--quiet", "--message=sub", "--", "sub"],
+                    &["commit", "--quiet", "--message=sub", "--no-enforce-only"],
                 );
             }
             "folder" => {
