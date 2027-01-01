@@ -168,6 +168,80 @@ mod beam_list_display;
 mod beam_list_answer;
 
 /// What:
+///     Holds the JSON failure shape and renders Node's `JSON.parse` messages.
+/// Why:
+///     The scanner reports where it failed and this module builds V8's exact sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // function failureMessage(units: number[], failure: Failure): string
+/// ```
+#[cfg(unix)]
+mod javascript_json_parse_failure;
+
+/// What:
+///     Reads JSON strings and numbers and reports their V8 syntax errors.
+/// Why:
+///     Both tokens have errors that name a position inside the token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // function parseString(units, cursor): number
+/// // function parseNumber(units, cursor): number
+/// ```
+#[cfg(unix)]
+mod javascript_json_token_reading;
+
+/// What:
+///     Reproduces Node's `JSON.parse` failure message for text that is not JSON.
+/// Why:
+///     The Podman listing keeps today's error words for an answer that is not JSON.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JSON.parse throws a SyntaxError whose message is this text.
+/// ```
+#[cfg(unix)]
+mod javascript_json_parse_error;
+
+/// What:
+///     Runs one Podman listing command with today's words,
+///     environment and deadline.
+/// Why:
+///     One listing is one `podman ps` call with today's limit and command variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanList } from './backend/podman/lifecycle.ts';
+/// ```
+#[cfg(unix)]
+mod podman_list_command;
+
+/// What:
+///     Reads Podman's listing answer into displayed machines and failure sentences.
+/// Why:
+///     The listing prints today's rows and error words from Podman's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanList } from './backend/podman/lifecycle.ts';
+/// ```
+#[cfg(unix)]
+mod podman_list_reading;
+
+/// What:
+///     Answers `mvm --backend podman list` from one Podman listing call.
+/// Why:
+///     The listing prints today's rows without starting Node while no provider record stands in its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod podman_list_answer;
+
+/// What:
 ///     Answers `mvm --backend gcloud sizes` from the kept zone list,
 ///     machine types and price list.
 /// Why:
