@@ -185,6 +185,38 @@ pub(crate) fn folder_gone(name: &str) {
     ));
 }
 
+/// The system refused to watch the open folder:
+/// the desktop is told once,
+/// until a later walk finds the watch standing or another folder is opened.
+/// Nothing in the player was pressed for it,
+/// so it counts as what came about by itself (D148).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderNotWatched = (name: string): void => { send({ began: [...] }); };
+/// ```
+pub(crate) fn folder_not_watched(name: &str) {
+    send(Report::Began(
+        LastingState::FolderWatchRefused,
+        words(
+            // PROPOSED words, written by Claude.
+            "New songs may not appear right away",
+            crate::ui_notices::folder_not_watched_message(name),
+        ),
+    ));
+}
+
+/// A walk found the folder's watch standing:
+/// the lasting notification goes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderWatchedAgain = (): void => { send({ ended: 'folderWatchRefused' }); };
+/// ```
+pub(crate) fn folder_watched_again() {
+    send(Report::Ended(LastingState::FolderWatchRefused));
+}
+
 /// The folder is back,
 /// or another one is being opened:
 /// the line and the notification go.

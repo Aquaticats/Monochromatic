@@ -31,6 +31,7 @@ import android.provider.DocumentsContract
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.core.EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY
 import dev.monochromatic.musicplayer.core.FolderWalkResult
+import java.util.ArrayList
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
@@ -41,8 +42,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Songs in the measured library: three count-triggered writes at the shared limit. */
-private const val SONGS: Int = 131_072
+/**
+ * Levels this stand-in file lets wait before it writes.
+ * The app's shared core in `truepeak-core` decides this with `WRITE_AFTER_WAITING_LEVELS` (32,768);
+ * this file counts its own levels so the heap case can test the owner's release of what was written.
+ */
+private const val WRITE_AFTER_LEVELS: Int = 32_768
+
+/** Writes the measured library makes at the count limit. */
+private const val WRITES: Int = 3
+
+/** Songs in the measured library: [WRITES] count-triggered writes at the shared limit. */
+private const val SONGS: Int = WRITES * (WRITE_AFTER_LEVELS + 1)
 
 /** Levels measured first, below the shared limit, to count what one waiting level holds. */
 private const val SAMPLE_LEVELS: Int = 16_000
@@ -52,13 +63,6 @@ private const val CHUNK: Int = 2_048
 
 /** Rows one write answer may carry, as the native side cuts long answers. */
 private const val ANSWER_ROWS: Int = 512
-
-/**
- * Levels this stand-in file lets wait before it writes.
- * The app's shared core in `truepeak-core` decides this with `WRITE_AFTER_WAITING_LEVELS` (32,768);
- * this file counts its own levels so the heap case can test the owner's release of what was written.
- */
-private const val WRITE_AFTER_LEVELS: Int = 32_768
 
 /** Bytes one waiting level held in the two maps on 2026-12-25 (378, then 368), with room for another JVM. */
 private const val MOST_BYTES_A_WAITING_LEVEL: Long = 400L
@@ -86,8 +90,19 @@ private val TREE: Uri =
 private val FOLDER: String = TREE.toString()
 
 /** Path below the folder of song [song], shaped as an artist, an album and a title. */
-private fun pathOf(song: Int): String =
-    "Artist %04d/Album %02d/%02d - A Track Title %07d.flac".format(song / 120, song / 12 % 10, song % 12 + 1, song)
+private fun pathOf(song: Int): String {
+    /** Path being built without a format string's temporary objects. */
+    val path = StringBuilder("Artist ")
+    appendPadded(path, song / 120, 4)
+    path.append("/Album ")
+    appendPadded(path, song / 12 % 10, 2)
+    path.append('/')
+    appendPadded(path, song % 12 + 1, 2)
+    path.append(" - A Track Title ")
+    appendPadded(path, song, 7)
+    path.append(".flac")
+    return path.toString()
+}
 
 /** Address of song [song], built as the phone's storage provider builds track addresses. */
 private fun uriOf(path: String): String =
@@ -99,8 +114,12 @@ private fun sizeOf(song: Int): Long = 1_000L + song
 /** Time the walk gives song [song], in milliseconds. */
 private fun modifiedOf(song: Int): Long = 1_700_000_000_000L + song
 
-/** One answer and how long the stand-in file takes before handing it over. */
-private class LateAnswer(val answer: MusicFolderAnswer?, val delayMs: Long)
+/** One answer, how long the stand-in file takes before handing it over, and its tracks' addresses. */
+private class LateAnswer(
+    val answer: MusicFolderAnswer?,
+    val delayMs: Long,
+    val uris: List<String>? = null,
+)
 
 /**
  * A folder's file that keeps counters only, never the levels themselves, and writes after [WRITE_AFTER_LEVELS]
@@ -120,6 +139,12 @@ private class FilingFolder(private val folder: String) : MusicFolderFacade {
     /** Writes the fake file has accepted and queued an answer for. */
     val writesQueued: AtomicInteger = AtomicInteger(0)
 
+    /** Addresses of the levels measured since the last write, in song order. */
+    private val pendingUris: MutableList<String> = ArrayList()
+
+    /** Addresses of the answer run the owner is processing now, by path. */
+    private var runUris: Map<String, String> = emptyMap()
+
     override fun start() {
         answers.put(LateAnswer(MusicFolderAnswer.Opened(paths = emptyList(), levels = emptyList()), 0L))
     }
@@ -130,16 +155,31 @@ private class FilingFolder(private val folder: String) : MusicFolderFacade {
         if (next.delayMs > 0L) {
             Thread.sleep(next.delayMs)
         }
-        return next.answer
+        /** Answer being handed over. */
+        val answer: MusicFolderAnswer? = next.answer
+        /** Addresses the answer carries, when they are known. */
+        val uris: List<String>? = next.uris
+        if (answer is MusicFolderAnswer.Written && uris != null) {
+            /** Addresses of this run's paths. */
+            val byPath = HashMap<String, String>(answer.paths.size * 2)
+            for (at in answer.paths.indices) {
+                byPath[answer.paths[at]] = uris[at]
+            }
+            runUris = byPath
+        } else {
+            runUris = emptyMap()
+        }
+        return answer
     }
 
     override fun look(walk: FolderWalkResult) = Unit
 
     override fun keepPlace(trackUri: String, positionSecs: Double, writtenAtNanos: Long) = Unit
 
-    override fun trackUriOf(path: String): String = uriOf(path)
+    override fun trackUriOf(path: String): String = runUris[path] ?: uriOf(path)
 
     override fun recordMeasured(level: MusicFolderMeasuredLevel) {
+        pendingUris.add(level.trackUri)
         /** Levels waiting if this one joins them. */
         val next: Int = waitingLevels + 1
         if (next <= WRITE_AFTER_LEVELS) {
@@ -163,6 +203,8 @@ private class FilingFolder(private val folder: String) : MusicFolderFacade {
             val levels: List<MusicFolderLevel> = List(rows) { at ->
                 MusicFolderLevel(path = paths[at], gain = MEASURED_GAIN, kind = MEASURED_KIND, peak = MEASURED_PEAK)
             }
+            /** Addresses of this run's rows. */
+            val uris: List<String> = ArrayList(pendingUris.subList(offset, offset + rows))
             /** How long this run waits before the answer arrives; a write's first run is late. */
             val delayMs: Long = if (offset == 0) ANSWER_LATE_MS else 0L
             answers.put(
@@ -179,10 +221,12 @@ private class FilingFolder(private val folder: String) : MusicFolderFacade {
                         last = offset + rows >= total,
                     ),
                     delayMs,
+                    uris,
                 ),
             )
             offset += rows
         }
+        pendingUris.clear()
         writesQueued.incrementAndGet()
     }
 
@@ -326,6 +370,8 @@ class WaitingLevelsHeapTest {
 
         /** Most bytes over [empty] seen while measuring. */
         var peak: Long = waiting - empty
+        /** Writes queued at the last look at the heap. */
+        var writesSeen: Int = 0
         /** First song of the next chunk. */
         var from: Int = SAMPLE_LEVELS
         while (from < SONGS) {
@@ -334,7 +380,15 @@ class WaitingLevelsHeapTest {
             for (song in from until to) {
                 measure(song)
             }
-            peak = maxOf(peak, liveHeapBytes() - empty)
+            /** Writes queued so far. */
+            val queued: Int = file.writesQueued.get()
+            // What:     a look at the heap after a write is queued and after the last song.
+            // Why:      the most levels waiting stand just after a write's count limit is passed, while its answer is
+            //           still late, and without the count rule all of them stand after the last song.
+            if (queued > writesSeen || to == SONGS) {
+                writesSeen = queued
+                peak = maxOf(peak, liveHeapBytes() - empty)
+            }
             await("the writes queued so far") { writesWorked.get() >= file.writesQueued.get() }
             from = to
         }
@@ -350,6 +404,6 @@ class WaitingLevelsHeapTest {
             "the written levels stayed in memory: after $after, empty $empty, sample ${waiting - empty}",
             after - empty <= 4L * (waiting - empty),
         )
-        assertEquals("three writes of the count limit", 3, file.writesQueued.get())
+        assertEquals("$WRITES writes of the count limit", WRITES, file.writesQueued.get())
     }
 }

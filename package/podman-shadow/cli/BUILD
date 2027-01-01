@@ -326,8 +326,8 @@ adhoc_tool(
         "-E",
         "not (binary(how_fast_a_cleanup_pass_is) | binary(how_much_a_podman_version_takes) | binary(how_much_the_running_service_costs))",
     ],
-    # The speed tests run with these until the release runs of this program check its speed.
-    execution_dependencies=[":sources", "//:gitignore", ":test.speed"],
+    # The speed tests are a task of their own, `test.speed`, which a release runs.
+    execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",

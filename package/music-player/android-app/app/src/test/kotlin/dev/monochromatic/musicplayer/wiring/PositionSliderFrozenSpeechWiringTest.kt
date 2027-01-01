@@ -28,7 +28,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.seekStateDescription
 import dev.monochromatic.musicplayer.transportDeck

@@ -280,11 +280,13 @@ pub fn send_key(
     evdev: u32,
     key_state: KeyState,
 ) {
-    // What: Keys sent before fcitx holds its keyboard grab wait in state and are replayed
-    //       when the grab request has been handled.
-    // Why: An input method session starts fcitx after the program is focused, and keys typed
-    //      in that first moment would otherwise reach the program directly instead of fcitx.
-    if state.input_method.is_some() && !state.ime.keyboard_grabbed {
+    // What: Keys sent while a text field is enabled and before fcitx holds its keyboard grab wait
+    //       in state and are replayed when the grab request has been handled.
+    // Why: An input method session starts fcitx after the program is focused; keys typed in the
+    //      first moment with a text field enabled would otherwise reach the program directly instead
+    //      of fcitx. With no text field enabled fcitx never grabs the keyboard, so queueing there
+    //      would keep keyboard shortcuts from ever reaching the focused window.
+    if state.input_method.is_some() && state.ime.enabled && !state.ime.keyboard_grabbed {
         tracing::debug!(
             evdev,
             "queued a key before the input method held the keyboard grab"

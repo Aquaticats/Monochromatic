@@ -33,7 +33,7 @@ import dev.monochromatic.musicplayer.core.HostKeyContext
 import dev.monochromatic.musicplayer.core.HostKeyLayout
 import dev.monochromatic.musicplayer.core.HostKeyRoute
 import dev.monochromatic.musicplayer.core.HostKeyZone
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.RailSection
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.railFor

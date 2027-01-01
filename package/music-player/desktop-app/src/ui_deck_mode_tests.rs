@@ -368,7 +368,7 @@ fn deck_at_size(
     deck.global::<crate::Theme>().set_scheme_override(1);
     deck.set_shuffle_folder_label(folder.into());
     deck.set_mode(mode);
-    deck.set_text_scale(text_scale);
+    crate::ui_text_scale::set_text_scale_on(&deck, text_scale);
     deck.show()
         .expect("the deck window should show on the testing backend");
     slint::platform::update_timers_and_animations();
@@ -537,12 +537,15 @@ fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
             deck.set_elapsed(elapsed);
             assert_eq!(current, slider(), "{elapsed} of {label}");
         }
-        // Private-use digits belong to paint only.
+        // Private-use digits belong to paint only, and the seek bar is the one element that speaks the time.
         for id in ["TransportDeck::elapsed-text", "TransportDeck::total-text"] {
-            let spoken = one(&deck, id)
-                .accessible_label()
-                .expect("the time is spoken");
-            assert_eq!(spoken.as_str(), label);
+            let clock = one(&deck, id);
+            assert_eq!(
+                clock.accessible_role(),
+                Some(i_slint_backend_testing::AccessibleRole::None),
+                "{id} adds no accessible text"
+            );
+            assert_eq!(clock.accessible_label(), None, "{id} is not spoken");
         }
     }
 }

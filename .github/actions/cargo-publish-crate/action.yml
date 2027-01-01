@@ -27,11 +27,19 @@ runs:
         path: ${{ runner.temp }}/tested-record
         merge-multiple: true
 
+    - name: Download the record of this crate's speed tests
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+      with:
+        pattern: speed.${{ fromJSON(inputs.leg).crate }}
+        path: ${{ runner.temp }}/speed-record
+        merge-multiple: true
+
     - name: Refuse a crate whose tests did not pass
       shell: bash
       env:
         LEG: ${{ inputs.leg }}
         TESTED: ${{ runner.temp }}/tested-record
+        SPEED_TESTED: ${{ runner.temp }}/speed-record
       run: node package/monorepo-task/core-exec/src/crate-publish-step.ts require-tested
 
     - name: Install the system packages the crate compiles against

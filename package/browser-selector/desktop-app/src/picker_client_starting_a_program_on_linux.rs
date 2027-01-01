@@ -3,19 +3,19 @@
 //! the program gets the client's environment and current folder,
 //! and it does not belong to the server.
 
-/// The variables that hold the permission to take the focus,
+/// The variable that holds the permission to take the focus,
 /// from the client's file for it.
 /// What:
 ///     `crate::` starts a path at this program's own top;
 /// `focus_permission` is the module that reads the permission.
 /// Why:
-///     The started program must not get them.
+///     The started program must not get it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { VARIABLES } from './picker_client_focus_permission_on_linux.ts';
+/// import { ACTIVATION_TOKEN_VARIABLE } from './picker_client_focus_permission_on_linux.ts';
 /// ```
-use crate::focus_permission::VARIABLES;
+use crate::focus_permission::ACTIVATION_TOKEN_VARIABLE;
 /// Whether to wait for a program or to leave it running,
 /// from the shared crate.
 /// What:
@@ -200,20 +200,18 @@ fn program_to_start(
     program: &OsStr,
     arguments: &[OsString],
 ) -> Command {
-    // What:     `Command::new(program)` describes the program and `.args(arguments)` adds its arguments; `let mut`
-    //           declares a local that may change. `for name in VARIABLES` walks the two names, and `.env_remove(name)`
-    //           leaves that variable out of the program's environment; all others are this process's own.
+    // What:     `Command::new(program)` describes the program and `.args(arguments)` adds its arguments;
+    //           `.env_remove(ACTIVATION_TOKEN_VARIABLE)` leaves Wayland's activation token out of the program's
+    //           environment; all others are this process's own.
     // Why:      See above.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const env = { ...process.env }; for (const name of VARIABLES) delete env[name];
+    // const env = { ...process.env }; delete env.XDG_ACTIVATION_TOKEN; spawn(program, arguments, { env });
     // ```
     let mut command = Command::new(program);
     command.args(arguments);
-    for name in VARIABLES {
-        command.env_remove(name);
-    }
+    command.env_remove(ACTIVATION_TOKEN_VARIABLE);
     return command;
 }
 

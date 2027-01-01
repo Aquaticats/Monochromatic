@@ -30,6 +30,46 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## Freya or Slint for the desktop window of the music player
+
+Put here on 2026-12-31 while the owner slept;
+nothing waits for it.
+The owner wanted Freya tried beside Slint and the trial thrown away
+([D220](../../package/music-player/design/decisions.md)).
+The trial is measured.
+A page with the comparison,
+the pictures and the choices is on the owner's computer:
+`~/Downloads/Freya beside Slint/index.html`.
+
+Found:
+Freya starts about one frame sooner without a graphics card (75 ms against 93),
+needs a little less memory and is the smaller program.
+Typing Chinese,
+the screen reader,
+names in every script and the Mac are even.
+On Windows its real window had drawn nothing after 60 seconds,
+it cannot be built without X11 today,
+and the trial stops answering in a list of 100,000 songs;
+whether Freya or our trial is the reason is being found out.
+The records:
+[typing Chinese](../audit/music-player-typing-chinese-with-fcitx-in-the-freya-window-2026-12-31.md),
+[screen reader and names](../audit/music-player-freya-window-beside-slint-window-screen-reader-and-names-2026-12-31.md),
+[start, memory and scrolling](../audit/music-player-freya-beside-slint-start-memory-scrolling-2026-12-31.md),
+[Windows and the Mac](../audit/the-freya-window-beside-the-slint-window-on-windows-and-the-mac.md).
+
+- Stay with Slint and delete the trial (recommended).
+  Nothing a person would notice is lost,
+  and the records stay.
+- Stay with Slint and measure again when Freya has a release that builds without X11.
+  Its weak points may go by then;
+  the records make a second look cheap without this note too.
+- Move the desktop window to Freya.
+  First somebody has to find out why the window stays empty on Windows,
+  mend the long list and take X11 out of a copy of Freya.
+  The Android screens are generated from the `.slint` files,
+  so the generator would have to write Freya from them as well,
+  or each app gets screens of its own again.
+
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
 Asked on 2026-12-25;

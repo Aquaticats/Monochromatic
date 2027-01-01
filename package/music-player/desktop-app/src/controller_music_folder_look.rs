@@ -88,6 +88,8 @@ impl Controller {
             crate::prepared_track_list::free_elsewhere((tracks, listed, list, observed));
             return;
         }
+        // The open folder's look has just ended: ask its watcher whether the system refused it.
+        self.note_walk_ended();
         let stale_generation: bool = match self.music_folder_start.look.as_ref() {
             Some(look) => look.generation != self.music_folder_start.rescan_generation,
             None => true,

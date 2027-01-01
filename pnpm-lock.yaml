@@ -2083,6 +2083,9 @@ importers:
       '@monochromatic-dev/download-retry-core':
         specifier: workspace:*
         version: link:../../download-retry/core
+      '@monochromatic-dev/monorepo-task-core-exec':
+        specifier: workspace:*
+        version: link:../../monorepo-task/core-exec
       '@monochromatic-dev/shell-argument-core':
         specifier: workspace:*
         version: link:../../shell-argument/core

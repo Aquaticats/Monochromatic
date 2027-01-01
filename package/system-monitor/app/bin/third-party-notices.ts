@@ -54,8 +54,10 @@ const slintText = await readFile(
  License text that travels with Roboto Flex.
  */
 const robotoFlexLicense = await readTextFile({ path: join(
-  appDirectory,
+  repository,
+  'package',
   'font',
+  'roboto-flex',
   'roboto-flex-license.txt',
 ), },);
 /**
@@ -83,7 +85,7 @@ await writeApplicationNotices({
       heading: 'Typefaces built into the program',
       entries: [
         {
-          heading: 'Roboto Flex (font/roboto-flex-variable.ttf), SIL Open Font License 1.1',
+          heading: 'Roboto Flex (package/font/roboto-flex/android-res/font/roboto_flex.ttf), SIL Open Font License 1.1',
           text: robotoFlexLicense,
         },
         {

@@ -2,7 +2,7 @@ package dev.monochromatic.musicplayer
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.Session
 import dev.monochromatic.musicplayer.core.TemplateKind
 import org.junit.Assert.assertEquals
@@ -22,16 +22,17 @@ class SessionStoreAutoPlayTest {
     /** Application context whose preference file the cases use. */
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    /** Starts every case from an empty preference file. */
+    /** Starts every case from empty session and settings preference files. */
     @Before
     fun emptyThePreferenceFile() {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     /** Raw boolean under the setting's key, or null when the key is absent. */
     private fun rawValue(): Boolean? {
-        /** Preference file as the store opens it. */
-        val preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        /** Settings preference file as the store opens it. */
+        val preferences = context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
         return if (preferences.contains(KEY)) preferences.getBoolean(KEY, false) else null
     }
 
@@ -48,6 +49,8 @@ class SessionStoreAutoPlayTest {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putLong("position_bits", 12.5.toRawBits())
             .putString("playback_mode", "shuffle_all")
+            .commit()
+        context.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putString("template_TRACK_ROWS", "\$mi(title)\$")
             .commit()
         assertTrue(SessionStore.loadAutoPlayOnSelect(context))
@@ -116,6 +119,9 @@ class SessionStoreAutoPlayTest {
     private companion object {
         /** Name of the preference file of the session. */
         const val PREFS_NAME: String = "session"
+
+        /** Name of the preference file of the settings. */
+        const val SETTINGS_PREFS_NAME: String = "settings"
 
         /** Key of the Auto-play on select setting. */
         const val KEY: String = "auto_play_on_select"

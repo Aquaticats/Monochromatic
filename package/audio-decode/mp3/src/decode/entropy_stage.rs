@@ -172,10 +172,9 @@ pub(super) fn touched_lines(coded: usize) -> usize {
 ///     per-granule scalefactor and Huffman decoding,
 ///     requantization and stereo undo.
 ///     It calls `granule(state, side, spectrum)` once per granule,
-///     letting the caller write PCM or collect owned work records.
-///     The `S` type parameter is the caller's state:
-///     a PCM sink for `decode_frame` or the work vector of `decode_frame_entropy`,
-///     which has no caller in this repository.
+///     letting the caller write PCM.
+///     The `S` type parameter is the caller's state;
+///     the only caller in this repository passes the serial frame path's PCM sink.
 ///     A free function over the reservoir alone,
 ///     so a caller can lend it the reservoir while holding the transform state for `granule`.
 ///     `Ok(true)` means every granule was silence standing in for missing main data.
@@ -434,7 +433,7 @@ pub(super) fn entropy<S>(
         stereo::process(header, &si.granules[gr], &scalefac[gr][1], spectrum);
 
         // What: hand this finished granule's side information and spectrum to the caller's callback.
-        // Why: the transform stage now turns it into PCM (or `decode_frame_entropy` collects an owned copy, with no caller here).
+        // Why: the transform stage now turns it into PCM for the frame output.
         granule(state, &si.granules[gr], spectrum);
     }
     // What: return whether every granule of the frame was concealment silence.

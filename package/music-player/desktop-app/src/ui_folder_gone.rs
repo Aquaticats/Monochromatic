@@ -69,6 +69,18 @@ pub(crate) fn apply(
         } => {
             crate::ui_overlays::show_notice(app, &crate::ui_notices::folder_away_message(name));
         }
+        // A refused watch came about by itself, so it is a lasting system notification (D148),
+        // and nothing is drawn in the window.
+        Update::FolderWatchRefused {
+            name,
+            refused,
+        } => {
+            if *refused {
+                crate::ui_system_notices::folder_not_watched(name);
+            } else {
+                crate::ui_system_notices::folder_watched_again();
+            }
+        }
         // `_` is every other kind, which the caller never hands over.
         _ => {}
     }

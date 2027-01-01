@@ -68,7 +68,7 @@ export async function holdTheOldRouteAndIncompleteClaims(): Promise<void> {
   hold({
     claim: 'the old route runs the in-guest cargo nextest build command and pushes no prebuilt archive',
     holds: oldMvmCalls.includes('cd /opt/zfs-step-10-repo/package/git-policy/cli',)
-      && oldMvmCalls.includes('cargo nextest run --release --locked --features test-only-switches --test native_binary --test-threads 1 --no-capture --run-ignored all --color never',)
+      && oldMvmCalls.includes('cargo nextest run --locked --features test-only-switches --test native_binary --test-threads 1 --no-capture --run-ignored all --color never',)
       && (!oldMvmCalls.includes('--archive-file'))
       && (!oldRouteRun.calls
         .some(function pushes(call: string,): boolean {

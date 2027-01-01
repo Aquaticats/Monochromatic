@@ -435,6 +435,15 @@ and fails loudly on:
       that would delete its library and settings.
       When `adb devices` does not list the phone,
       say so in the handover and install it when the phone is plugged in again.
+      Then start the player once and compile it:
+      `adb shell cmd package compile -f -m speed-profile dev.monochromatic.musicplayer`.
+      An app that comes from a file and not from a shop is compiled only some time later,
+      while the phone is idle and charging;
+      until then it starts half as fast
+      (on a Snapdragon 835 on 2026-12-31,
+      three rounds in turns:
+      720 to 784 ms against 357 to 398,
+      and 3 to 4 percent late frames in the song list against almost none).
       Leave the phone's own volume alone.
       Before anything plays,
       silence the player itself with its slider in Settings:

@@ -539,7 +539,7 @@ import dev.monochromatic.musicplayer.core.FirstRunDecision
 import dev.monochromatic.musicplayer.core.FirstRunInputs
 import dev.monochromatic.musicplayer.core.firstRunDecisionFor
 
-// What:     `import dev.monochromatic.musicplayer.core.PlaybackMode` imports the
+// What:     `import dev.monochromatic.musicplayer.queue.PlaybackMode` imports the
 //           three-value enum `PlaybackMode` (`OFF`/`WITHIN_PAGE`/`ALL`).
 // Why:      `controlRow` compares and sets shuffle modes.
 //
@@ -547,7 +547,7 @@ import dev.monochromatic.musicplayer.core.firstRunDecisionFor
 // ```ts
 // import { PlaybackMode } from "./core/PlaybackMode";
 // ```
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     `import dev.monochromatic.musicplayer.core.rowDisplay` imports the
 //           `rowDisplay(label, name)` FUNCTION that strips a folder tab's `<label>/` prefix

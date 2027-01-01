@@ -303,7 +303,7 @@ impl TakeATurn for PlayerArms {
 /// Both arms of each side catch a disturbed run;
 /// the last release against itself decides whether the run can tell.
 #[test]
-#[ignore = "timing: music-player-release.yml's turns job runs it on GitHub's runners"]
+#[ignore = "needs a quiet runner: .github/workflows/music-player-speed.yml's turns job runs it on GitHub's runners, called as the speed job of music-player-release.yml"]
 fn the_desktop_player_is_as_fast_as_the_last_release() {
     let folder: headless::TestFolder =
         headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "music-player-speed");

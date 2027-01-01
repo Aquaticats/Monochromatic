@@ -18,9 +18,9 @@ use music_player::settings_layout::{
     ICON_DIAMETER,
     ICON_X_FROM_EDGE,
     ROW_GAP,
-    ROW_HEIGHT,
     SIDE_MARGIN,
     TITLE_X_FROM_EDGE,
+    row_height,
 };
 use slint::platform::{
     PointerEventButton,
@@ -210,12 +210,20 @@ fn release_at(
     settle();
 }
 
-/// Checks the text in the Volume row's percentage element.
+/// Checks the text the Volume row shows and that the drawn percentage adds no accessible text of its own.
 fn volume_text(app: &AppWindow) -> String {
-    return only(app, "SettingsPage::volume-percent-text")
-        .accessible_label()
-        .unwrap_or_default()
-        .to_string();
+    let shown = only(app, "SettingsPage::volume-percent-text");
+    assert_eq!(
+        shown.accessible_role(),
+        Some(AccessibleRole::None),
+        "the drawn percentage adds no accessible text"
+    );
+    assert_eq!(
+        shown.accessible_label(),
+        None,
+        "the slider speaks the percentage"
+    );
+    return app.get_app_volume_text().to_string();
 }
 
 #[test]
@@ -230,7 +238,7 @@ fn the_volume_row_sits_under_auto_play_in_the_playback_group() {
         switch_y + switch_h + ROW_GAP,
         "the usual 2 px gap below Auto-play"
     );
-    assert_eq!(switch_h, ROW_HEIGHT, "Auto-play keeps its 72 px row");
+    assert_eq!(switch_h, row_height(1.0), "Auto-play keeps its 72 px row");
     assert_eq!(
         volume_h, 114.0,
         "the Volume row has two lines and the slider, 114 px tall"

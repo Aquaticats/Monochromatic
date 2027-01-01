@@ -161,6 +161,18 @@ fn main() {
             _ => bad(None),
         }
     }
+    // What: on Linux neither a Wayland display socket nor a Wayland display name means there is no desktop to open a window on.
+    // Why: the game speaks Wayland alone, so it must say so plainly and fail instead of letting winit look for X11.
+    #[cfg(target_os = "linux")]
+    if !["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
+        .iter()
+        .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
+    {
+        eprintln!(
+            "Gold Inside Out needs a Wayland desktop to open its window. Start it from a Wayland session."
+        );
+        std::process::exit(1);
+    }
     if full.0 {
         window.mode = WindowMode::BorderlessFullscreen(MonitorSelection::Current);
     }

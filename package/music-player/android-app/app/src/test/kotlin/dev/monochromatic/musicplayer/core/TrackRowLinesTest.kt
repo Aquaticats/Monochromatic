@@ -9,6 +9,8 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+
 // What:     JUnit's assertions and test annotation register each line-source case.
 // Why:      Each case compares whole lists or counts, so text, order and the number of reads are checked together.
 //
@@ -288,6 +290,18 @@ class TrackRowLinesTest {
         )
         assertNull(source.lineOf(5))
         assertEquals(0, reads)
+    }
+
+    /** A combining mark in the row template's duration format is a mistake, so the row shows no line. */
+    @Test
+    fun aCombiningMarkInTheRowTemplateFormatLeavesNoLine() {
+        /** Source of a page whose rows use a duration format holding a combining mark. */
+        val source: TrackRowLineSource = TrackRowLineSource.forPage(
+            pageItems = pageOf(12),
+            template = "\$tf(mi(len), ा:ss)\$",
+            measureOf = { TrackMeasure(durationSec = 185.0) },
+        )
+        assertNull(source.lineOf(100))
     }
 
     // What:     `@Test fun contentUsesTheRailAndPlayingPlaceItIsGiven()` passes ready-made pieces to the builder.

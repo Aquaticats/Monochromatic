@@ -427,6 +427,29 @@ fn open_with_registered_application(
 /// function serve(idleSeconds: number): void;
 /// ```
 fn serve(idle_seconds: u64) -> anyhow::Result<()> {
+    // What:     `!desktop_session::wayland_desktop_is_available()` is true when no Wayland variable names a display
+    //           and no socket named `wayland-0` stands in `XDG_RUNTIME_DIR`; `anyhow::anyhow!(...)` builds the
+    //           failure the words tell; `return Err(...)` ends at once.
+    // Why:      The windows speak Wayland alone, so a start without one says what it needs and ends before it
+    //           binds a socket or starts a thread, even when `DISPLAY` offers an X11 display.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!waylandDesktopIsAvailable()) return fail(NEEDS_WAYLAND_DESKTOP);
+    // ```
+    if !desktop_session::wayland_desktop_is_available() {
+        return Err(anyhow::anyhow!(desktop_session::NEEDS_WAYLAND_DESKTOP));
+    }
+    // What:     `desktop_session::name_the_usual_wayland_socket_for_winit()` writes `WAYLAND_DISPLAY` when the
+    //           process has no Wayland variable and a socket named `wayland-0` stands in `XDG_RUNTIME_DIR`.
+    // Why:      winit reads only the variables when it chooses the Wayland backend, and this runs before any thread
+    //           starts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // desktopSession.nameTheUsualWaylandSocketForWinit();
+    // ```
+    desktop_session::name_the_usual_wayland_socket_for_winit();
     // What:     Removes the focus permission this process was started with.
     // Why:      It changes the environment, so it comes before anything starts a thread.
     //
