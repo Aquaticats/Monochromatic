@@ -262,6 +262,48 @@ async function connectionCase({
 }
 
 /**
+ Writes the record this computer keeps of a machine `run-commit` made for a command run as root.
+
+ @param sandbox - sandbox whose home holds the records
+
+ @example
+ ```ts
+ await saveRunCommitRecord(box.sandbox);
+ ```
+ */
+async function saveRunCommitRecord(sandbox: Sandbox,): Promise<void> {
+  /**
+   Folder holding the records of this case.
+   */
+  const records = join(
+    sandbox.home,
+    'provider-records',
+  );
+  await mkdir(
+    records,
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      records,
+      `${NAME}.json`,
+    ),
+    JSON.stringify({
+      attempt: 'a',
+      commandUser: 'root',
+      createdAt: '2027-01-01T12:00:00+00:00',
+      name: NAME,
+      owner: 'run',
+      pid: 1,
+      processStart: '1',
+      provider: 'gcloud',
+      state: 'ready',
+      version: 1,
+    },),
+  );
+}
+
+/**
  What a command threw, as text.
  */
 async function thrown(call: Promise<unknown>,): Promise<string> {
@@ -482,6 +524,21 @@ await describe({
         const kept = (await box.lines('ssh-calls.jsonl',)).at(-1,);
         expect(kept,).toContain('ProxyCommand=false',);
         expect(kept,).toContain('LogLevel=DEBUG1',);
+      },
+    },),
+    it({
+      name: 'commands in a machine run-commit made start in its checkout, and the second asks gcloud nothing',
+      fn: async () => {
+        await using box = await connectionCase();
+        await saveRunCommitRecord(box.sandbox,);
+        const first = await box.exec('echo one',);
+        expect(first.stderr,).toContain('mvm cannot run the command as root in /root/mvm-run-commit/repository',);
+        const asked = await box.gcloudCallCount();
+        const second = await box.exec('echo two',);
+        expect(second.stderr,).toContain('mvm cannot run the command as root in /root/mvm-run-commit/repository',);
+        expect(second.stdout,).toBe('',);
+        expect(await box.gcloudCallCount(),).toBe(asked,);
+        expect((await box.tunnels()).length,).toBe(1,);
       },
     },),
     it({

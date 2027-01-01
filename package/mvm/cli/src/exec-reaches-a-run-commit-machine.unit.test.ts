@@ -17,7 +17,6 @@ import {
   NO_RUN_COMMIT_COMMAND_CONTEXT,
   runCommitCommandContextOf,
   runCommitCommandUserOf,
-  runCommitMachineLabels,
 } from '../dist/final/node/index.mjs';
 import { it, } from './fixture.test-limits.ts';
 
@@ -60,23 +59,6 @@ await describe({
       fn: async () => {
         expect(runCommitCommandUserOf({ asNormalUser: false, },),).toBe('root',);
         expect(runCommitCommandUserOf({ asNormalUser: true, },),).toBe('ubuntu',);
-      },
-    },),
-    it({
-      name: 'marks a Google Cloud run-commit machine with its user and keeps a create machine bare',
-      fn: async () => {
-        const labels = runCommitMachineLabels({
-          commandUser: 'ubuntu',
-          hostMark: '0123456789abcdef',
-          name: 'wt-e1a2b3c4',
-          runName: 'wt-0123456789ab',
-        },);
-        expect(labels,).toContain('mvm-command-user=ubuntu',);
-        expect(runCommitMachineLabels({
-          hostMark: '0123456789abcdef',
-          name: 'wt-e1a2b3c4',
-          runName: 'wt-0123456789ab',
-        },),).not.toContain('mvm-command-user',);
       },
     },),
     it({
