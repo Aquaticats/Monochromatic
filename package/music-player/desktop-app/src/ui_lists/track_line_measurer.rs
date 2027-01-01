@@ -31,6 +31,8 @@ use std::borrow::Cow;
 
 /// Imports the width pair kept beside each row.
 use super::track_lines::RowTextWidths;
+/// Builds the optical size axis setting at a drawn font size.
+use crate::ui_deck_labels::optical_size_variation;
 /// Imports the plain track-list row type whose widths are measured.
 use crate::ui_screen_rows::ListRow;
 /// Imports the line count and text metrics of the current sizes.
@@ -429,39 +431,4 @@ pub(crate) fn add_cut_flags(
         );
         lines.supporting_cut = cut;
     }
-}
-
-/// What:
-/// `optical_size_variation` builds the `opsz` axis setting at the drawn size.
-/// Why:
-/// the window gives every text its own optical size equal to its font size,
-/// so the measurement needs the same axis.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function opticalSizeVariation(size: number): FontVariation {
-///   return { tag: "opsz", value: size };
-/// }
-/// ```
-fn optical_size_variation(size: f32) -> parley::style::FontVariation {
-    // What:
-    // `variation` starts as the `opsz` axis parsed from its CSS form, whose value is replaced with the drawn size.
-    // Why:
-    // Parley's variation value is a plain float, and reusing a parsed entry avoids formatting and parsing a string.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const variation = FontVariation.parseCssList("'opsz' 14")[0];
-    // ```
-    let mut variation: parley::style::FontVariation =
-        parley::style::FontVariation::parse_css_list("'opsz' 14")
-            .filter_map(Result::ok)
-            .next()
-            .expect("the opsz CSS setting parses");
-    // What:
-    // `variation.value = size` sets the axis value to the drawn size in logical pixels.
-    // Why:
-    // the optical size axis takes the same size the text is drawn at.
-    variation.value = size;
-    return variation;
 }

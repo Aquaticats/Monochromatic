@@ -1847,8 +1847,7 @@ the self-pointing junction,
 the late answer about a removed playing track,
 and the million-track add and delete),
 and the hidden window of the Windows motion setting because Wine creates no window without an X11 display.
-The image installs `noto-fonts`,
-`noto-fonts-cjk` and `inter-font` and runs `fc-cache --force`,
+The image installs `noto-fonts` and `noto-fonts-cjk` and runs `fc-cache --force`,
 because Slint's software renderer finds no fallback font without them under Wine.
 `doc/troubleshooting/music-player-windows-build-and-test.md` records the Wine answers and the probes behind them.
 `nextest.windows-gnu.toml` ends a hung test after five minutes.
@@ -2340,7 +2339,6 @@ Each contour drops the line back to its start before `Z` for the Slint femtovg d
 [the femtovg note](../../../doc/troubleshooting/slint-femtovg-path-closing-line-before-z.md),
 and a test pins the form of the data.
 Their license text is `LICENSES/Apache-2.0.txt` in this package,
-next to the font license,
 and the same file sits at the repository root.
 
 ## Text size

@@ -921,7 +921,7 @@ mod tests;
 ///   return { tag: "opsz", value: size };
 /// }
 /// ```
-fn optical_size_variation(font_size: f32) -> parley::style::FontVariation {
+pub(crate) fn optical_size_variation(font_size: f32) -> parley::style::FontVariation {
     // What:
     // `variation` starts as the `opsz` axis parsed from its CSS form, whose value is replaced with the drawn size.
     // Why:

@@ -32,7 +32,7 @@ FROM ${CACHYOS_IMAGE}
 RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed \
       gcc make git \
       mingw-w64-gcc mingw-w64-binutils mingw-w64-crt mingw-w64-headers mingw-w64-winpthreads \
-      wine noto-fonts noto-fonts-cjk inter-font \
+      wine noto-fonts noto-fonts-cjk \
       xorg-server-xvfb xdotool mesa \
       curl tar gzip which file \
     && fc-cache --force \
