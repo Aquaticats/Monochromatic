@@ -1770,8 +1770,14 @@ and waits,
 bounded,
 until `origin/main` holds the head of the branch,
 reporting the merge commit on `origin/main` that brought it.
+At the end it deletes the branch at the origin,
+after the lock is free and only while the origin still stands on the commit that landed;
+the worktree and its local branch stay,
+and a later push makes the branch at the origin anew.
 Each step prints one line;
 the last line is `landed <commit>` or a line starting `not landed: ` beside a nonzero exit status.
+Only when the branch stays at the origin does a line with the reason follow `landed <commit>`,
+and the exit status is zero all the same.
 The quick checks and `--before-landing` keep their whole output under `<worktree>/.cache/land-a-branch-on-main/`.
 When the quick checks are red,
 `src/land-a-branch-running-the-checks.ts` reads each red check's block as it comes,
