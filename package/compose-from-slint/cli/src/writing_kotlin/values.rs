@@ -246,7 +246,7 @@ impl Writer {
         ctx: &ComponentCtx,
     ) -> Option<(String, bool)> {
         // Find the element from the scope whose code is being written, walking up enclosing scopes.
-        let resolved = ctx.resolve_element(self.current_scope, element_ptr(element))?;
+        let resolved = ctx.resolve_element(self.current_scope, element)?;
         // The composable names its own state `state`; the state class names it directly.
         let mut prefix = String::new();
         if self.in_composable {

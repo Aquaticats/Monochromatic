@@ -300,14 +300,19 @@ impl ComponentCtx {
     pub(super) fn resolve_element(
         &self,
         from_scope: usize,
-        ptr: usize,
+        element: &ElementRc,
     ) -> Option<ResolvedElement> {
+        // The element address answers most references directly.
+        let ptr = element_ptr(element);
+        // The written source location is the fallback for a snapshot expression whose element was not snapshotted.
+        let written_location =
+            crate::checking_what_can_be_written::location_of_element(&element.borrow());
         // Walk the scope chain from the reading scope toward the component root.
         let mut scope = from_scope;
         // The outer property name of each scope stepped out of.
         let mut outer_chain: Vec<String> = Vec::new();
         loop {
-            // A field in this scope answers the lookup.
+            // A field in this scope answers the lookup by address first.
             if let Some(index) = self.scopes.get(scope)?.by_ptr.get(&ptr) {
                 let field = self.scopes[scope].fields.get(*index)?;
                 return Some(ResolvedElement {
@@ -315,6 +320,21 @@ impl ComponentCtx {
                     field: field.field.clone(),
                     is_root: field.is_root,
                 });
+            }
+            // A reference from the raw snapshot's change callbacks still points at the pre-snapshot element,
+            // so match the written location inside this scope.
+            for (index, field) in self.scopes.get(scope)?.fields.iter().enumerate() {
+                let candidate_location = crate::checking_what_can_be_written::location_of_element(
+                    &field.element.borrow(),
+                );
+                if candidate_location == written_location && !written_location.is_empty() {
+                    let matched = self.scopes[scope].fields.get(index)?;
+                    return Some(ResolvedElement {
+                        outer_chain,
+                        field: matched.field.clone(),
+                        is_root: matched.is_root,
+                    });
+                }
             }
             // Without a field here, step to the enclosing scope.
             let parent = self.scopes.get(scope)?.parent?;
