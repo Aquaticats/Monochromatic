@@ -197,7 +197,9 @@ class GeneratedPlayerPropsPerformanceTest {
                 "rowFold0Shift=${SlintPropEvaluations.of(state.rowClearOfLyingFold.shift)} " +
                 "rowFold0PaddingTop=${SlintPropEvaluations.of(state.rowClearOfLyingFold.paddingTop)} " +
                 "rowFold0TextTop=${SlintPropEvaluations.of(state.rowClearOfLyingFold.textTop)} " +
-                "rowFold0Touches=${SlintPropEvaluations.of(state.rowClearOfLyingFold.touches)}",
+                "rowFold0Touches=${SlintPropEvaluations.of(state.rowClearOfLyingFold.touches)} " +
+                "rowFold0AbsoluteObserves=${SlintPropEvaluations.observed(state.rowClearOfLyingFold.absolutePosition)} " +
+                "scrollbarContentYObserves=${SlintPropEvaluations.observed(state.scrollbar.contentY)}",
         )
     }
 

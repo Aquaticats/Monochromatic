@@ -262,6 +262,15 @@ object SlintPropEvaluations {
     // ```
     private val counts = java.util.IdentityHashMap<Any, Long>()
 
+    // What: `private val observeCounts = IdentityHashMap<Any, Long>()` counts composition observes per property.
+    // Why: an observe in the scroll measure shows how often a changed-callback property recomposes its scope.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const observeCounts = new Map<object, number>();
+    // ```
+    private val observeCounts = java.util.IdentityHashMap<Any, Long>()
+
     // What: `fun reset()` clears old counts and starts counting.
     // Why: each measured move starts from zero.
     //
@@ -271,6 +280,7 @@ object SlintPropEvaluations {
     // ```
     fun reset() {
         counts.clear()
+        observeCounts.clear()
         enabled = true
     }
 
@@ -293,6 +303,26 @@ object SlintPropEvaluations {
     // function total() { return [...counts.values()].reduce((a, b) => a + b, 0); }
     // ```
     fun total(): Long = counts.values.sum()
+
+    // What: `fun observed(owner)` returns one property's counted composition observes.
+    // Why: its count shows how many times the property's observing scope composed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function observed(owner) { return observeCounts.get(owner) ?? 0; }
+    // ```
+    fun observed(owner: Any?): Long = observeCounts[owner] ?: 0L
+
+    // What: `internal fun recordObserve(owner)` adds one composition observe to its owner's count.
+    // Why: every property's `observe()` calls this while enabled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function recordObserve(owner) { observeCounts.set(owner, (observeCounts.get(owner) ?? 0) + 1); }
+    // ```
+    internal fun recordObserve(owner: Any) {
+        observeCounts[owner] = (observeCounts[owner] ?: 0L) + 1L
+    }
 
     // What: `fun of(owner)` returns one property's counted binding evaluations.
     // Why: a binding whose inputs stay still must show zero evaluations.
@@ -716,6 +746,8 @@ class Prop<T>(
         if (!hasChangeBaseline || changeHandler == null) {
             return
         }
+        // Count this composition's observe while a measurement is active.
+        if (SlintPropEvaluations.enabled) SlintPropEvaluations.recordObserve(this)
         // A value different from the last run value queues the callback.
         if (value != lastChangeValue) {
             scheduleChange()
