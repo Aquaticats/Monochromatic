@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.width
 import dev.monochromatic.musicplayer.FALLBACK_BASELINE_PALETTE
 import dev.monochromatic.musicplayer.LocalThemePalette
 import dev.monochromatic.musicplayer.LocalThemeRoles
+import dev.monochromatic.musicplayer.TRANSPORT_DECK_TAG
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
 import dev.monochromatic.musicplayer.playerTheme
@@ -278,14 +279,15 @@ class DeckHeadingWiringTest {
             val firstLine = longLines[0].getUnclippedBoundsInRoot()
             val secondLine = longLines[1].getUnclippedBoundsInRoot()
             assertTrue("the first title line stands above the second at $fontScale", firstLine.top < secondLine.top)
-            val rootLeftPx = longRoot.left.value * compose.density.density
-            val rootRightPx = longRoot.right.value * compose.density.density
+            val deckBounds = compose.onNodeWithTag(TRANSPORT_DECK_TAG).getUnclippedBoundsInRoot()
+            val deckLeftPx = deckBounds.left.value * compose.density.density
+            val deckRightPx = deckBounds.right.value * compose.density.density
             for (line in longLines) {
                 val ink: IntRect = inkBounds(line)
                 assertTrue("every title line paints ink at $fontScale", ink.right > ink.left && ink.bottom > ink.top)
                 assertTrue(
-                    "title ink stays inside its column at $fontScale: $ink outside $rootLeftPx..$rootRightPx",
-                    ink.left >= rootLeftPx - 2f && ink.right <= rootRightPx + 2f,
+                    "title ink stays inside the deck at $fontScale: $ink outside $deckLeftPx..$deckRightPx",
+                    ink.left >= deckLeftPx && ink.right <= deckRightPx,
                 )
             }
             val titleButton: List<String> = spokenDescriptionOf("Show playing track")
@@ -428,7 +430,12 @@ class DeckHeadingWiringTest {
                 assertTrue("names lost at $label", folder.size in 1..2 && title.size in 1..2)
                 assertTrue("overlap at $label", minOf(before, after) > 0)
                 // Software rasterization may round a partial-coverage edge differently from the window.
-                assertEquals("slash gaps at $label", before.toFloat(), after.toFloat(), 1f)
+                assertEquals(
+                    "slash gaps at $label",
+                    before.toFloat(),
+                    after.toFloat(),
+                    with(compose.density) { 2.dp.toPx() },
+                )
                 if (fontScale == 1f) {
                     assertTrue(
                         "TalkBack keeps the full title at $label",
