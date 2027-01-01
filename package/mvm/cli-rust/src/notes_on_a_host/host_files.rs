@@ -50,6 +50,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// // Built in: Buffer.from(...).toString('base64').
 /// ```
 use crate::ssh_to_a_host::{
+    base64_decode_lenient,
     base64_encode,
     unique_token,
     utf16le_bytes,
@@ -110,7 +111,7 @@ const DEFAULT_WINDOWS_ROOT: &str = "C:\\ProgramData\\mvm";
 /// Root folder of mvm's own files on the Windows host,
 /// or the override.
 /// What:
-///     `pub(super) fn host_root_folder() -> String` reads the trimmed override or today's default.
+///     `pub(crate) fn host_root_folder() -> String` reads the trimmed override or today's default.
 ///     Its sibling is today's `hostRootFolder('windows')`.
 /// Why:
 ///     Notes and attempt folders live under it.
@@ -119,7 +120,7 @@ const DEFAULT_WINDOWS_ROOT: &str = "C:\\ProgramData\\mvm";
 /// ```ts
 /// function hostRootFolder() { const override = (process.env.MVM_HOST_ROOT_FOLDER ?? '').trim(); return override === '' ? String.raw`C:\ProgramData\mvm` : override; }
 /// ```
-pub(super) fn host_root_folder() -> String {
+pub(crate) fn host_root_folder() -> String {
     let override_text: String = env::var(HOST_ROOT_FOLDER_ENV).unwrap_or_default();
     let trimmed: String = trim_javascript(override_text.as_str()).to_owned();
     if trimmed.is_empty() {
@@ -130,7 +131,7 @@ pub(super) fn host_root_folder() -> String {
 
 /// Join one child path onto a host folder with its own separator.
 /// What:
-///     `pub(super) fn host_folder_child_path(child: &str, folder: &str) -> String` uses `/` when the folder has only forward slashes and `\` otherwise.
+///     `pub(crate) fn host_folder_child_path(child: &str, folder: &str) -> String` uses `/` when the folder has only forward slashes and `\` otherwise.
 ///     Its sibling is today's `hostFolderChildPath`.
 /// Why:
 ///     A throwaway root spelled with forward slashes and a Windows root both name paths the host and tests read alike.
@@ -139,7 +140,7 @@ pub(super) fn host_root_folder() -> String {
 /// ```ts
 /// function hostFolderChildPath({ child, folder }) { return folder.includes('/') && !folder.includes('\\') ? `${folder}/${child}` : `${folder}\\${child}`; }
 /// ```
-pub(super) fn host_folder_child_path(
+pub(crate) fn host_folder_child_path(
     child: &str,
     folder: &str,
 ) -> String {
@@ -152,7 +153,7 @@ pub(super) fn host_folder_child_path(
 
 /// Folder holding one note file per create attempt.
 /// What:
-///     `pub(super) fn notes_folder_path(root: &str) -> String` joins `notes` onto the root.
+///     `pub(crate) fn notes_folder_path(root: &str) -> String` joins `notes` onto the root.
 ///     Its sibling is today's `hostNotesFolderPath`.
 /// Why:
 ///     Notes are read and written under this folder.
@@ -161,13 +162,13 @@ pub(super) fn host_folder_child_path(
 /// ```ts
 /// const hostNotesFolderPath = () => hostFolderChildPath({ child: 'notes', folder: hostRootFolder() });
 /// ```
-pub(super) fn notes_folder_path(root: &str) -> String {
+pub(crate) fn notes_folder_path(root: &str) -> String {
     return host_folder_child_path("notes", root);
 }
 
 /// Path of the old single notes file.
 /// What:
-///     `pub(super) fn legacy_notes_path(root: &str) -> String` joins `notes.json` onto the root.
+///     `pub(crate) fn legacy_notes_path(root: &str) -> String` joins `notes.json` onto the root.
 ///     Its sibling is today's `hostNotesPath`.
 /// Why:
 ///     An old file is read once and moved into the notes folder.
@@ -176,13 +177,13 @@ pub(super) fn notes_folder_path(root: &str) -> String {
 /// ```ts
 /// const hostNotesPath = () => hostFolderChildPath({ child: 'notes.json', folder: hostRootFolder() });
 /// ```
-pub(super) fn legacy_notes_path(root: &str) -> String {
+pub(crate) fn legacy_notes_path(root: &str) -> String {
     return host_folder_child_path("notes.json", root);
 }
 
 /// Path of one attempt's note file inside the notes folder.
 /// What:
-///     `pub(super) fn note_path(folder: &str, attempt: &str) -> String` joins `<attempt>.json` onto the folder.
+///     `pub(crate) fn note_path(folder: &str, attempt: &str) -> String` joins `<attempt>.json` onto the folder.
 ///     Its sibling is today's `hostNotePath`.
 /// Why:
 ///     Legacy notes are written to this path and removed from it.
@@ -191,7 +192,7 @@ pub(super) fn legacy_notes_path(root: &str) -> String {
 /// ```ts
 /// const hostNotePath = ({ attempt, os }) => hostFolderChildPath({ child: `${attempt}.json`, folder: hostNotesFolderPath(os) });
 /// ```
-pub(super) fn note_path(
+pub(crate) fn note_path(
     folder: &str,
     attempt: &str,
 ) -> String {
@@ -200,7 +201,7 @@ pub(super) fn note_path(
 
 /// Quote text as one PowerShell single-quoted string.
 /// What:
-///     `pub(super) fn power_shell_quote(text: &str) -> String` doubles each single quote inside outer quotes.
+///     `pub(crate) fn power_shell_quote(text: &str) -> String` doubles each single quote inside outer quotes.
 ///     Its sibling is today's `powerShellQuote` and `powerShellSingleQuoted`.
 /// Why:
 ///     Host paths and identifiers are embedded in PowerShell scripts.
@@ -209,14 +210,14 @@ pub(super) fn note_path(
 /// ```ts
 /// const powerShellQuote = (text) => `'${text.replaceAll("'", "''")}'`;
 /// ```
-pub(super) fn power_shell_quote(text: &str) -> String {
+pub(crate) fn power_shell_quote(text: &str) -> String {
     let doubled: String = text.replace('\'', "''");
     return format!("'{doubled}'");
 }
 
 /// Build the words that carry one PowerShell script on the command line.
 /// What:
-///     `pub(super) fn windows_power_shell_words(script: &str) -> Vec<String>` UTF-16LE encodes and base64 encodes the script after `-EncodedCommand`.
+///     `pub(crate) fn windows_power_shell_words(script: &str) -> Vec<String>` UTF-16LE encodes and base64 encodes the script after `-EncodedCommand`.
 ///     Its sibling is today's `scriptWords` for Windows.
 /// Why:
 ///     Notes are read with one script on the command line and no standard input.
@@ -225,7 +226,7 @@ pub(super) fn power_shell_quote(text: &str) -> String {
 /// ```ts
 /// const words = ['powershell', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
 /// ```
-pub(super) fn windows_power_shell_words(script: &str) -> Vec<String> {
+pub(crate) fn windows_power_shell_words(script: &str) -> Vec<String> {
     let encoded: String = base64_encode(utf16le_bytes(script).as_slice());
     return vec![
         String::from("powershell"),
@@ -238,7 +239,7 @@ pub(super) fn windows_power_shell_words(script: &str) -> Vec<String> {
 
 /// Quote the host's words after a failed command's status.
 /// What:
-///     `pub(super) fn host_command_failure_detail(answer: &HostCommandAnswer) -> String` trims both streams,
+///     `pub(crate) fn host_command_failure_detail(answer: &HostCommandAnswer) -> String` trims both streams,
 ///     masks identifiers and cuts both ends,
 ///     or answers empty text when the host said nothing.
 ///     Its sibling is today's `hostCommandFailureDetail`.
@@ -249,7 +250,7 @@ pub(super) fn windows_power_shell_words(script: &str) -> Vec<String> {
 /// ```ts
 /// function hostCommandFailureDetail({ stderr, stdout }) { const said = `${(stderr ?? '').trim()}\n${(stdout ?? '').trim()}`.trim(); return said === '' ? '' : `: ${excerptOfCommandOutput(maskProviderTokens({ text: said }))}`; }
 /// ```
-pub(super) fn host_command_failure_detail(answer: &HostCommandAnswer) -> String {
+pub(crate) fn host_command_failure_detail(answer: &HostCommandAnswer) -> String {
     let stderr_trimmed: String = trim_javascript(answer.stderr.as_str()).to_owned();
     let stdout_trimmed: String = trim_javascript(answer.stdout.as_str()).to_owned();
     let joined: String = format!("{stderr_trimmed}\n{stdout_trimmed}");
@@ -263,7 +264,7 @@ pub(super) fn host_command_failure_detail(answer: &HostCommandAnswer) -> String 
 
 /// Quote only the host's standard error after a failed file read.
 /// What:
-///     `pub(super) fn host_file_read_failure_detail(stderr: &str) -> String` masks and cuts standard error alone.
+///     `pub(crate) fn host_file_read_failure_detail(stderr: &str) -> String` masks and cuts standard error alone.
 ///     Its sibling is today's `hostFileReadFailureDetail`.
 /// Why:
 ///     A read's standard output is file content and must never enter an error sentence.
@@ -272,7 +273,7 @@ pub(super) fn host_command_failure_detail(answer: &HostCommandAnswer) -> String 
 /// ```ts
 /// function hostFileReadFailureDetail({ stderr }) { return hostCommandFailureDetail({ stderr }); }
 /// ```
-pub(super) fn host_file_read_failure_detail(stderr: &str) -> String {
+pub(crate) fn host_file_read_failure_detail(stderr: &str) -> String {
     let trimmed: String = trim_javascript(stderr).to_owned();
     if trimmed.is_empty() {
         return String::new();
@@ -283,7 +284,7 @@ pub(super) fn host_file_read_failure_detail(stderr: &str) -> String {
 
 /// Create a text file on the host only when it stands not there.
 /// What:
-///     `pub(super) fn create_host_file_exclusively` writes the base64 text to a temporary file under the root and moves it without replacing.
+///     `pub(crate) fn create_host_file_exclusively` writes the base64 text to a temporary file under the root and moves it without replacing.
 ///     Its sibling is today's `createHostFileExclusively`.
 /// Why:
 ///     Two readers moving the same legacy note at once create the note file once.
@@ -292,7 +293,7 @@ pub(super) fn host_file_read_failure_detail(stderr: &str) -> String {
 /// ```ts
 /// async function createHostFileExclusively({ alias, os, path, text }) { ... }
 /// ```
-pub(super) fn create_host_file_exclusively(
+pub(crate) fn create_host_file_exclusively(
     host: &mut HostSsh,
     alias: &str,
     root: &str,
@@ -331,7 +332,7 @@ pub(super) fn create_host_file_exclusively(
 /// Remove a file on the host,
 /// doing nothing when it stands not there.
 /// What:
-///     `pub(super) fn remove_host_file` runs a guarded PowerShell removal.
+///     `pub(crate) fn remove_host_file` runs a guarded PowerShell removal.
 ///     Its sibling is today's `removeHostFile`.
 /// Why:
 ///     A legacy notes file or an ended machine's note goes only when it exists.
@@ -340,7 +341,7 @@ pub(super) fn create_host_file_exclusively(
 /// ```ts
 /// async function removeHostFile({ alias, os, path }) { ... }
 /// ```
-pub(super) fn remove_host_file(
+pub(crate) fn remove_host_file(
     host: &mut HostSsh,
     alias: &str,
     path: &str,
@@ -363,6 +364,44 @@ pub(super) fn remove_host_file(
         ));
     }
     return Ok(());
+}
+
+/// Read a text file on the host as UTF-8 from its bytes,
+/// or empty text when it stands not there.
+/// What:
+///     `pub(crate) fn read_host_text` runs a guarded PowerShell read that writes base64 bytes and decodes them.
+///     Its sibling is today's `readHostText`.
+/// Why:
+///     A making Windows Sandbox note's identity stands in its attempt folder alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function readHostText({ alias, os, path }) { const answer = await runFileScript({ alias, os, windowsScript: `if (Test-Path -LiteralPath '${path}') { [Console]::Out.Write(...ToBase64String(...)) }` }); ... return Buffer.from(answer.stdout, 'base64').toString('utf8'); }
+/// ```
+pub(crate) fn read_host_text(
+    host: &mut HostSsh,
+    alias: &str,
+    path: &str,
+) -> Result<String, String> {
+    let quoted: String = power_shell_quote(path);
+    let script: String = format!(
+        "if (Test-Path -LiteralPath {quoted}) {{ [Console]::Out.Write([Convert]::ToBase64String([IO.File]::ReadAllBytes({quoted}))) }}"
+    );
+    let deadline_ms: u64 = host.settings.command_timeout_ms;
+    let answer: HostCommandAnswer =
+        match run_on_host_power_shell(host, alias, script.as_str(), Option::None, deadline_ms) {
+            Ok(finished) => finished,
+            Err(error) => return Err(error.message),
+        };
+    if answer.status != 0 {
+        let detail: String = host_file_read_failure_detail(answer.stderr.as_str());
+        return Err(format!(
+            "reading {path} on host {alias} failed with status {}{detail}",
+            answer.status
+        ));
+    }
+    let bytes: Vec<u8> = base64_decode_lenient(answer.stdout.as_str());
+    return Ok(String::from_utf8_lossy(bytes.as_slice()).into_owned());
 }
 
 /// Folder part of a path,

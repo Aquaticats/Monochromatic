@@ -495,6 +495,42 @@ mod ssh_to_a_host;
 mod hyper_v_list_answer;
 
 /// What:
+///     Answers a host backend's `list` and its `ls` alias from the hosts file and the printed rows.
+/// Why:
+///     Hyper-V and Windows Sandbox share the same listing flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod host_list_answering;
+
+/// What:
+///     Reads the notes a host backend keeps and holds the host paths and PowerShell helpers.
+/// Why:
+///     Hyper-V and Windows Sandbox note their machines on the same computer in the same folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readHostNotes } from './backend/hosts/host-note.ts';
+/// ```
+#[cfg(unix)]
+mod notes_on_a_host;
+
+/// What:
+///     Answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
+/// Why:
+///     The listing prints today's rows without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { windowsSandboxBackend } from './backend/windows-sandbox/index.ts';
+/// ```
+#[cfg(unix)]
+mod windows_sandbox_list_answer;
+
+/// What:
 ///     Answers `mvm --backend libvirt destroy <name>` and `rm` from today's virsh steps.
 /// Why:
 ///     One named libvirt machine is removed without starting Node,
