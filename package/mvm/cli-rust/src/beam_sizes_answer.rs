@@ -190,13 +190,13 @@ const SERVER_TYPE_FLAG: &str = "--server-type";
 /// ```ts
 /// type BeamTierRates = { cpuPerHour: number; memoryGiBHour: number };
 /// ```
-struct BeamRates {
+pub(crate) struct BeamRates {
     /// USD per vCPU-hour,
     /// excluding tax.
-    cpu_per_hour: f64,
+    pub(crate) cpu_per_hour: f64,
     /// USD per GiB-hour,
     /// excluding tax.
-    memory_gib_hour: f64,
+    pub(crate) memory_gib_hour: f64,
 }
 
 /// Published rates for every Beam tier.
@@ -211,14 +211,14 @@ struct BeamRates {
 /// ```ts
 /// type BeamTierRatesMap = Readonly<Record<BeamTier, BeamTierRates>>;
 /// ```
-struct BeamPrices {
+pub(crate) struct BeamPrices {
     /// Rates of the spot tier,
     /// which a create asks for first.
-    spot: BeamRates,
+    pub(crate) spot: BeamRates,
     /// Rates of the shared tier.
-    shared: BeamRates,
+    pub(crate) shared: BeamRates,
     /// Rates of the performance tier.
-    performance: BeamRates,
+    pub(crate) performance: BeamRates,
 }
 
 //endregion Value types
@@ -279,7 +279,7 @@ fn beam_rates_of_tier(
 /// ```ts
 /// function isBeamTierRatesMap(value: unknown): value is BeamTierRatesMap { ... }
 /// ```
-fn beam_prices_of(value: &Value) -> Option<BeamPrices> {
+pub(crate) fn beam_prices_of(value: &Value) -> Option<BeamPrices> {
     // What: the spot tier's rates, or nothing when they cannot be read.
     // Why:  a create asks for spot first and every listing prints its row.
     let spot: BeamRates = beam_rates_of_tier(value, "spot")?;
@@ -311,7 +311,7 @@ fn beam_prices_of(value: &Value) -> Option<BeamPrices> {
 /// ```ts
 /// function ratesFor(prices: BeamPrices, tier: BeamTier) { return prices[tier]; }
 /// ```
-fn rates_for<'a>(
+pub(crate) fn rates_for<'a>(
     prices: &'a BeamPrices,
     tier: &str,
 ) -> &'a BeamRates {
@@ -403,7 +403,7 @@ fn beam_price_clause(
 ///   return beamTiersToTry().filter((tier) => rentalOfBeamTier(tier) === rental);
 /// }
 /// ```
-fn beam_tiers_for_rental(rental: Option<&str>) -> &'static [&'static str] {
+pub(crate) fn beam_tiers_for_rental(rental: Option<&str>) -> &'static [&'static str] {
     if rental == Some("spot") {
         return &["spot"];
     }
