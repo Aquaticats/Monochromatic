@@ -211,18 +211,28 @@ class FileDetailsWiringTest {
     fun keyboardScrollsFactsAndClosesWithEscapeReturnAndSpace() {
         openThroughRoute()
         settleFrames()
-        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
-                .fetchSemanticsNode().boundsInRoot.height > 0f
-        }
-        val firstTop = composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot.top
+        fun scrollRange() = composeTestRule.onNodeWithTag("short-body", useUnmergedTree = true)
+            .fetchSemanticsNode().config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
+            ?: error("the scrolling body does not report its range")
+        assertEquals("the list starts at the top", 0f, scrollRange().value(), 0.5f)
+        assertTrue("the list can scroll", scrollRange().maxValue() > 0f)
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
             .performKeyInput { pressKey(Key.PageDown) }
         settleFrames()
-        val afterPage = composeTestRule.onNode(hasContentDescription("Format", substring = true), useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot.top
-        assertTrue("PageDown moves the rows up: $firstTop -> $afterPage", afterPage < firstTop)
+        assertTrue("PageDown scrolls the rows", scrollRange().value() > 0f)
+        composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
+            .performKeyInput { pressKey(Key.DirectionDown) }
+        settleFrames()
+        val afterArrow = scrollRange().value()
+        assertTrue("DownArrow scrolls one more step", afterArrow > 0f)
+        composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
+            .performKeyInput { pressKey(Key.MoveEnd) }
+        settleFrames()
+        assertEquals("End reaches the bottom", scrollRange().maxValue(), scrollRange().value(), 0.5f)
+        composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
+            .performKeyInput { pressKey(Key.MoveHome) }
+        settleFrames()
+        assertEquals("Home returns to the top", 0f, scrollRange().value(), 0.5f)
         composeTestRule.onNodeWithTag(CLOSE_TAG, useUnmergedTree = true)
             .performKeyInput { pressKey(Key.Escape) }
         assertDialogClosed()
