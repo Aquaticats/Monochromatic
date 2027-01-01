@@ -16,6 +16,10 @@
 //!   an item,
 //!   the end of the wait at its bound,
 //!   or the end of the queue.
+//! - `service_worktree_clone_record_sweep.rs`:
+//!   the bounded removal of released claims and retired mount receipts of
+//!   settled worktree-clone slots,
+//!   beside the landing loop.
 //! - `service_repository_scratch_sweep.rs`:
 //!   the collection of the repository scratch directory a killed command left,
 //!   beside the landing loop.
@@ -87,6 +91,11 @@
 //! ```ts
 //! // what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends/index.ts: one `export * from './file'` per module below.
 //! ```
+/// The bounded removal of released claims and retired mount receipts of
+/// settled worktree-clone slots,
+/// beside the landing loop.
+pub mod service_worktree_clone_record_sweep;
+
 /// The collection of the repository scratch directory a killed command left,
 /// beside the landing loop.
 pub mod service_repository_scratch_sweep;

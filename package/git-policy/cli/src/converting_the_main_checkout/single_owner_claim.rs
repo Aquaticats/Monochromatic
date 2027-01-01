@@ -209,6 +209,7 @@ pub fn take_claim(
         ClaimPurpose::AnythingElse,
         &mut do_nothing,
         &mut do_nothing,
+        &mut do_nothing,
     );
 }
 
@@ -222,6 +223,7 @@ pub(crate) fn take_claim_with_purpose(
         directory,
         prefix,
         purpose,
+        &mut do_nothing,
         &mut do_nothing,
         &mut do_nothing,
     );
@@ -251,6 +253,7 @@ pub fn take_claim_seamed(
         ClaimPurpose::AnythingElse,
         after_listing,
         &mut do_nothing,
+        &mut do_nothing,
     );
 }
 
@@ -258,11 +261,14 @@ pub fn take_claim_seamed(
 ///  Take the claim with a purpose,
 ///  and with calls at two seams a control may hold open:
 ///  `after_listing` before the next generation is created,
-///  and `after_publishing_claim` after the claim file stands and before its note is written.
+///  `after_publishing_claim` after the claim file stands and before its note is written,
+///  and `after_reading_newest` after the newest record was read and before its target generation is chosen.
 /// Why:
 ///  A control enters the moment a taker's claim stands before its note,
 ///  through this seam rather than a pause,
-///  so it can show what a waiting removal sees while another removal takes the claim.
+///  so it can show what a waiting removal sees while another removal takes the claim,
+///  and a control enters the moment a stale listing has read the newest record
+///  so it can show two claimants meeting while the collection deletes the files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -274,6 +280,7 @@ pub(crate) fn take_claim_with_purpose_seamed(
     purpose: ClaimPurpose,
     after_listing: &mut dyn FnMut(),
     after_publishing_claim: &mut dyn FnMut(),
+    after_reading_newest: &mut dyn FnMut(),
 ) -> Result<ClaimOutcome, MigrateError> {
     let record: ClaimRecord = own_record()?;
     for _round in 0..MOST_ROUNDS {
@@ -286,6 +293,7 @@ pub(crate) fn take_claim_with_purpose_seamed(
                 let Some(found) = read_record(newest_path.as_path())? else {
                     continue;
                 };
+                after_reading_newest();
                 if let Some(pid) = live_owner(&found, newest_path.as_path())? {
                     return Ok(ClaimOutcome::Busy(BusyOwner {
                         pid,
