@@ -109,6 +109,18 @@ use crate::beam_remove_template_answer::answer as beam_remove_template_answer;
 /// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
 /// ```
 use crate::beam_destroy_answer::answer as beam_destroy_answer;
+/// Import the plain Podman create answer.
+/// What:
+///     `answer` answers `mvm --backend podman create <name>` for the plain image and sizes.
+///     Its sibling is the Podman destroy answer below.
+/// Why:
+///     The dispatcher sends a Podman create that fits to this module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { podmanCreate } from './backend/podman/create.ts';
+/// ```
+use crate::podman_create_answer::answer as podman_create_answer;
 /// Import the podman destroy answer.
 /// What:
 ///     `answer` answers `mvm --backend podman destroy <name>` from Podman's delete,
@@ -122,6 +134,19 @@ use crate::beam_destroy_answer::answer as beam_destroy_answer;
 /// import { podmanDestroy } from './backend/podman/lifecycle.ts';
 /// ```
 use crate::podman_destroy_answer::answer as podman_destroy_answer;
+
+/// Import the auto exec answer.
+/// What:
+///     `answer` answers `mvm --backend auto exec` from this computer's provider record.
+///     Its sibling is today's `execOverChain`.
+/// Why:
+///     A ready record names the provider whose exec answer this program answers itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { execOverChain } from './backend/asks-each-place-in-turn/operations-followup.ts';
+/// ```
+use crate::auto_exec_answer::answer as auto_exec_answer;
 
 /// Import the beam exec answer.
 /// What:
@@ -445,6 +470,12 @@ pub(crate) fn answer_of_the_backend(
         } else {
             return None;
         }
+    } else if command == "create" {
+        if backend_word == "podman" {
+            podman_create_answer(matches, raw_words)
+        } else {
+            return None;
+        }
     } else if command == "remove-template" {
         if backend_word == "beam" {
             beam_remove_template_answer(matches, raw_words)
@@ -464,6 +495,8 @@ pub(crate) fn answer_of_the_backend(
             utm_exec_answer(matches, raw_words)
         } else if backend_word == "hyper-v" {
             hyper_v_exec_answer(matches, raw_words)
+        } else if backend_word == "auto" {
+            auto_exec_answer(matches, raw_words)
         } else {
             return None;
         }

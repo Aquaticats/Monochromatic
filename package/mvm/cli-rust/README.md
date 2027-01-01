@@ -188,6 +188,35 @@ a Podman listing answer that is not JSON,
 on `list` or during a destroy's gone confirmation,
 prints `mvm: podman ps printed no JSON: <excerpt>` instead of Node's `JSON.parse` message.
 
+### `podman create`
+
+`--backend podman create <name>` is answered here for the plain image and `--vcpus`/`--memory` when no `chromapm.lock.json` stands above the lock root (or `--image ubuntu-plain`):
+the same `podman ps`,
+`podman create` with the shared disk-weight options,
+and `podman start` calls,
+no files left,
+the same note on standard error,
+and removal of the container when start fails or a signal stops the create.
+Images other than the plain one,
+a lock file's dev-tools choice,
+`--from`,
+`--server-type`,
+`--delete-after`,
+`--end-with-process`,
+`--location`,
+`--needs-vm`,
+`--network`,
+`--quota-wait-seconds`,
+`--rental`,
+`--screen`,
+`--disk-gib`,
+`--verbose`,
+`--host`,
+other logging,
+a malformed command variable or a sweep's records are handed over whole before Podman runs.
+The questions,
+lines and cleanup order are in [`doc/what-podman-create-asks-and-leaves.md`](doc/what-podman-create-asks-and-leaves.md).
+
 ### `podman destroy`
 
 `--backend podman destroy <name>` and its hidden `rm` alias are answered here for the plain case:
@@ -653,6 +682,22 @@ gcloud's auth setting,
 an unreadable configuration or project,
 and a project id or sign-in this program cannot read.
 
+### auto exec
+
+`--backend auto exec <name> -- <command…>` is answered here when this computer's record of the name is a plain `ready` record whose provider has an exec answer here:
+the call goes to that provider's own answer,
+after setting a Google Cloud record's project and zone as today's chain does.
+A record naming a host is handed over,
+as are no record,
+a `creating` or `refused` record,
+a provider whose exec stays in today's program,
+or any other form.
+A create that makes a machine on a host computer writes a record naming that host,
+so such a Hyper-V or UTM machine is handed over;
+a record naming no host,
+like one today's program writes when it adopts a listed machine,
+is answered here for those two as well.
+
 ### Every other call
 
 Every other call is handed over to today's TypeScript program unchanged.
@@ -771,6 +816,7 @@ and `mvm --backend podman list`,
 `mvm --backend utm destroy`,
 `mvm --backend utm exec`
 and `mvm --backend aws list`
-and `mvm --backend aws destroy` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend aws destroy`
+and `mvm --backend auto exec` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.
