@@ -708,7 +708,7 @@ impl Writer {
             let constraints = cell_constraint_arguments("state", &owner);
             writeln!(
                 out,
-                "@Composable\nprivate fun {cell_view_name}(state: {state_class}, focusOrder: List<Int>) {{\n    Cell(source = state, visible = state.visible.value, layoutOrder = state.layoutOrder.value, {constraints}) {{\n        {view_name}(state, focusOrder)\n    }}\n}}\n"
+                "@Composable\nprivate fun SlintBoxScope.{cell_view_name}(state: {state_class}, focusOrder: List<Int>) {{\n    Cell(source = state, visible = state.visible.value, layoutOrder = state.layoutOrder.value, {constraints}) {{\n        {view_name}(state, focusOrder)\n    }}\n}}\n"
             )
             .expect("writing into a String cannot fail");
         }
