@@ -78,10 +78,14 @@ where
 }
 
 /// What:
-///  Check an existing mount before a repeated add can start writing again.
+///  Check an existing mount before a repeated add can start writing again,
+///  and record the origin snapshot proof before the mounted phase.
 /// Why:
 ///  A new checkpoint would adopt a draft as the fill's own work.
 ///  A prepared exchange already changed the tree and only needs to publish the pointer.
+///  A kill between the half's mount appearing at the slot and the first mount's finish
+///  leaves the record at cloned with no fill tree proof;
+///  the resume publishes it before any fill can ask for it.
 pub(super) fn resume_the_mount(
     steps: &Steps<'_>,
     record: &mut BindingRecord,
@@ -104,6 +108,13 @@ pub(super) fn resume_the_mount(
         )
         .map_err(StepRefusal::refused)?;
     }
+    record_the_origin_mount(
+        steps.home_path,
+        steps.route.slot.as_str(),
+        &record.nonce,
+        record.origin_snapshot.as_str(),
+    )
+    .map_err(StepRefusal::refused)?;
     record.phase = Phase::Mounted;
     return write_the_record(steps, record);
 }

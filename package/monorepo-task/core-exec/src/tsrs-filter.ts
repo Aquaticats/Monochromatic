@@ -25,9 +25,9 @@
  
  @example
  ```bash
- task-tsrs --build
- task-tsrs --build --noEmit
- task-tsrs --noEmit -p tsconfig.json
+ node package/monorepo-task/core-exec/src/tsrs-filter.ts --build
+ node package/monorepo-task/core-exec/src/tsrs-filter.ts --build --noEmit
+ node package/monorepo-task/core-exec/src/tsrs-filter.ts --noEmit -p tsconfig.json
  ```
  */
 
@@ -54,7 +54,7 @@ import {
 //region Incremental cache cleanup
 
 /**
- Glob patterns for TypeScript incremental caches that `task-tsrs` refreshes before each run.
+ Glob patterns for TypeScript incremental caches that the tsrs wrapper refreshes before each run.
  */
 const BUILD_INFO_GLOBS = [
   'dist/**/*.tsbuildinfo',
@@ -99,7 +99,7 @@ async function removeStaleBuildInfo(): Promise<void> {
 //region Main execution
 
 /**
- Runs the `task-tsrs` command-line wrapper.
+ Runs the tsrs command-line wrapper.
  
  Clears stale incremental caches via {@link removeStaleBuildInfo}, runs `tsrs`,
  and on failure filters the captured output through {@link filterTsrsOutput}

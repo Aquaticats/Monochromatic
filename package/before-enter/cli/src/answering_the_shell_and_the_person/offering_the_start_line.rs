@@ -45,6 +45,7 @@ use std::path::PathBuf;
 /// ```
 use monochromatic_putting_a_hook_into_every_shell::{
     a_tool_with_a_hook::Tool,
+    installed_shells_and_their_offers::files_of_installed_shells,
     offering_to_every_shell as package,
     the_shells::Shell as ShellWithAHook,
 };
@@ -171,9 +172,10 @@ pub fn offer_to_every_shell() -> Result<i32, String> {
 pub fn every_shell() -> Result<i32, String> {
     let home: PathBuf = home()?;
     let code: i32 = package::every_shell(&tool(), &home, &variable)?;
-    for line in check_commands_without_a_prompt()? {
-        println!("{line}");
-    }
+    let installed = files_of_installed_shells(&tool(), &home, &variable).map_err(|problem| {
+        return format!("the start file of a shell cannot be found: {problem}");
+    })?;
+    check_commands_without_a_prompt(&installed, &home)?;
     return Ok(code);
 }
 
@@ -190,9 +192,7 @@ pub fn no_shell() -> Result<i32, String> {
     let home: PathBuf = home()?;
     // This line stands right above the other one,
     // whose removal looks at what is above it.
-    for line in stop_checking_commands_without_a_prompt()? {
-        println!("{line}");
-    }
+    stop_checking_commands_without_a_prompt(&home)?;
     return package::no_shell(&tool(), &home, &variable);
 }
 
