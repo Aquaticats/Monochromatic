@@ -630,12 +630,12 @@ fn check_text_size_change(
     type_chars(&app, "2");
     tap(&app, "Enter");
     settle();
-    let size = read_state(|state| return state.text_sizes.get(TextElement::PaneTitle));
+    let carried_size = read_state(|state| return state.text_sizes.get(TextElement::PaneTitle));
     note(
         failures,
-        size == 21,
+        carried_size == 21,
         format!(
-            "{name}: after typing 2 before the 1 the size is {size}, wanted 21 (the caret kept its place)"
+            "{name}: after typing 2 before the 1 the size is {carried_size}, wanted 21 (the caret kept its place)"
         ),
     );
     // Enter leaves the keyboard on the number. Enter again starts typing with the whole 21
@@ -648,12 +648,12 @@ fn check_text_size_change(
     type_chars(&app, "1");
     tap(&app, "Enter");
     settle();
-    let size = read_state(|state| return state.text_sizes.get(TextElement::PaneTitle));
+    let selected_size = read_state(|state| return state.text_sizes.get(TextElement::PaneTitle));
     note(
         failures,
-        size == 10,
+        selected_size == 10,
         format!(
-            "{name} back: after typing 1 over the selected value the size is {size}, wanted 10 (the selection came back)"
+            "{name} back: after typing 1 over the selected value the size is {selected_size}, wanted 10 (the selection came back)"
         ),
     );
     note(
@@ -729,12 +729,12 @@ fn check_memory_change(
     type_chars(&app, "5");
     tap(&app, "Enter");
     settle();
-    let limit = read_state(|state| return state.memory_limit_mb);
+    let carried_limit = read_state(|state| return state.memory_limit_mb);
     note(
         failures,
-        limit == Some(152),
+        carried_limit == Some(152),
         format!(
-            "{name}: after typing 5 between the 1 and the 2 the limit is {limit:?}, wanted Some(152) (the caret kept its place)"
+            "{name}: after typing 5 between the 1 and the 2 the limit is {carried_limit:?}, wanted Some(152) (the caret kept its place)"
         ),
     );
     tap(&app, "Enter");
@@ -743,12 +743,12 @@ fn check_memory_change(
     type_chars(&app, "2");
     tap(&app, "Enter");
     settle();
-    let limit = read_state(|state| return state.memory_limit_mb);
+    let selected_limit = read_state(|state| return state.memory_limit_mb);
     note(
         failures,
-        limit == Some(2),
+        selected_limit == Some(2),
         format!(
-            "{name} back: after typing 2 over the selected value the limit is {limit:?}, wanted Some(2) (the selection came back)"
+            "{name} back: after typing 2 over the selected value the limit is {selected_limit:?}, wanted Some(2) (the selection came back)"
         ),
     );
     note(
