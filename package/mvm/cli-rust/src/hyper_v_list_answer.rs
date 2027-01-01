@@ -14,14 +14,21 @@
 
 /// Declare the ended-machine clean-up.
 mod cleanup;
-/// Declare the host file paths and PowerShell helpers.
-mod host_files;
-/// Declare the note JSON checks and warnings.
-mod note_json;
-/// Declare the note read and legacy move.
-mod notes;
 /// Declare the machine state question and parser.
 mod states;
+
+/// Import the shared host file helpers under the names this folder used.
+/// What:
+///     These aliases keep `super::host_files` and `super::note_json` working for the listing's own files.
+///     Its sibling is the shared module `crate::windows_host`.
+/// Why:
+///     The listing's files keep their names while the shared reader moves out.
+use crate::windows_host::host_files;
+/// Import the shared note types and parser under the listing's old module name.
+use crate::windows_host::note_json;
+/// Import the shared note reader under the listing's old module name.
+#[allow(unused_imports)]
+use crate::windows_host::notes;
 
 /// Import clap's parsed option values of the `list` command.
 /// What:

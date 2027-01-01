@@ -483,6 +483,18 @@ mod hosts_file_reading;
 mod ssh_to_a_host;
 
 /// What:
+///     Reads the files and notes one Hyper-V host keeps under mvm's folder.
+/// Why:
+///     The listing and the command runner share one note reader and one set of host file commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readHostNotes } from './backend/hosts/host-note.ts';
+/// ```
+#[cfg(unix)]
+mod windows_host;
+
+/// What:
 ///     Answers `mvm --backend hyper-v list` from the notes and states read over SSH.
 /// Why:
 ///     The listing prints today's rows without starting Node.
