@@ -212,8 +212,8 @@ impl Writer {
                         format!("{prefix}assignedWidth")
                     }
                     Some(expression) => self.ex(&expression, ctx),
-                    // No written width: the layout assigns one, and wrapped text measures height at that width.
-                    None => format!("{prefix}assignedWidth"),
+                    // No written width: Slint leaves the vertical lookup unbounded, so a row reports its one-line height.
+                    None => "Float.NaN".to_string(),
                 };
                 // Slint's preferred height is the content's preferred height, not a written fixed height.
                 if name == "preferred-height" {
