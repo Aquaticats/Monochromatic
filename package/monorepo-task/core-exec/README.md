@@ -5007,12 +5007,12 @@ runner and tables.
 `crate-publish-test-step.ts` is its step program,
 `crate-publish-test-plan.ts` picks the task,
 `crate-publish-speed-tasks.ts` reads the crate's speed tasks from its `BUILD` file through `measuresSpeed`,
-and `crate-tested-record.ts` writes the record the publish and release jobs require.
-After the crate's test task passes,
-the job runs each speed task in turn,
-and a red speed task writes no record,
-so nothing of the crate is uploaded or released.
-A crate whose registry entry names its own `speedCheck` job runs none of its speed tasks here.
+and `crate-tested-record.ts` writes the records the publish and release jobs require.
+The separate `speed-crate` job runs every speed task of a crate that has one and no `speedCheck` job of its own,
+for alphas and rehearsals too,
+through `crate-publish-speed-step.ts` and `speedTasksRedReasonOf`.
+A red speed task writes no `speed.<crate>` record,
+so only that crate is kept from being uploaded or released.
 Where this check leaves a crate to another check,
 the job runs that check's task;
 where an exemption names no other check,

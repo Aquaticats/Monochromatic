@@ -188,13 +188,22 @@ const { githubTestRunner, namespaceTestRunnerLabels, } = await import(
 /**
  The matrix rows a program makes whose machines are known here, by the expression that takes them in.
  */
-const RUNNERS_A_PROGRAM_CHOOSES: ReadonlyMap<string, readonly unknown[]> = new Map([[
-  `\${{ fromJSON(needs.detect.outputs.crate_tests) }}`,
+const RUNNERS_A_PROGRAM_CHOOSES: ReadonlyMap<string, readonly unknown[]> = new Map([
   [
-    githubTestRunner,
-    namespaceTestRunnerLabels,
+    `\${{ fromJSON(needs.detect.outputs.crate_tests) }}`,
+    [
+      githubTestRunner,
+      namespaceTestRunnerLabels,
+    ],
   ],
-],],);
+  [
+    `\${{ fromJSON(needs.detect.outputs.crate_speed_tests) }}`,
+    [
+      githubTestRunner,
+      namespaceTestRunnerLabels,
+    ],
+  ],
+],);
 
 /**
  The values a job's matrix writes out for one key, or the machines a program is known to choose from; none when a

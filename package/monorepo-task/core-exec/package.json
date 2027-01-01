@@ -67,6 +67,9 @@
     }
   },
   "main": "src/command.ts",
+  "exports": {
+    "./ts/*": "./src/*"
+  },
   "bin": {
     "task-command": "src/command.ts",
     "task-append": "src/append.ts",

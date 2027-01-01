@@ -131,12 +131,14 @@ await describe({
           },
         },);
         expect(run.status,).toBe(0,);
-        expect(
-          await readIfPresent(join(
-            fixture.runnerTemp,
-            'speed/a',
-          ),),
-        ).toBe(`${COMMIT}\npassed\n`,);
+        /**
+         The record the step wrote.
+         */
+        const record = await readIfPresent(join(
+          fixture.runnerTemp,
+          'speed/a',
+        ),);
+        expect(record,).toBe(`${COMMIT}\npassed\n`,);
       },
     },),
     it({
@@ -169,12 +171,14 @@ await describe({
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('the speed task //package/a/cli:test.speed of package/a/cli is red',);
         expect(run.stderr,).toContain('ended with exit status 1',);
-        expect(
-          await readIfPresent(join(
-            fixture.runnerTemp,
-            'speed/a',
-          ),),
-        ).toBe('',);
+        /**
+         The record path, absent when no record was written.
+         */
+        const record = await readIfPresent(join(
+          fixture.runnerTemp,
+          'speed/a',
+        ),);
+        expect(record,).toBe('',);
       },
     },),
     it({
@@ -206,12 +210,14 @@ await describe({
         },);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('printed no nextest summary',);
-        expect(
-          await readIfPresent(join(
-            fixture.runnerTemp,
-            'speed/a',
-          ),),
-        ).toBe('',);
+        /**
+         The record path, absent when no record was written.
+         */
+        const record = await readIfPresent(join(
+          fixture.runnerTemp,
+          'speed/a',
+        ),);
+        expect(record,).toBe('',);
       },
     },),
   ],

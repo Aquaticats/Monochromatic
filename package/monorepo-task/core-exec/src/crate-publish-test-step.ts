@@ -22,20 +22,17 @@ import {
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
 import {
-  redReasonOf,
   runStreamed,
   TASK_ENDS_ITSELF,
   type PackageTestRun,
 } from './ci-push-checks-package-tests-task.ts';
 import { testCrates, } from './ci-push-checks-rust-tests-run.ts';
 import { crateTestTaskOf, } from './ci-push-checks-rust-tests-targets.ts';
-import { crateRedReasonOf, } from './ci-push-checks-rust-tests-task.ts';
 import {
   settleToolchain,
   skipGlobalZshCompletions,
 } from './ci-push-checks-rust-tests-toolchain.ts';
 import { cratePublishTestOf, } from './crate-publish-test-plan.ts';
-import { speedTasksOf, } from './crate-publish-speed-tasks.ts';
 import {
   legText,
   readLeg,
@@ -172,44 +169,6 @@ async function test(): Promise<void> {
   },)) {
     sayOnStandardError(`::error::The tests of ${crate} did not pass, so nothing of it is attested, uploaded or released in this run. Every other crate goes on.`,);
     throw new StepExitError(1,);
-  }
-  /**
-   The crate's own speed check job, empty when its speed tasks run here.
-   */
-  const speedCheck = legText({
-    leg,
-    key: 'speedCheck',
-  },);
-  if (speedCheck !== '') say(`${crate} has its speed check in ${speedCheck}; this job runs none of its speed tasks.`,);
-  else {
-    /* oxlint-disable eslint/no-await-in-loop -- the speed tasks run one after another so no two heavy steps share the machine. */
-    for (const {
-      task,
-      nextest,
-    } of await speedTasksOf({
-      folder,
-      cwd,
-    },)) {
-      /**
-       What the speed task left.
-       */
-      const run = await runStreamed({
-        file: PANTS_PROGRAM,
-        args: pantsExportCodegenArgsOf({ task, },),
-        cwd,
-        limitMilliseconds: TASK_ENDS_ITSELF,
-      },);
-      /**
-       Why the speed task is red, or an empty string.
-       */
-      const reason = nextest ? crateRedReasonOf({ run, },) : redReasonOf({ run, },);
-      if (reason !== '') {
-        sayOnStandardError(`::error::The speed task ${task} of ${crate} did not pass: ${reason}, so nothing of it is attested, uploaded or released in this run.`,);
-        throw new StepExitError(1,);
-      }
-      say(`The speed task ${task} of ${crate} passed.`,);
-    }
-    /* oxlint-enable eslint/no-await-in-loop */
   }
   await writeTestedRecord({
     crate,

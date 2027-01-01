@@ -399,6 +399,20 @@ await describe({
       },
     }),
     it({
+      name: 'gives every crate with a speed task its own speed job on the test runner, prepared with its needs and without the stored copy',
+      fn: async () => {
+        const speedJob = jobOf('speed-crate');
+        const text = speedJob.lines.join('\n');
+        expect(text).toContain(`if: \${{ needs.detect.outputs.crate_speed_tests != '[]' }}`);
+        expect(text).toContain(`include: \${{ fromJSON(needs.detect.outputs.crate_speed_tests) }}`);
+        expect(text).toContain(`runs-on: \${{ matrix.runner }}`);
+        expect(text).toContain(`if: \${{ matrix.namespaceMachine }}`);
+        expect(text).toContain('uses: ./.github/actions/namespace-machine-setup');
+        expect(text).toContain('crate-publish-speed-step.ts');
+        expect(text).not.toContain('actions/cache/restore@');
+      },
+    }),
+    it({
       name: 'builds every Mac archive on the Namespace Mac without a cache label and without namespace-machine-setup',
       fn: async () => {
         /**
