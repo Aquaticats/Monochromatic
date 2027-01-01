@@ -275,13 +275,10 @@ export async function planPublish({
    Whether each crate needs the record of a speed job of its own: it has a speed task and no speed check job of its
    own.
    */
-  const requiresSpeedPassOf = new Map<string, boolean>(jobs.map(function speedPassOf(one): readonly [
+  const requiresSpeedPassOf = new Map<string, boolean>(await Array.fromAsync(jobs, async function speedPassOf(one): Promise<readonly [
     string,
     boolean,
-  ] {
-    /**
-     Speed tasks the crate's `BUILD` file declares.
-     */
+  ]> {
     /**
      The crate's registry entry.
      */
@@ -295,7 +292,7 @@ export async function planPublish({
      */
     const speedTasks = repositoryFiles.speedTasksOf === undefined
       ? []
-      : repositoryFiles.speedTasksOf({ crateDirectory, },);
+      : await repositoryFiles.speedTasksOf({ crateDirectory, },);
     /**
      What the crate's registry entry says of publishing.
      */
