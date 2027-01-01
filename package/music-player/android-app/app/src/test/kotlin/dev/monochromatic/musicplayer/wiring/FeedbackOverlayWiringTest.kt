@@ -267,6 +267,7 @@ import androidx.compose.ui.input.key.Key
 // ```ts
 // import { playerHost, FeedbackHostState, PlayerController, ReportingAudioEngine } from "dev.monochromatic.musicplayer";
 // ```
+import dev.monochromatic.musicplayer.FEEDBACK_EDGE_INSET
 import dev.monochromatic.musicplayer.FEEDBACK_MESSAGE_TAG
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.LocalTabletopBand
@@ -364,6 +365,15 @@ private const val FADE_SETTLE_MS: Long = 500L
 
 /** Least growth of a message text at 200 percent text. */
 private const val MINIMUM_TEXT_GROWTH: Float = 1.5f
+
+/** Tolerance of the right-edge clearance against the placement inset, in dp. */
+private const val EDGE_GAP_TOLERANCE_DP: Float = 1.5f
+
+/** Material bodyMedium line height at 100 percent text, in dp. */
+private const val MATERIAL_BODY_LINE_HEIGHT_DP: Float = 20f
+
+/** Tolerance of one drawn line height against the Material line height, in dp. */
+private const val LINE_HEIGHT_TOLERANCE_DP: Float = 0.6f
 
 // What:     `class FeedbackOverlayWiringTest` groups the cases of what a listener meets on the message overlay.
 // Why:      Every case renders the real host, shows a real message and reads the drawn screen or the queue it left.
@@ -807,6 +817,90 @@ class FeedbackOverlayWiringTest {
         val window = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
         assertTrue("the dismiss control mirrors to the start side: $dismiss and $action", dismiss.left < action.left)
         assertTrue("the controls stay inside the window", action.left >= window.left && dismiss.right <= window.right)
+    }
+
+    // What:     `@Test fun rightToLeftPutsTheMessageAtTheRightEdge()` shows Undo in right-to-left reading and reads the card.
+    // Why:      The hand-written overlay stood 16 dp from the start edge, which is the right edge in right-to-left
+    //           reading, so the generated message keeps the same clearance there instead of at the left edge.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("right to left puts the message at the right edge", () => { renderRtl(); show(undo); expect(windowRight - cardRight).toBe(16); });
+    // ```
+    /** Confirms the right-to-left message card stands 16 dp from the window's right edge, as the start edge is there. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun rightToLeftPutsTheMessageAtTheRightEdge() {
+        showHost(direction = LayoutDirection.Rtl)
+        showMessage(trashUndoMessage(inventedTrashRecord()))
+        /** Placed box of the one message card in right-to-left reading, in root pixels. */
+        val card = composeTestRule
+            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
+            .fetchSemanticsNodes().single().boundsInRoot
+        /** Root window bounds in root pixels. */
+        val window = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
+        /** Pixels per dp of the rendered window. */
+        val density: Float = composeTestRule.density.density
+        /** Clearance of the card from the window's right edge, in dp. */
+        val rightGapDp: Float = (window.right - card.right) / density
+        /** Clearance of the card from the window's left edge, in dp. */
+        val leftGapDp: Float = (card.left - window.left) / density
+        assertEquals(
+            "the right-to-left card keeps the 16 dp edge clearance at the right: $card in $window",
+            FEEDBACK_EDGE_INSET.value,
+            rightGapDp,
+            EDGE_GAP_TOLERANCE_DP,
+        )
+        assertTrue(
+            "the right-to-left card stands nearer the right edge than the left: $leftGapDp dp left, $rightGapDp dp right",
+            rightGapDp < leftGapDp,
+        )
+    }
+
+    // What:     `@Test fun theMessageTextUsesTheMaterialBodyLineHeight()` shows a four-line notice and reads its layout.
+    // Why:      The hand-written overlay drew its words with Material's bodyMedium line height, 20 dp at 100 percent
+    //           text and 40 dp at 200 percent, so the generated text keeps those lines instead of the font's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("the message text uses the material body line height", () => { show(fourLines); expect(lineHeight(layout)).toBe(20); });
+    // ```
+    /** Confirms the drawn message lines keep Material's body line height at 100 and 200 percent text. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theMessageTextUsesTheMaterialBodyLineHeight() {
+        /** System text scale the case doubles. */
+        val scale: MutableState<Float> = mutableStateOf(1f)
+        showHost(fontScale = scale)
+        /** The four-line notice whose drawn line height the case reads. */
+        val notice = FeedbackMessage(
+            id = LONG_MESSAGE_ID,
+            text = FOUR_LINE_TEXT,
+            kind = FeedbackKind.NOTICE,
+            actionLabel = null,
+        )
+        showMessage(notice)
+        /** Height in dp of one drawn line at 100 percent text. */
+        fun lineHeightDp(): Float {
+            /** Results the drawn text layout hands back. */
+            val layouts: MutableList<androidx.compose.ui.text.TextLayoutResult> = mutableListOf()
+            textNode(notice.id).config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            /** Layout the real text painted. */
+            val layout = layouts.single()
+            return layout.size.height.toFloat() / layout.lineCount / composeTestRule.density.density
+        }
+        assertEquals(
+            "one drawn body line at 100 percent text",
+            MATERIAL_BODY_LINE_HEIGHT_DP,
+            lineHeightDp(),
+            LINE_HEIGHT_TOLERANCE_DP,
+        )
+        composeTestRule.runOnIdle { scale.value = 2f }
+        composeTestRule.waitForIdle()
+        assertEquals(
+            "one drawn body line at 200 percent text",
+            MATERIAL_BODY_LINE_HEIGHT_DP * 2f,
+            lineHeightDp(),
+            LINE_HEIGHT_TOLERANCE_DP * 2f,
+        )
     }
 
     // What:     `@Test fun theMessageGrowsAtTwoHundredPercentText()` raises the system text scale while the notice stands.
