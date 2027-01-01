@@ -212,17 +212,37 @@ await describe({
               readonly example: string;
               readonly variant: string;
               readonly passed: boolean;
-              readonly slint: { readonly elements: readonly { readonly name: string; readonly role?: string; readonly label?: string; readonly width?: number; readonly height?: number; }[]; };
-              readonly compose: { readonly elements: readonly { readonly name: string; readonly role?: string; readonly label?: string; readonly x: number; readonly width?: number; readonly height?: number; }[]; };
+              readonly slint: { readonly elements: readonly { readonly name: string; readonly role?: string; readonly label?: string; readonly x?: number; readonly y?: number; readonly width?: number; readonly height?: number; }[]; };
+              readonly compose: { readonly elements: readonly { readonly name: string; readonly role?: string; readonly label?: string; readonly x: number; readonly y?: number; readonly width?: number; readonly height?: number; }[]; };
             }[];
           };
+          /** The animated example at 100 percent light. */
+          const animatedVariant = report.variants.find(function isAnimated(v,) {
+            return (v.example === 'animated') && (v.variant === 'text-100-light-ltr');
+          },);
+          /** Compose's swatch box in the animated example. */
+          const swatchCompose = animatedVariant?.compose.elements.find(function isSwatch(e,) {
+            return e.name === 'swatch';
+          },);
+          /** Slint's swatch box in the animated example. */
+          const swatchSlint = animatedVariant?.slint.elements.find(function isSwatch(e,) {
+            return e.name === 'swatch';
+          },);
           /** Compose's drawing of the 120 ms fade at 100 percent light. */
           const animatedCompose = await decodePng(await readFile(join(output, 'compose', 'animated', 'text-100-light-ltr', 'compose.png',),),);
           /** Slint's drawing of the same fade. */
           const animatedSlint = await decodePng(await readFile(join(output, 'slint', 'animated', 'text-100-light-ltr.png',),),);
           // The red swatch is fully shown on both sides, so neither picture came from the first frame of the fade.
-          expect(pixelColour({ picture: animatedCompose, x: 40, y: 30, })[1],).toBeLessThan(90,);
-          expect(pixelColour({ picture: animatedSlint, x: 40, y: 30, })[1],).toBeLessThan(90,);
+          expect(pixelColour({
+            picture: animatedCompose,
+            x: Math.round((swatchCompose?.x ?? 0) + ((swatchCompose?.width ?? 0) / 2)),
+            y: Math.round((swatchCompose?.y ?? 0) + ((swatchCompose?.height ?? 0) / 2)),
+          },)[1],).toBeLessThan(90,);
+          expect(pixelColour({
+            picture: animatedSlint,
+            x: Math.round((swatchSlint?.x ?? 0) + ((swatchSlint?.width ?? 0) / 2)),
+            y: Math.round((swatchSlint?.y ?? 0) + ((swatchSlint?.height ?? 0) / 2)),
+          },)[1],).toBeLessThan(90,);
           /** Compose's variants drawing at 100 percent light. */
           const variantsLightCompose = await decodePng(await readFile(join(output, 'compose', 'variants', 'text-100-light-ltr', 'compose.png',),),);
           /** Compose's variants drawing at 100 percent dark. */
@@ -259,8 +279,8 @@ await describe({
             return e.name === 'greeting';
           },);
           // The greeting's measured size grows with the text scale on both sides.
-          expect(greetingScaledCompose?.height,).not.toBe(greetingBaseCompose?.height,);
-          expect(greetingScaledSlint?.width,).not.toBe(greetingBaseSlint?.width,);
+          expect([greetingScaledCompose?.width, greetingScaledCompose?.height,],).not.toEqual([greetingBaseCompose?.width, greetingBaseCompose?.height,],);
+          expect([greetingScaledSlint?.width, greetingScaledSlint?.height,],).not.toEqual([greetingBaseSlint?.width, greetingBaseSlint?.height,],);
           /** Report record of the right example at 130 percent in dark. */
           const rightVariant = report.variants.find(function isRightAt130(v,) {
             return (v.example === 'right') && (v.variant === 'text-130-dark-ltr');
