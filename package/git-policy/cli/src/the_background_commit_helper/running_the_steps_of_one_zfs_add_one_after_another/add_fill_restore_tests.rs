@@ -34,6 +34,12 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
+use crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_fill_leave_outs::{
+    clone_questions,
+    leave_out_the_clone_with,
+};
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_plan::Stops;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
@@ -47,6 +53,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::sync::Arc;
 use std::time::{
     Duration,
     Instant,
@@ -904,6 +911,93 @@ fn a_file_rule_ignored_folder_keeps_its_file_and_moves_a_new_file() {
     assert_eq!(
         std::fs::read(f.slot.join("logs/a.log")).expect("the ignored file stays"),
         b"log\n"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The restore works with the clone's questions asked before the leave-out moved any folder:
+///  a path the leave-out took is not recorded as one the clean removes,
+///  and an untracked path the leave-out did not take is still recorded and removed.
+/// Why:
+///  The questions are taken before the leave-out so Git is asked once;
+///  the clean record must still name only what the clean removes,
+///  and the trash record must be what explains the left-out path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const questions = cloneQuestions(input);
+/// const leftOut = leaveOutTheClone(input, questions);
+/// restoreTheClone(input, questions);
+/// expect(await readCleanRemoves(home, slot, nonce)).not.toContain('other');
+/// expect(await readCleanRemoves(home, slot, nonce)).toContain('untracked-notes.txt');
+/// ```
+#[test]
+fn the_restore_does_not_record_a_path_the_leave_outs_took() {
+    let root: PathBuf = fixture("fill-restore-questions-before-leave-outs");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    std::fs::create_dir_all(f.slot.join("other")).expect("the other checkout");
+    std::fs::write(f.slot.join("other/.git"), b"gitdir: elsewhere\n").expect("its marker");
+    std::fs::write(f.slot.join("other/file"), b"another checkout\n").expect("its file");
+    let stage: PathBuf = f
+        .slot
+        .join(".claude/worktrees")
+        .join(format!("{STAGE_PREFIX}abc"));
+    std::fs::create_dir_all(stage.join("payload")).expect("the stage container");
+    std::fs::write(stage.join("payload/file"), b"another worktree\n").expect("its payload");
+    std::fs::write(f.slot.join("untracked-notes.txt"), b"notes\n").expect("an untracked file");
+    std::fs::create_dir_all(f.slot.join("empty-folder")).expect("an empty folder");
+    let context: GitContext = git_context();
+    let stops: Stops = Stops::none();
+    let inherited = [f.slot.as_path()];
+    let mut input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
+    input.inherited_from = &inherited;
+    let questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
+    let left_out: Option<TrashManifest> = leave_out_the_clone_with(
+        &input,
+        Arc::new(PackageLeaveOuts::none()),
+        Some(&questions),
+    )
+    .expect("the leave-out");
+    let left_out: TrashManifest = left_out.expect("the leave-out made a trash");
+    let moved: usize = left_out.entries.len();
+    assert!(!f.slot.join("other").exists(), "the other checkout is left out");
+    assert!(!stage.exists(), "the stage container is left out");
+    let restored: Option<TrashManifest> =
+        restore_the_clone_asking(&input, true, Some(left_out), Some(questions))
+            .expect("the restore completes");
+    let restored: TrashManifest = restored.expect("the leave-out trash stays");
+    assert_eq!(
+        restored.entries.len(),
+        moved,
+        "the restore set aside no path the leave-out already took"
+    );
+    let recorded: Vec<Vec<u8>> =
+        crate::the_background_commit_helper::running_the_steps_of_one_zfs_add_one_after_another::add_proof_clean_removes_record::read_clean_removes(
+            f.home.as_path(),
+            "topic",
+            &f.nonce,
+        )
+        .expect("the clean record reads");
+    assert!(
+        !recorded.contains(&b"other".to_vec()),
+        "the left-out checkout is not recorded twice: {recorded:?}"
+    );
+    assert!(
+        recorded.contains(&b"untracked-notes.txt".to_vec()),
+        "the untracked file the clean removes is recorded: {recorded:?}"
+    );
+    assert!(
+        recorded.contains(&b"empty-folder".to_vec()),
+        "the empty folder the clean removes is recorded: {recorded:?}"
+    );
+    assert!(
+        !f.slot.join("untracked-notes.txt").exists(),
+        "the clean removed the untracked file"
+    );
+    assert!(
+        !f.slot.join("empty-folder").exists(),
+        "the clean removed the empty folder"
     );
     remove(root.as_path());
 }
