@@ -959,6 +959,7 @@ Page Up,
 Page Down,
 Home and End scroll a focused view,
 a focused child scrolls into view,
+a focused child at least as tall as the viewport keeps its top edge visible instead of scrolling its bottom into view,
 and TalkBack receives a scroll range and a scroll action.
 ScrollView draws Material 3 colored bars and lets a pointer drag and page them.
 
@@ -973,6 +974,7 @@ and checks content writes and clamping,
 a finger swipe's fling and `flicked` callback,
 wheel scrolling with `interactive: false`,
 page keys and focus reveal,
+a tall focused child keeping its top edge visible,
 the screen-reader scroll range and action,
 ScrollView bar drawing and dragging,
 mouse drag panning only while `mouse-drag-pan-enabled` is true,

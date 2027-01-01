@@ -75,29 +75,35 @@ Picture:
 (before:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right.webp`).
 
-### `SettingsPage`: the Templates heading and first template row are missing and the page shifts up 108 dp
+### `SettingsPage`: the Templates heading and first template row stand as Slint places them
 
 Observed at 100 percent light,
 left to right.
-Compose draws no "Templates" heading and no first template row ("Track rows").
-The Templates group is 82 dp high instead of 146 dp:
-its first row is 8 dp high where Slint's is 72 dp,
-and its second row ("Playing track") is 72 dp high at y 74 dp instead of 182 dp.
-Everything below moves up 108 dp:
-Playback starts at 146 dp instead of 254 dp,
-Appearance at 378 instead of 486,
-Memory at 568 instead of 676,
-About at 684 instead of 792,
-and the body is 827 dp high instead of 936 dp.
-The first row's icon,
-texts and touch target are 0 by 0 dp.
+Compose draws the "Templates" heading at y 64 dp,
+44 dp high,
+and the two template rows at y 108 and 182 dp,
+each 72 dp high,
+2 dp apart.
+Playback starts at 254 dp,
+Appearance at 486,
+Memory at 676 and About at 792,
+and the body is 936 dp high in Slint's tree.
+Before the mend the whole page was scrolled down 108 dp,
+so the heading and first row sat above the 827 dp viewport and Compose reported them 0 and 8 dp high;
+the cause was Compose focusing the 936 dp tall `list-focus` stop inside the viewport,
+whose bottom `SlintFlickableState.bringRectIntoView` scrolled into view.
+`FlickableState.kt` now keeps the top edge of a focused rectangle at least as tall as the viewport,
+fixed in `f38622592ff`.
 Verdict:
-**worse** in Compose;
-most of Settings is in the wrong place and one row is absent.
+**same** for the heading and the first two rows' places and sizes;
+remaining differences are text box widths,
+missing `body-flick`,
+`volume-path`,
+`thumb` and `zone-touch` tags,
+and the Permissions row at 55 dp instead of 72 dp.
 Source:
-generated `SettingsPage.kt` and the layout measurement of `templatesHeading`
-and the first `Scope_SettingsPage_templateFoldState`;
-their own layout info comes out 0 and 8 dp where the Slint states give 44 and 72 dp.
+`compose-support/.../FlickableState.kt` `bringRectIntoView`,
+with the drawn check in `compile-test` `GeneratedSettingsPageTest`.
 Screen reader:
 `list-focus` has no Compose list role (Compose has none) and offers no click;
 the volume slider has no Compose slider role and offers no click,
@@ -778,6 +784,29 @@ or before `init`.
   `help-description`,
   `help-signature`) that Slint lacks,
   and their order lines moved closer to Slint's.
+- For the Settings row mend,
+  the same eighteen screens were drawn at `735b025674a` before `f38622592ff` and after it with the shared branch merged;
+  `SettingsPage` fell from 117 differing lines to 52,
+  every other screen kept its number of differing lines
+  (`AppWindow` 142,
+  `CoverTopRow` 3,
+  `DeckAsAButton` 13,
+  `FileDetailsDialog` 25,
+  `FirstRunPane` 9,
+  `FolderPickerPane` 34,
+  `HeaderActions` 0,
+  `LicensesPage` 25,
+  `MemoryPage` 9,
+  `PermissionsPage` 13,
+  `SearchPage` 56,
+  `TemplateEditor` 91,
+  `TextSizePage` 17,
+  `TrackMenu` 59,
+  `TransportDeck` 28,
+  `UnfoldedFoldersHeader` 3 and `UnfoldedTrackHeader` 1),
+  and the new `settings-page-slint-left-compose-right.webp` pair shows the heading and both rows at Slint's places.
+  The red unit check `aFocusedChildTallerThanTheViewportKeepsTheTopVisible` measured `content-y` -300 dp before the fix and 0 after;
+  the red drawn check `GeneratedSettingsPageTest` measured heading height 0 dp before the fix and 44 after.
 
 ## Mends in order, one task each
 
@@ -804,10 +833,15 @@ or before `init`.
    `writing_kotlin/element_sizes_and_addresses.rs` and `writing_kotlin/scope_instances/mod.rs`,
    with `LayoutInfo.mergeLayoutInfo`,
    and `example/nested_header_share.slint` with `GeneratedNestedHeaderShareTest` draws it.
-3. **Find why the Templates heading and first template row collapse**.
-   `SettingsPage` gets 0 and 8 dp instead of 44 and 72 dp and shifts the page 108 dp;
-   place generated `SettingsPage.kt` (`templatesHeading`,
-   `Scope_SettingsPage_templateFoldState`) and the layout state reading their info.
+3. **Keep a focused rectangle taller than the viewport at its top**.
+   Done in `f38622592ff`.
+   `SettingsPage` got a heading 0 dp and first row 8 dp high and shifted up 108 dp because
+   Compose focused the 936 dp tall `list-focus` stop inside the 827 dp viewport,
+   and `SlintFlickableState.bringRectIntoView` scrolled its bottom into view;
+   `compose-support/.../FlickableState.kt` now aligns a focused rectangle at least as tall as the viewport
+   to its top edge and one at least as wide to its start edge instead.
+   `SlintFlickableNumericTest.aFocusedChildTallerThanTheViewportKeepsTheTopVisible` checks it in `compose-support`,
+   and `GeneratedSettingsPageTest` draws the Settings heading and rows at Slint's places.
 4. **Draw components that inherit `Text`,
    `StyledText` or `Image`**.
    `FirstRunPane` loses its headline;
@@ -914,9 +948,9 @@ or before `init`.
 - `AppWindow` was drawn only in its default folded route at 411 by 891 dp;
   its Slint side needed a guest-only `testable` feature addition and exceeded
   the bench's time limit even though its picture was written.
-- No generator,
-  support or example code was changed in this branch;
-  every difference above is kept for its own task.
+- The original audit changed no generator,
+  support or example code;
+  later mends name their commits and checks under their items.
 
 ## Disagreement with the brief
 
@@ -940,7 +974,7 @@ or before `init`.
 On Compose the whole window draws its folded and unfolded parts on top of each other
 and loses its deck,
 SearchPage now puts its header and result rows where Slint draws them while its named tree and screen reader still differ,
-SettingsPage loses its first template row and shifts up 108 dp,
+SettingsPage keeps its Templates heading and two template rows at Slint's places,
 FirstRunPane loses its headline and TrackMenu's card grows and wraps,
 while the screen reader now gets the roles,
 names and states that the hand-written app gives it,

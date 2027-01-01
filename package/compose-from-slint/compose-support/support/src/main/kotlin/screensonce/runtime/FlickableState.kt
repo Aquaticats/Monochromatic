@@ -397,7 +397,10 @@ class SlintFlickableState {
         if (stateX != null && viewportWidthPx > 0f) {
             val viewportPx = viewportWidthPx * density
             var delta = 0f
-            if (rect.left < 0f) delta = rect.left
+            if (rect.width >= viewportPx) {
+                // A rect at least as wide as the viewport keeps its start edge visible instead of scrolling its far edge into view.
+                if (rect.left < 0f || rect.left >= viewportPx) delta = rect.left
+            } else if (rect.left < 0f) delta = rect.left
             else if (rect.right > viewportPx) delta = rect.right - viewportPx
             if (abs(delta) > 0.5f) {
                 val currentScope = scope
@@ -408,7 +411,10 @@ class SlintFlickableState {
         if (stateY != null && viewportHeightPx > 0f) {
             val viewportPx = viewportHeightPx * density
             var delta = 0f
-            if (rect.top < 0f) delta = rect.top
+            if (rect.height >= viewportPx) {
+                // A rect at least as tall as the viewport keeps its top edge visible instead of scrolling its bottom into view.
+                if (rect.top < 0f || rect.top >= viewportPx) delta = rect.top
+            } else if (rect.top < 0f) delta = rect.top
             else if (rect.bottom > viewportPx) delta = rect.bottom - viewportPx
             if (abs(delta) > 0.5f) {
                 val currentScope = scope
