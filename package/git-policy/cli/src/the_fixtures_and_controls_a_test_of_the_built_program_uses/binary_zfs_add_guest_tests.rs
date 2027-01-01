@@ -1292,18 +1292,8 @@ impl Fixture {
         std::fs::write(self.root.join(".gitignore"), b".claude/\n").expect("the ignore rule");
         std::fs::write(self.root.join("plain.txt"), b"plain\n").expect("the tracked file");
         std::fs::write(self.root.join("second.txt"), b"second\n").expect("the second file");
-        std::fs::write(
-            self.root.join("Cargo.toml"),
-            b"[package]\nname = \"fixture\"\nversion = \"0.0.0\"\n",
-        )
-        .expect("the root Cargo manifest");
         std::fs::create_dir_all(self.root.join("kept").join("target"))
             .expect("the kept target folder");
-        std::fs::write(
-            self.root.join("kept").join("Cargo.toml"),
-            b"[package]\nname = \"kept\"\nversion = \"0.0.0\"\n",
-        )
-        .expect("the kept package manifest");
         std::fs::write(
             self.root.join("kept").join("target").join("kept.txt"),
             b"kept\n",
