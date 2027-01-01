@@ -418,8 +418,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/run-report/run-report.ts',
     'package/mvm/cli/src/backend/run-report/run-summary-lines.ts',
     'package/mvm/cli/src/backend/ovh/images.ts',
+    'package/github-actions-step/core/src/github-actions-step-support-program.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
-    'package/monorepo-task/core-exec/src/github-actions-step-support-program.ts',
     'package/monorepo-task/core-exec/src/music-player-alpine-action-podman.ts',
     // The desktop app's task-definition tests compare BUILD wording and name `podman build` only in that test, starting no container.
     'package/music-player/desktop-app/src/task_definition_tests.rs',
