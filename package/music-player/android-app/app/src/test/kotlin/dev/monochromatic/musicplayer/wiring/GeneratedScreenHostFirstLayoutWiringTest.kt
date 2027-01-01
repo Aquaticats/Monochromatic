@@ -23,6 +23,7 @@ import android.content.Context
 // ```ts
 // import { Settings } from 'android/provider';
 // ```
+import android.os.Looper
 import android.provider.Settings
 
 // What:     `import androidx.compose.foundation.layout.Box`, `fillMaxSize` and `requiredSize` place the scene.
@@ -44,6 +45,26 @@ import androidx.compose.foundation.layout.requiredSize
 // import type { Composable } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+
+// What:     `import androidx.compose.ui.platform.testTag` names the boxes the standing-page test toggles.
+// Why:      the test proves an unrelated recomposition arrived while the page stood.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { testTag } from '@compose/ui/platform';
+// ```
+import androidx.compose.ui.platform.testTag
+
+// What:     `import androidx.compose.ui.test.assertExists` and `onNodeWithTag` find the toggled box.
+// Why:      the test verifies the unrelated recomposition reached the standing page.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { assertExists, onNodeWithTag } from '@compose/ui/test';
+// ```
+import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.onNodeWithTag
 
 // What:     `import androidx.compose.ui.Modifier` attaches the layout counter to the generated page's box.
 // Why:      the test counts each measure pass and records the host values that pass laid out with.
@@ -184,6 +205,24 @@ import dev.monochromatic.musicplayer.generated.Theme
 // ```
 import dev.monochromatic.musicplayer.generated.support.Prop
 
+// What:     `import dev.monochromatic.musicplayer.generated.support.SlintDependencyListener` is the support's change listener.
+// Why:      a test listener counts every write each generated property receives.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SlintDependencyListener } from '../generated/support/AnimationSupport';
+// ```
+import dev.monochromatic.musicplayer.generated.support.SlintDependencyListener
+
+// What:     `import dev.monochromatic.musicplayer.generated.support.SlintPropTracking` notifies listeners on every write.
+// Why:      registering a listener on one property counts exactly that property's writes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SlintPropTracking } from '../generated/support/AnimationSupport';
+// ```
+import dev.monochromatic.musicplayer.generated.support.SlintPropTracking
+
 // What:     `import dev.monochromatic.musicplayer.generatedScreenHost` is the app's one generated-screen host.
 // Why:      the test opens each page through the host the app uses.
 //
@@ -241,6 +280,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -373,15 +413,18 @@ private fun ReadProbe(
 // ```ts
 // function verticalFold(): CreaseState { ... }
 // ```
-private fun verticalFold(): CreaseState = CreaseState(
+private fun verticalFold(
+    leftPx: Int = FOLD_LEFT_PX,
+    rightPx: Int = FOLD_RIGHT_PX,
+): CreaseState = CreaseState(
     present = true,
-    reportedWidthPx = (FOLD_RIGHT_PX - FOLD_LEFT_PX).toFloat(),
+    reportedWidthPx = (rightPx - leftPx).toFloat(),
     fold = FoldReading(
         vertical = true,
         separating = true,
         occluding = false,
-        leftPx = FOLD_LEFT_PX,
-        rightPx = FOLD_RIGHT_PX,
+        leftPx = leftPx,
+        rightPx = rightPx,
         topPx = 0,
         bottomPx = FOLD_BOTTOM_PX,
     ),
@@ -389,6 +432,45 @@ private fun verticalFold(): CreaseState = CreaseState(
     tabletopBand = null,
     horizontalFold = null,
 )
+
+// What:     `private class WriteCounter` counts writes a generated property receives while registered.
+// Why:      the standing-page test proves each moved host value is written once for a change and never again.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class WriteCounter implements SlintDependencyListener { writes = 0; changed() { this.writes++; } }
+// ```
+private class WriteCounter : SlintDependencyListener {
+    /** Number of property writes that notified this listener. */
+    var writes: Int = 0
+
+    /** Runs before animated bindings, which this counter does not care about. */
+    override val slintListenerPriority: Int = 0
+
+    /** Dependencies the support sets when this listener is registered. */
+    override var slintDependencies: Set<Any> = emptySet()
+
+    /** Counts one write of the property this listener follows. */
+    override fun slintDependencyChanged(nowNanos: Long) {
+        // Add one to this property's write count.
+        writes += 1
+    }
+}
+
+// What:     `private fun countWrites(on)` registers one counter for the generated property [on].
+// Why:      each call counts writes to exactly that property while the returned counter is held.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function countWrites(on: unknown): WriteCounter { const c = new WriteCounter(); SlintPropTracking.register(c, new Set([on])); return c; }
+// ```
+private fun countWrites(on: Any): WriteCounter {
+    // The counter that receives every write of this property.
+    val counter = WriteCounter()
+    // Ask the support to notify the counter when this property is written.
+    SlintPropTracking.register(counter, setOf(on))
+    return counter
+}
 
 // What:     `@RunWith(...)` above `class GeneratedScreenHostFirstLayoutWiringTest` runs under Robolectric.
 // Why:      Android's framework, Compose and native graphics run on the host JVM.
@@ -416,7 +498,7 @@ class GeneratedScreenHostFirstLayoutWiringTest {
     /** Application context that holds the motion settings the host reads. */
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    /** Puts the shared generated Fold global back to its generated defaults before each case. */
+    /** Puts the shared generated Fold global back to values other than the host's answers before each case. */
     @Before
     fun resetGeneratedGlobals() {
         Fold.known.value = false
@@ -542,5 +624,108 @@ class GeneratedScreenHostFirstLayoutWiringTest {
             primaryLabel.value = "Open a folder"
         }
         openAndCheckFirstPass(motion) { FirstRunPane(state, Modifier.fillMaxSize()) }
+    }
+
+    /** Sets the window animation scale and tells the host's observer it changed. */
+    private fun setWindowScale(value: Float) {
+        composeTestRule.runOnUiThread {
+            Settings.Global.putFloat(context.contentResolver, Settings.Global.WINDOW_ANIMATION_SCALE, value)
+            context.contentResolver.notifyChange(Settings.Global.getUriFor(Settings.Global.WINDOW_ANIMATION_SCALE), null)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    /** A standing page comes to rest: each moved host value is written once for a change and not on other draws. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun standingPageWritesEachMovedHostValueOnceForEachChangeAndThenRests() {
+        // Window animation off makes the screen's own reduced-motion property true.
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.WINDOW_ANIMATION_SCALE, 0f)
+        // Keep the other scales on so the host's animator answer stays false.
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f)
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        // The screen's own reduced-motion property as a generated page starts it.
+        val motion = Prop(false)
+        // Counters for every generated line-height factor the host used to rewrite after composition.
+        val lineHeightCounters = listOf(
+            countWrites(Theme.bodyLargeLineFactor),
+            countWrites(Theme.bodyMediumLineFactor),
+            countWrites(Theme.bodySmallLineFactor),
+            countWrites(Theme.titleLargeLineFactor),
+            countWrites(Theme.titleMediumLineFactor),
+            countWrites(Theme.labelLargeLineFactor),
+        )
+        // Counters for every generated Fold property the host writes.
+        val foldCounters = listOf(
+            countWrites(Fold.known),
+            countWrites(Fold.left),
+            countWrites(Fold.right),
+            countWrites(Fold.top),
+            countWrites(Fold.bottom),
+            countWrites(Fold.upright),
+            countWrites(Fold.separating),
+            countWrites(Fold.occluding),
+            countWrites(Fold.creaseFloor),
+        )
+        // Counter for the screen's own reduced-motion property.
+        val motionCounter = countWrites(motion)
+        // The fold report the standing page follows.
+        val fold = mutableStateOf(verticalFold())
+        // An unrelated state the outer scene reads to make the host compose again.
+        val unrelated = mutableStateOf(false)
+        // The generated Permissions page state the Android page shows.
+        val state = generatedPermissionsState()
+        composeTestRule.setContent {
+            playerTheme {
+                Box(Modifier.requiredSize(411.dp, 891.dp)) {
+                    // This state change recomposes the scene around the standing host.
+                    val tag = if (unrelated.value) "after-unrelated" else "before-unrelated"
+                    generatedScreenHost(
+                        fold = fold.value,
+                        reducedMotionProperty = motion,
+                    ) {
+                        Box(Modifier.fillMaxSize().testTag(tag)) {
+                            PermissionsPage(state, Modifier.fillMaxSize())
+                        }
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        // The app start already wrote the line-height factors, so opening wrote none of them.
+        assertEquals("line heights written while opening", 0, lineHeightCounters.sumOf { counter -> counter.writes })
+        // The first open wrote each Fold value that differs from the generated default once.
+        val foldWritesAfterOpen = foldCounters.map { counter -> counter.writes }
+        assertTrue("opening wrote the fold values", foldWritesAfterOpen.sum() > 0)
+        assertTrue("each fold value written at most once on open: $foldWritesAfterOpen", foldWritesAfterOpen.all { count -> count <= 1 })
+        // The first open wrote the screen's reduced-motion property once.
+        assertEquals("reduced motion written once on open", 1, motionCounter.writes)
+        // Compose the scene again for an unrelated state change while the page stands.
+        unrelated.value = true
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("after-unrelated", useUnmergedTree = true).assertExists()
+        assertEquals("line heights written by an unrelated composition", 0, lineHeightCounters.sumOf { counter -> counter.writes })
+        assertEquals("fold written by an unrelated composition", foldWritesAfterOpen, foldCounters.map { counter -> counter.writes })
+        assertEquals("reduced motion written by an unrelated composition", 1, motionCounter.writes)
+        // Change the fold while the page stands, moving its right edge.
+        fold.value = verticalFold(leftPx = FOLD_LEFT_PX, rightPx = FOLD_RIGHT_PX + 30)
+        composeTestRule.waitForIdle()
+        // Fold writes after the change.
+        val foldWritesAfterChange = foldCounters.map { counter -> counter.writes }
+        assertTrue("the changed fold wrote its values", foldWritesAfterChange.sum() > foldWritesAfterOpen.sum())
+        assertTrue(
+            "each fold value written at most once for the fold change: $foldWritesAfterChange",
+            foldWritesAfterChange.zip(foldWritesAfterOpen).all { (after, before) -> after - before <= 1 },
+        )
+        // A later idle draw writes nothing more, so the page came to rest.
+        composeTestRule.waitForIdle()
+        assertEquals("fold written again after settling", foldWritesAfterChange, foldCounters.map { counter -> counter.writes })
+        // Turn the window animation back on while the page stands, which clears the property.
+        setWindowScale(1f)
+        assertEquals("reduced motion written once for its change", 2, motionCounter.writes)
+        assertEquals("the reduced-motion property followed the system change", false, motion.value)
+        composeTestRule.waitForIdle()
+        assertEquals("reduced motion written again after settling", 2, motionCounter.writes)
+        assertEquals("line heights never written while standing", 0, lineHeightCounters.sumOf { counter -> counter.writes })
     }
 }
