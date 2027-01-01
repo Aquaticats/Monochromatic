@@ -29,8 +29,97 @@ pub(crate) mod walk;
 /// on filesystem fixtures.
 #[path = "source_scan_checks_tests.rs"]
 mod checks;
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::CrateRoot;
-use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::manifest_roots;
+use crate::checking_the_source_tree_against_the_rules::source_scan_tests::tree::{
+    CrateRoot,
+    SourceFile,
+    classified_sources,
+    manifest_roots,
+};
+
+/// The repository-relative prefix every moved-source identity carries.
+pub(crate) const WAITS_CRATE_SOURCE_PREFIX: &str =
+    "package/waits-logs-and-checksums/core-rust/src/";
+
+/// The folder of the waits-logs-and-checksums crate,
+/// beside this crate's package.
+fn waits_crate_folder() -> PathBuf {
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../../waits-logs-and-checksums/core-rust");
+}
+
+/// The `src` folder of the waits-logs-and-checksums crate.
+/// What:
+///  The source root the moved folders now stand under.
+/// Why:
+///  The guards that read the program's whole tree read these files too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function waitsCrateSourceRoot(): string { return join(waitsCrateFolder(), 'src') }
+/// ```
+pub(crate) fn waits_crate_source_root() -> PathBuf {
+    return waits_crate_folder().join("src");
+}
+
+/// The roots the waits-logs-and-checksums crate's manifest lists.
+/// What:
+///  `Cargo.toml` targets of the moved crate,
+/// under its `src`.
+/// Why:
+///  Its file classification must come from its manifest,
+/// not from a second list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function waitsCrateRoots(): CrateRoot[]
+/// ```
+pub(crate) fn waits_crate_roots() -> Vec<CrateRoot> {
+    let manifest_path: PathBuf = waits_crate_folder().join("Cargo.toml");
+    let manifest: String = std::fs::read_to_string(manifest_path.as_path())
+        .expect("the waits crate manifest");
+    return manifest_roots(manifest.as_str(), SOURCE_PREFIX)
+        .expect("the waits crate manifest's targets under src");
+}
+
+/// Every classified source of this crate and of the waits crate.
+/// What:
+///  One list whose moved-crate identities start with `WAITS_CRATE_SOURCE_PREFIX`.
+/// Why:
+///  A rule that guarded the whole program keeps guarding the files the move left in this crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function bothClassifiedSources(): SourceFile[]
+/// ```
+pub(crate) fn both_classified_sources() -> Result<Vec<SourceFile>, String> {
+    let mut found: Vec<SourceFile> = classified_sources(&source_root(), &real_roots())?;
+    for file in classified_sources(&waits_crate_source_root(), &waits_crate_roots())? {
+        found.push(SourceFile {
+            path: format!("{WAITS_CRATE_SOURCE_PREFIX}{}", file.path),
+            test_only: file.test_only,
+        });
+    }
+    return Ok(found);
+}
+
+/// Every release source of this crate and of the waits crate.
+/// What:
+///  The identities of the files a default build compiles in both crates.
+/// Why:
+///  Whole-tree release bans read both crates after the split.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function bothReleaseSources(): string[]
+/// ```
+pub(crate) fn both_release_sources() -> Result<Vec<String>, String> {
+    let mut found: Vec<String> = Vec::<String>::new();
+    for file in both_classified_sources()? {
+        if !file.test_only {
+            found.push(file.path);
+        }
+    }
+    return Ok(found);
+}
 
 /// The source root every identity is relative to,
 /// as the manifest spells it.
@@ -173,11 +262,13 @@ pub(crate) fn code_lines(text: &str) -> String {
 /// ```
 pub(crate) fn source_text(relative: &str) -> String {
     // What:
-    //  `source_root()` is `src` of this crate and `join` builds the file's path below it.
+    //  A moved-source identity starts with its crate's prefix; every other one is under this crate's `src`.
     // Why:
-    //  Every check names a source by its `/`-separated identity under that root,
-    //  so the caller never holds a second spelling of a path.
-    let path: PathBuf = source_root().join(relative);
+    //  Every check names a source by its `/`-separated identity, so the caller never holds a second spelling of a path.
+    let path: PathBuf = match relative.strip_prefix(WAITS_CRATE_SOURCE_PREFIX) {
+        Some(rest) => waits_crate_source_root().join(rest),
+        None => source_root().join(relative),
+    };
     // What:
     //  `read_to_string` reads the whole file as UTF-8 text and gives `Result<String, std::io::Error>`;
     //  `unwrap_or_else` takes the text or runs the closure that stops the check, and `|error|` is a closure
