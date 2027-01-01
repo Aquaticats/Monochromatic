@@ -43,6 +43,7 @@ export function beamOfferArgs({
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
     ...((args.network === undefined) ? {} : { network: args.network, }),
     ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
+    ...((args.rental === undefined) ? {} : { rental: args.rental, }),
     ...((args.screen === undefined) ? {} : { screen: args.screen, }),
     ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
   };
@@ -78,12 +79,14 @@ export function awsOfferArgs({
     awsMarket: offer.market,
     ...((args.endWithProcess === undefined) ? {} : { endWithProcess: args.endWithProcess, }),
     ...((args.forOneCommand === undefined) ? {} : { forOneCommand: args.forOneCommand, }),
+    ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
     ...((args.image === undefined) ? {} : { image: args.image, }),
     location: offer.region,
     name: args.name,
     ...((args.needs === undefined) ? {} : { needs: args.needs, }),
     ...((args.network === undefined) ? {} : { network: args.network, }),
     ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
+    ...((args.rental === undefined) ? {} : { rental: args.rental, }),
     ...((args.screen === undefined) ? {} : { screen: args.screen, }),
     serverType: offer.name,
   };
@@ -131,6 +134,7 @@ export function beamContainerOfferArgs({
     vcpus,
     ...((args.image === undefined) ? {} : { image: args.image, }),
     ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
+    ...((args.rental === undefined) ? {} : { rental: args.rental, }),
   };
 }
 
@@ -171,11 +175,13 @@ export function gcloudOfferArgs({
       ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
       ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
     } : { serverType: offer.machineType, }),
+    ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
     ...((args.image === undefined) ? {} : { image: args.image, }),
     ...((args.network === undefined) ? {} : { network: args.network, }),
     ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
     // Without a number, Google Cloud's own create waits for room with no end, and the next offer is never tried.
     quotaWaitSeconds: args.quotaWaitSeconds ?? 0,
+    ...((args.rental === undefined) ? {} : { rental: args.rental, }),
     ...((args.screen === undefined) ? {} : { screen: args.screen, }),
   };
 }
@@ -213,6 +219,7 @@ export function gcloudRunOfferArgs({
     vcpus: offer.vcpus,
     ...((args.image === undefined) ? {} : { image: args.image, }),
     ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
+    ...((args.rental === undefined) ? {} : { rental: args.rental, }),
   };
 }
 

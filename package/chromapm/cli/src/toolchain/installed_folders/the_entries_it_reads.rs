@@ -1,6 +1,6 @@
 //! What:
 //! Reading the folder record,
-//! seeding it on the first run without it,
+//! taking over the folders allowed before it,
 //! and judging each entry by the evidence it carries.
 //! Why:
 //! A recorded folder that exists is alive and its lock is read;
@@ -8,8 +8,8 @@
 //! readable and on the recorded device and inode is taken as deleted and its entry goes;
 //! one whose parent is missing or on another file system is kept with its recorded versions.
 //! A folder the record never had is unknown,
-//! so the first run seeds entries from the folders that have an allowed copy
-//! and from the machine-wide config folder.
+//! so the first run that writes takes over the folders that have an allowed copy
+//! and the machine-wide config folder.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -46,6 +46,12 @@ use super::super::scope::{
     LOCK_FILE_NAME,
     Scope,
 };
+/// Imports the clean-up of a gone folder's private allowance.
+use super::super::the_lists_a_person_allowed::remove_allowance_of_a_folder_that_is_gone;
+/// Imports the atomic write that publishes a file by rename.
+use super::super::util::write_atomically;
+/// Imports the question whether a missing folder's entry counts as deleted.
+use super::the_entry_provably_deleted::provably_deleted;
 /// Imports the entry type and its file-path builders.
 use super::{
     FOLDER_KEY,
@@ -209,10 +215,10 @@ fn read_one_entry(file: &Path) -> Option<InstalledFolderEntry> {
 }
 
 /// What:
-/// The folders the first run without a record seeds entries from:
+/// The folders a record without the older folders takes them from:
 /// the current scope's folder,
 /// the machine-wide config folder,
-/// and every folder that has an allowed copy under this account's allowed-lists folder.
+/// and every folder that has an allowance file under this account's allowed-lists folder.
 /// Why:
 /// A folder installed for before the record existed is known by its allowed copy,
 /// and the machine-wide config folder has its lock read by every run.
@@ -224,7 +230,7 @@ fn read_one_entry(file: &Path) -> Option<InstalledFolderEntry> {
 ///   if (scope.otherScopeLock) found.add(physicalFolderPath(dirname(scope.otherScopeLock)))
 ///   else found.add(physicalFolderPath(scope.root))
 ///   const allowed = scope.allowedListsRoot
-///   for (const list of filesNamedListUnder(allowed)) { const relative = relative(allowed, dirname(list)); found.add('/' + relative) }
+///   for (const file of allowanceFilesUnder(allowed)) { const relative = relative(allowed, dirname(file)); found.add('/' + relative) }
 ///   return [...found]
 /// }
 /// ```
@@ -256,7 +262,15 @@ fn seed_folders_of(scope: &Scope) -> BTreeSet<PathBuf> {
                 pending.push(path);
                 continue;
             }
-            if !kind.is_file() || entry.file_name() != "list" {
+            // What: the entry's own name, which says whether it is an allowance file.
+            // Why: a folder is known by its allowed copy or its borrowed-allowance record.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const entryName = entry.fileName()
+            // ```
+            let entry_name: std::ffi::OsString = entry.file_name();
+            if !kind.is_file() || (entry_name != "list" && entry_name != "same-allowance-as") {
                 continue;
             }
             let Some(parent) = path.parent() else {
@@ -327,8 +341,140 @@ fn seeded_entry_of(
 }
 
 /// What:
+/// The file that says the folders allowed before the record are in it.
+/// Why:
+/// An install writes its own entry whether or not the older folders are known,
+/// so a record that holds an entry proves nothing about them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const OLDER_FOLDERS_TAKEN_OVER = '.older-folders-taken-over'
+/// ```
+const OLDER_FOLDERS_TAKEN_OVER: &str = ".older-folders-taken-over";
+
+/// What:
+/// The entries of folders allowed before the record that the record does not hold yet,
+/// and none once the marker says they were taken over.
+/// Why:
+/// Only the record keeps a tool version another folder uses,
+/// so a folder missing from it loses that version at the next cleanup.
+/// A folder that was deleted uses nothing.
+/// No missing folder gets an entry whatever its parent looks like.
+/// A deleted folder loses its allowance files in a run that writes.
+/// One whose parent is missing too keeps its allowance and its next install fetches its versions again.
+/// The marker is written last,
+/// so a run killed on the way is done again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function olderFoldersNotInTheRecord(scope: Scope, known: InstalledFolderEntry[], write: boolean): InstalledFolderEntry[] {
+///   const root = installedFoldersRoot(scope.stateDir)
+///   if (existsSync(join(root, OLDER_FOLDERS_TAKEN_OVER))) return []
+///   const found = []
+///   for (const folder of seedFoldersOf(scope)) {
+///     if (!isDirectory(folder)) {
+///       if (isDirectory(dirname(folder))) removeAllowanceOfAFolderThatIsGone(scope.allowedListsRoot, folder, write)
+///       continue
+///     }
+///     if (known.some((entry) => entry.folder === folder)) continue
+///     const entry = seededEntryOf(scope, folder)
+///     if (write) writeTheEntry(entry)
+///     found.push(entry)
+///   }
+///   if (write) writeAtomically(join(root, OLDER_FOLDERS_TAKEN_OVER), '')
+///   return found
+/// }
+/// ```
+fn older_folders_not_in_the_record(
+    scope: &Scope,
+    known: &[InstalledFolderEntry],
+    write: bool,
+) -> Result<Vec<InstalledFolderEntry>, ToolchainError> {
+    let root: PathBuf = installed_folders_root(&scope.state_dir);
+    let marker: PathBuf = root.join(OLDER_FOLDERS_TAKEN_OVER);
+    let mut found: Vec<InstalledFolderEntry> = Vec::new();
+    if fs::symlink_metadata(&marker).is_ok() {
+        return Ok(found);
+    }
+    for folder in seed_folders_of(scope) {
+        if !folder.is_dir() {
+            // What: removes the allowance files of a deleted folder when this run may write.
+            // Why: a folder whose parent stands is gone and no hook can match its copy any more;
+            //  one whose parent is missing keeps its allowance on a disk that may not be mounted.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (isDirectory(dirname(folder))) removeAllowanceOfAFolderThatIsGone(scope.allowedListsRoot, folder, write)
+            // ```
+            if folder.parent().is_some_and(Path::is_dir) {
+                let _removed: bool = remove_allowance_of_a_folder_that_is_gone(
+                    &scope.allowed_lists_root,
+                    &folder,
+                    write,
+                );
+            }
+            continue;
+        }
+        if known.iter().any(|entry| return entry.folder == folder) {
+            continue;
+        }
+        // What: a folder whose facts cannot be read is left out.
+        // Why:  It went between the two looks, and one folder's fault must not end an install of another.
+        let Ok(entry) = seeded_entry_of(scope, &folder) else {
+            continue;
+        };
+        if write {
+            write_the_entry(
+                &entry.file,
+                &entry.folder,
+                entry.parent_device,
+                entry.parent_inode,
+                &entry.tools,
+            )?;
+        }
+        found.push(entry);
+    }
+    if write {
+        fs::create_dir_all(&root).map_err(|error| {
+            return ToolchainError::failure(format!(
+                "cannot create the folder record {}: {error}",
+                crate::a_path_in_a_printed_line::shown_in_a_sentence(&root)
+            ));
+        })?;
+        write_atomically(&marker, b"")?;
+    }
+    return Ok(found);
+}
+
+/// What:
+/// Takes the folders allowed before the record into it,
+/// once on each account.
+/// Why:
+/// The install that writes the first entry does it,
+/// so no later run has to read every allowed folder again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function takeOverTheOlderFolders(scope: Scope): void {
+///   if (existsSync(join(installedFoldersRoot(scope.stateDir), OLDER_FOLDERS_TAKEN_OVER))) return
+///   olderFoldersNotInTheRecord(scope, readEntries(installedFoldersRoot(scope.stateDir))[0], true)
+/// }
+/// ```
+pub(in crate::toolchain::installed_folders) fn take_over_the_older_folders(
+    scope: &Scope
+) -> Result<(), ToolchainError> {
+    let root: PathBuf = installed_folders_root(&scope.state_dir);
+    if fs::symlink_metadata(root.join(OLDER_FOLDERS_TAKEN_OVER)).is_ok() {
+        return Ok(());
+    }
+    let (known, _unreadable): (Vec<InstalledFolderEntry>, Vec<PathBuf>) = read_entries(&root);
+    older_folders_not_in_the_record(scope, &known, true)?;
+    return Ok(());
+}
+
+/// What:
 /// The folder record with each entry's evidence judged,
-/// seeding the record first when it holds no entry yet.
+/// joined by the folders allowed before the record while it does not hold them yet.
 /// Why:
 /// `write` is true in a run that may write:
 /// it writes the seeded entries and removes the files of entries whose folders are provably deleted;
@@ -339,13 +485,7 @@ fn seeded_entry_of(
 /// export function evidenceOf(scope: Scope, write: boolean): FolderEvidence {
 ///   const root = installedFoldersRoot(scope.stateDir)
 ///   let [entries, unreadable] = readEntries(root)
-///   if (entries.length === 0 && unreadable.length === 0) {
-///     for (const folder of seedFoldersOf(scope)) {
-///       const entry = seededEntryOf(scope, folder)
-///       if (write && folderIsDirectory(folder)) recordFolder(scope.stateDir, folder, lockTextOf(folder))
-///       entries.push(entry)
-///     }
-///   }
+///   entries.push(...olderFoldersNotInTheRecord(scope, entries, write))
 ///   const evidence = new FolderEvidence(); evidence.unreadable = unreadable
 ///   for (const entry of entries) {
 ///     if (folderIsDirectory(entry.folder)) { evidence.existing.push(entry); continue }
@@ -365,30 +505,8 @@ pub fn evidence_of(
 ) -> Result<FolderEvidence, ToolchainError> {
     let root: PathBuf = installed_folders_root(&scope.state_dir);
     let (mut entries, unreadable): (Vec<InstalledFolderEntry>, Vec<PathBuf>) = read_entries(&root);
-    if fs::symlink_metadata(&root).is_err() {
-        let seeds: BTreeSet<PathBuf> = seed_folders_of(scope);
-        for folder in seeds {
-            let entry: InstalledFolderEntry = seeded_entry_of(scope, &folder)?;
-            if write {
-                write_the_entry(
-                    &entry.file,
-                    &entry.folder,
-                    entry.parent_device,
-                    entry.parent_inode,
-                    &entry.tools,
-                )?;
-            }
-            entries.push(entry);
-        }
-        if write {
-            fs::create_dir_all(&root).map_err(|error| {
-                return ToolchainError::failure(format!(
-                    "cannot create the folder record {}: {error}",
-                    crate::a_path_in_a_printed_line::shown_in_a_sentence(&root)
-                ));
-            })?;
-        }
-    }
+    let older: Vec<InstalledFolderEntry> = older_folders_not_in_the_record(scope, &entries, write)?;
+    entries.extend(older);
     let mut evidence: FolderEvidence = FolderEvidence {
         unreadable,
         ..FolderEvidence::default()
@@ -408,44 +526,4 @@ pub fn evidence_of(
         evidence.kept.push(entry);
     }
     return Ok(evidence);
-}
-
-/// What:
-/// Whether an entry's missing folder has a parent folder that is there,
-/// readable,
-/// and still the device and inode the entry recorded.
-/// Why:
-/// A parent on the recorded file system that can be listed is the evidence the folder was deleted;
-/// a missing parent or another device is what a disk that is not mounted looks like.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function provablyDeleted(entry: InstalledFolderEntry): boolean {
-///   const parent = entry.folder.parent(); if (!parent) return false
-///   let metadata; try { metadata = statSync(parent) } catch { return false }
-///   if (!metadata.isDirectory()) return false
-///   try { readdirSync(parent) } catch { return false }
-///   return metadata.dev === entry.parentDevice && metadata.ino === entry.parentInode
-/// }
-/// ```
-fn provably_deleted(entry: &InstalledFolderEntry) -> bool {
-    let Some(parent) = entry.folder.parent() else {
-        return false;
-    };
-    let metadata: fs::Metadata = match fs::metadata(parent) {
-        Ok(found) => found,
-        Err(_) => return false,
-    };
-    if !metadata.is_dir() || fs::read_dir(parent).is_err() {
-        return false;
-    }
-    #[cfg(unix)]
-    {
-        return metadata.dev() == entry.parent_device && metadata.ino() == entry.parent_inode;
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = metadata;
-        return false;
-    }
 }

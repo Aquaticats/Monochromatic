@@ -1224,7 +1224,7 @@ The app needs macOS 11 or newer.
 
 Extract the archive and run `bin/music-player`,
 or follow `INSTALL.txt` inside it to add a menu entry and an icon for your user.
-It needs a Wayland or X11 session,
+It needs a Wayland desktop,
 PipeWire,
 and fontconfig.
 The program is built on Ubuntu 24.04 and needs a glibc of that age or newer.
@@ -1245,8 +1245,7 @@ apk add fontconfig font-dejavu pipewire-libs libgcc wayland-libs-client wayland-
 
 `INSTALL.txt` inside the archive shows the runtime directory a plain Alpine install lacks and how to add a menu entry.
 Without PipeWire the player plays through the default ALSA device.
-It needs a Wayland compositor;
-the X11 path is untested.
+It needs a Wayland compositor.
 The binary is dynamically linked against musl and runs only on musl systems.
 The other differences from a Fedora desktop (fonts,
 the folder chooser,
@@ -1419,6 +1418,13 @@ page scope,
 shuffle order and peek rule.
 The [play queue library](play-queue/README.md) explains its public surface and UniFFI bindings.
 
+### The shared playback session
+
+Run `pants --no-pantsd export-codegen //package/music-player/play-session:test` to check the session record,
+its stored names and defaults,
+its tolerant reader and the start-place rules.
+The [play session library](play-session/README.md) explains its public surface and UniFFI bindings.
+
 ## Architecture
 
 ### Desktop application
@@ -1541,6 +1547,17 @@ and Android calls it through UniFFI's JNI backend and the generated Kotlin bindi
 the Kotlin queue copies are gone.
 See the [play queue library](play-queue/README.md) for its public surface.
 
+### Shared playback session
+
+[`play-session`](play-session) holds the playback session record,
+its stored field names and defaults,
+the tolerant reader that refuses one broken field without losing the others,
+and the start-place and Play-request song rules shared by both apps.
+The desktop app depends on it by path,
+and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings;
+each app keeps where its own file or preferences live and Android keeps its key store.
+See the [play session library](play-session/README.md) for its public surface.
+
 ## Design record
 
 The accepted interface decisions,
@@ -1662,6 +1679,7 @@ and for Android every Android library with its NOTICE files.
    file.
 
 The desktop programs are built with Slint,
+whose desktop crates come from the project's fork [`Aquaticat/slint`](https://github.com/Aquaticat/slint) (D218),
 which this project uses under the Slint Royalty-free Desktop,
 Mobile,
 and Web Applications License 2.0,

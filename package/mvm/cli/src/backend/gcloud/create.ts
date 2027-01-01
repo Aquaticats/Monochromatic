@@ -20,6 +20,7 @@ import {
 } from '../../network-mode.ts';
 import { readGcloudPriceList, } from '../price-lists/gcloud-price-list.ts';
 import {
+  diskGiBArgument,
   memoryGiBArgument,
   overrideWords,
   refuseSizeAndOverride,
@@ -28,10 +29,14 @@ import {
   type SizeRequest,
 } from '../size-request.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import {
+  gcloudModelOfRental,
+  rentalOfGcloudModel,
+  type RentalKind,
+} from '../rental-kind.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { imageArchitectureOf, } from '../image-architecture.ts';
 import {
-  GCLOUD_BOOT_DISK_SIZE_GB,
   GCLOUD_MACHINE_TYPE_ENV,
   gcloudMachineTypeOverride,
   gcloudNetworkRoute,
@@ -133,6 +138,7 @@ const l = tagged({ tag: 'mvm', },);
  */
 export async function gcloudCreate({
   deleteAfter,
+  diskGiB,
   forOneCommand,
   image,
   location,
@@ -144,11 +150,14 @@ export async function gcloudCreate({
   overrideFlag,
   provisioningModel,
   quotaWaitSeconds,
+  rental,
   serverType,
   vcpus,
 }: {
   readonly name: string;
+  readonly rental?: RentalKind;
   readonly deleteAfter?: string;
+  readonly diskGiB?: number;
   readonly forOneCommand?: boolean;
   readonly gcloudZoneTypes?: readonly GcloudMachineType[];
   readonly image?: string;
@@ -190,6 +199,7 @@ export async function gcloudCreate({
    The floors this create wrote, empty when it wrote neither number.
    */
   const request: SizeRequest = sizeRequest({
+    diskGiB: diskGiBArgument(diskGiB,),
     memoryGiB: memoryGiBArgument(memoryGiB,),
     vcpus: vcpusArgument(vcpus,),
   },);
@@ -256,11 +266,15 @@ export async function gcloudCreate({
         project,
         zones,
       },);
+      /**
+       Provisioning model asked for: a pinned one, else the one the rental kind asks for.
+       */
+      const model = provisioningModel ?? (rental === undefined ? undefined : gcloudModelOfRental(rental,));
       return await chooseGcloudCreatePlan({
         architecture: imageArchitectureOf(image,),
         named,
         ...((needs === undefined) ? {} : { needs, }),
-        ...((provisioningModel === undefined) ? {} : { model: provisioningModel, }),
+        ...((model === undefined) ? {} : { model, }),
         overrideOptions,
         prices: await readGcloudPriceList(),
         project,
@@ -307,7 +321,7 @@ export async function gcloudCreate({
       ?.attempt
       .architecture
       ?? 'X86_64',
-    bootDiskGb: GCLOUD_BOOT_DISK_SIZE_GB,
+    bootDiskGb: orderedPlan.bootDiskGb,
     ...((image === undefined) ? {} : { image, }),
     ...((storedListing === undefined) ? {} : { listing: storedListing, }),
     nowMs,
@@ -404,6 +418,10 @@ export async function gcloudCreate({
       .attempt
       .machineType,
     name,
+    rental: rentalOfGcloudModel(
+      made.made
+        .model,
+    ),
     notes: [
       made.made
         .model,

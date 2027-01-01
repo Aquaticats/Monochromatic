@@ -357,6 +357,8 @@ and the crate's own for a crate that the root workspace's `exclude` list keeps o
 The install step:
 
 - A lockfile that satisfies its manifests is left byte for byte as it is.
+  The check that asks whether it does (`cargo update --workspace --locked`) may use the network unless your command asked cargo to stay offline,
+  so a fresh clone or machine fetches what the lockfile names and the cache lacks (a Git checkout or a registry index entry) and leaves the lockfile unchanged.
 - A stale lockfile is updated offline,
   keeping every locked release the manifests still allow (`cargo update --workspace --offline`,
   then `cargo metadata --locked --offline` confirms).
@@ -443,13 +445,16 @@ The install step:
   A release the policy refuses stops the command.
   The frozen step leaves the lockfiles as it found them.
   That is `pnpm install --frozen-lockfile`.
-  In CI the check also drops `--offline`,
-  because a fresh runner has no cached registry index,
-  unless your own command asked cargo to stay offline (`--offline`,
+  The check drops `--offline` unless your own command asked cargo to stay offline (`--offline`,
   `--frozen`,
-  or `CARGO_NET_OFFLINE=true`).
+  or `CARGO_NET_OFFLINE=true`),
+  in CI and outside it,
+  because a fresh runner or machine has no cached registry index or Git checkout.
+  Outside CI the stale-lockfile update and its verification stay offline except in front of `cargo fetch`,
+  unless your own command asked cargo to stay offline.
 - A command that asked cargo to stay offline (any of those three,
-  read before any `--`) keeps the wrapper's own cargo calls offline in CI too,
+  read before any `--`) keeps every wrapper cargo call offline (the check,
+  the update and its verification) in CI and outside it,
   and its policy lookups read only the local history cache under `.cache/cargo-shadow/crates-io/`.
   A crate whose history the cache does not list is a registry lookup failure,
   which the operational-failure rule below warns about and answers with `--locked`;
@@ -2623,10 +2628,12 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   see the service section and the memory filter below).
   It changes no decision about what to remove:
   every decision is taken from an entry's own age against one of those windows.
-- The step needs the network only for the policy checks of newly locked versions and for a frozen install's verification of a lockfile it has not seen;
-  the lock check and the update run offline (the check drops `--offline` in CI,
-  where no registry index is cached,
-  unless your own command asked for offline).
+- The step needs the network for the policy checks of newly locked versions,
+  for a frozen install's verification of a lockfile it has not seen,
+  and for the lockfile check to fetch what a satisfied lockfile names and the cache lacks.
+  Unless your own command asked for offline,
+  the check drops `--offline` in CI and outside it;
+  outside CI the stale-lockfile update and its verification stay offline except in front of `cargo fetch`.
 - Before a run asks for a scope of its own,
   and once in the life of the process,
   it stops the empty `cargo-shadow-*.scope` units of this account
@@ -2951,6 +2958,37 @@ The mechanisms
   In the last case it records whose the folder Cargo will name is
   (see mechanism C).
   A ledger file `.cargo-shadow-workspace` in the folder names the workspace.
+  Before Cargo's first build of a package in a linked worktree,
+  an empty keyed build folder is filled from the main checkout's folder of the same workspace
+  (`doc/decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md`):
+  the copy clones the main checkout's folder,
+  leaves out its incremental state and its local package units,
+  cleans the worktree's own crates out of the copy,
+  and publishes it by a rename that never replaces.
+  It runs only for a command that may compile;
+  `metadata`,
+  `fetch`,
+  `clean`,
+  `fmt`,
+  `--version`,
+  `locate-project` and help requests copy nothing.
+  The main checkout is found from the worktree's `.git` file and the `commondir` it names,
+  by reads alone with no Git program started;
+  the main checkout itself,
+  an ordinary repository and a folder outside one copy nothing.
+  A missing source folder,
+  a failed copy or a full disk prints one plain line on standard error
+  and Cargo runs as it would have.
+  A claim file beside the build folder holds an exclusive `flock` while one command copies;
+  a second command waits for it and says so in one line,
+  the claim ends with its holder even when the holder is killed,
+  and a filling killed half done leaves its staging copy and marker,
+  never the build folder itself.
+  A copy that takes longer than about a second prints one line naming the source and destination;
+  a shorter copy is silent.
+  Files are cloned where the filesystem allows and read through the page cache otherwise,
+  so a file written through a shared memory map arrives whole without a sync.
+  An ordinary cargo call with the folder already there adds one look at the folder.
   Runs that bypass the shadow (an IDE starting cargo itself) and container builds keep their own location
   and are reached by B to F.
   The IDE and nested-wayland container images set `CARGO_BUILD_BUILD_DIR=/cargo/build` into their Cargo volume,

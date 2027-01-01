@@ -178,7 +178,7 @@ pub(crate) fn remove_a_folder_whose_registration_is_gone(
         crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::missing_registration_of_this_repository(plan.target.as_path(), common_dir)?;
     if !plan.force {
         let operand: String =
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
                 plan.target.as_os_str().as_encoded_bytes(),
             );
         return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {

@@ -882,6 +882,10 @@ mod worktree_removal_copy_pause;
 #[path = "binary_worktree_removal_hidden_folder_tests.rs"]
 mod worktree_removal_hidden_folder;
 
+/// A removal of a worktree ends by asking `chromapm forget` for the folder it removed.
+#[path = "binary_worktree_removal_forgets_folder_tests.rs"]
+mod worktree_removal_forgets_folder;
+
 /// A typed removal of a folder whose `.git` file names a missing registration of this repository:
 /// the forced command the interrupted-add notice prints removes it,
 /// an unforced removal leaves it and names that command,
@@ -1315,6 +1319,10 @@ mod push_stops_before_a_refused_commit;
 #[path = "binary_reconcile_report_shown_once_tests.rs"]
 mod reconcile_report_shown_once;
 
+/// A fetch that met another fetch of the same repository:
+/// it asks again and ends with Git's own success.
+#[path = "binary_fetch_overtaken_by_another_fetch_tests.rs"]
+mod fetch_overtaken_by_another_fetch;
 /// Merge,
 /// pull's merge,
 /// cherry-pick,
@@ -1323,6 +1331,7 @@ mod reconcile_report_shown_once;
 /// a rebase does not.
 #[path = "binary_push_trigger_tests.rs"]
 mod push_trigger;
+
 /// A fetch after a Git was killed while it held reference locks:
 /// removed on a proof,
 /// described and kept otherwise.

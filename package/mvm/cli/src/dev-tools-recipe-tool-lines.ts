@@ -113,9 +113,11 @@ export function gitBuildLinesOf({
       .release,
   },);
   /**
-   Make arguments shared by build and install.
+   Make arguments shared by build and install. Without `sysconfdir`, Git reads its system settings below its own
+   prefix, in a folder nobody makes: `/etc/gitconfig` is not read, and `git config --system`, which Ubuntu's
+   `git-lfs` package runs when it is installed, fails.
    */
-  const makeWords = `make --jobs="$(nproc)" prefix=${DEV_TOOLS_GIT_PREFIX} NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_RUST=1`;
+  const makeWords = `make --jobs="$(nproc)" prefix=${DEV_TOOLS_GIT_PREFIX} sysconfdir=/etc NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_RUST=1`;
   return [
     `echo ${quotedWord(`mvm dev tools: building git ${pins.git
       .release}`,)}`,
@@ -272,6 +274,11 @@ export function rustLinesOf(pins: DevToolsRecipePins,): readonly string[] {
 }
 
 /**
+ File telling apt to keep a settings file that already stands.
+ */
+const APT_KEEPS_STANDING_SETTINGS_PATH = '/etc/apt/apt.conf.d/90-mvm-keeps-settings-that-already-stand';
+
+/**
  Lines that link every installed tool into the system's search path and copy
  podman's configuration onto the machine's root filesystem.
 
@@ -357,6 +364,9 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     `if test ! -f /etc/containers/registries.conf; then cp --force ${podmanArchive}/etc/containers/registries.conf /etc/containers/registries.conf; fi`,
     `if test ! -f /etc/containers/storage.conf; then cp --force ${podmanArchive}/etc/containers/storage.conf /etc/containers/storage.conf; fi`,
     `if test ! -f /etc/containers/containers.conf; then cp --force ${podmanArchive}/etc/containers/containers.conf /etc/containers/containers.conf; fi`,
+    // A later `apt-get install podman` meets the settings placed here: without an answer given in advance dpkg asks
+    // whether to keep them, and a command nobody watches ends there with every package unconfigured.
+    `if test -d /etc/apt/apt.conf.d; then printf '%s\\n' 'Dpkg::Options { "--force-confdef"; "--force-confold"; };' > ${APT_KEEPS_STANDING_SETTINGS_PATH}; fi`,
   ];
 }
 

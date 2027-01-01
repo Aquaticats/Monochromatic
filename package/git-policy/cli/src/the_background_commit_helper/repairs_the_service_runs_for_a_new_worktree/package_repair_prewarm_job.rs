@@ -62,7 +62,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm_job_fill::fill_the_entries_awaiting_with;
 /// Import the filling work a control enters the runtime for.
 #[cfg(test)]
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::{
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::build_folder_filling::{
     Fill,
     Filled,
 };
@@ -205,10 +205,15 @@ pub(crate) fn fill_one_in_a_control(
     fill: &Fill,
     entry: &PrewarmEntry,
 ) -> Result<Filled, String> {
-    return match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::fill_one(fill, entry)) {
-        Ok(filled) => filled,
-        Err(refusal) => Err(format!("the filling could not run ({refusal})")),
-    };
+    let request: monochromatic_cargo_build_folder_copy::copying_a_build_folder::build_folder_filling::FillingRequest =
+        monochromatic_cargo_build_folder_copy::copying_a_build_folder::build_folder_filling::FillingRequest {
+            root: entry.root.clone(),
+            from: entry.from.clone(),
+            to: entry.to.clone(),
+            members: entry.members.clone(),
+            staged_in: entry.staged_in.clone(),
+        };
+    return monochromatic_cargo_build_folder_copy::copying_a_build_folder::build_folder_filling::fill_one(fill, &request);
 }
 
 /// The filling's controls stay out of the release executable.

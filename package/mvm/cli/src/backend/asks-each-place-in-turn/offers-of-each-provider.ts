@@ -12,7 +12,7 @@ import {
 import type { AwsChainOffer, } from '../aws/chain-offers.ts';
 import {
   beamAllocation,
-  beamTiersToTry,
+  beamTiersForRental,
   type BeamAllocation,
 } from '../beam/size.ts';
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
@@ -83,6 +83,7 @@ const GOOGLE_COMPANY = {
  */
 export function floorsOf(args: VirtualCreateRequest,): SizeRequest {
   return {
+    ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
     ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
   };
@@ -156,7 +157,15 @@ export function beamContainerOffers({
    Numbers a Beam container sandbox would be made at.
    */
   const allocation = beamAllocation({ request: floorsOf(args,), },);
-  return beamTiersToTry()
+  /**
+   Capacity tiers this rental kind may take, cheapest first.
+   */
+  const tiers = beamTiersForRental(args.rental === undefined ? {} : { rental: args.rental, },);
+  /**
+   Cheapest tier of this rental kind, kept alone when no price list shows a dearer one is worth its price.
+   */
+  const first = tiers[0] ?? PREFERRED_TIER;
+  return tiers
     .map(function onTier(tier,): CloudOffer {
       return {
         ...BEAM_COMPANY,
@@ -176,12 +185,13 @@ export function beamContainerOffers({
         kind: 'container',
         provider: 'beam-container',
         region: 'global',
+        spot: false,
       };
     },)
     .filter(function worthOffering(offer,) {
       return (offer.priceUsdPerHour !== undefined) || (offer.args
         .cpuTier
-        === PREFERRED_TIER);
+        === first);
     },);
 }
 
@@ -210,7 +220,7 @@ export function beamMachineOffers({
    Numbers a Beam machine would be made at.
    */
   const allocation = beamAllocation({ request: floorsOf(args,), },);
-  return beamTiersToTry()
+  return beamTiersForRental(args.rental === undefined ? {} : { rental: args.rental, },)
     .map(function onTier(tier,): CloudOffer {
       return {
         ...BEAM_COMPANY,
@@ -228,6 +238,7 @@ export function beamMachineOffers({
         kind: 'virtual-machine',
         provider: 'beam',
         region: 'global',
+        spot: tier === PREFERRED_TIER,
       };
     },);
 }
@@ -276,6 +287,7 @@ export function awsMachineOffers({
       priceStatus,
       provider: 'aws',
       region: offer.region,
+      spot: offer.market === 'spot',
       vcpus: offer.vcpus,
     };
   },);
@@ -318,6 +330,7 @@ export function gcloudMachineOffers({
       priceStatus: offer.priceStatus,
       provider: 'gcloud',
       region: offer.region,
+      spot: offer.model === 'SPOT',
       vcpus: offer.vcpus,
     };
   },);
@@ -360,6 +373,7 @@ export function cloudRunJobOffers({
       priceStatus: offer.priceStatus,
       provider: 'gcloud-run',
       region: offer.region,
+      spot: false,
       vcpus: offer.vcpus,
     };
   },);

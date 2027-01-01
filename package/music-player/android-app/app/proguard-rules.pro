@@ -75,6 +75,14 @@
 # before app code calls them, and Kotlin callers and JNI descriptors keep agreeing.
 -keep class dev.monochromatic.musicplayer.queue.** { *; }
 
+# Keep the playback-session package's generated lift functions, because Rust resolves
+# `dev/monochromatic/musicplayer/session/uniffi/UniffiKt.liftType*` by class and name.
+-keep class dev.monochromatic.musicplayer.session.uniffi.UniffiKt { public static *; }
+
+# Keep the generated playback-session classes, members and names so the bindings survive shrinking even
+# before app code calls them, and Kotlin callers and JNI descriptors keep agreeing.
+-keep class dev.monochromatic.musicplayer.session.** { *; }
+
 # Keep the generated folder-rail classes, members and names so the bindings survive shrinking even
 # before app code calls them, and Kotlin callers and JNI descriptors keep agreeing.
 -keep class dev.monochromatic.musicplayer.rail.** { *; }

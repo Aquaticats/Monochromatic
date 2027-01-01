@@ -138,7 +138,7 @@ fn run_cargo(
         .env("HOME", fixture.root.join("home"));
     if let Some(staging) = build_directory {
         command.env(
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::BUILD_DIRECTORY_VARIABLE,
+            monochromatic_cargo_build_folder_copy::copying_a_build_folder::the_names_a_filling_works_in::BUILD_DIRECTORY_VARIABLE,
             staging,
         );
     }
@@ -212,7 +212,7 @@ fn a_fillings_clean_ends_with_the_signal_and_every_other_run_reaches_the_real_pr
     // The filling's clean is the one that ends by the signal, which is the ending the runner words `stopped by signal 9`.
     let staging: PathBuf = fixture.root.join("deeper/stale").join(format!(
         "target{}",
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_names::STAGING_SUFFIX
+        monochromatic_cargo_build_folder_copy::copying_a_build_folder::the_names_a_filling_works_in::STAGING_SUFFIX
     ));
     let killed: std::process::Output = run_cargo(
         &fixture,

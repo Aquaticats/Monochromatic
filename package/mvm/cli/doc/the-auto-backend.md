@@ -285,6 +285,42 @@ it walks its offers once,
 spends an allowed wait at one of them,
 and refuses when none made a machine.
 
+`run-commit --again-when-taken-away` also runs again when a machine is taken away after its command started.
+It starts the command from the beginning on the next offer,
+where the provider whose spot machine was just taken away comes last
+(the spot-machine log moves its spot offers behind the other spot offers).
+At one named provider,
+`--backend gcloud`,
+`--backend aws`
+or `--backend beam`,
+it starts again on that provider in another zone or region than the lost machine when the provider offers one,
+putting the lost place last,
+and asks for the machine again where the provider names no place.
+After a second machine is taken away the next machine is not spot,
+and the run ends with status 121 when that one is lost too.
+With `--rental spot` only spot machines are asked for,
+and the run ends when a provider takes a second machine of it.
+A machine that shut itself down,
+or that somebody ended,
+is no loss of this kind:
+the command is not run again.
+Each new start prints one line naming the machine taken away,
+its zone when known,
+how long it ran and where the command runs now,
+with the new machine's zone when known;
+the output printed before stays,
+and pulled files come only from the run that ended.
+A command whose own exit status is 121 is not run again when the port tells a
+lost connection apart from an exit status;
+a port that answers only a status cannot tell them apart,
+so its 121 counts as gone.
+`SIGINT` or `SIGTERM` between two machines ends the run with no machine of an earlier start left standing.
+The option is refused on `--backend libvirt`,
+`--backend utm`
+and `--backend hyper-v`,
+in one sentence,
+because their machines run on computers of your own that nobody takes away.
+
 ## Named images under the virtual provider
 
 A named image is asked only of places that can make it,

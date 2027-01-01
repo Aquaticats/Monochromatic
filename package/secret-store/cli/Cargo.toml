@@ -151,7 +151,7 @@ hmac = { version = ">=0.13.0", default-features = false }
 http-body-util = ">=0.1.5"
 hyper = ">=1.13.1"
 hyper-rustls = { version = ">=0.27.11", default-features = false }
-hyper-util = ">=0.1.22"
+hyper-util = ">=0.1.23"
 libc = ">=0.2.192"
 listenfd = ">=1.0.2"
 percent-encoding = ">=2.3.2"
@@ -162,7 +162,7 @@ rustix = ">=1.1.7"
 rustls = { version = ">=0.23.49", default-features = false }
 rustls-native-certs = ">=0.8.5"
 serde = ">=1.0.230"
-serde_json = ">=1.0.157"
+serde_json = ">=1.0.158"
 sha2 = { version = ">=0.11.3", default-features = false }
 signature = ">=3.0.0"
 ssh-key = { version = ">=0.7.1", default-features = false }

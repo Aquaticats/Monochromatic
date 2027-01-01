@@ -10,6 +10,7 @@
  */
 
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import {
   runCommitWithPorts,
 } from '../run-commit/run-commit-core.ts';
@@ -63,12 +64,18 @@ function gcloudAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttem
   /**
    Effective arguments for this attempt.
    */
-  const { args: sizedArgs, } = input;
+  const {
+    args: sizedArgs,
+    lostPlace,
+  } = input;
   return [
     gcloudRunCommitAttempt({
+      ...(sizedArgs.diskGiB === undefined ? {} : { diskGiB: sizedArgs.diskGiB, }),
+      ...(lostPlace === undefined ? {} : { lostPlace, }),
       ...(sizedArgs.memoryGiB === undefined ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
       ...(sizedArgs.needs === undefined ? {} : { needs: sizedArgs.needs, }),
       ...(sizedArgs.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: sizedArgs.quotaWaitSeconds, }),
+      ...(sizedArgs.rental === undefined ? {} : { rental: sizedArgs.rental, }),
       ...(sizedArgs.vcpus === undefined ? {} : { vcpus: sizedArgs.vcpus, }),
     },),
   ];
@@ -106,7 +113,11 @@ function gcloudAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttem
  ```
  */
 export async function gcloudRunCommit({
+  againWhenTakenAway,
+  asNormalUser,
   commit,
+  diskGiB,
+  keepNoDisk,
   memoryGiB,
   name,
   needs,
@@ -114,10 +125,15 @@ export async function gcloudRunCommit({
   pull = [],
   quietReport,
   quotaWaitSeconds,
+  rental,
   vcpus,
   words,
 }: {
+  readonly againWhenTakenAway?: boolean;
+  readonly asNormalUser?: boolean;
   readonly commit?: string;
+  readonly diskGiB?: number;
+  readonly keepNoDisk?: boolean;
   readonly memoryGiB?: number;
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
@@ -125,6 +141,7 @@ export async function gcloudRunCommit({
   readonly pull?: readonly string[];
   readonly quietReport?: boolean;
   readonly quotaWaitSeconds?: number;
+  readonly rental?: RentalKind;
   readonly vcpus?: number;
   readonly words: readonly string[];
 },): Promise<{
@@ -136,7 +153,11 @@ export async function gcloudRunCommit({
    */
   const outcome = await runCommitWithPorts({
     args: {
+      ...(againWhenTakenAway === undefined ? {} : { againWhenTakenAway, }),
+      ...(asNormalUser === undefined ? {} : { asNormalUser, }),
       ...(commit === undefined ? {} : { commit, }),
+      ...(diskGiB === undefined ? {} : { diskGiB, }),
+      ...(keepNoDisk === undefined ? {} : { keepNoDisk, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),
@@ -144,6 +165,7 @@ export async function gcloudRunCommit({
       pull,
       ...(quietReport === undefined ? {} : { quietReport, }),
       ...(quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds, }),
+      ...(rental === undefined ? {} : { rental, }),
       ...(vcpus === undefined ? {} : { vcpus, }),
       words,
     },

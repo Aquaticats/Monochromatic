@@ -15,7 +15,11 @@
 #![cfg(unix)]
 
 use super::{
+    commit_sample_workspace,
+    facts_over,
     os,
+    sample_content,
+    stand_in_environment,
     write,
 };
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
@@ -45,7 +49,6 @@ use crate::understanding_the_git_command_you_typed::the_control_words_policy_nam
 };
 use crate::running_every_check_in_order::the_repository_facts_the_transforms_and_the_events_of_a_check::policy_test_support::{
     ScriptedFacts,
-    scripted_facts,
     with_severity,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::why_the_engine_failed_and_where_a_policy_runs::points_at_which_policies_run::Trigger;
@@ -57,23 +60,32 @@ use std::path::{
     PathBuf,
 };
 
-/// A repository with one manifest that holds a literal version,
-/// and the shipped checks over `git add package.json`.
+/// A repository whose one manifest holds a literal version,
+/// and the shipped checks over the one-manifest sample exchange.
 fn checks_over(repo: &Path) -> ShippedChecks<ScriptedFacts> {
+    commit_sample_workspace(repo);
     write(
         repo,
         "package.json",
-        br#"{"dependencies": {"zod": "^4.6.7"}}"#,
+        sample_content("one-manifest-with-a-literal-version", b"package.json").as_slice(),
     );
-    let mut facts: ScriptedFacts = scripted_facts();
-    facts.candidates_repository = Some(repo.to_path_buf());
-    return shipped_checks(
+    write(repo, "README.md", b"changed\n");
+    let facts: ScriptedFacts = facts_over(repo);
+    let mut checks: ShippedChecks<ScriptedFacts> = shipped_checks(
         facts,
         os(&["add", "package.json"]),
-        LifecycleContent::Requested(CandidateRequest::Add(os(&["package.json"]))),
+        LifecycleContent::Requested(CandidateRequest::Direct(os(&[
+            "package.json",
+            "README.md",
+        ]))),
         Vec::<ToolCacheDirectory>::new(),
-        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory::at(repo),
     );
+    checks.environment = stand_in_environment(
+        repo.parent().expect("fixture root"),
+        "one-manifest-with-a-literal-version",
+    );
+    return checks;
 }
 
 /// The stage over this one policy at this trigger,

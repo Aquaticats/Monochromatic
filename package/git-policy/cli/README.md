@@ -25,8 +25,8 @@ proves the request against the pool,
 answers it with a receipt,
 and when it never answers the add still gives the worktree through Git's own checkout,
 with its ignored files copied from the main checkout through the same stage route an ordinary add uses,
-under the main checkout's leave-out rule (caches and run records left out,
-Cargo build folders filled after),
+under the main checkout's leave-out rule (the package and build state chromapm names and run records left out,
+build state filled after),
 and its package-manager state repaired as after a clone,
 while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
 and the last line says what the worktree has,
@@ -1210,7 +1210,8 @@ run the real Git unchanged.
   A run whose environment sets `GIT_LFS_SKIP_SMUDGE` therefore leaves none:
   every large file goes to Git,
   which writes the pointer text that setting asks for.
-  When the frozen proof refuses because the main checkout changed between its capture and its snapshot,
+  When an add whose capture came from the live checkout (an older root half)
+  has its frozen proof refuse because the main checkout changed between its capture and its snapshot,
   the add settles only the clone and origin snapshot it made and recorded,
   resets the record at the same slot,
   and takes a new capture,
@@ -1539,7 +1540,7 @@ run the real Git unchanged.
   a second clone that a killed comparison left of it is removed,
   also when the add's own clone is already gone.
   On a pool that records access times (`atime=on`),
-  the frozen proof's own reads write into the clone,
+  the frozen proof's own reads write into the clone when it runs,
   which moves no change time,
   so a retry after such a proof asks about the change times.
   An unmounted clone that reaches the proof is mounted at its slot first,
@@ -2211,6 +2212,24 @@ run the real Git unchanged.
    in every other case,
    a second force among them,
    Git removes it.
+  Every removal,
+     whether this wrapper destroys the tree or hands it to Git,
+   ends after its answer by calling `chromapm forget <folder>` for the folder it removed,
+     so chromapm drops the folder from the record it installed for:
+     an ordinary removal whose files the service deletes later,
+     a forced removal,
+     a landed worktree the service sweeps,
+     a folder somebody deleted by hand,
+     and a removal finished after a kill.
+     The call changes neither the answer nor the exit status and makes the person wait for nothing;
+     a refused removal or a tree put back calls nothing.
+     When chromapm is absent,
+     too old for the command,
+     or ends with an error,
+     one line says so in the service's log or,
+     where there is no service,
+     on standard error,
+     at most once for the same folder.
   Every removal,
      whether this wrapper destroys the tree or hands it to Git,
    names each ignored entry it is about to delete in `monochromatic-git-policy-cli-worktree-deletions.jsonl`
@@ -8876,14 +8895,17 @@ and a configuration that does not name a policy behaves exactly as it did before
    `catalog:<name>` or exactly `workspace:*`
    (`peerDependencies` take `*`,
    `catalog:` or `catalog:<name>`).
-  The rule belongs to the `monochromatic-catalog-specifier` crate,
+  The rule and its wording belong to chromapm's `catalog-specifiers` command,
    whose README is its contract;
-   the policy hands it each candidate `package.json`'s bytes,
+   the policy asks that command in its two calls.
+  The first call passes the commit snapshot's changed paths to `--which`,
+   which names the paths it wants,
+   or answers with its own status that asks for the all-tracked call when the workspace file changed.
+  The second call feeds those paths' snapshot bytes as frames,
    never the worktree's,
-   and reports its findings.
-  A tracked `package.json5`,
-   `package.yaml` or `package.yml` is a finding too,
-   reported by name without reading it.
+   and reports the command's findings.
+  A `git add` and a push pass `--unfinished`,
+   which judges spelling only.
   The policy judges each manifest with the `pnpm-workspace.yaml` of the same snapshot,
    never with the working folder's copy when they differ,
    and refuses a `catalog:` or `catalog:<name>` reference
@@ -8904,6 +8926,10 @@ and a configuration that does not name a policy behaves exactly as it did before
    and the commit judges both together.
   Before a push each commit was judged with the list of its own commit when it was made,
    and the push checks judge the whole tree again.
+  A commit whose changed files chromapm wants nothing of costs one start of chromapm.
+  When chromapm is absent,
+   too old to know the command or answers an error,
+   the commit goes on and one line says the rule was not checked and why.
   It proposes no correction,
    so `fix` skips it.
   The finding codes are `unsupported-manifest-format`,
@@ -10536,19 +10562,17 @@ a directory the person or another process holds closed for a moment is no eviden
 that the add left nothing.
 
 A worktree added from the main checkout receives the main checkout's ignored state minus what a new worktree does not need.
-Left out by directory name,
-wherever the name sits below the main checkout:
-another checkout (a directory holding a `.git` file or directory),
-caches such as `.pnpm-store` and `.gradle`,
+The package and build state it leaves out is chromapm's `leaves-out` answer for the source;
+the wrapper leaves out by its own rule another checkout (a directory holding a `.git` file or directory),
+a `.cache` anywhere but the repository root,
 and the records of earlier runs such as `test-results`.
 [The leave-out rule](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md` lists every name,
 says why the repository root's `.cache` is copied,
 and names the `COPY_RUN_RECORDS` constant.
-A linked or bare source's ignored-state copy applies the same leave-out rule as the main checkout's copy:
-it leaves out caches,
+A linked or bare source's ignored-state copy applies the same package leave-out answer and wrapper rule as the main checkout's copy:
+it leaves out the package and build state chromapm names,
 run records,
 another checkout,
-the Cargo build folders the commit service fills later,
 its nested registered worktrees,
 and what a copy may not read,
 which is the same for every source:
@@ -11845,8 +11869,8 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend a
   are in [the image the gate machine boots][rented-gate-image-measurement].
   The four everyday rented actions keep the recipe's own image,
   whose controls read none of the three calls.
-  Beam and libvirt boot their own default Ubuntu 24.04 image rather than a catalogue name;
-  Google Cloud boots `mvm`'s default `ubuntu-2404-lts-amd64` family from `ubuntu-os-cloud`;
+  Beam boots its own default Ubuntu 24.04 image and libvirt `mvm`'s default Ubuntu 26.04 image rather than a catalogue name;
+  Google Cloud boots `mvm`'s default `ubuntu-2604-lts-amd64` family from `ubuntu-os-cloud`;
   and the virtual provider boots whichever of the three its create landed on.
   Every call prints the image it chose and the kernel release the machine answered,
   because OVHcloud moves a catalogue image without asking,
@@ -12561,6 +12585,13 @@ a port is written only after a host in a URL that has a scheme,
 a bracketed address is unwrapped because ssh reads the bare address,
 and a password a URL carries is never printed.
 
+A typed `fetch` over ssh or HTTP(S) passes Git's bytes through as they arrive and holds back only from the first line starting with `error: `,
+`fatal: ` or ` ! `;
+when Git ends and every held line is a reference standing at another expected value or a reference lock,
+the held lines are discarded and Git runs again up to `MAX_RECONCILE_ATTEMPTS` attempts,
+the automatic push reconcile's bound;
+in every other case the held lines are written in order and the exit status is Git's,
+and a fetch with `--porcelain` is not tried again.
 A transport neither ssh nor HTTP(S) carries,
 a `git://` or `file://` remote for example,
 keeps the process replacement it always had,

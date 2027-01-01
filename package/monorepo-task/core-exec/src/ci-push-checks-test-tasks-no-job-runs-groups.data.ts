@@ -170,7 +170,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/cpu-temperature/cli:test.speed',
       '//package/fs-id/c-library:test.speed',
       '//package/fy/cli-rust:test.speed',
-      '//package/secret-store/cli:test.speed',
       '//package/advisor/pi-plugin:verify.source-lint',
       '//package/cargo-shadow/cli:{test.archive,test.prepare-archive,test.replay}',
       '//package/config/tofu:test',

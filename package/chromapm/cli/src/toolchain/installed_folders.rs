@@ -41,13 +41,19 @@ use std::path::{
 
 /// The entries on disk and how their folders' evidence stands.
 mod the_entries_it_reads;
+/// The question of whether a missing folder's entry counts as deleted.
+mod the_entry_provably_deleted;
 
-/// Imports the metadata reading a parent's device number and inode.
-pub(in crate::toolchain::installed_folders) use self::the_entries_it_reads::parent_device_and_inode;
 /// Imports what answers the recorded evidence of every folder.
 pub use self::the_entries_it_reads::{
     FolderEvidence,
     evidence_of,
+};
+/// Imports the metadata reading a parent's device number and inode,
+/// and what takes the folders allowed before the record into it.
+pub(in crate::toolchain::installed_folders) use self::the_entries_it_reads::{
+    parent_device_and_inode,
+    take_over_the_older_folders,
 };
 
 /// Imports `ToolchainError` from `super::error`.
@@ -393,6 +399,7 @@ pub(in crate::toolchain::installed_folders) fn write_the_entry(
 ///   let text: string | undefined
 ///   try { text = readFileSync(scope.lockFile, 'utf8') } catch (error) { if (error.code !== 'ENOENT') throw error }
 ///   recordFolder(scope.stateDir, scope.root, text)
+///   takeOverTheOlderFolders(scope)
 /// }
 /// ```
 pub fn record_this_scope(scope: &Scope) -> Result<(), ToolchainError> {
@@ -406,7 +413,8 @@ pub fn record_this_scope(scope: &Scope) -> Result<(), ToolchainError> {
             )));
         }
     };
-    return record_folder(&scope.state_dir, &scope.root, lock_text.as_deref());
+    record_folder(&scope.state_dir, &scope.root, lock_text.as_deref())?;
+    return take_over_the_older_folders(scope);
 }
 
 /// What:

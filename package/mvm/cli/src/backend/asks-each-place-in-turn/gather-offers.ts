@@ -19,6 +19,7 @@ import {
   type VirtualCreateRequest,
 } from './create-offers.ts';
 import type { ImageExclusions, } from './image-exclusions.ts';
+import { moveNaughtySpotOffersBehind, } from './naughty-spot-offers.ts';
 
 //region Types
 
@@ -174,7 +175,10 @@ export async function gatherCloudOffers({
         provider: 'aws',
       },),
   ],);
-  return planCloudOffers({
+  /**
+   Every fitting offer, in the price order before the spot-machine log is read.
+   */
+  const plan = planCloudOffers({
     args,
     awsOffers,
     beamPrices,
@@ -184,6 +188,25 @@ export async function gatherCloudOffers({
     gcloudOffers,
     gcloudPrices,
   },);
+  /**
+   Naughty spot providers read once for this call.
+   */
+  const verdicts = await ctx.spotProviderVerdicts();
+  /**
+   Offers with a naughty provider's spot offers moved behind the other spot offers.
+   */
+  const ordered = moveNaughtySpotOffersBehind({
+    offers: plan.offers,
+    verdicts,
+  },);
+  if (ordered.notice !== '') {
+    process.stderr
+      .write(`${ordered.notice}\n`,);
+  }
+  return {
+    ...plan,
+    offers: ordered.offers,
+  };
 }
 
 //endregion All offers

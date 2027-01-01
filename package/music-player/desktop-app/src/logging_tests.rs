@@ -1,10 +1,8 @@
 // What:     Unit tests for `logging.rs`, pulled in by `#[cfg(test)] #[path = "logging_tests.rs"] mod tests;`.
-// Why:      Issue 1010: the file dialog library reports a chooser failure through `log`, and ICU's CJK-segmentation
-//           warnings arrive through the same facade. The bridge must carry the first and not the second.
+// Why:      Issue 1010: the file dialog library reports a chooser failure through `log`, so the bridge must carry it.
 
 use super::{
     DEFAULT_LEVEL,
-    SILENT_TARGETS,
     directives,
     install_with,
     log_file_from_environment,
@@ -24,15 +22,12 @@ use crate::logging::log_capture::{
 ///
 /// The records are:
 /// a failure and a fallback warning from the chooser library,
-/// two ICU warnings,
 /// the player's own records at two levels,
 /// and decoder records at three levels.
 fn written(rust_log: Option<&str>) -> String {
     return capture_records(rust_log, || {
         tracing::error!(target: "rfd::backend::xdg_desktop_portal", "probe=chooser-error");
         tracing::warn!(target: "rfd::backend::xdg_desktop_portal", "probe=chooser-warn");
-        tracing::warn!(target: "icu_provider::error", "probe=icu-warn");
-        tracing::warn!(target: "icu_segmenter::complex", "probe=icu-segmentation-warn");
         tracing::info!(target: "music_player::ui_wire", "probe=app-info");
         tracing::debug!(target: "music_player::ui_wire", "probe=app-debug");
         tracing::info!(target: "music_player::decode", "probe=decoder-info");
@@ -55,19 +50,6 @@ fn a_chooser_failure_from_the_log_facade_reaches_the_log() {
 }
 
 #[test]
-fn icu_segmentation_warnings_stay_silent() {
-    let records = written(None);
-    assert!(
-        !records.contains("probe=icu-warn"),
-        "ICU warnings must stay out of the log; got {records:?}"
-    );
-    assert!(
-        !records.contains("probe=icu-segmentation-warn"),
-        "ICU segmentation warnings must stay out of the log; got {records:?}",
-    );
-}
-
-#[test]
 fn the_default_level_is_info() {
     let records = written(None);
     assert!(
@@ -81,28 +63,11 @@ fn the_default_level_is_info() {
 }
 
 #[test]
-fn naming_a_silenced_target_in_rust_log_turns_it_back_on() {
-    let records = written(Some("icu_provider=warn"));
-    assert!(
-        records.contains("probe=icu-warn"),
-        "an operator who names the target must hear it; got {records:?}",
-    );
-    assert!(
-        !records.contains("probe=icu-segmentation-warn"),
-        "a target the operator did not name stays silent; got {records:?}",
-    );
-}
-
-#[test]
-fn a_rust_log_override_needs_no_second_directive_to_keep_the_silence() {
+fn a_rust_log_override_applies() {
     let records = written(Some("music_player=debug"));
     assert!(
         records.contains("probe=app-debug"),
         "the override applies; got {records:?}"
-    );
-    assert!(
-        !records.contains("probe=icu-warn"),
-        "the silence survives an override; got {records:?}"
     );
 }
 
@@ -112,10 +77,6 @@ fn an_invalid_rust_log_falls_back_to_the_default_level() {
     assert!(
         records.contains("probe=app-info"),
         "a typo must not silence the player; got {records:?}"
-    );
-    assert!(
-        !records.contains("probe=icu-warn"),
-        "the silence survives a typo; got {records:?}"
     );
 }
 
@@ -194,34 +155,13 @@ fn a_specific_decoder_directive_can_restore_info() {
 }
 
 #[test]
-fn directives_put_the_operator_last_so_the_override_wins() {
+fn directives_use_the_trimmed_operator_text_or_the_default_level() {
+    assert_eq!(directives(None), DEFAULT_LEVEL);
+    assert_eq!(directives(Some("   ")), DEFAULT_LEVEL);
+    assert_eq!(directives(Some("  rfd=debug  ")), "rfd=debug");
     assert_eq!(
-        directives(None),
-        format!("{SILENT_TARGETS},{DEFAULT_LEVEL}")
-    );
-    assert_eq!(
-        directives(Some("   ")),
-        format!("{SILENT_TARGETS},{DEFAULT_LEVEL}")
-    );
-    assert_eq!(
-        directives(Some("  rfd=debug  ")),
-        format!("{SILENT_TARGETS},rfd=debug")
-    );
-    assert!(
-        directives(Some("icu_provider=debug")).ends_with(",icu_provider=debug"),
-        "the operator's directive must come after the silence it overrides",
-    );
-}
-
-#[test]
-fn the_silence_names_both_icu_crates() {
-    assert!(
-        SILENT_TARGETS.contains("icu_provider=off"),
-        "got {SILENT_TARGETS:?}"
-    );
-    assert!(
-        SILENT_TARGETS.contains("icu_segmenter=off"),
-        "got {SILENT_TARGETS:?}"
+        directives(Some("warn,music_player=debug")),
+        "warn,music_player=debug"
     );
 }
 
@@ -230,7 +170,7 @@ fn a_record_from_the_log_facade_reaches_the_installed_pipeline() {
     // What:     the pipeline `install` installs, over a buffer: `try_init` sets the global default and the `log` bridge
     //           from tracing-subscriber's default features.
     // Why:      A `log` record is only ever visible through the bridge, so this is the test that fails when the bridge is
-    //           not installed. icu_provider re-exports the facade it logs through (its `logging` feature is on).
+    //           not installed. `tracing-log` re-exports the `log` facade it bridges.
     let buffer: std::sync::Arc<std::sync::Mutex<Vec<u8>>> = std::sync::Arc::default();
     let sink = Capture {
         buffer: std::sync::Arc::clone(&buffer),
@@ -239,18 +179,13 @@ fn a_record_from_the_log_facade_reaches_the_installed_pipeline() {
         install_with(sink, None),
         "the test binary installs the pipeline first"
     );
-    icu_provider::log::warn!("probe=facade-warn");
-    icu_provider::log::warn!(target: "icu_provider", "probe=icu-warn");
+    tracing_log::log::warn!(target: "rfd::backend::xdg_desktop_portal", "probe=facade-warn");
     let records: String =
         String::from_utf8_lossy(&buffer.lock().expect("the capture buffer is readable"))
             .into_owned();
     assert!(
         records.contains("probe=facade-warn"),
         "a `log` record must reach the sink through the bridge; got {records:?}",
-    );
-    assert!(
-        !records.contains("probe=icu-warn"),
-        "the silenced target stays out even through the bridge; got {records:?}",
     );
 }
 

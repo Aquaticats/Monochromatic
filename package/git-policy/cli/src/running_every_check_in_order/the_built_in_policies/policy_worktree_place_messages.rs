@@ -41,7 +41,7 @@ use std::path::Path;
 /// const quoted = shellQuote(word);
 /// ```
 fn quoted(word: &[u8]) -> String {
-    return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(word);
+    return monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(word);
 }
 
 /// What:

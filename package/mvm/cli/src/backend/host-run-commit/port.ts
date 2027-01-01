@@ -68,6 +68,7 @@ export type HostRunCommitOperations = {
    Creates one fresh machine of the named shape.
    */
   readonly createMachine: (request: {
+    readonly diskGiB?: number;
     readonly name: string;
     readonly memoryGiB?: number;
     readonly vcpus?: number;
@@ -114,7 +115,7 @@ export type HostRunCommitOperations = {
  const extras: HostRunCommitExtras = { guestPathStyle: 'windows', writesGuestMetrics: false };
  ```
  */
-export type HostRunCommitExtras = Pick<RunCommitPort, 'guestCheckoutDir' | 'guestPathStyle' | 'guestScriptsOf' | 'guestScriptWordsOf' | 'templateBeforeCommand' | 'writesGuestMetrics'>;
+export type HostRunCommitExtras = Pick<RunCommitPort, 'guestCheckoutDir' | 'guestPathStyle' | 'guestScriptsOf' | 'guestScriptWordsOf' | 'normalUserRefusal' | 'runsCommandsAsRoot' | 'templateBeforeCommand' | 'writesGuestMetrics'>;
 
 //endregion Contracts a host backend hands over
 
@@ -217,6 +218,7 @@ export function createHostRunCommitPort({
          What the create answered.
          */
         const created = await operations.createMachine({
+          ...(request.diskGiB === undefined ? {} : { diskGiB: request.diskGiB, }),
           ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
           name: request.name,
           ...(request.vcpus === undefined ? {} : { vcpus: request.vcpus, }),

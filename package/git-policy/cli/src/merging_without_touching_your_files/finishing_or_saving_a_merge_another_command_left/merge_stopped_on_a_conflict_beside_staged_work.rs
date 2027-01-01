@@ -60,7 +60,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
     remove_unclaimed_leftovers,
 };
 /// A path as a shell reads it back.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 /// Owned and borrowed operating-system text.
 use std::ffi::{
     OsString,

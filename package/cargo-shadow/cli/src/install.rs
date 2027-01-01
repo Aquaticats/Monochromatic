@@ -286,11 +286,15 @@ pub struct InstallRequest<'a> {
     /// Fail on a stale lockfile instead of updating it (pnpm's `--frozen-lockfile`,
     /// the CI default).
     pub frozen: bool,
-    /// Keep every cargo call offline;
+    /// Keep the update and verification cargo calls offline;
     /// false in CI,
     /// where no registry index is cached yet,
     /// unless the user's own command or `CARGO_NET_OFFLINE` asked cargo to stay offline.
     pub offline: bool,
+    /// Keep the lockfile check offline;
+    /// true only when the user's own command or `CARGO_NET_OFFLINE` asked cargo to stay offline,
+    /// so a check otherwise fetches what a satisfied lockfile names and the cache lacks.
+    pub check_offline: bool,
     /// Report what would be updated,
     /// then restore every lockfile.
     pub dry_run: bool,

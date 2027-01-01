@@ -1,7 +1,10 @@
 //! Measures File details text with the font context Slint draws it in.
 
 /// Imports the Slint context reachable without creating a platform.
-use i_slint_core::context::with_existing_context;
+use i_slint_core::context::{
+    SlintContext,
+    with_existing_context,
+};
 /// Imports Slint's shared Parley context and style types.
 use i_slint_core::textlayout::sharedparley::parley;
 /// Imports the component handle that reaches the window size.
@@ -21,17 +24,6 @@ use crate::{
 /// The body text size of the dialog,
 /// matching `Theme.body-medium` in `ui/theme.slint`.
 const BODY_PX: f32 = 14.0;
-/// The dialog's font family,
-/// matching `default-font-family` of the window.
-const FONT_FAMILY: &str = "Inter Variable";
-
-/// Clones the current Slint context so `with_existing_context` can return it.
-fn clone_context(
-    context: &i_slint_core::context::SlintContext
-) -> i_slint_core::context::SlintContext {
-    return context.clone();
-}
-
 /// Width measured through Slint's Parley context.
 struct SlintFactMeasure<'a> {
     /// Borrowed Slint font context.
@@ -56,7 +48,6 @@ impl FactMeasure for SlintFactMeasure<'_> {
             self.layout_context,
             text,
             body_px,
-            FONT_FAMILY,
             weight,
             0.0,
         )
@@ -92,7 +83,7 @@ pub(super) fn rows_for_window(
     let logical_width = window.window().size().width as f32 / window.window().scale_factor();
     let card_width = (logical_width - 32.0).min(840.0).max(0.0);
     let list_width = (card_width - 48.0).max(0.0);
-    let context_result = with_existing_context(clone_context);
+    let context_result = with_existing_context(SlintContext::clone);
     let Ok(context) = context_result else {
         return dialog_rows(
             name,

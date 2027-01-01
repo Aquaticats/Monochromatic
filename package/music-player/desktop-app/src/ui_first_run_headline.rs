@@ -5,7 +5,10 @@
 
 /// Slint's existing Parley context,
 /// so the widths come from the font that is drawn.
-use i_slint_core::context::with_existing_context;
+use i_slint_core::context::{
+    SlintContext,
+    with_existing_context,
+};
 /// Slint's shared Parley types.
 use i_slint_core::textlayout::sharedparley::{
     FontContext,
@@ -20,11 +23,8 @@ use paired_text::{
 /// Slint's reference-counted string.
 use slint::SharedString;
 
-/// The context clone and the shaping helper shared with the deck labels.
-use super::{
-    existing_context_clone,
-    layout_text,
-};
+/// The shaping helper shared with the deck labels.
+use super::layout_text;
 
 /// What:
 ///      `struct HeadlineWidth<'a>` holds what shaping one headline needs;
@@ -35,7 +35,7 @@ use super::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class HeadlineWidth implements LineMeasure { constructor(fonts, size, weight, family) {} }
+/// class HeadlineWidth implements LineMeasure { constructor(fonts, size, weight) {} }
 /// ```
 struct HeadlineWidth<'a> {
     /// Slint's font context.
@@ -46,8 +46,6 @@ struct HeadlineWidth<'a> {
     size: f32,
     /// Weight the headline is drawn with.
     weight: parley::style::FontWeight,
-    /// Family the headline is drawn with.
-    family: &'a str,
 }
 
 /// Shapes each piece as Slint will draw it.
@@ -64,7 +62,6 @@ impl LineMeasure for HeadlineWidth<'_> {
             &mut self.layouts,
             text,
             self.size,
-            self.family,
             self.weight,
             0.0,
         )
@@ -84,16 +81,15 @@ impl LineMeasure for HeadlineWidth<'_> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function evenHeadline(text: string, width: number, size: number, weight: number, family: string): string;
+/// function evenHeadline(text: string, width: number, size: number, weight: number): string;
 /// ```
 pub(super) fn even_headline(
     text: SharedString,
     width: f32,
     size: f32,
     weight: i32,
-    family: SharedString,
 ) -> SharedString {
-    let Ok(context) = with_existing_context(existing_context_clone) else {
+    let Ok(context) = with_existing_context(SlintContext::clone) else {
         return text;
     };
     let mut measure = HeadlineWidth {
@@ -101,7 +97,6 @@ pub(super) fn even_headline(
         layouts: parley::LayoutContext::new(),
         size,
         weight: parley::style::FontWeight::new(weight as f32),
-        family: family.as_str(),
     };
     let mut lines: Vec<String> = Vec::new();
     for paragraph in text.split('\n') {

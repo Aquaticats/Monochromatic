@@ -32,6 +32,7 @@ import {
 import {
   VIRTUAL_MACHINE_NEEDS,
 } from './backend/machine-kind.ts';
+import { isRentalKind, } from './backend/rental-kind.ts';
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
@@ -40,13 +41,65 @@ import type {
   MvmArgs,
   SubcommandParser,
 } from './index-parsers.ts';
-import { noRunReportOption, } from './index-parsers-run-options.ts';
+import {
+  noRunReportOption,
+  rentalOption,
+} from './index-parsers-run-options.ts';
+import { runCommitDiskOption, } from './index-parsers-disk.ts';
 
 /**
  TODO: deprecate Optique
  Value parser for individual command tokens after `--`, displayed as COMMAND in help.
  */
 const commandToken = string({ metavar: 'COMMAND', },);
+
+/**
+ TODO: deprecate Optique
+ Option parser for `--again-when-taken-away`, which runs the command again
+ from the beginning on another machine when its provider takes the machine back.
+ */
+const againWhenTakenAwayOption = withDefault(
+  flag(
+    '--again-when-taken-away',
+    {
+      description:
+        message`Run the command again from the beginning on another machine when its provider took the machine back or it went away for a reason that is not the command's own; after a second machine is taken away the next is not spot unless --rental spot was asked, and a provider that answers only a status cannot tell the command's own 121 apart from a gone machine; runs with --backend auto, --backend gcloud, --backend aws and --backend beam, and is refused on backends whose machines nobody takes away`,
+    },
+  ),
+  false,
+);
+
+/**
+ TODO: deprecate Optique
+ Option parser for `--keep-no-disk`, which leaves no disk, snapshot or template
+ of the run behind, for a job that rents a machine once.
+ */
+const keepNoDiskOption = withDefault(
+  flag(
+    '--keep-no-disk',
+    {
+      description:
+        message`Leave no disk, snapshot or template of this run behind when it ends, including a machine taken away or a run ended early: the machine starts from a fresh disk of the day's image, and a provider that keeps nothing anyway accepts the option unchanged`,
+    },
+  ),
+  false,
+);
+
+/**
+ TODO: deprecate Optique
+ Option parser for `--as-normal-user`, which runs the command as the normal
+ account instead of root and leaves the default root.
+ */
+const asNormalUserOption = withDefault(
+  flag(
+    '--as-normal-user',
+    {
+      description:
+        message`Run the command line as a normal user account that can use sudo without a password, instead of as root; mvm's own steps before the command still run as root, and the checkout, home and temporary folders belong to the account; the default stays root`,
+    },
+  ),
+  false,
+);
 
 /**
  TODO: deprecate Optique
@@ -171,8 +224,11 @@ export const runCommitCmd: SubcommandParser = command(
   'run-commit',
   map(
     object({
+      againWhenTakenAway: againWhenTakenAwayOption,
+      asNormalUser: asNormalUserOption,
       commitOption,
       imageOption,
+      keepNoDisk: keepNoDiskOption,
       nameOption: optional(
         option(
           '--name',
@@ -205,8 +261,10 @@ export const runCommitCmd: SubcommandParser = command(
       ),
       needs: needsVmOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
+      rental: rentalOption,
       vcpus: vcpusOption,
       memory: memoryOption,
+      disk: runCommitDiskOption,
       pull: pullOption,
       noRunReport: noRunReportOption,
       args: multiple(argument(commandToken,),),
@@ -216,14 +274,19 @@ export const runCommitCmd: SubcommandParser = command(
         cmd: 'runCommit',
         words: v.args,
         needs: v.needs,
+        ...(v.againWhenTakenAway ? { againWhenTakenAway: true, } : {}),
+        ...(v.asNormalUser ? { asNormalUser: true, } : {}),
         ...(v.commitOption === undefined ? {} : { commit: v.commitOption, }),
         ...(v.imageOption === undefined ? {} : { image: v.imageOption, }),
+        ...(v.keepNoDisk ? { keepNoDisk: true, } : {}),
         ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),
         ...(v.locationOption === undefined ? {} : { location: v.locationOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
+        ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
+        ...(v.disk === undefined ? {} : { diskGiB: v.disk, }),
         ...((v.noRunReport === true) ? { quietReport: true, } : {}),
         pull: v.pull,
       };

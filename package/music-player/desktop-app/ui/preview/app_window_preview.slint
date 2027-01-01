@@ -1,7 +1,12 @@
 // Preview windows for the composed AppWindow, with authored sample data (a Camellia-like folder). Each window
 // fixes the scheme through Theme.scheme-override (1 light, 2 dark) and the width the layout is checked at:
 // 443 px is the folded cover width and 850 px the unfolded two-pane width.
+// Render each window from this package's folder with `cargo run --example preview -- --project-root . --component <name>`;
+// `slint-project.json` names the edition
+// and the bundled font.
 import { Theme } from "../theme.slint";
+import { Fold } from "../fold.slint";
+import { Sp } from "../sp.slint";
 import { AppWindow, FolderRailCell, PickerLayout, TrackListRow, SearchRow, SearchSegment } from "../app.slint";
 
 // Sample data shared by every preview: one folder with a subfolder header, the playing track and the picker cells.
@@ -105,6 +110,233 @@ export component UnfoldedLight inherits CamelliaWindow {
     width: 850px;
     height: 900px;
     init => { Theme.scheme-override = 1; }
+}
+
+// Three sample Settings rows and their editor samples for the fold previews.
+component FoldSettingsWindow inherits CamelliaWindow {
+    width: 1000px;
+    height: 900px;
+    route: 2;
+    settings-rows: [
+        { label: "Track rows", line: "3:20 −1.0 dBTP", icon: "queue_music" },
+        { label: "Playing track", line: "1 of 16 −1.0 dBTP", icon: "play_circle" },
+    ];
+    editor-title: "Track rows";
+    editor-text: "$tf(mi(len), m:ss)$ $mi(peak)$";
+    editor-preview-rows: [
+        { title: "Another Xronixle", supporting: "4:35 −1.2 dBTP" },
+        { title: "Burning Aquamarine", supporting: "5:12 −0.8 dBTP" },
+    ];
+    editor-fields: [
+        { label: "Title", insert: "mi(title)", value: "Another Xronixle" },
+        { label: "File name", insert: "mi(file)", value: "Another Xronixle.flac" },
+        { label: "Extension", insert: "mi(ext)", value: "flac" },
+        { label: "Folder", insert: "mi(folder)", value: "Camellia" },
+        { label: "Path", insert: "mi(path)", value: "Camellia/Another Xronixle.flac" },
+        { label: "Duration", insert: "mi(len)", value: "275" },
+        { label: "True peak", insert: "mi(peak)", value: "−1.2 dBTP" },
+    ];
+    editor-notes: ["From your library."];
+}
+
+// A made-up upright fold 100 px wide centred at x = 500 of a 1000 px window.
+component FoldUprightPlayer inherits CamelliaWindow {
+    width: 1000px;
+    height: 900px;
+}
+
+// The made-up upright fold, in light, over the song list.
+export component FoldUnfoldedLight inherits FoldUprightPlayer {
+    init => {
+        Theme.scheme-override = 1;
+        Fold.known = true;
+        Fold.left = 450px;
+        Fold.right = 550px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// The made-up upright fold, in dark, over the song list.
+export component FoldUnfoldedDark inherits FoldUprightPlayer {
+    init => {
+        Theme.scheme-override = 2;
+        Fold.known = true;
+        Fold.left = 450px;
+        Fold.right = 550px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// The made-up upright fold with Settings open, light.
+export component FoldSettingsLight inherits FoldSettingsWindow {
+    init => {
+        Theme.scheme-override = 1;
+        Fold.known = true;
+        Fold.left = 450px;
+        Fold.right = 550px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// The made-up upright fold with Settings open, dark.
+export component FoldSettingsDark inherits FoldSettingsWindow {
+    init => {
+        Theme.scheme-override = 2;
+        Fold.known = true;
+        Fold.left = 450px;
+        Fold.right = 550px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// The same upright fold at 200 percent text, over the song list, light.
+export component FoldUnfoldedLightText200 inherits FoldUprightPlayer {
+    init => {
+        Theme.scheme-override = 1;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+        Fold.known = true;
+        Fold.left = 450px;
+        Fold.right = 550px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// The same upright fold at 200 percent text, with Settings open, light.
+export component FoldSettingsLightText200 inherits FoldSettingsWindow {
+    init => {
+        Theme.scheme-override = 1;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+        Fold.known = true;
+        Fold.left = 450px;
+        Fold.right = 550px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// A made-up lying fold across the window, light, over the song list: its widened band falls in the gap between the
+// first and second row's text, so no row hops and the split stays where it was.
+export component FoldLyingLight inherits FoldUprightPlayer {
+    init => {
+        Theme.scheme-override = 1;
+        Fold.known = true;
+        Fold.left = 0px;
+        Fold.right = 1000px;
+        Fold.top = 115px;
+        Fold.bottom = 135px;
+        Fold.upright = false;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// The same lying fold in dark.
+export component FoldLyingDark inherits FoldUprightPlayer {
+    init => {
+        Theme.scheme-override = 2;
+        Fold.known = true;
+        Fold.left = 0px;
+        Fold.right = 1000px;
+        Fold.top = 115px;
+        Fold.bottom = 135px;
+        Fold.upright = false;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// The upright fold moved left to x = 350, light, over the song list.
+export component FoldMovedLeftLight inherits FoldUprightPlayer {
+    init => {
+        Theme.scheme-override = 1;
+        Fold.known = true;
+        Fold.left = 300px;
+        Fold.right = 400px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// The upright fold dragged outside the window, light: the same picture as no fold.
+export component FoldOutsideLight inherits FoldUprightPlayer {
+    init => {
+        Theme.scheme-override = 1;
+        Fold.known = true;
+        Fold.left = 1200px;
+        Fold.right = 1300px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// The upright fold moving while the window is open, light: it steps left and right every two seconds.
+export component FoldMovingLight inherits FoldUprightPlayer {
+    property <bool> at-left: true;
+    Timer {
+        interval: 2s;
+        running: true;
+        triggered => {
+            root.at-left = !root.at-left;
+            Fold.left = root.at-left ? 300px : 450px;
+            Fold.right = root.at-left ? 400px : 550px;
+        }
+    }
+    init => {
+        Theme.scheme-override = 1;
+        Fold.known = true;
+        Fold.left = 300px;
+        Fold.right = 400px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
+}
+
+// The upright fold at 200 percent text, dark, over the song list.
+export component FoldUnfoldedDarkText200 inherits FoldUprightPlayer {
+    init => {
+        Theme.scheme-override = 2;
+        Sp.to = [16, 20, 24, 26, 30, 34, 36, 38, 100];
+        Fold.known = true;
+        Fold.left = 450px;
+        Fold.right = 550px;
+        Fold.top = 0px;
+        Fold.bottom = 900px;
+        Fold.upright = true;
+        Fold.separating = true;
+        Fold.occluding = true;
+    }
 }
 
 // Search route over the folded cover, light, with a query and two results.

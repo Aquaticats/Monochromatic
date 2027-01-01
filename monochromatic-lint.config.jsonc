@@ -234,6 +234,22 @@
       },
     },
   },
+  // The quoting crate was written with the two layout rules on and needs no allow list.
+  // Its name does not begin with `layout-` for the same reason as the block above.
+  {
+    "name": "folder-and-file-order-of-quoting-a-word-for-every-shell",
+    "files": [
+      "package/quoting-a-word-for-every-shell/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The nearest-vectors crate was written with the two layout rules on and needs no allow list.
   // Its name does not begin with `layout-` for the same reason as the block above.
   {
@@ -385,6 +401,24 @@
       "rust/file-order-in-folder": {
         "severity": "error",
         "allow": "package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
+  // The Cargo build-folder copy package was lifted out of fix-packages-after-copying-a-folder on 2026-12-31, so its
+  // files carry the same two layout rules in a block of their own, with allow lists of their own.
+  {
+    "name": "layout-cargo-build-folder-copy",
+    "files": [
+      "package/cargo-build-folder-copy/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/cargo-build-folder-copy/core-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/cargo-build-folder-copy/core-rust/layout-allow-list/file-rule.txt",
       },
     },
   },

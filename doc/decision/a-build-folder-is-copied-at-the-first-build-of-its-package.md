@@ -43,6 +43,16 @@ the first build of a package in a worktree waits for one folder,
 0.8 seconds in the median of that day and 6 to 28 seconds in its busiest hour.
 A `cargo` that is started past `cargo-shadow` finds no copy and compiles everything.
 
+What it saves was measured on 2027-01-01 with the tests of `package/git-policy/cli`,
+first build in a fresh worktree,
+two turns each:
+a third of the processor time (201 s instead of 313 and 299)
+and about 0.8 GB less written,
+for about a second of filling.
+The build ended no sooner (130 and 128 s against 130 and 118),
+because that package's own crate compiles again in every worktree
+([why, and what was tried](../audit/reusing-our-own-compiled-packages-in-a-new-worktree.md)).
+
 ## Options that were not chosen
 
 - The same copies,
@@ -64,3 +74,8 @@ The order keeps every build filled:
 2.  `cargo-shadow` copies at the first build.
 3.  The Git program stops copying,
     once the new `cargo-shadow` is installed.
+    That includes the build folders inside the repository,
+    such as `package/ide/app/target`,
+    which a ZFS clone brings along today:
+    what a linker wrote there in the seconds before the clone arrives as zeros
+    ([why](../troubleshooting/openzfs-a-snapshot-lacks-what-was-written-through-a-memory-map.md)).

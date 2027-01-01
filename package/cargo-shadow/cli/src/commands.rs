@@ -537,6 +537,8 @@ pub fn run_command(command: Command) -> i32 {
                 // Borrow `&std`: lends the value without copying or giving it away.
                 // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
                 offline: !is_continuous_integration(&std::env::var("CI").unwrap_or_default()),
+                // The catalog CLI has no offline request, so its lockfile check may fetch what the lockfile names.
+                check_offline: false,
                 dry_run,
                 now: now_millis(),
                 // Borrow `&document.settings`: lends the value without copying or giving it away.

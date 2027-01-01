@@ -45,7 +45,7 @@ const SIGINT_EXIT_STATUS = 130;
 
  @example
  ```ts
- const port = containerRunCommitPort({ backend: podmanBackend, image: 'docker.io/library/ubuntu:24.04', kind: 'podman', provider: 'podman' });
+ const port = containerRunCommitPort({ backend: podmanBackend, image: 'docker.io/library/ubuntu:26.04', kind: 'podman', provider: 'podman' });
  ```
  */
 export function containerRunCommitPort({
@@ -71,6 +71,7 @@ export function containerRunCommitPort({
         name: request.name,
         ...(request.provisioningModel === undefined ? {} : { provisioningModel: request.provisioningModel, }),
         ...(request.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: request.quotaWaitSeconds, }),
+        ...(request.rental === undefined ? {} : { rental: request.rental, }),
         ...(request.serverType === undefined ? {} : { serverType: request.serverType, }),
         ...(request.vcpus === undefined ? {} : { vcpus: request.vcpus, }),
       },);
@@ -103,6 +104,7 @@ export function containerRunCommitPort({
         name,
       },);
     },
+    normalUserRefusal: 'containers have no normal user account and run the command as root alone',
     async pullFile({
       guestPath,
       name,

@@ -26,8 +26,17 @@ mvm --backend beam run-commit --prefix fix-lint -- pnpm test
 # Name the worktree's template explicitly
 mvm --backend beam run-commit --name build-box -- pnpm test
 
+# Ask for a 100 GiB disk on a provider that can choose one
+mvm --backend gcloud run-commit --disk-gib 100 -- pnpm test
+
 # Bring a named guest file back to the caller's working folder
 mvm --backend beam run-commit --pull logs/report.txt -- pants --no-pantsd export-codegen //package/logger/core:test.unit
+
+# Start the command again elsewhere when a spot machine is taken away
+mvm --backend auto run-commit --again-when-taken-away -- pnpm test
+
+# Start the command again on another zone or region of one named provider
+mvm --backend gcloud run-commit --again-when-taken-away -- pnpm test
 ```
 
 The command runs on `beam`,
@@ -37,6 +46,39 @@ The command runs on `beam`,
 `hyper-v` (Linux machines,
 through a host named in `~/.config/mvm/hosts.jsonc`,
 keeping no template so far) and `auto`.
+`--again-when-taken-away` runs with `--backend auto`,
+`--backend gcloud`,
+`--backend aws`
+and `--backend beam`,
+and is refused on `--backend libvirt`,
+`--backend utm`
+and `--backend hyper-v`,
+whose machines run on computers of your own that nobody takes away.
+With the option,
+a run whose provider took the machine back,
+or whose machine went away for a reason that is not the command's own,
+including after the command ended and before a named `--pull` file came back,
+runs the command again from the beginning,
+at `--backend auto` on the next offer with the provider that just lost a spot machine last in the spot order,
+and at one named provider on that provider in another zone or region than the lost machine when it offers one,
+putting the lost place last.
+After a second machine is taken away the next one is not spot,
+unless `--rental spot` was asked,
+so the run ends by itself,
+with status 121 when that one is lost too.
+Each new start prints one line naming the machine taken away,
+its zone when known,
+how long it ran and where the command runs now,
+with the new machine's zone when known;
+what the command printed before stays printed,
+and `--pull` files come only from the run that ended.
+A command that ended with a status of its own is never run again,
+also when that status is 121 by chance,
+where the port reports a lost connection apart from an exit status;
+a provider port that answers only an exit status cannot tell the command's own 121 apart from a gone machine,
+so there its 121 counts as gone and runs again.
+`SIGINT` and `SIGTERM` between two machines end the run,
+and the machine of an earlier start has already been destroyed.
 Before a rented `run` or `run-commit` that names neither `--vcpus` nor `--memory`,
 `mvm` prints one plain line on standard error saying which size it took from the job's run records (or the default floors when there is no history),
 why,
@@ -54,6 +96,21 @@ When the kernel ended a process of the command because the machine ran out of me
 a line before them says so and names `--memory`.
 Pass `--no-run-report` to leave all of these off and skip the guest measurement and record for a caller that parses standard error or does not want the measuring cost;
 the record shape is in [what a run record holds](what-a-run-record-holds-and-how-a-backend-reads-it.md).
+`--disk-gib <GiB>` asks a fresh machine for a disk of at least that size.
+Google Cloud,
+Amazon,
+libvirt,
+Hyper-V and UTM Linux set it in their request;
+Beam,
+Beam container,
+Google Cloud Run,
+Podman and UTM macOS or Windows refuse it in one sentence naming the provider,
+and `auto` passes such a provider over with that sentence.
+An image that needs more than was asked gets what it needs.
+A kept disk or template (Google Cloud's kept boot disk and libvirt's kept qcow2)
+smaller than the size asked is not used:
+a larger one is made and one line says so.
+A kept disk or template at least that large is used.
 The Beam backend boots from a saved Beam template;
 Google Cloud attaches the worktree's kept boot disk,
 or creates a fresh one from the Ubuntu image on the first run;
@@ -82,7 +139,7 @@ When no offer can run the job,
 the refusal names every offer tried or passed over and says that
 `--needs-vm` allows a virtual machine when the job needs one.
 On `aws`,
-each run rents a fresh Ubuntu 24.04 machine,
+each run rents a fresh Ubuntu 26.04 machine,
 checks out the pushed commit,
 runs the command line as root,
 streams its output,
@@ -109,12 +166,23 @@ because the machine is not expected to hold those files.
 Before any machine is made the command refuses a worktree with uncommitted or untracked changes unless `--commit` names the revision,
 and a commit the remote does not hold,
 naming the push command to run.
-A commit counts as pushed when any branch or tag the remote lists names it or reaches it through its history,
-so a commit that another push moved past on the same branch is still taken.
-The check first asks the remote for the tips of its branches and tags,
-fetches those tips into the checkout's object store with no branch,
-remote-tracking or tag name written when the commit is none of them,
-and reads reachability from them.
+A commit counts as pushed when any branch or tag the remote lists names it,
+when this checkout's objects show one of those tips reaches it,
+or when the remote answers a fetch of that exact commit at the anonymous URL the machine fetches from,
+so a commit that another push moved past on the same branch is still taken,
+and a shallow checkout does not refuse it.
+The check asks the remote for the tips of its branches and tags,
+reads reachability on this checkout's objects without network,
+and otherwise fetches that one commit into an empty bare repository of its own,
+with depth one,
+no tags,
+no folder listings,
+no file contents,
+and removes that repository afterwards.
+A commit this checkout holds cannot answer for the remote,
+so a commit never pushed is still refused,
+and a refusal says when the remote did not answer at all,
+apart from when it did not hold the commit.
 The guest gives Git's fetch a low-speed abort for the machine,
 and the command that follows has none:
 a rented data-centre machine (Beam,
@@ -327,6 +395,11 @@ the error says so and names `mvm --backend beam list` and `mvm --backend beam de
 A run ended by `SIGINT` or `SIGTERM` destroys its machine before it re-raises the signal,
 and a run that cannot confirm its machine gone says so and ends nonzero,
 as `mvm run` does.
+On Google Cloud the delete of a `run-commit` machine whose kept template disk stays is answered once Google returned the operation for the delete request,
+which Google carries out without the run;
+a refused or unanswered delete request still says the machine may stand and ends nonzero,
+and a machine Google still lists as stopping is waited for by the next run and left alone by the gone-run sweep,
+so neither removes the kept template disk it boots from.
 Two local callers of one template are kept apart by a lock,
 with a message saying to wait for the first command to finish or use another `--name`,
 and the guest script also holds `flock` on the checkout for callers on other hosts.
@@ -362,6 +435,18 @@ Each `--pull PATH` names a guest file to copy to the caller's working folder und
 a relative path starts at the checkout root.
 A named file that cannot be copied out is reported,
 and a run whose command succeeded exits 1 when a named file did not come back.
+When a pull fails because the machine is gone,
+as a provider's answer says,
+that loss counts as a machine loss:
+the run says the machine is gone,
+ends with status 121,
+saves no template,
+logs a spot machine as taken away,
+and with `--again-when-taken-away` runs the command again on a new machine.
+A command that itself failed before its machine was lost has both said,
+the command's status and the machine's loss,
+and ends with the loss status.
+A file missing on a machine that stands keeps the pull failure words and status above.
 
 On Google Cloud the worktree template is one Compute Engine boot disk named
 from the worktree template under mvm's prefix,
@@ -399,7 +484,25 @@ The guest command runs under
 the scope the probe read `io.weight` in on a fresh Ubuntu 24.04.5 guest;
 a guest without `io.weight` runs without the weight and prints one line saying why.
 So on Google Cloud the command is root and its checkout lies below `/root`,
-which the login account `ubuntu` may not enter.
+which the login account `ubuntu` may not enter,
+unless `--as-normal-user` asks for the ordinary account described next.
+`--as-normal-user` runs the command line as the ordinary account `ubuntu`,
+which can use `sudo` without a password.
+The checkout,
+the account's home and Cargo folders,
+the run's Git configuration,
+the temporary folders,
+`/opt/mvm-dev-tools` where rustup adds a toolchain,
+and pnpm's store belong to that account.
+pnpm's store path is asked of pnpm in the checkout (`pnpm store path`),
+never spelled in mvm;
+a checkout without `pnpm-lock.yaml`,
+or a machine without `pnpm`,
+asks nothing.
+`/etc`,
+`/usr`
+and the folders the image's own services use stay root's.
+Without the option nothing changes and the command runs as root.
 `--pull` and GCloud `mvm pull` therefore read as root when the path lies below `/root`:
 root copies the named file into a folder of `ubuntu`,
 `scp` fetches that copy,

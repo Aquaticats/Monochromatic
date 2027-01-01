@@ -284,7 +284,7 @@ fn kept_and_restorable(
     };
     let repair_command: String = format!(
         "`git worktree repair {}`",
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(
             facts.slot_path.as_os_str().as_encoded_bytes(),
         )
     );

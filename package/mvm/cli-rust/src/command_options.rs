@@ -63,7 +63,7 @@ use clap::{
 /// ```ts
 /// export const HELP_FOOTER = `Pass --verbose ...`;
 /// ```
-pub(crate) const HELP_FOOTER: &str = "Pass --verbose before the subcommand to enable debug logging. Pass --backend <auto|aws|beam|beam-container|gcloud|gcloud-run|hetzner|hyper-v|libvirt|ovh|podman|utm|windows-sandbox> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing needs no backend.";
+pub(crate) const HELP_FOOTER: &str = "Pass --verbose before the subcommand to enable debug logging. Pass --backend <auto|aws|beam|beam-container|gcloud|gcloud-run|hetzner|hyper-v|libvirt|ovh|podman|utm|windows-sandbox> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing and spot-providers need no backend.";
 
 /// The least `--vcpus` and `--memory` values today's parser accepts.
 /// What:
@@ -106,6 +106,51 @@ pub(crate) const MINIMUM_QUOTA_WAIT_SECONDS: u64 = 0;
 /// const MAX_SAFE_INTEGER = 2 ** 53 - 1;
 /// ```
 const MAX_SAFE_INTEGER: u64 = (1_u64 << 53) - 1;
+
+/// The words `--rental` accepts,
+/// copied from `RENTAL_KINDS` in `package/mvm/cli/src/backend/rental-kind.ts`.
+/// What:
+///     `RENTAL_KINDS` is the slice of the two rental words,
+///     `spot` and `on-demand`,
+///     in the order today's parser lists them.
+///     Its sibling `&str` would hold only the first word.
+/// Why:
+///     Clap offers exactly the words today's value parser accepts,
+///     in that order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RENTAL_KINDS = ['spot', 'on-demand'] as const;
+/// ```
+pub(crate) const RENTAL_KINDS: &[&str] = &["spot", "on-demand"];
+
+/// What:
+///     `fn rental_option() -> Arg` builds the `--rental KIND` option shared by `create`,
+///     `run`,
+///     `run-commit` and `sizes`.
+/// Why:
+///     One declaration keeps the help sentence,
+///     value name and allowed words of the four commands the same as today's parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rental = option('--rental', choice(RENTAL_KINDS, { metavar: 'KIND' }), { description: message`...` });
+/// ```
+pub(crate) fn rental_option() -> Arg {
+    // What: `choice_option` builds the long option with its value name, allowed words and sentence.
+    // Why:  the four commands share one declaration, so their help cannot drift apart.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return choice_option('rental', 'KIND', RENTAL_KINDS, 'Rent only a machine billed this way: ...');
+    // ```
+    return choice_option(
+        "rental",
+        "KIND",
+        RENTAL_KINDS,
+        "Rent only a machine billed this way: spot is spare capacity the provider may take back, on-demand is a machine it keeps; omitted keeps today's order at every place; a place with no such machine free refuses as it does for lack of room and --backend auto moves on, while a backend that rents nothing refuses when named alone",
+    );
+}
 
 /// What:
 ///     `fn value_option(name: &'static str, value_name: &'static str, help: &'static str) -> Arg` builds a long option that takes one value.
@@ -480,6 +525,33 @@ pub(crate) fn location_option() -> Arg {
 }
 
 /// What:
+///     `fn disk_option() -> Arg` builds `--disk-gib` with its value name and sentence once,
+///     shared by `create` and `sizes`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const diskOption = () => option('--disk-gib', string({ metavar: 'GIB' }), { description: message`...` });
+/// ```
+pub(crate) fn disk_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ranged_integer_option("disk-gib", "GIB", "Least disk the machine may have, in gibibytes; machines on this computer, the Windows computer and the Mac, at Google Cloud and at Amazon get at least this much, and every other backend refuses it because it cannot choose a disk size", MINIMUM_COUNT);
+    // ```
+    return ranged_integer_option(
+        "disk-gib",
+        "GIB",
+        "Least disk the machine may have, in gibibytes; machines on this computer, the Windows computer and the Mac, at Google Cloud and at Amazon get at least this much, and every other backend refuses it because it cannot choose a disk size",
+        MINIMUM_COUNT,
+    );
+}
+
+/// What:
 ///     `fn memory_option() -> Arg` builds `--memory` with its value name and sentence once,
 ///     shared by `create`,
 ///     `run`,
@@ -558,6 +630,32 @@ pub(crate) fn network_option() -> Arg {
         "MODE",
         &["user", "none"],
         "Whether the guest gets a network device: user (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and none gives it no network device at all, so nothing inside it can reach a network while the guest agent, the serial console and the virtiofs share keep working; libvirt only, because a rented machine always has an interface the provider starts it with",
+    );
+}
+
+/// What:
+///     `fn keep_no_disk_option() -> Arg` builds `--keep-no-disk` with its sentence once,
+///     shared by nothing else today.
+/// Why:
+///     The sentence lives here beside the other `run-commit` options,
+///     so help and today's parser cannot drift apart;
+///     its sibling would repeat the same declaration in the command builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keep_no_disk_option = () => flag('--keep-no-disk', { description: message`...` });
+/// ```
+pub(crate) fn keep_no_disk_option() -> Arg {
+    // What: The command builder returns the flag this command's `.arg(...)` adds.
+    // Why:  the sentence stays in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return flag_option("keep-no-disk", "Leave no disk, snapshot or template of this run behind when it ends, including a machine taken away or a run ended early: the machine starts from a fresh disk of the day's image, and a provider that keeps nothing anyway accepts the option unchanged");
+    // ```
+    return flag_option(
+        "keep-no-disk",
+        "Leave no disk, snapshot or template of this run behind when it ends, including a machine taken away or a run ended early: the machine starts from a fresh disk of the day's image, and a provider that keeps nothing anyway accepts the option unchanged",
     );
 }
 

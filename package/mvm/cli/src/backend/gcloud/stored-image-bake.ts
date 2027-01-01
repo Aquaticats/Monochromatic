@@ -22,7 +22,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import type { DevToolsRecipe, } from '../../dev-tools-recipe.ts';
 import { claimStoredImageBake, } from '../stored-cloud-images/index.ts';
-import { gcloudNetworkRoute, } from './config.ts';
+import {
+  GCLOUD_DEFAULT_IMAGE_FAMILY,
+  gcloudNetworkRoute,
+} from './config.ts';
 import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import { repositoryRootFrom, } from '../../repository-root.ts';
@@ -455,10 +458,16 @@ export async function bakeGcloudDevToolsImage({
   await createBakeImage({
     fullName: progress.fullName,
     imageName: progress.imageName,
-    labels: ((system === 'cachyos') ? cachyosDevToolsImageLabels : storedImageLabels)({
-      digest: recipe.digest,
-      madeAtMs: nowMs,
-    },),
+    labels: (system === 'cachyos')
+      ? cachyosDevToolsImageLabels({
+        digest: recipe.digest,
+        madeAtMs: nowMs,
+      },)
+      : storedImageLabels({
+        base: GCLOUD_DEFAULT_IMAGE_FAMILY,
+        digest: recipe.digest,
+        madeAtMs: nowMs,
+      },),
     system,
     project,
     rl,

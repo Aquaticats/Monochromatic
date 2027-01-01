@@ -88,8 +88,8 @@ function hostScpCommand(): readonly [
  ```ts
  await uploadBaseFile({
    alias: 'x13-win',
-   localPath: '/home/me/.cache/mvm/ubuntu-24.04-amd64.vhdx',
-   remotePath: 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx',
+   localPath: '/home/me/.cache/mvm/ubuntu-26.04-amd64.vhdx',
+   remotePath: 'C:\\ProgramData\\mvm\\base\\ubuntu-26.04-amd64.vhdx',
  });
  ```
  */

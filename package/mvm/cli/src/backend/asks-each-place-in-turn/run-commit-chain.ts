@@ -28,8 +28,14 @@ import {
 } from '../machine-kind.ts';
 import { localDateString, } from '../price-lists/price-list-types.ts';
 import type { ProviderName, } from '../provider-records.ts';
+import {
+  admitRunCommitWorkstation,
+  runCommitPortAbsenceReason,
+} from './run-commit-disk-providers.ts';
 import { keepingNoNewTemplate, } from '../run-commit/port-that-keeps-no-new-template.ts';
+import { keepingNoNewDisk, } from '../run-commit/port-that-keeps-no-disk.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
+import { attemptsThatCanRunAsNormalUser, } from '../run-commit/normal-user.ts';
 import type { RunCommitOutcome, } from '../run-commit/run-commit-outcome.ts';
 import type {
   RunCommitAttempt,
@@ -45,6 +51,7 @@ import { gatherCloudOffers, } from './gather-offers.ts';
 import { askOrder, } from './creation-order.ts';
 import { admitThisWorkstation, } from './run-commit-local-admission.ts';
 import { placesTooOldForTheBuildTools, } from './run-commit-places-too-old-for-the-build-tools.ts';
+import type { VirtualRunCommitArgs, } from './run-commit-chain-arguments.ts';
 import { attemptWithRoom, } from './run-commit-provider-with-room.ts';
 import { recordedRunCommitPort, } from './run-commit-record.ts';
 
@@ -53,45 +60,7 @@ import { recordedRunCommitPort, } from './run-commit-record.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
-//region Arguments
-
-/**
- The parsed arguments one virtual `run-commit` receives.
- */
-export type VirtualRunCommitArgs = {
-  readonly commit?: string;
-  readonly name?: string;
-  readonly prefix?: string;
-  readonly quotaWaitSeconds?: number;
-  readonly vcpus?: number;
-  readonly memoryGiB?: number;
-  readonly needs?: readonly VirtualMachineNeed[];
-  readonly pull?: readonly string[];
-  readonly quietReport?: boolean;
-  readonly words: readonly string[];
-};
-
-
 //region Attempts
-
-/**
- Why one provider cannot carry a `run-commit` job, in words a person reads.
-
- @param provider - provider word a port was looked up for
-
- @returns the sentence naming what cannot work there and why
-
- @example
- ```ts
- runCommitPortAbsenceReason('gcloud-run');
- ```
- */
-function runCommitPortAbsenceReason(provider: ProviderName,): string {
-  if (provider === 'gcloud-run') {
-    return 'a Google Cloud Run job has no standing filesystem between executions and refuses file push and pull, so run-commit cannot prepare its checkout and run in it over several steps or bring a named result file back';
-  }
-  return 'this build has no run-commit port for it';
-}
 
 /**
  Builds this run's ordered provider attempts: this workstation when the kind's
@@ -196,6 +165,14 @@ async function buildRunCommitAttempts({
         limits: nameLimitsOfProvider(provider,),
         name: explicitTemplateName,
       },);
+    /**
+     Port with the provider record, and no disk kept when the run asked for none.
+     */
+    const recordedPort = recordedRunCommitPort({
+      ctx,
+      port,
+      provider,
+    },);
     attempts.push({
       ...(answerLine === undefined ? {} : { answerLine, }),
       create,
@@ -203,11 +180,7 @@ async function buildRunCommitAttempts({
         limits: nameLimitsOfProvider(provider,),
         words,
       },),
-      port: recordedRunCommitPort({
-        ctx,
-        port,
-        provider,
-      },),
+      port: (args.keepNoDisk === true) ? keepingNoNewDisk(recordedPort,) : recordedPort,
       provider,
       templateName,
       ...((explicitTemplateName !== undefined) && (templateName !== explicitTemplateName)
@@ -224,11 +197,12 @@ async function buildRunCommitAttempts({
    Whether the local route of this kind can run, and whether it takes the job
    before every other place or only after them.
    */
-  const admission = await admitThisWorkstation({
+  const admission = await admitRunCommitWorkstation({
+    args,
     ctx,
     kind,
-    ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
-    ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
+    notePassover,
+    rl,
   },);
   if (admission.order === 'never') {
     rl.info(`not trying this workstation for a ${kind} run-commit: ${admission.reason}`,);
@@ -267,6 +241,7 @@ async function buildRunCommitAttempts({
       },),
       create: createArgsFromOffer({
         name: machineName,
+        ...(args.diskGiB === undefined ? {} : { diskGiB: args.diskGiB, }),
         ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
         ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
       },),
@@ -282,8 +257,10 @@ async function buildRunCommitAttempts({
   const offerArgs: VirtualCreateRequest = {
     name: machineName,
     needs,
+    ...(args.diskGiB === undefined ? {} : { diskGiB: args.diskGiB, }),
     ...(args.memoryGiB === undefined ? {} : { memoryGiB: args.memoryGiB, }),
     ...(args.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
+    ...(args.rental === undefined ? {} : { rental: args.rental, }),
     ...(args.vcpus === undefined ? {} : { vcpus: args.vcpus, }),
   };
   /**
@@ -436,9 +413,21 @@ export async function runCommitOverChain({
       },);
       // With no offer at all, the core says so itself.
       if (attempts.length === 0) return attempts;
+      /**
+       Offers that may run a command as the normal account.
+       */
+      const allowedAttempts = attemptsThatCanRunAsNormalUser({
+        asNormalUser: args.asNormalUser === true,
+        attempts,
+        notePassover: function notePassoverForNormalUser(reason: string,): void {
+          passovers.push(reason,);
+          notePassover(reason,);
+        },
+        rl,
+      },);
       return [
         await attemptWithRoom({
-          attempts,
+          attempts: allowedAttempts,
           ctx,
           localHadNoRoom: workstation.hadNoRoom,
           lockHolder,

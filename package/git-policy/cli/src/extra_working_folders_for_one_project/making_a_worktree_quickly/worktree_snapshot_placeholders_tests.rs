@@ -84,9 +84,9 @@ fn main_with_nested_subvolumes(
 /// Ignored state the main-checkout rule sets aside,
 /// so the leave-out makes a trash of its own.
 fn with_run_state(repo: &Path) {
-    let state: PathBuf = repo.join("target/debug/incremental/state");
+    let state: PathBuf = repo.join("target/debug/.cache/state");
     std::fs::create_dir_all(state.parent().expect("parent")).expect("directories");
-    std::fs::write(state.as_path(), b"incremental\n").expect("file");
+    std::fs::write(state.as_path(), b"cache\n").expect("file");
 }
 
 /// Take the snapshot the snapshot rung takes for the worktree `destination` of the repository,
@@ -505,7 +505,7 @@ fn btrfs_the_stand_ins_join_the_trash_the_leave_out_made() {
     assert_eq!(
         manifest.entries.len(),
         4,
-        "the incremental directory, Git's directory for the new worktree, the worktree folder and the snapshot's own .git"
+        "the cache directory, Git's directory for the new worktree, the worktree folder and the snapshot's own .git"
     );
     let trash_dir: PathBuf = stage.join(TRASH_PARENT).join(manifest.name.as_str());
     assert_eq!(

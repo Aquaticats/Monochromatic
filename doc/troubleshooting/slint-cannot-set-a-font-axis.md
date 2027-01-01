@@ -135,13 +135,17 @@ The fix belongs in the language properties,
 `FontRequest`,
 `FontQueryKey`,
 shaping,
-and the renderer calls that turn normalized coordinates into design-space coordinates.
+and the renderer calls:
+Skia and Qt take design-space coordinates,
+while FemtoVG and the software renderer take normalized coordinates.
 
 ## Verification
 
 Tested against upstream Slint `master` at commit `a7967b37456d3f8ff7cea60d966fe47f87928636`
-and the fork `https://github.com/Aquaticat/slint` branch `font-variations`
-at commit `d7baada8d67dc1095028e12fb45d1671cac63d77`.
+and the fork `https://github.com/Aquaticat/slint` branch `font-variations`,
+whose head is commit `5e1dad729d`,
+and branch `font-variations-in-whole-commits` at commit `eaa50f1863`,
+which holds the same tree in three commits against `a7967b37`.
 
 The red test is commit `0d02582644` on the fork,
 which contains only the tests and font fixture.
@@ -155,17 +159,67 @@ failed to compile with the `Unknown property font-variations in Text` errors quo
 The full log is `keep/red-test-unknown-property-2026-12-31.log`
 in the session scratch folder.
 
-After the implementation,
-these commands pass on a rented Beam machine:
+A second red state is commit `f8a008cda8` on `font-variations`,
+which adds an `avar`-bent Noto Sans subset and its flat-`avar` reference.
+Skia's `font_weight_700_draws_the_same_instance_as_font_variations` failed there,
+and running the Qt case `font_variations_draw_at_measured_axes` on that commit's library
+made it differ from the flat reference
+in 1252 pixel channels by up to 9 levels.
+Commit `3cb235a8b3` on `font-variations`,
+or `8f8d227b73` on `font-variations-in-whole-commits`,
+mends it.
 
-- `SLINT_TEST_FILTER=font_variations ./tests/run_tests.sh interpreter font_variations`:
-  `test_interpreter_text_font_variations` and `test_interpreter_text_font_variations_default` passed.
-- `SLINT_TEST_FILTER=font_variations ./tests/run_tests.sh rust font_variations`:
-  `text_font_variations::t_0` passed.
-- `cargo test -p i-slint-renderer-software --test font_variations`:
-  `font_variations_change_weight_without_changing_width` passed.
-- `SLINT_TEST_REQUIRE_WGPU=1 cargo test --manifest-path tests/renderers/Cargo.toml --no-default-features --features femtovg --test femtovg font_variations_change_weight_without_changing_width`:
-  passed on llvmpipe (Vulkan).
+The interpreter and Rust text suites,
+the software renderer,
+FemtoVG,
+Skia and Qt pass on a rented Beam machine
+running Ubuntu 24.04,
+with Qt 6.8.3 installed under `/opt/qt` and `QT_QPA_PLATFORM=offscreen` for Qt:
+
+- `SLINT_TEST_FILTER=text/ cargo test --manifest-path tests/Cargo.toml -p test-driver-interpreter --all-features`:
+  43 text cases passed,
+  including `test_interpreter_text_font_variations` and its default variant.
+- `SLINT_TEST_FILTER=text/ cargo test --manifest-path tests/Cargo.toml -p test-driver-rust --all-features --test text`:
+  49 text cases passed.
+- `cargo test -p i-slint-renderer-software` text test binaries passed,
+  including `font_variations_change_weight_without_changing_width`.
+- `SLINT_TEST_REQUIRE_WGPU=1 cargo test --manifest-path tests/renderers/Cargo.toml --no-default-features --features femtovg --test femtovg`:
+  all shared cases passed on llvmpipe (Vulkan).
+- `cargo test --manifest-path tests/renderers/Cargo.toml --no-default-features --features skia --test skia`:
+  all shared cases passed,
+  and `cargo test -p i-slint-renderer-skia --features x11 --test text_layout_cache --test rendering`
+  passed.
+- `QT_QPA_PLATFORM=offscreen cargo test --manifest-path tests/Cargo.toml -p test-backends --test qt`:
+  24 Qt backend cases passed,
+  including `font_variations_draw_at_measured_axes`.
+- `cargo test -p i-slint-backend-qt --lib` passed.
+- `cargo clippy` on the touched core,
+  renderer,
+  backend and test crates passed with only
+  pre-existing warnings,
+  and `rustfmt --edition 2024 --check` on the touched files passed.
+
+The Skia measurement at 24 px for `"Hamburgefonstiv"` in Noto Sans on the `font-variations` series:
+
+- At upstream `a7967b37`,
+  `font-weight: 700` drew row ink 373192,
+  the sum of 255 minus red over the row.
+- At `f8a008cda8` on the branch,
+  the same `font-weight: 700` drew 375919,
+  and so did `font-variations: ["'wght' 700"]` when the `avar` double-mapping was present.
+- At `5e1dad729d` after the fix,
+  both draw 373192 again,
+  matching the flat-`avar` reference `font-variations: ["'wght' 705.02"]`.
+  Noto Sans 700 normalizes through `avar` to 9995/16384,
+  which the flat font at 705.02 reaches without `avar`.
+- `GRAD` 150 on the Roboto Flex subset drew 295032 in both the pre-fix and fixed branch,
+  and Noto Sans without `GRAD` stayed identical with and without `font-variations: ["'GRAD' 150"]`.
+
+On Qt 6.8.3 after the fix,
+the `font-weight: 700` row differs from the flat reference in at most two pixel channels
+by one level,
+caused by antialias rounding between the two font files,
+while the pre-fix row differed by 1252 channels up to 9 levels.
 
 Patterns that work cleanly with the fork,
 as measured by `tests/cases/text/font_variations.slint` and the renderer tests:
@@ -198,11 +252,14 @@ No runtime error is reachable.
 ## Verified workarounds
 
 The minimal upstream-compatible fix is the fork branch `font-variations`,
-commits `0d02582644..d7baada8d67dc1095028e12fb45d1671cac63d77` against `a7967b37`.
+commits `0d02582644..5e1dad729d` against `a7967b37`,
+or `font-variations-in-whole-commits`,
+commits `60903fa182`,
+`8f8d227b73` and `eaa50f1863` against `a7967b37`.
 Fetch it with:
 
 ```sh
-git fetch https://github.com/Aquaticat/slint.git font-variations
+git fetch https://github.com/Aquaticat/slint.git font-variations-in-whole-commits
 ```
 
 The change adds `font-variations` as a list of CSS variation settings
@@ -211,7 +268,13 @@ stores it in `FontRequest.variations`,
 includes it in `FontQueryKey`,
 pushes `StyleProperty::FontVariations` in shaping,
 stores the shaped `skrifa::instance::Location` in `ResolvedFont`,
-and passes `normalized_coords` to the Skia and Qt font caches.
+and passes `normalized_coords` to FemtoVG,
+Anyrender and the software renderer.
+Skia and Qt take design-space coordinates,
+so the explicit `font-variations` and synthesized axis values travel to them
+through `GlyphRenderer::draw_glyph_run`;
+`variation_design_settings` filters them to axes the font has
+and lets explicit settings win.
 Its tradeoffs:
 
 - It adds a public Slint API of one property type plus window and styled-text defaults,
@@ -219,10 +282,12 @@ Its tradeoffs:
   as discussed on [slint-ui/slint#11960](https://github.com/slint-ui/slint/pull/11960).
 - It is a downstream fork until upstream accepts it;
   consumers must pin the fork and rebase it.
-- Skia and Qt convert normalized coordinates back to design-space values
-  with the linear `fvar` range only,
-  which is exact for `GRAD` on Roboto Flex
-  but not for axes with a non-identity `avar` mapping.
+- An earlier fork revision inverted normalized coordinates through the linear `fvar` range only.
+  That moved axes with a non-identity `avar` mapping:
+  Noto Sans `font-weight: 700` drew near design 705 in Skia and Qt.
+  The fix carries the font's own axis values instead,
+  so `font-weight` and `font-variations` stay at the shaped location for an `avar` table,
+  and `GRAD` is unchanged.
 - A consumer-side alternative is baking the axis into a static font file
   with `fontTools.varLib.instancer`;
   its tradeoffs are a second font payload,
@@ -287,6 +352,8 @@ The six-constraint check:
 The draft is not filed;
 the owner instructed no pull request,
 comment or issue for this work.
+The `font-variations-in-whole-commits` branch gives reviewers the same tree
+in buildable commits with messages from the Slint commit template.
 If filed later,
 the poster's risk is ordinary public-repository exposure from maintainers
 and trust or blocklist systems;

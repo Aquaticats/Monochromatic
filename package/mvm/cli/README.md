@@ -155,11 +155,101 @@ mvm --backend auto exec dev-01 -- uname -a
 mvm --backend auto destroy dev-01
 ```
 
+`create`,
+`run`,
+`run-commit` and `sizes` take `--rental spot|on-demand` to rent only a machine billed that way:
+`spot` is spare capacity a provider may take back,
+and `on-demand` is a machine it keeps.
+Omitted keeps today's order at every place;
+a backend that rents nothing refuses the option when named alone,
+and `sizes` lists and prices only the kind asked for.
+
+`run-commit --as-normal-user` runs the command line as an ordinary account that
+can use `sudo` without a password instead of root.
+The checkout,
+home and temporary folders of the command,
+the pnpm store asked of pnpm in the checkout,
+and `/opt/mvm-dev-tools` belong to that account,
+while `/etc`,
+`/usr`
+and what the image's own services use stay root's;
+mvm's own checkout,
+tool and cache steps still run as root.
+
+`create`,
+`run-commit` and `sizes` take `--disk-gib <GiB>` to ask for a disk of at least
+that many gibibytes.
+Google Cloud,
+Amazon,
+libvirt,
+Hyper-V and UTM Linux set it in their request;
+other providers refuse it in one sentence naming the provider,
+and `auto` passes them over.
+A kept disk or template smaller than the ask is not used,
+a larger one is made with one line saying so,
+and an image that needs more than was asked gets what it needs.
+`mvm sizes` prints the local guest's disk and its cost lines leave cloud disks out,
+so a cloud disk is billed beside the machine.
+
+`mvm --backend gcloud run-commit --keep-no-disk` leaves no disk,
+snapshot or template of the run behind when it ends.
+It starts from a fresh disk of the day's image instead of a kept disk of the run's name,
+and no disk is saved when the command ends,
+including a machine the provider took away
+and a run ended early by a signal,
+a failed setup
+or a pull that fails.
+A provider that keeps nothing anyway accepts the option unchanged,
+and `auto` hands it on.
+It carries no number and no name.
+
+`mvm --backend gcloud run-commit --again-when-taken-away`,
+also available with `--backend auto`,
+`--backend aws`
+and `--backend beam`,
+runs the command again from the beginning on another machine
+when its provider took the spot machine back
+or the machine went away for a reason that is not the command's own.
+With one named provider it starts again on that provider in another zone or region than the lost machine when the provider offers one,
+putting the lost place last;
+the option is refused on `--backend libvirt`,
+`--backend utm`
+and `--backend hyper-v`,
+whose machines nobody takes away.
+After a second machine is taken away the next machine is not spot,
+unless `--rental spot` was asked,
+and each new start prints one line naming the machine taken away,
+its zone when known,
+how long it ran and where the command runs now,
+with the new machine's zone when known.
+
 [Commands with examples](doc/commands-with-examples.md) shows the others,
 and `mvm --help` lists them all.
 What a place needs before its first machine,
 such as a sign-in or a program,
 is in [What each backend needs first](doc/what-each-backend-needs-first.md).
+
+## Which spot providers are good or naughty
+
+`mvm spot-providers` prints one line per provider whose spot machines this computer rented:
+whether it is good or naughty now,
+how many machines were kept and taken away over the last day and over all log lines,
+when one was last taken away,
+and for a naughty one the moment its window ends.
+A provider is good again as soon as it lets a later machine end by itself.
+
+```sh
+# package/mvm/cli/README.md
+mvm spot-providers
+```
+
+The log lives at `~/.local/share/mvm/spot-machine-log.jsonl`,
+beside its older rotated file `~/.local/share/mvm/spot-machine-log.1.jsonl`.
+`MVM_SPOT_MACHINE_LOG_DIR` moves both files to another folder.
+A torn or unknown line is skipped.
+For tests,
+`MVM_TEST_CLOCK_MS` fixes the moment the verdict is judged at,
+in milliseconds since 1970.
 
 ## Where a machine can run
 

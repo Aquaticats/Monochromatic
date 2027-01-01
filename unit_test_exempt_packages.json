@@ -27,9 +27,9 @@
     "rust-windows-clippy": "a helper of tests that run on Linux: it does not compile for Windows (std::os::unix), and nothing released for Windows uses it",
     "rust-macos-clippy": "a helper of tests that run on Linux: it does not compile for macOS (libc::prctl), and nothing released for macOS uses it"
   },
-  "package/fix-packages-after-copying-a-folder/core-rust": {
-    "rust-windows-clippy": "used on Linux only: it depends on parallel-work-within-a-budget and disposable-test-folders, which do not compile for Windows",
-    "rust-macos-clippy": "used on Linux only: it depends on starting-and-watching-programs and disposable-test-folders, which do not compile for macOS"
+  "package/cargo-build-folder-copy/core-rust": {
+    "rust-windows-clippy": "used on Linux only: its tests depend on disposable-test-folders, which does not compile for Windows",
+    "rust-macos-clippy": "used on Linux only: its tests depend on disposable-test-folders, which does not compile for macOS"
   },
   "package/git-policy/cli": {
     "rust-windows-clippy": "released for Linux only; psm and aws-lc-sys compile C and assembly with a Windows compiler the Linux runner lacks",
@@ -37,8 +37,7 @@
   },
   "package/ide/app": {
     "rust-tests-for-release": {
-      "test": "the window tests of the same job start the release build, and these tests use the libraries compiled for it",
-      "test.wayland": "starts the release build in a window and measures it there"
+      "test": "the window tests of the same job start the release build, and these tests use the libraries compiled for it"
     }
   },
   "package/linter/monochromatic-lint": {

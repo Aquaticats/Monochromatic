@@ -44,6 +44,64 @@ export type BeamCreateRunState = {
 //region Interruption
 
 /**
+ Wires SIGINT and SIGTERM to stop one Beam create: the first signal records itself
+ in the state and aborts the running command, and the returned detach removes
+ both listeners.
+
+ @param state - state the signal is recorded in
+
+ @returns the abort controller and the listener remover
+
+ @example
+ ```ts
+ const { abort, detach } = watchingBeamCreateSignals({ state });
+ ```
+ */
+export function watchingBeamCreateSignals({
+  state,
+}: {
+  readonly state: BeamCreateRunState;
+},): {
+  readonly abort: AbortController;
+  readonly detach: () => void;
+} {
+  /**
+   Signal handed to the running command so an interruption kills it.
+   */
+  const abort = new AbortController();
+  /**
+   Handler for both signals an interruption arrives as.
+
+   @param signal - the signal that arrived
+   */
+  function onSignal(signal: NodeJS.Signals,): void {
+    if (state.interrupted !== undefined)
+      return;
+    state.interrupted = signal;
+    abort.abort();
+  }
+  for (const signal of [
+    'SIGINT',
+    'SIGTERM',
+  ] as const) process.on(
+    signal,
+    onSignal,
+  );
+  return {
+    abort,
+    detach: function detach(): void {
+      for (const signal of [
+        'SIGINT',
+        'SIGTERM',
+      ] as const) process.removeListener(
+        signal,
+        onSignal,
+      );
+    },
+  };
+}
+
+/**
  Removes any machine an interrupted Beam create left under its name, prints the
  interruption sentence and ends this process with the signal that arrived.
 

@@ -185,6 +185,14 @@ pub const CRATE_ENTRIES: &[CrateSnapshotEntries] = &[
         names: &["Cargo.toml", "Cargo.lock", "src"],
     },
     CrateSnapshotEntries {
+        crate_folder: "cargo-build-folder-copy/core-rust",
+        names: &["Cargo.toml", "Cargo.lock", "src"],
+    },
+    CrateSnapshotEntries {
+        crate_folder: "quoting-a-word-for-every-shell/core-rust",
+        names: &["Cargo.toml", "Cargo.lock", "src"],
+    },
+    CrateSnapshotEntries {
         crate_folder: "forbidden-strings/cli",
         names: &["Cargo.toml", "Cargo.lock", "build.rs", "src", "data"],
     },

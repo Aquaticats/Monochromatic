@@ -16,6 +16,7 @@ import {
   removeContainerRouteRecord,
 } from '../container-routes/route-store.ts';
 import { refusingClone, } from '../container-routes/unsupported-clone.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import { waitUntilGone, } from '../container-routes/wait-until-gone.ts';
 import {
   beamPriceUsd,
@@ -23,6 +24,7 @@ import {
 } from '../price-lists/beam-price-list.ts';
 import { NO_PRICE_RATE, } from '../price-lists/price-list-types.ts';
 import { PREFERRED_TIER, } from '../beam-configuration.ts';
+import { rentalOfBeamTier, } from '../rental-kind.ts';
 import { isRecord as isBeamRecord, } from '../plain-record.ts';
 import {
   maskBeamText,
@@ -352,6 +354,10 @@ export async function beamContainerDestroyAll(): Promise<void> {
  ```
  */
 export async function beamContainerSizes(args: SizesRequest,): Promise<SizesAnswer> {
+  refuseDiskSizeOnProvider({
+    ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
+    provider: 'beam-container',
+  },);
   /**
    Numbers this sandbox would be made at.
    */
@@ -364,12 +370,16 @@ export async function beamContainerSizes(args: SizesRequest,): Promise<SizesAnsw
    */
   const prices = await readBeamPriceList();
   /**
+   Cheapest tier of the rental kind a create asks for.
+   */
+  const tier = (args.rental === 'on-demand') ? 'shared' : PREFERRED_TIER;
+  /**
    Hourly sandbox rate of the tier a create asks first.
    */
   const hour = beamPriceUsd({
     memoryGiB: allocation.memoryMiB / MEBIBYTES_PER_GIBIBYTE,
     prices,
-    tier: PREFERRED_TIER,
+    tier,
     vcpus: allocation.vcpus,
   },);
   /**
@@ -380,7 +390,7 @@ export async function beamContainerSizes(args: SizesRequest,): Promise<SizesAnsw
     : `${hour.toFixed(PRICE_DECIMALS,)} USD per hour`;
   return {
     lines: [
-      `Beam container sandbox with ${String(allocation.vcpus,)} vCPUs and ${String(allocation.memoryMiB,)} MiB of memory at ${priceWords} on the ${PREFERRED_TIER} tier in region ${BEAM_CONTAINER_REGION}, excluding tax; a tier without room is followed by the next dearer one`,
+      `Beam container sandbox with ${String(allocation.vcpus,)} vCPUs and ${String(allocation.memoryMiB,)} MiB of memory at ${priceWords} on the ${tier} tier (rented as ${rentalOfBeamTier(tier,)}) in region ${BEAM_CONTAINER_REGION}, excluding tax; a tier without room is followed by the next dearer one of the same rental kind`,
     ],
   };
 }

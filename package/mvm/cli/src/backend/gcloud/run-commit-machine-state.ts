@@ -43,11 +43,17 @@ export type GcloudRunCommitMachineState = {
    */
   readonly templateDiskName?: string;
   readonly diskWasCreatedThisRun: boolean;
+  readonly diskSizeGb: number;
   readonly templateName: string;
   /**
    Mark of the data folder, which this run's disks carry.
    */
   readonly hostMark: string;
+  /**
+   Whether this run keeps no disk, so its boot disk goes with its machine and
+   no template is labelled or removed beside it.
+   */
+  readonly keepNoDisk?: boolean;
   templateSaved: boolean;
   /**
    Whether this run chose not to keep its new disk as the template because the

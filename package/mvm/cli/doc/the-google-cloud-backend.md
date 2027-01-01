@@ -20,6 +20,10 @@ disk or region by name) and for the writes a `run-commit` and a `destroy` make:
 `compute disks update --update-labels`,
 and the matching creates and deletes of `mvm create` and `mvm destroy`;
 each operation answer is waited for by its own name through the zone's operations wait call,
+except the delete of a `run-commit` machine whose kept template disk stays:
+that run answers once Google returned the delete's operation,
+which Google carries out without the run,
+and a delete request Google refused or left unanswered still says the machine may stand and ends nonzero;
 each write carries a random `requestId` UUID kept across retries of one wish,
 and `MVM_GCLOUD_COMMAND` names a stand-in command that every read and write goes through as before.
 Writes stay with the `gcloud` command when they are not one of those,
@@ -56,6 +60,8 @@ every zone `gcloud compute zones list` answers is searched in its own order,
 and `--location` or `MVM_GCLOUD_ZONES` replaces that list with comma-separated or
 whitespace-separated zones and regions,
 a region expanding to its zones in gcloud's order.
+`sizes` reads a day's kept copy of that zone list when neither names entries;
+other commands ask each time.
 `MVM_GCLOUD_NETWORK` chooses `iap-nat` (the default:
 no external address,
 SSH and file transfer through an IAP tunnel,
@@ -79,6 +85,16 @@ When the project's router quota leaves no room,
 mvm leaves out the region,
 says which region it left out and that the quota can be raised,
 and takes its cheapest fitting option in a region that already has a NAT.
+That line is no sign of a wait:
+Google is asked for no router then.
+Traced on 2026-12-31,
+the time after it went into the disk and the machine:
+in one first call Google took 26.8 s for the disk and 5.6 s for the machine,
+in another 0.6 s and 5.8 s.
+Asking regions with a router first was written and left out,
+because the quota is small,
+idle pairs stay until somebody removes them,
+and the router had cost no time.
 
 An idle pair costs nothing for the Cloud Router,
 which Google's price list says is provided free of charge
@@ -141,6 +157,21 @@ Compute Engine prices come from the Cloud Billing Catalog API's Compute Engine S
 or from a dated copy refreshed daily under `~/.cache/mvm/price-lists/` (moved by `MVM_PRICE_LISTS_DIR`);
 all fitting types in all selected zones are ordered cheapest first by the rate the list gives,
 spot before standard where spot is cheaper.
+Google's [method reference](https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list#Authorization-scopes)
+says that request "Requires one of the following OAuth scopes",
+and lists `https://www.googleapis.com/auth/cloud-platform`,
+`https://www.googleapis.com/auth/cloud-billing`
+and `https://www.googleapis.com/auth/cloud-billing.readonly`.
+mvm names the right `https://www.googleapis.com/auth/cloud-billing.readonly` when Google refuses the price list,
+saying the account is missing it when Google's words name insufficient scopes,
+and always says the machine runs without a price.
+The request cannot be made with no right:
+Google accepts only those OAuth scopes.
+Google's [page on reading public prices](https://cloud.google.com/billing/v1/how-tos/catalog-api?hl=en)
+says "Before you can use the Cloud Billing Catalog API,
+you'll need to enable the Cloud Billing API and get an API key.",
+so the Cloud Billing API (`cloudbilling.googleapis.com`) must be enabled in the project,
+while mvm sends the existing `gcloud` login's OAuth token rather than an API key.
 A stale copy names its old date and refresh failure,
 and an unreadable list names its fallback.
 Spot is asked for first with `--instance-termination-action=DELETE`;
@@ -231,7 +262,9 @@ every other backend refuses it,
 saying its provider has no such setting.
 The machines of `run` and `run-commit` get an end without it
 (see [A machine made for one command has an end](running-commands-in-a-machine.md#a-machine-made-for-one-command-has-an-end)).
-The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
+The default image family is `ubuntu-2604-lts-amd64` in `ubuntu-os-cloud`,
+Ubuntu 26.04 LTS (`https://docs.cloud.google.com/compute/docs/images/os-details`,
+read 2026-12-31),
 with a 50 GiB boot disk,
 the size a guest on this host gets too,
 whose type follows the machine family:
@@ -257,8 +290,11 @@ A create with no `--image` also reads one
 started beside its machine-type plan,
 and boots the newest mvm-labelled dev-tools image under 24 hours old when its disk fits the 50 GiB boot disk;
 a dev-tools image carries `mvm=true`,
-`mvm-image-made-at` and `mvm-image-digest`.
-Otherwise it boots the plain `ubuntu-2404-lts-amd64` family,
+`mvm-image-made-at`,
+`mvm-image-base` and `mvm-image-digest`,
+and only one whose `mvm-image-base` is the default family is chosen,
+so a stored image baked from another Ubuntu release is left out.
+Otherwise it boots the plain `ubuntu-2604-lts-amd64` family,
 says so in one line,
 and starts a bake in the detached user unit `mvm-gcloud-stored-image-bake`;
 an unreadable listing or a refused stored image falls back to the plain family with a line saying why.
@@ -394,6 +430,9 @@ in `gcloud-machine-types/`,
 so only the first of them in a day waits for them,
 whichever worktree's build of mvm reads them;
 delete that folder to have the types read anew.
+`sizes` keeps the zone list beside them there for the same day,
+as `zones-<digest of the project id>.shape-1.json`,
+so a listing with both kept answers young starts no `gcloud` and sends no request.
 A list of types that did not arrive whole
 (the command was ended,
 at its deadline of three minutes or by a signal,

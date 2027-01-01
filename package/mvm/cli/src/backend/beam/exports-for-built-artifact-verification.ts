@@ -37,6 +37,7 @@ export {
   BEAM_PRICE_REGION,
   beamAllocation,
   beamSizesLines,
+  beamTiersForRental,
   beamTiersToTry,
   describeBeamMachine,
   type BeamAllocation,
@@ -235,6 +236,10 @@ export {
   commandScriptForPortOf,
   setupScriptForPortOf,
 } from '../run-commit/run-commit-plan.ts';
+export {
+  attemptsThatCanRunAsNormalUser,
+  normalUserRefusalSentence,
+} from '../run-commit/normal-user.ts';
 export { runFlushesGuestDisk, } from '../run-commit/port.ts';
 export { beamRunCommitPort, } from './run-commit-port.ts';
 export {

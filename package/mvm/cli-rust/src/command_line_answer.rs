@@ -64,6 +64,56 @@ use monochromatic_mvm::command_line::command;
 /// ```
 use crate::backend_refusal::backend_refusal;
 
+/// Import the scan's own parser and answer.
+/// What:
+///     `answer` reads one `scan-a-branch` command line and answers it or asks for a hand-over,
+///     and `ScanAnswer` is either a hand-over or the lines and status the scan prints.
+///     Their sibling is this module's general `Answer`,
+/// which main prints the same way.
+/// Why:
+///     A scan handed a listing file answers without Node,
+/// and a scan needing a provider's listing stays handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runBranchScan } from './branch-scan-main.ts';
+/// ```
+use crate::scan_a_branch_answer::{
+    ScanAnswer,
+    answer as scan_a_branch_answer,
+};
+
+/// Import the spot-providers answer.
+/// What:
+///     `answer` builds every line `mvm spot-providers` prints from the spot-machine log.
+///     Its sibling is the TypeScript command that stays the log's writer.
+/// Why:
+///     The command answers without Node,
+/// and clap still handles its help and wrong words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printSpotProviders } from './spot-providers-command.ts';
+/// ```
+use crate::spot_providers_answer::answer as spot_providers_answer;
+
+/// Import the gcloud sizes answer and its hand-over marker.
+/// What:
+///     `answer` answers `mvm --backend gcloud sizes` from the kept files,
+///     and `SizesAnswer` says whether it answered or asks for a hand-over.
+///     Their sibling is the TypeScript listing that stays for a missing or old file.
+/// Why:
+///     The command answers without Node while both kept lists are young.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudSizes } from './backend/gcloud/sizes.ts';
+/// ```
+use crate::gcloud_sizes_answer::{
+    SizesAnswer,
+    answer as gcloud_sizes_answer,
+};
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -116,6 +166,27 @@ pub(crate) enum Answer {
         /// Why:
         ///     `main` prints it and exits one without starting Node.
         error: Error,
+    },
+    /// A command this program answered itself.
+    Answered {
+        /// What:
+        ///     `stdout` owns every line the command prints on standard output.
+        ///     Its sibling is the lines on the error stream.
+        /// Why:
+        ///     `main` writes it on standard output.
+        stdout: String,
+        /// What:
+        ///     `stderr` owns every line the command prints on standard error.
+        ///     Its sibling is the lines on standard output.
+        /// Why:
+        ///     `main` writes it on standard error.
+        stderr: String,
+        /// What:
+        ///     `status` is the command's exit status.
+        ///     Its sibling is each refusal status of the other commands.
+        /// Why:
+        ///     `main` ends the process with it.
+        status: i32,
     },
     /// A wrong call refused because its backend word is missing or unknown.
     Backend {
@@ -193,11 +264,32 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     {
         return Answer::HandOver;
     }
-    let is_scan: bool = issued
+    // What: `scan-a-branch` reads its own words with today's strict parser and refusal status two.
+    // Why:  a handed listing answers without Node, and a call needing a provider's listing stays handed over.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (keptWords[0] === 'scan-a-branch') return scanBranchAnswer(keptWords.slice(1));
+    // ```
+    if issued
         .kept_words
         .first()
         .map(is_scan_a_branch)
-        .unwrap_or(false);
+        .unwrap_or(false)
+    {
+        return match scan_a_branch_answer(&issued.kept_words[1..]) {
+            ScanAnswer::HandOver => Answer::HandOver,
+            ScanAnswer::Answered {
+                stdout,
+                stderr,
+                status,
+            } => Answer::Answered {
+                stdout,
+                stderr,
+                status,
+            },
+        };
+    }
     // What: `Vec::with_capacity(...)` leaves room for clap's program name and every kept word.
     // Why:  clap reads argument zero as the program name.
     //
@@ -210,16 +302,6 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     argv.extend(issued.kept_words.iter().cloned());
     match command().try_get_matches_from(argv) {
         Ok(matches) => {
-            // What: the branch scan owns its parser, so every parse it accepts stays handed over.
-            // Why:  today's branch scan runs its own strict parser and exit status two.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (isScan) return { kind: 'handOver' };
-            // ```
-            if is_scan {
-                return Answer::HandOver;
-            }
             // What: `bake-windows-dev-tools` is today's hidden command that names no backend.
             // Why:  today's program runs it before resolving a backend.
             //
@@ -230,18 +312,34 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
             if matches.subcommand_name() == Some("bake-windows-dev-tools") {
                 return Answer::HandOver;
             }
+            // What: `spot-providers` needs no backend and reads only its log.
+            // Why:  today's program dispatches it before resolving a backend, so a bogus backend word is ignored too.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (args.cmd === 'spotProviders') { await printSpotProviders(); return; }
+            // ```
+            if matches.subcommand_name() == Some("spot-providers") {
+                return Answer::Answered {
+                    stdout: spot_providers_answer(),
+                    stderr: String::new(),
+                    status: 0,
+                };
+            }
             return match backend_refusal(issued.backend_value.as_str()) {
                 Some(sentence) => Answer::Backend {
                     sentence,
                 },
-                None => Answer::HandOver,
+                None => match gcloud_sizes_answer_of(&issued, &matches) {
+                    // A Google Cloud sizes call with both kept files young was answered here.
+                    Some(answer) => answer,
+                    // Anything else stays handed over unchanged.
+                    None => Answer::HandOver,
+                },
             };
         }
         Err(error) => {
             if error.kind() == ErrorKind::DisplayHelp {
-                if is_scan && !scan_line_without_help_parses(issued.kept_words.as_slice()) {
-                    return Answer::HandOver;
-                }
                 // What: `Answer::Help(error)` carries clap's help page to print on standard output.
                 // Why:  main exits zero after printing it.
                 //
@@ -252,9 +350,6 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
                 return Answer::Help {
                     error,
                 };
-            }
-            if is_scan {
-                return Answer::HandOver;
             }
             // What: `Answer::Refusal(error)` carries clap's own message for standard error.
             // Why:  main prints it and exits one without starting Node.
@@ -270,9 +365,68 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     }
 }
 
-/// Read one issued command line,
-/// or nothing when an argument is not UTF-8.
+/// Answer a Google Cloud `sizes` call from the kept files,
+/// or ask for a hand-over.
 /// What:
+///     `fn gcloud_sizes_answer_of(issued: &IssuedCommandLine, matches: &clap::ArgMatches) -> Option<Answer>`
+///     checks the call names the `gcloud` backend and the `sizes` command,
+///     and answers it through the gcloud sizes module.
+///     Its sibling is the TypeScript listing that answers every other backend.
+/// Why:
+///     Only a settled backend and command can be answered from the kept files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gcloudSizesAnswerOf(issued, matches) {
+///   const backend = issued.backendValue === '' ? process.env.MVM_BACKEND : issued.backendValue;
+///   if (backend !== 'gcloud' || matches.subcommandName !== 'sizes') return undefined;
+///   return gcloudSizes(matches.subcommandValues);
+/// }
+/// ```
+fn gcloud_sizes_answer_of(
+    issued: &IssuedCommandLine,
+    matches: &clap::ArgMatches,
+) -> Option<Answer> {
+    // What: the backend word the call names, the flag winning over the environment variable.
+    // Why:  the kept files belong to the Google Cloud backend alone.
+    //
+    // In TS you'd write (pseudocode):
+    // const backend = issued.backendValue === '' ? process.env.MVM_BACKEND : issued.backendValue;
+    let backend_word: String = if issued.backend_value.is_empty() {
+        std::env::var("MVM_BACKEND").unwrap_or_default()
+    } else {
+        issued.backend_value.clone()
+    };
+    if backend_word != "gcloud" {
+        return None;
+    }
+    // What: the parsed `sizes` options, or nothing for any other command.
+    // Why:  this answer handles only the sizes listing.
+    //
+    // In TS you'd write (pseudocode):
+    // const sub = matches.subcommand(); if (sub?.[0] !== 'sizes') return undefined;
+    let subcommand = matches.subcommand()?;
+    if subcommand.0 != "sizes" {
+        return None;
+    }
+    return match gcloud_sizes_answer(subcommand.1) {
+        // The kept files were missing or old, so today's program answers.
+        SizesAnswer::HandOver => None,
+        // The listing was answered with today's streams and status.
+        SizesAnswer::Answered {
+            stdout,
+            stderr,
+            status,
+        } => Some(Answer::Answered {
+            stdout,
+            stderr,
+            status,
+        }),
+    };
+}
+
+/// Read one issued command line,
+/// or nothing when an argument is not UTF-8./// What:
 ///     `fn read(arguments: &[OsString]) -> Option<IssuedCommandLine>` converts every argument
 ///     to owned text and then splits the infrastructure flags off a filtered copy.
 ///     Its sibling would read straight from `std::env::args()`,
@@ -458,32 +612,4 @@ fn strip_global_flags(raw: &[String]) -> (Vec<String>, String) {
     // return [kept, backendValue];
     // ```
     return (kept, backend_value);
-}
-
-/// Tell whether the branch scan's own options and values parse when the help word is left out.
-/// What:
-///     `fn scan_line_without_help_parses(filtered: &[String]) -> bool` builds the same words without `--help`
-///     and lets clap parse them.
-/// Why:
-///     `scan-a-branch --help extra` is a refusal today,
-/// and clap's help action stops before it sees `extra`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return clapParser.tryParse(words.filter((word) => word !== '--help')).ok;
-/// ```
-fn scan_line_without_help_parses(filtered: &[String]) -> bool {
-    // What: `Vec::with_capacity(filtered.len() + 1)` leaves room for the program name and every kept word.
-    // Why:  the check parser reads the same command line without the help word.
-    let mut argv: Vec<String> = Vec::with_capacity(filtered.len() + 1);
-    argv.push(String::from("mvm"));
-    for word in filtered {
-        if word == "--help" {
-            continue;
-        }
-        argv.push(word.clone());
-    }
-    // What: `try_get_matches_from(argv)` answers whether every remaining word is valid for the scan.
-    // Why:  a trailing word or missing value it refuses belongs to today's strict parser.
-    return command().try_get_matches_from(argv).is_ok();
 }

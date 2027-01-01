@@ -32,6 +32,8 @@ import {
   durationSeconds,
   RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  SPOT_MACHINE_LOG_DIR_ENV,
+  SPOT_MACHINE_LOG_FILE_NAME,
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
@@ -604,7 +606,7 @@ await describe({
         expect(result.exitCode,).toBe(7,);
         expect(result.stdout.trim(),).toBe(made.commit.slice(0, 7,),);
         expect(await readFile(join(made.work, 'report.txt',), 'utf8',),).toBe('the report\n',);
-        expect(result.stderr,).toContain('ran on aws: virtual-machine, 8 vCPUs, 32.00 GiB, m7i.2xlarge',);
+        expect(result.stderr,).toContain('ran on aws: virtual-machine, rented as spot, 8 vCPUs, 32.00 GiB, m7i.2xlarge',);
         expect(result.stderr,).toContain('cost ',);
         expect(result.stderr,).not.toContain('cost unknown',);
         expect(result.stderr,).toContain(' USD;');
@@ -1276,6 +1278,136 @@ await describe({
         await closed;
         expect(said.join('',),).toContain('failure kind: interrupted recoverable: false',);
         expect(await runningMachinesOf(made,),).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'says the machine is gone and ends 121 when Amazon took it back after the command and before the pull',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf({ machines: { guest: 'spot-taken-back-after-command', }, },),
+        },);
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--name',
+          'aws-pull-gone',
+          '--no-run-report',
+          '--pull',
+          'report.txt',
+          '--',
+          String.raw`printf 'the report\n' > report.txt`,
+        ],);
+        expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(result.stderr,).toContain('the spot machine mvm-aws-pull-gone',);
+        expect(result.stderr,).toContain('on aws was taken back by Amazon',);
+        expect(result.stderr,).not.toContain('failed in both ways',);
+      },
+    },),
+    it({
+      name: 'says the failed command status too and ends 121 when its machine is gone before the pull',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf({ machines: { guest: 'spot-taken-back-after-command', }, },),
+        },);
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--name',
+          'aws-pull-failed-command',
+          '--no-run-report',
+          '--pull',
+          'report.txt',
+          '--',
+          String.raw`printf 'the report\n' > report.txt; exit 7`,
+        ],);
+        expect(result.exitCode,).toBe(RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,);
+        expect(result.stderr,).toContain('the command ended with status 7',);
+        expect(result.stderr,).toContain('on aws was taken back by Amazon',);
+        expect(result.stderr,).not.toContain('failed in both ways',);
+      },
+    },),
+    it({
+      name: 'runs again on a new machine and logs the taken-away spot machine when Amazon took the first one back before the pull',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf({ machines: { guest: 'spot-taken-back-after-command', }, },),
+        },);
+        const logDir = join(
+          sandbox.state,
+          'spot-log',
+        );
+        await mkdir(
+          logDir,
+          { recursive: true, },
+        );
+        const result = await made.mvm(
+          [
+            'run-commit',
+            '--location',
+            'us-east-1',
+            '--again-when-taken-away',
+            '--name',
+            'aws-pull-again',
+            '--no-run-report',
+            '--pull',
+            'report.txt',
+            '--',
+            String.raw`printf 'the report\n' > report.txt`,
+          ],
+          { [SPOT_MACHINE_LOG_DIR_ENV]: logDir, },
+        );
+        expect(result.exitCode,).toBe(0,);
+        expect(await readFile(join(
+          made.work,
+          'report.txt',
+        ), 'utf8',),).toBe('the report\n',);
+        expect(result.stderr,).toContain('on the aws provider was taken away after',);
+        expect(result.stderr,).toContain('running the command again on mvm-',);
+        const lines = (await readFile(join(
+          logDir,
+          SPOT_MACHINE_LOG_FILE_NAME,
+        ), 'utf8',)).trim()
+          .split('\n',)
+          .map(function parsed(line,) {
+            return JSON.parse(line,) as { readonly end: string; readonly provider: string; readonly reason?: string; };
+          },);
+        expect(lines.some(function takenAway(line,) {
+          return (line.end === 'taken-away') && (line.provider === 'aws') && (line.reason === 'spot-taken-back');
+        },),).toBe(true,);
+      },
+    },),
+    it({
+      name: 'keeps status 1 and the pull failure words when the file is missing on a machine that stands',
+      fn: async () => {
+        await using sandbox: Sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--name',
+          'aws-pull-missing',
+          '--no-run-report',
+          '--pull',
+          'report.txt',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(1,);
+        expect(result.stderr,).toContain('failed in both ways',);
+        expect(result.stderr,).not.toContain('mvm: the machine',);
       },
     },),
 

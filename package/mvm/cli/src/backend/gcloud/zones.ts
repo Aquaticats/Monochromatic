@@ -16,6 +16,14 @@ import {
   gcloudZonesOverride,
   LIST_TIMEOUT_MS,
 } from './config.ts';
+import { keptMachineTypesDir, } from './kept-machine-types-file.ts';
+import {
+  isKeptZoneListFresh,
+  keptZonesPath,
+  NO_KEPT_ZONE_LIST,
+  readKeptZoneList,
+  writeKeptZoneList,
+} from './kept-zones-file.ts';
 import { zonesFromListAnswer, } from './records.ts';
 import {
   namedGcloudProjectArgs,
@@ -267,6 +275,91 @@ export async function resolveGcloudZones({
     entries,
     knownZones: needsZoneList(entries,) ? await listGcloudZones({ project, },) : [],
   },);
+}
+
+/**
+ Resolves the ordered zone list `sizes` searches, from the kept list while it is
+ young enough and from Google Cloud otherwise, which is then kept.
+
+ @param location - per-invocation location entries, or omitted
+
+ @param project - the project the command runs in
+
+ @param now - moment of this read
+
+ @param dir - folder of the kept answers
+
+ @param ask - reads the zone list from Google Cloud
+
+ @returns ordered zone names, never empty
+
+ @throws Error when Google Cloud fails, lists no zone, or a named region holds no zone
+
+ @example
+ ```ts
+ const zones = await keptGcloudZones({ project });
+ ```
+ */
+export async function keptGcloudZones({
+  location,
+  project,
+  now = new Date(),
+  dir = keptMachineTypesDir(),
+  ask = listGcloudZones,
+}: {
+  readonly location?: string;
+  readonly project: GcloudProject;
+  readonly now?: Date;
+  readonly dir?: string;
+  readonly ask?: (input: { readonly project: GcloudProject; }) => Promise<readonly GcloudZone[]>;
+},): Promise<readonly string[]> {
+  /**
+   Entries named by `--location` or the environment, in order.
+   */
+  const entries = gcloudZonesOverride(location,);
+  if (!needsZoneList(entries,))
+    return selectedZones({
+      entries,
+      knownZones: [],
+    },);
+  /**
+   File of this project's kept zone list.
+   */
+  const path = keptZonesPath({
+    dir,
+    project,
+  },);
+  /**
+   Kept zone list of this project, when one stands.
+   */
+  const kept = await readKeptZoneList(path,);
+  if ((kept !== NO_KEPT_ZONE_LIST) && isKeptZoneListFresh({
+    kept,
+    now,
+  },))
+    return selectedZones({
+      entries,
+      knownZones: kept.zones,
+    },);
+  /**
+   Zones Google Cloud listed now.
+   */
+  const zones = await ask({ project, },);
+  /**
+   Ordered zone names the entries select from what Google Cloud listed.
+   */
+  const selected = selectedZones({
+    entries,
+    knownZones: zones,
+  },);
+  await writeKeptZoneList({
+    kept: {
+      readAt: now.toISOString(),
+      zones,
+    },
+    path,
+  },);
+  return selected;
 }
 
 /**

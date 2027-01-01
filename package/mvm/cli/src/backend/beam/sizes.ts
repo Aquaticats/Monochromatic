@@ -17,6 +17,7 @@ import type {
   SizesRequest,
 } from '../types.ts';
 import { readBeamPriceList, } from '../price-lists/beam-price-list.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import {
   locationRefusal,
   namedSizeRefusal,
@@ -52,12 +53,18 @@ import {
  ```
  */
 export async function beamSizes({
+  diskGiB,
   location,
   memoryGiB,
   overrideFlag,
+  rental,
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
+  refuseDiskSizeOnProvider({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    provider: 'beam',
+  },);
   if ((serverType !== undefined) && (serverType !== '')) {
     throw new Error(namedSizeRefusal({
       ...(overrideFlag === undefined ? {} : { overrideFlag, }),
@@ -94,6 +101,7 @@ export async function beamSizes({
       allocation,
       floors,
       prices,
+      ...((rental === undefined) ? {} : { rental, }),
     },),
   };
 }

@@ -11,6 +11,9 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import { readDatedPriceList, } from './dated-price-copy.ts';
 import {
   GCLOUD_BILLING_CATALOG_URL,
@@ -28,6 +31,10 @@ import {
 } from './price-list-types.ts';
 import { isRecord, } from '../plain-record.ts';
 import { runGcloud, } from '../gcloud-command-runner.ts';
+import {
+  FORBIDDEN_STATUS,
+  UNAUTHORIZED_STATUS,
+} from '../gcloud/gcloud-https-requests.ts';
 
 export * from './gcloud-price-list-types.ts';
 export {
@@ -42,9 +49,63 @@ export {
  */
 const BILLING_CATALOG_PAGE_SIZE: string = '5000';
 
+/**
+ OAuth scope Google requires for reading the Cloud Billing Catalog, the least
+ of the three it accepts.
+
+ https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list#Authorization-scopes
+ */
+const CLOUD_BILLING_READ_SCOPE: string = 'https://www.googleapis.com/auth/cloud-billing.readonly';
+
+/**
+ HTTP answers that refuse the login itself: none accepted, and one without the right.
+ */
+const LOGIN_REFUSED_STATUSES: ReadonlySet<number> = new Set([
+  UNAUTHORIZED_STATUS,
+  FORBIDDEN_STATUS,
+],);
+
+/**
+ Logger root for mvm after removing the package log shim.
+ */
+const l = tagged({ tag: 'mvm', },);
+
 //endregion Constants
 
 //region Reading the catalog
+
+/**
+ Reads Google's own words from a Cloud Billing Catalog refusal body.
+
+ @param inBody - response body of the refusal
+
+ @returns the error message when the body carries one, else the trimmed body
+
+ @example
+ ```ts
+ refusalWords('{"error":{"message":"Request had insufficient authentication scopes."}}');
+ ```
+ */
+function refusalWords(inBody: string,): string {
+  try {
+    /**
+     Parsed refusal body.
+     */
+    const parsed: unknown = JSON.parse(inBody,);
+    if (isRecord(parsed,) && isRecord(parsed.error,)) {
+      /**
+       Message the refusal carries, when it carries one.
+       */
+      const { message, } = parsed.error;
+      if (((typeof message) === 'string') && (message !== ''))
+        return message;
+    }
+  }
+  catch (error: unknown) {
+    l.debug(`the Cloud Billing Catalog refusal body was not JSON: ${caughtValueText(error,)}`,);
+  }
+  return inBody.trim();
+}
 
 /**
  Reads one page of the Compute Engine SKU list with the `gcloud` login's own
@@ -63,7 +124,7 @@ const BILLING_CATALOG_PAGE_SIZE: string = '5000';
  const page = await fetchGcloudSkuPage({ pageToken: '', token });
  ```
  */
-async function fetchGcloudSkuPage({
+export async function fetchGcloudSkuPage({
   pageToken,
   token,
 }: {
@@ -104,8 +165,34 @@ async function fetchGcloudSkuPage({
     },
   );
   if (!response.ok) {
+    /**
+     Google's refusal body.
+     */
+    const inBody = await response.text();
+    /**
+     Google's own refusal words.
+     */
+    const words = refusalWords(inBody,);
+    /**
+     Whether the refusal names an OAuth token missing a required scope.
+     */
+    const scopeMissing = words.toLowerCase()
+      .includes('insufficient authentication scopes',)
+      || inBody.includes('ACCESS_TOKEN_SCOPE_INSUFFICIENT',);
+    /**
+     Statement of the missing or required right and the unpriced machine.
+     */
+    const right = scopeMissing
+      ? `the account is missing the OAuth scope ${CLOUD_BILLING_READ_SCOPE}`
+      : `reading prices needs the OAuth scope ${CLOUD_BILLING_READ_SCOPE} and the Cloud Billing API switched on in the login's project`;
+    /**
+     What happened: a login Google does not accept, or any other failed answer.
+     */
+    const happened = LOGIN_REFUSED_STATUSES.has(response.status,)
+      ? `the Cloud Billing Catalog refused this login: ${right}`
+      : 'the Cloud Billing Catalog did not answer with Compute Engine SKUs';
     throw new Error(
-      `the Cloud Billing Catalog answered HTTP ${String(response.status,)} for Compute Engine SKUs`,
+      `${happened}, so the machine runs without a price (HTTP ${String(response.status,)}${(words === '') ? '' : `: ${words}`})`,
     );
   }
   /**

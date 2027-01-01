@@ -11,11 +11,13 @@
  */
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
 
 import { isRecordProviderName, } from '../provider-records.ts';
 import { ownedRunRecordPort, } from '../run-owned-machines.ts';
 import { startRunCommitLocks, } from './run-commit-locks.ts';
 import { chooseAttempt, } from './run-commit-choose-attempt.ts';
+import { keepingNoNewDisk, } from './port-that-keeps-no-disk.ts';
 import {
   commandScriptForPortOf,
   prepareRunCommitPlan,
@@ -23,12 +25,20 @@ import {
   setupScriptForPortOf,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
+import { attemptsThatCanRunAsNormalUser, } from './normal-user.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import { runOnChosenPort, } from './run-commit-on-chosen-port.ts';
 import {
   runCommitGuestScript,
 } from '../run-report/guest-metrics.ts';
 import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
+import { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, } from './machine-gone.ts';
+import {
+  LOSSES_BEFORE_NO_SPOT,
+  type LostMachine,
+  providerTookTheMachine,
+  startsAgainAfterALoss,
+} from './starting-again-after-a-machine-was-lost.ts';
 import type { WhatARunCommitCallIsGiven, } from './what-a-run-commit-call-is-given.ts';
 
 /**
@@ -116,137 +126,241 @@ export async function runCommitWithPorts({
     words: args.words,
   },);
   /**
-   Offers passed over before any create, with why each could not run the job.
+   Whether a machine taken away starts the command again elsewhere.
    */
-  const passovers: string[] = [];
+  const retryTakenAway = effectiveArgs.againWhenTakenAway === true;
   /**
-   Provider attempts in the order they are tried.
+   Machines the providers of this run took away, oldest first.
    */
-  const attempts = await attemptsFor({
-    args: effectiveArgs,
-    lockHolder,
-    notePassover: function notePassover(reason: string,): void {
-      passovers.push(reason,);
-    },
-    plan: {
-      digest: plan.digest,
-      ...((plan.explicitTemplateName === undefined) ? {} : { explicitTemplateName: plan.explicitTemplateName, }),
-      ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
-      machineName: plan.machineName,
-      root: plan.root,
-      words: plan.words,
-    },
-  },);
-  if (attempts.length === 0) {
-    throw new Error(
-      runCommitNoOfferMessage({
-        machineName: plan.machineName,
-        passovers,
-      },),
-    );
-  }
-  /**
-   Start of the host's machine-create measurement.
-   */
-  const createStartedAt = performance.now();
-  /**
-   Attempts whose ports record the machine a run makes for itself before making
-   it, unless the port already writes that record.
-   */
-  const recordedAttempts = attempts.map(function withRunOwnedRecord(attempt,) {
+  const lostMachines: LostMachine[] = [];
+  for (;;) {
     /**
-     Port of one attempt, which may already write its own run-owned record.
+     Machine taken away before this start, absent at the first.
      */
-    const { port, } = attempt;
-    if ((port.recordsOwnMachine === true) || (port.removesLeftMachinesItself === true)
-      || (!isRecordProviderName(attempt.provider,))) {
-      return attempt;
+    const previousLoss = lostMachines.at(-1,);
+    /**
+     Arguments this start reads: after enough lost machines one that is not
+     spot, unless the caller asked for spot.
+     */
+    const attemptArgs = ((lostMachines.length >= LOSSES_BEFORE_NO_SPOT) && (effectiveArgs.rental !== 'spot'))
+      ? {
+        ...effectiveArgs,
+        rental: 'on-demand' as const,
+      }
+      : effectiveArgs;
+    /**
+     Offers passed over before any create, with why each could not run the job.
+     */
+    const passovers: string[] = [];
+    /**
+     Provider attempts in the order they are tried.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one start is asked before the next follows a loss
+    const attempts = await attemptsFor({
+      args: attemptArgs,
+      lockHolder,
+      ...((previousLoss?.place === undefined) ? {} : { lostPlace: previousLoss.place, }),
+      notePassover: function notePassover(reason: string,): void {
+        passovers.push(reason,);
+      },
+      plan: {
+        digest: plan.digest,
+        ...((plan.explicitTemplateName === undefined) ? {} : { explicitTemplateName: plan.explicitTemplateName, }),
+        ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
+        machineName: plan.machineName,
+        root: plan.root,
+        words: plan.words,
+      },
+    },);
+    if (attempts.length === 0) {
+      throw new Error(
+        runCommitNoOfferMessage({
+          machineName: plan.machineName,
+          passovers,
+        },),
+      );
     }
-    return {
-      ...attempt,
-      port: ownedRunRecordPort({
+    /**
+     Attempts that may run a command as the normal account, refusing the others.
+     */
+    const allowedAttempts = attemptsThatCanRunAsNormalUser({
+      asNormalUser: args.asNormalUser === true,
+      attempts,
+      notePassover: function notePassoverForNormalUser(reason: string,): void {
+        passovers.push(reason,);
+      },
+      rl,
+    },);
+    /**
+     Start of the host's machine-create measurement.
+     */
+    const createStartedAt = performance.now();
+    /**
+     Attempts whose ports record the machine a run makes for itself before making
+     it, unless the port already writes that record.
+     */
+    const recordedAttempts = allowedAttempts.map(function withRunOwnedRecord(attempt,) {
+      /**
+       Port of one attempt, which may already write its own run-owned record.
+       */
+      const { port, } = attempt;
+      if ((port.recordsOwnMachine === true) || (port.removesLeftMachinesItself === true)
+        || (!isRecordProviderName(attempt.provider,))) {
+        if (effectiveArgs.keepNoDisk === true) {
+          return {
+            ...attempt,
+            port: keepingNoNewDisk(port,),
+          };
+        }
+        return attempt;
+      }
+      /**
+       Port with the run-owned record wrapper the core adds.
+       */
+      const recordedPort = ownedRunRecordPort({
         port: attempt.port,
         provider: attempt.provider,
         ...((records === undefined) ? {} : { records, }),
-      },),
-    };
-  },);
-  /**
-   The provider attempt that took the machine, with what the core learned.
-   */
-  const chosen = await chooseAttempt({
-    attempts: recordedAttempts,
-    digest: plan.digest,
-    ...((plan.explicitTemplateName === undefined) ? {} : { explicitTemplateName: plan.explicitTemplateName, }),
-    ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
-    lockHolder,
-    passovers,
-    rl,
-    words: plan.words,
-  },);
-  /**
-   Chosen provider port.
-   */
-  const { port, } = chosen.attempt;
-  /**
-   Full name the chosen provider knows the machine by.
-   */
-  const fullName = port.fullNameOf(chosen.machineName,);
-  /**
-   Line naming the offer the answer prints, and provider that ran the machine.
-   */
-  const {
-    answerLine,
-    provider,
-  } = chosen.attempt;
-  if (answerLine !== undefined) rl.info(answerLine,);
-  rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
-  /**
-   Scripts this port builds itself, when it does not use the shared POSIX ones.
-   */
-  const ownScripts = port.guestScriptsOf?.({
-    source: plan.source,
-    words: plan.commandWords,
-  },);
-  /**
-   Command phase script of this run.
-   */
-  const commandScript = ownScripts?.commandScript ?? commandScriptForPortOf({
-    plan,
-    port,
-    templatePresent: chosen.templatePresent,
-  },);
-  /**
-   Setup phase script of this run.
-   */
-  const setupScript = ownScripts?.setupScript ?? setupScriptForPortOf({
-    plan,
-    port,
-    templatePresent: chosen.templatePresent,
-  },);
-  /**
-   One-script guest script of this run.
-   */
-  const oneShotScript = ownScripts?.script ?? scriptForPortOf({
-    plan,
-    port,
-  },);
-  return await runOnChosenPort({
-    chosen,
-    ...(job === undefined ? {} : { job, }),
-    commandScript,
-    machineCreateMilliseconds: performance.now() - createStartedAt,
-    machineName: chosen.machineName,
-    quietReport: args.quietReport === true,
-    results: plan.results,
-    rl,
-    script: ((args.quietReport === true) || (ownScripts !== undefined))
-      ? oneShotScript
-      : runCommitGuestScript({ script: oneShotScript, },),
-    setupScript,
-    templateName: chosen.templateName,
-    worktree: plan.words,
-  },);
+      },);
+      return {
+        ...attempt,
+        port: (effectiveArgs.keepNoDisk === true) ? keepingNoNewDisk(recordedPort,) : recordedPort,
+      };
+    },);
+    /**
+     The provider attempt that took the machine, with what the core learned.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one start is chosen before it runs and the next follows a loss
+    const chosen = await chooseAttempt({
+      attempts: recordedAttempts,
+      digest: plan.digest,
+      ...((plan.explicitTemplateName === undefined) ? {} : { explicitTemplateName: plan.explicitTemplateName, }),
+      ...((plan.legacyTemplateName === undefined) ? {} : { legacyTemplateName: plan.legacyTemplateName, }),
+      lockHolder,
+      passovers,
+      rl,
+      words: plan.words,
+    },);
+    /**
+     Chosen provider port.
+     */
+    const { port, } = chosen.attempt;
+    /**
+     Full name the chosen provider knows the machine by.
+     */
+    const fullName = port.fullNameOf(chosen.machineName,);
+    /**
+     Line naming the offer the answer prints, and provider that ran the machine.
+     */
+    const {
+      answerLine,
+      provider,
+    } = chosen.attempt;
+    if (previousLoss !== undefined) {
+      /**
+       Zone the lost machine stood in, when the provider named it.
+       */
+      const { place: lostZone, } = previousLoss;
+      /**
+       Zone the lost machine clause, empty when no zone is known.
+       */
+      const lostPlace = (lostZone === undefined) ? '' : ` in zone ${lostZone}`;
+      /**
+       Zone the new machine stands in, when the provider named it.
+       */
+      const { created: { zone: newZone, }, } = chosen;
+      /**
+       Zone the new machine clause, empty when no zone is known.
+       */
+      const newPlace = ((newZone === undefined) || (newZone === ''))
+        ? ''
+        : ` in zone ${newZone}`;
+      rl.info(
+        `mvm: the machine ${previousLoss.fullName} on the ${previousLoss.provider} provider was taken away after ${previousLoss.durationSeconds} seconds${lostPlace}; running the command again on ${fullName} on the ${provider} provider${newPlace}`,
+      );
+    }
+    if (answerLine !== undefined) rl.info(answerLine,);
+    rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
+    /**
+     Scripts this port builds itself, when it does not use the shared POSIX ones.
+     */
+    const ownScripts = port.guestScriptsOf?.({
+      source: plan.source,
+      words: plan.commandWords,
+    },);
+    /**
+     Command phase script of this run.
+     */
+    const commandScript = ownScripts?.commandScript ?? commandScriptForPortOf({
+      plan,
+      port,
+      templatePresent: chosen.templatePresent,
+    },);
+    /**
+     Setup phase script of this run.
+     */
+    const setupScript = ownScripts?.setupScript ?? setupScriptForPortOf({
+      plan,
+      port,
+      templatePresent: chosen.templatePresent,
+    },);
+    /**
+     One-script guest script of this run.
+     */
+    const oneShotScript = ownScripts?.script ?? scriptForPortOf({
+      plan,
+      port,
+    },);
+    /**
+     Outcome of this start.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one machine runs a command at a time, the next starting only after it ends
+    const outcome = await runOnChosenPort({
+      chosen,
+      ...(job === undefined ? {} : { job, }),
+      commandScript,
+      machineCreateMilliseconds: performance.now() - createStartedAt,
+      machineName: chosen.machineName,
+      quietReport: args.quietReport === true,
+      results: plan.results,
+      rl,
+      script: ((args.quietReport === true) || (ownScripts !== undefined))
+        ? oneShotScript
+        : runCommitGuestScript({ script: oneShotScript, },),
+      setupScript,
+      templateName: chosen.templateName,
+      worktree: plan.words,
+    },);
+    /**
+     Whether the provider took this machine away rather than the command ending
+     with a status of its own; a port that answers only a status cannot tell a
+     command's 121 from a gone machine, so its 121 counts as gone.
+     */
+    const machineTakenAway = (outcome.exitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS)
+      && outcome.machineGone
+      && ((port.streamCommandOutcome === undefined)
+        || providerTookTheMachine(outcome.goneReason,));
+    if (!(retryTakenAway && machineTakenAway))
+      return outcome;
+    if (!startsAgainAfterALoss({
+      earlierLosses: lostMachines,
+      onlySpot: effectiveArgs.rental === 'spot',
+      provider,
+    },)) {
+      rl.info(`mvm: the machine ${fullName} on the ${provider} provider was taken away too, so the command is not started again`,);
+      return outcome;
+    }
+    /**
+     Zone the lost machine stood in, when the provider named it.
+     */
+    const { created: { zone: lostPlace, }, } = chosen;
+    lostMachines.push({
+      durationSeconds: ((performance.now() - createStartedAt) / MS_PER_SECOND).toFixed(1,),
+      fullName,
+      ...((lostPlace === undefined) || (lostPlace === '') ? {} : { place: lostPlace, }),
+      provider,
+    },);
+  }
 }
 
 //endregion Core

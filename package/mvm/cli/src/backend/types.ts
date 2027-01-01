@@ -22,6 +22,7 @@ import type {
   MachineKind,
   VirtualMachineNeed,
 } from './machine-kind.ts';
+import type { RentalKind, } from './rental-kind.ts';
 
 //region Backend kind
 
@@ -132,9 +133,9 @@ export type CreatedMachine = {
    */
   readonly provider?: BackendKind;
   /**
-   Whether the provider rented the machine as a spot machine, when known.
+   Whether the machine was rented as spot or on-demand, when the backend knows.
    */
-  readonly spot?: boolean;
+  readonly rental?: RentalKind;
   /**
    Whether the machine is a container or a virtual machine, when known.
    */
@@ -267,6 +268,14 @@ export type SizesRequest = {
    when it parses none, so a refusal names only the ways that command has.
    */
   readonly overrideFlag?: string;
+  /**
+   Least disk asked for, in gibibytes, or absent when none was asked.
+   */
+  readonly diskGiB?: number;
+  /**
+   Whether only spot or only non-spot machines are listed, or absent for every kind.
+   */
+  readonly rental?: RentalKind;
   /**
    Size named outright, which makes the size rather than the floors decide.
    */
@@ -412,11 +421,21 @@ export type Backend = {
      */
     readonly memoryGiB?: number;
     /**
+     Least disk the machine may have, in gibibytes, or absent when the caller
+     asked for none.
+     */
+    readonly diskGiB?: number;
+    /**
      The option the calling command parses to name a size outright, or absent
      when it parses none: `mvm create` passes `--server-type` and a run passes
      nothing, so a refusal names only the ways that command has.
      */
     readonly overrideFlag?: string;
+    /**
+     Whether only spot or only non-spot machines may be rented, or absent to let
+     the backend keep its own order.
+     */
+    readonly rental?: RentalKind;
     /**
      Needs only a virtual machine meets, or absent to run in a container.
      */
@@ -631,15 +650,24 @@ export type Backend = {
    Google Cloud, Hyper-V, UTM, libvirt and virtual backends implement it.
    */
   readonly runCommit?: (args: {
+    readonly againWhenTakenAway?: boolean;
+    readonly asNormalUser?: boolean;
     readonly commit?: string;
     readonly image?: string;
+    readonly keepNoDisk?: boolean;
     readonly name?: string;
     readonly host?: string;
     readonly location?: string;
     readonly prefix?: string;
     readonly quotaWaitSeconds?: number;
+    /**
+     Whether only spot or only non-spot machines may be rented, or absent to let
+     each place keep its own order.
+     */
+    readonly rental?: RentalKind;
     readonly vcpus?: number;
     readonly memoryGiB?: number;
+    readonly diskGiB?: number;
     readonly needs?: readonly VirtualMachineNeed[];
     readonly pull?: readonly string[];
     readonly quietReport?: boolean;
@@ -667,6 +695,11 @@ export type Backend = {
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
     readonly quotaWaitSeconds?: number;
+    /**
+     Whether only spot or only non-spot machines may be rented, or absent to let
+     each place keep its own order.
+     */
+    readonly rental?: RentalKind;
     /**
      Needs only a virtual machine meets, or absent to run in a container.
      */

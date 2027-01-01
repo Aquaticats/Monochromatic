@@ -21,7 +21,8 @@ import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
  */
 type FixedPartOfTheSetup = Pick<
   GcloudRunCommitSetup,
-  | 'fullName'
+  | 'diskSizeGb'
+    | 'fullName'
     | 'hostMark'
     | 'project'
     | 'templateDiskName'
@@ -70,9 +71,11 @@ export function runCommitMachineStateOf({
     diskType: madeOption.attempt
       .bootDiskType,
     templateDiskName: setup.templateDiskName,
+    diskSizeGb: setup.diskSizeGb,
     diskWasCreatedThisRun: true,
     fullName: setup.fullName,
     hostMark: setup.hostMark,
+    ...((request.keepNoDisk === true) ? { keepNoDisk: true, } : {}),
     name: request.name,
     project: setup.project,
     region: madeOption.attempt

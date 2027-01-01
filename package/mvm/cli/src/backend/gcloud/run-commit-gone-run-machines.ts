@@ -8,6 +8,10 @@
  earlier run of that name from this data folder still works, so a machine
  carrying both the run name and this data folder's mark has no maker left.
 
+ A machine Google Cloud is already deleting (a stopping or pending-stop status)
+ is waited for by the next run, which keeps the disk it boots from, and left
+ alone by the sweep; another delete of it would remove that disk.
+
  @module
  */
 
@@ -16,6 +20,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { VM_PREFIX, } from '../../config.ts';
 import { isRunCommitLockHeld, } from '../run-commit/run-commit-lock.ts';
 import { deleteGcloudInstance, } from './destroy-and-list.ts';
+import { machineIsBeingDeleted, } from './find-machine.ts';
 import {
   listGcloudMachines,
   type GcloudLog,
@@ -92,22 +97,35 @@ export async function removeGoneRunMachines({
      */
     const name = machine.fullName
       .slice(VM_PREFIX.length,);
-    rl.info(
-      `removing the machine ${machine.fullName} in ${machine.zone}, which an earlier run-commit ${runName} of this computer left: that run is gone, because this one holds its lock`,
-    );
+    /**
+     Whether Google Cloud is already deleting this machine.
+     */
+    const deleting = machineIsBeingDeleted(machine,);
+    if (deleting) {
+      rl.info(
+        `waiting for ${machine.fullName} in ${machine.zone} to go before using the disk it still holds, which the run-commit ${runName} of this computer is deleting`,
+      );
+    }
+    else {
+      rl.info(
+        `removing the machine ${machine.fullName} in ${machine.zone}, which an earlier run-commit ${runName} of this computer left: that run is gone, because this one holds its lock`,
+      );
+    }
     try {
-      /**
-       What the delete answered.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one machine at a time, each confirmed gone
-      const answer = await deleteGcloudInstance({
-        deletesDisks: true,
-        fullName: machine.fullName,
-        project,
-        zone: machine.zone,
-      },);
-      if (answer.timedOut || (answer.status !== 0))
-        throw new Error(`gcloud compute instances delete ended with status ${String(answer.status ?? 'none',)}`,);
+      if (!deleting) {
+        /**
+         What the delete answered.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- one machine at a time, each confirmed gone
+        const answer = await deleteGcloudInstance({
+          deletesDisks: true,
+          fullName: machine.fullName,
+          project,
+          zone: machine.zone,
+        },);
+        if (answer.timedOut || (answer.status !== 0))
+          throw new Error(`gcloud compute instances delete ended with status ${String(answer.status ?? 'none',)}`,);
+      }
       // oxlint-disable-next-line no-await-in-loop -- the disk is free only once the machine is gone
       await waitUntilGcloudGone({
         name,
@@ -202,6 +220,9 @@ export async function removeAbandonedRunMachines({
     const machineRun = machine.labels[RUN_COMMIT_RUN_LABEL] ?? '';
     // oxlint-disable-next-line no-await-in-loop -- one machine's lock checked before it is left alone
     if (await isRunCommitLockHeld({ name: machineRun, },))
+      continue;
+    // A machine Google Cloud is already deleting ends itself, and a delete of it would remove the disk it boots from.
+    if (machineIsBeingDeleted(machine,))
       continue;
     /**
      Machine name without mvm's prefix.

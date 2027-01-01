@@ -82,12 +82,18 @@ impl LineStyle {
 }
 
 /// What:
-/// `text_width_for_pane` gives the width a drawn row's text box gets inside the row's horizontal padding.
+/// `text_width_for_pane` gives the width a drawn row's text box gets inside the row's horizontal padding
+/// and the clearance an upright fold adds at either side (E2).
 /// Why:
 /// line breaks depend on this width,
-/// not the whole pane width.
-pub(crate) fn text_width_for_pane(pane_width: f32) -> f32 {
-    return (pane_width - 2.0 * TEXT_INSET_PX).max(0.0);
+/// not the whole pane width,
+/// and a fold crossing the pane narrows the room a name may take.
+pub(crate) fn text_width_for_pane(
+    pane_width: f32,
+    start_inset: f32,
+    end_inset: f32,
+) -> f32 {
+    return (pane_width - start_inset.max(TEXT_INSET_PX) - end_inset.max(TEXT_INSET_PX)).max(0.0);
 }
 
 /// What:
@@ -146,9 +152,8 @@ pub(crate) fn lines_for_width(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function rowLinesFromWidths(row: ListRow, widths: RowTextWidths, boldTitle: number | undefined, textWidth: number): RowLines {
-///   const titleWidth = row.current ? (boldTitle ?? widths.title) : widths.title;
-///   const title = row.title === "" ? 0 : titleWidth <= textWidth ? 1 : 2;
+/// function rowLinesFromWidths(row: ListRow, widths: RowTextWidths, textWidth: number): RowLines {
+///   const title = row.title === "" ? 0 : widths.title <= textWidth ? 1 : 2;
 ///   const supporting = row.supporting === "" ? 0 : widths.supporting <= textWidth ? 1 : 2;
 ///   return { title, supporting, titleCut: false, supportingCut: false };
 /// }
@@ -156,18 +161,12 @@ pub(crate) fn lines_for_width(
 pub(crate) fn row_lines_from_widths(
     row: &ListRow,
     widths: RowTextWidths,
-    bold_title: Option<f32>,
     text_width: f32,
 ) -> RowLines {
-    let title_width: f32 = if row.current {
-        bold_title.unwrap_or(widths.title)
-    } else {
-        widths.title
-    };
     let title: u8 = if row.title.is_empty() {
         0
     } else {
-        lines_for_width(title_width, text_width)
+        lines_for_width(widths.title, text_width)
     };
     let supporting: u8 = if row.supporting.is_empty() {
         0
@@ -180,19 +179,6 @@ pub(crate) fn row_lines_from_widths(
         title_cut: false,
         supporting_cut: false,
     };
-}
-
-/// What:
-/// `current_row_position` finds the shown row that is the playing row.
-/// Why:
-/// the bold title width belongs to that one row.
-pub(crate) fn current_row_position(rows: &[ListRow]) -> Option<usize> {
-    for (index, row) in rows.iter().enumerate() {
-        if row.current {
-            return Some(index);
-        }
-    }
-    return None;
 }
 
 /// What:

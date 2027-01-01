@@ -1,5 +1,6 @@
 //! What:
 //!  A directory standing where the merge puts a file,
+//! a file standing where the merge needs a directory,
 //! and the words that stop the merge before anything is written.
 //! Why:
 //!   Git's own update of the checkout replaces such a directory with the merge's file,
@@ -47,6 +48,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitContext,
     GitOutput,
 };
+/// Every directory on the way to a path of the merge,
+/// each once.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::does_this_worktree_hold_uncommitted_state::with_ancestors;
+/// The merge's own paths,
+/// looked up by name.
+use std::collections::BTreeSet;
 /// `OsString` spells a path Git reads as bytes that need not be text.
 use std::ffi::OsString;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -54,6 +61,83 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  A non-directory entry standing where the merge needs a directory.
+/// Why:
+///   Git removes a file standing at a parent of a path it writes,
+/// and the merge's diff names only the path written below it,
+/// so the file would be lost with no path of the merge to carry it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const path = aFileTheMergeWouldReplace(root, touched);
+/// ```
+pub(crate) fn a_file_the_merge_would_replace(
+    root: &Path,
+    touched: &[Vec<u8>],
+) -> Option<Vec<u8>> {
+    return files_where_the_merge_needs_a_directory(root, touched)
+        .into_iter()
+        .next();
+}
+
+/// What:
+///  Every directory on the way to a path of the merge that the worktree holds as something else,
+/// in the order of their names,
+/// without the paths the merge itself writes or deletes.
+/// Why:
+///   A large merge names thousands of paths below a few directories,
+/// so each directory is looked at once and the merge's own paths are looked up in a set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const own = new Set(touched);
+/// return withAncestors(touched).filter((path) => !own.has(path) && standsAndIsNoDirectory(join(root, path)));
+/// ```
+pub(crate) fn files_where_the_merge_needs_a_directory(
+    root: &Path,
+    touched: &[Vec<u8>],
+) -> Vec<Vec<u8>> {
+    let own: BTreeSet<&[u8]> = touched.iter().map(Vec::as_slice).collect();
+    let mut found: Vec<Vec<u8>> = Vec::new();
+    for path in with_ancestors(touched) {
+        if own.contains(path.as_slice()) {
+            continue;
+        }
+        let location: PathBuf = worktree_path(root, path.as_slice());
+        // A path the worktree holds as a file, link or other non-directory is replaced by the directory the merge needs.
+        if let Ok(standing) = std::fs::symlink_metadata(location.as_path())
+            && !standing.file_type().is_dir()
+        {
+            found.push(path);
+        }
+    }
+    return found;
+}
+
+/// What:
+///  The sentence a merge that met a file where it needs a directory ends with.
+/// Why:
+///   The person must know which path stands in the way,
+/// that the merge was not made,
+/// and that nothing of theirs was removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `git merge ${reference}: ${path} stands where this merge needs a directory, so the merge was not made ...`;
+/// ```
+pub(crate) fn the_file_line(
+    reference: &str,
+    path: &[u8],
+) -> String {
+    let named: String = String::from_utf8_lossy(path).into_owned();
+    return format!(
+        "monochromatic-git-policy-cli: git merge {reference}: {named} stands where this merge needs a directory, so the merge \
+         was not made and nothing in the worktree, the index or the branch changed, and no file of yours was removed. Move \
+         it somewhere else, or commit it, and run the merge again; it is not in the merge.\n"
+    );
+}
 
 /// A directory the merge would replace with a file,
 /// and the entries below it,

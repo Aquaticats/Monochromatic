@@ -1,8 +1,8 @@
 /**
  The tags and name of the dev-tools image the AWS backend bakes and keeps.
 
- Every image mvm makes carries `mvm=true`, the time it was made and the recipe
- digest in its tags, as the Google Cloud image does, so a run can tell mvm's
+ Every image mvm makes carries `mvm=true`, the time it was made, the base image
+ and the recipe digest in its tags, as the Google Cloud image does, so a run can tell mvm's
  images from every other image in the account. The tag value rule is Amazon's:
  letters, digits, spaces and `+ - = . _ : / @`, at most 256 characters.
 
@@ -27,9 +27,14 @@ export const AWS_MVM_IMAGE_TAG_KEY: string = 'mvm';
 export const AWS_STORED_IMAGE_MADE_AT_TAG: string = 'mvm-image-made-at';
 
 /**
- Tag key holding the digest of the recipe, pins and base image.
+ Tag key holding the digest of the recipe and pins.
  */
 export const AWS_STORED_IMAGE_DIGEST_TAG: string = 'mvm-image-digest';
+
+/**
+ Tag key holding the base image the image was baked from.
+ */
+export const AWS_STORED_IMAGE_BASE_TAG: string = 'mvm-image-base';
 
 /**
  Prefix of every dev-tools image name mvm makes.
@@ -65,7 +70,9 @@ export type AwsImageTag = {
 
 /**
  The tags one dev-tools image and its snapshot carry: mvm's tag, the time it
- was made and the recipe digest.
+ was made, the base image and the recipe digest.
+
+ @param base - base image the image is baked from
 
  @param digest - hexadecimal recipe digest
 
@@ -75,22 +82,30 @@ export type AwsImageTag = {
 
  @example
  ```ts
- awsStoredImageTags({ digest: '0123456789abcdef', madeAtMs: 1_767_000_000_000 });
+ awsStoredImageTags({ base: 'ubuntu-resolute-26.04-amd64', digest: '0123456789abcdef', madeAtMs: 1_767_000_000_000 });
  ```
  */
 export function awsStoredImageTags({
+  base,
   digest,
   madeAtMs,
 }: {
+  readonly base: string;
   readonly digest: string;
   readonly madeAtMs: number;
 },): readonly AwsImageTag[] {
+  if (base === '')
+    throw new Error('a stored AWS dev-tools image needs a base image for its tag',);
   if (digest === '')
     throw new Error('a stored AWS dev-tools image needs a recipe digest for its tag',);
   return [
     {
       Key: AWS_MVM_IMAGE_TAG_KEY,
       Value: 'true',
+    },
+    {
+      Key: AWS_STORED_IMAGE_BASE_TAG,
+      Value: base,
     },
     {
       Key: AWS_STORED_IMAGE_MADE_AT_TAG,
@@ -286,7 +301,12 @@ export function awsStoredImageOfTags({
    Time the image was made, or NaN when the tag names none.
    */
   const madeAtMs = (isDecimalDigits(raw,)) ? Math.trunc(Number(raw,),) : Number.NaN;
+  /**
+   Base image tag text, empty when absent.
+   */
+  const base = tags.get(AWS_STORED_IMAGE_BASE_TAG,) ?? '';
   return {
+    ...((base === '') ? {} : { base, }),
     digest: tags.get(AWS_STORED_IMAGE_DIGEST_TAG,) ?? '',
     madeAtMs,
     madeByMvm: true,

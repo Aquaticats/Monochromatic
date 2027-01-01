@@ -1,8 +1,16 @@
 # Typing Chinese with fcitx in the desktop player's Slint window
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Written by Claude on 2026-12-31.
 The owner has not judged this record.
+Amended on 2026-12-31T22:38:03-05:00 by Claude:
+this record missed that the Search placeholder was drawn behind unfinished letters;
+fault 6 below names it,
+with before and after pictures,
+and the player-side fix is on
+`fix/music-player-desktop-app-search-music-goes-away-as-soon-as-something-is-typed-with-an-input-method`
+at `ab034690fc4`.
+The owner has not judged this amendment either.
 It answers the IME part of
 [D220](../../package/music-player/design/decisions.md):
 how writing Chinese with fcitx works in the Slint desktop player's window,
@@ -130,32 +138,77 @@ Three reading notes for the table and the numbers:
   and the number field's caret when the click placed it at another offset
   (`957,106` or `996,106`).
 
-## The table: Fcitx 5 with Pinyin (`fcitx-pinyin`), light
+## The steps: Fcitx 5 with Pinyin (`fcitx-pinyin`), light
 
 `yes` means the step behaved as the GTK control did (see below);
-the faults are named under the table.
-Every cell is one real run of the script.
-The dark runs have the same cells and numbers and are in
+the faults are named under the list.
+Every answer is one real run of the script.
+The dark runs have the same answers and numbers and are in
 the `results-*-dark.json` files.
 
-| Step | Search s1 | Search s1.5 | Search s2 | Template (one text) s1 | Template s1.5 | Template s2 | Template (3 lines) s1 | Template s1.5 | Template s2 | Number s1 | Number s1.5 | Number s2 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Compose `nihao` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Grow `ni` then `hao` | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Backspace | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
-| Space chooses | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes* | yes* | yes* |
-| Digit 2 chooses | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes* | yes* | yes* |
-| Enter chooses | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes* | yes* | yes* |
-| Escape, first press | yes (candidates off, stays) | yes | yes | yes (stays) | yes | yes | hides; second closes | hides; second no-op** | hides; second no-op** | yes (stays) | yes | yes |
-| Click elsewhere | loses | loses | loses | loses | loses | loses | loses | loses | loses | loses | loses | loses |
-| Song change while composing | keeps text | keeps | keeps | - | - | - | - | - | - | - | - | - |
-| Resize while composing | keeps | keeps | keeps | keeps | keeps | keeps | keeps | keeps | keeps | keeps | keeps | keeps |
-| Own keys `m`, Left, Down while composing | quiet | quiet | quiet | quiet | quiet | quiet | quiet | quiet | quiet | quiet | quiet | quiet |
-| Search while composing | empty query shown | same | same | - | - | - | - | - | - | - | - | - |
+- Compose `nihao`:
+  yes in every field at every scale.
+- Grow `ni` then `hao`:
+  yes in every field at every scale.
+- Backspace:
+  yes in every field at every scale.
+- Space chooses:
+    - Search:
+      yes at every scale.
+    - Template (one text):
+      yes at every scale.
+    - Template (3 lines):
+      yes at every scale.
+    - Number:
+      yes* at every scale.
+- Digit 2 chooses:
+    - Search:
+      yes at every scale.
+    - Template (one text):
+      yes at every scale.
+    - Template (3 lines):
+      yes at every scale.
+    - Number:
+      yes* at every scale.
+- Enter chooses:
+    - Search:
+      yes at every scale.
+    - Template (one text):
+      yes at every scale.
+    - Template (3 lines):
+      yes at every scale.
+    - Number:
+      yes* at every scale.
+- Escape,
+  first press:
+    - Search:
+      yes (candidates off,
+      stays) at every scale.
+    - Template (one text):
+      yes (stays) at every scale.
+    - Template (3 lines):
+      hides and the second closes at scale 1,
+      hides and the second does nothing** at 1.5 and 2.
+    - Number:
+      yes (stays) at every scale.
+- Click elsewhere:
+  loses in every field at every scale.
+- Song change while composing:
+  keeps text at every scale,
+  asked in Search alone.
+- Resize while composing:
+  keeps in every field at every scale.
+- Own keys `m`,
+  Left,
+  Down while composing:
+  quiet in every field at every scale.
+- Search while composing:
+  empty query shown at every scale,
+  asked in Search alone.
 
 `*` In the number field the input method commits its text,
 but the field takes back its last valid number at once,
-so the cell still shows `20 sp` (picture in `number-stepper-fcitx-pinyin-scale-1-space.png`);
+so the field still shows `20 sp` (picture in `number-stepper-fcitx-pinyin-scale-1-space.png`);
 that is the field's digits-only rule working,
 not a failure to commit.
 `**` In the three-line template the second Escape varied:
@@ -400,11 +453,20 @@ Named `<field>-<method>-scale-<scale>[-dark]-<step>.png`.
   candidate clamped to the bottom edge before and after the resize:
   `gtk-entry-fcitx-pinyin-scale-1-compose.png`,
   `gtk-entry-fcitx-pinyin-scale-1-resize.png`
+- Before and after the Search placeholder fix at scale 1,
+  in light and dark,
+  in `placeholder-during-composition/`,
+  with the placeholder drawn behind `ni hao` before
+  and gone after:
+  `placeholder-during-composition/before/search-fcitx-pinyin-scale-1-compose.png`,
+  `placeholder-during-composition/before/search-fcitx-pinyin-scale-1-dark-compose.png`,
+  `placeholder-during-composition/after/search-fcitx-pinyin-scale-1-compose.png`,
+  `placeholder-during-composition/after/search-fcitx-pinyin-scale-1-dark-compose.png`
 
 ## What is wrong, and whose it is to mend
 
-1. **The unfinished text is not underlined in the player;
-   it is drawn as a selection.**
+1. The unfinished text is not underlined in the player;
+   it is drawn as a selection.
    Evidence:
    the compose pictures (selection colours),
    and the input method's own text in the `ime` answers.
@@ -418,7 +480,7 @@ Named `<field>-<method>-scale-<scale>[-dark]-<step>.png`.
    (`text_with_preedit`,
    `visual_representation`).
    The player only sets colours and fonts on its `TextInput`s.
-   **Only Slint can mend this.**
+   Only Slint can mend this.
    Slint's main branch already does:
    commit `f399d9c0ea` (2026-12-28,
    "TextInput:
@@ -428,9 +490,9 @@ Named `<field>-<method>-scale-<scale>[-dark]-<step>.png`.
    (`0a499eeced`) contains it.
    Upgrading Slint mends it;
    nothing in the player can.
-2. **The reported caret stays at the insertion point before the preedit
+2. The reported caret stays at the insertion point before the preedit
    while the unfinished text grows,
-   so the candidate list does not follow the end of the text being typed.**
+   so the candidate list does not follow the end of the text being typed.
    Evidence:
    Search grow keeps `caret=614,26` from `ni` to `ni hao`
    while the candidate widens 306 to 339 logical pixels,
@@ -449,12 +511,12 @@ Named `<field>-<method>-scale-<scale>[-dark]-<step>.png`.
    The player's `ui/search.slint:233` and
    `ui/template_editor.slint:486` only configure `TextInput`;
    the player makes no caret rectangle of its own.
-   **Slint,
-   not the player.**
+   Slint,
+   not the player.
    Slint's main branch was not rebuilt in this run;
    the first run's read of the pinned fork revision
    (`0a499eeced`) found the same caret rectangle shape.
-3. **The three-line template's second Escape varies.**
+3. The three-line template's second Escape varies.
    In some `fcitx-pinyin` runs the first Escape hid the candidates
    and the second changed nothing visible
    (focus stayed on the template field,
@@ -483,12 +545,12 @@ Named `<field>-<method>-scale-<scale>[-dark]-<step>.png`.
    against the multi-line `TextInput`
    (`ui/template_editor.slint`,
    `single-line: false`).
-   **Slint or fcitx**,
+   Slint or fcitx,
    by the variance across runs and launch methods;
    the player has no differing code path for the two templates,
    and the one-line template in the same event scope behaved.
-4. **The number field's candidate window no longer runs past the
-   window's right edge.**
+4. The number field's candidate window no longer runs past the
+   window's right edge.
    The first run's fault is mended by the merged session's placement:
    at scale 1 the number field candidate ends at 1100
    (`794,125,306,33` and `722,125,378,33`)
@@ -499,9 +561,48 @@ Named `<field>-<method>-scale-<scale>[-dark]-<step>.png`.
    refuse non-digits in `key-pressed` and `edited`
    restore the last valid text,
    which is why committed Chinese never stands in the cell.
-5. **Plain `fcitx` (no profile) composes no Chinese.**
+5. Plain `fcitx` (no profile) composes no Chinese.
    By the nested session's documented design (see above),
    not a fault of the player or of Slint.
+6. The "Search music" placeholder was drawn behind unfinished letters in
+   the Search field,
+   fixed on this branch on 2026-12-31.
+   Evidence:
+   the before compose pictures in
+   `placeholder-during-composition/before/`
+   show `Search music` behind `ni hao`
+   while the `ime` answer has `preedit=ni hao`,
+   `committed=` empty and the state has `search_query` empty;
+   the after compose pictures in
+   `placeholder-during-composition/after/`
+   show only the unfinished letters.
+   Place:
+   `ui/search.slint:520` tested only `field.text == ""`,
+   and unfinished letters stand in `TextInput.preedit-text`,
+   not `field.text`.
+   Slint 1.19.1's own `LineEdit` asks both
+   (`i-slint-compiler` 1.19.1,
+   `widgets/common/lineedit-base.slint:87`),
+   and `TextInput` exposes `preedit-text` as an `out property`
+   (`i-slint-compiler` 1.19.1,
+   `builtin_elements.rs:2482`).
+   The player's to mend.
+   Fixed at `ab034690fc4`:
+   the placeholder now tests
+   `field.text == "" && field.preedit-text == ""`.
+   A rendered window test in `src/ui_search_restyle_tests.rs`
+   hands the field an `UpdateComposition` event like the winit backend's preedit
+   (`i-slint-backend-winit` 1.19.1,
+   `winitwindowadapter.rs:1672`)
+   and counts the placeholder's `on-surface-variant` pixels in both schemes:
+   it failed with 146 pixels before the change
+   and passed with none after.
+   The clear button,
+   the status prompt and its live region,
+   and the field's `accessible-value` stay keyed on committed `field.text`,
+   which is right:
+   Search searches only committed text,
+   and the field's spoken value is the committed query.
 
 Not faults,
 recorded so they are not re-reported:

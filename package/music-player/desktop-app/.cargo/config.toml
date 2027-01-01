@@ -1,5 +1,9 @@
 # Per-target CPU and linker settings for the desktop player.
 #
+# A Slint warning reports a mistake in the markup; failing the build keeps a new warning from passing unseen.
+[env]
+SLINT_COMPILER_DENY_WARNINGS = "1"
+
 # The `gxhash` dependency that needed the `aes` CPU target-feature on every target is gone (the fingerprint is XXH3-64
 # from `twox-hash`, which picks its SIMD kernel at run time), so no target here sets `aes` any more.
 # See doc/decision/music-player-fingerprint-hash.md and doc/troubleshooting/gxhash-aes-target-feature.md.

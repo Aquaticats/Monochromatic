@@ -253,7 +253,9 @@ pub(crate) fn doctor_advice(
             identity,
         } => (full_name, identity),
     };
-    let quoted: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(full_name.as_bytes());
+    let quoted: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+        full_name.as_bytes(),
+    );
     if let Some((observed, detail)) = the_counts(record, &record.started_at, &identity) {
         return match observed.block.map(the_blocks_reason) {
             Some(BlockReason::Dependency) => format!(

@@ -21,6 +21,7 @@ import {
 } from '../run-commit/connection-lost.ts';
 import { runCommitCommandWasLost, } from '../run-commit/command-was-lost.ts';
 import {
+  MACHINE_STILL_STANDS,
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   type RunCommitMachineGoneReason,
 } from '../run-commit/machine-gone.ts';
@@ -33,6 +34,7 @@ import { beamCreate, } from './create.ts';
 import { beamDestroy, } from './destroy-and-list.ts';
 import { beamPull, } from './exec.ts';
 import { kindOfBeamCreateFailure, } from './failure.ts';
+import { resolveBeamMachineAfterClientGone, } from './machine-after-client-gone.ts';
 import {
   createBeamTemplate,
   listBeamTemplates,
@@ -59,6 +61,7 @@ export {
  */
 export const beamRunCommitPort: RunCommitPort = {
   kind: 'beam',
+  runsCommandsAsRoot: true,
   claimsGuestPhaseStart: true,
   nameIsTaken(error: unknown,) {
     return kindOfBeamCreateFailure(error,) === 'name-taken';
@@ -70,6 +73,7 @@ export const beamRunCommitPort: RunCommitPort = {
       name: request.name,
       ...((request.worktree === undefined) ? {} : { metadata: [`mvm-worktree=${request.worktree}`,], }),
       ...(request.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: request.quotaWaitSeconds, }),
+      ...(request.rental === undefined ? {} : { rental: request.rental, }),
       ...((request.templatePresent) ? { template: request.templateName, } : {}),
       ...(request.vcpus === undefined ? {} : { vcpus: request.vcpus, }),
     },);
@@ -120,6 +124,17 @@ export const beamRunCommitPort: RunCommitPort = {
       guestPath,
       name,
     },);
+  },
+  async machineGoneAfterPull(name,): Promise<RunCommitMachineGoneReason | typeof MACHINE_STILL_STANDS> {
+    /**
+     What asking Beam's listing about the machine came to.
+     */
+    const resolution = await resolveBeamMachineAfterClientGone({
+      fullName: fullBeamNameOf(name,),
+    },);
+    return resolution.machineGone
+      ? (resolution.reason ?? { kind: 'unknown' as const, })
+      : MACHINE_STILL_STANDS;
   },
   async removeTemplate({ templateName, },) {
     await removeBeamTemplate({ name: templateName, },);

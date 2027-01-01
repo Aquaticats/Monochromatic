@@ -16,6 +16,8 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 /// The questions an isolated merge asks Git.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
+/// The status commands restricted to the paths asked about.
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_dirty_paths::status_commands;
 /// The early ending of a round.
 use crate::running_the_real_git_program::the_merge_command_line_its_values_and_the_record_of_a_persons_work::merge_isolation_run_types::Bail;
 /// One Git start and what it wrote.
@@ -29,6 +31,8 @@ use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running
 /// What `status` lists,
 /// looked up by path.
 use std::collections::HashMap;
+/// Owned operating-system text of the repository selection and Git arguments.
+use std::ffi::OsString;
 /// The folder the start runs in.
 use std::path::Path;
 /// A path's bytes as the text a message holds.
@@ -125,40 +129,38 @@ impl Work {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function workInTheWay(session, paths): Array<[string, Work]>;
+/// function workInTheWay(session, root, repository, paths): Array<[string, Work]>;
 /// ```
 pub(crate) async fn work_in_the_way(
     session: &Session,
+    root: &Path,
+    repository: &[OsString],
     paths: &[Vec<u8>],
 ) -> Result<Vec<(String, Work)>, Bail> {
-    let request: GitRequest = GitRequest::new(
-        Path::new("."),
-        &[
-            "--no-optional-locks",
-            "status",
-            "--porcelain=v1",
-            "-z",
-            "--no-renames",
-            "--untracked-files=all",
-            "--ignored=matching",
-        ],
-    );
-    let status: GitOutput = match run_git_awaiting(&session.context, &request).await {
-        Ok(found) => found,
-        Err(error) => return Err(Bail::from(format!("git status could not start: {error}"))),
-    };
-    let mut listed: HashMap<&[u8], Work> = HashMap::new();
-    for entry in status.stdout.split(is_nul_byte) {
-        if entry.len() < 4 {
-            continue;
-        }
-        let work: Work = match (entry[0], entry[1]) {
-            (b'?', _) | (b'!', _) => Work::NotTracked,
-            (b' ', _) => Work::Edited,
-            (_, b' ') => Work::Staged,
-            _ => Work::StagedAndEdited,
+    let mut listed: HashMap<Vec<u8>, Work> = HashMap::new();
+    for arguments in status_commands(paths, &["--no-renames", "--ignored=matching"]) {
+        let mut request: GitRequest = GitRequest::new::<&str>(root, &[]).own_pathspecs();
+        request.without_prefix = true;
+        request.repository_selection = repository.to_vec();
+        request.arguments = arguments;
+        let status: GitOutput = match run_git_awaiting(&session.context, &request).await {
+            Ok(found) => found,
+            Err(error) => {
+                return Err(Bail::from(format!("git status could not start: {error}")));
+            }
         };
-        listed.insert(&entry[3..], work);
+        for entry in status.stdout.split(is_nul_byte) {
+            if entry.len() < 4 {
+                continue;
+            }
+            let work: Work = match (entry[0], entry[1]) {
+                (b'?', _) | (b'!', _) => Work::NotTracked,
+                (b' ', _) => Work::Edited,
+                (_, b' ') => Work::Staged,
+                _ => Work::StagedAndEdited,
+            };
+            listed.insert(entry[3..].to_vec(), work);
+        }
     }
     let mut found: Vec<(String, Work)> = Vec::new();
     for path in paths {
@@ -188,7 +190,7 @@ pub(crate) fn conflict_finding(
     why: &WhyNotStopped,
 ) -> String {
     // The branch or commit word, after the mark that ends Git's options.
-    let merge_operand: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(reference.as_bytes());
+    let merge_operand: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(reference.as_bytes());
     let elsewhere: String = format!(
         "merge in another linked worktree (`git worktree add -b merge-work ../merge-work <this branch>`, then `git merge {merge_operand}` \
          there, resolve, commit, and bring the result back with `git merge --ff-only merge-work` here)"
@@ -238,7 +240,9 @@ pub(crate) fn conflict_finding(
 
 /// A word as a shell reads it back.
 fn quoted(word: &str) -> String {
-    return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(word.as_bytes());
+    return monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+        word.as_bytes(),
+    );
 }
 
 /// What:

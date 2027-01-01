@@ -26,6 +26,11 @@ use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_wh
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_interrupted_add_settlement_checkout_proof::INDEX_LOCK;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_interrupted_add_settlement_checkout_proof::add_is_finished;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim_held_by_a_command::COMPLETE_SUFFIX;
+/// The shell quoter this file prints its commands with.
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::{
+    operand_after_the_end_of_options,
+    shell_quote,
+};
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,
@@ -105,12 +110,7 @@ fn unnamed_child_settlement(record: &Path) -> Settlement {
 /// The time the watch of `record` last changed,
 /// or nothing when it cannot be read.
 fn modified_at(record: &Path) -> Option<std::time::SystemTime> {
-    return std::fs::metadata(record).ok().and_then(modified_of);
-}
-
-/// The modification time of a metadata reading.
-fn modified_of(held: std::fs::Metadata) -> Option<std::time::SystemTime> {
-    return held.modified().ok();
+    return std::fs::metadata(record).ok()?.modified().ok();
 }
 
 /// How long ago `changed` was,
@@ -297,9 +297,8 @@ pub(crate) fn finish_instructions(
     if !lock.exists() {
         return finish;
     }
-    let lock_shown: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(lock.as_os_str().as_bytes());
-    let lock_operand: String =
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(lock.as_os_str().as_bytes());
+    let lock_shown: String = shell_quote(lock.as_os_str().as_bytes());
+    let lock_operand: String = operand_after_the_end_of_options(lock.as_os_str().as_bytes());
     return format!(
         "Its Git directory holds the lock {lock_shown} that a Git killed inside the index install left, and every Git write to the worktree fails while it stands: once no Git command is running there, `rm {lock_operand}` removes it, and then {finish}"
     );
@@ -437,12 +436,9 @@ pub fn settle_text(
         },
         Some(Recorded::Planned(destination)) => {
             // The path is printed inside commands the person runs, so it is quoted for the shell.
-            let shown: String =
-                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(destination.as_os_str().as_bytes());
+            let shown: String = shell_quote(destination.as_os_str().as_bytes());
             let shown_operand: String =
-                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
-                    destination.as_os_str().as_bytes(),
-                );
+                operand_after_the_end_of_options(destination.as_os_str().as_bytes());
             // Nothing at the path, or nothing Git's pointer there: the add made nothing that is left to finish. A lookup that
             //  fails otherwise is no answer: a directory the person or another process holds closed for a moment must not read
             //  as "no pointer" and take the record of a worktree that is still registered. And a destination that is absent is
@@ -537,13 +533,9 @@ pub fn settle_text(
             }
         }
         Some(Recorded::Registered(binding)) => {
-            let shown: String = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(
-                binding.destination.as_os_str().as_bytes(),
-            );
+            let shown: String = shell_quote(binding.destination.as_os_str().as_bytes());
             let shown_operand: String =
-                monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(
-                    binding.destination.as_os_str().as_bytes(),
-                );
+                operand_after_the_end_of_options(binding.destination.as_os_str().as_bytes());
             // A destination that is gone holds nothing to finish, and one whose Git checkout is whole is named for the copy
             //  that recorded no completion; everything else keeps its record so the next command says the same again,
             //  because nothing else names the worktree, the stage or what finishes them.

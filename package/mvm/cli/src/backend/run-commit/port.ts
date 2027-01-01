@@ -10,11 +10,16 @@
  */
 
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import type {
   CreatedMachine,
 } from '../types.ts';
 import type { GuestCommandOutcome, } from './connection-lost.ts';
 import type { CommitSource, } from './commit-source.ts';
+import type {
+  MACHINE_STILL_STANDS,
+  RunCommitMachineGoneReason,
+} from './machine-gone.ts';
 
 //region Shapes
 
@@ -48,9 +53,18 @@ export type RunCommitCreateRequest = {
    */
   readonly memoryGiB?: number;
   /**
+   Least disk the machine may have, in gibibytes.
+   */
+  readonly diskGiB?: number;
+  /**
    Needs the job declared that only some of the provider's machines meet.
    */
   readonly needs?: readonly VirtualMachineNeed[];
+  /**
+   Whether this run keeps no disk, snapshot or template of its own, so it
+   starts from a fresh boot disk whatever template stands.
+   */
+  readonly keepNoDisk?: boolean;
   /**
    Words naming the worktree that made the machine, for the provider record.
    */
@@ -60,6 +74,11 @@ export type RunCommitCreateRequest = {
    */
   readonly quotaWaitSeconds?: number;
   /**
+   Whether only spot or only non-spot machines may be rented, or absent to let
+   the provider keep its own order.
+   */
+  readonly rental?: RentalKind;
+  /**
    Beam capacity tier pinned by an offer, when the virtual provider chose one.
    */
   readonly cpuTier?: 'performance' | 'shared' | 'spot';
@@ -67,6 +86,10 @@ export type RunCommitCreateRequest = {
    Zone or region an offer pinned.
    */
   readonly location?: string;
+  /**
+   Zone or region of the machine last taken away, to try after every other place.
+   */
+  readonly lostPlace?: string;
   /**
    Machine type an offer pinned.
    */
@@ -107,6 +130,15 @@ export type RunCommitPort = {
    Validates one machine or template name for this provider.
    */
   readonly validateName: (name: string,) => void;
+  /**
+   Whether this port runs the caller's command as root, which
+   `--as-normal-user` turns into the normal account.
+   */
+  readonly runsCommandsAsRoot?: boolean;
+  /**
+   Why `--as-normal-user` cannot work on this port, said in one sentence.
+   */
+  readonly normalUserRefusal?: string;
   /**
    Validates one template name for this provider, defaulting to {@link validateName}.
    */
@@ -215,7 +247,16 @@ export type RunCommitPort = {
     readonly guestPath: string;
   },) => Promise<Buffer>;
   /**
-   Destroys the ephemeral machine and answers only when confirmed gone, or throws.
+   Asks the provider whether the machine still exists after a named result
+   file failed to come back, answering why it is gone when it is, and nothing
+   while it stands or the provider cannot say. Absent for ports whose machines
+   nobody takes away.
+   */
+  readonly machineGoneAfterPull?: (name: string,) => Promise<RunCommitMachineGoneReason | typeof MACHINE_STILL_STANDS>;
+  /**
+   Destroys the ephemeral machine and answers once the provider ended it or, where
+   the provider accepts its end as its own operation, once the provider accepted
+   that request, or throws.
    */
   readonly destroyMachine: (input: {
     readonly name: string;

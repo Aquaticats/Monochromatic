@@ -231,7 +231,7 @@ fn a_han_character_is_measured_with_the_appended_chinese_fallback_family() {
         system_fonts: false,
     });
     // What:
-    // `blob` carries the bundled Inter font bytes and `blob_id` identifies them.
+    // `blob` carries the bundled Roboto Flex font bytes and `blob_id` identifies them.
     // Why:
     // the test later checks the shaped run selected this registered font.
     //
@@ -241,7 +241,7 @@ fn a_han_character_is_measured_with_the_appended_chinese_fallback_family() {
     // const blobId = blob.id();
     // ```
     let blob = fontique::Blob::new(Arc::new(
-        include_bytes!("../ui/fonts/InterVariable.ttf").to_vec(),
+        include_bytes!("../../../font/roboto-flex/android-res/font/roboto_flex.ttf").to_vec(),
     ));
     let blob_id = blob.id();
     // What:
@@ -310,14 +310,13 @@ fn a_han_character_is_measured_with_the_appended_chinese_fallback_family() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const layout = layoutText(fontContext, layoutContext, "预", 16, "Inter Variable", "normal", 0);
+    // const layout = layoutText(fontContext, layoutContext, "预", 16, "normal", 0);
     // ```
     let layout = layout_text(
         &mut font_context,
         &mut layout_context,
         "预",
         16.0,
-        "Inter Variable",
         parley::style::FontWeight::NORMAL,
         0.0,
     );

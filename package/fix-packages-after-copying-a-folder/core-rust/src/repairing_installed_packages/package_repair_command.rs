@@ -61,10 +61,10 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Clock;
 /// Import the patience of a run that ends on a stall.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
-use crate::repairing_installed_packages::package_repair_command_answers::ToolCommand;
-use crate::repairing_installed_packages::package_repair_command_answers::ToolEnd;
-use crate::repairing_installed_packages::package_repair_command_answers::ToolLimits;
-use crate::repairing_installed_packages::package_repair_command_answers::ToolRun;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolCommand;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolEnd;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolLimits;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolRun;
 /// Import the wait that reads whether a child came within the poll interval,
 /// and the reaping of a stopped leader within the push stop grace.
 use crate::repairing_installed_packages::package_repair_command_the_childs_end::{
@@ -137,10 +137,41 @@ pub fn run_tool(
     limits: ToolLimits,
 ) -> ToolRun {
     let started: Instant = Instant::now();
-    return match run_on_runtime(run_tool_reaping(
+    return match run_on_runtime(run_tool_reaping_with_input(
         program,
         command,
         limits,
+        None,
+        &reap_within_stop_grace,
+    )) {
+        Ok(run) => run,
+        Err(refusal) => run_refused(program, started, &refusal),
+    };
+}
+
+/// What:
+///  `run_tool` with `input` as the program's standard input.
+/// Why:
+///  A program that reads its request from standard input gets the bytes from an
+///  anonymous file,
+///  so it starts under the same bounds and nothing writes to a pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const run = runToolWithInput(program, command, limits, input);
+/// ```
+pub fn run_tool_with_input(
+    program: &Path,
+    command: &ToolCommand,
+    limits: ToolLimits,
+    input: Vec<u8>,
+) -> ToolRun {
+    let started: Instant = Instant::now();
+    return match run_on_runtime(run_tool_reaping_with_input(
+        program,
+        command,
+        limits,
+        Some(input),
         &reap_within_stop_grace,
     )) {
         Ok(run) => run,
@@ -170,6 +201,7 @@ pub fn run_refused(
         millis: started.elapsed().as_millis(),
         stdout: Vec::new(),
         notes: Vec::new(),
+        exit_code: None,
     };
 }
 
@@ -210,6 +242,7 @@ fn no_place_for_output(
         millis: started.elapsed().as_millis(),
         stdout: Vec::new(),
         notes: Vec::new(),
+        exit_code: None,
     };
 }
 
@@ -239,6 +272,26 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
     limits: ToolLimits,
     reap: &Reap,
 ) -> ToolRun {
+    return run_tool_reaping_with_input(program, command, limits, None, reap).await;
+}
+
+/// What:
+///  `run_tool_reaping` with optional bytes as the child's standard input.
+/// Why:
+///  The input file is made before the start,
+///  so the tool's bounds cover all of its work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function runToolReapingWithInput(program, command, limits, input, reap): Promise<ToolRun>;
+/// ```
+async fn run_tool_reaping_with_input<Reap: AsyncFn(Child, &Capture) -> bool>(
+    program: &Path,
+    command: &ToolCommand,
+    limits: ToolLimits,
+    input: Option<Vec<u8>>,
+    reap: &Reap,
+) -> ToolRun {
     use std::os::unix::process::CommandExt;
     let started: Instant = Instant::now();
     let mut starting: Command = Command::new(program);
@@ -254,10 +307,17 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
         },
         Err(error) => return no_place_for_output(program, started, &error),
     };
+    let standard_input: Stdio = match input.as_deref() {
+        Some(bytes) => match Capture::standard_input(bytes) {
+            Ok(open) => open,
+            Err(error) => return no_place_for_output(program, started, &error),
+        },
+        None => Stdio::null(),
+    };
     starting
         .args(&command.arguments)
         .current_dir(&command.directory)
-        .stdin(Stdio::null())
+        .stdin(standard_input)
         .process_group(0);
     for (name, value) in &command.set {
         starting.env(name, value);
@@ -270,6 +330,7 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
                 millis: started.elapsed().as_millis(),
                 stdout: Vec::new(),
                 notes: Vec::new(),
+                exit_code: None,
             };
         }
         ToolStart::NoAnswer => {
@@ -285,6 +346,7 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
                 millis: started.elapsed().as_millis(),
                 stdout: Vec::new(),
                 notes: Vec::new(),
+                exit_code: None,
             };
         }
         ToolStart::LetGoWithoutAnAnswer => {
@@ -300,6 +362,7 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
                 millis: started.elapsed().as_millis(),
                 stdout: Vec::new(),
                 notes: Vec::new(),
+                exit_code: None,
             };
         }
     };
@@ -366,6 +429,7 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
             millis: started.elapsed().as_millis(),
             stdout: Vec::new(),
             notes: Vec::new(),
+            exit_code: None,
         };
     };
     let shown: monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::Captured =
@@ -380,6 +444,7 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
             millis,
             stdout,
             notes: shown.notes,
+            exit_code: Some(0),
         };
     }
     let combined: Vec<u8> = [stdout.as_slice(), errors.as_slice()].concat();
@@ -395,6 +460,7 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
         millis,
         stdout: Vec::new(),
         notes: shown.notes,
+        exit_code: finished.code(),
     };
 }
 

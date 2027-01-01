@@ -26,6 +26,7 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import {
   describeFloors,
   memoryGiBArgument,
@@ -45,6 +46,10 @@ import type {
   SizesAnswer,
   SizesRequest,
 } from '../types.ts';
+import {
+  refuseSpotOnOnDemandBackend,
+  type RentalKind,
+} from '../rental-kind.ts';
 import {
   describeCandidate,
   planOfStep,
@@ -112,6 +117,7 @@ const l = tagged({ tag: 'mvm', },);
  ```
  */
 export async function ovhCreate({
+  diskGiB,
   image,
   location,
   memoryGiB,
@@ -119,10 +125,13 @@ export async function ovhCreate({
   needs,
   network,
   overrideFlag,
+  rental,
   serverType,
   vcpus,
 }: {
   readonly name: string;
+  readonly rental?: RentalKind;
+  readonly diskGiB?: number;
   readonly image?: string;
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
@@ -134,10 +143,19 @@ export async function ovhCreate({
 },): Promise<CreatedMachine> {
   // Refused before the name is read or a key is used, so a call that cannot be
   // honoured makes nothing that would bill for it.
+  refuseDiskSizeOnProvider({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    provider: 'ovh',
+  },);
   refuseNetworkNoneOnRentedMachine({
     backend: 'ovh',
     ...(network === undefined ? {} : { network, }),
   },);
+  if (rental !== undefined)
+    refuseSpotOnOnDemandBackend({
+      backend: 'ovh',
+      rental,
+    },);
   validateOvhName(name,);
   /**
    Logger scoped to this create so steps are namespaced.
@@ -197,11 +215,13 @@ export async function ovhCreate({
     backend: 'ovh',
     ip: target.ip,
     name,
+    rental: 'on-demand',
     user: target.user,
   },),);
   return {
     machineKind: 'virtual-machine',
     osFamily: 'linux',
+    rental: 'on-demand',
     size: {
       ...((flavor.price === undefined) || (currency === '')
         ? {}
@@ -254,13 +274,24 @@ export async function ovhCreate({
  ```
  */
 export async function ovhSizes({
+  diskGiB,
   image,
   location,
   memoryGiB,
   overrideFlag,
+  rental,
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
+  refuseDiskSizeOnProvider({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    provider: 'ovh',
+  },);
+  if (rental !== undefined)
+    refuseSpotOnOnDemandBackend({
+      backend: 'ovh',
+      rental,
+    },);
   /**
    Logger scoped to this listing so the lines it shares with a create are
    namespaced the same way.

@@ -70,7 +70,7 @@ export const SPOT_PROVIDER_NAUGHTY_WINDOW_MS: number = MS_PER_HOUR;
 /**
  Sentinel saying no line named the asked provider.
  */
-const NO_END: unique symbol = Symbol('NO_END: no spot machine end names the asked provider',);
+export const NO_END: unique symbol = Symbol('NO_END: no spot machine end names the asked provider',);
 
 //endregion Constants
 
@@ -229,8 +229,13 @@ async function readLogText(path: string,): Promise<string> {
  @param path - log file path
 
  @returns the valid lines in file order
+
+ @example
+ ```ts
+ const ends = await readEndsFrom('/path/spot-machine-log.jsonl');
+ ```
  */
-async function readEndsFrom(path: string,): Promise<readonly SpotMachineEndLine[]> {
+export async function readEndsFrom(path: string,): Promise<readonly SpotMachineEndLine[]> {
   /**
    Whole log file text.
    */
@@ -272,8 +277,13 @@ async function readEndsFrom(path: string,): Promise<readonly SpotMachineEndLine[
  @param provider - provider word the lines name
 
  @returns the newest end, or {@link NO_END}
+
+ @example
+ ```ts
+ const newest = newestEndOf({ ends, provider: 'beam' });
+ ```
  */
-function newestEndOf({
+export function newestEndOf({
   ends,
   provider,
 }: {
@@ -371,8 +381,13 @@ export async function spotProviderVerdictAt({
  mvm's data folder beside `run-records`.
 
  @returns absolute folder path
+
+ @example
+ ```ts
+ const dir = spotMachineLogDir();
+ ```
  */
-function spotMachineLogDir(): string {
+export function spotMachineLogDir(): string {
   /**
    Value of the override variable, when it names a folder.
    */
@@ -463,6 +478,8 @@ export async function appendSpotMachineEnd({
 
  @param goneReason - provider's reason when the machine was gone
 
+ @param machineTakenAway - whether the provider took the machine away, defaulting to the gone-machine status
+
  @param provider - provider word the line names
 
  @param readyAt - moment the machine was ready
@@ -477,12 +494,14 @@ export async function appendSpotMachineEnd({
 export async function recordSpotMachineEnd({
   exitCode,
   goneReason,
+  machineTakenAway,
   provider,
   readyAt,
   spot,
 }: {
   readonly exitCode?: number;
   readonly goneReason?: RunCommitMachineGoneReason;
+  readonly machineTakenAway?: boolean;
   readonly provider: string;
   readonly readyAt: string;
   readonly spot: boolean;
@@ -490,14 +509,15 @@ export async function recordSpotMachineEnd({
   if (!spot)
     return;
   /**
-   Moment the machine was confirmed ended.
+   Moment the run ended the machine.
    */
   const endedAt = new Date()
     .toISOString();
   /**
    Whether the provider took the machine away before the run's end.
    */
-  const takenAway = exitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
+  const takenAway = machineTakenAway
+    ?? (exitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS);
   /**
    Reason the provider gave, or unknown.
    */

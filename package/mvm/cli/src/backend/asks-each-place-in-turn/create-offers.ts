@@ -28,6 +28,8 @@ import type { GcloudPriceListRead, } from '../price-lists/gcloud-price-list.ts';
 import type { PriceListStatus, } from '../price-lists/price-list-types.ts';
 import { PROVIDER_NAMES, } from '../provider-record-types.ts';
 import { providersWithoutTheNeed, } from '../which-providers-meet-a-need.ts';
+import { providersWithoutDiskSize, } from '../disk-size-providers.ts';
+import { backendSellsRental, } from '../rental-kind.ts';
 import { beamContainerLocationNotes, } from './beam-container-exclusion-notes.ts';
 import type {
   CloudOffer,
@@ -146,6 +148,10 @@ export function planCloudOffers({
       needs: args.needs ?? [],
       providers: PROVIDER_NAMES,
     },),
+    ...providersWithoutDiskSize({
+      ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
+      providers: PROVIDER_NAMES,
+    },),
   ],);
   /**
    Whether the caller named a place; Beam places everything itself.
@@ -225,7 +231,16 @@ export function planCloudOffers({
     ].filter(function nonEmpty(note,) {
       return note !== '';
     },),
-    ...offersWorthTheirPrice({ offers: collected, },),
+    ...offersWorthTheirPrice({
+      offers: (args.rental === undefined)
+        ? collected
+        : collected.filter(function sellsTheKind(offer,) {
+          return backendSellsRental({
+            backend: offer.provider,
+            rental: args.rental ?? 'spot',
+          },);
+        },),
+    },),
   };
 }
 

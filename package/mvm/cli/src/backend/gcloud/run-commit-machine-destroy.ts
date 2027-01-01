@@ -1,8 +1,8 @@
 /**
  Destroying the ephemeral Google Cloud machine of one `run-commit` run: the
- instance goes and is confirmed gone, the kept template disk stays, and a
- candidate disk this run made before saving its template is removed and
- confirmed gone.
+ machine's delete is accepted and carried out by Google while the run keeps its
+ template disk, and a candidate disk this run made before saving its template is
+ removed and confirmed gone.
 
  @module
  */
@@ -31,7 +31,9 @@ import { resolveGcloudZones, } from './zones.ts';
 /**
  Destroys the ephemeral run-commit instance of one name across its zones, keeps
  the template disk, removes an unclaimed candidate disk, and confirms everything
- it deleted is gone.
+ it deleted is gone. When the template disk stays, the answer comes as soon as
+ Google accepted the delete request with an operation, which Google carries out
+ without this run; a refused or unanswered delete request throws instead.
 
  @param name - machine name without mvm's prefix
 
@@ -41,7 +43,8 @@ import { resolveGcloudZones, } from './zones.ts';
 
  @param templateSaved - whether the run saved the template before this destroy
 
- @throws Error when the delete or the confirmation of absence fails
+ @throws Error when the delete is refused or unanswered, or the confirmation of
+ a removed candidate disk fails
 
  @example
  ```ts
@@ -112,12 +115,23 @@ async function destroyMachineAndDisk({
   // A save still under way decides whether the disk is the kept template; its failure is reported by its caller.
   await Promise.allSettled([state?.saving,],);
   /**
+   Whether this run keeps no disk, so its boot disk goes with its machine and
+   the destroy asks only for the machine's delete.
+   */
+  const keepsNoDisk = state?.keepNoDisk === true;
+  /**
    Whether this run's own disk is still to be removed: it made one, and the disk
    is not the kept template.
    */
   const unclaimed = (state !== undefined)
+    && (!keepsNoDisk)
     && state.diskWasCreatedThisRun
     && ((state.templateDropped === true) || (!templateSaved));
+  /**
+   Whether the delete request alone is the answer: the disk this run keeps is
+   not deleted with the machine, so Google carries out the delete it accepted.
+   */
+  const answerWhenAccepted = (state !== undefined) && (!unclaimed);
   /**
    Machines the listing holds under this name, also when an unrelated zone did not
    answer.
@@ -137,6 +151,7 @@ async function destroyMachineAndDisk({
      */
     // oxlint-disable-next-line no-await-in-loop -- one zone's delete at a time, so a failure names its zone
     const answer = await deleteGcloudInstance({
+      ...(answerWhenAccepted ? { answerWhenAccepted: true, } : {}),
       deletesDisks: unclaimed && (machine.zone === state.zone),
       fullName,
       project,
@@ -158,7 +173,7 @@ async function destroyMachineAndDisk({
       },),);
     }
   }
-  if (found.length > 0) {
+  if ((found.length > 0) && (!answerWhenAccepted)) {
     await waitUntilGcloudGone({
       name,
       project,
@@ -166,7 +181,9 @@ async function destroyMachineAndDisk({
       zones: settleZones,
     },);
   }
-  if ((state !== undefined) && state.diskWasCreatedThisRun
+  if ((!keepsNoDisk)
+    && (state !== undefined)
+    && state.diskWasCreatedThisRun
     && ((state.templateDropped === true) || (!templateSaved))) {
     await removeThisRunsCandidateDisks({
       hostMark: state.hostMark,

@@ -10,6 +10,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
 import {
+  diskGiBArgument,
   memoryGiBArgument,
   overrideWords,
   refuseSizeAndOverride,
@@ -36,14 +37,18 @@ import {
   type GcloudCreateOption,
   type GcloudCreatePlan,
 } from './create-size.ts';
+import { optionsWithLostPlaceLast, } from './options-of-a-lost-place-last.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
+  deleteGcloudRunCommitDisk,
   findRunCommitTemplateDiskAmong,
   NO_RUN_COMMIT_TEMPLATE_DISK,
   templateDiskNameOf,
 } from './run-commit-templates.ts';
+import { waitUntilGcloudDiskGone, } from './run-commit-machine-state.ts';
 import { takeOverLeftoverDisks, } from './run-commit-leftover-disks.ts';
 import { runCommitHostMark, } from './run-commit-disk-owner.ts';
+import { gcloudModelOfRental, } from '../rental-kind.ts';
 import { startGcloudGoneRunMachineSweep, } from './gone-run-machine-sweep-worker.ts';
 import { readGcloudPublicKey, } from './ssh-key.ts';
 import {
@@ -102,6 +107,14 @@ export type GcloudRunCommitSetup = {
    */
   readonly candidateDiskSizeGb: number;
   /**
+   Size in gibibytes of a plain candidate disk when the stored image is not used.
+   */
+  readonly plainDiskSizeGb: number;
+  /**
+   Size in gibibytes of the disk this run boots, kept or new.
+   */
+  readonly diskSizeGb: number;
+  /**
    Lines the stored-image choice prints when a fresh candidate disk stands.
    */
   readonly imageNotes: readonly string[];
@@ -150,9 +163,9 @@ export async function resolveGcloudRunCommitSetup({
    */
   const fullName = `${VM_PREFIX}${request.name}`;
   /**
-   Disk name the worktree template keeps.
+   Disk name the worktree template keeps, or the machine's own name when this run keeps no disk.
    */
-  const templateDiskName = templateDiskNameOf(request.templateName,);
+  const templateDiskName = (request.keepNoDisk === true) ? fullName : templateDiskNameOf(request.templateName,);
   /**
    The project the commands run in.
    */
@@ -208,6 +221,7 @@ export async function resolveGcloudRunCommitSetup({
    Floors this create wrote.
    */
   const requestSize = sizeRequest({
+    diskGiB: diskGiBArgument(request.diskGiB,),
     memoryGiB: memoryGiBArgument(request.memoryGiB,),
     vcpus: vcpusArgument(request.vcpus,),
   },);
@@ -225,10 +239,14 @@ export async function resolveGcloudRunCommitSetup({
     request: requestSize,
   },);
   /**
+   Provisioning model asked for: a pinned one, else the one the rental kind asks for.
+   */
+  const model = request.provisioningModel ?? (request.rental === undefined ? undefined : gcloudModelOfRental(request.rental,));
+  /**
    Ordered priced options this create tries.
    */
   const plan = await chooseGcloudCreatePlan({
-    ...(request.provisioningModel === undefined ? {} : { model: request.provisioningModel, }),
+    ...(model === undefined ? {} : { model, }),
     named,
     ...(request.needs === undefined ? {} : { needs: request.needs, }),
     overrideOptions,
@@ -247,7 +265,7 @@ export async function resolveGcloudRunCommitSetup({
       ?.attempt
       .architecture
       ?? 'X86_64',
-    bootDiskGb: GCLOUD_BOOT_DISK_SIZE_GB,
+    bootDiskGb: plan.bootDiskGb,
     listing: await storedListingPromise,
     nowMs,
     project,
@@ -262,11 +280,18 @@ export async function resolveGcloudRunCommitSetup({
       project: imageChoice.imageProject ?? project.id,
     };
   /**
+   Size in gibibytes of a plain candidate disk this run makes.
+   */
+  const plainDiskSizeGb = Math.max(
+    requestSize.diskGiB ?? GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
+    GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
+  );
+  /**
    Size in gibibytes of a candidate disk this run makes.
    */
   const candidateDiskSizeGb = (storedImage === undefined)
-    ? GCLOUD_RUN_COMMIT_DISK_SIZE_GB
-    : GCLOUD_BOOT_DISK_SIZE_GB;
+    ? plainDiskSizeGb
+    : plan.bootDiskGb;
   /**
    Mark of this data folder, planted for the sweep and the labels below.
    */
@@ -288,21 +313,63 @@ export async function resolveGcloudRunCommitSetup({
     zones,
   },);
   /**
-   The kept template disk, when the worktree already has one that still stands.
+   The kept template disk when one stands, and whether one was dropped for size.
    */
-  const keptDisk = (request.templatePresent)
-    ? findRunCommitTemplateDiskAmong({
-      disks: takeover.disks,
-      templateName: request.templateName,
-      zones,
-    },)
-    : NO_RUN_COMMIT_TEMPLATE_DISK;
+  const {
+    keptDisk,
+    keptDiskTooSmall,
+  } = await (async function chooseKeptTemplateDisk(): Promise<{
+    readonly keptDisk: GcloudRunCommitSetup['keptDisk'];
+    readonly keptDiskTooSmall: boolean;
+  }> {
+    /**
+     The kept template disk when the worktree already has one that still stands.
+     */
+    let foundDisk = (request.templatePresent)
+      ? findRunCommitTemplateDiskAmong({
+        disks: takeover.disks,
+        templateName: request.templateName,
+        zones,
+      },)
+      : NO_RUN_COMMIT_TEMPLATE_DISK;
+    /**
+     Whether a kept template disk was removed because it was smaller than asked.
+     */
+    let foundTooSmall = false;
+    if ((foundDisk !== NO_RUN_COMMIT_TEMPLATE_DISK)
+      && (requestSize.diskGiB !== undefined)
+      && (foundDisk.sizeGb !== undefined)
+      && (foundDisk.sizeGb < requestSize.diskGiB)) {
+      rl.info(
+        `the kept template disk ${foundDisk.name} in ${foundDisk.zone} is ${String(foundDisk.sizeGb,)} GiB, smaller than the ${String(requestSize.diskGiB,)} GiB asked for, so it is not used and a larger template disk is made`,
+      );
+      await deleteGcloudRunCommitDisk({
+        diskName: foundDisk.name,
+        project,
+        zone: foundDisk.zone,
+      },);
+      await waitUntilGcloudDiskGone({
+        diskName: foundDisk.name,
+        project,
+        zone: foundDisk.zone,
+        zones,
+      },);
+      foundTooSmall = true;
+      foundDisk = NO_RUN_COMMIT_TEMPLATE_DISK;
+    }
+    return {
+      keptDisk: foundDisk,
+      keptDiskTooSmall: foundTooSmall,
+    };
+  })();
   if (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK) {
     for (const note of imageChoice.notes) {
       rl.info(note,);
     }
   }
-  if ((request.templatePresent) && (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)) {
+  if ((request.templatePresent)
+    && (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+    && (!keptDiskTooSmall)) {
     rl.info(`the worktree template ${request.templateName} was listed but its disk is gone; making a new template disk`);
   }
   if (keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK) {
@@ -333,15 +400,31 @@ export async function resolveGcloudRunCommitSetup({
             !== keptDisk.zone;
         },),
     ];
+  /**
+   Lost machine's place, when this start follows a loss.
+   */
+  const { lostPlace, } = request;
   return {
     candidateDiskSizeGb,
+    diskSizeGb: (keptDisk === NO_RUN_COMMIT_TEMPLATE_DISK)
+      ? candidateDiskSizeGb
+      : (keptDisk.sizeGb
+        ?? requestSize.diskGiB
+        ?? GCLOUD_RUN_COMMIT_DISK_SIZE_GB),
     fullName,
     hostMark,
     imageNotes: imageChoice.notes,
     keptDisk,
     listedDisks: takeover.disks,
-    ordered,
-    orderedWithoutKeptDisk: plan.options,
+    ordered: optionsWithLostPlaceLast({
+      ...(lostPlace === undefined ? {} : { lostPlace, }),
+      options: ordered,
+    },),
+    orderedWithoutKeptDisk: optionsWithLostPlaceLast({
+      ...(lostPlace === undefined ? {} : { lostPlace, }),
+      options: plan.options,
+    },),
+    plainDiskSizeGb,
     plan,
     project,
     publicKey,

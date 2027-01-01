@@ -143,6 +143,30 @@
           "to": "<root>/snapshot-context/package/fix-packages-after-copying-a-folder/core-rust/src"
         },
         {
+          "from": "<root>/package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "to": "<root>/snapshot-context/package/cargo-build-folder-copy/core-rust/Cargo.toml"
+        },
+        {
+          "from": "<root>/package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "to": "<root>/snapshot-context/package/cargo-build-folder-copy/core-rust/Cargo.lock"
+        },
+        {
+          "from": "<root>/package/cargo-build-folder-copy/core-rust/src",
+          "to": "<root>/snapshot-context/package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "from": "<root>/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml",
+          "to": "<root>/snapshot-context/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
+        },
+        {
+          "from": "<root>/package/quoting-a-word-for-every-shell/core-rust/Cargo.lock",
+          "to": "<root>/snapshot-context/package/quoting-a-word-for-every-shell/core-rust/Cargo.lock"
+        },
+        {
+          "from": "<root>/package/quoting-a-word-for-every-shell/core-rust/src",
+          "to": "<root>/snapshot-context/package/quoting-a-word-for-every-shell/core-rust/src"
+        },
+        {
           "from": "<root>/package/forbidden-strings/cli/Cargo.toml",
           "to": "<root>/snapshot-context/package/forbidden-strings/cli/Cargo.toml"
         },
@@ -209,6 +233,8 @@
     "parallel-work-within-a-budget/core-rust",
     "starting-and-watching-programs/core-rust",
     "fix-packages-after-copying-a-folder/core-rust",
+    "cargo-build-folder-copy/core-rust",
+    "quoting-a-word-for-every-shell/core-rust",
     "forbidden-strings/cli",
     "forbidden-strings/core",
     "linter/monochromatic-lint",
@@ -224,6 +250,8 @@
     "parallel-work-within-a-budget/core-rust",
     "starting-and-watching-programs/core-rust",
     "fix-packages-after-copying-a-folder/core-rust",
+    "cargo-build-folder-copy/core-rust",
+    "quoting-a-word-for-every-shell/core-rust",
     "forbidden-strings/cli",
     "forbidden-strings/core",
     "linter/monochromatic-lint",

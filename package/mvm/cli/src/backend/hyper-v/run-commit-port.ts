@@ -46,12 +46,9 @@ import {
   hyperVPushFile,
   hyperVStreamExec,
 } from './run-command.ts';
-import { endOneNotedMachine, } from './destroy.ts';
-import {
-  hyperVHostAlias,
-  readHyperVNotes,
-} from './operations.ts';
+import { hyperVHostAlias, } from './operations.ts';
 import { createHyperVMachine, } from './create-machine.ts';
+import { endHyperVRunCommitMachine, } from './end-a-run-commit-machine.ts';
 
 //region Constants
 
@@ -67,49 +64,6 @@ import { createHyperVMachine, } from './create-machine.ts';
 export const HYPER_V_RUN_COMMIT_DELETE_AFTER = '24h';
 
 //endregion Constants
-
-//region Helpers
-
-/**
- Ends the machine one run-commit name stands for on the host, through the note
- that the create wrote, and answers once the host proved it gone.
-
- @param host - host alias the run named, when any
-
- @param name - machine name without mvm's prefix
-
- @throws Error when a note of the name stands and its machine could not be proved gone
- */
-async function endRunCommitMachine({
-  host,
-  name,
-}: {
-  readonly host?: string;
-  readonly name: string;
-},): Promise<void> {
-  /**
-   Host alias the machine stands on.
-   */
-  const alias = await hyperVHostAlias(host === undefined ? {} : { host, },);
-  /**
-   Notes standing on that host.
-   */
-  const notes = await readHyperVNotes(alias,);
-  /**
-   Note of this run's machine, when it still stands.
-   */
-  const note = notes.find(function sameName(entry,) {
-    return entry.name === name;
-  },);
-  if (note === undefined)
-    return;
-  await endOneNotedMachine({
-    alias,
-    note,
-  },);
-}
-
-//endregion Helpers
 
 //region Port
 
@@ -131,6 +85,7 @@ export function createHyperVRunCommitPort({
   readonly host?: string;
 } = {},): RunCommitPort {
   return createHostRunCommitPort({
+    extras: { runsCommandsAsRoot: true, },
     fullNameOf(name: string,): string {
       return `${VM_PREFIX}${name}`;
     },
@@ -140,6 +95,7 @@ export function createHyperVRunCommitPort({
       async createMachine(request,) {
         return await createHyperVMachine({
           deleteAfter: HYPER_V_RUN_COMMIT_DELETE_AFTER,
+          ...(request.diskGiB === undefined ? {} : { diskGiB: request.diskGiB, }),
           ...(host === undefined ? {} : { host, }),
           ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
           name: request.name,
@@ -147,7 +103,7 @@ export function createHyperVRunCommitPort({
         },);
       },
       async destroyMachine({ name, },) {
-        await endRunCommitMachine({
+        await endHyperVRunCommitMachine({
           ...(host === undefined ? {} : { host, }),
           name,
         },);
@@ -287,6 +243,7 @@ export function createHyperVRunCommitWindowsPort({
     extras: {
       guestCheckoutDir: WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
       guestPathStyle: 'windows',
+      normalUserRefusal: 'Windows has no normal Linux user account with sudo',
       guestScriptsOf({
         source,
         words,
@@ -317,6 +274,7 @@ export function createHyperVRunCommitWindowsPort({
         await requireWindowsRunCommitBase({ alias, },);
         return await createWindowsHyperVMachine({
           deleteAfter: HYPER_V_RUN_COMMIT_DELETE_AFTER,
+          ...(request.diskGiB === undefined ? {} : { diskGiB: request.diskGiB, }),
           ...(host === undefined ? {} : { host, }),
           ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
           name: request.name,
@@ -324,7 +282,7 @@ export function createHyperVRunCommitWindowsPort({
         },);
       },
       async destroyMachine({ name, },) {
-        await endRunCommitMachine({
+        await endHyperVRunCommitMachine({
           ...(host === undefined ? {} : { host, }),
           name,
         },);

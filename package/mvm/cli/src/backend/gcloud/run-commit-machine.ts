@@ -23,6 +23,7 @@ import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import { startGcloudDevToolsImageBake, } from './stored-image-bake-start.ts';
 import { runCommitMachineStateOf, } from './gcloud-run-commit-machine-record.ts';
 import { orderGcloudOptionsByStandingNatPairs, } from './create-size.ts';
+import { optionsWithLostPlaceLast, } from './options-of-a-lost-place-last.ts';
 import {
   removeRunCommitInstance,
   type GcloudRunCommitMachineState,
@@ -41,6 +42,7 @@ import {
 import { GcloudRunCommitFailureError, } from './run-commit-failure.ts';
 import { NO_RUN_COMMIT_TEMPLATE_DISK, } from './run-commit-templates.ts';
 import type { RunCommitCreateRequest, } from '../run-commit/port.ts';
+import { rentalOfGcloudModel, } from '../rental-kind.ts';
 
 //region Create
 
@@ -246,10 +248,16 @@ export async function createGcloudRunCommitMachine({
           ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
         },),
       ];
-    setup.ordered = ordered;
-    setup.orderedWithoutKeptDisk = orderGcloudOptionsByStandingNatPairs({
-      options: open,
-      ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+    setup.ordered = optionsWithLostPlaceLast({
+      ...(request.lostPlace === undefined ? {} : { lostPlace: request.lostPlace, }),
+      options: ordered,
+    },);
+    setup.orderedWithoutKeptDisk = optionsWithLostPlaceLast({
+      ...(request.lostPlace === undefined ? {} : { lostPlace: request.lostPlace, }),
+      options: orderGcloudOptionsByStandingNatPairs({
+        options: open,
+        ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+      },),
     },);
     setup.startImageBake = (bootKeptDisk === undefined)
       && setup.startImageBakeWithoutKeptDisk;
@@ -356,7 +364,7 @@ export async function createGcloudRunCommitMachine({
       .id,
     provider: 'gcloud',
     providerName: setup.fullName,
-    spot: madeOption.model === 'SPOT',
+    rental: rentalOfGcloudModel(madeOption.model,),
     templatePresent: setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK,
     size: {
       ...((madeOption.priceUsdPerHour === undefined)

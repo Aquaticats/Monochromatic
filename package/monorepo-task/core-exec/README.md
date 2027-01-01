@@ -859,9 +859,16 @@ not an error.
 A failure to start a unit,
 and a failure record a unit left beside the daily update's state files for the next run,
 are kept in the run's problems and do not change its exit status.
+The record keeps when its run started and ended and the last standard-error line that is not a download progress line,
+bounded to `IMAGE_UPDATE_FAILURE_REASON_CHARACTERS`,
+and the next run's problem names the local time it ended,
+that line as the reason from that run,
+and the bounded `journalctl` command that shows that run's journal.
+A record written before those fields existed is still read and reported in its old words.
 A night that moved no lock still calls `mvm update --only-what-changed`,
 because expired cloud images still have to go.
-The controls are `src/daily-update-image-updates.unit.test.ts`
+The controls are `src/daily-update-image-updates.unit.test.ts`,
+`src/daily-update-image-unit.unit.test.ts`
 and the whole-path fixture in `src/daily-update-whole-path.expensive.unit.test.ts`.
 
 A machine with no machine-global toolchain is not a failed update:
@@ -1057,11 +1064,13 @@ usually the night before's.
 - Before an issue opens or a comment is added to an open one,
   the newest finished run with a record of the same check is asked whether the package is still red.
   A passing record there means no issue and no comment,
-  and the journal names the package,
-  the run that found it red and the run that passed it.
+  and the report names the package as red at one commit and green again at another,
+  the journal carrying the same line.
   No later record,
   or one that cannot be read,
-  counts as still red.
+  counts as still red;
+  when no later finished run recorded the check,
+  the issue says so and names the command that runs the check again.
 - An open issue with the update's own report marker is closed with a comment naming the newest passing run,
   asking only the check the marker names.
 - What waits is in `.cache/chromapm-daily-update-github-checks.json`,
@@ -2226,8 +2235,17 @@ and the three rows the push-checks catalogue already describes read that catalog
 The `node` command lines run at once;
 the `pants` command lines run one after another in one chain beside them,
 with the core-exec build as the chain's first link for the checks that read its built output.
+With `--print-red-early` the command prints each red check's block as soon as that check ends,
+after its whole output is written,
+and prints the rest of the report when every check ends;
+a run by hand without the flag prints the same report as before.
 The changed paths are `git diff --name-only <base> HEAD`,
 and the core-exec unit tests that name the workflow or action folder come from `git grep --files-with-matches`.
+The lint row reads the changed files alone,
+also when the change makes the lint check at GitHub read the whole tree,
+as a linter configuration does:
+that check runs after the push to `main`,
+and one whole lint is enough.
 The decision that names the command is `doc/decision/a-change-goes-to-main-without-a-whole-github-run-first.md`.
 
 Clippy,
@@ -2265,10 +2283,14 @@ Each step prints one line;
 the last line is `landed <commit>` or a line starting `not landed: ` beside a nonzero exit status.
 The quick checks and `--before-landing` keep their whole output under `<worktree>/.cache/land-a-branch-on-main/`.
 When the quick checks are red,
-`src/land-a-branch-running-the-checks.ts` runs the red checks again on `origin/main`
-in a disposable worktree under the main checkout's `.claude/worktrees/`,
+`src/land-a-branch-running-the-checks.ts` reads each red check's block as it comes,
+and compares that check with `origin/main` in a disposable worktree under the main checkout's `.claude/worktrees/`,
 with `--base=<branch head>` so the diff names the branch's changed files,
 and removes that worktree afterwards.
+A check whose finding stands only on the branch ends the quick-checks process group at once,
+with its children,
+and refuses the landing naming every red check already red at that moment and each one's log;
+a red check that also stands on `origin/main` stops nothing and the other checks keep running.
 It compares each red check's output line by line,
 taking out the worktree's path,
 timestamps,
@@ -2286,6 +2308,8 @@ On this computer on 2026-12-31,
 in a throwaway clone of this repository with one changed `README.md` whose bold heading made the repository linter check red,
 the second quick-checks run took 0.4 s,
 and the whole comparison including the disposable worktree took 13 s.
+The early stop reads one check at a time as it comes,
+so a second check still running when one branch-only finding is found is ended with the quick-checks process group.
 Clippy,
 rustfmt and each crate's tests stay out of the command:
 a caller passes them with `--before-landing`.

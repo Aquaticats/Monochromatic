@@ -545,9 +545,19 @@
       "sha256": "e974f5fa27310efb54aa5fcadfa3bd3256ba10273f5e321a6479f46da5b0cb9f"
     },
     {
-      "bytes": 22159,
+      "bytes": 22870,
       "path": "bases/repository-configuration/monochromatic-lint.config.jsonc",
-      "sha256": "66c0d360a02a420b9d966be3eb05efcf5b854c60e2874cee61d6af6c24007661"
+      "sha256": "803f0bf7ecc7605e9a89c65480026637d6dffb7bfa80bb5de66d2a44191e2868"
+    },
+    {
+      "bytes": 908,
+      "path": "bases/repository-configuration/package/cargo-build-folder-copy/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "58867f160364abd81d3d4dd867a521bccad5a5e6b3064da752ea6852d052d91f"
+    },
+    {
+      "bytes": 930,
+      "path": "bases/repository-configuration/package/cargo-build-folder-copy/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "1383ea0ab92314f2135ec4d8327985a58b7792efa800a6dfccad49e02be53b7e"
     },
     {
       "bytes": 956,
@@ -740,9 +750,9 @@
       "sha256": "0f4d9eb6a312d24bb0c2d94a51bad2e54d0ebc17c98523ad74681ae6027c7b64"
     },
     {
-      "bytes": 877,
+      "bytes": 994,
       "path": "cases/layout-blocks-live-configuration/case.json",
-      "sha256": "3fd8ab522449552a89faf6ad9623a16dd733291b07b6a6273f973e523080c54e"
+      "sha256": "99375cb5c33aba85c8ce031e995bc15cb22c41db860df7c1a713b085fae84100"
     },
     {
       "bytes": 1356,

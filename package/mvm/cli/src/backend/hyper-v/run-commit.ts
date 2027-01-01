@@ -64,7 +64,9 @@ import {
  ```
  */
 export async function hyperVRunCommit({
+  asNormalUser,
   commit,
+  diskGiB,
   host,
   image,
   location,
@@ -78,7 +80,9 @@ export async function hyperVRunCommit({
   vcpus,
   words,
 }: {
+  readonly asNormalUser?: boolean;
   readonly commit?: string;
+  readonly diskGiB?: number;
   readonly host?: string;
   readonly image?: string;
   readonly location?: string;
@@ -115,7 +119,9 @@ export async function hyperVRunCommit({
      */
     const outcome = await runCommitWithPorts({
       args: {
+        ...(asNormalUser === undefined ? {} : { asNormalUser, }),
         ...(commit === undefined ? {} : { commit, }),
+        ...(diskGiB === undefined ? {} : { diskGiB, }),
         image,
         ...(memoryGiB === undefined ? {} : { memoryGiB, }),
         ...(name === undefined ? {} : { name, }),
@@ -128,6 +134,7 @@ export async function hyperVRunCommit({
       attemptsFor: function hyperVWindowsAttempts() {
         return [{
           create: {
+            ...(diskGiB === undefined ? {} : { diskGiB, }),
             ...(memoryGiB === undefined ? {} : { memoryGiB, }),
             ...(vcpus === undefined ? {} : { vcpus, }),
           },
@@ -149,7 +156,9 @@ export async function hyperVRunCommit({
    */
   const outcome = await runCommitWithPorts({
     args: {
+      ...(asNormalUser === undefined ? {} : { asNormalUser, }),
       ...(commit === undefined ? {} : { commit, }),
+      ...(diskGiB === undefined ? {} : { diskGiB, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),
@@ -162,6 +171,7 @@ export async function hyperVRunCommit({
     attemptsFor: function hyperVAttempts() {
       return [{
         create: {
+          ...(diskGiB === undefined ? {} : { diskGiB, }),
           ...(memoryGiB === undefined ? {} : { memoryGiB, }),
           ...(vcpus === undefined ? {} : { vcpus, }),
         },

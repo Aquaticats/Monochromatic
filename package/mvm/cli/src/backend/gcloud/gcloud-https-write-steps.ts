@@ -7,8 +7,10 @@
  */
 
 import {
+  operationErrorAnswer,
   readRecord,
-  sendWrite
+  sendWrite,
+  unusableAnswer,
 } from './gcloud-https-write-requests.ts';
 import { waitForOperation } from './gcloud-https-write-wait.ts';
 import type { ReadContext, } from './gcloud-https-request-context.ts';
@@ -19,7 +21,11 @@ import { isRecord, } from './record-fields.ts';
 //region Steps
 
 /**
- Sends one delete or label patch and waits for its operation.
+ Sends one delete or label patch and waits for its operation, unless the answer
+ is wanted as soon as Google accepted a delete request with an operation.
+
+ @param answerWhenAccepted - whether a delete is answered when Google returned
+ its operation, without waiting for the operation to finish
 
  @param context - request context
 
@@ -39,6 +45,7 @@ import { isRecord, } from './record-fields.ts';
  ```
  */
 async function sendDeleteOrPatch({
+  answerWhenAccepted,
   context,
   label,
   project,
@@ -46,6 +53,7 @@ async function sendDeleteOrPatch({
   resourcePath,
   write,
 }: {
+  readonly answerWhenAccepted?: boolean;
   readonly context: ReadContext;
   readonly label: string;
   readonly project: string;
@@ -222,6 +230,38 @@ async function sendDeleteOrPatch({
   },);
   if ('answer' in sent)
     return sent.answer;
+  if (answerWhenAccepted === true) {
+    /**
+     Operation record the delete answered.
+     */
+    const operation: unknown = sent.value;
+    if ((!isRecord(operation,))
+      || ((typeof operation.name) !== 'string')
+      || (operation.name === '')) {
+      return unusableAnswer({
+        context,
+        label,
+        said: 'the Google Cloud delete answered no operation record',
+      },);
+    }
+    /**
+     Error object the operation carries, when it failed.
+     */
+    const error: unknown = operation.error;
+    if (isRecord(error,)) {
+      return operationErrorAnswer({
+        context,
+        error,
+        label,
+      },);
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: JSON.stringify(operation,),
+      timedOut: false,
+    };
+  }
   /**
    Finished operation of the delete.
    */
@@ -246,6 +286,9 @@ async function sendDeleteOrPatch({
  Sends one step of a write plan and waits for its operation, returning the
  answer gcloud would have given.
 
+ @param answerWhenAccepted - whether a delete is answered when Google returned
+ its operation, without waiting for the operation to finish
+
  @param context - request context
 
  @param label - gcloud operation label
@@ -262,12 +305,14 @@ async function sendDeleteOrPatch({
  ```
  */
 export async function sendStep({
+  answerWhenAccepted,
   context,
   label,
   project,
   requestId,
   write,
 }: {
+  readonly answerWhenAccepted?: boolean;
   readonly context: ReadContext;
   readonly label: string;
   readonly project: string;
@@ -289,6 +334,7 @@ export async function sendStep({
   const resourcePath = `${collectionPath}/${encodeURIComponent(write.name,)}`;
   if ((write.kind !== 'insert-disk') && (write.kind !== 'insert-instance')) {
     return await sendDeleteOrPatch({
+      ...((answerWhenAccepted === true) ? { answerWhenAccepted: true, } : {}),
       context,
       label,
       project,

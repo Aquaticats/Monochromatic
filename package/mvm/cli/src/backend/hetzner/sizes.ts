@@ -37,6 +37,8 @@ import type {
   SizesAnswer,
   SizesRequest,
 } from '../types.ts';
+import { refuseSpotOnOnDemandBackend, } from '../rental-kind.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import { listServerTypes, } from './api-resources.ts';
 import {
   resolveLocations,
@@ -137,12 +139,23 @@ function listingRow({
  ```
  */
 export async function hetznerSizes({
+  diskGiB,
   location,
   memoryGiB,
   overrideFlag,
+  rental,
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
+  refuseDiskSizeOnProvider({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    provider: 'hetzner',
+  },);
+  if (rental !== undefined)
+    refuseSpotOnOnDemandBackend({
+      backend: 'hetzner',
+      rental,
+    },);
   /**
    Logger scoped to this listing so the lines it shares with a create are
    namespaced the same way.

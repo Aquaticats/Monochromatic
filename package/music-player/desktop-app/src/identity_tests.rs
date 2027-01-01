@@ -1,7 +1,7 @@
 //! Tests that the identity constants stay in sync with the non-Rust files that must carry the same strings:
-//!  the macOS `Info.plist` (the bundle id) and the Linux `.desktop` file (the WM class).
-//!  Those files cannot share a Rust constant,
-//!  so these compile-time checks are the only guard against drift.
+//!  the macOS `Info.plist` (the bundle id).
+//!  That file cannot share a Rust constant,
+//!  so this compile-time check is the only guard against drift.
 
 // What:     `use super::*;`. Glob-import the parent `identity` module's items
 //           (its constants) into this test module. `super` names the parent.
@@ -31,31 +31,6 @@ fn info_plist_carries_the_bundle_identifier() {
     assert!(
         plist.contains(MACOS_BUNDLE_IDENTIFIER),
         "macos/Info.plist must contain the bundle id {MACOS_BUNDLE_IDENTIFIER}"
-    );
-}
-
-// What:     `#[test] fn desktop_file_wm_class_matches_app_id()`. A second unit test.
-// Why:      KDE matches the window to the launcher entry by `StartupWMClass`, which
-//           must equal `APP_ID`; the `.desktop` file is not Rust, so assert it here.
-#[test]
-fn desktop_file_wm_class_matches_app_id() {
-    // What:     `let desktop = include_str!("../share/applications/monochromatic.music-player.desktop");`.
-    //           Inline the `.desktop` file at compile time (path relative to this
-    //           file). Its basename is `APP_ID` plus `.desktop`, but `include_str!`
-    //           needs a string LITERAL, so the path is spelled out.
-    // Why:      Read the file to check its `StartupWMClass` line.
-    let desktop = include_str!("../share/applications/monochromatic.music-player.desktop");
-    // What:     `let expected = format!("StartupWMClass={APP_ID}");`. Build the exact
-    //           line the file must contain. `format!` allocates an owned `String`.
-    // Why:      Assert the WM class EQUALS the app id, not merely that the id appears
-    //           somewhere.
-    let expected = format!("StartupWMClass={APP_ID}");
-    // What:     `assert!(desktop.contains(&expected), "...")`. Fail unless the line
-    //           is present. `&expected` lends the `String` as a `&str` to `.contains`.
-    // Why:      Catch a `.desktop`/`APP_ID` drift.
-    assert!(
-        desktop.contains(&expected),
-        "desktop file must contain {expected}"
     );
 }
 

@@ -1,8 +1,7 @@
 # music-player
 
 A minimal native music player built with the Slint GUI toolkit.
-On Linux it pairs a winit window (Wayland,
-or X11 when no Wayland display is set) with a native PipeWire client;
+On Linux it pairs a Wayland winit window with a native PipeWire client;
 on macOS (Apple Silicon) and Windows it pairs a winit window with the OS audio engine through cpal (CoreAudio on macOS,
 WASAPI on Windows).
 The window layer is winit on every platform,
@@ -18,15 +17,13 @@ a single watched Source Root and broad codec coverage.
    Builds made with the `alsa-fallback` cargo feature
   (the Alpine build,
    see [Alpine Linux](#alpine-linux)) also open the default ALSA device when no PipeWire daemon answers.
-   The window runs on Wayland when `WAYLAND_DISPLAY` (or `WAYLAND_SOCKET`) is set and otherwise on X11 when `DISPLAY` is
-  set,
-  because the Slint `backend-winit` feature turns on both of winit's Linux window systems;
-   with neither variable set,
-  startup fails with winit's error.
-   The X11 libraries (`libX11`,
-  `libxcb`,
-  `libxkbcommon-x11`) are loaded at run time,
-  not linked.
+   The window runs on Wayland only
+   ([no X11](../../../doc/decision/no-x11.md)):
+   Slint's `backend-winit-wayland` feature turns on winit's Wayland backend without
+  winit's X11 backend.
+   Started with neither `WAYLAND_DISPLAY` nor `WAYLAND_SOCKET` set,
+  the program says in plain words that Music Player needs a Wayland desktop and ends with a failing status;
+  `DISPLAY` is never used.
    macOS and Windows use a winit window and the OS audio engine via cpal (CoreAudio on macOS,
    WASAPI on Windows).
    The window is winit on every platform,
@@ -65,7 +62,7 @@ a single watched Source Root and broad codec coverage.
    and Shuffle all.
    The mode control takes the fewest rows whose labels fit,
    and on a row of its own its edges line up with the elapsed and total time labels (D136).
-   Both clocks use Inter's tabular digits and reserve just the minute places in the track duration.
+   Both clocks use Roboto Flex's equal-width digits and reserve just the minute places in the track duration.
    The slider stays put while that track plays.
    A screen reader hears the seek bar as `Track position` with the time,
    such as `0:03 of 3:20`.
@@ -586,8 +583,7 @@ and `music-player` takes any number of songs and folders there.
   A holder that refuses the call or does not answer within the bound leaves the later start its own program,
   so a hung player locks nobody out.
   For songs the running player brings its window to the front on Wayland with the caller's activation token through `xdg_activation_v1.activate` (`src/wayland_activation.rs`,
-  on a second `wayland-client` connection over winit's display),
-  and on X11 with winit's `focus_window` after unminimizing;
+  on a second `wayland-client` connection over winit's display);
   for `Activate` it does the same with the token the call carried.
   A token that is absent,
   empty or only whitespace is not sent;
@@ -736,7 +732,10 @@ the single file is replaced and holds only the newest.
 Remove `dist/flatpak/repo` to start a repository over.
 It needs `flatpak`,
 `flatpak-builder`,
-`git` and a network for the runtime and the crates of `Cargo.lock`;
+`git`,
+`cargo` (host cargo only resolves the Slint,
+glutin and accesskit Git forks' manifests)
+and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
 The release job also sets `FLATPAK_GPG_PRIVATE_KEY`,
 whose public halves must be the committed key file,
@@ -895,7 +894,7 @@ sh -c 'export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}"; mkdir
 ### Build from source on Alpine
 
 ```sh
-apk add rust cargo build-base pkgconf linux-headers clang21-libclang pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
+apk add rust cargo git ca-certificates-bundle build-base pkgconf linux-headers clang21-libclang pipewire-dev alsa-lib-dev fontconfig-dev freetype-dev
 cd package/music-player/desktop-app
 env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo build --release --locked --features alsa-fallback
 ```
@@ -1210,9 +1209,13 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    it keeps no queue,
    so nothing is pruned or remapped:
   the launch restore rebuilds the queue).
-   The record shapes and their defaults are in `session_record.rs`,
+   The record shapes,
+  stored names,
+  defaults and tolerant reader live in the shared
+   [`play-session`](../play-session/README.md) crate;
+  `session_record.rs` converts this app's value to and from them,
    the atomic replacement of the file is in `session_file_replacement.rs`,
-   and `session.rs` reads and saves through them.
+   and `session.rs` reads and saves the file through them.
 - `src/waiting_for_a_folder.rs` and `src/controller_waiting_for_the_folder.rs`:
   a start asks nothing of the music's drive on the window's thread.
   A thread of its own looks for the saved folder,
@@ -1569,11 +1572,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and the config-dir reverse-DNS triple),
    so the three platforms' names cannot drift.
    The three reverse-DNS roots differ on purpose;
-   a unit test asserts the macOS `Info.plist` and the Linux `.desktop` file still carry the centralized values.
+   a unit test asserts the macOS `Info.plist` still carries the centralized value.
 - `src/launcher.rs`:
    Linux desktop-shell integration.
-   `set_window_app_id` is a winit window-attributes hook that stamps the Wayland app id (`monochromatic.music-player`,
-  which winit also uses as the X11 `WM_CLASS`);
    `Launcher` emits the
   `com.canonical.Unity.LauncherEntry` `Update` signal on the session bus to drive the taskbar progress;
    what the bar shows is decided by the state machine in `src/launcher/taskbar_state.rs`,
@@ -1582,9 +1583,12 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    no session bus or an unsupporting shell silently disables progress.
    KDE Plasma renders it natively;
    GNOME needs Dash-to-Dock.
-   Both are Linux-only
-  and compile to no-ops on macOS and Windows,
-   where the Wayland app id and the D-Bus signal have no analogue.
+  The Wayland app id (`monochromatic.music-player`,
+   which winit also uses as the X11 `WM_CLASS`) is stamped with
+  `slint::set_xdg_app_id` in `src/main_startup_backend.rs`.
+   The taskbar signal is Linux-only
+  and compiles to a no-op on macOS and Windows,
+   where the D-Bus signal has no analogue.
   Windows still gets a taskbar progress bar,
    driven natively through the `ITaskbarList3` COM interface in
   `src/ui_progress.rs` (the Windows counterpart to the Linux LauncherEntry signal);
@@ -1595,7 +1599,10 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and `main_running_the_window.rs` builds the Slint window,
    spawns the engine,
    and wires callbacks to commands and updates to properties.
-   It installs the winit backend with the app-id hook before creating the window,
+   It installs Slint's winit backend,
+   starts Slint's font collection on its font thread before building the backend
+   (`src/main_startup_backend.rs`),
+   stamps the Wayland app id through Slint's API and fits the first window to the screen before creating it,
    creates the `Launcher`,
    and hands every engine message to `src/ui_progress.rs`,
    which feeds the taskbar state machine and the seek bar.
@@ -1605,7 +1612,14 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the queue builds the same index to scope In order and Shuffle the folder to a page.
 - `ui/app.slint` and `ui/app_window.slint`:
    `app.slint` is the entry point that `build.rs` compiles;
-   the window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).
+   `slint-project.json` names it,
+   the Slint edition 1.20 and the bundled Roboto Flex file,
+   which the program,
+   the preview windows (rendered from this package's folder with the package's own `preview` example:
+   `cargo run --example preview -- --project-root . --component <name> <file>`)
+   and the window tests' fixtures all take from that one file;
+   a Slint warning fails the build (`.cargo/config.toml` sets `SLINT_COMPILER_DENY_WARNINGS`).
+   The window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).
    The folder picker lists the folders and the letter pages of loose files,
    with a rail that jumps by letter or writing system (D28).
    The rail's sections,
@@ -1630,8 +1644,11 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    Scrolling is animated by the Flickable itself:
    touchpad and touchscreen gestures fling with momentum,
    and mouse-wheel notches ease in over a short duration rather than snapping.
-   The wheel animation is why the app depends on Slint 1.17 or newer (it is absent from the 1.16 releases);
+   The wheel animation needs Slint 1.17 or newer (it is absent from the 1.16 releases);
    see `../../../doc/troubleshooting/slint-flickable-smooth-scroll.md`.
+   The player takes Slint from this project's fork,
+   on its `music-player` branch (D218),
+   and its AccessKit crates from the project's `accesskit` fork (D218).
    The track list shows one folder's rows:
    a track row has a cleaned title and a supporting line,
    and a subfolder header labels the tracks under it (D86),
@@ -1641,7 +1658,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    and one that needs more ends in an ellipsis on its second line (D207).
    A name that fits stays on one line,
    and its row keeps the height it had.
-   A row measures its height from the lines it draws,
+   A row measures its height from the lines it draws and keeps 12 px above and below its text,
+   as Android's track rows do,
    so wrapped names grow the row instead of overlapping.
    The full name is the tooltip while the name is cut and always the row's accessible label for a screen reader.
    The highlighted row is the currently selected track,
@@ -1844,8 +1862,7 @@ the self-pointing junction,
 the late answer about a removed playing track,
 and the million-track add and delete),
 and the hidden window of the Windows motion setting because Wine creates no window without an X11 display.
-The image installs `noto-fonts`,
-`noto-fonts-cjk` and `inter-font` and runs `fc-cache --force`,
+The image installs `noto-fonts` and `noto-fonts-cjk` and runs `fc-cache --force`,
 because Slint's software renderer finds no fallback font without them under Wine.
 `doc/troubleshooting/music-player-windows-build-and-test.md` records the Wine answers and the probes behind them.
 `nextest.windows-gnu.toml` ends a hung test after five minutes.
@@ -2231,15 +2248,23 @@ From 600 px Settings is two panes.
 The list pane takes the default split ratio 0.3636 of the window width,
 rounded to a pixel,
 and the editor pane takes the rest,
-with only the ordinary 16 px insets.
-A PC can have a screen that folds,
-but no desktop system tells the player where the fold is yet;
-the player is to keep its text out of the fold as soon as one does (D210).
+with only the ordinary 16 px insets when no upright fold crosses the window.
+When an upright fold crosses the window,
+the split goes to the fold's centre,
+and each pane's text and buttons keep the clearance Android keeps from the fold (E2,
+D210),
+as does the template field's outline.
+The Settings list's scrollbar stands at the pane's end edge,
+or half a hiding hinge's width left of it so no part of the bar lies under the hinge,
+and the list rows keep clear of the bar as well as the fold clearance.
+No desktop system tells the player where the fold is yet;
+Windows,
+macOS and Wayland each have one adapter file that will ask when one does,
+and today each answers that no fold is known (D210).
 The left pane is the list above,
 and the right pane shows the selected row's editor in place,
 so selecting never navigates and nothing moves:
 the selected row is a filled pill in the secondary container role with a bold title (two channels),
-the title's box is sized by a hidden bold copy,
 and the new content fades in over 150 ms.
 It is a small animation,
 so it stays when the system asks for less motion (see "Less motion").
@@ -2257,13 +2282,20 @@ Closing Settings,
 or selecting another row,
 applies and saves the valid drafts.
 Widening the window on an editor page continues that editor in the right pane.
+Narrowing the window while the template field holds the keyboard continues that editor on its own page.
+In both directions the field keeps the keyboard,
+its text,
+its caret and its selection.
 The Text size row opens the Text size page instead of unfolding in place (D146):
 in the wide form the page fills the right pane while the list stays mounted and the row is marked selected,
 and in the narrow form the page fills the window with a Back control that returns to the list with the row focused.
 Escape leaves the page the same way as Back in a narrow window and closes Settings in a wide one,
 except while a number is being typed,
 when Escape restores the old number first.
-Changing the window width while the page is open switches between the two forms without closing the page.
+Changing the window width while the page is open switches between the two forms without closing the page,
+and a number being typed keeps the keyboard,
+its text,
+its caret and its selection across the switch.
 Selecting another Settings row from the wide list leaves the Text size page for that row's editor.
 The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
 and follows every change at once.
@@ -2337,7 +2369,6 @@ Each contour drops the line back to its start before `Z` for the Slint femtovg d
 [the femtovg note](../../../doc/troubleshooting/slint-femtovg-path-closing-line-before-z.md),
 and a test pins the form of the data.
 Their license text is `LICENSES/Apache-2.0.txt` in this package,
-next to the font license,
 and the same file sits at the repository root.
 
 ## Text size
@@ -2467,7 +2498,8 @@ never re-wraps the names.
 A larger size makes room instead of overlapping:
 a track title line grows from 24 px with the size (1.3 times the size from 19 px up),
 the row grows with its title line,
-its 12 px top padding and its 2 px gap and caption line,
+its 12 px padding above and below the text,
+its 2 px gap and caption line,
 keeping 48 px as the least target without a second line and 72 px as the least with one,
 the group heading row grows from 38 px with the letter,
 and the folder name row grows from its 48 px touch target with the name line at `TextSize.line-height` (24 px at the default folder name size).
@@ -2600,12 +2632,23 @@ and Back or Escape return to the list with the row focused;
 in a wide window the keyboard stays on the list,
 and Back or Escape close Settings.
 Nothing else in the app points to the page.
-`ui/permissions_page.slint` draws it,
+`ui/permissions_page.slint` draws it with layouts (D214),
+so its notification row grows with the text and its Back target stays at least 48 by 48.
+The parts another page also needs are components of their own:
+[`ui/settings_page_header.slint`](ui/settings_page_header.slint)
+is the header with Back,
+[`ui/page_body_padding.slint`](ui/page_body_padding.slint)
+is the page's side margin and upright-fold clearance (E2),
+and [`ui/row_clear_of_lying_fold.slint`](ui/row_clear_of_lying_fold.slint)
+moves a row below a lying fold's band
+and carries the rows after it,
+as Android's tabletop rule does (E3).
 `src/ui_permissions.rs` opens and closes it,
 and `ui_permissions_window_tests` covers the row,
 both ways of opening,
 the ways back,
-the empty body and a change between the narrow and the wide form.
+the empty body,
+the fold clearances and a change between the narrow and the wide form.
 
 ## Search and scale
 
@@ -2641,6 +2684,15 @@ D115):
 its rounded shape takes the `current-row` fill,
 clips a 4 px bar in the `primary` role to its left edge,
 and its title is bold.
+While Search stays open,
+that mark follows each song change,
+pause or resume,
+queue reconciliation and walk row change,
+updating only the row that stops and the row that starts or one row's playing flag;
+the query,
+scroll position,
+ring and keyboard stay untouched,
+and no row is marked while the current song is not among the results.
 Its rounded shape (radius 21.3 px) starts 8 px before the content and ends 8 px after the end inset,
 and bounds and clips the fill,
 the bar,
@@ -2661,6 +2713,10 @@ and the support line.
 The cover centers the block and the inner panel aligns it to the content start;
 a window shorter than the block scrolls it with the wheel.
 `src/ui_search_restyle_tests.rs` pins these numbers on the real window in both schemes.
+The empty field draws the `Search music` placeholder only while it has no committed text
+and no unfinished letters from an input method,
+so the invitation is not drawn behind a composition;
+the query's spoken value is its committed text.
 The result list's scrollbar track starts where the rounded shape ends.
 
 ### The Search index
@@ -2782,6 +2838,23 @@ builds the two tracks it previews and no others.
 Two things on the window's thread still grow with the list:
 a new queue makes one name per track and builds the page index,
 and a new list frees the one it replaces.
+A song change in the shown folder rewrites only the row that stops and the row that starts,
+and the deck's title,
+folder and place line,
+so its cost does not grow with the list.
+Measured on a rented machine on 2026-12-31 and 2027-01-01 at 1200 by 800,
+one folder of invented names with a second line:
+at 1,000,
+10,000 and 100,000 songs one song change asked
+53,570,
+494,588 and 4,904,609 allocations before,
+and 3,641,
+3,645 and 3,654 after.
+In a release build the same changes took 3.6,
+17.6 and 201.3 ms before,
+and 1.7,
+1.4 and 1.6 ms after.
+Opening the same 100,000-song folder still builds its page and asked 5,006,157 allocations.
 The folder picker builds only the names in view.
 A screen reader is given the names in view,
 each with its place among all folders,
@@ -3031,6 +3104,14 @@ Escape and choosing a folder move the keyboard to the track list as before,
 a pointer press shows no ring and gives the keyboard to the window as before,
 and an empty library opens nothing and leaves the keyboard on the button.
 
+The Search field,
+the template field and a number stepper keep the keyboard,
+their text,
+their caret and their selection when the window changes width,
+becomes short,
+or a fold appears or leaves.
+Unfinished letters of an input method are not guaranteed across such a change,
+because Slint offers no way to read or restore its composition.
 An element that goes away while it has the keyboard leaves the window with no focused element,
 and then keys do nothing until Tab or a click.
 So the field rows of the template editor stay while their values change,
@@ -3296,12 +3377,21 @@ otherwise it prints the same text on stderr (the `panic` step prints the standar
 
 ## Typeface
 
-The window draws its text in Inter Variable,
-bundled from `ui/fonts/InterVariable.ttf`
+The window draws its text in Roboto Flex,
+bundled from `package/font/roboto-flex/android-res/font/roboto_flex.ttf`
 and registered by the `import` at the top of `ui/app_window.slint`,
 so Latin text looks the same on every machine.
-Inter has no CJK glyphs,
-so Japanese and other scripts still fall back to a system font.
+Every text sets its optical size (`opsz`) to the size it is drawn at and keeps letter spacing 0 and kerning on;
+with the same settings both players draw the same text equally wide.
+A text that turns bold while it stands on screen (the playing song,
+a match in Search,
+the chosen folder or the chosen Settings row) keeps weight 400 and sets `GRAD` 150,
+which changes no glyph's width,
+so a name's line break and row height stay put (D218).
+Roboto Flex has no CJK glyphs,
+so Japanese and other scripts still fall back to a system font;
+that fallback has no grade axis and keeps its plain weight,
+as Android's fallback does.
 On Windows,
 the player adds the installed Chinese families Microsoft YaHei UI,
 Microsoft YaHei,
@@ -3314,7 +3404,7 @@ the Japanese,
 Korean and traditional rows stayed pixel-identical to version 0.2.1-alpha.6,
 and the startup log named the added families;
 see [the audit record](../../../doc/audit/music-player-chinese-song-names-seen-on-windows-with-the-mend-2026-12-28.md)).
-Inter is licensed under the SIL Open Font License 1.1 (`LICENSES/OFL-1.1.txt`).
+Roboto Flex is licensed under the SIL Open Font License 1.1 (`package/font/roboto-flex/roboto-flex-license.txt`).
 Text sizes are the logical pixel sizes at 100 percent in `ui/theme.slint`,
 and main text is 16px.
 The four sizes a person can change are in `ui/text_size.slint`.
@@ -3332,7 +3422,7 @@ so no line is cut and none overlaps another at 100,
 130 or 200 percent.
 The template editor's template field,
 help signature and field insert column take the window's own font,
-Inter Variable,
+Roboto Flex,
 with no family of their own (D143);
 the package bundles no monospace face.
 
@@ -3437,7 +3527,7 @@ The player follows the setting at the start and at every change while it runs:
   read with `SystemParametersInfoW` and read again at `WM_SETTINGCHANGE`
   ([`src/system_motion_from_the_windows_setting.rs`](src/system_motion_from_the_windows_setting.rs)).
 
-Slint 1.19.1 would on its own drop every animation on Windows while "Animation effects" is off,
+Slint would on its own drop every animation on Windows while "Animation effects" is off,
 the small ones too.
 The player keeps Slint's preference at "no preference" ([`src/system_motion.rs`](src/system_motion.rs)),
 so lists also glide after a flick on Windows as they do on Linux and macOS.
@@ -4173,7 +4263,7 @@ The overlay's list property holds one model for the window's lifetime,
 and a projection rewrites only the rows whose message changed,
 `reconcile_rows` in `src/ui_overlays_rows.rs` doing the writing,
 because Slint's repeater drops every row of a list whose model is replaced:
-`Repeater::model` in `i-slint-core` 1.19.1 `src/model/repeater.rs` compares models by identity,
+`Repeater::model` in `i-slint-core` `src/model/repeater.rs` compares models by identity,
 so a card built again starts with no hover and no focus.
 Until that was fixed,
 the analysis sweep's own projection left a held pill with nothing that could release it,

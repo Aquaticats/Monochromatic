@@ -517,27 +517,31 @@ class PlayerHostModelTest {
         assertTrue(editor.settingsLine(TemplateKind.TRACK_ROWS).isNotEmpty())
     }
 
-    // What:     `fun editorPreviewUnreadTracksUseStandInsWithNote()` checks the fallback before any track is read.
-    // Why:      With tracks but no read measure the Settings lines must not be empty, and the note must not claim
-    //           the library is empty.
+    // What:     `fun editorPreviewUnreadTracksShowRealTracksWithLibraryNote()` checks the preview before any track is
+    //           read.
+    // Why:      D138 keeps real library tracks in the preview and field list, with whatever is known of them, and
+    //           stand-in values only while the library holds no track.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test("unread uses stand-ins", () => expect(editorWithPreview(editor, page, {}).sampleNote).toBe(UNREAD));
+    // test("unread shows real tracks", () => {
+    //   const editor = editorWithPreview(editor, page, {});
+    //   expect(editor.previewTracks.map((t) => t.track.title)).toEqual(["a", "b"]);
+    //   expect(editor.previewNotes).toEqual([TEMPLATE_LIBRARY_NOTE]);
+    // });
     // ```
-    /** Tracks with no measure yet show the stand-in lines and a note that says the values are not read yet. */
+    /** Tracks with no measure yet still show their real titles and the library note. */
     @Test
-    fun editorPreviewUnreadTracksUseStandInsWithNote() {
+    fun editorPreviewUnreadTracksShowRealTracksWithLibraryNote() {
         /** Editor previewing the Album page before any measure exists. */
         val editor: TemplateEditorState = PlayerHostModel.editorWithPreview(
             editor = PlayerHostModel.restoredEditor(defaultTemplates()),
             examples = albumExamples(),
             measuresByIndex = emptyMap(),
         )
-        assertTrue(editor.usesSampleValues)
-        assertEquals(TEMPLATE_UNREAD_NOTE, editor.sampleNote)
-        assertEquals(listOf(TEMPLATE_UNREAD_NOTE), editor.previewNotes)
-        assertTrue(editor.settingsLine(TemplateKind.TRACK_ROWS).isNotEmpty())
+        assertFalse(editor.usesSampleValues)
+        assertEquals(listOf("a", "b"), editor.previewTracks.map { track -> track.track.title })
+        assertEquals(listOf(TEMPLATE_LIBRARY_NOTE), editor.previewNotes)
     }
 
     // What:     `fun examplesPrefersTracksInsideAFolder()` checks the D138 choice against loose files at the root.

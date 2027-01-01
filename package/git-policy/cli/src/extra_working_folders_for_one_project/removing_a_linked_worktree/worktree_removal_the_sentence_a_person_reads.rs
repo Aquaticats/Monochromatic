@@ -101,12 +101,13 @@ pub(crate) fn sentence(
     let short: &str = &held.object[..SHOWN_DIGITS.min(held.object.len())];
     // The path is quoted where it enters the command the person copies: a path with a space, a quote, a dollar sign
     // or a line break otherwise turns that command into another one.
-    let quoted: String =
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(root.as_os_str().as_encoded_bytes());
+    let quoted: String = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+        root.as_os_str().as_encoded_bytes(),
+    );
     // The word a person chooses is a value the command names, so it is built through the one helper that ends the
     // command's options before it: a name that begins with a dash otherwise becomes another option of `git branch`.
     let named: String =
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(b"<a name you choose>");
+        monochromatic_quoting_a_word_for_every_shell::shell_quotes::operand_after_the_end_of_options(b"<a name you choose>");
     if held.kind == "commit" {
         if let Some(said) =
             the_sentence_a_stopped_notes_merge_reads(root, held.holder.as_str(), short)

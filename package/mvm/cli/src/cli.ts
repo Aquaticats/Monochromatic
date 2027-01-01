@@ -13,8 +13,10 @@ import {
   selectBackendWithStoredCredentials,
 } from './backend/registry.ts';
 import { AUTO_BACKEND_KIND, } from './backend/types.ts';
+import { refuseRentalForTheCommand, } from './backend/rental-kind.ts';
 import {
   describeSizeRequest,
+  diskGiBArgument,
   isEmptySizeRequest,
   memoryGiBArgument,
   SERVER_TYPE_FLAG,
@@ -39,13 +41,14 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from './network-mode.ts';
 import { refuseScreenOnAClone, } from './screen-mode.ts';
-import {
-  runInternalSweepCommand,
-  sweepMachinesOfEndedRuns,
-} from './background-sweeps-for-a-command.ts';
+import { sweepMachinesOfEndedRuns, } from './background-sweeps-for-a-command.ts';
 import { REFUSAL_EXIT_STATUS, } from './branch-scan-exit-status.ts';
 import { reportCliFailure, } from './cli-failure-report.ts';
 import { noScreenshotOf, } from './where-a-screenshot-can-be-taken.ts';
+import {
+  NO_INTERNAL_WORKER,
+  runInternalWorkerCommand,
+} from './run-internal-worker-command.ts';
 
 //region Infra flags: stripped before parsing (logger reads --verbose from raw argv; --backend selects the backend)
 
@@ -58,27 +61,11 @@ const rawArgs = process.argv
 // The hidden words of every background worker are answered right below, before anything else is read.
 declareThatThisProgramRunsItsOwnWorkers();
 
-if (rawArgs[0] === '--internal-iap-tunnel') {
-  /**
-   Module running the hidden tunnel ProxyCommand.
-   */
-  const { runIapTunnelProcess, } = await import('./backend/gcloud/iap-tunnel-process.ts');
-  process.exit(
-    await runIapTunnelProcess(rawArgs.slice(1,),),
-  );
-}
-
-if (rawArgs[0] === '--internal-gcloud-kept-disk-sweep') {
-  /**
-   Module running the detached kept-disk sweep worker.
-   */
-  const { runGcloudKeptDiskSweepWorker, } = await import('./backend/gcloud/run-commit-kept-disk-sweep-worker.ts');
-  await runGcloudKeptDiskSweepWorker({ taskJson: rawArgs[1] ?? '', },);
-  process.exit(0);
-}
-
-if (await runInternalSweepCommand({ rawArgs, },))
-  process.exit(0);
+/**
+ Exit status of a hidden background worker this command line named, or the absent marker.
+ */
+const internalWorkerExit = await runInternalWorkerCommand({ rawArgs, },);
+if (internalWorkerExit !== NO_INTERNAL_WORKER) process.exit(internalWorkerExit);
 
 /**
  Index of the `--` separator, or end-of-args when absent.
@@ -167,6 +154,10 @@ async function dispatch(): Promise<void> {
     await runWindowsDevToolsBakeFromEnvironment();
     return;
   }
+  if (args.cmd === 'spotProviders') {
+    await (await import('./spot-providers-command.ts')).printSpotProviders();
+    return;
+  }
   /**
    Selected backend, resolved from `--backend`/`MVM_BACKEND` and guarded against the
    current platform before any work runs. A command that names neither is refused in
@@ -193,6 +184,10 @@ async function dispatch(): Promise<void> {
       ...(args.network === undefined ? {} : { network: args.network, }),
     },);
   }
+  refuseRentalForTheCommand({
+    args,
+    kind,
+  },);
   /**
    Selected backend, loaded after any refusal the command line earns before
    credentials are read.
@@ -208,6 +203,7 @@ async function dispatch(): Promise<void> {
      The floors this create set, empty when it set none.
      */
     const request: SizeRequest = sizeRequest({
+      diskGiB: diskGiBArgument(args.diskGiB,),
       memoryGiB: memoryGiBArgument(args.memoryGiB,),
       vcpus: vcpusArgument(args.vcpus,),
     },);
@@ -231,6 +227,7 @@ async function dispatch(): Promise<void> {
         ...(args.needs !== undefined ? { needs: args.needs, } : {}),
         ...(args.network !== undefined ? { network: args.network, } : {}),
         ...(args.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: args.quotaWaitSeconds, } : {}),
+        ...(args.rental !== undefined ? { rental: args.rental, } : {}),
         ...(args.screen !== undefined ? { screen: args.screen, } : {}),
         ...(isEmptySizeRequest({ request, },) ? {} : request),
         overrideFlag: SERVER_TYPE_FLAG,
@@ -269,8 +266,7 @@ async function dispatch(): Promise<void> {
       },);
     }
   }
-  else if (args.cmd
-    === 'sizes') {
+  else if (args.cmd === 'sizes') {
     /**
      What a create with these arguments would take, read through the create's own
      resolution and printed without making anything.
@@ -280,8 +276,10 @@ async function dispatch(): Promise<void> {
       ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
       ...(args.location !== undefined ? { location: args.location, } : {}),
       ...(args.needs !== undefined ? { needs: args.needs, } : {}),
+      ...(args.rental !== undefined ? { rental: args.rental, } : {}),
       ...(args.vcpus !== undefined ? { vcpus: args.vcpus, } : {}),
       ...(args.memoryGiB !== undefined ? { memoryGiB: args.memoryGiB, } : {}),
+      ...(args.diskGiB !== undefined ? { diskGiB: args.diskGiB, } : {}),
       overrideFlag: SERVER_TYPE_FLAG,
     },);
     for (const line of answer.lines) {
@@ -297,8 +295,7 @@ async function dispatch(): Promise<void> {
       ...((args.prefix === undefined) ? {} : { prefix: args.prefix, }),
     },);
   }
-  else if (args.cmd
-    === 'leftovers') {
+  else if (args.cmd === 'leftovers') {
     /**
      Folders and kept run-commit templates this backend names, which nothing
      here removes.
@@ -323,11 +320,9 @@ async function dispatch(): Promise<void> {
       backend,
       kind,
     },);
-  else if (args.cmd
-    === 'update')
+  else if (args.cmd === 'update')
     await backend.update({ onlyWhatChanged: args.onlyWhatChanged, },);
-  else if (args.cmd
-    === 'destroy') {
+  else if (args.cmd === 'destroy') {
     /**
      Module running a destroy, loaded only when the command line names one.
      */
@@ -337,8 +332,7 @@ async function dispatch(): Promise<void> {
       backend,
     },);
   }
-  else if (args.cmd
-    === 'exec') {
+  else if (args.cmd === 'exec') {
     /**
      Module running one command in an existing machine, loaded only when the
      command line names one.
