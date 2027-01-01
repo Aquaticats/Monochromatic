@@ -305,7 +305,7 @@ await describe({
           'DELETE /v1/servers/1',
           'DELETE /v1/servers/2',
         ],);
-        expect(destroyed.stderr,).toContain('mvm-yd-01',);
+        expect(destroyed.stderr,).toContain('these may still stand: yd-01: ',);
         expect(destroyed.stderr,).toContain('the stand-in says the delete action failed',);
       },
     },),
