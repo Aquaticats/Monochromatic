@@ -244,10 +244,10 @@ pub(crate) fn recompute_geometry(
     // ```ts
     // let texts: [number, number][] | null = band !== null ? new Array(rows.length) : null;
     // ```
-    let mut texts: Option<Vec<(f32, f32)>> = match stored.fold_layout.band {
-        Some(_) => Some(Vec::with_capacity(rows.len())),
-        None => None,
-    };
+    let mut texts: Option<Vec<(f32, f32)>> = None;
+    if stored.fold_layout.band.is_some() {
+        texts = Some(Vec::with_capacity(rows.len()));
+    }
     for (index, row) in rows.iter().enumerate() {
         let widths: RowTextWidths = stored.widths[index];
         let lines: RowLines = row_lines_from_widths(row, widths, text_width);

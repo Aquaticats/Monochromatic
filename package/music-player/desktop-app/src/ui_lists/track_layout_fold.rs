@@ -109,11 +109,12 @@ pub(crate) fn fold_layout_for(window: &AppWindow) -> FoldLayout {
     // const band = lyingBand(answer, logicalWidth, logicalHeight)
     //   ?.map(([top, bottom]) => [top - paneTop, bottom - paneTop]) ?? null;
     // ```
-    let band: Option<(f32, f32)> =
-        match music_player::fold::lying_band(&answer, logical_width, logical_height) {
-            Some((top, bottom)) => Some((top - pane_top, bottom - pane_top)),
-            None => None,
-        };
+    let mut band: Option<(f32, f32)> = None;
+    if let Some((top, bottom)) =
+        music_player::fold::lying_band(&answer, logical_width, logical_height)
+    {
+        band = Some((top - pane_top, bottom - pane_top));
+    }
     return FoldLayout {
         start_inset,
         end_inset: 0.0,
