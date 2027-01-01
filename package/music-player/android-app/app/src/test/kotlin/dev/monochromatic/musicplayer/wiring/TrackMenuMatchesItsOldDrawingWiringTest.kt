@@ -59,6 +59,9 @@ private const val LOW_WINDOW: String = "w411dp-h320dp-mdpi"
 /** Narrow window at 200 percent text, where the details row's value does not fit beside its label. */
 private const val NARROW_WINDOW: String = "w320dp-h700dp-mdpi"
 
+/** Folded cover with an attached hardware keyboard, whose shortcuts widen the card. */
+private const val COVER_WITH_KEYBOARD: String = COVER_LIGHT + "-qwerty"
+
 /** Font scale of the 200 percent text case. */
 private const val DOUBLE_TEXT_SCALE: Float = 2f
 
@@ -261,6 +264,27 @@ class TrackMenuMatchesItsOldDrawingWiringTest {
         assertTrue(
             "the details value ends at $valueRightDp dp, inside the $cardWidthDp dp card",
             valueRightDp <= cardWidthDp - 16f + ROUNDING_DP,
+        )
+    }
+
+    /** With a hardware keyboard every row keeps the old single-line presentation beside its shortcut. */
+    @Test
+    @Config(qualifiers = COVER_WITH_KEYBOARD)
+    fun theKeyboardShortcutLeavesEveryRowLabelOnOneLine() {
+        openMenu()
+        val labels = composeTestRule.onAllNodesWithTag("row-label", useUnmergedTree = true)
+            .fetchSemanticsNodes()
+        val playHeight = labels.first().boundsInRoot.height
+        labels.forEachIndexed { index, label ->
+            assertTrue(
+                "row $index label is ${label.boundsInRoot.height} px high against a one-line $playHeight px label",
+                label.boundsInRoot.height <= playHeight + density(),
+            )
+        }
+        val cardWidthDp = popupView().width / density()
+        assertTrue(
+            "card width $cardWidthDp dp stays within the widest card 360 dp",
+            cardWidthDp <= 360f + ROUNDING_DP,
         )
     }
 }
