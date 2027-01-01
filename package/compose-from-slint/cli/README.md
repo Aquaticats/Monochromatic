@@ -1204,6 +1204,30 @@ which leaves out the element's own written width or height and its stretch.
 A written zero width or height now draws at zero,
 while an unset or percent axis still fills its parent.
 
+A binding that reads an element's `x` or `y` gets the place its layout gave it,
+relative to the immediate layout and including that layout's padding,
+in a nested layout relative to the nested layout itself,
+and for a hidden cell,
+while a hidden layout lays out no children so theirs stay zero.
+A layout cell hands its solved place to an element state only when some binding,
+callback or state reads that element's `x` or `y`,
+and the state writes each axis only when the place changed;
+a cell nobody reads passes no callback and writes nothing.
+A place binding that reads a layout child's `x` or `y` is placed through `SlintPlaced`,
+so the place write stays in Compose's layout phase and does not compose the page again.
+Slint 1.19.1 has no layout direction and draws every layout left to right;
+on a right-to-left device Compose mirrors the place it gives cells and the read follows the mirrored place.
+`example/layout_place_reads.slint` covers padding,
+a centered and a start-aligned box layout,
+a nested row,
+a hidden cell,
+a hidden layout,
+a flexbox row,
+and a sibling marker placed from a row child's `x` and a column child's `y`,
+with `compose-support/fixtures/slint_layout_place_reads_measurements.json` holding the values
+`slint-viewer` 1.19.1 read in the repository's nested headless session,
+and `GeneratedLayoutPlaceReadsTest` checks every read and the drawn marker at left-to-right and mirrored right-to-left.
+
 An `Image` or `ImageItem` inside a layout's `for` or `if` child is counted from the size in its source file's
 PNG,
 GIF,
