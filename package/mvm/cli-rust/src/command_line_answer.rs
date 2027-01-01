@@ -676,11 +676,10 @@ fn command_answer_of(
 ) -> Option<Answer> {
     // What: the backend word the call names, the flag winning over the environment variable.
     // Why:  the kept files belong to the backend this call names.
-    let backend_word: String = if issued.backend_value.is_empty() {
-        std::env::var("MVM_BACKEND").unwrap_or_default()
-    } else {
-        issued.backend_value.clone()
-    };
+    let mut backend_word: String = issued.backend_value.clone();
+    if backend_word.is_empty() {
+        backend_word = std::env::var("MVM_BACKEND").unwrap_or_default();
+    }
     // What: the parsed command word and its options, or nothing for any other command.
     // Why:  only `sizes`, the Beam listing and the Beam destroy are answered here without Node.
     let subcommand = matches.subcommand()?;
@@ -866,10 +865,7 @@ fn strip_global_flags(raw: &[String]) -> (Vec<String>, String) {
     // ```ts
     // const boundary = raw.indexOf('--') === -1 ? raw.length : raw.indexOf('--');
     // ```
-    let boundary: usize = match raw.iter().position(is_double_dash) {
-        Some(index) => index,
-        None => raw.len(),
-    };
+    let boundary: usize = raw.iter().position(is_double_dash).unwrap_or(raw.len());
     // What: `Vec::new()` starts an empty list of words with no capacity yet.
     // Why:  the parser receives only the words kept.
     //
