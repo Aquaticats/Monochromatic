@@ -303,7 +303,7 @@ fn step_lines(include_changed_checks: bool) -> Vec<String> {
     };
     return vec![
         format!(
-            "case \"$1\" in compile) lg_probe; clippy{changed_calls} ;; siblings) back; others ;; tests) shift; tests \"$@\" ;; container-tests) shift; container_tests \"$@\" ;; whole) tests; clippy{changed_calls}; container_tests; back; for c in cli.container-tests cli.e2e; do pants --no-pantsd export-codegen //$P/$c:lint.types > /tmp/l.log 2>&1; s=$?; echo \"TYPES $s $c\"; done; others ;; esac"
+            "case \"$1\" in compile) lg_probe ;; siblings) back; others ;; tests) shift; tests \"$@\" ;; container-tests) shift; container_tests \"$@\" ;; whole) tests; clippy{changed_calls}; container_tests; back; for c in cli.container-tests cli.e2e; do pants --no-pantsd export-codegen //$P/$c:lint.types > /tmp/l.log 2>&1; s=$?; echo \"TYPES $s $c\"; done; others ;; esac"
         ),
         String::from("echo \"END 0\""),
     ];

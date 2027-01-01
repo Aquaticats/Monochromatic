@@ -1996,18 +1996,18 @@ fn lg_probe_3_7_1_login_refusal_typed_and_service() {
         .output()
         .expect("git-lfs version starts");
     let version_text: String = String::from_utf8_lossy(version.stdout.as_slice()).trim().to_owned();
-    let fixture: Fixture = fixture("lg-probe-typed");
-    let Some((repo, origin, server, _content)) = lfs_world(&fixture) else {
+    let typed_fixture: Fixture = fixture("lg-probe-typed");
+    let Some((repo, origin, server, _content)) = lfs_world(&typed_fixture) else {
         return;
     };
     server.state.lock().expect("state").login_required = true;
-    let recorder: Recorder = recording_askpass(&fixture);
+    let recorder: Recorder = recording_askpass(&typed_fixture);
     let askpass: String = recorder.program.to_string_lossy().into_owned();
     let destination: String = format!("file://{}", origin.display());
     let refspec: String = format!("HEAD:{URL_FORM_DESTINATION}");
     let typed_started = std::time::Instant::now();
     let pushed: Observed = observe_push(
-        &fixture,
+        &typed_fixture,
         repo.as_path(),
         &["push", destination.as_str(), refspec.as_str()],
         &[("SSH_ASKPASS", askpass.as_str())],
@@ -2017,9 +2017,9 @@ fn lg_probe_3_7_1_login_refusal_typed_and_service() {
     let typed_code = pushed.code;
     let typed_stderr = stderr_of(&pushed);
     drop(server);
-    remove_settled(&fixture);
-    let fixture: Fixture = fixture("lg-probe-service");
-    let Some((repo, origin, server, content)) = lfs_world(&fixture) else {
+    remove_settled(&typed_fixture);
+    let service_fixture: Fixture = fixture("lg-probe-service");
+    let Some((repo, origin, server, content)) = lfs_world(&service_fixture) else {
         return;
     };
     server.state.lock().expect("state").login_required = true;
@@ -2029,14 +2029,14 @@ fn lg_probe_3_7_1_login_refusal_typed_and_service() {
     )
     .expect("second.bin");
     let added: Observed = observe(
-        &mut super::commit::wrapped_commit(&fixture, repo.as_path(), &["add", "--", "second.bin"]),
+        &mut super::commit::wrapped_commit(&service_fixture, repo.as_path(), &["add", "--", "second.bin"]),
         b"",
     );
     assert_eq!(added.code, Some(0), "{}", stderr_of(&added));
     let service_started = std::time::Instant::now();
     let landed: Observed = observe(
         &mut super::commit::wrapped_commit(
-            &fixture,
+            &service_fixture,
             repo.as_path(),
             &["commit", "--quiet", "--message=second", "--", "second.bin"],
         ),
@@ -2046,7 +2046,7 @@ fn lg_probe_3_7_1_login_refusal_typed_and_service() {
     let report = super::support::push_report(repo.as_path(), landed_stderr.as_str());
     let service_elapsed = service_started.elapsed();
     let landed_code = landed.code;
-    let origin_main = published_main(&fixture, origin.as_path());
+    let origin_main = published_main(&service_fixture, origin.as_path());
     panic!(
         "LG PROBE version=[{version_text}]\nLG PROBE typed elapsed={typed_elapsed:?} code={typed_code:?} stderr=[{typed_stderr}]\nLG PROBE service elapsed={service_elapsed:?} code={landed_code:?} origin_main=[{origin_main}] report=[{report}]"
     );
