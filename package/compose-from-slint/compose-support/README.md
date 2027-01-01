@@ -163,6 +163,8 @@ Home and End steps,
 the three `ensureRowVisible` cases,
 rotation and text-size changes keeping row 40,
 rows prepended above the top key of a hand-written keyed list,
+equal rows and two different rows whose hashes are equal in a keyless list,
+one row inserted above a focused keyless list,
 opening at row 5000 of 10000,
 a drawn-pixel check,
 the two-way scroll bar over a million rows,
@@ -187,6 +189,14 @@ the green Robolectric run measured:
 
 The compiled claims above rest on that rented Robolectric run;
 the Slint fault comparison rests on the design and troubleshooting record.
+
+On the rented 4-vCPU Beam machine on 2027-01-01,
+a keyless list of 100 uniform 20 px rows scrolled to `content-y` -800 with row 40 focused
+inserted one row above it and measured:
+`content-y` stayed -800 with first visible index 40 and offset 0;
+keyboard focus and TalkBack's item index stayed at place 40 while the row there changed from `item-00040` to `item-00039`;
+TalkBack read 101 rows;
+and the 10 visible rows composed again.
 
 ## Numeric tests and Slint's numbers
 
