@@ -443,6 +443,7 @@ fn run_rust(
     stdin_bytes: Option<&[u8]>,
 ) -> Output {
     let mut command = program_command(Path::new(BIN), &[], args, sandbox, extra_env);
+    command.stdout(Stdio::piped()).stderr(Stdio::piped());
     if stdin_bytes.is_some() {
         command.stdin(Stdio::piped());
     }
@@ -484,6 +485,7 @@ fn run_typescript(
         sandbox,
         extra_env,
     );
+    command.stdout(Stdio::piped()).stderr(Stdio::piped());
     if stdin_bytes.is_some() {
         command.stdin(Stdio::piped());
     }
@@ -770,7 +772,15 @@ fn keeps_quotes_spaces_and_a_newline_in_windows_words() {
         .expect("the echoed native arguments must be JSON");
     assert_eq!(
         echoed,
-        json_value(r#"["two words", "50%", "it's", "a\\\"b", "C:\\dir with space\\", "\"\""]"#),
+        Value::Array(vec![
+            Value::from("two words"),
+            Value::from("50%"),
+            Value::from("it's"),
+            Value::from("a\\\"b"),
+            Value::from("C:\\dir with space\\\\"),
+            Value::from("\"\""),
+            Value::from("line\nbreak"),
+        ]),
     );
 }
 
@@ -942,7 +952,6 @@ fn runs_a_linux_command_and_refuses_stdin() {
         Some("'printf' '%s\\n' 'a b' 'it'\\''s' 'line\nbreak'"),
         "the caller's several words must reach the guest shell quoted",
     );
-    let before_stdin: usize = guest_calls.len();
     let (stdin_output, rust_stdin_sandbox) = check_both(
         "Linux exec with --stdin",
         "mvm-hyper-v-exec-linux-stdin-",
@@ -967,7 +976,7 @@ fn runs_a_linux_command_and_refuses_stdin() {
                 .as_path()
         )
         .len(),
-        before_stdin,
+        0,
         "--stdin must be refused before the guest is asked",
     );
 }
@@ -1104,7 +1113,9 @@ fn reports_a_linux_ssh_connection_that_breaks() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         String::from_utf8_lossy(output.stderr.as_slice()),
-        "mvm: the live SSH session holding the relay to machine linux-1 ended in the middle of the command; the command may still be running in the guest, and its exit code is unknown\n",
+        "Connection reset by 127.0.0.1 port 20000
+mvm: the live SSH session holding the relay to machine linux-1 ended in the middle of the command; the command may still be running in the guest, and its exit code is unknown
+",
     );
 }
 

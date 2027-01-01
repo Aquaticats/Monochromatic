@@ -87,11 +87,8 @@ pub(crate) enum NoteState {
 /// ```
 #[derive(Clone)]
 pub(crate) struct HostNote {
-<<<<<<<< HEAD:package/mvm/cli-rust/src/windows_host/note_json.rs
-========
     /// Backend that wrote the note.
     pub(crate) backend: String,
->>>>>>>> origin/main:package/mvm/cli-rust/src/notes_on_a_host/note_json.rs
     /// Machine name without mvm's prefix.
     pub(crate) name: String,
     /// Identifier of the create attempt.
@@ -107,8 +104,6 @@ pub(crate) struct HostNote {
     /// The original parsed JSON value,
     /// kept so an old note is written whole into its own file.
     pub(crate) raw: Value,
-<<<<<<<< HEAD:package/mvm/cli-rust/src/windows_host/note_json.rs
-========
 }
 
 /// Keep one JSON string field as an owned value.
@@ -123,7 +118,6 @@ pub(crate) struct HostNote {
 /// ```
 fn owned_optional_string(text: &str) -> Option<String> {
     return Some(text.to_owned());
->>>>>>>> origin/main:package/mvm/cli-rust/src/notes_on_a_host/note_json.rs
 }
 
 /// Read one optional string field from a note's JSON object.
@@ -151,7 +145,7 @@ fn optional_string(
 
 /// Whether a parsed JSON value is one whole host note.
 /// What:
-///     `pub(crate) fn host_note_of(value: &Value) -> Option<HostNote>` checks every required field,
+///     `pub(super) fn host_note_of(value: &Value) -> Option<HostNote>` checks every required field,
 ///     the optional fields,
 ///     and the state's identifier rule.
 ///     Its sibling is today's `isHostNote`.
@@ -162,7 +156,7 @@ fn optional_string(
 /// ```ts
 /// function hostNoteOf(value) { ... }
 /// ```
-pub(crate) fn host_note_of(value: &Value) -> Option<HostNote> {
+pub(super) fn host_note_of(value: &Value) -> Option<HostNote> {
     let object = value.as_object()?;
     let name: String = object.get("name").and_then(Value::as_str)?.to_owned();
     let attempt: String = object.get("attempt").and_then(Value::as_str)?.to_owned();
@@ -217,7 +211,7 @@ pub(crate) fn host_note_of(value: &Value) -> Option<HostNote> {
 
 /// Serialize one note as its own file's text.
 /// What:
-///     `pub(crate) fn note_text(note: &HostNote) -> String` writes one JSON line ending in a newline.
+///     `pub(super) fn note_text(note: &HostNote) -> String` writes one JSON line ending in a newline.
 ///     Its sibling is today's `noteText`.
 /// Why:
 ///     A moved old note keeps its fields in its new file.
@@ -226,17 +220,11 @@ pub(crate) fn host_note_of(value: &Value) -> Option<HostNote> {
 /// ```ts
 /// const noteText = (note) => `${JSON.stringify(note)}\n`;
 /// ```
-<<<<<<<< HEAD:package/mvm/cli-rust/src/windows_host/note_json.rs
-pub(crate) fn note_text(note: &HostNote) -> String {
-    let encoded: String =
-        serde_json::to_string(&note.raw).unwrap_or_else(|_error| return String::from("null"));
-========
 pub(super) fn note_text(note: &HostNote) -> String {
     let encoded: String = match serde_json::to_string(&note.raw) {
         Ok(text) => text,
         Err(_error) => String::from("null"),
     };
->>>>>>>> origin/main:package/mvm/cli-rust/src/notes_on_a_host/note_json.rs
     return format!("{encoded}\n");
 }
 
@@ -268,7 +256,7 @@ fn warn_damaged_note(
 
 /// Parse one note file and name it when damaged.
 /// What:
-///     `pub(crate) fn parse_host_note_file` warns for empty text,
+///     `pub(super) fn parse_host_note_file` warns for empty text,
 ///     unparsable JSON,
 ///     a value that is not a note,
 ///     or a name that is not the note's attempt.
@@ -280,7 +268,7 @@ fn warn_damaged_note(
 /// ```ts
 /// function parseHostNoteFile({ alias, file, name, text }) { ... }
 /// ```
-pub(crate) fn parse_host_note_file(
+pub(super) fn parse_host_note_file(
     host: &mut HostSsh,
     alias: &str,
     file: &str,
@@ -318,7 +306,7 @@ pub(crate) fn parse_host_note_file(
 
 /// Parse the old single notes file's text.
 /// What:
-///     `pub(crate) fn parse_host_notes(text: &str) -> Result<Vec<HostNote>, String>` answers no notes for empty text,
+///     `pub(super) fn parse_host_notes(text: &str) -> Result<Vec<HostNote>, String>` answers no notes for empty text,
 ///     or an error with today's damaged-file wordings.
 ///     Its sibling is today's `parseHostNotes`.
 /// Why:
@@ -328,7 +316,7 @@ pub(crate) fn parse_host_note_file(
 /// ```ts
 /// function parseHostNotes(text) { if (text.trim() === '') return []; const parsed = JSON.parse(text); if (!Array.isArray(parsed)) throw new Error('the notes file must hold an array of notes'); ... }
 /// ```
-pub(crate) fn parse_host_notes(text: &str) -> Result<Vec<HostNote>, String> {
+pub(super) fn parse_host_notes(text: &str) -> Result<Vec<HostNote>, String> {
     let trimmed: String = trim_javascript(text).to_owned();
     if trimmed.is_empty() {
         return Ok(Vec::new());
