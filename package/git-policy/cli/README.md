@@ -2962,6 +2962,8 @@ A `git worktree remove` you type without `--force` prints real Git's own
 `git worktree remove --force <path>` in its refusal,
 which runs as real Git runs it.
 A `git worktree remove` you type without `--force` while programs work in the worktree is refused.
+It waits a bounded time for the wrapper's own commit service and for chromapm's background worker in that folder,
+and a missing chromapm or one too old to print the worker line leaves the removal unchanged.
 The sentence names at most five of them by their process numbers and counts the rest,
 and the `ps --pid` command it prints takes the number of every one,
 so you can end them all or leave the worktree.

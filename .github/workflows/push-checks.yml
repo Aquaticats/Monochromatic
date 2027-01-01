@@ -2947,6 +2947,7 @@ jobs:
             package/monorepo-task/core-exec/src/
             package/github-actions-step/core/
             package/download-retry/core/
+            package/pants-task-invocation/core/
           sparse-checkout-cone-mode: false
           persist-credentials: false
           fetch-depth: 1
@@ -3100,6 +3101,7 @@ jobs:
             package/quoting-a-word-for-every-shell/core-rust/
             package/monorepo-task/core-exec/src/
             package/github-actions-step/core/
+            package/pants-task-invocation/core/
             package/speed-comparison-in-turns/core-rust/
             package/test-harness/empty-home-rust/
             package/time-growth-with-input-size/core-rust/
@@ -3183,6 +3185,7 @@ jobs:
             package/jsonc-edit/core-rust/
             package/monorepo-task/core-exec/src/
             package/github-actions-step/core/
+            package/pants-task-invocation/core/
             package/putting-a-hook-into-every-shell/core-rust/
             package/reading-a-shells-screen/core-rust/
             package/rewrite-template/core-rust/
@@ -3332,6 +3335,7 @@ jobs:
             package/monorepo-task/core-exec/src/
             package/github-actions-step/core/
             package/download-retry/core/
+            package/pants-task-invocation/core/
           sparse-checkout-cone-mode: false
           persist-credentials: false
 # A leg that ended before it wrote the outcome leaves no artifact. The step "Compare what was planned with what concluded" still runs then, reads no outcome

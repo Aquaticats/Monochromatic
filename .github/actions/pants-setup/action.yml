@@ -6,8 +6,9 @@ description: >
   action is used, so running it never adds one to the repository's allow-list. Each step is one
   word of `package/monorepo-task/core-exec/src/pants-setup.ts` (tested by
   `pants-setup.unit.test.ts` beside it), run from source, so a job that checks out only part of
-  the repository must include `package/monorepo-task/core-exec/src`, `package/github-actions-step/core` and
-  `package/download-retry/core`, the packages those files pass their exports on to.
+  the repository must include `package/monorepo-task/core-exec/src`, `package/github-actions-step/core`,
+  `package/download-retry/core` and `package/pants-task-invocation/core`, the helper packages those files pass their
+  exports on to.
 
 inputs:
   node-version:

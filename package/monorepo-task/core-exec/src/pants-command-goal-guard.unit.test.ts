@@ -48,11 +48,8 @@ import {
   GUARD_STARTS_VARIABLE,
   MOST_GUARD_STARTS_IN_ONE_CHAIN,
   NO_REFUSAL,
-  NO_TARGET_KIND,
   pantsCommandRefusalOf,
-  pantsTargetKindOfAddress,
   REFUSAL_EXIT_CODE,
-  targetKindInBuildText,
 } from '../dist/final/node/testing.mjs';
 
 //region Paths and bounds
@@ -805,90 +802,6 @@ await describe({
               .toStrictEqual([
                 'pants --no-pantsd run //sound:task',
                 'pants --no-pantsd export-codegen //unreadable:task',
-              ],);
-          },
-        },),
-      ],
-    },),
-    describe({
-      name: targetKindInBuildText.name,
-      children: [
-        it({
-          name: 'reads the kind of a declaration written on one line or over several, and only its own name argument',
-          fn: async () => {
-            /**
-             One declaration of each layout, with a nested call that names something else.
-             */
-            const text = [
-              'files(name="one-line", sources=[])',
-              'adhoc_tool(',
-              '    name="over-lines",',
-              '    args=[parametrize(name="nested")],',
-              ')',
-              '',
-            ].join('\n',);
-            expect([
-              'one-line',
-              'over-lines',
-              'nested',
-              'absent',
-            ].map(function kindOf(targetName,) {
-              return targetKindInBuildText({
-                text,
-                targetName,
-              },);
-            },),)
-              .toStrictEqual([
-                'files',
-                'adhoc_tool',
-                NO_TARGET_KIND,
-                NO_TARGET_KIND,
-              ],);
-          },
-        },),
-        it({
-          name: 'finds no kind for a name that is put together rather than written',
-          fn: async () => {
-            expect([
-              'run_shell_command(name=f"{x}task")',
-              'run_shell_command(name="ta" "sk")',
-              'run_shell_command(name="task" + x)',
-              'run_shell_command(x.name="task")',
-              'run_shell_command(name="task"',
-              '"unclosed',
-            ].map(function kindOf(text,) {
-              return targetKindInBuildText({
-                text,
-                targetName: 'task',
-              },);
-            },),)
-              .toStrictEqual(Array.from(
-                { length: 6, },
-                function none() {
-                  return NO_TARGET_KIND;
-                },
-              ),);
-          },
-        },),
-        it({
-          name: 'answers for this repository as its BUILD files are written',
-          fn: async () => {
-            expect([
-              '//package/monorepo-task/core-exec:lint.oxlint',
-              '//package/monorepo-task/core-exec:build',
-              '//:pants',
-              'package/monorepo-task/core-exec:build',
-            ].map(function kindOf(address,) {
-              return pantsTargetKindOfAddress({
-                address,
-                repositoryRoot: REPOSITORY_ROOT,
-              },);
-            },),)
-              .toStrictEqual([
-                'run_shell_command',
-                'adhoc_tool',
-                'system_binary',
-                NO_TARGET_KIND,
               ],);
           },
         },),
