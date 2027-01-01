@@ -501,12 +501,12 @@ private fun SlintFlickableSurface(
                         //
                         // In TS you'd write (pseudocode):
                         // ```ts
-                        // <Box modifier={Modifier.wrapContentWidth(unbounded = true, align = Alignment.Start).wrapContentHeight(unbounded = true, align = Alignment.TopStart)}>{content()}</Box>
+                        // <Box modifier={Modifier.wrapContentWidth(unbounded = true, align = Alignment.Start).wrapContentHeight(unbounded = true, align = Alignment.Top)}>{content()}</Box>
                         // ```
                         Box(
                             modifier = Modifier
                                 .wrapContentWidth(unbounded = true, align = Alignment.Start)
-                                .wrapContentHeight(unbounded = true, align = Alignment.TopStart),
+                                .wrapContentHeight(unbounded = true, align = Alignment.Top),
                         ) {
                             content()
                         }
