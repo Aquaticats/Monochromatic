@@ -18,31 +18,29 @@
 //! const logs: OneLog[] = theLogsOfTheCommonDirectory(commonDir); // throws the reason
 //! ```
 
-// What:     `use super::worktree_removal_the_entries_gits_own_expiry_keeps::the_entries_git_keeps;` imports the question
-//           put to `git reflog expire --dry-run` about the entries of the repository's logs.
-// Why:      Which entries outlive the worktree is Git's own setting to apply, so the one question that answers it is asked
-//           here rather than a rule about entry ages written in this crate.
+// What:     `use super::worktree_removal_the_entries_gits_own_expiry_keeps::read_expiry_settings;` imports the repository's
+//           reflog expiry settings read without locking a reference.
+// Why:      Git's own settings answer which log entry a collection keeps, and the program applies them lock-free.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { theEntriesGitKeeps } from './worktree_removal_the_entries_gits_own_expiry_keeps';
+// import { readExpirySettings } from './worktree_removal_the_entries_gits_own_expiry_keeps';
 // ```
-use super::worktree_removal_the_entries_gits_own_expiry_keeps::the_entries_git_keeps;
+use super::worktree_removal_the_entries_gits_own_expiry_keeps::read_expiry_settings;
 // What:     `use super::worktree_removal_the_lines_of_a_reflog::{complete_lines, is_a_reflog_file_name,
-//           reflog_line_names, the_message_of_a_reflog_line};` imports the lines of a text Git reads, whether a file name
-//           is one Git reads as a reflog, the two object names one line holds, and the message beside them.
-// Why:      The repository's logs are read line for line exactly as a worktree's own logs are read, and the message of an
-//           entry is what ties Git's answer to the entry it judged.
+//           reflog_line_names, the_time_of_a_reflog_line};` imports the lines of a text Git reads, whether a file name
+//           is one Git reads as a reflog, the two object names one line holds, and the time beside them.
+// Why:      The repository's logs are read line for line, and the entry's own time decides whether Git's expiry keeps it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { completeLines, isAReflogFileName, reflogLineNames, theMessageOfAReflogLine } from './worktree_removal_the_lines_of_a_reflog';
+// import { completeLines, isAReflogFileName, reflogLineNames, theTimeOfAReflogLine } from './worktree_removal_the_lines_of_a_reflog';
 // ```
 use super::worktree_removal_the_lines_of_a_reflog::{
     complete_lines,
     is_a_reflog_file_name,
     reflog_line_names,
-    the_message_of_a_reflog_line,
+    the_time_of_a_reflog_line,
 };
 // What:     `use super::worktree_removal_the_names_that_die_with_the_worktree::files_beneath;` imports the walk of every
 //           file below a directory, in a stable order.
@@ -125,11 +123,7 @@ const PER_WORKTREE_PREFIXES: &[&str] = &["refs/worktree/", "refs/bisect/", "refs
 /// ```ts
 /// function survivingNames(context, commonDir, references): string[]; // throws the reason
 /// ```
-pub(super) fn surviving_names(
-    context: &GitContext,
-    common_dir: &Path,
-    references: &[String],
-) -> Result<Vec<String>, String> {
+pub(super) fn surviving_names(references: &[String]) -> Result<Vec<String>, String> {
     let mut names: Vec<String> = Vec::new();
     for one in references {
         // What:     the references Git keeps per worktree, which die with it.
@@ -151,7 +145,6 @@ pub(super) fn surviving_names(
         }
         names.push(one.clone());
     }
-    names.append(&mut surviving_log_names(context, common_dir, references)?);
     return Ok(names);
 }
 
@@ -232,109 +225,35 @@ pub(super) fn reference_names(
 /// ```ts
 /// function survivingLogNames(context, commonDir, references): string[]; // throws the reason
 /// ```
-fn surviving_log_names(
+pub(super) fn surviving_log_names(
     context: &GitContext,
     common_dir: &Path,
     references: &[String],
 ) -> Result<Vec<String>, String> {
     let logs: Vec<OneLog> = the_logs_of_the_common_directory(common_dir)?;
-    let mut asked: Vec<&str> = Vec::new();
-    let mut messages_per_reference: Vec<usize> = Vec::new();
-    let mut messages: Vec<&str> = Vec::new();
-    let mut askable: Vec<bool> = Vec::new();
-    let mut read_whole: bool = true;
     for one in logs.iter() {
-        // What:     whether Git can be asked about this log.
-        // Why:      `reflog expire` is asked by reference name, and a log whose reference is gone is no name to ask.
+        if one.holds_a_line_this_program_does_not_read {
+            return Ok(Vec::new());
+        }
+    }
+    if logs.is_empty() {
+        return Ok(Vec::new());
+    }
+    let settings = read_expiry_settings(context, common_dir)?;
+    let mut names: Vec<String> = Vec::new();
+    for one in logs.iter() {
+        // What:     whether Git knows the reference whose log this is.
+        // Why:      a log whose reference is gone is not a name Git's own collection keeps.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const askableHere = gitNamesThisReference(one.reference, references);
+        // if (!gitNamesThisReference(one.reference, references)) continue;
         // ```
-        let askable_here: bool = git_names_this_reference(one.reference.as_str(), references);
-        askable.push(askable_here);
-        if !askable_here {
+        if !git_names_this_reference(one.reference.as_str(), references) {
             continue;
         }
-        asked.push(one.reference.as_str());
-        let mut entries_of_this_reference: usize = 0;
         for entry in one.entries.iter() {
-            messages.push(entry.message.as_str());
-            entries_of_this_reference = entries_of_this_reference.saturating_add(1);
-        }
-        messages_per_reference.push(entries_of_this_reference);
-        read_whole = read_whole && !one.holds_a_line_this_program_does_not_read;
-    }
-    // What:     whether every complete line of every log Git is asked about is one this program read.
-    // Why:      Git reads no more entries of a log than its lines,
-    //           so an answer about as many entries as this program read over logs it read whole is about these very
-    //           entries, one log at a time;
-    //           a log holding a line this program skipped could hide the entry an answer belongs to, and no log entry
-    //           then counts, so the worktree stays for anything only a log names.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!readWhole) return [];
-    // ```
-    if !read_whole {
-        return Ok(Vec::new());
-    }
-    let answers: Option<Vec<bool>> = if asked.is_empty() {
-        Some(Vec::new())
-    } else {
-        the_entries_git_keeps(
-            context,
-            common_dir,
-            asked.as_slice(),
-            messages_per_reference.as_slice(),
-            messages.as_slice(),
-        )?
-    };
-    let Some(kept) = answers else {
-        // What:     no entry of a log counts, because Git answered about other lines than this program read.
-        // Why:      which entry an answer belongs to is then not proven, and counting an entry Git did not read would
-        //           delete the only name of an object, so the worktree stays for anything only a log names.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return [];
-        // ```
-        return Ok(Vec::new());
-    };
-    // What:     the same logs read again once Git has answered,
-    //           which have to be the logs this program read before it asked.
-    // Why:      a log a concurrent writer rewrote between the two reads would otherwise pair Git's answer with an entry
-    //           it never judged, and that could count a name the collection keeps nothing for.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (theLogsOfTheCommonDirectory(commonDir) !== logs) return [];
-    // ```
-    let again: Vec<OneLog> = the_logs_of_the_common_directory(common_dir)?;
-    if again != logs {
-        return Ok(Vec::new());
-    }
-    let mut decisions: std::vec::IntoIter<bool> = kept.into_iter();
-    let mut names: Vec<String> = Vec::new();
-    for (one, askable_here) in logs.iter().zip(askable) {
-        for entry in one.entries.iter() {
-            // What:     a log Git was not asked about names nothing a collection is proven to keep.
-            // Why:      dropping a name Git does keep costs the worktree a removal,
-            //           while counting one it does not keep would delete the only name of an object.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (!askableHere) continue;
-            // ```
-            if !askable_here {
-                continue;
-            }
-            let Some(git_keeps_it) = decisions.next() else {
-                return Err(String::from(
-                    "nothing proves which of this repository's reflog entries outlive the worktree",
-                ));
-            };
-            if !git_keeps_it {
+            if !settings.keeps(one.reference.as_str(), entry.timestamp) {
                 continue;
             }
             for object in [entry.old.as_str(), entry.new.as_str()] {
@@ -418,7 +337,7 @@ fn the_logs_of_the_common_directory(common_dir: &Path) -> Result<Vec<OneLog>, St
             entries.push(OneLogEntry {
                 old,
                 new,
-                message: the_message_of_a_reflog_line(line),
+                timestamp: the_time_of_a_reflog_line(line).unwrap_or(0),
             });
         }
         logs.push(OneLog {
@@ -508,9 +427,8 @@ struct OneLogEntry {
     old: String,
     /// The object the entry's line moves to.
     new: String,
-    /// Every byte after the line's first tab,
-    /// without the line's newline.
-    message: String,
+    /// The seconds-since-the-epoch time field of the line.
+    timestamp: i64,
 }
 
 /// What:

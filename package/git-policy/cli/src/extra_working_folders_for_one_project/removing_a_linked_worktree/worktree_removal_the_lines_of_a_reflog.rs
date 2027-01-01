@@ -170,6 +170,34 @@ pub(super) fn reflog_line_names(line: &[u8]) -> Option<(String, String)> {
 }
 
 /// What:
+///  The seconds-since-the-epoch time field of one reflog line Git reads as an entry,
+///  or nothing when the line is of another shape.
+/// Why:
+///  Git's expiry compares the entry's own time with the repository's thresholds,
+///  so the time this program reads from the same line is what its rule judges.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// theTimeOfAReflogLine('aaa... bbb... Fixture <f@e> 1700000000 +0000\tx\n') // 1700000000
+/// ```
+pub(super) fn the_time_of_a_reflog_line(line: &[u8]) -> Option<i64> {
+    let body: &[u8] = line.strip_suffix(b"\n")?;
+    let (_, after_old) = take_a_reflog_name(body)?;
+    let (_, rest) = take_a_reflog_name(after_old)?;
+    let ident_end: usize = rest.iter().position(|byte| return *byte == b'>')?;
+    let after_ident: &[u8] = rest.get(ident_end + 1..)?.strip_prefix(b" ")?;
+    let mut digits: usize = 0;
+    while digits < after_ident.len() && after_ident[digits].is_ascii_digit() {
+        digits += 1;
+    }
+    if digits == 0 {
+        return None;
+    }
+    let text: &str = std::str::from_utf8(&after_ident[..digits]).ok()?;
+    return text.parse::<i64>().ok();
+}
+
+/// What:
 ///  One object name at the start of these bytes and the space after it,
 ///  or nothing.
 /// Why:
