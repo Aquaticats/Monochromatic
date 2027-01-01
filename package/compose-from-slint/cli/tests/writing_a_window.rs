@@ -618,13 +618,14 @@ fn an_explicit_list_content_size_is_refused_by_line() {
 fn a_conditional_row_is_written_under_its_condition() {
     // Generated window text.
     let (text, _support, _name) = generate("conditional_row.slint");
-    // The condition guards the element's composable call.
-    assert!(text.contains("if ("), "text: {text}");
-    // The conditional element's state class is created only inside that branch.
+    // The conditional element's holder state is made only while its condition is true.
+    assert!(text.contains("if (show.value)"), "text: {text}");
+    // The drawn branch uses the held conditional state when it is present.
     assert!(
-        text.contains("remember { Scope_ConditionalRow_"),
+        text.contains("= state.scope_ConditionalRow_"),
         "text: {text}"
     );
+    assert!(text.contains("if (scope_ConditionalRow_"), "text: {text}");
     // The conditional element keeps its Text state class under the scope class.
     assert!(text.contains(": TextState()"), "text: {text}");
     // The generated view of the conditional scope is its own composable.
@@ -640,16 +641,14 @@ fn a_conditional_row_is_written_under_its_condition() {
 fn repeated_rows_are_written_with_row_state_at_their_place() {
     // Generated window text.
     let (text, _support, _name) = generate("repeated_rows.slint");
-    // The array property is a Kotlin List the loop walks with its index and item.
-    assert!(
-        text.contains("state.rows.value).forEachIndexed"),
-        "text: {text}"
-    );
+    // The array property is a Kotlin List the holder syncs before the tree walks its row instances.
+    assert!(text.contains("syncList(rows.value,"), "text: {text}");
+    assert!(text.contains(".instances().forEachIndexed"), "text: {text}");
     // Slint rows carry no keys, so the generated loop writes none.
     assert!(!text.contains("key("), "text: {text}");
-    // A row has its own generated state class, remembered at its place.
+    // A row has its own generated state class held at its place.
     assert!(
-        text.contains("remember { Scope_RepeatedRows_"),
+        text.contains("SlintRepeatedRows<Scope_RepeatedRows_"),
         "text: {text}"
     );
     // The written item and index names become ordinary Prop fields of the row state.
@@ -672,10 +671,9 @@ fn repeated_rows_are_written_with_row_state_at_their_place() {
         text.contains("private fun Scope_RepeatedRows_"),
         "text: {text}"
     );
-    // The row's item and index update outside composition when the model changes.
-    assert!(text.contains("SideEffect"), "text: {text}");
-    assert!(text.contains(".row.set(rowItem"), "text: {text}");
-    assert!(text.contains(".index.set(rowIndex"), "text: {text}");
+    // The row's item and index update at their place when the model changes.
+    assert!(text.contains(".row.set(slintItem)"), "text: {text}");
+    assert!(text.contains(".index.set(slintIndex)"), "text: {text}");
 }
 
 // What: an `animate` block writes a `bindAnimated` with its evaluated duration, delay, easing, iteration count and

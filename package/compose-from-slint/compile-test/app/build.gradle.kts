@@ -103,6 +103,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "children_slots.slint" to "*",
             "two_way.slint" to "*",
             "layout_constraints.slint" to "*",
+            "layout_rows_size.slint" to "*",
             "text_input.slint" to "*",
             "text_room.slint" to "*",
             "focus_row.slint" to "*",
