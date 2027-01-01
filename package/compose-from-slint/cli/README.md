@@ -7,7 +7,9 @@ It knows no app:
 it reads any `.slint` file with Slint's own compiler (`i-slint-compiler`,
 exact-pinned
 in the repository's Rust dependency catalog to the release the desktop player is built with),
-through `load_root_file_with_raw_type_loader`.
+through `TypeLoader::load_file`,
+which parses the file,
+resolves its imports and runs only the import passes.
 That early document still holds written component,
 property,
 callback and element names,

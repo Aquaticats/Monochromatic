@@ -33,8 +33,15 @@ spin_on = { workspace = true }
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+# Takes turns of the generator's full run, writing alone and reading alone, and judges their ratios (tests/how_fast_the_players_screens_are_written.rs).
+monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 # Disposable output folders for generated Kotlin (tests/writing_the_window.rs).
 tempfile = { workspace = true }
+
+# The speed test measures the generator's own pipeline over the player's screens, so tests build the crate's code
+# with the first optimisation level; its bound covers both this profile and the release task.
+[profile.test]
+opt-level = 1
 
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [lints.clippy]
