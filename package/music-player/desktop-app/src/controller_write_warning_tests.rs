@@ -50,8 +50,8 @@ fn controller_over_a_complete_library(
     );
     controller.music_folder_test_paths = Some((app, home));
     let (append_flag, new_flag) = (Arc::clone(refused), Arc::clone(refused));
-    let answer = |flag: &AtomicBool, refuses_every_write: bool, path: &Path| {
-        let refused_path: bool = refuses_every_write || is_listening_file(path);
+    let answer = |flag: &AtomicBool, refuse_all: bool, path: &Path| {
+        let refused_path: bool = refuse_all || is_listening_file(path);
         if flag.load(Ordering::SeqCst) && refused_path {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
