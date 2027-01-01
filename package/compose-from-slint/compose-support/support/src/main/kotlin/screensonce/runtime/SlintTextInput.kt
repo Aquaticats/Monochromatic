@@ -20,6 +20,7 @@ import android.view.KeyEvent as AndroidKeyEvent
 // import { Box } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 // What: `androidx.compose.foundation.text.BasicTextField` is Compose's own text field with a state object.
 // Why: using the state object keeps the caret, selection and input method composition in one place.
 //
@@ -126,7 +127,6 @@ import androidx.compose.ui.graphics.SolidColor
 // import { KeyEventType } from '@compose/ui/input/key';
 // ```
 import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
-import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 // What: `androidx.compose.ui.platform` supplies clipboard, focus manager and the screen density.
 // Why: copy and paste reach Android's clipboard and the field requests focus from the composition.
@@ -381,7 +381,7 @@ data class KeyEvent(
 // ```ts
 // function snapshotOfField(field: TextFieldState): FieldSnapshot { return { fullText: field.text.toString(), selection: field.selection, composition: field.composition }; }
 // ```
-private data class FieldSnapshot(
+internal data class FieldSnapshot(
     // The whole text Compose holds, including composing characters.
     val fullText: String,
     // The UTF-16 selection range.
@@ -1286,7 +1286,7 @@ private fun slintKeyTextFromAndroid(event: AndroidKeyEvent): String {
         return Character.toChars(unicode).concatToString()
     }
     val mapped = KeyCharacterMap.load(event.deviceId).get(keyCode, event.metaState)
-    if (mapped != '\u0000') return mapped.toString()
+    if (mapped != 0) return Character.toChars(mapped).concatToString()
     return ""
 }
 
@@ -1319,10 +1319,10 @@ private fun toSlintKeyEvent(event: ComposeKeyEvent): KeyEvent {
 // function inputTransformationFor(type: InputType): InputTransformation { return { transformInput(buffer) { if (!isValid(type, buffer.asCharSequence().toString())) buffer.revertAllChanges(); } }; }
 // ```
 private fun inputTransformationFor(type: InputType): InputTransformation = object : InputTransformation {
-    override fun transformInput(buffer: TextFieldBuffer) {
-        val proposed = buffer.asCharSequence().toString()
+    override fun TextFieldBuffer.transformInput() {
+        val proposed = asCharSequence().toString()
         if (!isValidInputText(type, proposed)) {
-            buffer.revertAllChanges()
+            revertAllChanges()
         }
     }
 }
@@ -1379,13 +1379,13 @@ fun SlintTextInput(
     val fieldState = state.fieldState
     val outputTransformation = remember(fieldState, selectionForeground) {
         object : OutputTransformation {
-            override fun transformOutput(buffer: TextFieldBuffer) {
+            override fun TextFieldBuffer.transformOutput() {
                 val selection = state.fieldState.selection
                 if (selection.min < selection.max) {
-                    val start = selection.min.coerceIn(0, buffer.length)
-                    val end = selection.max.coerceIn(start, buffer.length)
+                    val start = selection.min.coerceIn(0, length)
+                    val end = selection.max.coerceIn(start, length)
                     if (start < end) {
-                        buffer.addStyle(SpanStyle(color = selectionForeground), start, end)
+                        addStyle(SpanStyle(color = selectionForeground), start, end)
                     }
                 }
             }
@@ -1445,8 +1445,8 @@ fun SlintTextInput(
             if (!state.enabled) return@onPreviewKeyEvent false
             val native = event.nativeKeyEvent
             val slintEvent = toSlintKeyEvent(event)
-            when (event.type) {
-                KeyEventType.KeyDown -> {
+            when (native.action) {
+                AndroidKeyEvent.ACTION_DOWN -> {
                     val handler = state.keyPressed
                     if (handler != null && handler(slintEvent) == EventResult.Accept) {
                         return@onPreviewKeyEvent true
@@ -1459,7 +1459,7 @@ fun SlintTextInput(
                         return@onPreviewKeyEvent true
                     }
                 }
-                KeyEventType.KeyUp -> {
+                AndroidKeyEvent.ACTION_UP -> {
                     val handler = state.keyReleased
                     if (handler != null && handler(slintEvent) == EventResult.Accept) {
                         return@onPreviewKeyEvent true
