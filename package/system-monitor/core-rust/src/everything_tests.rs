@@ -119,7 +119,7 @@ fn what_is_gone_leaves_a_gap() {
 ///     and most of its figures come once for each thread.
 ///     Measured with optimization on 2027-01-01,
 ///     the quickest of several looks:
-///     0.09 ms a thread on GitHub's x64 machine and 0.22 ms on its arm64 machine with 4 threads each,
+///     0.22 ms a thread on GitHub's x64 machine and 0.09 ms on its arm64 machine with 4 threads each,
 ///     0.15 to 0.19 ms a thread on a desktop with 32 threads at a load of 20.
 ///     Only the speed task runs this test,
 ///     always with optimization,
