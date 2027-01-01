@@ -30,6 +30,7 @@ import {
   listCmd,
   lsCmd,
   screenshotCmd,
+  spotProvidersCmd,
 } from './index-parsers-list-and-screenshot.ts';
 import {
   destroyCmd,
@@ -87,6 +88,7 @@ export type MvmArgs =
       cmd: 'list';
       prefix?: string;
     }
+    | { cmd: 'spotProviders'; }
     | { cmd: 'leftovers'; }
     | {
       cmd: 'scan-a-branch';
@@ -266,6 +268,7 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
     createCmd,
     shellCmd,
     listCmd,
+    spotProvidersCmd,
     leftoversCmd,
     lsCmd,
     updateCmd,

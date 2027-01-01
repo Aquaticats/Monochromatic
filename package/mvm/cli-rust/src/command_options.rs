@@ -63,7 +63,7 @@ use clap::{
 /// ```ts
 /// export const HELP_FOOTER = `Pass --verbose ...`;
 /// ```
-pub(crate) const HELP_FOOTER: &str = "Pass --verbose before the subcommand to enable debug logging. Pass --backend <auto|aws|beam|beam-container|gcloud|gcloud-run|hetzner|hyper-v|libvirt|ovh|podman|utm|windows-sandbox> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing needs no backend.";
+pub(crate) const HELP_FOOTER: &str = "Pass --verbose before the subcommand to enable debug logging. Pass --backend <auto|aws|beam|beam-container|gcloud|gcloud-run|hetzner|hyper-v|libvirt|ovh|podman|utm|windows-sandbox> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing and spot-providers need no backend.";
 
 /// The least `--vcpus` and `--memory` values today's parser accepts.
 /// What:
