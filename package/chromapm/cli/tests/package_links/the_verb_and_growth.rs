@@ -199,8 +199,8 @@ fn a_dot_folder_beside_the_packages_adds_no_call_below_it() {
     let with_many: TracedCopy = traced_with_dot_folder(40);
     assert_eq!(
         with_many.entries, plain.entries,
-        "the dot folder copied entries: plain {}, with {with_many:?}",
-        plain.entries
+        "the dot folder copied entries: plain {}, with {}",
+        plain.entries, with_many.entries
     );
     assert_eq!(
         with_many.calls, plain.calls,
