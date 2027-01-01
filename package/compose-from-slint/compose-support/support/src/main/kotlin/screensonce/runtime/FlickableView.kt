@@ -366,7 +366,7 @@ private fun SlintFlickableSurface(
         // Box around the viewport so content and bars share one frame.
         Box(modifier = viewportModifier) {
             // The content box takes the written or measured content size so the scroll range matches Slint.
-            var contentModifier = Modifier
+            var contentModifier: Modifier = Modifier
             if (contentWidth > 0f) contentModifier = contentModifier.requiredWidth(contentWidth.dp)
             if (contentHeight > 0f) contentModifier = contentModifier.requiredHeight(contentHeight.dp)
             contentModifier = contentModifier.onSizeChanged { size ->

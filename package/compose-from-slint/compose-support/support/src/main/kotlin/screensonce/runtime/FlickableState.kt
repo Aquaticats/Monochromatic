@@ -51,6 +51,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 
 // What: `CoroutineScope` and `launch` run suspend scroll calls.
 // Why: ScrollState.scrollTo, animateScrollTo and scrollBy suspend.
@@ -327,11 +329,11 @@ class SlintFlickableState {
                 scrollByLogical(0f, -viewport * 0.9f)
                 true
             }
-            Key.MoveHome, Key.Home -> {
+            Key.MoveHome -> {
                 scrollToContentY(0f, SlintScrollBehavior.Instant)
                 true
             }
-            Key.MoveEnd, Key.End -> {
+            Key.MoveEnd -> {
                 scrollToContentY(minimumContentY(), SlintScrollBehavior.Animated)
                 true
             }
