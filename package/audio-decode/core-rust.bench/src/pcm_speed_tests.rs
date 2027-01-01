@@ -58,22 +58,24 @@ const MOST_CONTROL_SPREAD: f64 = 2.0;
 /// while the push form itself is 1.0.
 const SIGNED16_MOST_TIMES: f64 = 0.40;
 
-/// Conversion may take at most this many times the per-sample push form for signed 24-bit PCM on x86-64.
+/// Conversion may take at most this many times the per-sample push form for signed 24-bit PCM.
 /// Why:
-/// The AVX2 build measured 0.741 on AMD EPYC and 0.699 on Intel Xeon,
+/// On x86-64 the AVX2 build measured 0.741 on AMD EPYC and 0.699 on Intel Xeon,
 /// while the push form itself is 1.0.
-#[cfg(not(target_arch = "aarch64"))]
-const SIGNED24_MOST_TIMES: f64 = 0.90;
-
-/// Conversion may take at most this many times the per-sample push form for signed 24-bit PCM on ARM.
-/// Why:
 /// On ARM the iterator form measured 1.052 of the push form on Neoverse-N1,
 /// so the listener there gets the slightly slower iterator form.
 /// The x86-64 build sets `target-feature=+avx2`,
 /// while the ARM build may use only the baseline NEON instructions,
 /// and the 24-bit iterator form gained nothing on that processor.
-#[cfg(target_arch = "aarch64")]
-const SIGNED24_MOST_TIMES: f64 = 1.20;
+/// `cfg!` is a value and no attribute:
+/// both numbers compile on every system,
+/// so Clippy has nothing to read here on the Mac,
+/// where the C library of this package can't be built from Linux.
+const SIGNED24_MOST_TIMES: f64 = if cfg!(target_arch = "aarch64") {
+    1.20
+} else {
+    0.90
+};
 
 /// Conversion may take at most this many times the per-sample push form for signed 32-bit PCM.
 /// Why:

@@ -91,6 +91,7 @@ export async function waitForGcloudRunCommitQuota({
       project: setup.project,
       quotaWait,
       ...((request.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: request.quotaWaitSeconds, }),
+      removeLabelledDisk: false,
       requestVcpus: option.attempt
         .vcpus,
       rl,
