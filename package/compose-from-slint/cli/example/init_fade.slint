@@ -1,0 +1,28 @@
+// Starts a fade from transparent to fully drawn in init, as the player's TrackMenu does, so a host that
+// clears the frame clock loses the whole screen.
+export component InitFade inherits Window {
+    width: 40px;
+    height: 40px;
+    background: white;
+
+    // Opacity of the card, 0 when the menu is created and 1 after the enter animation.
+    property <float> enter: 0;
+    animate enter {
+        duration: 120ms;
+        easing: linear;
+    }
+
+    // The card that fades in.
+    card := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 40px;
+        height: 40px;
+        background: #FF0000;
+        opacity: root.enter;
+    }
+
+    init => {
+        root.enter = 1;
+    }
+}
