@@ -2309,7 +2309,7 @@ await describe({
       },
     },),
     it({
-      name: 'makes no bake machine in a named zone whose region has no way to the internet and can get none',
+      name: 'on the route through Cloud NAT makes no bake machine in a named zone whose region can get no NAT',
       fn: async () => {
         await using sandbox = await createSandbox({},);
         /**
@@ -2346,6 +2346,7 @@ await describe({
             ...await hostKeyEnv({ sandbox, }),
             MVM_GCLOUD_BAKE_ROOT: REPOSITORY_ROOT,
             MVM_GCLOUD_BAKE_ZONE: 'northamerica-northeast1-a',
+            MVM_GCLOUD_NETWORK: 'iap-nat',
           },
           sandbox,
         },);

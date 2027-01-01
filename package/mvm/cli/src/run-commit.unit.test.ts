@@ -3452,7 +3452,7 @@ await describe({
           },
         },),
         it({
-          name: 'takes a slightly dearer option in a region whose NAT pair stands instead of creating a new pair',
+          name: 'on the route through Cloud NAT takes a slightly dearer option in a region whose NAT pair stands',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await gitFixture({ sandbox, },);
@@ -3486,7 +3486,10 @@ await describe({
             const result = await runCli({
               args: ['run-commit', '--', 'true',],
               backendWords: ['--backend', 'gcloud',],
-              env: await gcloudCliEnv({ sandbox, state, },),
+              env: {
+                ...await gcloudCliEnv({ sandbox, state, },),
+                MVM_GCLOUD_NETWORK: 'iap-nat',
+              },
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
