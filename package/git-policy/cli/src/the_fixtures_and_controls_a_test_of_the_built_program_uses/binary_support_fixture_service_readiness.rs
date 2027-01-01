@@ -349,8 +349,9 @@ pub fn retire_the_services_of_this_guest(
     );
 }
 
-/// Whether a service answers at  now:
-/// a stale socket file alone does not.
+/// What:
+///  Whether a service answers at `address` now.
+///  A stale socket file alone does not answer.
 fn an_address_answers(address: &Bind) -> bool {
     return !matches!(reach(address), Reached::Nothing);
 }
