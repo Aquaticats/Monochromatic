@@ -160,7 +160,12 @@ fn the_settings_back_ring_is_a_circle_and_a_row_ring_follows_the_group_corners_i
     check_focused(&rendered, &first);
     run_case(
         &rendered,
-        &case("settings-back", "SettingsPage::back-stop", (0.0, 0.0), 28.0),
+        &case(
+            "settings-back",
+            "SettingsPageHeader::back-stop",
+            (0.0, 0.0),
+            28.0,
+        ),
     );
 }
 

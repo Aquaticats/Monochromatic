@@ -302,7 +302,7 @@ fn escape_and_back_close_wide_settings_from_the_permissions_page() {
 
     let again = settings_at(WIDE_WIDTH);
     click(&again, &only(&again, "SettingsPage::permissions-touch"));
-    click(&again, &only(&again, "SettingsPage::back-touch"));
+    click(&again, &only(&again, "SettingsPageHeader::back-touch"));
     assert_eq!(
         again.get_route(),
         Route::Player.to_int(),
