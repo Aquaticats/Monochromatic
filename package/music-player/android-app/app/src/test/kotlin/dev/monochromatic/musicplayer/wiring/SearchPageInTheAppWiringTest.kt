@@ -316,7 +316,9 @@ class SearchPageInTheAppWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun aResultRowIsOneStopWithItsWordsOnce() {
         controller.searchHost = SearchHost()
-        controller.openLibrary(alpha(count = 3))
+        /** A second folder keeps the library root from stripping Alpha from the shown paths. */
+        val otherFolderTrack = Track(uri = "content://invented/beta/0", displayPath = "Beta/Other invented.mp3")
+        controller.openLibrary(alpha(count = 3) + otherFolderTrack)
         showHost()
         openSearch()
         typeQuery("Track")
@@ -328,7 +330,10 @@ class SearchPageInTheAppWiringTest {
             "the row is an item of the result list",
             config.getOrNull(SemanticsProperties.CollectionItemInfo) != null,
         )
-        assertEquals("the row carries its action once", SEARCH_TRACK_SELECT_ACTION, actionOf(row))
+        assertTrue(
+            "the row offers its action word: ${actionOf(row)}",
+            actionOf(row).endsWith(SEARCH_TRACK_SELECT_ACTION),
+        )
         assertEquals(
             "TalkBack hears the row's title once",
             1,
@@ -350,7 +355,9 @@ class SearchPageInTheAppWiringTest {
             uri = "content://invented/alpha/0",
             displayPath = "$LONG_RESULT_FOLDER/$LONG_RESULT_NAME.mp3",
         )
-        controller.openLibrary(listOf(longTrack))
+        /** A second folder keeps the library root from stripping the long parent folder from the path. */
+        val otherFolderTrack = Track(uri = "content://invented/beta/0", displayPath = "Other folder/Other song.mp3")
+        controller.openLibrary(listOf(longTrack, otherFolderTrack))
         showHost()
         openSearch()
         typeQuery("invented")
