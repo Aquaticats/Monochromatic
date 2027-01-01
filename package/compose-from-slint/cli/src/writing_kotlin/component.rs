@@ -113,7 +113,7 @@ impl Writer {
         // The Kotlin object name from the written global name.
         let object_name = names::type_name(&component.id);
         // Build the component's scope table; globals have only their root scope.
-        let ctx = ComponentCtx::new(component, self);
+        let ctx = ComponentCtx::new(component);
         // Globals write their bindings inside their root state class, not inside compose.
         self.current_scope = 0;
         self.in_composable = false;
@@ -147,7 +147,7 @@ impl Writer {
         out: &mut String,
     ) {
         // Collect the component's scopes and element lookup table.
-        let ctx = ComponentCtx::new(component, self);
+        let ctx = ComponentCtx::new(component);
         // Component declarations and the root view use the root scope.
         self.current_scope = 0;
         self.in_composable = false;

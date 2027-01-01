@@ -470,7 +470,10 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
         .filter(|line| return line.contains("`Path`"))
         .collect();
     assert_eq!(path_lines.len(), 1, "listing: {listed}");
-    assert!(path_lines[0].contains("missing.slint:2"), "listing: {listed}");
+    assert!(
+        path_lines[0].contains("missing.slint:2"),
+        "listing: {listed}"
+    );
     // The Timer element is refused by the checker at its own line.
     assert!(
         listed
@@ -480,13 +483,16 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
     );
     // The writer's own gaps appear even though the checker already refused the file.
     assert!(
-        listed.lines().any(|line| return line.contains("function `helper`")),
+        listed
+            .lines()
+            .any(|line| return line.contains("function `helper`")),
         "listing: {listed}"
     );
     assert!(
         listed
             .lines()
-            .any(|line| return line.contains("missing.slint:11") && line.contains("user function call")),
+            .any(|line| return line.contains("missing.slint:11")
+                && line.contains("user function call")),
         "listing: {listed}"
     );
 }

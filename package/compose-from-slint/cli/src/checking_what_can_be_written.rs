@@ -189,15 +189,15 @@ pub fn check_document(document: &Document) -> Result<(), String> {
     return check_components(document.inner_components.as_slice());
 }
 
-// What: `pub fn check_components(components: &[Rc<Component>]) -> Result<(), String>` walks each selected
-// component, its element tree and its base components, collecting a refusal for every unsupported shape.
-// Why: calling this once before writing makes every gap stop the run with the file and line where it is.
+// What: `pub fn collect_refusals(components)` walks each selected component, its element tree and its
+// base components, returning one refusal line for every unsupported shape it finds.
+// Why: both the normal run and the listing mode need the same complete set of checker refusals.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// export function checkComponents(components: Component[]): void { ... }
+// export function collectRefusals(components: Component[]): string[] { ... }
 // ```
-pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
+pub fn collect_refusals(components: &[Rc<Component>]) -> Refusals {
     // One collected refusal line per gap.
     let mut refusals: Refusals = Vec::new();
     // Walk each selected component and its inherited base components.
@@ -232,6 +232,21 @@ pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
             };
         }
     }
+    // Hand back every collected refusal line.
+    return refusals;
+}
+
+// What: `pub fn check_components(components: &[Rc<Component>]) -> Result<(), String>` walks each selected
+// component, its element tree and its base components, collecting a refusal for every unsupported shape.
+// Why: calling this once before writing makes every gap stop the run with the file and line where it is.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export function checkComponents(components: Component[]): void { ... }
+// ```
+pub fn check_components(components: &[Rc<Component>]) -> Result<(), String> {
+    // Collect every refusal the checker finds.
+    let refusals = collect_refusals(components);
     // Any gap returns the whole block of refusal lines.
     if !refusals.is_empty() {
         return Err(refusals.join("\n"));
