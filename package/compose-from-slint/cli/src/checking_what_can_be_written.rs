@@ -469,7 +469,7 @@ pub fn collect_refusals(
         let mut visited: Vec<usize> = Vec::new();
         while let Some(current_component) = current {
             // An app-drawn component's body is not written, so its elements are not checked.
-            if app_drawn_ids.contains(&current_component.id) {
+            if app_drawn_ids.contains(current_component.id.as_str()) {
                 break;
             }
             // Identify this root by address to avoid repeating it.

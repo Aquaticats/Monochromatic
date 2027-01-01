@@ -203,7 +203,7 @@ impl Writer {
         // The app-drawn interfaces every state class of this component hands down.
         self.current_component_uses = self
             .component_app_drawn_uses
-            .get(&component.id)
+            .get(component.id.as_str())
             .cloned()
             .unwrap_or_default();
         // Animated components read element bounds in layout lambdas rather than recomposing per frame.
@@ -449,7 +449,7 @@ impl Writer {
         // The app-drawn component keeps only its root scope, without its written body.
         let ctx = ComponentCtx::new_root_only(component);
         // The component's own interface is the only one its state carries.
-        self.current_component_uses = std::collections::BTreeSet::from([component.id.clone()]);
+        self.current_component_uses = std::collections::BTreeSet::from([component.id.to_string()]);
         self.deferred_places = false;
         self.current_scope = 0;
         self.in_composable = false;

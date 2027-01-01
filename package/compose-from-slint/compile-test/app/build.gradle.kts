@@ -265,7 +265,7 @@ abstract class GeneratePlayerScreensTask @Inject constructor(
             arguments.add("--component")
             arguments.add(screen)
         }
-        // What: the app-drawn names leave those components' bodies to the Android app.
+        // What: `appDrawn` names the components whose bodies the Android app draws itself.
         // Why: D214 leaves the song list to Android's own LazyColumn.
         for (name in appDrawn.get()) {
             arguments.add("--app-drawn")

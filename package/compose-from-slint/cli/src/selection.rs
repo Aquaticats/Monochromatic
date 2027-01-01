@@ -167,7 +167,7 @@ pub fn select(
     // Scan until no newly found component or global is left.
     while let Some(component) = queue.pop() {
         // An app-drawn component's body is not written, so its children add no declaration.
-        let skip_children = app_drawn_ids.contains(&component.id);
+        let skip_children = app_drawn_ids.contains(component.id.as_str());
         // Walk the component's element tree for component instances and base components.
         scan_element(
             &component.root_element,

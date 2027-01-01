@@ -486,7 +486,8 @@ pub(super) fn app_interface_file(component_id: &str) -> String {
 /// ```
 pub(super) fn app_param_name(component_id: &str) -> String {
     // Lower the first letter so DrawnPane becomes drawnPaneApp.
-    let mut characters = names::camel(component_id).chars();
+    let camel = names::camel(component_id);
+    let mut characters = camel.chars();
     let mut out = String::new();
     if let Some(first) = characters.next() {
         out.push(first.to_lowercase().next().unwrap_or(first));
@@ -624,7 +625,9 @@ pub fn write(
     let components_by_id: BTreeMap<String, Rc<Component>> = components
         .iter()
         .filter(|component_entry| return !component_entry.is_global())
-        .map(|component_entry| return (component_entry.id.clone(), component_entry.clone()))
+        .map(|component_entry| {
+            return (component_entry.id.to_string(), component_entry.clone());
+        })
         .collect();
     // Walk each selected non-global component once, with a visiting set to break inheritance cycles.
     for component_entry in components {
@@ -639,7 +642,7 @@ pub fn write(
             &mut component_app_drawn_uses,
             &mut visiting,
         );
-        component_app_drawn_uses.insert(component_entry.id.clone(), uses);
+        component_app_drawn_uses.insert(component_entry.id.to_string(), uses);
     }
     // Set up the writer's state.
     let mut writer = Writer {
@@ -770,15 +773,15 @@ fn app_drawn_uses_of(
     visiting: &mut std::collections::BTreeSet<String>,
 ) -> std::collections::BTreeSet<String> {
     // An app-drawn component's body is not written, so only its own interface is needed.
-    if app_drawn_ids.contains(&component.id) {
-        return std::collections::BTreeSet::from([component.id.clone()]);
+    if app_drawn_ids.contains(component.id.as_str()) {
+        return std::collections::BTreeSet::from([component.id.to_string()]);
     }
     // A component already computed answers from the memo.
-    if let Some(found) = memo.get(&component.id) {
+    if let Some(found) = memo.get(component.id.as_str()) {
         return found.clone();
     }
     // A cycle in inheritance contributes nothing twice.
-    if !visiting.insert(component.id.clone()) {
+    if !visiting.insert(component.id.to_string()) {
         return std::collections::BTreeSet::new();
     }
     // Collect the app-drawn names of this component's children and inherited base.
@@ -797,20 +800,20 @@ fn app_drawn_uses_of(
             (borrowed.base_type.clone(), borrowed.children.clone())
         };
         if let i_slint_compiler::element_type::ElementType::Component(child) = element_base {
-            if let Some(known) = components_by_id.get(&child.id) {
+            if let Some(known) = components_by_id.get(child.id.as_str()) {
                 let child_uses =
                     app_drawn_uses_of(known, app_drawn_ids, components_by_id, memo, visiting);
                 uses.extend(child_uses);
-            } else if app_drawn_ids.contains(&child.id) {
-                uses.insert(child.id.clone());
+            } else if app_drawn_ids.contains(child.id.as_str()) {
+                uses.insert(child.id.to_string());
             }
         }
         for child in children {
             stack.push(child);
         }
     }
-    visiting.remove(&component.id);
-    memo.insert(component.id.clone(), uses.clone());
+    visiting.remove(component.id.as_str());
+    memo.insert(component.id.to_string(), uses.clone());
     return uses;
 }
 
@@ -851,7 +854,7 @@ impl Writer {
         &self,
         component: &Rc<Component>,
     ) -> bool {
-        return self.app_drawn_ids.contains(&component.id);
+        return self.app_drawn_ids.contains(component.id.as_str());
     }
 
     /// What:
