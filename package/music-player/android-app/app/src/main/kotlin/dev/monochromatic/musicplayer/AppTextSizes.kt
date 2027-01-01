@@ -10,6 +10,15 @@
 // ```
 package dev.monochromatic.musicplayer
 
+// What:     `import androidx.compose.runtime.Composable` marks the style helper that remembers a font family.
+// Why:      Every caller reads a Compose theme and the chosen size, so the scaling helper composes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // a React hook
+// ```
+import androidx.compose.runtime.Composable
+
 // What:     `import androidx.compose.runtime.compositionLocalOf` makes a value the whole player can read.
 // Why:      The Settings page changes the sizes while the player is open, so every screen follows the new value.
 //
@@ -72,6 +81,7 @@ internal val LocalAppTextSizes = compositionLocalOf { TextSizes.Default }
 // }
 // ```
 /** Returns [base] at [sizeSp] sp with its line height scaled and Roboto Flex's optical size at the new size. */
+@Composable
 internal fun scaledTextStyle(base: TextStyle, sizeSp: Int): TextStyle {
     /** Base size in sp at 100 percent. */
     val baseSp: Float = base.fontSize.value
