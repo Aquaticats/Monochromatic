@@ -4,7 +4,13 @@
 //! the worker downloads and publishes with the existing staging,
 //! a refused connection leaves its cause in the record,
 //! a killed worker leaves a record the next look takes up,
-//! and two installs at once make one download.
+//! and two installs at once make one download;
+//! a launcher whose tool is still downloading waits,
+//! runs it when the download finishes,
+//! ends with the cause when it fails,
+//! installs it itself when the worker died,
+//! shares one download between several calls,
+//! and leaves the download going when Ctrl-C ends the wait.
 
 use monochromatic_empty_home as _;
 
@@ -16,9 +22,13 @@ use std::io::{
     Write,
 };
 use std::os::unix::fs::PermissionsExt;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::{
     Child,
+    ChildStdin,
     Command,
     Stdio,
 };
@@ -42,7 +52,13 @@ use std::time::{
     Instant,
 };
 
+use chromapm::constants::NOT_FOUND_EXIT_CODE;
 use chromapm::toolchain::hash::sha256_hex;
+use chromapm::toolchain::launcher::{
+    LaunchRecord,
+    record_path,
+    render_record,
+};
 use chromapm::toolchain::lock::{
     parse_lock,
     render_lock,
@@ -55,7 +71,14 @@ use rustix::process::{
 };
 
 /// The archive's bytes served by the local TLS server.
-const PROGRAM: &[u8] = b"#!/bin/sh\necho trimly\n";
+const PROGRAM: &[u8] = b"#!/bin/sh\nprintf 'trimly'\nfor argument in \"$@\"; do printf '[%s]' \"$argument\"; done\nprintf '\\n'\nprintf 'env:%s\\n' \"$TOOL_ENV\"\nprintf 'err-from-tool\\n' >&2\ncat\nexit ${TOOL_EXIT:-0}\n";
+
+/// The writer of the program files these tests start,
+/// shared with the crate's other test binaries.
+#[path = "written_programs/through_a_child_process.rs"]
+mod through_a_child_process;
+
+use through_a_child_process::copy_program;
 
 /// Counts fixture run files so two commands at once write separate logs.
 static RUN_COUNTER: AtomicUsize = AtomicUsize::new(0);
@@ -367,6 +390,104 @@ impl Fixture {
         command.stderr(Stdio::from(err_file));
         let child = command.spawn().expect("start chromapm");
         return (child, out, err);
+    }
+
+    /// The path the lock's trimly archive is installed at.
+    fn installed_program(&self) -> PathBuf {
+        return self
+            .home()
+            .join(".local/share/monochromatic-dev/toolchain/trimly/1.0.0/trimly");
+    }
+
+    /// This fixture's launcher for trimly.
+    fn launcher(&self) -> PathBuf {
+        return self.work().join(".cache/chromapm-launchers/trimly");
+    }
+
+    /// Makes the real launcher for trimly,
+    /// copied from the built binary and given the record a tree's launcher carries.
+    fn make_launcher(&self) -> PathBuf {
+        let launcher = self.launcher();
+        copy_program(Path::new(env!("CARGO_BIN_EXE_chromapm")), &launcher);
+        let record = LaunchRecord {
+            tool_id: "trimly".to_string(),
+            lock_file: self.work().join("chromapm.lock.json"),
+            real: self.installed_program(),
+            scope: ScopeKind::Repo,
+        };
+        fs::write(record_path(&launcher), render_record(&record)).expect("write launcher record");
+        return launcher;
+    }
+
+    /// Creates a command that starts `launcher` in the fixture.
+    fn launcher_command(
+        &self,
+        launcher: &Path,
+        arguments: &[&str],
+    ) -> Command {
+        let mut command = Command::new(launcher);
+        command
+            .env_clear()
+            .env("HOME", self.home())
+            .env("PATH", format!("{}:/usr/bin:/bin", self.bin().display()))
+            .env("SSL_CERT_FILE", self.ca_path())
+            .env("GIT_CEILING_DIRECTORIES", self.directory.path())
+            .env("CHROMAPM_TEST_PROCESS_TABLE", self.table())
+            .env("TOOL_ENV", "passed")
+            .current_dir(self.work())
+            .args(arguments)
+            .stdin(Stdio::piped());
+        return command;
+    }
+
+    /// Spawns the launcher with its own streams saved to files.
+    fn spawn_launcher(
+        &self,
+        launcher: &Path,
+        arguments: &[&str],
+        extra: &[(&str, &str)],
+    ) -> (Child, PathBuf, PathBuf, ChildStdin) {
+        let number = RUN_COUNTER.fetch_add(1, Ordering::SeqCst);
+        let out = self.directory.path().join(format!("out-{number}"));
+        let err = self.directory.path().join(format!("err-{number}"));
+        let out_file = fs::File::create(&out).expect("create stdout file");
+        let err_file = fs::File::create(&err).expect("create stderr file");
+        let mut command = self.launcher_command(launcher, arguments);
+        for (name, value) in extra {
+            command.env(name, value);
+        }
+        command.stdout(Stdio::from(out_file));
+        command.stderr(Stdio::from(err_file));
+        let mut child = command.spawn().expect("start launcher");
+        let stdin = child.stdin.take().expect("launcher stdin");
+        return (child, out, err, stdin);
+    }
+
+    /// Waits until the launcher's standard error holds `needle` as a whole line,
+    /// failing when the launcher ended first.
+    fn wait_for_launcher_error(
+        &self,
+        child: &mut Child,
+        err: &Path,
+        needle: &str,
+        deadline: Duration,
+    ) -> String {
+        let started = Instant::now();
+        loop {
+            let text = fs::read_to_string(err).unwrap_or_default();
+            if text.contains(needle) && text.ends_with('\n') {
+                return text;
+            }
+            if let Some(status) = child.try_wait().expect("poll launcher") {
+                panic!("the launcher ended {status:?} before its line {needle:?}: {text}");
+            }
+            if started.elapsed() > deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                panic!("the launcher never printed {needle:?}: {text}");
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 
     /// Waits for a spawned command,
@@ -1134,4 +1255,283 @@ exit 0",
             "the calling command added the component: {line}"
         );
     }
+}
+
+/// A launcher whose tool is downloading prints one line naming the tool and its version on standard error,
+/// waits without touching standard output,
+/// then runs the tool with its standard input,
+/// arguments,
+/// environment and exit status.
+#[test]
+fn a_launcher_waits_for_the_download_then_runs_the_tool() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let mut server = TlsServer::start(&fixture);
+    let install = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(
+        install.code,
+        Some(0),
+        "{}{}",
+        install.stdout,
+        install.stderr
+    );
+    let request = server.request(Duration::from_secs(10));
+    let launcher = fixture.make_launcher();
+    let (mut child, out, err, mut stdin) =
+        fixture.spawn_launcher(&launcher, &["alpha beta", "--flag"], &[("TOOL_EXIT", "7")]);
+    stdin.write_all(b"from-stdin\n").expect("write tool stdin");
+    drop(stdin);
+    let waiting =
+        fixture.wait_for_launcher_error(&mut child, &err, "1.0.0", Duration::from_secs(5));
+    assert_eq!(
+        waiting.lines().count(),
+        1,
+        "one line while the download runs: {waiting}"
+    );
+    assert!(
+        waiting.contains("trimly") && waiting.contains("1.0.0"),
+        "the line names the tool and its version: {waiting}"
+    );
+    assert_eq!(
+        fs::read_to_string(&out).unwrap_or_default(),
+        "",
+        "nothing is written on standard output while waiting"
+    );
+    assert!(
+        child.try_wait().expect("poll launcher").is_none(),
+        "the launcher waits for the download"
+    );
+    server.respond(&request, &fixture.archive);
+    let result = fixture.wait(child, &out, &err, Duration::from_secs(15));
+    assert_eq!(result.code, Some(7), "{}", result.stderr);
+    assert_eq!(
+        result.stdout, "trimly[alpha beta][--flag]\nenv:passed\nfrom-stdin\n",
+        "the tool's own standard output"
+    );
+    let launcher_lines: Vec<&str> = result
+        .stderr
+        .lines()
+        .filter(|line| return line.starts_with("chromapm:"))
+        .collect();
+    assert_eq!(
+        launcher_lines.len(),
+        1,
+        "the launcher prints one line: {}",
+        result.stderr
+    );
+    assert!(
+        launcher_lines[0].contains("trimly") && launcher_lines[0].contains("1.0.0"),
+        "{}",
+        launcher_lines[0]
+    );
+    assert!(
+        result.stderr.contains("err-from-tool"),
+        "the tool's own standard error: {}",
+        result.stderr
+    );
+    server.stop();
+}
+
+/// A launcher whose download failed ends with the recorded cause and runs nothing.
+#[test]
+fn a_launcher_ends_with_the_cause_when_the_download_failed() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let install = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(
+        install.code,
+        Some(0),
+        "{}{}",
+        install.stdout,
+        install.stderr
+    );
+    let failed = fixture.wait_for_status("failed");
+    assert!(failed.to_lowercase().contains("refused"), "{failed}");
+    let launcher = fixture.make_launcher();
+    let (child, out, err, stdin) = fixture.spawn_launcher(&launcher, &[], &[]);
+    drop(stdin);
+    let result = fixture.wait(child, &out, &err, Duration::from_secs(10));
+    assert_eq!(
+        result.code,
+        Some(NOT_FOUND_EXIT_CODE),
+        "{}{}",
+        result.stdout,
+        result.stderr
+    );
+    assert_eq!(result.stdout, "", "the tool did not run");
+    assert!(
+        result.stderr.contains("trimly") && result.stderr.contains("1.0.0"),
+        "the failure names the tool and its version: {}",
+        result.stderr
+    );
+    assert!(
+        result.stderr.to_lowercase().contains("refused"),
+        "the failure carries the recorded cause: {}",
+        result.stderr
+    );
+    assert!(
+        !result.stderr.contains("err-from-tool"),
+        "the tool did not run: {}",
+        result.stderr
+    );
+}
+
+/// A launcher whose worker died starts the install itself,
+/// waits for the download,
+/// then runs the tool.
+#[test]
+fn a_launcher_installs_the_tool_itself_when_the_worker_died() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let mut server = TlsServer::start(&fixture);
+    let install = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(
+        install.code,
+        Some(0),
+        "{}{}",
+        install.stdout,
+        install.stderr
+    );
+    let _first_request = server.request(Duration::from_secs(10));
+    fixture.wait_for_status("downloading");
+    let pid = fixture.wait_for_worker_pid();
+    kill_process(Pid::from_raw(pid as i32).expect("pid"), Signal::KILL).expect("kill the worker");
+    let dead = Instant::now();
+    loop {
+        if !Path::new(&format!("/proc/{pid}")).exists() {
+            break;
+        }
+        assert!(
+            dead.elapsed() < Duration::from_secs(5),
+            "worker stayed alive"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let launcher = fixture.make_launcher();
+    let (mut child, out, err, stdin) = fixture.spawn_launcher(&launcher, &[], &[]);
+    drop(stdin);
+    let waiting =
+        fixture.wait_for_launcher_error(&mut child, &err, "1.0.0", Duration::from_secs(5));
+    assert!(
+        waiting.contains("trimly") && waiting.contains("1.0.0"),
+        "{waiting}"
+    );
+    let second_request = server.request(Duration::from_secs(10));
+    assert!(
+        second_request.line.contains("GET /trimly-1.0.0.tar.gz"),
+        "{}",
+        second_request.line
+    );
+    server.respond(&second_request, &fixture.archive);
+    let result = fixture.wait(child, &out, &err, Duration::from_secs(15));
+    assert_eq!(result.code, Some(0), "{}", result.stderr);
+    assert!(
+        result.stdout.contains("trimly"),
+        "the tool ran after the download: {}",
+        result.stdout
+    );
+    server.stop();
+}
+
+/// Several calls of one tool at once wait for one download and all run.
+#[test]
+fn several_launchers_wait_for_one_download_and_all_run() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let mut server = TlsServer::start(&fixture);
+    let install = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(
+        install.code,
+        Some(0),
+        "{}{}",
+        install.stdout,
+        install.stderr
+    );
+    let request = server.request(Duration::from_secs(10));
+    let launcher = fixture.make_launcher();
+    let (mut first, first_out, first_err, first_stdin) =
+        fixture.spawn_launcher(&launcher, &[], &[]);
+    let (mut second, second_out, second_err, second_stdin) =
+        fixture.spawn_launcher(&launcher, &[], &[]);
+    drop(first_stdin);
+    drop(second_stdin);
+    fixture.wait_for_launcher_error(&mut first, &first_err, "1.0.0", Duration::from_secs(5));
+    fixture.wait_for_launcher_error(&mut second, &second_err, "1.0.0", Duration::from_secs(5));
+    server.respond(&request, &fixture.archive);
+    let first_result = fixture.wait(first, &first_out, &first_err, Duration::from_secs(15));
+    let second_result = fixture.wait(second, &second_out, &second_err, Duration::from_secs(15));
+    assert_eq!(first_result.code, Some(0), "{}", first_result.stderr);
+    assert_eq!(second_result.code, Some(0), "{}", second_result.stderr);
+    assert!(
+        first_result.stdout.contains("trimly"),
+        "{}",
+        first_result.stdout
+    );
+    assert!(
+        second_result.stdout.contains("trimly"),
+        "{}",
+        second_result.stdout
+    );
+    let leftovers = server.requests_after_stop();
+    assert!(
+        leftovers.is_empty(),
+        "a second worker requested {leftovers:?}"
+    );
+}
+
+/// Ctrl-C while waiting ends the call and leaves the download going.
+#[test]
+fn ctrl_c_while_waiting_ends_the_call_and_leaves_the_download_going() {
+    let port = free_port();
+    let fixture = Fixture::new(port);
+    let mut server = TlsServer::start(&fixture);
+    let install = fixture.run(
+        &["install", "--frozen-lockfile", "--background"],
+        Duration::from_secs(15),
+    );
+    assert_eq!(
+        install.code,
+        Some(0),
+        "{}{}",
+        install.stdout,
+        install.stderr
+    );
+    let request = server.request(Duration::from_secs(10));
+    let launcher = fixture.make_launcher();
+    let (mut child, _out, err, stdin) = fixture.spawn_launcher(&launcher, &[], &[]);
+    drop(stdin);
+    fixture.wait_for_launcher_error(&mut child, &err, "1.0.0", Duration::from_secs(5));
+    kill_process(Pid::from_raw(child.id() as i32).expect("pid"), Signal::INT)
+        .expect("send Ctrl-C to the launcher");
+    let started = Instant::now();
+    loop {
+        if let Some(status) = child.try_wait().expect("poll launcher") {
+            assert!(!status.success(), "the call ended: {status:?}");
+            break;
+        }
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "Ctrl-C did not end the launcher"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    server.respond(&request, &fixture.archive);
+    fixture.wait_for_status("nothing is being fetched");
+    assert!(
+        fixture.installed_program().is_file(),
+        "the download went on and installed the tool"
+    );
+    server.stop();
 }
