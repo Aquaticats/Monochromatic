@@ -8,29 +8,17 @@
 //! // expect(classifyEffectiveTarget(linkedIdentity, [])).toBe('linked-worktree');
 //! ```
 #![cfg(unix)]
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
-
 /// Import the classification under test and shared fixtures.
 use super::{
     EffectiveTarget,
     ToolCacheDirectory,
-    UvCacheDirectoryPlatform,
-    cargo_build_dir,
-    cargo_build_script_output_dir,
     classify_effective_target,
-    default_allowed_worktree_dirs,
     matching_allowed_worktree_dir,
     matching_allowed_worktree_dir_for_repository,
-    platform_this_build_runs_on,
-    uv_cache_dir,
-    uv_cache_dir_on_platform,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
-use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
@@ -45,323 +33,15 @@ fn allowed(
     return matching_allowed_worktree_dir(&[candidate], allowed_dirs).is_some();
 }
 
-/// One uv or mise directory as the variable named it.
+/// One tool cache directory as chromapm named it.
 fn named(
-    path: &str,
-    named_by: &'static str,
-) -> Option<ToolCacheDirectory> {
-    return Some(ToolCacheDirectory {
-        path: PathBuf::from(path),
-        named_by,
-    });
-}
-
-/// Build an environment list from text pairs.
-fn environment(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
-    let mut result: Vec<(OsString, OsString)> = Vec::<(OsString, OsString)>::new();
-    for (name, value) in pairs {
-        result.push((OsString::from(name), OsString::from(value)));
-    }
-    return result;
-}
-
-/// uv's own precedence applies:
-///  explicit directory,
-///  then XDG cache,
-///  then the home cache;
-///  empty is unset,
-///  and a relative XDG cache home names nothing,
-///  as uv's own reader ignores it.
-#[test]
-fn uv_cache_directory_follows_uv_precedence() {
-    let home: Option<&Path> = Some(Path::new(control_home("fixture", "")));
-    for (pairs, expected) in [
-        (
-            vec![("UV_CACHE_DIR", "/explicit"), ("XDG_CACHE_HOME", "/xdg")],
-            named("/explicit", "UV_CACHE_DIR"),
-        ),
-        (
-            vec![("UV_CACHE_DIR", ""), ("XDG_CACHE_HOME", "/xdg")],
-            named("/xdg/uv", "XDG_CACHE_HOME"),
-        ),
-        (
-            vec![("XDG_CACHE_HOME", "/xdg")],
-            named("/xdg/uv", "XDG_CACHE_HOME"),
-        ),
-        (
-            vec![("UV_CACHE_DIR", ""), ("XDG_CACHE_HOME", "")],
-            named(control_home("fixture", ".cache/uv"), "HOME"),
-        ),
-        (vec![], named(control_home("fixture", ".cache/uv"), "HOME")),
-        // A relative `XDG_CACHE_HOME` is not a cache home uv reads, so the home cache answers instead.
-        (
-            vec![("XDG_CACHE_HOME", "cache")],
-            named(control_home("fixture", ".cache/uv"), "HOME"),
-        ),
-    ] {
-        assert_eq!(
-            uv_cache_dir(environment(pairs.as_slice()).as_slice(), home),
-            expected,
-            "{pairs:?}"
-        );
-    }
-    // The public entry hands this build's own platform to the shared resolver.
-    assert_eq!(
-        uv_cache_dir(&[], home),
-        uv_cache_dir_on_platform(&[], home, platform_this_build_runs_on())
-    );
-    assert_eq!(uv_cache_dir(&[], None), None);
-    assert_eq!(
-        uv_cache_dir(
-            environment(&[("UV_CACHE_DIR", "/explicit")]).as_slice(),
-            None
-        ),
-        named("/explicit", "UV_CACHE_DIR")
-    );
-    assert_eq!(
-        default_allowed_worktree_dirs(&[], home),
-        vec![ToolCacheDirectory {
-            path: PathBuf::from(control_home("fixture", ".cache/uv")),
-            named_by: "HOME",
-        },]
-    );
-    assert_eq!(
-        default_allowed_worktree_dirs(&[], None),
-        Vec::<ToolCacheDirectory>::new()
-    );
-}
-
-/// uv answers macOS with the directory it wrote before it moved to the XDG convention
-///  (`HOME/Library/Caches/uv`),
-///  and only where that directory already exists:
-///  every other macOS machine gets the XDG answer Linux gets too,
-///  no other Unix system reads the library directory,
-///  and `UV_CACHE_DIR` wins on both.
-///  The platform is named rather than read from the build,
-///  so this control on Linux proves both answers
-///  (`crates/uv-cache/src/cli.rs`,
-///  `Cache::from_settings`,
-///  and `crates/uv-dirs/src/lib.rs`,
-///  `legacy_user_cache_dir`).
-#[test]
-fn uv_cache_directory_follows_uv_on_macos() {
-    let root: PathBuf = fixture("uv-macos-cache");
-    let home: PathBuf = root.join("home");
-    std::fs::create_dir_all(home.as_path()).expect("home layout");
-    let home_option: Option<&Path> = Some(home.as_path());
-    let library_cache: PathBuf = home.join("Library/Caches/uv");
-    let home_cache: Option<ToolCacheDirectory> = Some(ToolCacheDirectory {
-        path: home.join(".cache/uv"),
-        named_by: "HOME",
-    });
-    let explicit_and_xdg: Vec<(OsString, OsString)> =
-        environment(&[("UV_CACHE_DIR", "/explicit"), ("XDG_CACHE_HOME", "/xdg")]);
-    let xdg_only: Vec<(OsString, OsString)> = environment(&[("XDG_CACHE_HOME", "/xdg")]);
-    let no_variables: Vec<(OsString, OsString)> = Vec::<(OsString, OsString)>::new();
-    // A machine without the directory uv wrote before XDG is answered as Linux is.
-    for (pairs, expected) in [
-        (
-            explicit_and_xdg.as_slice(),
-            named("/explicit", "UV_CACHE_DIR"),
-        ),
-        (xdg_only.as_slice(), named("/xdg/uv", "XDG_CACHE_HOME")),
-        (no_variables.as_slice(), home_cache.clone()),
-    ] {
-        assert_eq!(
-            uv_cache_dir_on_platform(pairs, home_option, UvCacheDirectoryPlatform::MacOs),
-            expected,
-            "{pairs:?}"
-        );
-    }
-    // A directory uv already wrote is kept, even where the XDG variable names another one.
-    std::fs::create_dir_all(library_cache.as_path()).expect("library cache layout");
-    let kept_library_cache: Option<ToolCacheDirectory> = Some(ToolCacheDirectory {
-        path: library_cache.clone(),
-        named_by: "HOME",
-    });
-    for (pairs, expected) in [
-        (
-            explicit_and_xdg.as_slice(),
-            named("/explicit", "UV_CACHE_DIR"),
-        ),
-        (xdg_only.as_slice(), kept_library_cache.clone()),
-        (no_variables.as_slice(), kept_library_cache.clone()),
-    ] {
-        assert_eq!(
-            uv_cache_dir_on_platform(pairs, home_option, UvCacheDirectoryPlatform::MacOs),
-            expected,
-            "{pairs:?}"
-        );
-    }
-    // No other Unix system reads that directory, whatever it holds.
-    for (pairs, expected) in [
-        (
-            explicit_and_xdg.as_slice(),
-            named("/explicit", "UV_CACHE_DIR"),
-        ),
-        (xdg_only.as_slice(), named("/xdg/uv", "XDG_CACHE_HOME")),
-        (no_variables.as_slice(), home_cache.clone()),
-    ] {
-        assert_eq!(
-            uv_cache_dir_on_platform(pairs, home_option, UvCacheDirectoryPlatform::Unix),
-            expected,
-            "{pairs:?}"
-        );
-    }
-    // Without a home directory macOS has no library directory to read, and the XDG answer needs none.
-    assert_eq!(
-        uv_cache_dir_on_platform(
-            no_variables.as_slice(),
-            None,
-            UvCacheDirectoryPlatform::MacOs
-        ),
-        None
-    );
-    assert_eq!(
-        uv_cache_dir_on_platform(xdg_only.as_slice(), None, UvCacheDirectoryPlatform::MacOs),
-        named("/xdg/uv", "XDG_CACHE_HOME")
-    );
-    remove(root.as_path());
-}
-
-/// Cargo's build-script output directory is exempt as the third tool directory:
-///  it is where a crate that vendors another project clones it
-///  (`libghostty-vt-sys` cloned Ghostty there),
-/// and an empty value or an absent variable exempts nothing.
-#[test]
-fn cargo_build_script_directory_is_named_by_out_dir() {
-    assert_eq!(cargo_build_script_output_dir(&[]), None);
-    assert_eq!(
-        cargo_build_script_output_dir(environment(&[("OUT_DIR", "")]).as_slice()),
-        None
-    );
-    assert_eq!(
-        cargo_build_script_output_dir(environment(&[("OUT_DIR", "/build/out")]).as_slice()),
-        named("/build/out", "OUT_DIR")
-    );
-    // The tool directories stand together, each from its own variable.
-    let home: Option<&Path> = Some(Path::new(control_home("fixture", "")));
-    assert_eq!(
-        default_allowed_worktree_dirs(environment(&[("OUT_DIR", "/build/out")]).as_slice(), home),
-        vec![
-            ToolCacheDirectory {
-                path: PathBuf::from(control_home("fixture", ".cache/uv")),
-                named_by: "HOME",
-            },
-            ToolCacheDirectory {
-                path: PathBuf::from("/build/out"),
-                named_by: "OUT_DIR",
-            },
-        ]
-    );
-    // Cargo's directory needs no home directory, unlike uv's cache.
-    assert_eq!(
-        default_allowed_worktree_dirs(environment(&[("OUT_DIR", "/build/out")]).as_slice(), None),
-        vec![ToolCacheDirectory {
-            path: PathBuf::from("/build/out"),
-            named_by: "OUT_DIR",
-        }]
-    );
-}
-
-/// Cargo's build directory is exempt beside the build script's own directory:
-///  the owner's answer names `CARGO_BUILD_DIR` first,
-///  Cargo's own spelling of `build.build-dir` comes second,
-///  and the target directory that setting defaults to comes last;
-///  an empty value is unset,
-///  and a relative value names nothing because Cargo resolves one against its own directory.
-#[test]
-fn cargo_build_directory_follows_the_variable_order() {
-    // A repository outside a Cargo build names no build directory, and the build-script directory is not it.
-    assert_eq!(cargo_build_dir(&[]), None);
-    assert_eq!(
-        cargo_build_dir(environment(&[("OUT_DIR", "/build/out")]).as_slice()),
-        None
-    );
-    // An empty value is unset, so the next name is asked.
-    assert_eq!(
-        cargo_build_dir(
-            environment(&[("CARGO_BUILD_DIR", ""), ("CARGO_TARGET_DIR", "/target")]).as_slice()
-        ),
-        named("/target", "CARGO_TARGET_DIR")
-    );
-    // The owner's name wins over Cargo's spelling and over the target directory.
-    assert_eq!(
-        cargo_build_dir(
-            environment(&[
-                ("CARGO_TARGET_DIR", "/target"),
-                ("CARGO_BUILD_BUILD_DIR", "/cargo-build"),
-                ("CARGO_BUILD_DIR", "/owner-build"),
-            ])
-            .as_slice()
-        ),
-        named("/owner-build", "CARGO_BUILD_DIR")
-    );
-    // Cargo's own spelling of `build.build-dir` wins over the target directory it defaults to.
-    assert_eq!(
-        cargo_build_dir(
-            environment(&[
-                ("CARGO_TARGET_DIR", "/target"),
-                ("CARGO_BUILD_BUILD_DIR", "/cargo-build")
-            ])
-            .as_slice()
-        ),
-        named("/cargo-build", "CARGO_BUILD_BUILD_DIR")
-    );
-    // A relative value names nothing, whatever the names after it hold:
-    //  Cargo resolves one against a directory a Git process started by a build script does not work in.
-    assert_eq!(
-        cargo_build_dir(environment(&[("CARGO_TARGET_DIR", "target")]).as_slice()),
-        None
-    );
-    assert_eq!(
-        cargo_build_dir(
-            environment(&[
-                ("CARGO_BUILD_DIR", "build"),
-                ("CARGO_TARGET_DIR", "/target")
-            ])
-            .as_slice()
-        ),
-        None
-    );
-    // The tool directories stand together, each from its own variable,
-    //  and the build script's own output directory is asked before the whole build directory around it.
-    let home: Option<&Path> = Some(Path::new(control_home("fixture", "")));
-    assert_eq!(
-        default_allowed_worktree_dirs(
-            environment(&[
-                ("OUT_DIR", "/build/out"),
-                ("CARGO_TARGET_DIR", "/cargo-build")
-            ])
-            .as_slice(),
-            home
-        ),
-        vec![
-            ToolCacheDirectory {
-                path: PathBuf::from(control_home("fixture", ".cache/uv")),
-                named_by: "HOME",
-            },
-            ToolCacheDirectory {
-                path: PathBuf::from("/build/out"),
-                named_by: "OUT_DIR",
-            },
-            ToolCacheDirectory {
-                path: PathBuf::from("/cargo-build"),
-                named_by: "CARGO_TARGET_DIR",
-            },
-        ]
-    );
-    // The build directory needs no home directory, unlike uv's cache.
-    assert_eq!(
-        default_allowed_worktree_dirs(
-            environment(&[("CARGO_BUILD_DIR", "/owner-build")]).as_slice(),
-            None
-        ),
-        vec![ToolCacheDirectory {
-            path: PathBuf::from("/owner-build"),
-            named_by: "CARGO_BUILD_DIR",
-        }]
-    );
+    path: PathBuf,
+    named_by: &str,
+) -> ToolCacheDirectory {
+    return ToolCacheDirectory {
+        path,
+        named_by: String::from(named_by),
+    };
 }
 
 /// Containment is by whole segments through resolved links;
@@ -369,24 +49,18 @@ fn cargo_build_directory_follows_the_variable_order() {
 #[test]
 fn allowlist_matches_whole_segments_through_links() {
     let root: PathBuf = fixture("allowlist");
-    let cache: PathBuf = root.join("cache/uv");
+    let cache: PathBuf = root.join("cache/plugins");
     std::fs::create_dir_all(cache.join("git/checkout/.git")).expect("cache layout");
-    std::fs::create_dir_all(root.join("cache/uv-other/.git")).expect("sibling layout");
+    std::fs::create_dir_all(root.join("cache/plugins-other/.git")).expect("sibling layout");
     std::os::unix::fs::symlink(root.join("cache"), root.join("cache-link")).expect("symlink");
     let through_link: Vec<ToolCacheDirectory> = vec![
-        ToolCacheDirectory {
-            path: root.join("missing"),
-            named_by: "UV_CACHE_DIR",
-        },
-        ToolCacheDirectory {
-            path: root.join("cache-link/uv"),
-            named_by: "XDG_CACHE_HOME",
-        },
+        named(root.join("missing"), "fixture cache"),
+        named(root.join("cache-link/plugins"), "fixture store"),
     ];
     for (candidate, expected) in [
         (cache.join("git/checkout/.git"), true),
         (cache.clone(), true),
-        (root.join("cache/uv-other/.git"), false),
+        (root.join("cache/plugins-other/.git"), false),
         (root.join("cache"), false),
         (root.clone(), false),
     ] {
@@ -399,19 +73,16 @@ fn allowlist_matches_whole_segments_through_links() {
     assert!(!allowed(cache.as_path(), &[]));
     assert!(!allowed(
         cache.as_path(),
-        &[ToolCacheDirectory {
-            path: root.join("missing"),
-            named_by: "UV_CACHE_DIR",
-        }]
+        &[named(root.join("missing"), "fixture cache")]
     ));
-    // The matched entry is the one whose variable is reported.
+    // The matched entry is the one whose chromapm answer is reported.
     assert_eq!(
         matching_allowed_worktree_dir(
             &[cache.join("git/checkout/.git").as_path()],
             through_link.as_slice()
         )
-        .map(|found| return found.named_by),
-        Some("XDG_CACHE_HOME")
+        .map(|found| return found.named_by.clone()),
+        Some(String::from("fixture store"))
     );
     remove(root.as_path());
 }
@@ -427,12 +98,9 @@ fn allowlist_matches_whole_segments_through_links() {
 #[test]
 fn identities_map_to_targets() {
     let root: PathBuf = fixture("targets");
-    let cache: PathBuf = root.join("uv");
+    let cache: PathBuf = root.join("tool-cache");
     std::fs::create_dir_all(cache.join("clone/.git/worktrees/w")).expect("cache layout");
-    let allowed: Vec<ToolCacheDirectory> = vec![ToolCacheDirectory {
-        path: cache.clone(),
-        named_by: "UV_CACHE_DIR",
-    }];
+    let allowed: Vec<ToolCacheDirectory> = vec![named(cache.clone(), "fixture cache")];
     let main: WorktreeIdentity = WorktreeIdentity::MainWorktree {
         common_dir: PathBuf::from("/r/.git"),
         git_dir: PathBuf::from("/r/.git"),
@@ -506,12 +174,12 @@ fn identities_map_to_targets() {
     // The main checkout of the cached clone is exempt through its own worktree top too, not only its Git directory.
     assert_eq!(
         matching_allowed_worktree_dir_for_repository(&cached_main, allowed.as_slice())
-            .map(|found| return found.named_by),
-        Some("UV_CACHE_DIR")
+            .map(|found| return found.named_by.clone()),
+        Some(String::from("fixture cache"))
     );
     assert_eq!(
         matching_allowed_worktree_dir_for_repository(&linked_outside_the_cache, allowed.as_slice())
-            .map(|found| return found.named_by),
+            .map(|found| return found.named_by.clone()),
         None
     );
     remove(root.as_path());

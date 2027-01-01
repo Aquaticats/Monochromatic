@@ -276,7 +276,7 @@ pub fn materialize_package_tree(root: &Path) {
     crate::recorded_wrapper_crates::declare_recorded_crates(&root.join("package"));
 }
 
-/// Materialize the repository root files the gate snapshot copies.
+/// Materialize the repository root files and package folder the gate snapshot copies.
 pub fn materialize_source_root_files(
     root: &Path,
     settings: &str,
@@ -288,6 +288,10 @@ pub fn materialize_source_root_files(
         "{ \"groups\": [] }\n",
         0o644,
     );
+    // Write the sample exchange folder the wrapper's catalog-specifier tests read.
+    let sample: PathBuf = root.join("package/chromapm/cli/tests/what_other_programs_read");
+    mkdir_mode(sample.as_path(), 0o755);
+    write_mode(&sample.join("case.txt"), "sample exchange\n", 0o644);
     // Write the requested settings file combination.
     match settings {
         "current" => {

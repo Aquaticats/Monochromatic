@@ -335,27 +335,27 @@ pub fn main_worktree_message(command: GuardedCommand) -> String {
 }
 
 /// What:
-///  The sentence that says which variable exempted a repository from the worktree guard.
-///  `&str` borrows the two facts and `&Path` the directory the variable named.
+///  The sentence that says which cache-folder rule exempted a repository from the worktree guard.
+///  `&str` borrows the rule or owner and kind and `&Path` the folder it named.
 /// Why:
-///   The exemption is chosen by the invocation's own environment,
-///  so a variable that happens to name the repository exempts it and nothing measured or saved anything;
-///  a person who is told that before Git runs can stop the command or unset the variable.
+///   The exemption is chosen by the folders chromapm names for the invocation's environment,
+///  so a folder that happens to hold the repository exempts it and nothing measured or saved anything;
+///  a person who is told that before Git runs can stop the command or change the environment.
 ///  The sentence names both paths the exemption asks for,
 ///  so a worktree added outside that directory reads as the person's own work.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function exemption_notice(variable, directory: string): string;
+/// function exemption_notice(namedBy, directory: string): string;
 /// ```
 pub fn exemption_notice(
-    variable: &str,
+    named_by: &str,
     directory: &Path,
 ) -> String {
     return format!(
-        "monochromatic-git-policy-cli: this repository is exempt from the worktree guard because {variable} names {}, which contains both its Git directory and its worktree. \
+        "monochromatic-git-policy-cli: this repository is exempt from the worktree guard because {named_by} names {}, which contains both its Git directory and its worktree. \
          Nothing was measured and nothing was saved, so the command runs without that guard. \
-         Hint: if {variable} does not describe a tool cache on this machine, unset it for this command (env --unset={variable} git ...) or run the command from a shell where it does not name this directory.\n",
+         Hint: if chromapm should not name that folder as a tool cache for this command, change the environment chromapm reads so it names no such folder.\n",
         directory.display()
     );
 }

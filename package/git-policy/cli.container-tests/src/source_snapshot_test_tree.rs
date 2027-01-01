@@ -1,8 +1,10 @@
 //! What:
-//!  The gate source snapshot port with its root settings and placement files.
+//!  The gate source snapshot port with its root settings,
+//!  placement files and package folders.
 //! Why:
 //!  The image needs the wrapper tree plus `clippy.toml`,
-//!  the repository settings file and the planning data at the paths the crate resolves.
+//!  the repository settings file,
+//!  the planning data and the other package folders the tests read at the paths the crate resolves.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -55,7 +57,7 @@ use crate::source_snapshot_error::SourceSnapshotError;
 /// What:
 ///  `SnapshotEntry` and `copy_wrapper_snapshot` copy the wrapper tree with extra entries.
 /// Why:
-///  The source snapshot adds its three root files to the shared wrapper list.
+///  The source snapshot adds its root files and package folders to the shared wrapper list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -90,7 +92,21 @@ use std::path::Path;
 pub const PLANNING_DATA_NAME: &str = "doc/planning/cli-git-source-layout-groups.json";
 
 /// What:
-///  Copy the wrapper tree plus the three repository root files the gate tests read.
+///  The package folders outside the wrapper crates that the wrapper's tests read at run time.
+/// Why:
+///  The catalog-specifier tests read chromapm's sample exchange files from `../../chromapm`;
+///  each folder lands below `image-root` at its repository path,
+///  which the Containerfile copies to `/work`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const packageFoldersTheGateTestsRead = ['package/chromapm/cli/tests/what_other_programs_read'] as const;
+/// ```
+pub const PACKAGE_FOLDERS_THE_GATE_TESTS_READ: [&str; 1] =
+    ["package/chromapm/cli/tests/what_other_programs_read"];
+
+/// What:
+///  Copy the wrapper tree plus the repository root files and package folders the gate tests read.
 /// Why:
 ///  Root entries resolve with `../../../` from the package working directory,
 ///  while the settings name resolves from the repository root,
@@ -104,6 +120,7 @@ pub const PLANNING_DATA_NAME: &str = "doc/planning/cli-git-source-layout-groups.
 ///     { from: resolve('../../../clippy.toml'), to: join(context, 'clippy.toml') },
 ///     { from: resolve('../../../', settingsFile), to: join(context, settingsFile) },
 ///     { from: resolve('../../../', planningDataName), to: join(context, imageRootDirectory, planningDataName) },
+///     ...packageFoldersTheGateTestsRead.map((name) => ({ from: resolve('../../../', name), to: join(context, imageRootDirectory, name) })),
 ///   ] });
 /// }
 /// ```
@@ -122,9 +139,9 @@ pub fn copy_source_snapshot(
             });
         }
     };
-    // Resolve the three root files relative to the package working directory.
+    // Resolve the root files and package folders relative to the package working directory.
     let root_step: &Path = Path::new("../../../");
-    let additional_entries: [SnapshotEntry; 3] = [
+    let mut additional_entries: Vec<SnapshotEntry> = vec![
         SnapshotEntry {
             from: resolve_lexically(working_directory, &root_step.join("clippy.toml")),
             to: context.join("clippy.toml"),
@@ -138,5 +155,11 @@ pub fn copy_source_snapshot(
             to: context.join(IMAGE_ROOT_DIRECTORY).join(PLANNING_DATA_NAME),
         },
     ];
-    return copy_wrapper_snapshot(package_root, context, &additional_entries);
+    for name in PACKAGE_FOLDERS_THE_GATE_TESTS_READ {
+        additional_entries.push(SnapshotEntry {
+            from: resolve_lexically(working_directory, &root_step.join(name)),
+            to: context.join(IMAGE_ROOT_DIRECTORY).join(name),
+        });
+    }
+    return copy_wrapper_snapshot(package_root, context, additional_entries.as_slice());
 }
