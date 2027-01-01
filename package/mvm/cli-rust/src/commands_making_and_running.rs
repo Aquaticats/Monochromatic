@@ -95,6 +95,7 @@ pub(crate) fn create_command() -> Command {
         .arg(value_option("delete-after", "DURATION", "After how long the provider deletes the machine whatever happens here, as the duration the provider's own flag takes (for example 30m or 1d2h3m4s); Google Cloud's Compute Engine machines support it, and every other backend refuses it"))
         .arg(value_option("end-with-process", "PID", "Process number on this computer the machine ends with: its record names that process with its start time before the provider is asked, so the next mvm command on that provider ends the machine and its disk once the process is gone, and the machine is kept while the process runs; works with every rented backend and auto wherever the machine lands, on local backends where the sweep exists; refused before anything is made when no such process runs; may stand beside --delete-after, and whichever comes first ends the machine"))
         .arg(location_option())
+        .arg(value_option("needs", "NEED", "What the machine must carry beyond what the command's words show: rust (Rust and a C compiler), npm (the workspace's npm packages), android (the Android SDK and Java), pinned-tools (the repository's pinned tools), or a package folder such as package/music-player/android-app; repeat for more, what is named is added to what the command's words ask for, and an unknown name is refused with the list").action(Append))
         .arg(needs_vm_option())
         .arg(network_option())
         .arg(quota_wait_seconds_option())

@@ -182,6 +182,22 @@ const quotaWaitSecondsOption = optional(
 
 /**
  TODO: deprecate Optique
+ Option parser for repeatable `--needs NEED`: what the machine must carry
+ beyond what the command's words show.
+ */
+const needsOption = multiple(
+  option(
+    '--needs',
+    string({ metavar: 'NEED', },),
+    {
+      description:
+        message`What the machine must carry beyond what the command's words show: rust (Rust and a C compiler), npm (the workspace's npm packages), android (the Android SDK and Java), pinned-tools (the repository's pinned tools), or a package folder such as package/music-player/android-app; repeat for more, what is named is added to what the command's words ask for, and an unknown name is refused with the list`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for repeatable `--needs-vm NEED`: the needs only a virtual machine
  meets, which keep the job on virtual machines instead of containers.
  */
@@ -217,13 +233,14 @@ const pullOption = multiple(
 
 /**
  TODO: deprecate Optique
- Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... -- <words...>`:
+ Parser for `run-commit [--name NAME] [--location REGIONS] [--prefix WORDS] [--needs NEED]... [--vcpus COUNT] [--memory GIB] [--needs-vm NEED]... [--pull PATH]... -- <words...>`:
  run a command line on a fresh machine in a checkout of the caller's pushed commit.
  */
 export const runCommitCmd: SubcommandParser = command(
   'run-commit',
   map(
     object({
+      addedNeeds: needsOption,
       againWhenTakenAway: againWhenTakenAwayOption,
       asNormalUser: asNormalUserOption,
       commitOption,
@@ -273,6 +290,7 @@ export const runCommitCmd: SubcommandParser = command(
       return {
         cmd: 'runCommit',
         words: v.args,
+        addedNeeds: v.addedNeeds,
         needs: v.needs,
         ...(v.againWhenTakenAway ? { againWhenTakenAway: true, } : {}),
         ...(v.asNormalUser ? { asNormalUser: true, } : {}),
