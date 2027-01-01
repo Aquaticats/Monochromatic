@@ -13,7 +13,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.down
-import androidx.compose.ui.test.moveTo
 import androidx.compose.ui.test.up
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.trackListPane
@@ -81,7 +80,7 @@ class SlowSwipeOnSongRowWiringTest {
             .config[SemanticsProperties.VerticalScrollAxisRange]
             .value()
         assertTrue("the slow swipe scrolled the list: $scrollPosition", scrollPosition > 0f)
-        assertEquals("no row opened its menu", emptyList<Int>(), opened)
-        assertEquals("no row was played", emptyList<Int>(), played)
+        assertEquals("no row opened its menu, opened=$opened", emptyList<Int>(), opened)
+        assertEquals("no row was played, played=$played", emptyList<Int>(), played)
     }
 }

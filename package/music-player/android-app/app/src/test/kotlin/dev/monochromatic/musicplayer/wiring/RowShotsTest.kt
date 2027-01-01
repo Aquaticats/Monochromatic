@@ -64,7 +64,7 @@ private val SHOT_NOUNS: List<String> = listOf(
 /** Renders the two-pane list at the tablet's pixels and text scale and writes its PNG when asked. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w1280dp-h800dp-xhdpi-night")
+@Config(qualifiers = "w1280dp-h800dp-night-xhdpi")
 class RowShotsTest {
     /** Compose test rule that hosts the player host in an empty activity. */
     @get:Rule
@@ -99,7 +99,7 @@ class RowShotsTest {
 
     /** Draws the two-pane list at 2560 by 1600 pixels and 130 percent text and saves its picture when asked. */
     @Test
-    @Config(qualifiers = "w1280dp-h800dp-xhdpi-night")
+    @Config(qualifiers = "w1280dp-h800dp-night-xhdpi")
     fun twoPaneListAtTabletSizeAndOnePointThreeText() {
         /** Folder the picture goes to, or null when the shot was not asked for. */
         val folderName: String? = System.getenv("MUSIC_PLAYER_ROW_SHOTS")
