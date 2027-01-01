@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 
 /**
- One leg of the Rust tests on a machine `mvm` rents for it, in place of the machine the job runs on.
+ One leg of a check on a machine `mvm` rents for it, in place of the machine the job runs on.
 
  The job that runs it holds the note that signs it in at Google, so it tests nothing on its own machine
  (doc/decision/ci-provider.md).
 
  @example
  ```bash
- PACKAGES='package/fy/cli-rust' SHARD='1/1' node package/monorepo-task/core-exec/src/ci-rented-rust-tests.ts
+ PACKAGES='package/fy/cli-rust' SHARD='1/1' node package/monorepo-task/core-exec/src/ci-rented-check.ts
  ```
  */
 
@@ -125,10 +125,14 @@ async function takeOverTheOutputs(): Promise<boolean> {
 
  @example
  ```ts
- await testOnARentedMachine();
+ await checkOnARentedMachine();
  ```
  */
-async function testOnARentedMachine(): Promise<void> {
+async function checkOnARentedMachine(): Promise<void> {
+  /**
+   The check, by its name in the catalogue.
+   */
+  const check = wordsOf('CHECK',);
   /**
    Which of the leg's shards this is, as it can stand in a name.
    */
@@ -154,6 +158,7 @@ async function testOnARentedMachine(): Promise<void> {
    What the machine runs in its checkout.
    */
   const command = [
+    `CHECK='${check}'`,
     `PACKAGES='${packages}'`,
     `SHARD='${wordsOf('SHARD',)}'`,
     `GITHUB_EVENT_NAME='${wordsOf('GITHUB_EVENT_NAME',)}'`,
@@ -173,7 +178,7 @@ async function testOnARentedMachine(): Promise<void> {
       '--again-when-taken-away',
       '--as-normal-user',
       '--name',
-      `ci-rust-tests-${wordsOf('GITHUB_RUN_ID',)}-${shardName}`,
+      `ci-${check}-${wordsOf('GITHUB_RUN_ID',)}-${shardName}`,
       // No later run knows this one's name, so a disk kept of it would only cost money.
       '--keep-no-disk',
       '--vcpus',
@@ -199,4 +204,4 @@ async function testOnARentedMachine(): Promise<void> {
   throw new StepExitError(status,);
 }
 
-await runStep(testOnARentedMachine,);
+await runStep(checkOnARentedMachine,);
