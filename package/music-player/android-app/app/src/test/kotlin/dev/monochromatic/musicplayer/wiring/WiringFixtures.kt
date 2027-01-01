@@ -17,15 +17,23 @@ import android.net.Uri
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.TextLayoutResult
 import dev.monochromatic.musicplayer.CURRENT_TRACK_STATE_DESCRIPTION
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.PageEntry
 import dev.monochromatic.musicplayer.core.TrackListEntry
@@ -123,6 +131,40 @@ internal fun hasNoStateDescription(): SemanticsMatcher =
     SemanticsMatcher("has no state description") { node ->
         !node.config.contains(SemanticsProperties.StateDescription)
     }
+
+/** Matches a node inside the app's track list, so the transport deck's copy of a title is never read as a row. */
+internal fun inTrackList(): SemanticsMatcher = hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))
+
+/** Matches the row whose one spoken name contains [title]. */
+internal fun rowNamed(title: String): SemanticsMatcher = hasContentDescription(title, substring = true) and inTrackList()
+
+/** Count of rows in the track list whose one spoken name contains [text]. */
+internal fun ComposeContentTestRule.rowsNamed(text: String): Int =
+    onAllNodes(hasContentDescription(text, substring = true) and inTrackList()).fetchSemanticsNodes().size
+
+/** Returns the drawn text node with [tag] in the track list, inside the row whose spoken name holds [rowName] when given. */
+internal fun ComposeContentTestRule.drawnTextNode(tag: String, rowName: String? = null): SemanticsNode {
+    /** Matcher for the drawn text node under its row or anywhere in the list. */
+    val matcher: SemanticsMatcher = if (rowName == null) {
+        hasTestTag(tag) and inTrackList()
+    } else {
+        hasTestTag(tag) and hasAnyAncestor(hasContentDescription(rowName, substring = true))
+    }
+    return onNode(matcher, useUnmergedTree = true).fetchSemanticsNode()
+}
+
+/** Returns the measured layout of the drawn text node with [tag] under [rowName], or anywhere in the list. */
+internal fun ComposeContentTestRule.drawnTextLayout(tag: String, rowName: String? = null): TextLayoutResult {
+    /** The drawn text node whose layout the case reads. */
+    val node: SemanticsNode = drawnTextNode(tag = tag, rowName = rowName)
+    /** Results the node's layout action fills. */
+    val results: MutableList<TextLayoutResult> = mutableListOf()
+    /** The node's layout action, which every generated measured text reports. */
+    val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+        ?: error("drawn text $tag has no text layout result")
+    check(action.invoke(results))
+    return results.single()
+}
 
 /** Invented tracks of one folder, `Alpha/Track NN.mp3`, with content URIs that name nothing real. */
 internal fun alpha(count: Int): List<Track> = (0 until count).map { track ->

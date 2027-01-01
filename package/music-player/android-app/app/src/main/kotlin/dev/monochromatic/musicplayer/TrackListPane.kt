@@ -168,6 +168,7 @@ import dev.monochromatic.musicplayer.generated.HeadingRow
 import dev.monochromatic.musicplayer.generated.HeadingRowState
 import dev.monochromatic.musicplayer.generated.SongRow
 import dev.monochromatic.musicplayer.generated.SongRowState
+import dev.monochromatic.musicplayer.generated.Sp
 import dev.monochromatic.musicplayer.generated.support.LocalSlintTextMetrics
 import dev.monochromatic.musicplayer.generated.support.rememberSlintTextMetrics
 
@@ -981,6 +982,28 @@ private fun rowWithLine(
     return row.copy(supportingLine = line)
 }
 
+// What: `private fun lineHeightAt(font, style)` scales the Material role's line height to the drawn font size.
+// Why: the generated Sp table scales the font once; keeping the role's line-to-size ratio makes the row's least height grow with those same letters.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const lineHeightAt = (font: number, style: TextStyle) => {
+//   const base = style.fontSize.value; const line = style.lineHeight.value;
+//   return base > 0 && line > 0 && Number.isFinite(line) ? font * (line / base) : font;
+// };
+// ```
+/** Returns one line's height in dp at the drawn [font] size, keeping [style]'s line-to-size ratio. */
+private fun lineHeightAt(font: Float, style: TextStyle): Float {
+    /** Base font size of the Material role in sp at 100 percent. */
+    val base: Float = style.fontSize.value
+    /** Base line height of the Material role in sp at 100 percent. */
+    val line: Float = style.lineHeight.value
+    if (base <= 0f || line <= 0f || !line.isFinite()) {
+        return font
+    }
+    return font * (line / base)
+}
+
 // What: `@Composable private fun sharedTrackRow(...)` draws one playable track row from the shared Slint file.
 // Why: the desktop and Android draw the same row; this wrapper keeps one row state per item of the lazy list, fills it
 // from the entry, and anchors the menu to the row.
@@ -1013,15 +1036,17 @@ private fun sharedTrackRow(
     val rightToLeft: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     /** Platform touch-and-hold time, which opens the row's menu on Android. */
     val longPressMs: Float = LocalViewConfiguration.current.longPressTimeoutMillis.toFloat()
-    /** System text scale, which grows the row's line minima as it grows the drawn text. */
-    val fontScale: Float = LocalDensity.current.fontScale
     /** Material supporting style of the row's second line. */
     val smallStyle = MaterialTheme.typography.bodySmall
-    /** Height of one title line at the system text scale. */
-    val titleLineHeight: Float = titleStyle.lineHeight.value * fontScale
-    /** Height of one supporting line at the system text scale. */
-    val smallLineHeight: Float = smallStyle.lineHeight.value * fontScale
-    /** Least height of a row with a supporting line: both scaled lines, their gap and both paddings. */
+    /** Drawn size of the title in dp, through the generated Sp table that already holds the system text scale. */
+    val titleFont: Float = Sp.of(LocalAppTextSizes.current.trackTitleSp.toFloat())
+    /** Drawn size of the supporting line in dp, through the same generated Sp table. */
+    val smallFont: Float = Sp.of(smallStyle.fontSize.value)
+    /** Height of one title line at the drawn title size, keeping the Material role's line-to-size ratio. */
+    val titleLineHeight: Float = lineHeightAt(font = titleFont, style = titleStyle)
+    /** Height of one supporting line at the drawn supporting size, keeping the same ratio. */
+    val smallLineHeight: Float = lineHeightAt(font = smallFont, style = smallStyle)
+    /** Least height of a row with a supporting line: both drawn lines, their gap and both paddings. */
     val supportingLeastHeight: Float = ROW_VERTICAL_PADDING.value +
         titleLineHeight + TEXT_SPACING.value + smallLineHeight + ROW_VERTICAL_PADDING.value
     /** Window-space bounds of this row from its last layout, used to anchor its menu. */
@@ -1059,10 +1084,10 @@ private fun sharedTrackRow(
             this.startClearance.value = startClearanceDp
             this.endClearance.value = endClearanceDp
             this.textInset.value = ROW_HORIZONTAL_PADDING.value
-            this.titleFont.value = titleStyle.fontSize.value
+            this.titleFont.value = titleFont
             this.titleLine.value = titleLineHeight
             this.titleFactor.value = titleFactor
-            this.smallFont.value = smallStyle.fontSize.value
+            this.smallFont.value = smallFont
             this.smallLine.value = smallLineHeight
             this.smallFactor.value = smallFactor
             this.supportingLeastHeight.value = supportingLeastHeight
@@ -1088,10 +1113,10 @@ private fun sharedTrackRow(
         if (state.startClearance.value != startClearanceDp) state.startClearance.value = startClearanceDp
         if (state.endClearance.value != endClearanceDp) state.endClearance.value = endClearanceDp
         if (state.textInset.value != ROW_HORIZONTAL_PADDING.value) state.textInset.value = ROW_HORIZONTAL_PADDING.value
-        if (state.titleFont.value != titleStyle.fontSize.value) state.titleFont.value = titleStyle.fontSize.value
+        if (state.titleFont.value != titleFont) state.titleFont.value = titleFont
         if (state.titleLine.value != titleLineHeight) state.titleLine.value = titleLineHeight
         if (state.titleFactor.value != titleFactor) state.titleFactor.value = titleFactor
-        if (state.smallFont.value != smallStyle.fontSize.value) state.smallFont.value = smallStyle.fontSize.value
+        if (state.smallFont.value != smallFont) state.smallFont.value = smallFont
         if (state.smallLine.value != smallLineHeight) state.smallLine.value = smallLineHeight
         if (state.smallFactor.value != smallFactor) state.smallFactor.value = smallFactor
         if (state.supportingLeastHeight.value != supportingLeastHeight) {
@@ -1154,12 +1179,14 @@ private fun sharedHeadingRow(
     val labelFactor = lineHeightFactor(labelStyle)
     /** Count line's line-height factor. */
     val smallFactor = lineHeightFactor(smallStyle)
-    /** System text scale, which grows the heading's line minima as it grows the drawn text. */
-    val fontScale: Float = LocalDensity.current.fontScale
-    /** Height of one heading-name line at the system text scale. */
-    val labelLineHeight: Float = labelStyle.lineHeight.value * fontScale
-    /** Height of one count line at the system text scale. */
-    val smallLineHeight: Float = smallStyle.lineHeight.value * fontScale
+    /** Drawn size of the heading name in dp, through the generated Sp table that already holds the system text scale. */
+    val labelFont: Float = Sp.of(labelStyle.fontSize.value)
+    /** Drawn size of the count line in dp, through the same generated Sp table. */
+    val smallFont: Float = Sp.of(smallStyle.fontSize.value)
+    /** Height of one heading-name line at the drawn name size, keeping the Material role's line-to-size ratio. */
+    val labelLineHeight: Float = lineHeightAt(font = labelFont, style = labelStyle)
+    /** Height of one count line at the drawn count size, keeping the same ratio. */
+    val smallLineHeight: Float = lineHeightAt(font = smallFont, style = smallStyle)
     /** Shared heading state of this item, kept across redraws and filled on its first composition. */
     val state = remember {
         HeadingRowState().apply {
@@ -1168,10 +1195,10 @@ private fun sharedHeadingRow(
             this.startClearance.value = startClearanceDp
             this.endClearance.value = endClearanceDp
             this.textInset.value = ROW_HORIZONTAL_PADDING.value
-            this.labelFont.value = labelStyle.fontSize.value
+            this.labelFont.value = labelFont
             this.labelLine.value = labelLineHeight
             this.labelFactor.value = labelFactor
-            this.smallFont.value = smallStyle.fontSize.value
+            this.smallFont.value = smallFont
             this.smallLine.value = smallLineHeight
             this.smallFactor.value = smallFactor
         }
@@ -1182,10 +1209,10 @@ private fun sharedHeadingRow(
         if (state.startClearance.value != startClearanceDp) state.startClearance.value = startClearanceDp
         if (state.endClearance.value != endClearanceDp) state.endClearance.value = endClearanceDp
         if (state.textInset.value != ROW_HORIZONTAL_PADDING.value) state.textInset.value = ROW_HORIZONTAL_PADDING.value
-        if (state.labelFont.value != labelStyle.fontSize.value) state.labelFont.value = labelStyle.fontSize.value
+        if (state.labelFont.value != labelFont) state.labelFont.value = labelFont
         if (state.labelLine.value != labelLineHeight) state.labelLine.value = labelLineHeight
         if (state.labelFactor.value != labelFactor) state.labelFactor.value = labelFactor
-        if (state.smallFont.value != smallStyle.fontSize.value) state.smallFont.value = smallStyle.fontSize.value
+        if (state.smallFont.value != smallFont) state.smallFont.value = smallFont
         if (state.smallLine.value != smallLineHeight) state.smallLine.value = smallLineHeight
         if (state.smallFactor.value != smallFactor) state.smallFactor.value = smallFactor
     }
