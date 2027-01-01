@@ -8,6 +8,7 @@
  */
 
 export { runLandingCommand, } from './land-a-branch-on-main.ts';
+export { runQuickChecksBeforeMain, } from './land-a-branch-running-the-checks.ts';
 export type {
   QuickChecksOutcome,
   QuickChecksRunner,

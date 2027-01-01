@@ -27,6 +27,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 
 import {
   runLandingCommand,
+  runQuickChecksBeforeMain,
   type QuickChecksOutcome,
   type QuickChecksRunner,
 } from '../dist/final/node/land-a-branch-testing.mjs';
@@ -45,6 +46,23 @@ const ORIGIN_WAIT_MILLISECONDS = 5_000;
  How often the test looks for the delayed merge on origin/main.
  */
 const ORIGIN_LOOK_MILLISECONDS = 50;
+
+/**
+ How long a test waits for a stand-in child process to be gone.
+ */
+const PROCESS_GONE_WAIT_MILLISECONDS = 5_000;
+
+/**
+ How often a test looks for a stand-in child process to be gone.
+ */
+const PROCESS_GONE_LOOK_MILLISECONDS = 50;
+
+/**
+ A request to the quick-checks runner, with the streaming callback the landing passes.
+ */
+type StreamingRequest = Parameters<QuickChecksRunner>[0] & {
+  readonly onRed?: (redOutput: string) => Promise<boolean>;
+};
 
 //region Fixture repository and stand-ins
 
@@ -280,8 +298,7 @@ function lintFindingLine({ message, filename, }: { readonly message: string; rea
 
  @returns the report text
  */
-async function redCheckReportOf({ worktree, name, lines, seconds, }: { readonly worktree: string; readonly name: string; readonly lines: readonly string[]; readonly seconds: string; },): Promise<string> {
-  const log = '.cache/quick-checks/0.log';
+async function redCheckReportOf({ worktree, name, lines, seconds, log = '.cache/quick-checks/0.log', }: { readonly worktree: string; readonly name: string; readonly lines: readonly string[]; readonly seconds: string; readonly log?: string; },): Promise<string> {
   await mkdir(dirname(join(worktree, log,),), { recursive: true, },);
   await writeFile(join(worktree, log,), lines.join('\n',),);
   return [
@@ -318,6 +335,65 @@ function passedCheckReportOf(name: string,): string {
  */
 function lastLineOf(lines: readonly string[],): string {
   return lines.at(-1,) ?? '';
+}
+
+/**
+ Tells whether a process number no longer names a live process.
+
+ @param pid - process number to look for
+
+ @returns whether the process is gone
+ */
+function processIsGone(pid: number,): boolean {
+  try {
+    process.kill(pid, 0,);
+    return false;
+  }
+  catch {
+    return true;
+  }
+}
+
+/**
+ Waits, bounded, until a process number no longer names a live process.
+
+ @param pid - process number to wait for
+ */
+async function waitUntilProcessGone(pid: number,): Promise<void> {
+  const deadline = Date.now() + PROCESS_GONE_WAIT_MILLISECONDS;
+  while (Date.now() < deadline) {
+    if (processIsGone(pid,)) return;
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each look follows the wait before it.
+    await wait(PROCESS_GONE_LOOK_MILLISECONDS,);
+  }
+  throw new Error(`stand-in child ${String(pid,)} is still running`,);
+}
+
+/**
+ Source of a stand-in quick-checks program that prints one red check as it comes and keeps a child check running.
+
+ @returns the program's source
+ */
+function streamingQuickChecksScriptOf(): string {
+  return `#!/usr/bin/env node
+import { spawn } from 'node:child_process';
+import { mkdir, writeFile } from 'node:fs/promises';
+const args = process.argv.slice(2);
+const log = '.cache/quick-checks/0.log';
+await mkdir('.cache/quick-checks', { recursive: true });
+await writeFile(log, 'stand-in finding\\n');
+const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+const pidFile = process.env.FAKE_QUICK_CHECKS_CHILD_PID ?? 'child-pid.txt';
+await writeFile(pidFile, String(child.pid) + '\\n');
+process.stdout.write('FAILED 0.1s the stand-in check\\n  $ node stand-in\\n  stand-in finding\\n  whole output: ' + log + '\\n');
+if (args.includes('--print-red-early')) {
+  setInterval(() => {}, 1000);
+} else {
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  child.kill('SIGKILL');
+  process.exit(1);
+}
+`;
 }
 
 /**
@@ -848,6 +924,154 @@ await describe({
         expect(await gitStep({ cwd: fixture.main, args: ['log', '-1', '--format=%s', landed,], environment: fixture.environment, },),).toBe('Land with delayed merge',);
         expect(await gitStep({ cwd: fixture.main, args: ['merge-base', '--is-ancestor', branchHead, landed,], environment: fixture.environment, },),).toBe('',);
       },
+    },),
+
+    it({
+      name: 'ends at a branch-only red check while another check still runs, names every red check and its log, and ends the other check',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-early-red-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const findingOne = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `one.rs` is not listed in any top doc.';
+        const findingTwo = 'The folder package/y/src holds module files but no mod.rs to list them in, so the file `two.rs` is not listed in any top doc.';
+        const mainComparisons: (readonly string[] | undefined)[] = [];
+        let otherCheckRunning = false;
+        let otherCheckEnded = false;
+        const result = await runLanding({
+          fixture,
+          quickChecks: async function streaming(request: StreamingRequest,): Promise<QuickChecksOutcome> {
+            const { worktree, onlyChecks, onRed, } = request;
+            if (worktree !== fixture.worktree) {
+              mainComparisons.push(onlyChecks,);
+              return { exitStatus: 0, output: passedCheckReportOf(onlyChecks?.[0] ?? LINT_CHECK_NAME,), };
+            }
+            if (onRed === undefined) throw new Error('the landing did not read red checks as they come',);
+            const reportOne = await redCheckReportOf({
+              worktree,
+              name: LINT_CHECK_NAME,
+              seconds: '0.1',
+              log: '.cache/quick-checks/0.log',
+              lines: [lintFindingLine({ message: findingOne, filename: 'package/x/src/one.rs', },),],
+            },);
+            const reportTwo = await redCheckReportOf({
+              worktree,
+              name: UNIT_TEST_CHECK_NAME,
+              seconds: '0.1',
+              log: '.cache/quick-checks/1.log',
+              lines: [lintFindingLine({ message: findingTwo, filename: 'package/y/src/two.rs', },),],
+            },);
+            otherCheckRunning = true;
+            const stop = await onRed(reportOne,);
+            if (stop) {
+              otherCheckEnded = true;
+              otherCheckRunning = false;
+            }
+            return { exitStatus: 1, output: reportOne + reportTwo, };
+          },
+        },);
+        expect(result.status,).not.toBe(0,);
+        expectRefusal({
+          lines: result.lines,
+          expected: [
+            LINT_CHECK_NAME,
+            UNIT_TEST_CHECK_NAME,
+            '.cache/quick-checks/0.log',
+            '.cache/quick-checks/1.log',
+            'only this branch prints',
+          ],
+        },);
+        expect(otherCheckRunning,).toBe(false,);
+        expect(otherCheckEnded,).toBe(true,);
+        expect(mainComparisons,).toEqual([[LINT_CHECK_NAME,],],);
+        expect(await readFile(join(fixture.worktree, '.cache', 'quick-checks', '0.log',), 'utf8',),).toContain('one.rs',);
+        expect(await readFile(join(fixture.worktree, '.cache', 'quick-checks', '1.log',), 'utf8',),).toContain('two.rs',);
+        const quickLog = await readFile(join(fixture.worktree, '.cache', 'land-a-branch-on-main', 'quick-checks.log',), 'utf8',);
+        expect(quickLog,).toContain('whole output: .cache/quick-checks/0.log',);
+        expect(quickLog,).toContain('whole output: .cache/quick-checks/1.log',);
+        expect(result.lines.some((line,) => line.includes('not from this branch',)),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'keeps waiting after a red check that is red on origin/main too and lands when the rest pass',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-stream-main-red-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const shared = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `shared.rs` is not listed in any top doc.';
+        const mainComparisons: (readonly string[] | undefined)[] = [];
+        let otherCheckRunning = false;
+        let otherCheckFinished = false;
+        let stopAnswer: boolean | undefined;
+        const result = await runLanding({
+          fixture,
+          quickChecks: async function streaming(request: StreamingRequest,): Promise<QuickChecksOutcome> {
+            const { worktree, onlyChecks, onRed, } = request;
+            if (worktree !== fixture.worktree) {
+              mainComparisons.push(onlyChecks,);
+              return {
+                exitStatus: 1,
+                output: await redCheckReportOf({
+                  worktree,
+                  name: LINT_CHECK_NAME,
+                  seconds: '0.1',
+                  lines: [lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),],
+                },),
+              };
+            }
+            if (onRed === undefined) throw new Error('the landing did not read red checks as they come',);
+            const branchReport = await redCheckReportOf({
+              worktree,
+              name: LINT_CHECK_NAME,
+              seconds: '0.1',
+              lines: [lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),],
+            },);
+            otherCheckRunning = true;
+            stopAnswer = await onRed(branchReport,);
+            otherCheckRunning = false;
+            otherCheckFinished = true;
+            return { exitStatus: 1, output: branchReport + passedCheckReportOf('the second stand-in check',), };
+          },
+        },);
+        expect(result.status,).toBe(0,);
+        expectLanded({ lines: result.lines, },);
+        expect(stopAnswer,).toBe(false,);
+        expect(otherCheckRunning,).toBe(false,);
+        expect(otherCheckFinished,).toBe(true,);
+        expect(mainComparisons,).toEqual([[LINT_CHECK_NAME,],],);
+        expect(result.lines.some((line,) => line.includes(shared,)),).toBe(true,);
+        expect(result.lines.filter((line,) => line.includes('not from this branch',)),).toHaveLength(1,);
+      },
+    },),
+    it({
+      name: 'reads red quick-check lines as they come and ends the whole process group, child included',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-stream-kill-',),);
+        const pidFile = join(folder.path, 'stand-in-child-pid.txt',);
+        const fixture = await layOutLanding({
+          path: join(folder.path, 'fixture',),
+          branch: 'feature',
+          variables: { FAKE_QUICK_CHECKS_CHILD_PID: pidFile, },
+        },);
+        const scriptWorktree = join(folder.path, 'script-worktree',);
+        const scriptPath = join(scriptWorktree, 'package', 'monorepo-task', 'core-exec', 'src', 'quick-checks-before-main.ts',);
+        await mkdir(dirname(scriptPath,), { recursive: true, },);
+        await writeFile(scriptPath, streamingQuickChecksScriptOf(),);
+        const reports: string[] = [];
+        const outcome = await runQuickChecksBeforeMain({
+          worktree: fixture.worktree,
+          environment: fixture.environment,
+          scriptWorktree,
+          onRed: async function stopAtRed(report: string,): Promise<boolean> {
+            reports.push(report,);
+            return true;
+          },
+        },);
+        expect(reports,).toHaveLength(1,);
+        expect(reports[0],).toContain('the stand-in check',);
+        expect(outcome.output,).toContain('the stand-in check',);
+        const pid = Number((await readFile(pidFile, 'utf8',)).trim(),);
+        await waitUntilProcessGone(pid,);
+        expect(processIsGone(pid,),).toBe(true,);
+      },
+      timeout: 20_000,
     },),
 
     //endregion The required landing paths
