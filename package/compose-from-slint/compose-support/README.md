@@ -470,7 +470,10 @@ while a right press opens the menu at once.
   Arrow keys never move focus through Compose's own search.
 - `focus()` follows a `forwardFocus` chain;
   a scope with `focusOnTabNavigation: false` stays reachable programmatically;
-  `clearFocus()` clears focus only when that scope holds it.
+  `clearFocus()` clears focus only when that scope holds it,
+  moving Compose focus to the host's hidden zero-size sink so the Android view keeps focus
+  and Compose does not restore the first stop;
+  the sink is hidden from accessibility services.
 - A focus request a scope refuses (a disabled scope,
   or Tab on a scope that refuses Tab) takes focus from the
   focused scope with the requested reason and then walks to the next tab-eligible scope with `TabNavigation`,

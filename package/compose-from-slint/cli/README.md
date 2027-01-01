@@ -819,6 +819,15 @@ the Compose clock and TalkBack semantics,
 and `GeneratedFocusAndTouchPerformanceTest` counts one focus move,
 one activation and one touch press and release.
 The test passes at 200 percent text and from right to left too.
+In the Robolectric run of this workstation on 2026-12-31,
+all focus and touch cases passed and the performance case reported:
+
+```text
+PERF generated focus-move screenCompositions=0 chosenReads=0 windowMeasures=0
+PERF generated focus-activate screenCompositions=0 chosenReads=1 windowMeasures=0
+PERF generated touch-press screenCompositions=0 clicksReads=0 windowMeasures=0
+PERF generated touch-release screenCompositions=0 clicksReads=1 windowMeasures=0
+```
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2027-01-01;
