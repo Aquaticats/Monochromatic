@@ -241,31 +241,32 @@ Tried on 2027-01-01 with a stand-in for the program and a scratch home:
   and fish reads `config.fish` for `fish -c` too.
   Holding a line there was not tried.
 
-The owner on putting the variable into the login settings,
-2027-01-01T07:11:17-05:00:
-"Be careful with environment.d".
-A variable there reaches every program of the next login,
-the start of the desktop included,
-and a fault in the hook could then keep the owner from logging in.
-An early hook ran a wrong command for an empty `bash -c ''`.
-So these come first,
-in this order,
-and the file is written only after the owner's yes:
+The owner on putting the variable into the login settings:
+"Be careful with environment.d",
+and 2027-01-01T07:12:59-05:00:
+"yes you can edit environment.d .
+It's just that sometimes some vars aren't really applied.
+I believe we already have troubleshooting docs on this.
+But with a little bit of care you can make sure you do what you think you do."
 
-1.  The tests of the package pass,
-    with a hook that lets the command run whenever before-enter is missing,
-    fails or takes too long.
-2.  A virtual machine with Plasma logs in with the variable set,
-    with a working hook,
-    with a broken one and with a missing one.
-3.  A trial on the owner's computer with `systemctl --user set-environment`.
-    It writes no file,
-    reaches only services started after it,
-    and is gone after the next login.
+What care means here:
 
-Plasma also replaces the `PATH` from `environment.d`
-([record](../troubleshooting/plasma-overwrites-environment-d-path.md)),
-so the hook has to find before-enter without it.
+- Plasma keeps the value of the login when the login already has a variable of that name,
+  which is how `PATH` from `environment.d` is lost
+  ([record](../troubleshooting/plasma-overwrites-environment-d-path.md)).
+  No login set `BASH_ENV` on 2027-01-01,
+  and four variables that only `environment.d` sets were in the user manager,
+  Plasma Shell,
+  OdyTTY,
+  Claude Code and kded.
+- The hook finds before-enter without `PATH`.
+- A process that runs already never gets the variable.
+  `systemctl --user set-environment` gives it to services that start before the next login.
+- It counts as applied only when it is in `/proc/<process>/environ` of those programs after a new login,
+  and a held command from each of them did not run.
+- When before-enter is missing,
+  fails or takes too long,
+  the command runs as it was given.
 
 Suggested by Claude and not decided by the owner:
 each refusal names the program that ran the command and the rule,
