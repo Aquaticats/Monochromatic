@@ -24,7 +24,7 @@ use super::super::context::Context;
 /// and the shape of what this run's install step did.
 use super::super::manager_installs::{
     ThisRun,
-    held_records_and_evidence,
+    held_records_for_retirement,
     leftovers_nothing_records_from,
     retire_with_held,
 };
@@ -80,7 +80,7 @@ pub(super) fn retire_the_manager_installs(
     // ```ts
     // report.managerInstallsLeft.push(...leftoversNothingRecords(ctx));
     // ```
-    match held_records_and_evidence(ctx) {
+    match held_records_for_retirement(ctx, Some(this_run)) {
         Ok((held, evidence)) => {
             report
                 .manager_installs_left

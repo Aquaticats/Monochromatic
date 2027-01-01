@@ -1,13 +1,13 @@
 {
   "created": "2026-12-16T19:35:57-05:00",
-  "updated": "2026-12-16T19:35:57-05:00",
+  "updated": "2027-01-01T15:14:00-05:00",
   "name": "000-allow-monochromatic-programs-at-paths-that-change",
-  "description": "The programs of 000-allow-monochromatic-built-tools (chromapm, cargo-shadow, file-enforcer, monochromatic-browserslist) and the one test that needs the real network (live, of monochromatic-browserslist), at paths that change: the shared Cargo build folder, where every build has a hash of its own in its path, and the scratch folders of agents, where each has a folder of its own. Added after the prompt of 2026-12-16T19:32-05:00, which nobody answered in time, and twelve such denies for chromapm since 2026-12-14.",
+  "description": "The programs of 000-allow-monochromatic-built-tools (chromapm, cargo-shadow, file-enforcer, monochromatic-browserslist) and the one test that needs the real network (live, of monochromatic-browserslist), at paths that change: the shared Cargo build folder, where every build has a hash of its own in its path, and the scratch folders of agents, where each has a folder of its own. Added after the prompt of 2026-12-16T19:32-05:00, which nobody answered in time, and twelve such denies for chromapm since 2026-12-14. The Rust program of mvm added on 2027-01-01 at the owner's word, in the shared build folder, in the build folder of its package in the checkout and its worktrees, and in scratch folders.",
   "action": "allow",
   "duration": "always",
   "operator": {
     "operand": "process.path",
-    "data": "^/home/[^/]+/(?:\\.cargo/build/(?:toolchain/[^/]+/)?[0-9a-f]{2}/[0-9a-f]+/(?:[^/]+/)?(?:debug|release)/build/(?:monochromatic-chromapm/[0-9a-f]+/out/chromapm|monochromatic-cargo-shadow/[0-9a-f]+/out/cargo[-_]shadow|monochromatic-file-enforcer-cli/[0-9a-f]+/out/file[-_]enforcer|monochromatic-browserslist/[0-9a-f]+/out/(?:monochromatic[-_]browserslist|live))(?:-[0-9a-f]+)?|temp/agent/(?:[^/]+/)+(?:chromapm|cargo-shadow|file-enforcer))$",
+    "data": "^/home/[^/]+/(?:\\.cargo/build/(?:toolchain/[^/]+/)?[0-9a-f]{2}/[0-9a-f]+/(?:[^/]+/)?(?:debug|release)/build/(?:monochromatic-chromapm/[0-9a-f]+/out/chromapm|monochromatic-cargo-shadow/[0-9a-f]+/out/cargo[-_]shadow|monochromatic-file-enforcer-cli/[0-9a-f]+/out/file[-_]enforcer|monochromatic-mvm/[0-9a-f]+/out/mvm|monochromatic-browserslist/[0-9a-f]+/out/(?:monochromatic[-_]browserslist|live))(?:-[0-9a-f]+)?|temp/agent/(?:[^/]+/)+(?:chromapm|cargo-shadow|file-enforcer|mvm)|Monochromatic/(?:\\.claude/worktrees/[^/]+/)?package/mvm/cli-rust/target/(?:debug|release)/mvm)$",
     "type": "regexp",
     "list": [],
     "sensitive": true
