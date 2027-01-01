@@ -131,6 +131,19 @@ fn refused_fixture(
     assert!(refusal.contains("fixture.slint:3"), "refusal: {refusal}");
 }
 
+// What: an array's length becomes the Kotlin list size, so the count text follows its model.
+// Why: Slint's `ArrayLength` counts the rows a model holds; a List's `size` is the same number.
+#[test]
+fn array_length_is_written_as_the_list_size() {
+    // Generated window text, support files and file name.
+    let (text, _support, name) = generate("array_length.slint");
+    // The window file is named after the exported component.
+    assert_eq!(name, "CountedNames.kt");
+    // The count text binds the list size through the string cast.
+    assert!(text.contains("countText.text.bind"), "text: {text}");
+    assert!(text.contains("names.value).size"), "text: {text}");
+}
+
 // What: a red rectangle example keeps its written component, element field and bindings.
 // Why: the smallest screen shows written names, the fill casting and the written place.
 #[test]
