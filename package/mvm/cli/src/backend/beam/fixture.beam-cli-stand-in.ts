@@ -2140,38 +2140,63 @@ async function vmExec({
       return;
     }
   }
-  if ((world.execBytes !== undefined)
-    && ((world.execBytes.contains === undefined)
-      || commandText.includes(world.execBytes.contains,))) {
+  /**
+   Streaming byte scenario the case wrote, when it matched no earlier scenario.
+   */
+  const { execBytes, } = world;
+  if ((execBytes !== undefined)
+    && ((execBytes.contains === undefined)
+      || commandText.includes(execBytes.contains,))) {
     /**
      Bytes this scenario answers on both streams.
      */
-    const out = Buffer.from(world.execBytes.stdoutBase64, 'base64',);
+    const out = Buffer.from(
+      execBytes.stdoutBase64,
+      'base64',
+    );
     /**
      Error bytes this scenario answers.
      */
-    const errorOut = Buffer.from(world.execBytes.stderrBase64, 'base64',);
+    const errorOut = Buffer.from(
+      execBytes.stderrBase64,
+      'base64',
+    );
     if (asJson) {
       answerJson({
-        status: world.execBytes.exit_code,
+        status: execBytes.exit_code,
         value: {
-          exit_code: world.execBytes.exit_code,
+          exit_code: execBytes.exit_code,
           stderr: errorOut.toString('utf8',),
           stdout: out.toString('utf8',),
         },
       },);
       return;
     }
-    if (world.execBytes.holdAfterFirstStdoutLine === true) {
+    if (execBytes.holdAfterFirstStdoutLine === true) {
       /**
        End of the first line, newline included, or the whole output when there is none.
        */
       const newline = out.indexOf(10,);
+      /**
+       First line, sent before the hold.
+       */
+      const first = ((newline) === (-1))
+        ? out
+        : out.subarray(
+          0,
+          newline + 1,
+        );
       process.stdout
-        .write(newline === -1 ? out : out.subarray(0, newline + 1,),);
+        .write(first,);
       await heldUntilReleased(stateDirectory,);
+      /**
+       Output after the first line, sent after the hold releases.
+       */
+      const rest = ((newline) === (-1))
+        ? Buffer.alloc(0,)
+        : out.subarray(newline + 1,);
       process.stdout
-        .write(newline === -1 ? Buffer.alloc(0,) : out.subarray(newline + 1,),);
+        .write(rest,);
     }
     else {
       process.stdout
@@ -2181,7 +2206,7 @@ async function vmExec({
       .write(errorOut,);
     process.stderr
       .write(BEAM_STREAM_END_MARKER,);
-    process.exitCode = world.execBytes.exit_code;
+    process.exitCode = execBytes.exit_code;
     return;
   }
   /**
