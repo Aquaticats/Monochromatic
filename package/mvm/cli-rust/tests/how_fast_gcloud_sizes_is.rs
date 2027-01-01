@@ -105,7 +105,8 @@ fn iso_now() -> String {
     return instant.strftime("%Y-%m-%dT%H:%M:%S.%3fZ").to_string();
 }
 
-/// Write the two fresh kept files today's program and this program read.
+/// Write the fresh kept files today's program and this program read,
+/// including the kept zone list the listing uses without named zones.
 fn write_fresh_files(home: &Path) {
     let digest_bytes = Sha256::digest(PROJECT.as_bytes());
     let mut digest: String = String::new();
@@ -137,6 +138,23 @@ fn write_fresh_files(home: &Path) {
         kept.to_string(),
     )
     .expect("the kept types file must be writable");
+    let mut kept_zone = serde_json::Map::new();
+    kept_zone.insert("name".to_owned(), Value::String(ZONE.to_owned()));
+    kept_zone.insert("region".to_owned(), Value::String(REGION.to_owned()));
+    kept_zone.insert("status".to_owned(), Value::String("UP".to_owned()));
+    let mut zone_list_map = serde_json::Map::new();
+    zone_list_map.insert("readAt".to_owned(), Value::String(iso_now()));
+    zone_list_map.insert(
+        "zones".to_owned(),
+        Value::Array(vec![Value::Object(kept_zone)]),
+    );
+    fs::write(
+        types_dir
+            .join(format!("zones-{digest}.shape-1.json"))
+            .as_path(),
+        Value::Object(zone_list_map).to_string(),
+    )
+    .expect("the kept zones file must be writable");
     let prices_dir: PathBuf = home.join(".cache").join("mvm").join("price-lists");
     fs::create_dir_all(prices_dir.as_path()).expect("the price list folder must be creatable");
     let mut entries: Vec<Value> = Vec::new();
@@ -201,7 +219,7 @@ impl TimeASide for Programs {
         };
         command.env("HOME", self.home.as_os_str());
         command.env("MVM_GCLOUD_PROJECT", PROJECT);
-        command.env("MVM_GCLOUD_ZONES", ZONE);
+        command.env_remove("MVM_GCLOUD_ZONES");
         command.env_remove("MVM_GCLOUD_MACHINE_TYPE");
         command.env_remove("MVM_PRICE_LISTS_DIR");
         command.env_remove("XDG_CACHE_HOME");
