@@ -774,7 +774,17 @@ and stroke width in logical pixels rather than path units.
 It fills with the nonzero or even-odd rule and strokes with butt,
 round or square caps and miter,
 round or bevel joins.
-The geometry and its bounds are remembered once per commands or elements change,
+Slint's winit femtovg renderer,
+the desktop player's default,
+infers each contour's winding from the orientation of its segment end points and the fitted viewbox translation,
+marks a negative sum a hole and reverses a contour whose flattened signed area disagrees with that choice.
+`SlintPath` makes the same choice for every contour,
+so contours that run against each other fill as they do in the desktop player,
+while even-odd parity is unchanged;
+[the contour orientation report](../../../doc/troubleshooting/slint-femtovg-path-contour-orientation.md)
+records the split from Slint's software renderer.
+The geometry and its bounds are remembered once per change of commands,
+elements or viewbox,
 so scaling,
 redrawing and changing the fill reuse one built path.
 `FillRule`,
@@ -792,22 +802,59 @@ The generated-state wrappers live in the generator's `support/Paths.kt` and `sup
 `fixtures/path_commands.slint`,
 `fixtures/path_stroke.slint`,
 `fixtures/path_children.slint` and
-`fixtures/drop_shadow_round.slint` are the picture cases.
+`fixtures/drop_shadow_round.slint` are the small picture cases;
+`path_commands.slint` keeps its two overlapping opposite-wound contours.
+`fixtures/player_path_pictures.slint` draws every Path of
+`package/music-player/desktop-app/ui` on main in one grid with the sizes,
+viewboxes,
+fills,
+strokes and child commands those files give them,
+and `fixtures/player_shadow_pictures.slint` draws the closed button and open card states of the one
+drop-shadow rectangle in `deck_as_a_button.slint`.
 `fixtures/slint_path_shadow_pictures/` holds the pictures `slint-viewer 1.19.1` drew from them at 1x,
 1.5x and 2x inside `monochromatic-nested-wayland-session --headless --gpu software`,
-with `SLINT_BACKEND=winit-femtovg` and an MCP `take_screenshot` at each nested output scale.
-`SlintPathAndShadowNumericTest` draws the same cases with Compose under Robolectric at the three densities,
+with `SLINT_BACKEND=winit-femtovg` and the session's screenshot at each nested output scale.
+`SlintPathAndShadowNumericTest` draws the four small cases with Compose under Robolectric at the three densities,
 in right to left and at 200 percent text,
 and compares the painted bounding box,
 weighted centre,
 painted ink,
 a 5 by 5 blurred colour picture,
 and the count of edge pixels differing by more than 72 channel values.
+`SlintPlayerPathPicturesNumericTest` draws every player Path and the two deck shadow states at the three densities,
+and compares each cell with the same measures.
+
+The limits come from two Slint pictures of the same fixtures a tenth of a logical pixel apart:
+the painted box edge moved at most 1 px,
+the weighted centre at most 2.61 px on the thin mode outline at 1.5x,
+0.39 percent of cell pixels moved by more than 72 channel values,
+and the blurred colour by at most 15 values.
+The player test allows 1.5 logical px times scale on the box edge,
+2.7 px on the centre,
+1 percent raw-mismatched pixels and 32 blurred channel values,
+about twice the measured tenth-pixel shifts.
+The old synthetic `path_commands` case keeps its wider 96 blurred,
+2 percent raw and 8 percent ink bounds
+because its high-contrast 48 px fills show that femtovg fringe.
+Compose snaps a tenth-pixel shift to the same pixels,
+so its own shifted pictures are identical.
+The painted ink is printed for the player cells but is not a bound there:
+on 16 px marks Skia's and femtovg's antialias coverage differs by up to 13.5 percent of the total weight
+while the blurred picture differs by at most 15 values.
+
 On the rented 4-vCPU Beam machine on 2027-01-01 the green run measured:
-`path_commands` at 1x differed on 32 of 6144 pixels (0.52 percent),
-with a centre shift of 0.12 px and 2.29 percent ink difference,
-from Slint's one-pixel antialias feather on curved fills,
-and at 2x differed on 45 of 30720 pixels (0.15 percent);
+`path_commands` at 1x,
+1.5x and 2x with its overlapping contours:
+at 1x differed on 75 of 6144 pixels (1.22 percent),
+with a 0.38 px centre shift,
+a 4.96 percent ink difference and a blurred colour difference of 79 channel values;
+at 1.5x differed on 86 of 13824 pixels (0.62 percent) with a 2.09 percent ink difference and 43 blurred values;
+at 2x differed on 108 of 24576 pixels (0.44 percent) with a 1.48 percent ink difference and 42 blurred values.
+The difference consists of femtovg's one-pixel outer antialias fringe on the high-contrast 48 px fills:
+every
+differing pixel is Slint ink where Compose has none,
+and the shape has no hole left.
+
 `path_stroke` and `path_children` had zero or at most 21 edge pixels over 72,
 centre shifts at most 1.19 px and ink differences under 0.9 percent;
 `drop_shadow_round` at 1x,
@@ -815,6 +862,13 @@ centre shifts at most 1.19 px and ink differences under 0.9 percent;
 centre shifts of 0.02 px and ink differences under 0.4 percent,
 a blurred colour difference of at most 8 channel values,
 and zero pixels over 72.
+The player pictures had a largest blurred colour difference of 15 channel values at 1x
+on `quarter_graphic_eq`,
+a largest raw mismatch ratio of 0.59 percent with six pixels over 72 at 1x,
+a largest centre shift of 0.43 px and a box edge shift of at most 1.5 logical px at 2x
+in the soft open-card shadow tail;
+`settings_volume_off` moved from a 9.3 percent ink difference and 86 blurred values
+to a 2.2 percent ink difference and 9 blurred values at 1x.
 `SlintPathPerformanceTest` counts path compositions and geometry builds while frames pass,
 the fill changes,
 the sibling changes,
@@ -829,10 +883,18 @@ and four times in all after the fill,
 width and commands changed.
 
 Unapproved and non-final (rule `SGO`).
-Written by Pi on 2027-01-01;
-the picture comparison and its tolerances are open for review,
-and the drop shadow draws the filled rounded shape only,
-not a border-only or translucent-background shadow.
+Written by Pi on 2027-01-01.
+Checked on the rented 4-vCPU Beam machine on 2027-01-01:
+`SlintPlayerPathPicturesNumericTest`,
+`SlintPathAndShadowNumericTest` and `SlintPathPerformanceTest` passed on the merged generator branch,
+and the twenty-screen `--list-what-is-missing` run refused no Path,
+path command or drop shadow.
+Open:
+the drop shadow draws the filled rounded shape only,
+not a border-only or translucent-background shadow,
+and the contour winding follows the desktop's winit femtovg renderer
+while Slint's software renderer keeps the authored winding.
+
 ## Flickable and ScrollView
 
 `FlickableProperties.kt`,

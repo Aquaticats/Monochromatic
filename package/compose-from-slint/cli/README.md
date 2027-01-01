@@ -490,6 +490,14 @@ and unwritten `Rectangle` shadow properties such as `drop-shadow-spread` are ref
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2027-01-01.
+Checked on the rented 4-vCPU Beam machine on 2027-01-01:
+`cargo fmt --check`,
+Clippy with warnings denied,
+all 50 `cli` tests and the merged generator's compile test passed.
+Open:
+`Path.point-at` and `Path.angle-at` remain refused as unsupported builtin functions,
+and the support draws overlapping contours with the desktop's winit femtovg winding orientation
+(see [the contour orientation report](../../../doc/troubleshooting/slint-femtovg-path-contour-orientation.md)).
 
 ## Flickable and ScrollView
 
