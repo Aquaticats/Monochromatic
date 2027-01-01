@@ -509,7 +509,7 @@ export async function recordSpotMachineEnd({
   if (!spot)
     return;
   /**
-   Moment the machine was confirmed ended.
+   Moment the run ended the machine.
    */
   const endedAt = new Date()
     .toISOString();
