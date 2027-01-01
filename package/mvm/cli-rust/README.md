@@ -194,6 +194,35 @@ The reading of the provider records stands in its own module for other commands 
 and the listing's record checks stand in one module both listings call.
 The reading of a kept zone list,
 a kept machine-types list and a dated price list stand in their own modules for other backends to use.
+`--backend aws list` and its `ls` alias are answered here from Amazon EC2's signed HTTPS reads,
+with the role credentials read from the AWS CLI's cached Identity Center role-credentials file and kept in memory for one listing,
+the enabled regions,
+the standing machines asked side by side up to today's line of twenty-four requests,
+every page followed and the local records read for memory and worktrees:
+the same rows,
+states,
+sizes,
+zone names,
+gone times,
+duplicate-name identifiers,
+prefix filter and count,
+record and request failure words,
+masking of account numbers,
+ARNs,
+access key ids and tokens,
+and exit status are printed without Node,
+signed with HMAC-SHA256 and SHA-256 through the TLS client of rustls.
+The call is handed over before any request when a sweep line waits,
+when a run-owned record of this computer names an owner that ended,
+when the call is verbose,
+when the call named a host alias,
+when `MVM_AWS_COMMAND` names a stand-in command,
+when the local API address is not today's loopback root,
+when the profile is not a plain Identity Center profile,
+when the cached role credentials are missing or within botocore's fifteen-minute renewal window,
+when a local machine record cannot be read plainly,
+or when the sign-in would need a token,
+a browser or a store write.
 Every other call is handed over to today's TypeScript program unchanged.
 
 Checked by its own Rust tests in `package/mvm/cli-rust` on a rented machine,
@@ -241,6 +270,14 @@ reads gcloud's cached access token from its read-only SQLite database before sta
 prints the rows with their sizes,
 regions and gone times,
 and hands over when a cleanup would start or the sign-in or records are not plain.
+`--backend aws list` reads the enabled regions and every standing machine over signed HTTPS through one ureq agent without Node,
+reads the profile's fresh cached Identity Center role credentials from the AWS CLI's store before any request,
+prints the rows with their zone,
+state,
+vCPUs,
+memory and gone time,
+and hands over when the sign-in,
+records or command variable are not plain.
 `--backend libvirt list` asks whether libvirt's session daemon answers and runs `virsh list --all`,
 prints each machine's recorded sizes and the worktree each record names,
 and hands over when no daemon answers,
@@ -319,7 +356,8 @@ which the branch scan's own parser refuses),
 `mvm --backend beam list`,
 `mvm --backend beam destroy` over the Beam stand-in,
 `mvm --backend beam exec` over the Beam stand-in,
-and `mvm --backend podman list`
-and `mvm --backend libvirt list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+and `mvm --backend podman list`,
+`mvm --backend libvirt list`
+and `mvm --backend aws list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.

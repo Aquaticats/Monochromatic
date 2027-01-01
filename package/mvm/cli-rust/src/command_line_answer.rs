@@ -207,6 +207,9 @@ use crate::podman_list_answer::answer as podman_list_answer;
 /// ```
 use crate::gcloud_list_answer::answer as gcloud_list_answer;
 
+/// Import the aws list answer.
+use crate::aws_list_answer::answer as aws_list_answer;
+
 /// Import the libvirt list answer.
 /// What:
 ///     `answer` answers `mvm --backend libvirt list` from one libvirt listing call.
@@ -527,6 +530,8 @@ fn command_answer_of(
             podman_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "gcloud" {
             gcloud_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "aws" {
+            aws_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else {

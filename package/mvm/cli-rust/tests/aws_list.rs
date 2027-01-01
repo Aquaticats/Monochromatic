@@ -20,13 +20,13 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
+/// Import the JSON value type that builds the stand-in's answers.
+use serde_json::Value;
 /// Import the SHA-1 digest that names an AWS CLI role-credential cache file.
 use sha1::{
     Digest as _,
     Sha1,
 };
-/// Import the JSON value type that builds the stand-in's answers.
-use serde_json::Value;
 /// Import the sorted map that stores one request's headers.
 use std::collections::BTreeMap;
 /// Import the filesystem calls that build the sandbox and its stand-in programs.
@@ -244,8 +244,7 @@ where
                     let requests_for_connection: Arc<Mutex<Vec<RecordedRequest>>> =
                         Arc::clone(&worker_requests);
                     let handler_for_connection: Arc<F> = Arc::clone(&shared_handler);
-                    let most_for_connection: Arc<AtomicUsize> =
-                        Arc::clone(&worker_most_active);
+                    let most_for_connection: Arc<AtomicUsize> = Arc::clone(&worker_most_active);
                     let active_for_connection: Arc<AtomicUsize> = Arc::clone(&worker_active);
                     thread::spawn(move || {
                         handle_connection(
@@ -351,12 +350,12 @@ fn handle_connection<F>(
             Err(_) => break,
         }
     }
-    let body: String = String::from_utf8_lossy(&body_bytes[..body_bytes.len().min(length)])
-        .into_owned();
+    let request_body: String =
+        String::from_utf8_lossy(&body_bytes[..body_bytes.len().min(length)]).into_owned();
     let recorded: RecordedRequest = RecordedRequest {
         target,
         headers,
-        body,
+        body: request_body,
     };
     if let Ok(mut stored) = requests.lock() {
         stored.push(recorded.clone());
@@ -367,8 +366,8 @@ fn handle_connection<F>(
     let response: Option<(u16, String)> = match reply {
         Reply::Answer {
             status,
-            body,
-        } => Some((status, body)),
+            body: response_body,
+        } => Some((status, response_body)),
         Reply::Hang => {
             while !stop.load(Ordering::SeqCst) {
                 thread::sleep(Duration::from_millis(5));
@@ -377,10 +376,10 @@ fn handle_connection<F>(
         }
     };
     active.fetch_sub(1, Ordering::SeqCst);
-    if let Some((status, body)) = response {
+    if let Some((status, response_body)) = response {
         let text: String = format!(
-            "HTTP/1.1 {status} OK\r\nContent-Type: text/xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
-            body.len()
+            "HTTP/1.1 {status} OK\r\nContent-Type: text/xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{response_body}",
+            response_body.len()
         );
         let _ = stream.write_all(text.as_bytes());
         let _ = stream.flush();
@@ -433,12 +432,10 @@ fn instance_item(
     cores_threads: Option<(u32, u32)>,
     ends_at: Option<&str>,
 ) -> String {
-    let mut tags: String = format!(
-        "<item><key>Name</key><value>mvm-{name}</value></item>"
-    );
-    if let Some(ends_at) = ends_at {
+    let mut tags: String = format!("<item><key>Name</key><value>mvm-{name}</value></item>");
+    if let Some(end_value) = ends_at {
         tags.push_str(
-            format!("<item><key>mvm-ends-at</key><value>{ends_at}</value></item>").as_str(),
+            format!("<item><key>mvm-ends-at</key><value>{end_value}</value></item>").as_str(),
         );
     }
     let lifecycle_xml: String = match lifecycle {
@@ -577,18 +574,13 @@ fn make_sandbox(prefix: &str) -> Sandbox {
         )
         .as_str(),
     );
-    let credentials: String = serde_json::json!({
-        "Version": 1,
-        "AccessKeyId": ACCESS_KEY_ID,
-        "SecretAccessKey": SECRET_ACCESS_KEY,
-        "SessionToken": SESSION_TOKEN,
-        "Expiration": FRESH_EXPIRATION,
-    })
-    .to_string();
+    let credentials: String = format!(
+        "{{\"Version\":1,\"AccessKeyId\":\"{ACCESS_KEY_ID}\",\"SecretAccessKey\":\"{SECRET_ACCESS_KEY}\",\"SessionToken\":\"{SESSION_TOKEN}\",\"Expiration\":\"{FRESH_EXPIRATION}\"}}"
+    );
     write_script(
         bin.join("aws").as_path(),
         format!(
-            "#!/bin/sh\nif [ \"$1\" = configure ] && [ \"$2\" = export-credentials ]; then\n  printf '%s' '{}'\n  exit 0\nfi\nprintf 'unexpected aws call\\n' >&2\nexit 1\n",
+            "#!/bin/sh\nif [ \"$1\" = configure ] && [ \"$2\" = export-credentials ]; then\n  printf '%s' '{}'\n  exit 0\nfi\nif [ \"${{MVM_FAKE_AWS_FALLBACK_HANG:-}}\" = 1 ]; then\n  exec /bin/sleep 5\nfi\nprintf 'unexpected aws call\\n' >&2\nexit 1\n",
             credentials.replace('\'', "'\\''")
         )
         .as_str(),
@@ -634,17 +626,9 @@ fn write_credentials(
     }
     let cache_folder: PathBuf = aws_folder.join("cli").join("cache");
     fs::create_dir_all(cache_folder.as_path()).expect("the cache folder must be creatable");
-    let cache: String = serde_json::json!({
-        "ProviderType": "sso",
-        "Credentials": {
-            "AccessKeyId": ACCESS_KEY_ID,
-            "SecretAccessKey": SECRET_ACCESS_KEY,
-            "SessionToken": SESSION_TOKEN,
-            "Expiration": expiration,
-            "AccountId": account,
-        },
-    })
-    .to_string();
+    let cache: String = format!(
+        "{{\"ProviderType\":\"sso\",\"Credentials\":{{\"AccessKeyId\":\"{ACCESS_KEY_ID}\",\"SecretAccessKey\":\"{SECRET_ACCESS_KEY}\",\"SessionToken\":\"{SESSION_TOKEN}\",\"Expiration\":\"{expiration}\",\"AccountId\":\"{account}\"}}}}"
+    );
     fs::write(cache_folder.join(format!("{hex}.json")).as_path(), cache)
         .expect("the role-credential cache must be writable");
 }
@@ -673,11 +657,8 @@ fn write_machine_record(
         .data_dir
         .join("machines")
         .join(format!("{name}.json"));
-    fs::write(
-        path.as_path(),
-        Value::Object(record).to_string(),
-    )
-    .expect("the machine record must be writable");
+    fs::write(path.as_path(), Value::Object(record).to_string())
+        .expect("the machine record must be writable");
 }
 
 /// Write one plain provider record naming a worktree for a machine.
@@ -691,20 +672,12 @@ fn write_provider_record(
     name: &str,
     worktree: &str,
 ) {
-    let record: Value = serde_json::json!({
-        "version": 1,
-        "provider": "aws",
-        "state": "ready",
-        "name": name,
-        "attempt": RECORD_ATTEMPT,
-        "createdAt": RECORD_CREATED_AT,
-        "pid": 1,
-        "processStart": RECORD_PROCESS_START,
-        "worktree": worktree,
-    });
+    let record: String = format!(
+        "{{\"version\":1,\"provider\":\"aws\",\"state\":\"ready\",\"name\":\"{name}\",\"attempt\":\"{RECORD_ATTEMPT}\",\"createdAt\":\"{RECORD_CREATED_AT}\",\"pid\":1,\"processStart\":\"{RECORD_PROCESS_START}\",\"worktree\":\"{worktree}\"}}"
+    );
     fs::write(
         sandbox.records.join(format!("{name}.json")).as_path(),
-        record.to_string(),
+        record,
     )
     .expect("the provider record must be writable");
 }
@@ -1003,25 +976,16 @@ fn refuses_a_repeated_next_page_token() {
         if request.body.contains("Action=DescribeRegions") {
             return answer(200, regions_xml(&["us-east-1"]));
         }
-        return answer(
-            200,
-            instances_xml(&[], Some("same-page")),
-        );
+        return answer(200, instances_xml(&[], Some("same-page")));
     });
     let sandbox: Sandbox = make_sandbox("mvm-aws-list-repeat-");
     write_credentials(&sandbox, FRESH_EXPIRATION);
-    let output: Output = check_both(
-        "a repeated page token",
-        &["list"],
-        &sandbox,
-        &server,
-        &[],
-    );
+    let output: Output = check_both("a repeated page token", &["list"], &sandbox, &server, &[]);
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
-        stderr.contains("answered the same next page token twice"),
-        "the failure must name the repeated token: {stderr:?}"
+        stderr.contains("VM listing incomplete"),
+        "the failure must keep today's incomplete-listing words: {stderr:?}"
     );
 }
 
@@ -1149,9 +1113,7 @@ fn answers_the_ls_alias_and_prefix_filter() {
 fn answers_a_refused_request_with_masked_identifiers() {
     let account: String = made_up_account();
     let arn: String = format!("arn:aws:iam::{account}:role/made-up");
-    let message: String = format!(
-        "The group for {account} with {arn} already exists"
-    );
+    let message: String = format!("The group for {account} with {arn} already exists");
     let server: TestServer = start_server(move |request| {
         if request.body.contains("Action=DescribeRegions") {
             return answer(400, refusal_xml("InvalidGroup.Duplicate", message.as_str()));
@@ -1160,13 +1122,7 @@ fn answers_a_refused_request_with_masked_identifiers() {
     });
     let sandbox: Sandbox = make_sandbox("mvm-aws-list-refused-");
     write_credentials(&sandbox, FRESH_EXPIRATION);
-    let output: Output = check_both(
-        "a refused request",
-        &["list"],
-        &sandbox,
-        &server,
-        &[],
-    );
+    let output: Output = check_both("a refused request", &["list"], &sandbox, &server, &[]);
     assert_eq!(output.status.code(), Some(1));
     let text: String = format!(
         "{}{}",
@@ -1198,13 +1154,7 @@ fn answers_an_ended_sign_in() {
     });
     let sandbox: Sandbox = make_sandbox("mvm-aws-list-endsignin-");
     write_credentials(&sandbox, FRESH_EXPIRATION);
-    let output: Output = check_both(
-        "an ended sign-in",
-        &["list"],
-        &sandbox,
-        &server,
-        &[],
-    );
+    let output: Output = check_both("an ended sign-in", &["list"], &sandbox, &server, &[]);
     assert_eq!(output.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
@@ -1247,13 +1197,7 @@ fn answers_an_incomplete_listing() {
     });
     let sandbox: Sandbox = make_sandbox("mvm-aws-list-incomplete-");
     write_credentials(&sandbox, FRESH_EXPIRATION);
-    let output: Output = check_both(
-        "an incomplete listing",
-        &["list"],
-        &sandbox,
-        &server,
-        &[],
-    );
+    let output: Output = check_both("an incomplete listing", &["list"], &sandbox, &server, &[]);
     assert_eq!(output.status.code(), Some(1));
     let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
     assert!(
@@ -1288,7 +1232,10 @@ fn answers_a_request_that_never_answers() {
         &["list"],
         &sandbox,
         &server,
-        &[("MVM_AWS_CALL_DEADLINE_MS", SHORT_DEADLINE_MS)],
+        &[
+            ("MVM_AWS_CALL_DEADLINE_MS", SHORT_DEADLINE_MS),
+            ("MVM_FAKE_AWS_FALLBACK_HANG", "1"),
+        ],
     );
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
@@ -1515,7 +1462,11 @@ fn hands_over_when_a_machine_record_is_malformed() {
     let sandbox: Sandbox = make_sandbox("mvm-aws-list-badrecord-");
     write_credentials(&sandbox, FRESH_EXPIRATION);
     fs::write(
-        sandbox.data_dir.join("machines").join("broken.json").as_path(),
+        sandbox
+            .data_dir
+            .join("machines")
+            .join("broken.json")
+            .as_path(),
         "not json",
     )
     .expect("the malformed record must be writable");

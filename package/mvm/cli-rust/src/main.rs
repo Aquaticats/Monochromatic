@@ -608,6 +608,18 @@ mod gcloud_logger_warning;
 mod gcloud_list_answer;
 
 /// What:
+///     Answers `mvm --backend aws list` from Amazon EC2's signed HTTPS reads.
+/// Why:
+///     The listing prints today's rows and failures without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod aws_list_answer;
+
+/// What:
 ///     Builds and orders the candidate machine types a Google Cloud sizes listing chooses from.
 /// Why:
 ///     `sizes` prices,
