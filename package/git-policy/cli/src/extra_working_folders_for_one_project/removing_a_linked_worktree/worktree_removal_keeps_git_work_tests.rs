@@ -439,7 +439,7 @@ fn expiry_reference_words(log: &Path) -> Vec<String> {
             continue;
         }
         for word in words {
-            if word.starts_with("refs/") || *word == "HEAD" {
+            if word.starts_with("refs/") || word == "HEAD" {
                 asked.push(word.to_owned());
             }
         }
