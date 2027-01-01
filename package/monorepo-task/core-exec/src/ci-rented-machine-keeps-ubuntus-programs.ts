@@ -20,7 +20,6 @@ const PROGRAMS_THAT_ARE_THERE_TWICE = [
   'fuse-overlayfs',
   'fusermount3',
   'git',
-  'git-lfs',
   'passt',
   'passt.avx2',
   'pasta',
@@ -51,6 +50,18 @@ const SETTINGS_OF_THE_OTHER_PODMAN = [
  The folder with the helpers of the Podman `mvm` brings. Ubuntu's Podman looks there before it looks for its own.
  */
 const HELPERS_OF_THE_OTHER_PODMAN = '/usr/local/lib/podman';
+
+/**
+ The one program of `mvm`'s that stays, in the place of Ubuntu's. GitHub's machines and Namespace's have git-lfs 3.8 from
+ its makers' own package source. Ubuntu 26.04 has 3.7.1, which hangs once a server has refused a login, as the Git
+ wrapper's tests showed on 2027-01-01.
+ */
+const NEWER_GIT_LFS = '/opt/mvm-dev-tools/git-lfs/git-lfs';
+
+/**
+ Where Ubuntu puts git-lfs.
+ */
+const UBUNTUS_GIT_LFS = '/usr/bin/git-lfs';
 
 /**
  The setting with which Google's Ubuntu asks for packages built for newer processors. The source of the newer Git has none
@@ -94,6 +105,29 @@ export async function keepOnlyUbuntusPrograms(): Promise<void> {
       '--rename',
       '--remove',
       '/usr/bin/git',
+    ],
+    cwd: process.cwd(),
+  },);
+  // A diversion keeps apt from putting its own file there later.
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'dpkg-divert',
+      '--local',
+      '--rename',
+      '--add',
+      UBUNTUS_GIT_LFS,
+    ],
+    cwd: process.cwd(),
+  },);
+  await runProgramOrEnd({
+    file: 'sudo',
+    args: [
+      'ln',
+      '--symbolic',
+      '--force',
+      NEWER_GIT_LFS,
+      UBUNTUS_GIT_LFS,
     ],
     cwd: process.cwd(),
   },);
