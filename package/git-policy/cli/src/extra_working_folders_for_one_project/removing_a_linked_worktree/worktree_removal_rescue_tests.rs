@@ -533,6 +533,7 @@ fn a_claimed_push_is_reported_and_other_work_is_not() {
     .expect("claim");
     assert!(claimed.is_some());
     snapshot_linked_worktrees(repo.common.as_path());
+    end_snapshot_claimants(snapshot_of(&repo).as_path());
     std::fs::remove_dir_all(&repo.linked).expect("Git removes the worktree");
     settle_removals(repo.common.as_path());
     let texts: Vec<String> = shown(&repo);
@@ -754,7 +755,7 @@ fn a_push_record_that_moved_between_states_is_found_where_it_is() {
         .expect("read")
         .expect("found where it moved to");
     assert_eq!(moved.0, CLAIMED);
-    assert_eq!(moved.1, pending.1, "the same record");
+    assert_eq!(id_of_entry(moved.1.as_str()), pending.1, "the same record");
     assert!(
         locate_push_record(work.as_path(), "push-finished")
             .expect("read")
