@@ -1,6 +1,6 @@
 // Shows the accessibility properties and actions the player's screens use, with invented words:
 // a folder trigger, a switch, a folder list, a volume slider, a number stepper, a template field,
-// a playback mode group and live regions. The shapes come from the player's bars, settings,
+// an adopted text field, a playback mode group and live regions. The shapes come from the player's bars, settings,
 // folders, deck, number_stepper, search, first_run and overlays files.
 
 // A component whose root is a layout, as the File details fact cell is.
@@ -27,7 +27,7 @@ export component AccessibilitySample inherits Window {
     callback row-picked(int);
 
     width: 360px;
-    height: 460px;
+    height: 520px;
     background: white;
 
     piece-group := Rectangle {
@@ -265,5 +265,24 @@ export component AccessibilitySample inherits Window {
         y: 408px;
         width: 360px;
         height: 40px;
+    }
+    // A wrapper with the text-input role owns the speech of the hidden TextInput inside it, as Slint's
+    // nearest-accessible-item rule gives it the text once.
+    adopted-field := Rectangle {
+        x: 0px;
+        y: 448px;
+        width: 360px;
+        height: 48px;
+        accessible-role: text-input;
+        accessible-label: "Adopted";
+        accessible-value: "Title";
+        adopted-input := TextInput {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            text: "Title";
+            accessible-role: none;
+        }
     }
 }
