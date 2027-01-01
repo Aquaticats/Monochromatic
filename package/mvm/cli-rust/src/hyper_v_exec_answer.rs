@@ -15,10 +15,18 @@
 mod host_upload;
 /// Declare the Linux machine relay and guest ssh route.
 mod linux_machine_exec;
+/// Declare the Linux machine relay.
+mod linux_relay;
 /// Declare the PowerShell script builders.
 mod powershell_scripts;
+/// Declare one Windows exec script attempt.
+mod windows_exec_attempt;
+/// Declare the PowerShell guest script builders.
+mod windows_guest_scripts;
 /// Declare the Windows machine PowerShell Direct route.
 mod windows_machine_exec;
+/// Declare the Windows marker reader and guest stop helper.
+mod windows_machine_stop;
 
 /// Import clap's parsed option values of the `exec` command.
 /// What:
@@ -61,6 +69,7 @@ use crate::gcloud_sizes_settings::SizesAnswer;
 /// function refused(message) { return { stdout: '', stderr: `mvm: ${message}\n`, status: 1 }; }
 /// ```
 use crate::beam_list_command::names_verbose;
+/// Import the shared refusal answer builder.
 use crate::host_list_answering::refusal;
 
 /// Import the hosts-file selection and its outcomes.
@@ -153,10 +162,12 @@ use host_upload::{
     host_scp_command,
     hyper_v_data_dir,
 };
+/// Import the Linux guest ssh command reader and runner.
 use linux_machine_exec::{
     guest_ssh_command,
     run_linux_command,
 };
+/// Import the Windows PowerShell Direct runner.
 use windows_machine_exec::run_windows_command;
 
 /// Provider word this command's sweep belongs to.

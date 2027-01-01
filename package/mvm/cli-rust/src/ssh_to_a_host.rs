@@ -30,6 +30,8 @@ mod reach;
 mod settings;
 /// Declare the long-lived line-streaming host command.
 mod stream_call;
+/// Declare one line-streaming ssh call.
+mod stream_once;
 
 /// Import the unique name helper shared with host temporary files.
 /// What:

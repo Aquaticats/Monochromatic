@@ -24,6 +24,7 @@
 /// import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 /// ```
 use std::env;
+/// Import the filesystem calls for the upload scratch.
 use std::fs;
 /// Import the Unix mode extension for the private scratch folder.
 use std::os::unix::fs::DirBuilderExt as _;
