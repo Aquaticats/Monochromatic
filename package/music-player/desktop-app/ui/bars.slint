@@ -202,6 +202,7 @@ component OpenPill inherits Rectangle {
     out property <length> icon-width: Theme.touch-target;
 
     // The target is a least 48 px high; a larger text line grows the pill and its target with it.
+    preferred-height: max(Theme.touch-target, pill.height + 2 * root.target-margin);
     height: max(Theme.touch-target, pill.height + 2 * root.target-margin);
     // The labelled pill takes its content width; the glyph-only pill takes the least 48 px target.
     width: root.icon-only ? root.icon-width : root.labeled-width;
@@ -388,8 +389,9 @@ export component CoverTopRow inherits Rectangle {
                 min-width: 0px;
                 // Without a folder to name the trigger keeps its room but draws nothing and takes no press or focus.
                 visible: root.show-trigger;
-                // A least 48 px target, with the text centered inside it.
+                // A least 48 px target, with the text centered inside it, that grows with the title's line.
                 min-height: Theme.touch-target;
+                preferred-height: max(Theme.touch-target, root.title-line);
                 // Pill-shaped hover and pressed layer over the whole trigger, 40 px tall centered in the target.
                 StateLayer {
                     // The 40 px shade is centered in the target's height.
