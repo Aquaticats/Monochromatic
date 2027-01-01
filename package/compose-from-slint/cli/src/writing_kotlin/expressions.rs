@@ -448,6 +448,30 @@ impl Writer {
                     self.refuse("builtin function `ArrayLength` without an array can't be written as Compose yet".to_string());
                     return "0".to_string();
                 }
+                // Markdown text is parsed into a Compose AnnotatedString once its subset is checked.
+                if name == "ParseMarkdown" {
+                    // The markdown format is the first argument and must be a literal string.
+                    let format_text = match arguments.first() {
+                        Some(Expression::StringLiteral(text)) => Some(text.to_string()),
+                        _ => None,
+                    };
+                    let Some(format_text) = format_text else {
+                        self.refuse(
+                            "builtin function `ParseMarkdown` without a literal markdown string can't be written as Compose yet"
+                                .to_string(),
+                        );
+                        return "Unit".to_string();
+                    };
+                    // Refuse every markdown feature outside the written subset by name.
+                    if let Some(feature) = unsupported_markdown_feature(&format_text) {
+                        self.refuse(format!(
+                            "markdown `{feature}` can't be written as Compose yet"
+                        ));
+                        return "Unit".to_string();
+                    }
+                    // The format and its arguments become one Compose AnnotatedString.
+                    return format!("parseMarkdown({args})");
+                }
                 // Pick the Kotlin support function or constant for this builtin.
                 let helper = match name.as_str() {
                     "ColorWithAlpha" => Some("colorWithAlpha"),
@@ -492,4 +516,91 @@ impl Writer {
             }
         }
     }
+}
+
+// What: `unsupported_markdown_feature(format)` names the first markdown feature outside the written subset.
+// Why: Slint allows more markup than this generator writes, and each one must be refused by name, never dropped.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function unsupportedMarkdownFeature(format: string): string | undefined
+// ```
+fn unsupported_markdown_feature(format: &str) -> Option<&'static str> {
+    // Walk each line for the block markers markdown gives meaning to.
+    for line in format.lines() {
+        // Ignore leading spaces before a block marker.
+        let trimmed = line.trim_start();
+        // A hash starts a heading.
+        if trimmed.starts_with('#') {
+            return Some("a heading");
+        }
+        // A greater-than sign starts a block quote.
+        if trimmed.starts_with('>') {
+            return Some("a block quote");
+        }
+        // A dash, star or plus followed by a space starts a list item.
+        if trimmed.starts_with("- ") || trimmed.starts_with("* ") || trimmed.starts_with("+ ") {
+            return Some("a list");
+        }
+        // A number followed by a dot and a space starts an ordered list item.
+        let digits = trimmed
+            .chars()
+            .take_while(|character| return character.is_ascii_digit())
+            .count();
+        if digits > 0
+            && trimmed
+                .get(digits..)
+                .is_some_and(|rest| return rest.starts_with(". "))
+        {
+            return Some("a list");
+        }
+    }
+    // Two stars make bold text.
+    if format.contains("**") {
+        return Some("bold");
+    }
+    // Two tildes make strikethrough text.
+    if format.contains("~~") {
+        return Some("strikethrough");
+    }
+    // A backtick makes inline code.
+    if format.contains('`') {
+        return Some("code");
+    }
+    // A square bracket starts a link or an image.
+    if format.contains('[') {
+        return Some("a link");
+    }
+    // A pipe starts a table.
+    if format.contains('|') {
+        return Some("a table");
+    }
+    // Only the underline tags `<u>` and `</u>` are written; every other angle bracket is refused.
+    let mut rest = format;
+    while let Some(position) = rest.find('<') {
+        // The text after this angle bracket.
+        let after = &rest[position..];
+        // An opening underline tag is written.
+        if after.starts_with("<u>") {
+            rest = &after[3..];
+            continue;
+        }
+        // A closing underline tag is written.
+        if after.starts_with("</u>") {
+            rest = &after[4..];
+            continue;
+        }
+        // A font tag changes the text colour.
+        if after.starts_with("<font") {
+            return Some("colored text");
+        }
+        // Any other tag is outside the written subset.
+        return Some("an HTML tag");
+    }
+    // A single star or underscore makes italic text.
+    if format.contains('*') || format.contains('_') {
+        return Some("italic");
+    }
+    // Everything in the format is plain characters, placeholders or underline tags.
+    return None;
 }

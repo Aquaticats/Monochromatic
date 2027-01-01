@@ -244,7 +244,8 @@ pub fn write(
          import androidx.compose.ui.Modifier\n\
          import androidx.compose.ui.graphics.Brush\n\
          import androidx.compose.ui.graphics.Color\n\
-         import androidx.compose.ui.graphics.SolidColor\n",
+         import androidx.compose.ui.graphics.SolidColor\n\
+         import androidx.compose.ui.text.AnnotatedString\n",
     );
     source.push_str(&format!("import {}.support.*\n\n", options.kotlin_package));
     // Generated enums and data classes come before the components.

@@ -706,6 +706,8 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         "Rectangle" | "BasicBorderRectangle" | "BorderRectangle" => return Some("RectangleState"),
         // Texts of every compiler class share one state class.
         "Text" | "SimpleText" | "ComplexText" => return Some("TextState"),
+        // Styled texts draw an AnnotatedString under their defaults.
+        "StyledText" => return Some("StyledTextState"),
         // Pictures.
         "Image" | "ImageItem" => return Some("ImageState"),
         // Touch areas.

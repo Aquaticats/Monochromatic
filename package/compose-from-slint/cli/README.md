@@ -38,6 +38,8 @@ The supported subset of this piece:
   `Window`,
   `Rectangle`,
   `Text`,
+  `StyledText` (with `@markdown` plain text,
+  placeholders and `<u>` underline),
   `Image`,
   `TouchArea`,
   `Empty`,
@@ -105,7 +107,10 @@ never skipped:
   focus scopes,
   custom fonts,
   paths,
-  embedded pictures and any element or function outside the list above
+  embedded pictures,
+  markdown features other than plain text,
+  placeholders and `<u>`,
+  StyledText selection and links and any element or function outside the list above
 
 ## Running it
 
