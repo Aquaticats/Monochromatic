@@ -1235,7 +1235,7 @@ fn open_output<O: AudioOutput>(
 }
 
 /// What:
-///      `pub(super) fn sync_stream_running<O: AudioOutput>(state: &mut WorkerState<O>, control: &Control)`
+///      `fn sync_stream_running<O: AudioOutput>(state: &mut WorkerState<O>, control: &Control)`
 ///      asks the open output to start when the player is to play and is neither paused nor ended,
 ///      and to pause when it rests.
 ///      `&mut WorkerState<O>` lends the worker's state to be changed;
@@ -1254,7 +1254,7 @@ fn open_output<O: AudioOutput>(
 ///   else if (!play && state.streamStarted) { state.stream.pause(); state.streamStarted = false; }
 /// }
 /// ```
-pub(super) fn sync_stream_running<O: AudioOutput>(
+fn sync_stream_running<O: AudioOutput>(
     state: &mut WorkerState<O>,
     control: &Control,
 ) {
