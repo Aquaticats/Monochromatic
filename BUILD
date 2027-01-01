@@ -6361,7 +6361,10 @@ files(
 
 files(
     name="external_inputs_package_mvm_cli-rust",
-    sources=["package/mvm/cli/src/cli.ts"],
+    sources=[
+        "package/mvm/cli/src/backend/beam/fixture.beam-cli-stand-in.ts",
+        "package/mvm/cli/src/cli.ts",
+    ],
 )
 
 files(
