@@ -16,7 +16,11 @@ backend_packages = ["pants.backend.build_files.fmt.ruff", "pants.backend.experim
 # doc/decision/pants-takes-no-file-that-a-build-writes.md
 # A fuzz run writes the input it found under artifacts/ and what it learned under corpus/. While Pants watched them, a
 # finding started the task again without end, and it never became red (push check run 52196589971, 2026-12-28).
-pants_ignore = [".*/", "!.claude-plugin/", "!**/.claude-plugin/", "!package/forbidden-strings/core/.cargo/", "node_modules/", "target/", "package-deprecated/", "package-paused/", ".pants.d/", "**/uses/", "dist/", "package/*/*.fuzz/artifacts/", "package/*/*.fuzz/corpus/", "package/linter/kotlin/build/", "package/music-player/android-app/build/", "package/music-player/android-app/app/build/", "package/music-player/android-app/app/src/main/jniLibs/"]
+# A rule for a folder a build makes has no `/` at its end. When a folder is made, Pants asks its rules about the name as if
+# it were a file, so a rule with the `/` misses it, and Pants ends every build it is running and starts them all again. The
+# website's build makes a folder each time it starts, so that never ended: 3,460 restarts in an hour on 2027-01-01.
+# doc/troubleshooting/pants-starts-its-builds-again-when-an-ignored-folder-is-made.md
+pants_ignore = [".*/", "!.claude-plugin/", "!**/.claude-plugin/", "!package/forbidden-strings/core/.cargo/", "node_modules", "target", "package-deprecated/", "package-paused/", ".pants.d/", "**/uses/", "dist", "package/*/*.fuzz/artifacts", "package/*/*.fuzz/corpus", "package/linter/kotlin/build", "package/music-player/android-app/build", "package/music-player/android-app/app/build", "package/music-player/android-app/app/src/main/jniLibs", ".*.building-*"]
 local_cache = true
 pants_ignore_use_gitignore = false
 # Test fixtures hold copies of BUILD files named `BUILD.fixture`, and Pants reads every `BUILD.*` as a build file of its
