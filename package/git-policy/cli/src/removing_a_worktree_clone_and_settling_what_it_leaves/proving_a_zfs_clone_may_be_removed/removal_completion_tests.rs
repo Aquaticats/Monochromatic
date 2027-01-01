@@ -2333,8 +2333,8 @@ fn a_removal_reads_each_mount_namespace_once_per_scan_after_the_unmount() {
         "one namespace-link read per task in each of two scans: readlink {readlink}"
     );
     assert_eq!(
-        newfstatat, 6,
-        "one root read per task in each of two scans: newfstatat {newfstatat}"
+        newfstatat, 10,
+        "one root read per task and one mount-table handle check per namespace in each of two scans: newfstatat {newfstatat}"
     );
     assert_eq!(
         openat, 12,
