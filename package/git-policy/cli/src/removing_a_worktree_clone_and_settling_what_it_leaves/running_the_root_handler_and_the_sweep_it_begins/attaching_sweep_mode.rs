@@ -319,9 +319,12 @@ fn the_active_budget<'a>(
 /// const budget = theActiveBudgetForEvent(event, now); // undefined for a delivery naming neither
 /// ```
 pub(crate) fn the_active_budget_for_event<'a>(
-    _event: &EventIdentity,
+    event: &EventIdentity,
     now: &'a dyn Fn() -> Result<std::time::Duration, String>,
 ) -> Option<PassBudget<'a>> {
+    if event.pool().is_none() && event.dataset().is_none() {
+        return None;
+    }
     return the_active_budget(now);
 }
 

@@ -101,6 +101,11 @@ fn a_manual_sweep_naming_neither_pool_nor_dataset_runs_with_the_budget_spent() {
         budget.is_none(),
         "a manual sweep carries no event the idle budget could judge"
     );
+    let named: EventIdentity = EventIdentity::of(Some("pool"), None);
+    assert!(
+        the_active_budget_for_event(&named, &boot_time).is_some(),
+        "an event that names a pool still runs under the idle budget"
+    );
     let report: Result<String, String> = run_for_event(&folder, budget.as_ref(), || {
         return Ok(String::from(REPORT));
     });
