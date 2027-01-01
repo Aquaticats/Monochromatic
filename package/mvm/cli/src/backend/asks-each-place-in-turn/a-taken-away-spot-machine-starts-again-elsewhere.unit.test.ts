@@ -31,9 +31,9 @@ import type {
   GcloudPricedOffer,
   ProviderName,
   RunCommitCreateRequest,
+  RunCommitMachineGoneReason,
   RunCommitPort,
 } from '../../../dist/final/node/index.mjs';
-import type { RunCommitMachineGoneReason, } from '../run-commit/machine-gone.ts';
 
 /**
  Home folder for this test process, set before the package loads, so run records

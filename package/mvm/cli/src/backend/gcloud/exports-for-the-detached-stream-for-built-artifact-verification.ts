@@ -12,6 +12,7 @@ export {
 } from '../run-commit/connection-gave-up.ts';
 export {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
+  type RunCommitMachineGoneReason,
   runCommitMachineGoneSentence,
 } from '../run-commit/machine-gone.ts';
 export {
