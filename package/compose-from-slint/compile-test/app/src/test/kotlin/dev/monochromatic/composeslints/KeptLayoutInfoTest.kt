@@ -151,6 +151,99 @@ class KeptLayoutInfoTest {
         assertEquals("width after the property was assigned", widthOf(fresh), widthOf(text), 0.01f)
     }
 
+    // What: a text shows a plain property that starts with an expression and is assigned later.
+    // Why: without a state cell of its own, the reader subscribed only to what the expression read, not to the
+    // property whose expression the assignment removes.
+    @Test
+    fun aTextFollowsAPlainPropertyAssignedAfterItsExpressionWasRead() {
+        val metrics = measurer()
+        val shown = Prop("")
+        rule.runOnIdle { shown.bind { "Auto" } }
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { shown.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle { shown.value = "Auto-play on select" }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the plain property was assigned", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a text shows a property that gets its expression after it was read.
+    // Why: installing a binding changes the value the reader sees, and a read of a plain property subscribed to no
+    // cell that the new binding updates.
+    @Test
+    fun aTextFollowsABindingInstalledAfterItWasRead() {
+        val metrics = measurer()
+        val shown = Prop("Auto")
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { shown.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle { shown.bind { "Auto-play on select" } }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the binding was installed", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a text shows a property that is linked to another one after it was read.
+    // Why: linking moves what the reader sees to the other side's value, which the old plain read did not watch.
+    @Test
+    fun aTextFollowsALinkInstalledAfterItWasRead() {
+        val metrics = measurer()
+        val outer = Prop("Auto")
+        val inner = Prop("Auto-play on select")
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { outer.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle { outer.linkTwoWay(inner) }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the link was made", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a text shows a property that gets its own Compose state cell after it was read.
+    // Why: the support classes make the window-place properties live when a screen reads them, and a reader that
+    // missed that transition kept the old value.
+    @Test
+    fun aTextFollowsAPropertyMadeLiveAfterItWasRead() {
+        val metrics = measurer()
+        val shown = Prop("Auto")
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { shown.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle {
+            shown.makeLive()
+            shown.value = "Auto-play on select"
+        }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the property became live", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a text follows its font size after a built-in text state changes it.
+    // Why: a built-in element's properties are support fields with no cell of their own until something writes
+    // them, so the kept width must notice a size written after it was read.
+    @Test
+    fun aTextFollowsAFontSizeChangedAfterItWasRead() {
+        val metrics = measurer()
+        val text = words().apply { applyTextMetrics(metrics) }
+        val before = widthOf(text)
+        rule.runOnIdle { text.fontSize.set(30f) }
+        val fresh = words().apply {
+            applyTextMetrics(metrics)
+            fontSize.set(30f)
+        }
+        assertNotEquals("the larger words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width in the size that arrived late", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
     // What: a text asked before its font is resolved answers with the width in that font once it is.
     // Why: the font arrives with the text's own drawing, after the layout around it has asked.
     @Test
