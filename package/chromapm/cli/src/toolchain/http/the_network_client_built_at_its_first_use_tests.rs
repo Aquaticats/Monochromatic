@@ -20,13 +20,14 @@ use std::sync::atomic::{
     Ordering,
 };
 
-/// Imports the clients from `super`.
-use super::{
+/// Imports the trait and the refusing clients from the network seam.
+use crate::toolchain::http::{
     HttpGet,
-    NetworkClientBuiltAtFirstUse,
     NoNetwork,
     UnavailableNetwork,
 };
+/// Imports the client under test from its module.
+use super::NetworkClientBuiltAtFirstUse;
 
 /// The URL a request in these controls names.
 const A_REQUEST_URL: &str = "https://example.invalid/a-request";
