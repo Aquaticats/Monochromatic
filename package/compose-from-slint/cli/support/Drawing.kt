@@ -35,11 +35,15 @@ import androidx.compose.foundation.gestures.detectTapGestures
 // import { Box, fillMaxSize, height, offset, size, width } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 
 // What: `import androidx.compose.foundation.shape.RoundedCornerShape` builds a rounded rectangle shape.
 // Why: Slint's border-radius maps onto a rounded shape.
@@ -49,6 +53,10 @@ import androidx.compose.foundation.layout.width
 // import { RoundedCornerShape } from '@compose/foundation';
 // ```
 import androidx.compose.foundation.shape.RoundedCornerShape
+
+// What: `import androidx.compose.material3.LocalTextStyle` inherits the app's font and line settings.
+// Why: generated text must draw in the same font the bench and app supply through the text style.
+import androidx.compose.material3.LocalTextStyle
 
 // What: `import androidx.compose.material3.MaterialTheme` provides Material 3's default surface colour.
 // Why: a text with no colour named takes Material 3's on-surface colour.
@@ -84,6 +92,7 @@ import androidx.compose.runtime.Composable
 // ```ts
 // import { Modifier } from '@compose/ui';
 // ```
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 
 // What: `import androidx.compose.ui.draw.alpha` applies opacity to content.
@@ -158,6 +167,9 @@ import androidx.compose.ui.layout.onSizeChanged
 // ```
 import androidx.compose.ui.platform.LocalDensity
 
+// What: `import androidx.compose.ui.platform.testTag` names a drawn node for UI tests and the conformance bench.
+// Why: the bench compares Compose places and sizes by the written `.slint` element id.
+import androidx.compose.ui.platform.testTag
 // What: `import androidx.compose.ui.text.font.FontWeight` types the weight of drawn text.
 // Why: Slint's `font-weight` number becomes a Compose font weight.
 //
@@ -175,6 +187,10 @@ import androidx.compose.ui.text.font.FontWeight
 // import { TextAlign } from '@compose/ui/text';
 // ```
 import androidx.compose.ui.text.style.TextAlign
+
+// What: `import androidx.compose.ui.text.style.TextMotion` turns on Android's linear subpixel advances.
+// Why: Slint lays text out with fractional advances, so Compose must draw the same widths.
+import androidx.compose.ui.text.style.TextMotion
 
 // What: `import androidx.compose.ui.text.style.TextOverflow` cuts overflow text.
 // Why: Slint's `overflow` maps onto clipping or an ellipsis.
@@ -194,6 +210,23 @@ import androidx.compose.ui.text.style.TextOverflow as ComposeTextOverflow
 // ```
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+// What: `fun Modifier.slintTestTag(state)` attaches the element's written id as a test tag when one is present.
+// Why: the conformance bench and UI tests find each drawn element by the id written in the `.slint` file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintTestTag(state: ItemState): Modifier { const id = state.slintTestId.value; return id === '' ? this : this.testTag(id); }
+// ```
+fun Modifier.slintTestTag(state: ItemState): Modifier {
+    // The written element id, or empty when the element has none.
+    val id = state.slintTestId.value
+    // Elements without a written id add no test tag.
+    if (id.isEmpty()) return this
+    // Attach the id as Compose's test tag.
+    return this.testTag(id)
+}
+
 
 // What: `@Composable fun SlintComponent(state, modifier, content)` wraps a component's written children.
 // Why: it draws the root's background and border, tracks its assigned size and applies root semantics.
@@ -248,8 +281,10 @@ fun SlintComponent(
         state.assignedWidth = measured.width / density.density
         state.assignedHeight = measured.height / density.density
     }
-    // Draw the root and its written children.
-    Box(modifier = base) {
+    // Attach the element's written id as a test tag outside the semantics clear.
+    base = base.slintTestTag(state)
+    // Draw the root and its written children at Slint's physical top left.
+    Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
         content()
     }
 }
@@ -285,7 +320,7 @@ fun Rectangle(
         base = base.clip(shape)
     }
     // Draw opacity, semantics and children.
-    Box(modifier = base.alpha(state.opacity.value).slintSemantics(state)) {
+    Box(modifier = base.alpha(state.opacity.value).slintSemantics(state).slintTestTag(state), contentAlignment = AbsoluteAlignment.TopLeft) {
         content()
     }
 }
@@ -319,13 +354,20 @@ fun Text(state: TextState) {
     val color = (state.color.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Wrapping follows Slint's wrap mode, whose default is no-wrap.
     val wraps = state.wrap.value != TextWrap.NoWrap
+    // What: `style` is the inherited text style with this text's size, weight, tracking and linear advances.
+    // Why: measurement uses the same style, so widths match Slint to the pixel and wrap decisions hold.
+    val style = LocalTextStyle.current.copy(
+        fontSize = state.fontSize.value.sp,
+        fontWeight = FontWeight(state.fontWeight.value),
+        letterSpacing = state.letterSpacing.value.sp,
+        textMotion = TextMotion.Animated,
+    )
     // Draw the characters.
     MaterialText(
         text = state.text.value,
         modifier = Modifier.alpha(state.opacity.value).then(semantics),
         color = color,
-        fontSize = state.fontSize.value.sp,
-        fontWeight = FontWeight(state.fontWeight.value),
+        style = style,
         textAlign = alignment,
         softWrap = wraps,
         maxLines = if (wraps) Int.MAX_VALUE else 1,
@@ -378,7 +420,8 @@ fun TouchArea(state: TouchAreaState) {
                     },
                 )
             }
-            .then(semantics),
+            .then(semantics)
+            .slintTestTag(state),
     )
 }
 
@@ -396,7 +439,7 @@ fun Image(state: ImageState) {
         return
     }
     // Placeholder box keeps the picture's cell in the tree until a host loader is wired in.
-    Box(modifier = Modifier.slintSemantics(state))
+    Box(modifier = Modifier.slintSemantics(state).slintTestTag(state))
 }
 
 // What: `@Composable fun Empty(state, content)` draws nothing and holds its children.
@@ -436,13 +479,18 @@ fun SlintPlace(
 ) {
     // Size only the axes the source gave a positive length.
     val sized = when {
-        width > 0f && height > 0f -> Modifier.size(width.dp, height.dp)
-        width > 0f -> Modifier.width(width.dp)
-        height > 0f -> Modifier.height(height.dp)
+        width > 0f && height > 0f -> Modifier.requiredSize(width.dp, height.dp)
+        width > 0f -> Modifier.requiredWidth(width.dp)
+        height > 0f -> Modifier.requiredHeight(height.dp)
         else -> Modifier
     }
-    // Offset the cell and draw its content.
-    Box(modifier = Modifier.offset(x.dp, y.dp).then(sized)) {
+    // Offset the cell at its physical top-left even when it is larger than its parent.
+    Box(
+        modifier = Modifier
+            .absoluteOffset(x.dp, y.dp)
+            .wrapContentSize(AbsoluteAlignment.TopLeft, unbounded = true)
+            .then(sized),
+    ) {
         content()
     }
 }

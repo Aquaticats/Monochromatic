@@ -290,6 +290,27 @@ impl ComponentCtx {
         return ctx;
     }
 
+    // What: `lookup(element)` finds an element's field in any scope of this component.
+    // Why: the tree walk and layout cell list name a child's state field without knowing its scope index.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // lookup(element: ElementRc): ElementField | undefined { return this.scopes.flatMap(s => s.fields).find(...); }
+    // ```
+    pub(super) fn lookup(
+        &self,
+        element: &ElementRc,
+    ) -> Option<&ElementField> {
+        // The element address identifies one field across the component's scopes.
+        let ptr = element_ptr(element);
+        for scope in &self.scopes {
+            if let Some(index) = scope.by_ptr.get(&ptr) {
+                return scope.fields.get(*index);
+            }
+        }
+        return None;
+    }
+
     // What: `resolve_element(from_scope, ptr)` finds an element from one scope or an enclosing scope.
     // Why: expressions in a repeated row read both the row's own elements and the component's properties.
     //
@@ -763,6 +784,8 @@ pub(super) fn item_state_class(builtin_name: &str) -> Option<&'static str> {
         // Box layouts are written by the layout support package.
         "HorizontalLayout" => return Some("HorizontalLayoutState"),
         "VerticalLayout" => return Some("VerticalLayoutState"),
+        // Flexbox layouts use the flexbox layout support.
+        "FlexboxLayout" => return Some("FlexboxLayoutState"),
         // Windows are only component roots.
         "Window" | "WindowItem" => return Some("SlintRootState"),
         // Any other builtin was refused by the checker.

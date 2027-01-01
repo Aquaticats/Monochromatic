@@ -41,6 +41,10 @@ export type Options = {
    */
   readonly font: string;
   /**
+   Built compose-from-slint program that writes a generated example's Kotlin.
+   */
+  readonly generator: string;
+  /**
    Whether Gradle may use only cached dependencies.
    */
   readonly offline: boolean;
@@ -78,6 +82,10 @@ export function parseOptions(argv: readonly string[],): Options {
       'out',
     ),
     font: DEFAULT_FONT,
+    generator: resolve(
+      PACKAGE_ROOT,
+      '../cli/target/release/compose-from-slint',
+    ),
     offline: false,
     help: false,
   };
@@ -110,10 +118,18 @@ export function parseOptions(argv: readonly string[],): Options {
       if (value === undefined) throw new Error('--font needs a file',);
       values.font = resolve(value,);
       index += 1;
+    } else if (word === '--generator') {
+      /**
+       File value after this option.
+       */
+      const value = argv[index + 1];
+      if (value === undefined) throw new Error('--generator needs a file',);
+      values.generator = resolve(value,);
+      index += 1;
     } else if (word === '--offline') {
       values.offline = true;
     } else if ((word === '--help') || (word === '-h')) {
-      console.log('usage: cli.ts [--examples DIR] [--fixtures DIR] [--output DIR] [--font FILE] [--offline]',);
+      console.log('usage: cli.ts [--examples DIR] [--fixtures DIR] [--output DIR] [--font FILE] [--generator FILE] [--offline]',);
       values.help = true;
     } else {
       throw new Error(`unknown argument: ${String(word)}`,);
@@ -127,6 +143,7 @@ export function parseOptions(argv: readonly string[],): Options {
     exampleRoots,
     output: values.output,
     font: values.font,
+    generator: values.generator,
     offline: values.offline,
     help: values.help,
   };
