@@ -96,7 +96,6 @@ await describe({
           `aws: good; last day 1 kept, 0 taken away; all lines 1 kept, 1 taken away; last taken away ${olderAt}, naughty until ${new Date(Date.parse(olderAt,) + MS_PER_HOUR,).toISOString()}`,
           `beam: naughty; last day 1 kept, 1 taken away; all lines 2 kept, 2 taken away; last taken away ${recentTakenAt}, naughty until ${new Date(Date.parse(recentTakenAt,) + MS_PER_HOUR,).toISOString()}`,
           'gcloud: good; last day 0 kept, 0 taken away; all lines 1 kept, 0 taken away; no machine taken away',
-          '',
         ].join('\n',),);
       },
     },),
@@ -117,7 +116,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stderr,).toBe('',);
-        expect(result.stdout,).toBe('no spot provider is in the spot-machine log yet\n',);
+        expect(result.stdout,).toBe('no spot provider is in the spot-machine log yet',);
       },
     },),
   ],

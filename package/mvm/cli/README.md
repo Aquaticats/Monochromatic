@@ -161,6 +161,23 @@ What a place needs before its first machine,
 such as a sign-in or a program,
 is in [What each backend needs first](doc/what-each-backend-needs-first.md).
 
+## Which spot providers are good or naughty
+
+`mvm spot-providers` prints one line per provider whose spot machines this computer rented:
+whether it is good or naughty now,
+how many machines were kept and taken away over the last day and over all log lines,
+when one was last taken away,
+and the moment its naughty window ends.
+
+```sh
+# package/mvm/cli/README.md
+mvm spot-providers
+```
+
+The log lives at `~/.local/share/mvm/spot-machine-log.jsonl`,
+beside its older rotated file `~/.local/share/mvm/spot-machine-log.1.jsonl`.
+`MVM_SPOT_MACHINE_LOG_DIR` moves both files to another folder.
+
 ## Where a machine can run
 
 - `auto`:

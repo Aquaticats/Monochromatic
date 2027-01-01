@@ -167,6 +167,10 @@ async function dispatch(): Promise<void> {
     await runWindowsDevToolsBakeFromEnvironment();
     return;
   }
+  if (args.cmd === 'spotProviders') {
+    await (await import('./spot-providers-command.ts')).printSpotProviders();
+    return;
+  }
   /**
    Selected backend, resolved from `--backend`/`MVM_BACKEND` and guarded against the
    current platform before any work runs. A command that names neither is refused in
@@ -269,8 +273,7 @@ async function dispatch(): Promise<void> {
       },);
     }
   }
-  else if (args.cmd
-    === 'sizes') {
+  else if (args.cmd === 'sizes') {
     /**
      What a create with these arguments would take, read through the create's own
      resolution and printed without making anything.
@@ -297,8 +300,7 @@ async function dispatch(): Promise<void> {
       ...((args.prefix === undefined) ? {} : { prefix: args.prefix, }),
     },);
   }
-  else if (args.cmd
-    === 'leftovers') {
+  else if (args.cmd === 'leftovers') {
     /**
      Folders and kept run-commit templates this backend names, which nothing
      here removes.
@@ -323,11 +325,9 @@ async function dispatch(): Promise<void> {
       backend,
       kind,
     },);
-  else if (args.cmd
-    === 'update')
+  else if (args.cmd === 'update')
     await backend.update({ onlyWhatChanged: args.onlyWhatChanged, },);
-  else if (args.cmd
-    === 'destroy') {
+  else if (args.cmd === 'destroy') {
     /**
      Module running a destroy, loaded only when the command line names one.
      */
@@ -337,8 +337,7 @@ async function dispatch(): Promise<void> {
       backend,
     },);
   }
-  else if (args.cmd
-    === 'exec') {
+  else if (args.cmd === 'exec') {
     /**
      Module running one command in an existing machine, loaded only when the
      command line names one.
