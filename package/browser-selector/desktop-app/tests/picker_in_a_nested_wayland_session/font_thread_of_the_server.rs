@@ -156,15 +156,15 @@ fn the_server_reads_fonts_off_its_main_thread() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let listening; waitFor(() => { listening = server.listeningServer(); return listening !== undefined; });
-    // waitForTheAcceptingThread(listening);
+    // waitFor(() => server.listeningServer() !== undefined);
+    // waitForTheAcceptingThread(server.listeningServer()!);
     // ```
-    let mut listening: Option<u32> = None;
     running_server::wait_without_a_session("the server to listen", || {
-        listening = server.listening_server();
-        return listening.is_some();
+        return server.listening_server().is_some();
     });
-    let process = listening.expect("the wait ended with the server's process number");
+    let process = server
+        .listening_server()
+        .expect("the server listens after the wait");
     wait_for_the_accepting_thread(process);
     // What:     Wait until the record holds a font open, so the tracer has flushed its lines.
     // Why:      Reading the record while the tracer still holds its last block could miss the lines it holds.
