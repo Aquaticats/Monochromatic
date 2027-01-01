@@ -26,6 +26,7 @@ import spawn from 'nano-spawn';
 import {
   checkedSandboxEnvironment,
   createSandbox,
+  NODE_PROCESSES_OF_MVM_ITSELF,
   runCli,
   STARTED_PROCESS_FILE_ENV,
 } from '../../fixture.cli-harness.ts';
@@ -250,6 +251,11 @@ await describe({
               made.sandbox.home,
               'started-node-processes.txt',
             );
+            // A program that starts no Node process writes nothing, and the file is read afterwards all the same.
+            await writeFile(
+              startedFile,
+              '',
+            );
             /**
              The listing that finds both kept answers and the price list young.
              */
@@ -284,7 +290,7 @@ await describe({
               .filter(function isLine(line,) {
                 return line !== '';
               },);
-            expect(started,).toHaveLength(1,);
+            expect(started,).toHaveLength(NODE_PROCESSES_OF_MVM_ITSELF,);
           },
         },),
         it({
