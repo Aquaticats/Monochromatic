@@ -252,7 +252,7 @@ fn contains_word(
     // What: `return line.split(...).any(...)` splits on non-identifier characters.
     // Why: each piece is then compared whole with `word`.
     return line
-        .split(|character: char| !(character.is_ascii_alphanumeric() || character == '_'))
+        .split(|character: char| return !(character.is_ascii_alphanumeric() || character == '_'))
         .any(|piece| return piece == word);
 }
 
@@ -318,13 +318,12 @@ fn unsafe_functions_in_source(
         if contains_word(line, "unsafe") {
             // What: `owner` is the enclosing function's name or a top-level marker.
             // Why: an entry always names a function so a reader can find it in the file.
-            let owner = current_function.clone().unwrap_or_else(|| return "<top-level>".to_string());
+            let owner = current_function
+                .clone()
+                .unwrap_or_else(|| return "<top-level>".to_string());
             // What: insert `owner` under `relative` in the sorted map.
             // Why: the result becomes one inventory entry for this file and function.
-            found
-                .entry(relative.to_string())
-                .or_default()
-                .insert(owner);
+            found.entry(relative.to_string()).or_default().insert(owner);
         }
     }
 }
@@ -358,7 +357,10 @@ fn collect_rust_files(
         // Why: source files live several folders deep.
         if path.is_dir() {
             collect_rust_files(&path, collected);
-        } else if path.extension().is_some_and(|extension| return extension == "rs") {
+        } else if path
+            .extension()
+            .is_some_and(|extension| return extension == "rs")
+        {
             // What: push a `.rs` file's path onto `collected`.
             // Why: the caller reads and scans every collected source file.
             collected.push(path);
@@ -433,7 +435,9 @@ fn documented_entries(
                 continue;
             };
             if !path.starts_with("src/") || name.is_empty() {
-                problems.push(format!("inventory entry names an invalid path or name: {path} {name}"));
+                problems.push(format!(
+                    "inventory entry names an invalid path or name: {path} {name}"
+                ));
                 continue;
             }
             documented
@@ -462,7 +466,9 @@ fn documented_entries(
         // Why: `Path::exists` works with either form, and the message names the path as written.
         let checked = token.trim_end_matches('/');
         if !root.join(checked).exists() {
-            problems.push(format!("UNSAFE.md names a path that does not exist: {token}"));
+            problems.push(format!(
+                "UNSAFE.md names a path that does not exist: {token}"
+            ));
         }
     }
     return documented;

@@ -230,7 +230,9 @@ pub(super) fn l1_unscale(
 ///     `scale` is the 6-bit scalefactor index.
 /// Why:
 ///     The production reader uses the float `requantize` path instead,
-///     but this exact integer form is the oracle the tests compare every class against,
+///     and `fields_requantize_as_the_integer_forms_do` in `subband_sample_requantization_tests.rs`
+///     and `multiplier_tables_match_ffmpeg_float_build` in `requantization_tables_tests.rs`
+///     compare the integer form against production,
 ///     so it exists only in test builds.
 ///
 /// In TS you'd write (pseudocode):
