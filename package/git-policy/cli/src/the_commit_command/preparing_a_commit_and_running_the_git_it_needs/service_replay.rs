@@ -88,7 +88,9 @@ pub fn conflict_text(
     let look: String = match &conflict.landed {
         Some(first) => format!(
             "Look at what that commit changed with `git show {}`, bring your",
-            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(first.short.as_bytes())
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                first.short.as_bytes()
+            )
         ),
         None => String::from("Look at what the branch changed, bring your"),
     };
@@ -96,7 +98,9 @@ pub fn conflict_text(
         Some(file) => format!(
             "Your message is saved in {}. {look} edit up to date with it, and run the commit again with `git commit -F {}` and the same paths.",
             file.display(),
-            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(file.as_os_str().as_encoded_bytes())
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                file.as_os_str().as_encoded_bytes()
+            )
         ),
         None => format!("{look} edit up to date with it, and run the commit again."),
     };

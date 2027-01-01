@@ -32,7 +32,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 /// The one owner of a path spelled for a shell,
 /// so a command the person copies takes the path as one word.
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote;
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 
 /// The Git mode of a symbolic link.
 const SYMBOLIC_LINK_MODE: &str = "120000";
@@ -297,7 +297,7 @@ fn held_noun(holds: Holds) -> &'static str {
 /// a staged version and a later save are what stood after `git add` replaced one
 ///  with the other (`merge-notice-for-a-deleted-file` round 133,
 /// finding 2).
-///  `quoted_path` is the path as `monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote` spells it and not the path itself:
+///  `quoted_path` is the path as `monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote` spells it and not the path itself:
 /// every command below takes it,
 /// and the caller quotes it once.
 ///
@@ -380,7 +380,7 @@ fn restore_words(
 ///  A line never says a file holds the person's bytes when the path holds nothing,
 /// and it never says the person deleted a path the capture only saw empty.
 ///  Every path inside a command the line prints is quoted the way a shell reads a word back
-/// (`monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes`),
+/// (`monochromatic_quoting_a_word_for_every_shell::shell_quotes`),
 ///  because a name with a space reached `rm` as three paths
 /// (`merge-notice-for-a-deleted-file` round 133,
 /// finding 1).
