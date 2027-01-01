@@ -5,9 +5,6 @@
  */
 
 import {
-  spawn,
-} from 'node:child_process';
-import {
   once,
 } from 'node:events';
 import {
@@ -38,8 +35,8 @@ import {
 } from './slint_elements.ts';
 import {
   controlSocketPathOf,
+  startSlintSession,
   stopSession,
-  viewerArguments,
 } from './slint_session.ts';
 import type {
   Variant,
@@ -192,44 +189,19 @@ export async function measureSlint({
   /**
    Compositor and viewer session for this drawing.
    */
-  const session = spawn(
-    'monochromatic-nested-wayland-session',
-    [
-      '--headless',
-      '--gpu',
-      'software',
-      '--size',
-      `${String(width)}x${String(height)}`,
-      '--socket',
-      socketPath,
-      '--',
-      'env',
-      'SLINT_BACKEND=winit-femtovg',
-      'SLINT_EMIT_DEBUG_INFO=1',
-      `SLINT_MCP_PORT=${String(port)}`,
-      ...(experimentalFeatures === undefined ? [] : [`SLINT_ENABLE_EXPERIMENTAL_FEATURES=${experimentalFeatures.join(',',)}`,]),
-      'slint-viewer',
-      ...viewerArguments({
-        component,
-        dataPath,
-        slintFile,
-        ...(edition === undefined ? {} : { edition, }),
-      },),
-    ],
-    {
-      cwd: folder,
-      detached: true,
-      env: {
-        ...process.env,
-        XDG_RUNTIME_DIR: runtimeDir,
-      },
-      stdio: [
-        'ignore',
-        'ignore',
-        'pipe',
-      ],
-    },
-  );
+  const session = startSlintSession({
+    folder,
+    width,
+    height,
+    socketPath,
+    port,
+    runtimeDir,
+    component,
+    dataPath,
+    slintFile,
+    ...(edition === undefined ? {} : { edition, }),
+    ...(experimentalFeatures === undefined ? {} : { experimentalFeatures, }),
+  },);
   /**
    Promise that settles when the session exits.
    */

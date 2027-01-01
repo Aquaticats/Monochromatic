@@ -237,25 +237,35 @@ function textSizeChanged({
    */
   const baseElements = elementsByName(base,);
   /**
-   Whether this side shows any text at all at 100 percent.
+   Text elements measured at both scales with a positive base size.
    */
-  let hasVisibleText = false;
-  for (const [key, scaledElement,] of elementsByName(scaled,)) {
-    if (!keys.has(key,)) continue;
-    /**
-     Matching base element, absent when the names differ between the variants.
-     */
-    const baseElement = baseElements.get(key,);
-    if (baseElement === undefined) continue;
-    if ((baseElement.width <= 0) || (baseElement.height <= 0)) continue;
-    hasVisibleText = true;
-    if ((Math.abs(scaledElement.width - baseElement.width) > TEXT_SIZE_TOLERANCE_PX)
-      || (Math.abs(scaledElement.height - baseElement.height) > TEXT_SIZE_TOLERANCE_PX)) {
-      return true;
-    }
-  }
-  return !hasVisibleText;
+  const measuredText = [...elementsByName(scaled,)]
+    .filter(function isMeasuredKey([key,],): boolean {
+      return keys.has(key,);
+    },)
+    .flatMap(function pairedWithBase([key, scaledElement,],): readonly {
+      readonly baseElement: ElementMeasurement;
+      readonly scaledElement: ElementMeasurement
+    }[] {
+      /**
+       Matching base element, absent when the names differ between the variants.
+       */
+      const baseElement = baseElements.get(key,);
+      if (baseElement === undefined) return [];
+      if ((baseElement.width <= 0) || (baseElement.height <= 0)) return [];
+      return [{ baseElement, scaledElement, },];
+    },);
+  if (measuredText.length === 0) return true;
+  return measuredText.some(function changedFromBase({ baseElement, scaledElement, },): boolean {
+    return (Math.abs(scaledElement.width - baseElement.width) > TEXT_SIZE_TOLERANCE_PX)
+      || (Math.abs(scaledElement.height - baseElement.height) > TEXT_SIZE_TOLERANCE_PX);
+  },);
 }
+
+/**
+ Stands for an example that did not ask for a matching drawing.
+ */
+const NO_DRAWING: unique symbol = Symbol('no drawing matched',);
 
 /**
  Finds drawings with one text scale, palette and direction.
@@ -268,7 +278,7 @@ function textSizeChanged({
 
  @param rtl - whether the matching drawing is right to left
 
- @returns the matching drawing, or undefined when the example did not ask for it
+ @returns the matching drawing, or {@link NO_DRAWING} when the example did not ask for it
 
  @example
  ```ts
@@ -285,12 +295,12 @@ function findDrawing({
   readonly textScale: number;
   readonly dark: boolean;
   readonly rtl: boolean;
-},): VariantDrawing | undefined {
+},): VariantDrawing | typeof NO_DRAWING {
   return drawings.find(function matches(drawing,) {
     return (drawing.variant.textScale === textScale)
       && (drawing.variant.dark === dark)
       && (drawing.variant.rtl === rtl);
-  },);
+  },) ?? NO_DRAWING;
 }
 
 /**
@@ -339,6 +349,9 @@ export function variantFailures({
       list,
     );
   }
+  /**
+   100 percent text scale as a factor.
+   */
   const baseScale = TEXT_SCALE_PERCENT_100 / 100;
   for (const drawing of drawings) {
     /**
@@ -351,8 +364,8 @@ export function variantFailures({
         dark: false,
         rtl: drawing.variant.rtl,
       },)
-      : undefined;
-    if (lightPartner !== undefined) {
+      : NO_DRAWING;
+    if (lightPartner !== NO_DRAWING) {
       /**
        Slint's light corner colour.
        */
@@ -408,7 +421,7 @@ export function variantFailures({
         dark: drawing.variant.dark,
         rtl: drawing.variant.rtl,
       },);
-      if (basePartner !== undefined) {
+      if (basePartner !== NO_DRAWING) {
         /**
          Keys of the elements that draw text on either side.
          */
