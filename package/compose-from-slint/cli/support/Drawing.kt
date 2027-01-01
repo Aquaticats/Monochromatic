@@ -170,6 +170,7 @@ import androidx.compose.ui.platform.testTag
 // import { Role, clearAndSetSemantics, contentDescription, onClick, role, semantics, stateDescription } from '@compose/ui/semantics';
 // ```
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -414,11 +415,14 @@ fun Text(state: TextState) {
         HorizontalAlignment.Center -> TextAlign.Center
         HorizontalAlignment.Right -> TextAlign.Right
     }
-    // An explicit none clears the text's own semantics; otherwise authored semantics apply.
+    // An explicit none clears the text's own semantics but keeps its written test tag.
+    val testId = state.slintTestId.value
     val semantics = if (state.accessibleRole.value == AccessibleRole.None) {
-        Modifier.clearAndSetSemantics { }
+        Modifier.clearAndSetSemantics {
+            if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
+        }
     } else {
-        Modifier.slintSemantics(state)
+        Modifier.slintSemantics(state).slintTestTag(state)
     }
     // Use the authored colour, or Material 3's on-surface colour when none is set.
     val color = (state.color.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
@@ -427,7 +431,7 @@ fun Text(state: TextState) {
     // Draw the characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.alpha(state.opacity.value).then(semantics).slintTestTag(state),
+        modifier = Modifier.alpha(state.opacity.value).then(semantics),
         color = color,
         fontSize = state.fontSize.value.sp,
         fontWeight = FontWeight(state.fontWeight.value),
