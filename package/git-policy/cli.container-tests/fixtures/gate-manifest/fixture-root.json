@@ -12,9 +12,9 @@
       "input": {},
       "expected": [
         "--tmpfs",
-        "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+        "/work/package/gate-fixtures:rw,size=768m,mode=1777",
         "--env",
-        "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures"
+        "CLI_GIT_TEST_ROOT=/work/package/gate-fixtures"
       ]
     }
   ]

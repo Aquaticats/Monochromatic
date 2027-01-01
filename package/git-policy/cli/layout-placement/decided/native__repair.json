@@ -4,11 +4,5 @@
     "folder": "repairing_installed_packages",
     "file": "the_commands_a_repair_prints",
     "why": "It is the command a repair prints for a person to run by hand, which the toolchain repair that prints it also stands in this library folder for."
-  },
-  "native/repair/package_repair_cargo_look_split.rs": {
-    "crate": "fix-packages-after-copying-a-folder",
-    "folder": "repairing_installed_packages",
-    "file": "package_repair_cargo_look_split",
-    "why": "It decides which manifest directories are settled before the answer and which configuration groups go to the service, with one Cargo question per group."
   }
 }

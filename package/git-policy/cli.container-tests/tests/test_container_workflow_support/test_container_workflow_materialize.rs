@@ -61,6 +61,10 @@ pub fn materialize_repository(root: &Path) {
     let template: PathBuf = fixture_directory().join("inputs/repository");
     copy_template_directory(template.as_path(), root);
     crate::recorded_wrapper_crates::declare_recorded_crates(&root.join("package"));
+    let sample: PathBuf = root.join("package/chromapm/cli/tests/what_other_programs_read");
+    fs::create_dir_all(sample.as_path()).expect("sample exchange folder exists");
+    fs::write(sample.join("case.txt"), "sample exchange\n")
+        .expect("sample exchange file is written");
     for relative in [
         "package/git-policy/cli/node_modules/.monochromatic",
         "home",

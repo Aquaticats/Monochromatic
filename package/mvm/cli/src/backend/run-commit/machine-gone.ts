@@ -26,6 +26,26 @@
 export const RUN_COMMIT_MACHINE_GONE_EXIT_STATUS = 121;
 
 /**
+ Exit status meaning no machine could be rented for the command, so the command
+ was never started: the quota was still full at its deadline, no zone or type
+ had room, a provider did not answer its create, every place of `--backend auto`
+ refused for lack of machines or was passed over because its listing could not
+ be read, or a provider refused its create for lack of machines. A machine that
+ was made and then did not answer SSH keeps status 1.
+
+ `121` says a machine is gone, `122` and `123` say a connection to the machine
+ carried no record, and `125` says the guest failed before the command started.
+ `120` is unused by the package and by the shells' own conventions, so a caller
+ such as a GitHub job can tell a run that rented no machine from a command that
+ ran and failed. It is neither `122`, which `RUN_COMMIT_NO_RECORD_EXIT_STATUS`
+ already means, nor `124`, which coreutils `timeout` returns when it ended a
+ command, so a run-commit whose command ran under timeout would look as if no
+ machine had been rented and a caller would rent again instead of showing the
+ red command.
+ */
+export const RUN_COMMIT_NO_MACHINE_EXIT_STATUS = 120;
+
+/**
  Sentinel a provider answers when it was asked whether its machine still
  exists and it says the machine does.
  */

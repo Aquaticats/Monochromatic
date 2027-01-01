@@ -17,9 +17,9 @@ import {
   LARGE_MACHINE,
   machineFor,
   PREPARATION_FAILED_STATUS,
-  RENTED_CHECK_ID,
+  RENTED_CHECK_IDS,
   RENTED_MATRIX,
-  rentedLineOf,
+  rentedLinesOf,
   SMALL_MACHINE,
   valuesOfRunnerFile,
   withoutAResult,
@@ -70,54 +70,73 @@ await describe({
       name: decisionsOnARentedMachine.name,
       children: [
         it({
-          name: 'gives the Rust tests one rented leg and leaves every other check alone',
+          name: 'gives each check that can be rented for one rented leg and leaves every other check alone',
           fn: async () => {
-            const rust = decisionOf({
-              id: RENTED_CHECK_ID,
-              run: true,
+            const rentable = RENTED_CHECK_IDS.map(function asked(id,) {
+              return decisionOf({
+                id,
+                run: true,
+              },);
             },);
-            const lint = decisionOf({
-              id: 'rust-lint',
+            const other = decisionOf({
+              id: 'oxlint-packages',
               run: true,
             },);
             expect(decisionsOnARentedMachine({
-              decisions: [rust, lint,],
+              decisions: [...rentable, other,],
               rents: true,
             },),).toEqual([
-              {
-                ...rust,
-                matrix: RENTED_MATRIX,
-              },
-              lint,
+              ...rentable.map(function onItsMachine(decision,) {
+                return {
+                  ...decision,
+                  matrix: RENTED_MATRIX,
+                };
+              },),
+              other,
             ],);
-            expect(rentedLineOf({
-              decisions: [rust,],
-              rents: true,
-            },),).toBe('check-rust-tests-rented=true',);
           },
         },),
         it({
-          name: 'rents nothing for a run that does not rent, or whose Rust tests do not run',
+          name: 'leaves the plan as it is for a run that does not rent',
           fn: async () => {
-            const runs = [decisionOf({
-              id: RENTED_CHECK_ID,
-              run: true,
-            },),];
+            const decisions = RENTED_CHECK_IDS.map(function asked(id,) {
+              return decisionOf({
+                id,
+                run: true,
+              },);
+            },);
             expect(decisionsOnARentedMachine({
-              decisions: runs,
+              decisions,
               rents: false,
-            },),).toEqual(runs,);
-            expect(rentedLineOf({
-              decisions: runs,
-              rents: false,
-            },),).toBe('check-rust-tests-rented=false',);
-            expect(rentedLineOf({
-              decisions: [decisionOf({
-                id: RENTED_CHECK_ID,
+            },),).toEqual(decisions,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: rentedLinesOf.name,
+      children: [
+        it({
+          name: 'says for each check whether a machine is rented, and for none when the run does not rent',
+          fn: async () => {
+            const decisions = [
+              decisionOf({
+                id: 'rust-lint',
                 run: false,
-              },),],
+              },),
+              decisionOf({
+                id: 'rust-tests',
+                run: true,
+              },),
+            ];
+            expect(rentedLinesOf({
+              decisions,
               rents: true,
-            },),).toBe('check-rust-tests-rented=false',);
+            },),).toBe('check-rust-lint-rented=false\ncheck-rust-tests-rented=true',);
+            expect(rentedLinesOf({
+              decisions,
+              rents: false,
+            },),).toBe('check-rust-lint-rented=false\ncheck-rust-tests-rented=false',);
           },
         },),
       ],
@@ -202,7 +221,7 @@ await describe({
           fn: async () => {
             expect(withoutAResult(PREPARATION_FAILED_STATUS,),).toContain('could not be prepared',);
             expect(withoutAResult(121,),).toContain('(mvm ended with 121)',);
-            expect(withoutAResult(121,),).toContain('BRANCH_RUNS_ON_RENTED_MACHINES',);
+            expect(withoutAResult(121,),).toContain('RENT_MACHINES_FOR_BRANCH_RUNS',);
           },
         },),
       ],

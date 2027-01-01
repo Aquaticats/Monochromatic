@@ -25,6 +25,8 @@ use crate::running_the_real_git_program::answering_questions_without_starting_gi
 };
 use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::the_output_a_captured_query_gives::MetadataOutput;
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::the_switch_that_turns_the_answers_off::enabled;
+/// The complete argument list one Git request gives.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::full_arguments;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
@@ -226,7 +228,7 @@ pub fn try_request(
     request: &GitRequest,
 ) -> Option<GitOutput> {
     // The same assembly the started command uses, so an in-process answer reads what Git would.
-    let arguments: Vec<OsString> = request.full_arguments(context.global_prefix.as_slice());
+    let arguments: Vec<OsString> = full_arguments(request, context.global_prefix.as_slice());
     // The context names the Git it runs, which the readers need to learn the system configuration file.
     // The context names the Git it runs, which the readers need to learn the system configuration file.
     let mut variables: Vec<(OsString, OsString)> =

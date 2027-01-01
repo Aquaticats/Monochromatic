@@ -26,6 +26,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
 ///  and the tool caches the environment exempts,
 ///  for the rule that keeps a main checkout and a linked one apart.
 use crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::effective_target::{
+    AllowedWorktreeDirs,
     EffectiveTarget,
     ToolCacheDirectory,
     classify_effective_target,
@@ -153,15 +154,15 @@ pub(crate) fn refuse_shared_remote_settings(
     facts: &mut dyn RepositoryFacts,
     change: &SharedRemoteChange,
     shell_directory: Option<&Path>,
-    allowed_worktree_dirs: &[ToolCacheDirectory],
+    allowed_worktree_dirs: &mut AllowedWorktreeDirs,
     start: Option<&Path>,
 ) -> PolicyOutcome {
     let location: RepositoryLocation = match facts.location() {
         Ok(found) => found,
         Err(message) => return fact_unavailable(message),
     };
-    let target: EffectiveTarget =
-        classify_effective_target(&location.identity, allowed_worktree_dirs);
+    let allowed: &[ToolCacheDirectory] = allowed_worktree_dirs.for_repository(&location.identity);
+    let target: EffectiveTarget = classify_effective_target(&location.identity, allowed);
     // Only a linked worktree shares its configuration with another checkout.
     if target != EffectiveTarget::LinkedWorktree {
         return clean();

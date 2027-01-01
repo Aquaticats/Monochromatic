@@ -736,6 +736,7 @@ const HEAVY_JOB_IDS: readonly string[] = [...new Set(HEAVY_CHECKS.map(function j
  */
 const CALLED_JOB_OF: ReadonlyMap<string, readonly string[]> = new Map([
   ['music-player-desktop-tests', ['music-player-desktop-tests-run',],],
+  ['rust-lint', ['rust-lint-rented-run',],],
   ['rust-tests', ['rust-tests-rented-run',],],
 ],);
 

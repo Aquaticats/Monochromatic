@@ -140,6 +140,14 @@ fn an_add_cut_off_after_its_clean_step_settles_by_itself() {
     fixture.clear_the_slot(name);
 }
 
+/// Where a held try stops:
+/// at whichever proof step it passes first,
+/// the unmount step of an untouched copy or the comparison of a copy that changed.
+/// Why both:
+///  a killed add's copy counts as untouched on one run and as changed on another,
+///  by what the pool had written when the add recorded it.
+const WHICHEVER_PROOF_STEP_COMES_FIRST: &str = "untouched-before-unmount,recovery-comparison";
+
 /// A try whose first look meets a live slot claim waits and still makes the held try once the claim is released.
 /// The test process itself holds the slot claim while the waking command's service looks,
 /// then gives it back:
@@ -163,8 +171,8 @@ fn a_try_that_meets_a_live_slot_claim_waits_and_still_makes_its_held_try() {
         _ => panic!("the test takes the slot claim"),
     };
     let release: PathBuf = a_release(name);
-    let asked: Output =
-        fixture.a_command_that_wakes_the_service("recovery-comparison", release.as_path());
+    let asked: Output = fixture
+        .a_command_that_wakes_the_service(WHICHEVER_PROOF_STEP_COMES_FIRST, release.as_path());
     assert!(asked.status.success());
     std::thread::sleep(
         git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT,
@@ -194,12 +202,9 @@ fn a_typed_removal_succeeds_while_a_try_to_settle_is_held_open() {
     an_add_killed_after(&fixture, name, "leave-outs");
     fixture.select_recovery_program();
     let release: PathBuf = a_release(name);
-    // Held while the try holds the slot's claim, at whichever proof step it passes first:
-    // the untouched copy's unmount step, or the comparison of a copy that changed.
-    let asked: Output = fixture.a_command_that_wakes_the_service(
-        "untouched-before-unmount,recovery-comparison",
-        release.as_path(),
-    );
+    // Held while the try holds the slot's claim.
+    let asked: Output = fixture
+        .a_command_that_wakes_the_service(WHICHEVER_PROOF_STEP_COMES_FIRST, release.as_path());
     assert!(asked.status.success());
     let started: Instant = Instant::now();
     while !release.with_extension("waiting").exists() {
@@ -244,8 +249,8 @@ fn a_typed_add_takes_the_claim_from_a_held_try_and_finishes() {
     an_add_killed_after(&fixture, name, "leave-outs");
     fixture.select_recovery_program();
     let release: PathBuf = a_release(name);
-    let asked: Output =
-        fixture.a_command_that_wakes_the_service("recovery-comparison", release.as_path());
+    let asked: Output = fixture
+        .a_command_that_wakes_the_service(WHICHEVER_PROOF_STEP_COMES_FIRST, release.as_path());
     assert!(asked.status.success());
     fixture.serve_the_real_handler_until("the held try", &|| {
         return release.with_extension("waiting").exists();
@@ -620,7 +625,8 @@ fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
     std::fs::write(fixture.root.join("nested").join("deep.txt"), b"deep\n")
         .expect("a tracked file below the worktree root");
     fixture.git(&["add", "nested/deep.txt"]);
-    fixture.git(&["commit", "--quiet", "--message=add nested"]);
+    // A second round on the same guest finds the file already committed.
+    fixture.git(&["commit", "--allow-empty", "--quiet", "--message=add nested"]);
     let name: &str = "shell-in-bare-folder";
     fixture.clear_the_slot(name);
     let added: Output = fixture.run_add(name);
