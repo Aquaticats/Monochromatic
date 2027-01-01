@@ -99,7 +99,9 @@ pub fn no_commit_names_the_merges_parent(
         root.display(),
         intent.old_oid,
         record.display(),
-        quoted_target = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(target.as_bytes())
+        quoted_target = monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+            target.as_bytes()
+        )
     ));
 }
 

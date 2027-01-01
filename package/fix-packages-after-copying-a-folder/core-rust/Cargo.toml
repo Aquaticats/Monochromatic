@@ -79,6 +79,8 @@ monochromatic-starting-and-watching-programs = { path = "../../starting-and-watc
 # The Cargo build-folder copy library: the clone, the leave-out rules, the clean, the publish and the lock handling
 # this repair's Cargo step and the service's filling share, with the tool command values both name.
 monochromatic-cargo-build-folder-copy = { path = "../../cargo-build-folder-copy/core-rust", version = "=0.1.0-alpha.1" }
+# The one spelling of a word inside a printed shell command, which this repair's lines name.
+monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1" }
 
 # The plan gives every lifted package the test-folders library as a dev-dependency
 # (`doc/planning/cli-git-source-layout-target-tree.md`, "Standing alone"): a sidecar here makes a disposable folder and

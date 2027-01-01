@@ -29,6 +29,11 @@
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::Registration;
+/// The shell quoter this file prints its commands with.
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::{
+    operand_after_the_end_of_options,
+    shell_quote,
+};
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -55,15 +60,9 @@ pub(crate) fn prune_command(common_dir: &Path) -> String {
         Some(text) => text.strip_suffix("/.git"),
         None => None,
     };
-    let quoted_git_directory: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            common_dir.as_os_str().as_encoded_bytes(),
-        );
+    let quoted_git_directory: String = shell_quote(common_dir.as_os_str().as_encoded_bytes());
     return match main_checkout {
-        Some(main) => format!(
-            "git -C {} worktree prune",
-            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(main.as_bytes())
-        ),
+        Some(main) => format!("git -C {} worktree prune", shell_quote(main.as_bytes())),
         None => format!("git --git-dir={quoted_git_directory} worktree prune"),
     };
 }
@@ -94,9 +93,7 @@ pub(crate) fn a_submodule_repository_report(
          Copy each submodule's repository out of that folder first, then run `git worktree remove --force {operand_target}`, whose one force takes that folder with the registration.",
         target = target.display(),
         folder = folder.display(),
-        operand_target = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
-            target.as_os_str().as_encoded_bytes()
-        )
+        operand_target = operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes())
     );
 }
 
@@ -126,9 +123,7 @@ pub(crate) fn a_submodule_repository_left_in_the_registration_report(
         target = target.display(),
         admin = admin.display(),
         folder = folder.display(),
-        operand_admin = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
-            admin.as_os_str().as_encoded_bytes()
-        )
+        operand_admin = operand_after_the_end_of_options(admin.as_os_str().as_encoded_bytes())
     );
 }
 
@@ -161,10 +156,7 @@ pub(crate) fn leftover_stage_report(
     converting: &Path,
     stage: StageState,
 ) -> String {
-    let quoted_target: String =
-        monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(
-            target.as_os_str().as_encoded_bytes(),
-        );
+    let quoted_target: String = shell_quote(target.as_os_str().as_encoded_bytes());
     let remedy: String = match stage {
         StageState::PastTheSwap => format!(
             "Finish the conversion with `git monochromatic-git-policy-cli convert-worktree-to-subvolume {quoted_target}`, which completes it in place (the index, then the copy, then the journal), and then run the removal again. `--abandon` cannot help here: it refuses every conversion at or past its exchange."
@@ -284,9 +276,8 @@ pub(crate) fn incomplete_report(
         target = target.display(),
         admin = registration.admin.display(),
         worktrees = registration.worktrees.display(),
-        operand_admin = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
-            registration.admin.as_os_str().as_encoded_bytes()
-        ),
+        operand_admin =
+            operand_after_the_end_of_options(registration.admin.as_os_str().as_encoded_bytes()),
         reason = reason,
         prune = prune
     );
@@ -326,9 +317,7 @@ pub(crate) fn registration_volume_report(
         target = target.display(),
         admin = admin.display(),
         inner = found.path.display(),
-        operand_inner = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
-            found.path.as_os_str().as_encoded_bytes()
-        ),
+        operand_inner = operand_after_the_end_of_options(found.path.as_os_str().as_encoded_bytes()),
         what = found.what
     );
 }
@@ -355,9 +344,7 @@ pub(crate) fn unwalkable_registration_report(
          Make {admin} readable by you (`chmod --recursive u+rwx {operand_admin}`) and run this removal again.",
         target = target.display(),
         admin = admin.display(),
-        operand_admin = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
-            admin.as_os_str().as_encoded_bytes()
-        ),
+        operand_admin = operand_after_the_end_of_options(admin.as_os_str().as_encoded_bytes()),
         reason = reason
     );
 }
@@ -495,9 +482,8 @@ pub(crate) fn a_folder_that_came_back_report(
     writer: Option<AWriterOfOurs>,
     stayed: &WhyItStayed,
 ) -> String {
-    let operand_target: String = monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(
-        target.as_os_str().as_encoded_bytes(),
-    );
+    let operand_target: String =
+        operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes());
     // What: the names of what the folder holds, or the one line that says it could not be listed.
     // Why:  a copy of an ignored `node_modules` is told from something else by the names at the top, and
     //       a folder this process may not read still has to be named.
