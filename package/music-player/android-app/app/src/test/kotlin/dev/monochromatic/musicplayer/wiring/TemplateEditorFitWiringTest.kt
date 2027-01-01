@@ -299,6 +299,7 @@ class TemplateEditorFitWiringTest {
             "the three lines ($textDp dp) stay inside the field (${field.bottom.value - field.top.value} dp)",
             textDp <= field.bottom.value - field.top.value + FIT_SLACK_DP,
         )
+        assertTrue("the field box is $boxHeight dp for $textDp dp of text", boxHeight >= textDp + FIT_SLACK_DP)
     }
 
     /** The help sentence lines use Android's body-small line height, not the font's natural one. */
@@ -327,7 +328,6 @@ class TemplateEditorFitWiringTest {
         assertEquals("the template takes three lines", 3, layout.lineCount)
         /** One line's drawn height in dp. */
         val lineHeightDp = layout.size.height.toFloat() / layout.lineCount / composeTestRule.density.density
-        println("FIELDDEBUG lineHeightDp=$lineHeightDp style=${layout.layoutInput.style} size=${layout.size} themeFactor=${dev.monochromatic.musicplayer.generated.Theme.bodyLargeLineFactor.value}")
         assertEquals("field line height", BODY_LARGE_LINE_DP, lineHeightDp, FIT_SLACK_DP)
     }
 
